@@ -24,14 +24,14 @@ namespace AzureDreamsReimagined.Editor
      Directory.CreateDirectory(Path.Combine("Library/Artifacts",bucket.ToString("x2")));
     Directory.CreateDirectory("Library/TempArtifacts");
     int png=0,names=0;
-    foreach(string file in Directory.GetFiles("Assets/AzureDreams/Sprites/Quarantined","*.png",SearchOption.AllDirectories))
+    foreach(string file in Directory.Exists("Assets/AzureDreams/Sprites/Quarantined")?Directory.GetFiles("Assets/AzureDreams/Sprites/Quarantined","*.png",SearchOption.AllDirectories):new string[0])
     {
      string path=file.Replace('\\','/');AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate);
      var sprite=AssetDatabase.LoadAssetAtPath<Sprite>(path);
      if(!sprite)throw new Exception("Unity did not create a Sprite asset for: "+path+". Check the preceding AssetDatabase/ArtifactDB import errors.");
      png++;
     }
-    foreach(string file in Directory.GetFiles("Assets/AzureDreams/Sprites/Indexed","clut_words.asset",SearchOption.AllDirectories))
+    foreach(string file in Directory.Exists("Assets/AzureDreams/Sprites/Indexed")?Directory.GetFiles("Assets/AzureDreams/Sprites/Indexed","clut_words.asset",SearchOption.AllDirectories):new string[0])
     {
      var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(file.Replace('\\','/'));if(!texture)continue;
      if(texture.name!="clut_words"){texture.name="clut_words";EditorUtility.SetDirty(texture);names++;}
