@@ -5,7 +5,7 @@
       "z": 38.0,
       "width": 1.0,
       "height": 1.75,
-      "style": "Residence",
+      "style": "Temple",
       "interior": "Interior_11_temple"
     },
     {
@@ -29,7 +29,7 @@
       "z": 51.0,
       "width": 1.0,
       "height": 1.75,
-      "style": "Residence",
+      "style": "Rhodes",
       "interior": "Interior_21_rhodes_house"
     },
     {
@@ -93,7 +93,7 @@
       "z": 68.0,
       "width": 1.0,
       "height": 1.75,
-      "style": "Residence",
+      "style": "Hospital",
       "interior": "Interior_0f_hospital"
     },
     {
@@ -149,7 +149,7 @@
       "z": 80.0,
       "width": 1.0,
       "height": 1.75,
-      "style": "Residence",
+      "style": "Restaurant",
       "interior": "Interior_0e_restaurant"
     },
     {
@@ -165,7 +165,8 @@
       "z": 98.0,
       "width": 1.0,
       "height": 1.75,
-      "style": "Residence"
+      "style": "Residence",
+      "interior": "Interior_24_dr_hal_house"
     },
     {
       "x": 112.0,

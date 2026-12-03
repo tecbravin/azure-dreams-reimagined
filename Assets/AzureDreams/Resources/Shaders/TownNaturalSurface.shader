@@ -1,0 +1,94 @@
+Shader "AzureDreams/TownNaturalSurface"
+{
+ Properties
+ {
+  _MainTex ("Painted foliage", 2D) = "white" {}
+  _Tint ("Tint", Color) = (1,1,1,1)
+  _SurfaceKind ("0 bark, 1 foliage, 2 sign wood, 3 old panel", Float) = 0
+  _UseVertexColor ("Use mesh colors", Float) = 1
+  [HideInInspector] _UsePaintedTexture ("Use full UV painted surface", Float) = 0
+  [HideInInspector] _TreeProjection ("Tree foliage world projection", Float) = 0
+  _AtlasCell ("Texture scale and offset", Vector) = (0.5,1,0,0)
+ }
+ SubShader
+ {
+  Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+  Pass
+  {
+   Tags { "LightMode"="UniversalForward" }
+   HLSLPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+   #include "Assets/AzureDreams/Shaders/TownNaturalSurface.cginc"
+   TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+   CBUFFER_START(UnityPerMaterial)
+   float4 _Tint, _AtlasCell;
+   float _SurfaceKind, _UseVertexColor, _UsePaintedTexture, _TreeProjection;
+   CBUFFER_END
+   struct Vertex {float4 vertex:POSITION;float3 normal:NORMAL;float4 color:COLOR;float2 uv:TEXCOORD0;};
+   struct Pixel {float4 position:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float4 color:COLOR;float2 uv:TEXCOORD2;};
+   // Wind: foliage (kind 1) sways, more the higher above the ground it is; slow gusts travel across town.
+   float3 Sway(float3 world)
+   {
+       if (abs(_SurfaceKind-1.0)>.5) return world;
+       float t=_Time.y;
+       float height=saturate((world.y-.4)/3.0);
+       float gust=.6+.4*sin(t*.35+world.x*.05+world.z*.04);
+       float2 wave=float2(sin(t*1.4+world.x*.6+world.z*.3),cos(t*1.1+world.z*.5+world.x*.2)*.6);
+       world.xz+=wave*.07*height*gust;
+       return world;
+   }
+   Pixel vert(Vertex v) {Pixel o;float3 swayed=Sway(TransformObjectToWorld(v.vertex.xyz));o.position=TransformWorldToHClip(swayed);o.world=swayed;o.normal=TransformObjectToWorldNormal(v.normal);o.color=lerp(float4(1,1,1,1),v.color,_UseVertexColor)*_Tint;o.uv=v.uv;return o;}
+   half4 frag(Pixel i):SV_Target
+   {
+    float2 uv=_UsePaintedTexture>.5?i.uv:(i.uv*.72+.14)*_AtlasCell.xy+_AtlasCell.zw;
+    float3 painted=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).rgb;
+    if(_TreeProjection>.5)
+    {
+     float3 w=pow(abs(normalize(i.normal)),8);w/=max(dot(w,float3(1,1,1)),.0001);
+     float3 p=i.world*.45;
+     painted=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,p.zy).rgb*w.x+SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,p.xz).rgb*w.y+SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,p.xy).rgb*w.z;
+    }
+    float3 natural=NaturalSurface(i.color.rgb,i.normal,i.world,i.uv,_SurfaceKind,painted);
+    float light=.62+.48*saturate(dot(normalize(i.normal),normalize(float3(-.5,1,-.35))));
+    // Preserve the lighting of every existing material; extra modelling only belongs to HD tree leaves.
+    light=lerp(.72+.38*saturate(dot(normalize(i.normal),normalize(float3(-.5,1,-.35)))),light,saturate(_TreeProjection));
+    return half4(lerp(natural,painted*light,saturate(_UsePaintedTexture)),1);
+   }
+   ENDHLSL
+  }
+ }
+ SubShader
+ {
+  Tags { "RenderType"="Opaque" }
+  Pass
+  {
+   CGPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include "UnityCG.cginc"
+   #include "Assets/AzureDreams/Shaders/TownNaturalSurface.cginc"
+   sampler2D _MainTex;
+   float4 _Tint, _AtlasCell;
+   float _SurfaceKind, _UseVertexColor, _UsePaintedTexture, _TreeProjection;
+   struct Vertex {float4 vertex:POSITION;float3 normal:NORMAL;float4 color:COLOR;float2 uv:TEXCOORD0;};
+   struct Pixel {float4 position:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float4 color:COLOR;float2 uv:TEXCOORD2;};
+   Pixel vert(Vertex v) {Pixel o;o.position=UnityObjectToClipPos(v.vertex);o.world=mul(unity_ObjectToWorld,v.vertex).xyz;o.normal=UnityObjectToWorldNormal(v.normal);o.color=lerp(float4(1,1,1,1),v.color,_UseVertexColor)*_Tint;o.uv=v.uv;return o;}
+   fixed4 frag(Pixel i):SV_Target
+   {
+    float2 uv=_UsePaintedTexture>.5?i.uv:(i.uv*.72+.14)*_AtlasCell.xy+_AtlasCell.zw;
+    float3 painted=tex2D(_MainTex,uv).rgb;
+    if(_TreeProjection>.5)
+    {
+     float3 w=pow(abs(normalize(i.normal)),8);w/=max(dot(w,float3(1,1,1)),.0001);float3 p=i.world*.45;
+     painted=tex2D(_MainTex,p.zy).rgb*w.x+tex2D(_MainTex,p.xz).rgb*w.y+tex2D(_MainTex,p.xy).rgb*w.z;
+    }
+    float3 natural=NaturalSurface(i.color.rgb,i.normal,i.world,i.uv,_SurfaceKind,painted);
+    float n=saturate(dot(normalize(i.normal),normalize(float3(-.5,1,-.35))));float light=lerp(.72+.38*n,.62+.48*n,saturate(_TreeProjection));
+    return fixed4(lerp(natural,painted*light,saturate(_UsePaintedTexture)),1);
+   }
+   ENDCG
+  }
+ }
+}

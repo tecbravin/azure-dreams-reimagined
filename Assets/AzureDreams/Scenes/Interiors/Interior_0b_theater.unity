@@ -105,8 +105,8 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 3a58730d923c4739b446899a0d0402c5, type: 2}
   surfaceShader: {fileID: 4800000, guid: aeae4c31bf4248c58780c7cd63d2603c, type: 3}
   surfaceTextures:
-  - {fileID: 2800000, guid: 14ecfbd41c732bf4e83111baaeebaac8, type: 3}
-  - {fileID: 2800000, guid: c8a4fee2593dd7343abd92edf070e794, type: 3}
+  - {fileID: 2800000, guid: 050a4d418bf08914ca8d1abe57f6f5db, type: 3}
+  - {fileID: 2800000, guid: d2cd64243d828d14fa226c48d7fd73e4, type: 3}
   - {fileID: 2800000, guid: a866eb087bf344a4d9284a2eb3d8bda8, type: 3}
   - {fileID: 2800000, guid: 43635c2ce5fb57d48a87ced90118d992, type: 3}
   - {fileID: 2800000, guid: 0c5e7aca55da265498cdd6131dd43757, type: 3}
@@ -172,7 +172,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: c72c60375a9058142a056ae7eaabb293, type: 3}
   - {fileID: 2800000, guid: 68642a92c4bc6c14fbbca0c949aeedc7, type: 3}
   - {fileID: 2800000, guid: 29bb37d1305e0f64c8bcd317a906de1c, type: 3}
-  - {fileID: 2800000, guid: 2afa27a618b68dc4d8d00e34bf3a7d19, type: 3}
+  - {fileID: 2800000, guid: a8130c434903fa8459093664458052f2, type: 3}
   entryPosition: {x: 15, y: 0, z: 19}
   residentPrefabs:
   - {fileID: 5151358256163527516, guid: 8e74514bcd904d8791054cca394493cb, type: 3}

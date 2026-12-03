@@ -1,0 +1,11 @@
+# Zu HD — Redesigned
+
+Species38 (0x26). Original `../extracted_assets/rom_monster_sprites/38_Zu.png/.json`,96pxsourcecells,origin26/40,bank23574528,121omittedsharedparts. Retaildefinition `Tools/build_retail_monster_actions.py`: Zu0/5/(15)/30/10.75complete HDposes:25idle/hover,15attack,10authoredcasting,15authoredsleep/slump,10authoredrecoil. Idle/walk retainnative timing; nativeattack25/29/etc aliases directionidle, otherthreeattackposes preserveframes/ticks. Cast/sleep/recoil reconstructcompletebody because sourcecommands include missing/sharedparts. These are artistic reconstructions,not newcompleteROMextractions.
+
+5sourceviews+3mirrors,8directions,7actions. Batch0directionrows; otherbatches transposecolumns. Rear-leftattackface incorrectly generated side-on: curatedcorrectrearcastingposes replace38/39/40. Bluehead,goldmane,redtinyeyes,creamwingtips andthinblue/goldtufttail retained. Nativepaletteramps blue11..15,gold8..10,eyes6..7,neutralcream1..5. Mask+fourLUTs fromoneenemyart. Atlas3840x3072/384cells/288PPU,80rectangles(75poses+5unusedpadding),only `Resources/Reimagined/Monsters/HD/Zu`, selectedvia species38 in `MonsterTurnSpriteView.Reimagined.cs`/AssetMode.
+
+Existing AnimateFade calls BeginDefeat, so HDdefeatedsequence has4distinctcuratedstages [recoil0,recoil1,slump0,slump2],.5seconds,then16nativefade ticks.31tickEditorvalidation assertsall4frames,HDthroughout,noearlyfade,brightness.25. Classic/prefab/collider/paralysisAI/movement/status unchanged.
+
+Editor validation `Validation/ZuHD`:896weighted/56action-directions/8LateUpdate/4modes/4palettes/frog-speciesguards,31defeatticks,6GPUrenderspassed. Native anchorvalidation readsClassicfirstcell alpha bottom113 vs pivot112; floatingtail extends1nativepixelbelowpivot. Genericground-foot assertion was inappropriate and replacedbyactualnativeanchorcomparison. Classic/HD bounds[91,38,167,121]/[92,39,166,120],within1pixel. Compile0errors/warnings. NoPlay/persistedsettings; ownervisualreviewingameremains.
+
+Tools `prepare_zu_hd.py`, `install_zu_hd.py`, `check_zu_hd.py`; raw/reference/prompts/75individualPNGs/GIF/atlasJSON/ZIPin `ArtExperiments/ZuHD/FullSheet-v1`. Codeindex/Graphifyupdated; sixexistingJSONASTfailuresretained.

@@ -138,6 +138,15 @@ namespace AzureDreamsReimagined
             }
 
             _kewneSkipFade = 1f;
+            yield return WebDeferredResources.LoadPack(WebDeferredResources.Tower);
+            if (!WebDeferredResources.Ready(WebDeferredResources.Tower))
+            {
+                _kewneSkipFade = _kewneSkipHeld = 0f;
+                _kewneSkipTransition = false;
+                _kewneMeeting = KewneMeeting.Introduction;
+                _message = T("Tower resources could not load. Try again.", "Os recursos da torre não carregaram. Tente novamente.");
+                yield break;
+            }
             _kewneTutorialChoice = false;
             EnterTower();
             yield return null;
@@ -166,7 +175,7 @@ namespace AzureDreamsReimagined
             string binding = _cancel?.GetBindingDisplayString() ?? "Q";
             string label = T($"Skip [{binding}]", $"Pular [{binding}]");
             _dialogueSkipStyle ??= new GUIStyle(_messageStyle) { fontSize = 12, wordWrap = false };
-            float labelWidth = _dialogueSkipStyle.CalcSize(new GUIContent(label)).x;
+            float labelWidth = CachedTextSize(_dialogueSkipStyle, label).x;
             float rightEdge = width - 50f * (width / Screen.width);
             var labelRect = new Rect(rightEdge - labelWidth - 1f, 31f, labelWidth, 24f);
 
@@ -219,12 +228,26 @@ namespace AzureDreamsReimagined
             }
         }
 
+        private const float KewneNamingRowHeight = 40f;
+        private GUIStyle _kewneNameInputStyle;
+
         private void DrawKewneMeetingChoices(Rect choices)
         {
             if (_kewneMeeting == KewneMeeting.Naming)
             {
-                _kewneNameDraft=GUI.TextField(new Rect(choices.x,choices.y,choices.width,DialogueChoiceRowHeight-2f),_kewneNameDraft,24);
-                if(DrawInventoryButton(new Rect(choices.x,choices.y+DialogueChoiceRowHeight,choices.width,DialogueChoiceRowHeight-2f),T("Confirm name","Confirmar nome")))ConfirmKewneName();
+                float buttonWidth = Mathf.Min(120f, choices.width * .4f);
+                const float gap = 8f;
+                var confirm = new Rect(choices.xMax - buttonWidth, choices.y, buttonWidth, KewneNamingRowHeight - 2f);
+                var input = new Rect(choices.x, choices.y, choices.width - buttonWidth - gap, confirm.height);
+                _kewneNameInputStyle ??= new GUIStyle(GUI.skin.textField)
+                {
+                    fontSize = 15,
+                    alignment = TextAnchor.MiddleLeft,
+                    padding = new RectOffset(7, 7, 3, 3),
+                    fixedHeight = 0f
+                };
+                _kewneNameDraft=GUI.TextField(input,_kewneNameDraft,24,_kewneNameInputStyle);
+                if(DrawInventoryButton(confirm,T("Confirm","Confirmar")))ConfirmKewneName();
                 return;
             }
             if (_kewneMeeting != KewneMeeting.Question) return;
@@ -307,6 +330,9 @@ namespace AzureDreamsReimagined
             _tutorialDialogue = 0;
         }
 
+        private const int KewneImportantTopic = 9;
+        private float _tutorialDialogueStarted;
+
         private static int TutorialHintPageCount(int topic) => topic == 6 ? 4 : topic == 7 ? 2 : 1;
 
         private void DrawTutorial(float width, float height)
@@ -336,14 +362,18 @@ namespace AzureDreamsReimagined
                         "Os familiares normalmente seguem a estratégia definida. Use Comandar para escolher a ação e a direção deles no próximo turno.")
                     : T("Your familiar follows the order after you take your own action.",
                         "Seu familiar executa a ordem depois que você fizer a sua ação."),
+                KewneImportantTopic => T("Hey, I smell something important here! Stay alert!",
+                    "Ei, sinto cheiro de algo importante aqui! Fique atento!"),
                 _ => T("Watch your step. There are hidden traps near the elevator.", "Cuidado onde pisa. Há armadilhas escondidas perto do elevador.")
             };
             var panel = new Rect(width * 0.1f, height - 120f, width * 0.8f, 104f);
             DrawDialogueFrame(panel);
-            DrawDialoguePortrait(FindDialoguePortrait("Kewne"), panel);
+            DrawDialoguePortrait(_tutorialDialogue == KewneImportantTopic
+                ? KewneDialoguePortrait(KewnePortraitPrefix + "6_frame0", _tutorialDialogueStarted)
+                : FindDialoguePortrait("Kewne"), panel);
             DrawHudText(new Rect(panel.x + 13, panel.y + 8, panel.width - 26, 22), "Kewne", _bodyStyle, dialogue: true);
             DrawHudText(new Rect(panel.x + 13, panel.y + 31, panel.width - 26, 49), line, _messageStyle, dialogue: true);
-            if (GUI.Button(new Rect(panel.xMax - 146, panel.yMax - 28, 136, 22), WithInteractHint("Continue", "Continuar")))
+            if (CrispButton(new Rect(panel.xMax - 146, panel.yMax - 28, 136, 22), WithInteractHint("Continue", "Continuar")))
                 FinishTutorialDialogue();
         }
     }

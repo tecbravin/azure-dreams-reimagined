@@ -1,0 +1,11 @@
+{
+  "description": "Ler AGENTS/HANDOFF, consultar CODE_INDEX e registrar checkpoints de tarefas.",
+  "hooks": {
+    "SessionStart": [{"hooks": [{"type": "command", "command": "python \"C:/Users/tecbr/Documents/Projetos Pessoais/Azure/Azure Dreams Reimagined/Tools/agent_workflow_hook.py\" context", "timeout": 10, "additionalContextLimit": 16000, "statusMessage": "Lendo AGENTS.md e HANDOFF.md"}]}],
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "python \"C:/Users/tecbr/Documents/Projetos Pessoais/Azure/Azure Dreams Reimagined/Tools/agent_workflow_hook.py\" context", "timeout": 10, "additionalContextLimit": 16000}]}],
+    "SubagentStart": [{"hooks": [{"type": "command", "command": "python \"C:/Users/tecbr/Documents/Projetos Pessoais/Azure/Azure Dreams Reimagined/Tools/agent_workflow_hook.py\" context", "timeout": 10, "additionalContextLimit": 16000}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "python \"C:/Users/tecbr/Documents/Projetos Pessoais/Azure/Azure Dreams Reimagined/Tools/agent_workflow_hook.py\" stop", "timeout": 10}]}],
+    "Interrupt": [{"hooks": [{"type": "command", "command": "python \"C:/Users/tecbr/Documents/Projetos Pessoais/Azure/Azure Dreams Reimagined/Tools/agent_workflow_hook.py\" interrupt", "timeout": 3}]}],
+    "SessionEnd": [{"hooks": [{"type": "command", "command": "python \"C:/Users/tecbr/Documents/Projetos Pessoais/Azure/Azure Dreams Reimagined/Tools/agent_workflow_hook.py\" interrupt", "timeout": 3}]}]
+  }
+}

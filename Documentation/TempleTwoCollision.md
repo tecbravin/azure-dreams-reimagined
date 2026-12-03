@@ -1,0 +1,13 @@
+# Templo 2 — colisão e superfícies caminháveis
+
+`TowerGameController.TempleCollision.cs` é limitado ao interior `Interior_12_temple_2`. A geometria capturada `Resources/Town/Interiors/Interior_12_temple_2/geometry.json` fornece tanto o MeshCollider quanto os dados usados pelo movimento cinemático de Koh; adicionar apenas um Collider não alteraria o movimento do controlador.
+
+As faces com inclinação caminhável (normal vertical absoluta>=0,65) dão alturas por coordenadas baricêntricas e gradiente da rampa. A consulta escolhe a superfície mais alta alcançável até0,4unidade acima dos pés, preservando chão sob superfícies elevadas e evitando teleporte direto para o topo dos pilares. Paredes verticais são segmentosXZ com o intervalo vertical interpolado do triângulo no ponto mais próximo, com o raio0,3deKoh. Isso bloqueia paredes/pilares sem bloquear quem está sobre os alambrados. Pequenos espelhos internos de0,375da geometria da rampa permitem até0,4de passagem quando sustentados pela própria inclinação.
+
+`RetailTownGround` e `RetailTownGroundOpen` usam esse suporte no templo2. `TownPlayerPositionOpen` confere as paredes e a superfície de chegada; `TownObstacleTop` deixa de usar a recuperação genérica de móveis nesse interior. O modelo inteiro recebe também umMeshCollider para consultas físicas. Nas bordas elevadas, sair do apoio mantém altura para a gravidade agir, em vez de encaixar imediatamente no piso inferior.
+
+Rampas principais: centrosx14,75 e31,25, z14,375→10, suporte y14,375-z. As faixas superiores dos alambrados usam y15-z. Esses valores foram verificados contra as faces capturadas, não usados como retângulos de colisão inventados.
+
+Descer na direção do gradiente negativo dispara escorregamento, com aceleração de2,5até7unidades/s e subpassos<=0,08. Subir continua com movimento normal. Carregamento de objeto, salto ou saída do interior cancelam o estado. Ao chegar no piso ou encontrar bloqueio, a animação e o estado de escorregamento são limpos. A animação sentada reaproveita a apresentação do escorregamento já existente no cassino; a mecânica do templo é solicitada pelo usuário, sem alegar timing extraído do original.
+
+Validação semPlay/PlayerPrefs: `Validation/TempleTwo/Validate.cs` e result.json.86amostras de rampa,80de alambrado,29de parede/pilar (todos12pilares em2alturas incluídos),112passos de subida pelo método real de movimento e30passos de escorregamento alcançando o piso nas duas rampas. Testado que caminhar para cima não inicia o escorregamento. Criação doMeshCollider confirmada e recursos temporários liberados. Compilação eConsole conferidos; não houve teste de uma partida do proprietário.

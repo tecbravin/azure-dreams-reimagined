@@ -6,7 +6,7 @@ namespace AzureDreamsReimagined
 {
     /// <summary>Assembled retail field sprites with their original timed sequences.</summary>
     [DefaultExecutionOrder(10), DisallowMultipleComponent]
-    public sealed class RetailTownResidentSpriteView : MonoBehaviour
+    public sealed partial class RetailTownResidentSpriteView : MonoBehaviour
     {
         [Serializable] private sealed class Sequence
         {
@@ -25,6 +25,10 @@ namespace AzureDreamsReimagined
         {
             public int cellSize, columns, frameCount;
             public float pivotX, pivotY, ticksPerSecond, groundingPixels;
+            public float pixelsPerUnitScale; // Optional HD overlay scale; absent native manifests retain 1x.
+            // Optional per-cel HD calibration. Native banks omit these and retain 1x.
+            public float[] frameScales;
+            public Vector2[] framePivots;
             public Clip[] clips;
         }
 
@@ -48,15 +52,16 @@ namespace AzureDreamsReimagined
 
         public void Configure(Texture2D atlas, TextAsset animations, float pixelsPerUnit = TownPixelsPerUnit)
         {
+            bool reuseHdRenderer = _renderer && _atlas && atlas && _atlas.name == atlas.name && HasHdResidentArt(atlas.name);
             // A resident can be reconfigured (e.g. a town bank replaced by a scene-specific
             // minigame bank in the casino or gym): drop the previous frames and visual.
             if (_frames != null)
             {
                 foreach (var frame in _frames)
-                    if (frame) Destroy(frame);
-                if (_renderer) Destroy(_renderer.gameObject);
+                    if (frame) ReleaseFieldObject(frame);
+                if (_renderer && !reuseHdRenderer) ReleaseFieldObject(_renderer.gameObject);
                 _frames = null;
-                _renderer = null;
+                if (!reuseHdRenderer) _renderer = null;
                 _clip = null;
                 _bank = null;
             }
@@ -69,6 +74,8 @@ namespace AzureDreamsReimagined
         private void Awake()
         {
             if (_frames != null) return;
+            ResolveResidentArtAssets();
+            _visibleBodyHeight = -1f;
             if (!_atlas || !_animationData) return;
             _bank = JsonUtility.FromJson<Bank>(_animationData.text);
             if (!ValidBank())
@@ -85,15 +92,25 @@ namespace AzureDreamsReimagined
                 // Align the lowest standing/walking foot pixel with the actor's floor anchor.
                 // One constant per bank preserves the original animation's bounce and scale.
                 var pivot = new Vector2(_bank.pivotX, _bank.pivotY - _bank.groundingPixels / _bank.cellSize);
+                if (_bank.framePivots != null && i < _bank.framePivots.Length)
+                    pivot = _bank.framePivots[i];
+                float frameScale = _bank.frameScales != null && i < _bank.frameScales.Length && _bank.frameScales[i] > 0f
+                    ? _bank.frameScales[i] : 1f;
                 _frames[i] = Sprite.Create(_atlas, rectangle, pivot,
-                    _pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                    _pixelsPerUnit * (_bank.pixelsPerUnitScale > 0f ? _bank.pixelsPerUnitScale : 1f) / frameScale, 0, SpriteMeshType.FullRect);
                 _frames[i].name = name + " retail frame " + i;
             }
-            var visual = new GameObject("Retail field sprite");
-            visual.transform.SetParent(transform, false);
-            _renderer = visual.AddComponent<SpriteRenderer>();
+            if (!_renderer)
+            {
+                var visual = new GameObject("Retail field sprite");
+                visual.transform.SetParent(transform, false);
+                _renderer = visual.AddComponent<SpriteRenderer>();
+            }
             _renderer.shadowCastingMode = ShadowCastingMode.Off;
             _renderer.receiveShadows = false;
+            // A soft foot contact avoids projecting the full billboard onto the town pavement.
+            if (TryGetComponent<Rendering.ActorGroundShadow>(out var groundShadow))
+                groundShadow.SoftContactOnly = true;
             _lastPosition = transform.position;
             if (!SelectClip("idle"))
             {
@@ -215,6 +232,59 @@ namespace AzureDreamsReimagined
             PresentFrame(direction);
         }
 
+        private float _visibleBodyHeight = -1f;
+
+        /// <summary>World height from the feet to the top of the head in the idle frame (opaque pixels).</summary>
+        internal float VisibleBodyHeight()
+        {
+            if (_visibleBodyHeight > 0f) return _visibleBodyHeight;
+            float scale = _renderer ? Mathf.Abs(_renderer.transform.lossyScale.y) : 1f;
+            float pixels = 42f;
+            var sprite = _renderer ? _renderer.sprite : null;
+            if (sprite && sprite.texture)
+            {
+                // The atlases are usually not CPU-readable: copy this frame's cell through the GPU once.
+                var rect = sprite.textureRect;
+                int w = Mathf.RoundToInt(rect.width), h = Mathf.RoundToInt(rect.height);
+                Color32[] colors = null;
+                if (sprite.texture.isReadable)
+                    colors = sprite.texture.GetPixels32();
+                var previous = RenderTexture.active;
+                RenderTexture rt = null;
+                Texture2D copy = null;
+                try
+                {
+                    int width = sprite.texture.width;
+                    int x0 = Mathf.RoundToInt(rect.x), y0 = Mathf.RoundToInt(rect.y);
+                    if (colors == null)
+                    {
+                        rt = RenderTexture.GetTemporary(sprite.texture.width, sprite.texture.height, 0, RenderTextureFormat.ARGB32);
+                        Graphics.Blit(sprite.texture, rt);
+                        RenderTexture.active = rt;
+                        copy = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                        copy.ReadPixels(new Rect(x0, y0, w, h), 0, 0);
+                        copy.Apply(false);
+                        colors = copy.GetPixels32();
+                        width = w; x0 = 0; y0 = 0;
+                    }
+                    int top = -1;
+                    for (int y = h - 1; y >= 0 && top < 0; y--)
+                        for (int x = 0; x < w; x++)
+                            if (colors[(y0 + y) * width + x0 + x].a > 16) { top = y; break; }
+                    if (top >= 0) pixels = Mathf.Max(8f, top + 1 - sprite.pivot.y);
+                }
+                finally
+                {
+                    RenderTexture.active = previous;
+                    if (rt) RenderTexture.ReleaseTemporary(rt);
+                    if (copy) ReleaseFieldObject(copy);
+                }
+            }
+            float ppu = sprite ? sprite.pixelsPerUnit : _pixelsPerUnit;
+            _visibleBodyHeight = pixels / Mathf.Max(1f, ppu) * scale;
+            return _visibleBodyHeight;
+        }
+
         private void UpdatePoolWaterline()
         {
             if (!_poolSwimming)
@@ -225,9 +295,12 @@ namespace AzureDreamsReimagined
                 return;
             }
 
-            // Put the waist at the surface. The shader hides the submerged
+            // Half submerged: the waterline sits at the waist of THIS sprite (bodies differ a
+            // lot: Nico's cels are much shorter than the grandpa's). The shader hides the submerged
             // portion even when transparent sprite and water sorting disagree.
-            const float waistHeight = .64f;
+            // Only the legs and hips under water; capped so a mis-measured (too tall) frame never sinks
+            // a resident past the waist.
+            float waistHeight = Mathf.Min(VisibleBodyHeight() * .35f, .55f);
             float bob = Mathf.Sin(Time.time * 2.8f) * .02f;
             var position = transform.position;
             position.y = _poolWaterHeight - waistHeight + bob;
@@ -263,6 +336,7 @@ namespace AzureDreamsReimagined
 
         private void PresentFrame(int direction)
         {
+            _presentedDirection = direction;
             var sequence = _clip.directions[direction];
             int total = 0;
             foreach (int ticks in sequence.ticks) total += ticks;
@@ -277,10 +351,10 @@ namespace AzureDreamsReimagined
 
         private void OnDestroy()
         {
-            if (_poolSpriteMaterial) Destroy(_poolSpriteMaterial);
+            if (_poolSpriteMaterial) ReleaseFieldObject(_poolSpriteMaterial);
             if (_frames == null) return;
             foreach (var frame in _frames)
-                if (frame) Destroy(frame);
+                if (frame) ReleaseFieldObject(frame);
         }
     }
 }

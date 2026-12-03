@@ -33,3 +33,7 @@ __pycache__/
 InitTestScene*.unity*
 *.unitypackage
 graphify-out/
+
+# Estado transitório dos hooks (o checkpoint legível fica no HANDOFF.md)
+.codex/workflow-state/
+HANDOFF.md.workflow-tmp

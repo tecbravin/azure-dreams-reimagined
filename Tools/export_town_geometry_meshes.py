@@ -178,6 +178,7 @@ def export_one(index):
         # the fourth via the quad packet. OBJ preserves the full quad.
         ids = " ".join(f"{v + 1}/{uv_index + corner}/{normal + 1}" for corner, v in enumerate(face))
         lines.append(f"f {ids}")
+        uv_index += len(uv_pairs)
     obj.write_text("\n".join(lines) + "\n", encoding="utf-8")
     report = {"type_index": index, "source_metadata": f"../{stem}_metadata.json",
               "obj": obj.name, "vertex_count": len(vertices), "normal_count": len(normals),

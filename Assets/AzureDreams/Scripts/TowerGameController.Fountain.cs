@@ -7,6 +7,10 @@ namespace AzureDreamsReimagined
     {
         private GameObject _fountainCollisionRoot;
         private readonly Dictionary<Vector2Int, List<FountainFace>> _fountainFaces = new();
+        // Water of the basin and the jet (page_44_clut_32390 / 32448) is not solid: inside the basin Koh
+        // stands knee-deep (surface - FountainWadeDepth), so he can jump in over the rim and out again.
+        private readonly Dictionary<Vector2Int, List<FountainFace>> _fountainWater = new();
+        private const float FountainWadeDepth = 0.35f;
         private struct FountainFace
         {
             public Vector3 A, B, C;
@@ -25,9 +29,16 @@ namespace AzureDreamsReimagined
         {
             _fountainCollisionRoot=root;
             _fountainFaces.Clear();
+            _fountainWater.Clear();
             root.AddComponent<MeshCollider>().sharedMesh=mesh;
             var vertices=mesh.vertices;
-            var indices=mesh.triangles;
+            var materials=root.TryGetComponent<MeshRenderer>(out var meshRenderer) ? meshRenderer.sharedMaterials : null;
+            for(int sub=0;sub<mesh.subMeshCount;sub++)
+            {
+            var texture=materials!=null && sub<materials.Length && materials[sub] && materials[sub].mainTexture ? materials[sub].mainTexture.name : "";
+            bool water=texture is "page_44_clut_32390" or "page_44_clut_32448";
+            bool jet=texture=="page_44_clut_32448";
+            var indices=mesh.GetTriangles(sub);
             for(int i=0;i<indices.Length;i+=3)
             {
                 var face=new FountainFace { A=root.transform.TransformPoint(vertices[indices[i]]), B=root.transform.TransformPoint(vertices[indices[i+1]]), C=root.transform.TransformPoint(vertices[indices[i+2]]) };
@@ -35,22 +46,40 @@ namespace AzureDreamsReimagined
                 if(Mathf.Abs(area)<.00001f)continue;
                 int x0=Mathf.FloorToInt(Mathf.Min(face.A.x,Mathf.Min(face.B.x,face.C.x))), x1=Mathf.FloorToInt(Mathf.Max(face.A.x,Mathf.Max(face.B.x,face.C.x)));
                 int z0=Mathf.FloorToInt(Mathf.Min(face.A.z,Mathf.Min(face.B.z,face.C.z))), z1=Mathf.FloorToInt(Mathf.Max(face.A.z,Mathf.Max(face.B.z,face.C.z)));
+                if(jet)continue; // the falling water is neither ground nor obstacle
+                var table=water ? _fountainWater : _fountainFaces;
                 for(int z=z0;z<=z1;z++)for(int x=x0;x<=x1;x++)
                 {
                     var cell=new Vector2Int(x,z);
-                    if(!_fountainFaces.TryGetValue(cell,out var faces))_fountainFaces[cell]=faces=new List<FountainFace>();
+                    if(!table.TryGetValue(cell,out var faces))table[cell]=faces=new List<FountainFace>();
                     faces.Add(face);
                 }
             }
+            }
+        }
+
+        /// <summary>Surface height of the fountain's basin water at a point, or -infinity.</summary>
+        private float FountainWaterSurface(Vector3 point)
+        {
+            if(_interior || !_fountainCollisionRoot)return float.NegativeInfinity;
+            if(!_fountainWater.TryGetValue(new Vector2Int(Mathf.FloorToInt(point.x),Mathf.FloorToInt(point.z)),out var faces))return float.NegativeInfinity;
+            float top=float.NegativeInfinity;
+            foreach(var face in faces)
+                if(face.Height(new Vector2(point.x,point.z),out float y))top=Mathf.Max(top,y);
+            return top;
         }
 
         private float FountainSurface(Vector3 point, float ceiling=float.PositiveInfinity)
         {
             if(_interior || !_fountainCollisionRoot)return float.NegativeInfinity;
-            if(!_fountainFaces.TryGetValue(new Vector2Int(Mathf.FloorToInt(point.x),Mathf.FloorToInt(point.z)),out var faces))return float.NegativeInfinity;
+            _fountainFaces.TryGetValue(new Vector2Int(Mathf.FloorToInt(point.x),Mathf.FloorToInt(point.z)),out var faces);
             float top=float.NegativeInfinity;
+            if(faces!=null)
             foreach(var face in faces)
                 if(face.Height(new Vector2(point.x,point.z),out float y) && y<=ceiling+.001f)top=Mathf.Max(top,y);
+            // Inside the basin the floor is the water, knee-deep.
+            float water=FountainWaterSurface(point);
+            if(!float.IsNegativeInfinity(water))top=Mathf.Max(top,water-FountainWadeDepth);
             return top;
         }
 

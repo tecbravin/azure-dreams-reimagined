@@ -20,7 +20,21 @@ namespace AzureDreamsReimagined
         private SpriteRenderer _secondTowerOrb, _secondTowerGlow, _secondTowerSeal;
         private bool _ascendToSecondTower;
 
-        private bool SecondTowerElevatorUnsealed => TownSaveVariables.GetBool(BeldoClearedKey);
+        // Read from PlayerPrefs (string concat + lookup) at most twice a second instead of every LateUpdate on floor 2.
+        private bool _secondTowerUnsealedCache;
+        private float _secondTowerUnsealedAt = -10f;
+        private bool SecondTowerElevatorUnsealed
+        {
+            get
+            {
+                if (Time.unscaledTime - _secondTowerUnsealedAt > 0.5f || Time.unscaledTime < _secondTowerUnsealedAt)
+                {
+                    _secondTowerUnsealedAt = Time.unscaledTime;
+                    _secondTowerUnsealedCache = TownSaveVariables.GetBool(BeldoClearedKey);
+                }
+                return _secondTowerUnsealedCache;
+            }
+        }
         private bool HasSecondTowerElevator => _area == Area.Tower && _floor == 2 && _secondTowerElevator;
         private bool OnSecondTowerElevator => HasSecondTowerElevator && _playerCell == SecondTowerElevatorCell;
 
@@ -29,7 +43,7 @@ namespace AzureDreamsReimagined
             _secondTowerElevator = null;
             if (_floor != 2 || _towerFloorLayout == null ||
                 !_towerFloorLayout.IsWalkable(SecondTowerElevatorCell.x, SecondTowerElevatorCell.y)) return;
-            if (!HasRetailElevatorArt) _elevatorSheet = AssetMode.Load<Texture2D>("Tower/ElevatorSheet");
+            bool hasArt = EnsureElevatorSprites();
 
             var cell = SecondTowerElevatorCell;
             var root = new GameObject("Second tower elevator");
@@ -37,7 +51,7 @@ namespace AzureDreamsReimagined
             root.transform.position = new Vector3(cell.x, TowerGroundY(cell), cell.y);
             _generated.Add(root);
             _secondTowerElevator = root.transform;
-            if (!HasRetailElevatorArt || _elevatorFrames == null)
+            if (!hasArt)
             {
                 CreateMarker(cell, "Second tower elevator (sealed)", _accentMaterial, PrimitiveType.Cylinder, 0.7f);
                 return;
@@ -65,10 +79,13 @@ namespace AzureDreamsReimagined
             if (!SecondTowerElevatorUnsealed)
             {
                 // Grey, lifeless core; the seal glyph slowly pulses.
-                _secondTowerOrb.sprite = _elevatorFrames[0];
-                _secondTowerOrb.color = new Color(0.42f, 0.42f, 0.45f, 1f);
-                _secondTowerOrb.transform.localScale = Vector3.one * (2f * ElevatorBlockHalfWidth * 0.62f);
-                _secondTowerGlow.enabled = false;
+                if (_secondTowerOrb.sprite != _elevatorFrames[0])
+                {
+                    _secondTowerOrb.sprite = _elevatorFrames[0];
+                    _secondTowerOrb.color = new Color(0.42f, 0.42f, 0.45f, 1f);
+                    _secondTowerOrb.transform.localScale = Vector3.one * (2f * ElevatorBlockHalfWidth * 0.62f);
+                    _secondTowerGlow.enabled = false;
+                }
                 if (_secondTowerSeal)
                 {
                     _secondTowerSeal.enabled = true;

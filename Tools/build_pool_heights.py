@@ -42,5 +42,21 @@ for z in range(1,127):
             W[z*128+x]=H[z*128+x]
 for z in range(6,40):
     print('%2d '%z+''.join(('~' if W[z*128+x]==192 else '.') if W[z*128+x]!=-32768 else ('o' if H[z*128+x]!=-32768 else '#') for x in range(6,45)))
+# Green curb around the water (walls up to y=1.25 in surface 14): walkable a little above the deck.
+if water:
+    for z in range(17,32):
+        for x in range(17,31):
+            if (x in (17,18,29,30) or z in (17,18,30,31)) and W[z*128+x]!=-32768: W[z*128+x]=320
+# Curb around the slide notch, and the slide: walkable trough X26..28, solid ramp/top/ladder X29..35.
+if water:
+    for z in range(17,32):
+        for x in range(17,31):
+            if W[z*128+x]==256: W[z*128+x]=320
+    for z in (26,27):
+        for x in range(26,29): W[z*128+x]=320
+        for x in range(29,36): W[z*128+x]=-32768
+# Deck chairs (surface 16): seats at y=1.5 over X31..36, Z19..20; Koh can climb onto them.
+if water:
+    for x in range(31,37): W[19*128+x]=384
 if write:
     open(f'{root}/Resources/Town/Interiors/{name}/heights.bytes','wb').write(struct.pack('<16384h',*W))

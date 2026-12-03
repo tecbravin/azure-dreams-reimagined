@@ -21,7 +21,7 @@ namespace AzureDreamsReimagined
         {
             public int unitId, baseHp, baseMp, baseAtk, baseDef, baseAgility, baseLuck, baseExp;
             public int growthHp, growthMp, growthAtk, growthDef, growthAgility, growthLuck, growthExp, talentIds;
-            public int nativeElement, nativeSpellId, hiddenSpellId, likesPitas, likesBigPitas, likesMetal;
+            public int nativeElement, nativeSpellId, hiddenSpellId, likesPitas, likesBigPitas, likesMetal, likesVegetation;
             public bool pushable;
             public string accuracy, evolvesInto;
         }
@@ -214,7 +214,10 @@ namespace AzureDreamsReimagined
 
         private ActorRecord CreateTowerEnemy(MonsterSpecies species, int? levelOverride = null, bool allowSpawnSleep = true)
         {
-            var actor = FamiliarSystem.CreateFamiliar(species);
+            // Beldo is in the enemy progression catalog, outside the familiar table.
+            var actor = species == BeldoBossSpecies
+                ? new ActorRecord { Species = (byte)species }
+                : FamiliarSystem.CreateFamiliar(species);
             var floors = GetProgression()?.floors;
             var floor = floors == null ? null : Array.Find(floors, data => data.floor == _floor);
             var entry = floor?.entries == null ? null : Array.Find(floor.entries, data => data.unitId == (int)species);
@@ -425,9 +428,33 @@ namespace AzureDreamsReimagined
         private const int GrowthPromotedTalent = 32;
         private const int AtrociousTalent = 2097152;
 
+        // distribute_experience_and_report_gains: um monstro que derrota outro fica com a
+        // experiencia dele (sem dobrar) e o grupo de Koh nao ganha nada.
+        private string GrantMonsterExperience(ActorRecord defeated, ActorRecord finisher, string defeatedName)
+        {
+            int index = CreatureIndexOf(finisher);
+            int reward = TryGetLevelStats(defeated.Species, defeated.Level, out var stats) ? stats.expGiven : 0;
+            if (index < 0 || _creatures[index].Health <= 0 || reward <= 0)
+                return T($"{defeatedName} was defeated.", $"{defeatedName} foi derrotado.");
+            var monster = _creatures[index];
+            string killer = TowerCombatName(finisher);
+            finisher.Experience = Math.Max(finisher.Experience,
+                ExperienceThresholds[ClampActorLevel(finisher.Level) - 1]);
+            int health = monster.Health;
+            AddExperience(finisher, reward, ref health);
+            monster.Health = health;
+            finisher.Hp = StatByte(health);
+            _creatures[index] = monster;
+            return T($"{killer} defeats {defeatedName} and gains {reward} XP.",
+                $"{killer} derrota {defeatedName} e ganha {reward} XP.");
+        }
+
         private string DescribeDefeatAndGrantExperience(ActorRecord defeated, ActorRecord finisher)
         {
             string name = FindEggSpecies(defeated.Species)?.name ?? ((MonsterSpecies)defeated.Species).ToString();
+            if (finisher != null && finisher != defeated && finisher != _playerActor && finisher != _familiarActor &&
+                finisher != _blueCollarAlly?.Actor && ThrownEggOf(finisher) == null)
+                return GrantMonsterExperience(defeated, finisher, name);
             bool share = _familiar && _familiarHealth > 0;
             var blueActor = _blueCollarAlly?.Actor;
             bool shareBlue = blueActor != null && blueActor.Hp > 0;

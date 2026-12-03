@@ -11,7 +11,8 @@ namespace AzureDreamsReimagined
     ///   up give 10% more gold (CreditCoinPickup) and the cursed (-1) roll of tower equipment is
     ///   51/1024 (~5%) less likely (TowerItemTrapManager.CreateTowerEquipment). The Dark Sword is
     ///   always cursed, so the blessing does not change it.
-    /// - Temple level 2 sells the De-curse Scroll (kind 5, id 5) for 1000G.
+    /// - Temple level 2 sells the Restore Scroll (kind 5, id 4: revives a fainted familiar) for 1000G (user request;
+    ///   it sold the De-curse Scroll before; the price is not from the original).
     /// </summary>
     public sealed partial class TowerGameController
     {
@@ -19,8 +20,8 @@ namespace AzureDreamsReimagined
         internal const string PriestBlessingKey = "temple.priest_blessing";
         private const int PriestBlessingVisits = 3;
         internal const int BlessedCurseReduction = 51; // of 1024, about 5 percentage points
-        private const int DecurseScrollId = 5;
-        private const int DecurseScrollPrice = 1000;
+        private const int TempleScrollId = 4; // Restore Scroll
+        private const int TempleScrollPrice = 1000;
 
         internal static bool PriestBlessed => TownSaveVariables.GetBool(PriestBlessingKey);
 
@@ -74,14 +75,14 @@ namespace AzureDreamsReimagined
 
         private bool JordaTempleShop(NPCController npc, string idleEn, string idlePt) =>
             JordaAsk(npc, "Welcome to the temple. Do you need anything?", "Bem-vindo ao templo. Precisa de algo?",
-                (T($"Buy a De-curse Scroll ({DecurseScrollPrice}G)", $"Comprar Pergaminho de purificação ({DecurseScrollPrice}G)"),
-                    () => BuyDecurseScroll(npc)),
+                (T($"Buy a Restore Scroll ({TempleScrollPrice}G)", $"Comprar Pergaminho de ressurreição ({TempleScrollPrice}G)"),
+                    () => BuyTempleScroll(npc)),
                 (T("Read the sacred book", "Ler o livro sagrado"), OpenJordaManual),
                 (T("Just visiting.", "Só estou visitando."), () => JordaTalk(npc, idleEn, idlePt)));
 
-        private void BuyDecurseScroll(NPCController npc)
+        private void BuyTempleScroll(NPCController npc)
         {
-            if (_gold < DecurseScrollPrice)
+            if (_gold < TempleScrollPrice)
             {
                 JordaTalk(npc, "You don't have enough gold, my boy.", "Você não tem ouro suficiente, meu rapaz.");
                 return;
@@ -91,13 +92,13 @@ namespace AzureDreamsReimagined
                 JordaTalk(npc, "Your hands are full. Make some room first.", "Suas mãos estão cheias. Abra espaço primeiro.");
                 return;
             }
-            _gold -= DecurseScrollPrice;
-            _townInventory.AddDungeonItem(ItemSystem.CreateFloorItem(DecurseScrollId, ItemSystem.Kind.Scroll, 0));
+            _gold -= TempleScrollPrice;
+            _townInventory.AddDungeonItem(ItemSystem.CreateFloorItem(TempleScrollId, ItemSystem.Kind.Scroll, 0));
             PersistTownProgress();
             PlayRetailSound(RetailSfx.CoinPickup);
             JordaTalk(npc, "May it keep you safe in the tower.", "Que ele te proteja na torre.",
-                () => JordaTalk(npc, $"(Received a De-curse Scroll! -{DecurseScrollPrice}G)",
-                    $"(Você recebeu um Pergaminho de purificação! -{DecurseScrollPrice}G)"));
+                () => JordaTalk(npc, $"(Received a Restore Scroll! -{TempleScrollPrice}G)",
+                    $"(Você recebeu um Pergaminho de ressurreição! -{TempleScrollPrice}G)"));
         }
     }
 }

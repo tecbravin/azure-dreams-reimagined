@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -29,6 +29,13 @@ namespace AzureDreamsReimagined
         private string ArcadeScoreKey => ArcadeBatting ? "arcade.batting" : "arcade.moles";
         private const float ArcadeBatX = 26f;
         private const float ArcadeTakoX = 16.5f;
+        // User request: more time between one ink ball and the next. Multiplies the original timing table
+        // (TakopooTiming.json, extracted from the overlay) both inside a volley and between volleys.
+        private const float ArcadeBallSpacing = 1.6f;
+        [Serializable] private sealed class TakoShot { public int velocity,acceleration,delay; }
+        [Serializable] private sealed class TakoRound { public int delay; public TakoShot[] shots; }
+        [Serializable] private sealed class TakoTiming { public TakoRound[] rounds; }
+        private TakoTiming _takoTiming;
 
         private sealed class ArcadeMole
         {
@@ -40,9 +47,9 @@ namespace AzureDreamsReimagined
         private sealed class ArcadeInk
         {
             public GameObject View;
-            public float X, Z, Speed, Delay;
+            public float X, Z, Speed, Delay, Acceleration, Age;
             public int Source;
-            public bool Active, Returning;
+            public bool Active, Returning, Launched;
         }
 
         private void SetupArcade()
@@ -51,8 +58,30 @@ namespace AzureDreamsReimagined
             _message = string.Empty;
             if (!FindStoryActor("arcade_attendant"))
                 SpawnStoryResident("dar", "arcade_attendant", T("Attendant", "Atendente"), default);
+            if (StoryRoom is "Interior_2a_arcade_2" or "Interior_09_arcade_1")
+            {
+                var attendant = FindStoryActor("arcade_attendant");
+                if (attendant)
+                {
+                    // Requested placements behind the red/yellow counters, facing the customer.
+                    // Screen-down in interiors is world +Z.
+                    var authoredCell = StoryRoom == "Interior_09_arcade_1"
+                        ? new Vector2Int(11, 14) : new Vector2Int(14, 10);
+                    var cell = _interior.MapLayoutCell(authoredCell);
+                    attendant.transform.position = RetailTownActorPosition(CellPosition(cell), 0f) + Vector3.forward * .35f;
+                    attendant.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+                    attendant.GetComponent<ActorLocomotionView>()?.Present(Vector3.forward, 0f, false);
+                }
+            }
             ApplyNativeMinigameResident("arcade_boy", "ArcadeBoy");
             ApplyNativeMinigameResident("arcade_girl", "ArcadeGirl");
+            var visitor = FindStoryActor("arcade_visitor");
+            if (visitor)
+            {
+                var art = visitor.GetComponent<ArcadeVisitorArtView>();
+                if (!art) art = visitor.gameObject.AddComponent<ArcadeVisitorArtView>();
+                art.Configure();
+            }
             foreach (var npc in _townPeople)
                 if (npc && npc.npcId.StartsWith("arcade_", StringComparison.Ordinal))
                 {
@@ -77,7 +106,7 @@ namespace AzureDreamsReimagined
             _arcadeClock = _arcadeSpawnTimer = 0;
             _arcadeSwing = 1f;
             _arcadeSpawned = _arcadeScore = _arcadeMisses = _arcadeMenuChoice = 0;
-            _arcadePattern = UnityEngine.Random.Range(0, 4);
+            _arcadePattern = UnityEngine.Random.Range(0, ArcadeBatting ? 2 : 4);
             _arcadeNewRecord = false;
             _arcadeSwingHit = false;
             Array.Clear(_arcadeReturns, 0, _arcadeReturns.Length);
@@ -85,6 +114,8 @@ namespace AzureDreamsReimagined
             _townMomentum = Vector2.zero;
             if (ArcadeBatting)
             {
+                if(_takoTiming==null && AssetMode.Load<TextAsset>("Town/Arcade/TakopooTiming") is { } timing)
+                    _takoTiming=JsonUtility.FromJson<TakoTiming>(timing.text);
                 _arcadeLane = 16.5f;
                 _player.transform.position = new Vector3(ArcadeBatX + .6f, TownActorFootOffset, _arcadeLane);
                 _townFacing = Vector2.left;
@@ -98,6 +129,22 @@ namespace AzureDreamsReimagined
                     _arcadeTakopoos[i] = actor.AddComponent<ArcadeCreatureView>();
                     _arcadeTakopoos[i].Configure(true);
                 }
+                // Prepare the complete match once; volleys reuse their objects and material.
+                _arcadeInkMaterial = new Material(AssetMode.Load<Shader>("Town/Arcade/Creature"))
+                    { color = new Color(.04f,.02f,.06f) };
+                for (int i = 0; i < _arcadeInk.Length; i++)
+                {
+                    var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    ball.name = "Arcade ink ball";
+                    ball.transform.SetParent(transform,false);
+                    ball.transform.localScale = Vector3.one * .27f;
+                    ball.GetComponent<Renderer>().sharedMaterial = _arcadeInkMaterial;
+                    var collider = ball.GetComponent<Collider>();collider.enabled=false;
+                    if(Application.isPlaying)Destroy(collider);else DestroyImmediate(collider);
+                    ball.SetActive(false);
+                    _arcadeViews.Add(ball);
+                    _arcadeInk[i] = new ArcadeInk { View = ball };
+                }
             }
             else
             {
@@ -109,6 +156,7 @@ namespace AzureDreamsReimagined
                     _arcadeViews.Add(actor);
                     var view = actor.AddComponent<ArcadeCreatureView>();
                     view.Configure(false);
+                    view.SetSoilclawSlot(i);
                     actor.SetActive(false);
                     _arcadeMoles[i] = new ArcadeMole { View = view };
                 }
@@ -186,6 +234,7 @@ namespace AzureDreamsReimagined
                     mole.Age = 0;
                     mole.Lifetime = (2 * (14 + UnityEngine.Random.Range(0, 16)) + 20) / 30f;
                     mole.View.gameObject.SetActive(true);
+                    mole.View.PlayEmerge();
                     _arcadeSpawned++;
                     _arcadeSpawnTimer = Mathf.Max(16, 42 - _arcadeSpawned / 6) / 30f;
                 }
@@ -209,7 +258,8 @@ namespace AzureDreamsReimagined
                 var point = new Vector3(hole.x, 0, hole.y);
                 point.y = 2f - .95f * (1 - emerge);
                 mole.View.transform.position = point;
-                Vector3 face = _player.transform.position - point;
+                // Face the fixed centre of the four holes, independently of Koh.
+                Vector3 face = new Vector3(12.5f, point.y, 11f) - point;
                 face.y = 0;
                 if (face.sqrMagnitude > .01f) mole.View.transform.rotation = Quaternion.LookRotation(face);
                 Vector2 delta = hole - new Vector2(position.x, position.z);
@@ -217,6 +267,7 @@ namespace AzureDreamsReimagined
                     delta.sqrMagnitude <= 2.8f && (delta.sqrMagnitude < .3f || Vector2.Dot(delta.normalized, _townFacing) > .3f))
                 {
                     mole.Hit = true;
+                    mole.View.PlayHit();
                     _arcadeSwingHit = true;
                     _arcadeScore++;
                     mole.Lifetime = mole.Age + .2f;
@@ -267,24 +318,26 @@ namespace AzureDreamsReimagined
             _arcadeSpawnTimer -= dt;
             if (_arcadeSpawned < 30 && _arcadeSpawnTimer <= 0)
             {
-                // initialize_tako_minigame/update_tako_minigame: three targets,
-                // ten table-selected volleys. Exact native timing table unresolved.
+                // Original 0x80026F80 table: two schedules, ten rounds, three shots.
                 int volley = _arcadeSpawned / 3;
+                TakoRound round=_takoTiming?.rounds is { Length:20 } ? _takoTiming.rounds[_arcadePattern*10+volley] : null;
+                // Map the native 272-pixel launch-to-miss distance onto this captured lane.
+                float laneScale=(ArcadeBatX+.5f-(ArcadeTakoX+.5f))/(272f/64f);
                 for (int i = 0; i < 3; i++)
                 {
-                    var ball = CreatePrimitive(PrimitiveType.Sphere, "Arcade ink ball", Vector3.zero,
-                        Vector3.one * .27f, _groundMaterial, false);
-                    if (!_arcadeInkMaterial) _arcadeInkMaterial = new Material(AssetMode.Load<Shader>("Town/Arcade/Creature")) { color = new Color(.04f, .02f, .06f) };
-                    ball.GetComponent<Renderer>().sharedMaterial = _arcadeInkMaterial;
-                    _arcadeViews.Add(ball);
-                    _arcadeInk[_arcadeSpawned++] = new ArcadeInk
+                    var ink = _arcadeInk[_arcadeSpawned++];
+                    ink.X = ArcadeTakoX + .5f; ink.Z = 15.3f + i * 1.2f;
+                    ink.Source = i; ink.Speed = 4.6f + volley * .12f; ink.Delay = i * .25f * ArcadeBallSpacing;
+                    ink.Acceleration=0;ink.Age=0;
+                    if(round?.shots is { Length:3 })
                     {
-                        View = ball, X = ArcadeTakoX + .5f, Z = 15.3f + i * 1.2f,
-                        Source = i, Speed = 4.6f + volley * .12f, Delay = i * .25f,
-                        Active = true
-                    };
+                        var shot=round.shots[i];ink.Delay=shot.delay/60f*ArcadeBallSpacing;
+                        ink.Speed=-shot.velocity*(60f/(65536f*64f))*laneScale;
+                        ink.Acceleration=-shot.acceleration*(3600f/(65536f*64f))*laneScale;
+                    }
+                    ink.Active = true; ink.Returning = false; ink.Launched = false;
                 }
-                _arcadeSpawnTimer = 2.7f;
+                _arcadeSpawnTimer=(round!=null && volley<9 ? _takoTiming.rounds[_arcadePattern*10+volley+1].delay/60f : 2.7f)*ArcadeBallSpacing;
             }
             bool any = false;
             foreach (var ink in _arcadeInk)
@@ -294,6 +347,9 @@ namespace AzureDreamsReimagined
                 ink.Delay -= dt;
                 ink.View.SetActive(ink.Delay <= 0);
                 if (ink.Delay > 0) continue;
+                if (!ink.Launched) {ink.Launched=true;_arcadeTakopoos[ink.Source].PlayHit();}
+                ink.Age+=dt;
+                if(!ink.Returning)ink.Speed+=ink.Acceleration*dt;
                 ink.X += (ink.Returning ? -8f : ink.Speed) * dt;
                 ink.View.transform.position = new Vector3(ink.X, .85f, ink.Z);
                 if (ink.Returning)
@@ -315,7 +371,7 @@ namespace AzureDreamsReimagined
                     if (perfect) ink.Returning = true;
                     else { ink.Active = false; ink.View.SetActive(false); }
                 }
-                else if (ink.X > ArcadeBatX + .5f)
+                else if (ink.X > ArcadeBatX + .5f || ink.Age>8f)
                 {
                     _arcadeMisses++;
                     ink.Active = false;
@@ -377,10 +433,11 @@ namespace AzureDreamsReimagined
             {
                 if (!view) continue;
                 _generated.Remove(view);
-                Destroy(view);
+                if (Application.isPlaying) Destroy(view); else DestroyImmediate(view);
             }
             _arcadeViews.Clear();
-            if (_arcadeInkMaterial) Destroy(_arcadeInkMaterial);
+            if (_arcadeInkMaterial)
+            { if (Application.isPlaying) Destroy(_arcadeInkMaterial); else DestroyImmediate(_arcadeInkMaterial); }
             _arcadeInkMaterial = null;
             Array.Clear(_arcadeMoles, 0, _arcadeMoles.Length);
             Array.Clear(_arcadeInk, 0, _arcadeInk.Length);
@@ -409,16 +466,16 @@ namespace AzureDreamsReimagined
         {
             if (_arcadePhase == ArcadePhase.Closed || _storyChoices != null) return false;
             string title = ArcadeBatting ? T("Takopoo batting center", "Rebatidas dos Takopoos") : T("Hit the Mole", "Acerte a Toupeira");
-            var hud = new Rect(18, 18, Mathf.Min(450, width - 36), 108);
+            var hud = new Rect(12, height - 72, Mathf.Min(390, width - 24), 60);
             DrawDialogueFrame(hud);
-            DrawHudText(new Rect(hud.x + 12, hud.y + 7, hud.width - 24, 26), title, _bodyStyle);
-            DrawHudText(new Rect(hud.x + 12, hud.y + 33, hud.width - 24, 25),
+            DrawHudText(new Rect(hud.x + 12, hud.y + 4, hud.width - 24, 22), title, _bodyStyle);
+            DrawHudText(new Rect(hud.x + 12, hud.y + 28, hud.width - 24, 24),
                 T($"Score {_arcadeScore}  ·  Best {TownSaveVariables.GetInt(ArcadeScoreKey + ".best")}  ·  {_arcadeSpawned}/30", $"Pontos {_arcadeScore}  ·  Recorde {TownSaveVariables.GetInt(ArcadeScoreKey + ".best")}  ·  {_arcadeSpawned}/30"), _messageStyle);
             string attack = _attackAction?.GetBindingDisplayString() ?? "Attack";
             string cancel = _cancel?.GetBindingDisplayString() ?? "Q";
             string controls = ArcadeBatting ? T($"Up/down: move · {attack}: hit · {cancel}: stop", $"Cima/baixo: mover · {attack}: rebater · {cancel}: parar") :
                 T($"Move · {attack}: attack · {_wait?.GetBindingDisplayString()}: jump", $"Mover · {attack}: atacar · {_wait?.GetBindingDisplayString()}: pular");
-            DrawHudText(new Rect(hud.x + 12, hud.y + 63, hud.width - 24, 35), controls, _messageStyle);
+            // Controls are explained before the match; keep the active HUD off the arena.
             if (_arcadePhase == ArcadePhase.Countdown)
             {
                 var countdown = new Rect((width - 160) / 2, height * .35f, 160, 56);
@@ -431,8 +488,8 @@ namespace AzureDreamsReimagined
                 DrawDialogueFrame(box);
                 DrawHudText(new Rect(box.x + 16, box.y + 16, 348, 28), _arcadeNewRecord ? T("New record!", "Novo recorde!") : T("Results", "Resultado"), _bodyStyle);
                 DrawHudText(new Rect(box.x + 16, box.y + 52, 348, 65), T($"Score: {_arcadeScore}\nMissed: {_arcadeMisses}", $"Pontos: {_arcadeScore}\nErros: {_arcadeMisses}"), _messageStyle);
-                if (GUI.Button(new Rect(box.x + 16, box.y + 128, 348, 32), (_arcadeMenuChoice == 0 ? "› " : "") + T("Play again", "Jogar novamente"))) { _arcadeMenuChoice = 0; SelectArcadeResult(); }
-                if (GUI.Button(new Rect(box.x + 16, box.y + 168, 348, 32), (_arcadeMenuChoice == 1 ? "› " : "") + T("Return", "Voltar"))) EndArcadeGame();
+                if (CrispButton(new Rect(box.x + 16, box.y + 128, 348, 32), (_arcadeMenuChoice == 0 ? "› " : "") + T("Play again", "Jogar novamente"))) { _arcadeMenuChoice = 0; SelectArcadeResult(); }
+                if (CrispButton(new Rect(box.x + 16, box.y + 168, 348, 32), (_arcadeMenuChoice == 1 ? "› " : "") + T("Return", "Voltar"))) EndArcadeGame();
             }
             return true;
         }

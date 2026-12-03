@@ -1081,16 +1081,6 @@
       "icon": "wand"
     },
     {
-      "kind": 16,
-      "id": 10,
-      "en": "Fire Staff",
-      "ptBr": "Cajado de fogo",
-      "descriptionEn": "A staff of fire. ATK 1.",
-      "descriptionPtBr": "Um cajado do elemento fogo. ATQ 1.",
-      "gear": 1,
-      "icon": "wand"
-    },
-    {
       "kind": 17,
       "id": 1,
       "en": "Wood Shield",
@@ -1201,6 +1191,36 @@
       "icon": "shield"
     },
     {
+      "kind": 17,
+      "id": 12,
+      "en": "Dark Shield",
+      "ptBr": "Escudo sombrio",
+      "descriptionEn": "You feel dark forces emanating from it. DEF 6.",
+      "descriptionPtBr": "Você sente forças sombrias emanando dele. DEF 6.",
+      "gear": 6,
+      "icon": "shield"
+    },
+    {
+      "kind": 17,
+      "id": 13,
+      "en": "Gold Shield",
+      "ptBr": "Escudo de ouro",
+      "descriptionEn": "A shield of solid gold. Pretty, but flimsy. DEF 1.",
+      "descriptionPtBr": "Um escudo de ouro maciço. Bonito, mas frágil. DEF 1.",
+      "gear": 1,
+      "icon": "shield"
+    },
+    {
+      "kind": 17,
+      "id": 14,
+      "en": "Demon Hunter Shield",
+      "ptBr": "Escudo Caça-Demônios",
+      "descriptionEn": "Takes 30% less magic damage. DEF 3.",
+      "descriptionPtBr": "Recebe 30% menos dano mágico. DEF 3.",
+      "gear": 3,
+      "icon": "shield"
+    },
+    {
       "kind": 13,
       "id": 4,
       "gear": 0,
@@ -1209,6 +1229,66 @@
       "descriptionEn": "A small music box what plays\nsoothing music.",
       "descriptionPtBr": "Uma pequena caixa de música que toca uma melodia relaxante.",
       "icon": "music_box"
+    },
+    {
+      "kind": 12,
+      "id": 11,
+      "en": "Cream",
+      "ptBr": "Creme",
+      "descriptionEn": "Beauty cream that makes your skin really smooth.",
+      "descriptionPtBr": "Creme de beleza que deixa a pele bem macia.",
+      "gear": 0,
+      "icon": "gift_box"
+    },
+    {
+      "kind": 12,
+      "id": 12,
+      "en": "Roses",
+      "ptBr": "Rosas",
+      "descriptionEn": "The one Ghosh often gives to girls.",
+      "descriptionPtBr": "O que o Ghosh vive dando para as garotas.",
+      "gear": 0,
+      "icon": "roses"
+    },
+    {
+      "kind": 12,
+      "id": 13,
+      "en": "Hand Bag",
+      "ptBr": "Bolsa",
+      "descriptionEn": "The kind that girls like.",
+      "descriptionPtBr": "Do tipo que as garotas gostam.",
+      "gear": 0,
+      "icon": "gift_box"
+    },
+    {
+      "kind": 12,
+      "id": 14,
+      "en": "Ring",
+      "ptBr": "Anel",
+      "descriptionEn": "When you want to express passion. Ruby is the gem.",
+      "descriptionPtBr": "Quando você quer expressar paixão. O rubi é a pedra.",
+      "gear": 0,
+      "icon": "gift_box"
+    },
+    {
+      "kind": 12,
+      "id": 15,
+      "en": "Duck",
+      "ptBr": "Pato",
+      "descriptionEn": "It’s Quack the Duck. Cute little thing.",
+      "descriptionPtBr": "É o Quack, o pato. Uma coisinha fofa.",
+      "gear": 0,
+      "icon": "duck"
+    },
+    {
+      "kind": 12,
+      "id": 6,
+      "en": "Meat",
+      "ptBr": "Carne",
+      "descriptionEn": "A piece of meat. A familiar recovers MP by eating it.",
+      "descriptionPtBr": "Um pedaço de carne. O familiar recupera MP ao comê-la.",
+      "gear": 0,
+      "icon": "meat"
     }
   ],
   "sourceLanguage": "en",

@@ -98,7 +98,10 @@ namespace AzureDreamsReimagined
         private bool TryArcadePassage()
         {
             if (!InArcade || !_player || _changingInterior || _storyChoices != null || _arcadePhase != ArcadePhase.Closed || _heldTownPot || _carriedItem != null) return false;
-            Vector2 door = ArcadeBatting ? new(8.5f, 20.5f) : new(15.5f, 17.5f);
+            // Centres of the blue door mats in the captured rooms (page_149_clut_28672 / 28800): the left door of the
+            // mole room (x 15–16, z 16–17; screen-left is +X) and the batting room's return mat (x 9–10, z 20–21).
+            // Both used to sit one cell off the mat, so stepping on it did nothing.
+            Vector2 door = ArcadeBatting ? new(9.5f, 20.5f) : new(15.5f, 16.5f);
             var playerPoint = new Vector2(_player.transform.position.x, _player.transform.position.z);
             if (Vector2.Distance(playerPoint, door) > .65f) return false;
             StartCoroutine(LoadInterior(ArcadeBatting ? ArcadeMoleRoom : ArcadeBattingRoom));

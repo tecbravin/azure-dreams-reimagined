@@ -8,47 +8,129 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
-        private const int PortraitCacheSize = 8;
-        private const long ImageCacheBytes = 32L * 1024 * 1024;
+        // Sized for modern hardware: Reimagined portraits are ~1024x1536 (~6 MB decoded) and some
+        // animate over 6 frames. The old 8 entries / 32 MB held about 5 of them, so an animated
+        // portrait plus the other speaker evicted and re-downloaded frames mid-conversation.
+        // Textures are nonReadable (GPU copy only), so this is mostly video memory.
+        private const int PortraitCacheSize = 24;
+        private const long ImageCacheBytes = 128L * 1024 * 1024;
         private long _streamedImageBytes;
+        private readonly Dictionary<string, string> _resolvedImagePaths = new();
         private readonly Dictionary<string, Texture2D> _streamedPortraits = new();
         private readonly LinkedList<string> _portraitLru = new();
         private readonly Dictionary<string, float> _portraitRetryAfter = new();
         private readonly Dictionary<string, UnityWebRequest> _portraitRequests = new();
+        private static Dictionary<string, string> _plainImageAliases;
+        private static UnityWebRequest _plainImageAliasRequest;
 
-        private static string StreamedMediaUrl(string relativePath)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetPlainImageAliases()
+        {
+            _plainImageAliasRequest?.Dispose();
+            _plainImageAliasRequest = null;
+            _plainImageAliases = null;
+        }
+
+        private static bool IsAliasableImage(string path) =>
+            path.EndsWith(".png", System.StringComparison.Ordinal) &&
+            (path.StartsWith("Portraits/Dialogue/", System.StringComparison.Ordinal) ||
+             path.StartsWith("Reimagined/Portraits/Dialogue/", System.StringComparison.Ordinal) ||
+             path.StartsWith("Reimagined/GroundItems/", System.StringComparison.Ordinal));
+
+        private static Dictionary<string, string> ReadPlainImageAliases(string text)
+        {
+            var result = new Dictionary<string, string>(System.StringComparer.Ordinal);
+            using var reader = new StringReader(text);
+            if (reader.ReadLine() != "# Media image aliases v1") return result;
+            while (reader.ReadLine() is string line)
+            {
+                if (line.Length == 0) continue;
+                string[] row = line.Split('\t');
+                if (row.Length != 2 || !IsAliasableImage(row[0]) || !IsAliasableImage(row[1]) ||
+                    !System.Array.TrueForAll(row, path => path.IndexOfAny(new[]{'\\', ':', '?', '#', '%'}) < 0 &&
+                        !System.Array.Exists(path.Split('/'), part => part is "" or "." or "..")) ||
+                    !result.TryAdd(row[0], row[1])) return new Dictionary<string, string>();
+            }
+            foreach (string target in result.Values)
+                if (result.ContainsKey(target)) return new Dictionary<string, string>();
+            return result;
+        }
+
+        // The table is generated from the final WebGL output. Local editor and desktop files
+        // keep their logical paths. A missing table also permits serving an older full export.
+        private static bool TryResolvePlainImage(string logical, out string file)
+        {
+            file = logical;
+            if (Application.platform != RuntimePlatform.WebGLPlayer || !IsAliasableImage(logical)) return true;
+            if (_plainImageAliases == null)
+            {
+                if (_plainImageAliasRequest == null)
+                {
+                    _plainImageAliasRequest = UnityWebRequest.Get(StreamedMediaUrl("image-aliases.txt"));
+                    _plainImageAliasRequest.timeout = 10;
+                    _plainImageAliasRequest.SendWebRequest();
+                    return false;
+                }
+                if (!_plainImageAliasRequest.isDone) return false;
+                using var request = _plainImageAliasRequest;
+                _plainImageAliasRequest = null;
+                _plainImageAliases = request.result == UnityWebRequest.Result.Success
+                    ? ReadPlainImageAliases(request.downloadHandler.text)
+                    : new Dictionary<string, string>();
+            }
+            if (_plainImageAliases.TryGetValue(logical, out string canonical)) file = canonical;
+            return true;
+        }
+
+        private static string StreamedMediaUrl(string relativePath, bool fromStreamingAssetsRoot = false)
         {
             string root = Application.streamingAssetsPath.TrimEnd('/');
-            if (root.Contains("://")) return root + "/Media/" + relativePath;
-            return new System.Uri(Path.Combine(root, "Media", relativePath)).AbsoluteUri;
+            string path = fromStreamingAssetsRoot ? relativePath : "Media/" + relativePath;
+            if (root.Contains("://")) return root + "/" + path;
+            return new System.Uri(Path.Combine(root, path)).AbsoluteUri;
         }
 
         private Texture2D StreamPortrait(string path) => string.IsNullOrEmpty(path) ? null : StreamImage("Portraits/" + path + ".png");
 
+        private Texture2D StreamPortraitFrame(string path, int frame) =>
+            frame == 0 ? StreamPortrait(path) :
+                StreamPortrait(path.Replace("_frame0", "_frame" + frame)) ?? StreamPortrait(path);
+
         private Texture2D StreamImage(string path, bool exactPath = false)
         {
             if (string.IsNullOrEmpty(path)) return null;
-            string key = exactPath ? "gallery:" + path : path;
-            if (_streamedPortraits.TryGetValue(key, out var portrait))
+            string resolved = path;
+            if (!exactPath && !_resolvedImagePaths.TryGetValue(path, out resolved))
+                _resolvedImagePaths[path] = resolved = AssetMode.ResolveMedia(path);
+            if (resolved == null) return null;
+            // Reimagined portraits are also shipped as DXT5 blobs (HdArt/Media/..., Tools/build_streamed_media_art.py):
+            // about a quarter of the video memory of RGBA32 + mips and no main-thread PNG decode. StreamedTextures owns
+            // those textures; the PNG stays in StreamingAssets for the Gallery download and as the fallback.
+            if (resolved.EndsWith(".png", System.StringComparison.Ordinal))
             {
-                if (_portraitLru.Last?.Value != key)
+                string blobKey = "Media/" + resolved.Substring(0, resolved.Length - 4);
+                if (StreamedTextures.Handles(blobKey)) return StreamedTextures.Get(blobKey);
+            }
+            if (!TryResolvePlainImage(resolved, out resolved)) return null;
+            if (_streamedPortraits.TryGetValue(resolved, out var portrait))
+            {
+                if (_portraitLru.Last?.Value != resolved)
                 {
-                    _portraitLru.Remove(key);
-                    _portraitLru.AddLast(key);
+                    _portraitLru.Remove(resolved);
+                    _portraitLru.AddLast(resolved);
                 }
                 return portrait;
             }
 
-            if (_portraitRequests.Count < 2 && !_portraitRequests.ContainsKey(key) &&
-                (!_portraitRetryAfter.TryGetValue(key, out float retry) || Time.unscaledTime >= retry))
+            if (_portraitRequests.Count < 2 && !_portraitRequests.ContainsKey(resolved) &&
+                (!_portraitRetryAfter.TryGetValue(resolved, out float retry) || Time.unscaledTime >= retry))
             {
-                // Classic has no original for redesigned-only images: show nothing instead of a broken request.
-                string resolved = exactPath ? path : AssetMode.ResolveMedia(path);
-                if (resolved == null) return null;
-                var request = UnityWebRequestTexture.GetTexture(StreamedMediaUrl(resolved), nonReadable: true);
+                // Plain bytes, decoded into a mip-mapped texture in LoadPortrait (UnityWebRequestTexture
+                // cannot build mipmaps).
+                var request = UnityWebRequest.Get(StreamedMediaUrl(resolved));
                 request.timeout = 15;
-                _portraitRequests.Add(key, request);
-                StartCoroutine(LoadPortrait(key, request));
+                _portraitRequests.Add(resolved, request);
+                StartCoroutine(LoadPortrait(resolved, request));
             }
             return null;
         }
@@ -56,11 +138,25 @@ namespace AzureDreamsReimagined
         private IEnumerator LoadPortrait(string path, UnityWebRequest request)
         {
             yield return request.SendWebRequest();
+            // Scene and style changes dispose requests when clearing the cache.
+            if (!_portraitRequests.TryGetValue(path, out var active) || active != request) yield break;
             _portraitRequests.Remove(path);
             if (request.result == UnityWebRequest.Result.Success)
             {
-                var texture = DownloadHandlerTexture.GetContent(request);
-                texture.filterMode = FilterMode.Point;
+                var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = path };
+                if (!texture.LoadImage(request.downloadHandler.data, markNonReadable: true))
+                {
+                    Destroy(texture);
+                    _portraitRetryAfter[path] = Time.unscaledTime + 20f;
+                    Debug.LogWarning($"Image '{path}' could not be decoded.", this);
+                    request.Dispose();
+                    yield break;
+                }
+                // Classic portraits are small pixel art drawn enlarged: keep them crisp (Point).
+                // Reimagined portraits are large paintings drawn smaller than their size: with Point
+                // and no mipmaps their edges came out jagged, so smooth them with the mip chain.
+                bool painting = Mathf.Max(texture.width, texture.height) >= LargeImageSize;
+                texture.filterMode = painting ? FilterMode.Trilinear : FilterMode.Point;
                 texture.wrapMode = TextureWrapMode.Clamp;
                 _streamedPortraits[path] = texture;
                 _portraitLru.AddLast(path);
@@ -85,12 +181,18 @@ namespace AzureDreamsReimagined
             request.Dispose();
         }
 
-        private static long TextureBytes(Texture2D texture) => (long)texture.width * texture.height * 4;
+        // Images at least this big are paintings (Reimagined), not enlarged pixel art (Classic).
+        private const int LargeImageSize = 512;
+
+        // RGBA32, plus a third for the mip chain.
+        private static long TextureBytes(Texture2D texture) =>
+            (long)texture.width * texture.height * 4 * (texture.mipmapCount > 1 ? 4 : 3) / 3;
 
         private void ReleaseStreamedPortraits()
         {
             foreach (var request in _portraitRequests.Values) { request.Abort(); request.Dispose(); }
             foreach (var texture in _streamedPortraits.Values) if (texture) Destroy(texture);
+            _resolvedImagePaths.Clear();
             _portraitRequests.Clear();
             _streamedPortraits.Clear();
             _portraitLru.Clear();
@@ -127,7 +229,10 @@ namespace AzureDreamsReimagined
 
         private IEnumerator LoadMediaTexture(string relativePath, string resolved, FilterMode filterMode, TextureWrapMode wrapMode)
         {
-            var request = UnityWebRequestTexture.GetTexture(StreamedMediaUrl(resolved), nonReadable: true);
+            string file;
+            while (!TryResolvePlainImage(resolved, out file)) yield return null;
+            if (!_streamedTextureRequests.Contains(relativePath)) yield break;
+            var request = UnityWebRequestTexture.GetTexture(StreamedMediaUrl(file), nonReadable: true);
             request.timeout = 15;
             yield return request.SendWebRequest();
             _streamedTextureRequests.Remove(relativePath);

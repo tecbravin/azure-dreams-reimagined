@@ -46,6 +46,20 @@ namespace AzureDreamsReimagined
             }
         }
 
+        private int _hudGoldValue = int.MinValue;
+        private string _hudGoldText;
+
+        // The town money plaque redraws on every IMGUI event: build "{gold}G" only when the amount changes.
+        private string HudGoldText()
+        {
+            if (_hudGoldText == null || _gold != _hudGoldValue)
+            {
+                _hudGoldValue = _gold;
+                _hudGoldText = $"{_gold}G";
+            }
+            return _hudGoldText;
+        }
+
         private string HudLootText()
         {
             if (_hudLootText == null || _runLoot != _hudLootValue)

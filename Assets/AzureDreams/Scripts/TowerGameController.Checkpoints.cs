@@ -21,7 +21,12 @@ namespace AzureDreamsReimagined
             var keyboard = Keyboard.current;
             if (keyboard == null) return true;
             if ((_cancel?.WasPressedThisFrame() == true)) CancelCheckpointMenu();
-            else if (_checkpointMenu == CheckpointMenu.SaveBeforeAscend && keyboard.nKey.wasPressedThisFrame) AscendFromElevator();
+            else if (_checkpointMenu == CheckpointMenu.SaveBeforeAscend)
+            {
+                // E goes up without saving, F opens the save slots.
+                if (keyboard.eKey.wasPressedThisFrame) AscendFromElevator();
+                else if (keyboard.fKey.wasPressedThisFrame) { PlayRetailSound(RetailSfx.Restore); OpenSaveSlots(true); }
+            }
             else if (_checkpointMenu == CheckpointMenu.SaveSlots)
             {
                 int delta = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
@@ -36,7 +41,7 @@ namespace AzureDreamsReimagined
                 switch (_checkpointMenu)
                 {
                     case CheckpointMenu.Ascend: _checkpointMenu = CheckpointMenu.SaveBeforeAscend; break;
-                    case CheckpointMenu.SaveBeforeAscend: OpenSaveSlots(true); break;
+                    case CheckpointMenu.SaveBeforeAscend: PlayRetailSound(RetailSfx.Restore); OpenSaveSlots(true); break;
                     case CheckpointMenu.Overwrite: WriteCheckpoint(_checkpointSelection); break;
                 }
             }
@@ -158,6 +163,9 @@ namespace AzureDreamsReimagined
             if (_saveAtElevator) AscendFromElevator();
             else _checkpointMenu = CheckpointMenu.Closed;
             _message = T($"Saved in slot {slot + 1}.", $"Jogo salvo no espaço {slot + 1}.");
+            // Success chime on every completed save (new slot or overwrite). No save sound was found in the
+            // decomp's memory-card code; 0x702 is the retail success jingle used for records and prizes.
+            PlayRetailSound(RetailSfx.Restore);
             if (!_saveAtElevator) ReturnToWreathServices();
         }
 
@@ -177,6 +185,17 @@ namespace AzureDreamsReimagined
         {
             _checkpointMenu = CheckpointMenu.Closed;
             _changingInterior = true;
+            if (data.floor > 0)
+            {
+                yield return WebDeferredResources.LoadPack(WebDeferredResources.Tower);
+                if (!WebDeferredResources.Ready(WebDeferredResources.Tower))
+                {
+                    _changingInterior = false;
+                    _webPackFailed = true;
+                    if (!_player) ShowTitle(skipOpening: true);
+                    yield break;
+                }
+            }
             var interior = _interior ? _interior.gameObject.scene : default;
             _interior = null;
             if (interior.IsValid() && interior.isLoaded && interior != gameObject.scene)
@@ -245,6 +264,7 @@ namespace AzureDreamsReimagined
             }
             _changingInterior = false;
             _message = string.Empty;
+            if (_area == Area.Town && BeldoHomecomingPending) StartBeldoHomecoming();
         }
 
         private void AscendFromElevator()
@@ -271,6 +291,7 @@ namespace AzureDreamsReimagined
             _towerRun.CompleteFloorTransition();
             _message = T($"You reach {TowerFloorLabel(_floor)}.", $"Você chega ao {TowerFloorLabel(_floor)}.");
             AddKewneFloorHint();
+            AddFallenKewneHint();
         }
 
         private void DrawCheckpointMenu(float width, float height)
@@ -284,29 +305,42 @@ namespace AzureDreamsReimagined
             }
             var rect = new Rect(width * 0.5f - 180, height * 0.5f - 100, 360, 200);
             DrawDialogueFrame(rect);
-            GUILayout.BeginArea(WindowDesignSystem.Content(rect, footer: true));
+            // HUD controls in place of a GUILayout area (its clip kept the text stretched/blurry).
+            var content = WindowDesignSystem.Content(rect, footer: true);
+            var row = new Rect(content.x, content.y, content.width, 28f);
+            bool Button(string label)
+            {
+                bool clicked = HudFormButton(row, label, confirmSound: false);
+                row.y += row.height + 6f;
+                return clicked;
+            }
+            string question = _checkpointMenu switch
+            {
+                CheckpointMenu.Ascend => T("Do you want to go up?", "Quer subir?"),
+                CheckpointMenu.SaveBeforeAscend => T("Save before going up?", "Quer salvar antes de subir?"),
+                _ => T("Overwrite this saved game?", "Quer substituir este jogo salvo?"),
+            };
+            DrawInventoryText(row, question, _bodyStyle);
+            row.y += row.height + 6f;
+            row.height = 30f;
             switch (_checkpointMenu)
             {
                 case CheckpointMenu.Ascend:
-                    GUILayout.Label(T("Do you want to go up?", "Quer subir?"));
-                    if (GUILayout.Button(WithInteractHint("Yes", "Sim"))) _checkpointMenu = CheckpointMenu.SaveBeforeAscend;
+                    if (Button(WithInteractHint("Yes", "Sim"))) _checkpointMenu = CheckpointMenu.SaveBeforeAscend;
                     break;
                 case CheckpointMenu.SaveBeforeAscend:
-                    GUILayout.Label(T("Save before going up?", "Quer salvar antes de subir?"));
-                    if (GUILayout.Button(WithInteractHint("Save", "Salvar"))) OpenSaveSlots(true);
-                    if (GUILayout.Button(T("Go up without saving [N]", "Subir sem salvar [N]"))) AscendFromElevator();
+                    if (Button(T("Save [F]", "Salvar [F]"))) { PlayRetailSound(RetailSfx.Restore); OpenSaveSlots(true); }
+                    else if (Button(T("Go up without saving [E]", "Subir sem salvar [E]"))) AscendFromElevator();
                     break;
                 case CheckpointMenu.Overwrite:
-                    GUILayout.Label(T("Overwrite this saved game?", "Quer substituir este jogo salvo?"));
-                    if (GUILayout.Button(WithInteractHint("Overwrite", "Substituir"))) WriteCheckpoint(_checkpointSelection);
+                    if (Button(WithInteractHint("Overwrite", "Substituir"))) WriteCheckpoint(_checkpointSelection);
                     break;
             }
-            if (_checkpointMenu != CheckpointMenu.Closed)
+            if (_checkpointMenu is CheckpointMenu.Ascend or CheckpointMenu.SaveBeforeAscend or CheckpointMenu.Overwrite)
             {
                 string cancel = _checkpointMenu == CheckpointMenu.Ascend ? WithCancelHint("No", "Não") : WithCancelHint("Back", "Voltar");
-                if (GUILayout.Button(cancel)) CancelCheckpointMenu();
+                if (Button(cancel)) CancelCheckpointMenu();
             }
-            GUILayout.EndArea();
         }
     }
 }

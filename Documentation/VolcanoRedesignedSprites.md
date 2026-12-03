@@ -1,0 +1,6 @@
+# Volcano HD Redesigned
+Fonte: banco0x15a4800,espécie28,96px/origem37,53;Tools/build_retail_monster_actions.py ActionSet0/5/30/50/25,magic_body15.
+Arte autoral imagegen guiada pela extração:75poses/80retângulos/7estados8direções,atlas3840x3072/288PPU. Cinco vistas+3espelhos,escala/âncora nativa preservadas. Idle e sono estáticos como original;walk8intervalos4ticks;pesos ataque/magia preservados. EspeciaisHD reconstruídos.
+Casco laranja1..6 e azul12..15 em máscaras separadas/4LUTs nativas. Placas neutras8..11 econtorno preto preservados;segmentaçãoRGB artística em highlights. Classic/IA/obstáculos/colisores/combate/SFX/fade16ticks mantidos.
+Lookup28 MonsterTurnSpriteView.Reimagined.cs;Resources/Reimagined/Monsters/HD/Volcano*;Tools/install_volcano_hd.py/check_volcano_hd.py;ArtExperiments/VolcanoHD/FullSheet-v1;Validation/VolcanoHD. Validação concluída2026-11-30:import3840x3072/12mips,896weighted/56actions/8LateUpdate/4modos/4paletas/6GPU/16fade passaram. Classic-HD<=1px eâncora idêntica. Offline75alpha/80rects/272entries/pesos/hashes/ZIPCRC passaram;compile eConsole atuais0erros0warnings. SemPlay/saves. Revisão visual em partida pelo usuário.
+Normalização usa maior componente laranja lateral para excluir bico/olhos;calibração de altura+2%pelo GPU.

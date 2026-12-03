@@ -41,6 +41,8 @@ namespace AzureDreamsReimagined
 
         private bool RefusesLevaFruit(DungeonItemEntry item, ActorRecord actor)
         {
+            // Every give path asks here, so the Anorexia refusal shares this gate.
+            if (RefusesByAnorexia(item, actor)) return true;
             if (item?.Kind != ItemKind.Fruit || item.Subtype != 4 || !HasLevaFruit(actor)) return false;
             _message = T("The familiar refuses another Leva Fruit.", "O familiar recusa outra Fruta Leva.");
             return true;

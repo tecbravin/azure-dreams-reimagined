@@ -8,7 +8,7 @@ public sealed partial class PostProcessingController
     public bool RetroActive => lowResolution || colorQuantization || crtScanlines;
 
     /// <summary>Ambient occlusion and depth of field read the camera depth texture.</summary>
-    public bool NeedsDepth => enablePostProcessing && (ambientOcclusion || depthOfField);
+    public bool NeedsDepth => enablePostProcessing && (ambientOcclusion || depthOfField || FogActive || dialogueDof > 0.01f);
 
     public void ApplyEffectParameters(Material material)
     {
@@ -21,6 +21,7 @@ public sealed partial class PostProcessingController
             colorGrading ? tint / 100 : 0, chromaticAberration ? chromaticIntensity : 0, Time.unscaledTime));
         material.SetVector(Depth, new Vector4(aoIntensity, Mathf.Max(focalDistance, 0.1f),
             depthOfField ? 1 : 0, ambientOcclusion ? 1 : 0));
+        ApplyAtmosphereParameters(material);
     }
 
     /// <summary>Preserves the aspect ratio; the retro pass shades on the same grid as the point upscale.</summary>

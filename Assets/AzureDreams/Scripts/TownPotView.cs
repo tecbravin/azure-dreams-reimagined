@@ -32,8 +32,31 @@ namespace AzureDreamsReimagined
 
         public void SetVariant(int variant) => _variant = Mathf.Clamp(variant, 0, 3);
 
+        /// <summary>Frames played where the pot breaks against a wall (null = the old dust-only break).</summary>
+        internal (Sprite Sprite, float Seconds)[] ShardFrames { get; private set; }
+
+        /// <summary>
+        /// Original-sprite pot (town object bank): a camera-facing sprite with the same solid box the mesh
+        /// pots use, so it can be lifted, dropped and thrown like them.
+        /// </summary>
+        internal void UseSprite(Sprite sprite, (Sprite Sprite, float Seconds)[] shards, float width, float height)
+        {
+            ShardFrames = shards;
+            var visual = new GameObject("Vase sprite");
+            visual.transform.SetParent(transform, false);
+            visual.AddComponent<SpriteRenderer>().sprite = sprite;
+            visual.AddComponent<Rendering.CameraFacingSprite>();
+            if (!_obstacle) _obstacle = gameObject.AddComponent<BoxCollider>();
+            _obstacle.center = Vector3.up * (height * 0.5f);
+            _obstacle.size = new Vector3(width, height, width);
+        }
+
+        internal void RefreshShardFrames((Sprite Sprite, float Seconds)[] frames) => ShardFrames = frames;
+
         private void Awake()
         {
+            // Pots cast the same ground shadow as the actors (also while Koh carries one).
+            if (!TryGetComponent<Rendering.ActorGroundShadow>(out _)) gameObject.AddComponent<Rendering.ActorGroundShadow>();
             if (!_sheet) return;
             int[] left = { 9, 41, 73, 105 };
             var visual = new GameObject("Vase body");

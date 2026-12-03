@@ -1,0 +1,15 @@
+# Arachne HD — Redesigned
+
+Species12 now resolves through `MonsterTurnSpriteView.Reimagined.cs`; new assets are exclusively `Resources/Reimagined/Monsters/HD/Arachne*`. Classic art, original prefab/collider, lift behavior and spawn renderer are retained. Actual Classic retail atlas is128px cells/16px pivot/64PPU; original local extraction uses96px cells. HD uses288PPU/384px cells,3840x3456/90sprites,5source views plus3mirrors.
+
+Art is generated with imagegen based on `../extracted_assets/rom_monster_sprites/12_Arachne.png/.json`, native bank21284864. This is an HD interpretation, not original HD extraction. `ArtExperiments/ArachneHD/FullSheet-v1/` contains references, four raw generations,90individual512px poses, atlas/JSON/GIF/ZIP/prompts and validation. `source-map.json` records all native ticks and curated frame aliases.
+
+Idle0–4 and attack15–19 follow native commands. Walk5–9 is curated from8to5keyposes per view while retaining source ticks. Casting uses complete-body native35–39 as reference intent; detached/shared pieces are replaced by complete anatomy with technical rotated idle references(-60/0/60/180degrees) and newly generated volume. Sleep25–29 is represented by one complete curled pose per view. Hit50–54 has partial source captures, so complete original view references guide generated recoil. These reconstructions and curated clips are authored HD presentation, not claimed exact native animation recovery.
+
+The HD defeated action stages four existing poses(recoil/roll left/roll right/curl). The unchanged `MonsterDefeatPresenter` species12 AnimateFade route plays the0.5s HD clip before16ticks of additive fade. No generic instant disappearance replaces it. This collapse is authored HD; the existing community defeat is itself a fallback from partial source poses.
+
+Batch2 imagegen grouped21sprites(5attack+4roll phases for4views) instead of requested25. Installer explicitly maps these measured positions, padding unused column only for alpha-run segmentation; generated raw is preserved. Batch3 supplies the final rear roll plus sleep/hit. Temporary padding is never a runtime pose. Rear views keep the shell facing appropriately; native artwork remains authority.
+
+Palette regions come from species12 catalog: jade legs3–7, olive shell8–15, violet sockets19–23. Neutral eye highlights stay fixed. One3region mask and4LUTs use existing shader. Atlas/mask importRGBA32/max4096/mips/Trilinear, mask linear; LUTs sRGB/no mips/Bilinear. Packing normalizes opaque bounds to reference dimensions; roll/curl/recoil use complete body anchors because raw parts cannot define a whole-body bounding box.
+
+Reproduction: `Tools/prepare_arachne_hd.py`, `Tools/install_arachne_hd.py`, `Tools/check_arachne_hd.py`. Technical Python crops/transforms references, resizes/packs generated art and derives masks; it does not paint anatomy. Evidence/scripts are in `Validation/ArachneHD/`, guarded against Play. In-game visual review remains with the owner; personal saves were untouched.

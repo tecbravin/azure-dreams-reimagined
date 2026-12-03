@@ -1,0 +1,21 @@
+[
+  {
+    "file": "azuredreams_10.txt",
+    "source": "owner-supplied workspace root/azuredreams_10.txt",
+    "bytes": 95428,
+    "sha256": "59523ba1c1663bce14904458d4b48d5124224b99379b51cc3044da1b86b55f5f",
+    "imported": "2026-11-30",
+    "status": "reference_not_runtime_verified"
+  },
+  {
+    "file": "AD_Maths.docx",
+    "source": "owner-supplied workspace root/AD_Maths.docx",
+    "bytes": 603986,
+    "sha256": "28629ceab032145ee6b2bebea01554551afb3c3dc11560ae74f66bdb2ca0c55c",
+    "imported": "2026-11-30",
+    "status": "reference_not_runtime_verified",
+    "searchable_copy": "AD_Maths.search.txt",
+    "equations_marked": 90,
+    "embedded_media": 1
+  }
+]

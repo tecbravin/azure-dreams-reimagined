@@ -20,6 +20,21 @@ namespace AzureDreamsReimagined
         private Action _afterTheaterDance;
         private const string TheaterMusicCue = "Theatre.mp3";
         private const string VivianDanceMusicCue = "DanceAtPub.mp3";
+        // The dance lasts as long as its music (it used to stop after 8 s). Reimagined: the whole track
+        // (DanceAtPub.ogg, 134.8 s). Classic: the file is one exact loop cycle of the disc sequence
+        // (16.7 s), played twice; the original's exact dance length was not decoded.
+        private float VivianDanceLength
+        {
+            get
+            {
+#if !UNITY_WEBGL || UNITY_EDITOR
+                if (_playingMusicCue == VivianDanceMusicCue && _backgroundMusic && _backgroundMusic.clip &&
+                    _backgroundMusic.clip.length > 1f)
+                    return _backgroundMusic.clip.length * (_backgroundMusic.clip.length < 30f ? 2f : 1f);
+#endif
+                return AssetMode.IsReimagined && AssetMode.HasMediaOverlay("Music/DanceAtPub.ogg") ? 134.8f : 33.4f;
+            }
+        }
         private const string ComedyMusicCue = "EntranceOfComedians.mp3";
         private const string ComedyExitMusicCue = "ExitComedians.mp3";
         private bool _theaterOnStage;
@@ -89,6 +104,7 @@ namespace AzureDreamsReimagined
             if (StoryRoom != TheaterRoom) return false;
             if (npc.npcId == "theater_fon")
                 return FonComedyInvitation(npc);
+            if (TheaterAudienceTalk(npc)) return true;
             if (npc.npcId == "vivian")
                 return VivianAsk(npc, 1, "Did you see me on stage?", "Você me viu no palco?",
                     (T("Watch the dance", "Ver a dança"), () => WatchVivian(npc)), (T("Later", "Depois"), null));
@@ -173,8 +189,8 @@ namespace AzureDreamsReimagined
             _theaterPerformer = performer;
             _theaterHome = performer.transform.position;
             _theaterPerformerRotation = performer.transform.rotation;
-            _theaterStage = StoryRoom == BarRoom ? _theaterHome :
-                RetailTownActorPosition(new Vector3(25f, 0.5f, 24f), 0f);
+            // Dance: centre of the stage (captured mesh: stage X19..33/Z9..19 at Y1).
+            _theaterStage = StoryRoom == BarRoom ? _theaterHome : TheaterStageCentre;
             // Captured theater mesh: stage X19..33/Z9..19 at Y1;
             // Z23..26 are the audience tiers, not the stage.
             if (act == TheaterAct.Comedy && StoryRoom == TheaterRoom)
@@ -183,7 +199,11 @@ namespace AzureDreamsReimagined
             _theaterPlayerFacing = _townFacing;
             _theaterOnStage = true;
             _afterTheaterDance = afterDance;
-            if (act == TheaterAct.Dance) PlayAreaMusic(VivianDanceMusicCue);
+            if (act == TheaterAct.Dance)
+            {
+                PlayAreaMusic(VivianDanceMusicCue);
+                if (StoryRoom == TheaterRoom) SetupTheaterDance(performer);
+            }
             else if (act == TheaterAct.Comedy) PlayAreaMusic(ComedyMusicCue);
             performer.transform.position = _theaterStage;
             if (act == TheaterAct.Comedy)
@@ -362,7 +382,8 @@ namespace AzureDreamsReimagined
                     new Vector3(Mathf.Sin(elapsed * 2.8f) * 0.55f, Mathf.Abs(Mathf.Sin(elapsed * 4.3f)) * 0.27f,
                         Mathf.Sin(elapsed * 1.4f) * 0.35f);
                 _theaterPerformer.GetComponent<ActorLocomotionView>()?.Present(danceDirection, elapsed * 5.5f, true);
-                if (elapsed >= 8f || cancel)
+                AnimateTheaterDancers(elapsed);
+                if (elapsed >= VivianDanceLength || cancel)
                 {
                     Action after = _afterTheaterDance;
                     EndTheaterAct();
@@ -597,6 +618,7 @@ namespace AzureDreamsReimagined
             foreach (var guest in _comedyAudienceExtras)
                 if (guest) { _townPeople.Remove(guest); RemoveGenerated(guest.gameObject); }
             _comedyAudienceExtras.Clear();
+            ClearTheaterDancers();
             foreach (var light in _comedyLights)
                 if (light) { light.SetActive(false); Destroy(light); }
             _comedyLights.Clear();
@@ -671,12 +693,7 @@ namespace AzureDreamsReimagined
             Vector2 center = TheaterGuiPoint(Vector3.Lerp(_comedyKohBase, _comedyFonBase, 0.5f) + Vector3.up * 0.6f, width, height);
             float radius = Mathf.Min(width, height) * 0.36f;
             var hole = new Rect(center.x - radius * 1.25f, center.y - radius, radius * 2.5f, radius * 2f);
-            var dark = new Color(0f, 0f, 0.03f, 200f / 255f);
-            DrawHudFill(new Rect(0f, 0f, width, Mathf.Max(0f, hole.y)), dark);
-            DrawHudFill(new Rect(0f, hole.yMax, width, Mathf.Max(0f, height - hole.yMax)), dark);
-            DrawHudFill(new Rect(0f, hole.y, Mathf.Max(0f, hole.x), hole.height), dark);
-            DrawHudFill(new Rect(hole.xMax, hole.y, Mathf.Max(0f, width - hole.xMax), hole.height), dark);
-            GUI.DrawTexture(hole, SpotlightTexture(), ScaleMode.StretchToFill, true);
+            DrawSpotlightMask(hole, width, height);
 
             // Impact star for slaps and bonks.
             float impact = Time.unscaledTime - _comedyImpactAt;
@@ -710,7 +727,7 @@ namespace AzureDreamsReimagined
                     Vector2 p = TheaterGuiPoint(view.position + Vector3.up * (1.4f + laugh * 0.3f), width, height);
                     var previous = GUI.color;
                     GUI.color = new Color(1f, 0.95f, 0.6f, 1f - laugh / 1.6f);
-                    GUI.Label(new Rect(p.x - 30f, p.y - 12f, 60f, 24f), "HA HA", _bodyStyle);
+                    CrispLabel(new Rect(p.x - 30f, p.y - 12f, 60f, 24f), "HA HA", _bodyStyle);
                     GUI.color = previous;
                 }
 
@@ -740,6 +757,8 @@ namespace AzureDreamsReimagined
             if (_theaterAct == TheaterAct.None) return false;
             if (_theaterAct == TheaterAct.Dance)
             {
+                if (StoryRoom == TheaterRoom && _theaterPerformer)
+                    DrawStageSpotlight(_theaterPerformer.transform.position + Vector3.up * 0.7f, width, height, 0.62f);
                 var caption = new Rect(width * 0.25f, height - 56f, width * 0.50f, 38f);
                 DrawDialogueFrame(caption);
                 DrawHudText(new Rect(caption.x + 10f, caption.y + 5f, caption.width - 20f, 26f),
@@ -784,9 +803,9 @@ namespace AzureDreamsReimagined
                 DrawHudFill(new Rect(box.x + 12f, box.yMax - 68f, (box.width - 24f) * timeLeft, 3f),
                     new Color(0.9f, 0.67f, 0.25f));
                 float button = (box.width - 32f) * 0.5f;
-                if (GUI.Button(new Rect(box.x + 12f, box.yMax - 60f, button, 25f), "× " + WithInteractHint("Agree", "Concordar")))
+                if (CrispButton(new Rect(box.x + 12f, box.yMax - 60f, button, 25f), "× " + WithInteractHint("Agree", "Concordar")))
                     AnswerComedyLine(true, true);
-                if (GUI.Button(new Rect(box.xMax - button - 12f, box.yMax - 60f, button, 25f),
+                if (CrispButton(new Rect(box.xMax - button - 12f, box.yMax - 60f, button, 25f),
                     "○ " + T("Talk back", "Retrucar") + $" [{_cancel?.GetBindingDisplayString() ?? "Esc"}]"))
                     AnswerComedyLine(true, false);
             }

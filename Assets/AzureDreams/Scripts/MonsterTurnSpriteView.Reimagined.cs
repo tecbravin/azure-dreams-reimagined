@@ -1,0 +1,356 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AzureDreamsReimagined
+{
+    public sealed partial class MonsterTurnSpriteView
+    {
+        [Serializable] private sealed class HdSequence
+        {
+            public int[] frames, ticks;
+            [NonSerialized] public int totalTicks;
+        }
+        [Serializable] private sealed class HdAction
+        {
+            public string name;
+            public HdSequence[] directions;
+        }
+        [Serializable] private sealed class HdLayout
+        {
+            public int cellSize, columns, rows, ticksPerSecond;
+            public float pivotX, pivotY, pixelsPerUnit;
+            public bool[] flipX;
+            public HdFrameRect[] frameRects;
+            public HdAction[] actions;
+        }
+        [Serializable] private sealed class HdFrameRect
+        {
+            public int x, y, width, height;
+            public float pivotX, pivotY;
+        }
+
+        private static readonly string[] HdActionNames = { "idle", "walk", "attack", "magic", "sleep", "hit", "defeated" };
+        private static readonly int HdSpriteId = Shader.PropertyToID("_HdSprite");
+        private static readonly int HdBodyHueId = Shader.PropertyToID("_HdBodyHueShift");
+        private static readonly int HdVariantRecolorId = Shader.PropertyToID("_HdVariantRecolor");
+        private static readonly int HdVariantMaskId = Shader.PropertyToID("_HdVariantMask");
+        private static readonly int HdVariantLutId = Shader.PropertyToID("_HdVariantLut");
+        private static readonly Dictionary<string, Texture2D> HdVariantTextures = new();
+
+        // Exact genus colours: Resources/Reimagined/Monsters/HD/<Name>_VariantMask + <Name>_Lut_<variant>
+        // (Tools/build_monster_hd_variants.py). Missing files fall back to the old hue shift.
+        /// <summary>
+        /// Drops the static mask/LUT references (an HD mask is as large as its atlas) so
+        /// Resources.UnloadUnusedAssets can free them after an area or floor change.
+        /// </summary>
+        internal static void ReleaseHdVariantTextures() => HdVariantTextures.Clear();
+
+        private static Texture2D HdVariantTexture(string path)
+        {
+            if (!HdVariantTextures.TryGetValue(path, out var texture) || !texture)
+            {
+                texture = AssetMode.Load<Texture2D>(path);
+                if (texture) HdVariantTextures[path] = texture; // a streamed texture still downloading is not cached
+            }
+            return texture;
+        }
+        private Sprite[] _hdFrames;
+        private Texture2D _hdAtlas;
+        private HdLayout _hdLayout;
+        private HdAction[] _hdActions;
+        private MaterialPropertyBlock _hdProperties;
+        private int _hdSpecies;
+        private string _hdAssetName;
+
+        private void OnEnable()
+        {
+            AssetMode.Changed += RefreshReimaginedPresentation;
+            StreamedTextures.Ready += OnStreamedTextureReady;
+            RefreshReimaginedPresentation();
+        }
+
+        private void OnDisable()
+        {
+            AssetMode.Changed -= RefreshReimaginedPresentation;
+            StreamedTextures.Ready -= OnStreamedTextureReady;
+        }
+
+        // A streamed HD atlas or variant mask finished downloading: switch from the Classic art.
+        private void OnStreamedTextureReady(string path)
+        {
+            if (_hdSpecies != 0 && path.StartsWith("Monsters/HD/", StringComparison.Ordinal)) RefreshReimaginedPresentation();
+        }
+
+        // RGB story actors such as Beldo have no genus palette entry. Initialize
+        // only the overlay here; an inactive prefab may not have run Awake yet.
+        internal void InitializeReimaginedPresentation(int species) => RefreshReimaginedPresentation(species);
+
+        private void RefreshReimaginedPresentation() =>
+            RefreshReimaginedPresentation(_hdSpecies != 0 ? _hdSpecies : DefeatSpecies);
+
+        private static string HdSpeciesName(int species) => species switch
+        {
+            1 => "Hikewne", // Native species1 / bank0x1360000; four identical source CLUTs.
+            3 => "Dragon",
+            4 => "Kid",
+            5 => "Ifrit", // Native species5 / bank0x13b6000.
+            6 => "Flame",
+            7 => "Grineut",
+            8 => "Griffon",
+            9 => "Saber", // Native species9 / bank0x140c000.
+            10 => "Snowman", // Native species10 / bank0x1421800.
+            11 => "Ashra", // Native species11 / bank0x1437000.
+            12 => "Arachne",
+            13 => "Battnel", // ROM species13 / bank0x1462000.
+            14 => "Nyuel", // Tower uses the bare form; native bank0x1477000 frames5..9.
+            15 => "Death",
+            16 => "Clown",
+            17 => "Univern",
+            18 => "Unicorn",
+            19 => "Metal",
+            20 => "Block",
+            21 => "Pulunpa",
+            22 => "TrollUnarmed",
+            23 => "Noise",
+            24 => "UBoat", // Native species24 / bank0x154e800.
+            25 => "Baloon",
+            26 => "Dreamin", // Native species26 bank0x1579800.
+            27 => "Blume",
+            28 => "Volcano", // Native species28 / bank0x15a4800.
+            29 => "Cyclone",
+            30 => "Manoeva",
+            31 => "Barong",
+            32 => "Picket",
+            33 => "Kraken", // Native species33 / bank0x1610000.
+            34 => "Weadog", // Native species34 / bank0x1625800.
+            35 => "Stealth", // Native species35 / bank0x163b000.
+            36 => "Viper",
+            37 => "Naplass", // Native species37 / bank0x1666000.
+            38 => "Zu",
+            39 => "Mandara",
+            40 => "Killer",
+            41 => "Garuda",
+            42 => "Glacier",
+            43 => "Tyrant",
+            44 => "Golem", // Native species44 / bank0x16fc800.
+            45 => "Maximum", // Native species45 / bank0x1712000.
+            46 => "Frog", // Native special RGB bank0x1727800.
+            56 => "Beldo", // Final-event RGB sprite bank0x904800; SpawnActor passes species56.
+            _ => null
+        };
+
+        private bool IsFrogPresentation => _frogAtlas && _atlas && _atlas.name == "FrogActions";
+
+        private void RefreshReimaginedPresentation(int species)
+        {
+            // The floor 40 fight uses Beldo's retail art, which has no HD overlay.
+            if (_beldoSprites != null) return;
+            if (IsFrogPresentation) species = 46;
+            string speciesName = HdPresentationName(species);
+            if (_hdSpecies != species || _hdAssetName != speciesName) ReleaseReimaginedFrames();
+            _hdSpecies = species;
+            if (!_renderer) _renderer = GetComponent<SpriteRenderer>();
+            // Locomotion may be attached by SpawnActor after this view's Awake.
+            _locomotion = GetComponentInParent<ActorLocomotionView>();
+            if (!_renderer) return;
+            if (speciesName == null || (_frogAtlas && !IsFrogPresentation) || !AssetMode.IsReimagined)
+            {
+                bool wasHd = _hdFrames != null;
+                ReleaseReimaginedFrames();
+                SetHdPaletteProperties(false);
+                if (wasHd)
+                {
+                    var idle = CommunityFrames("idle", 0);
+                    _renderer.sprite = idle is { Length: > 0 } ? idle[0] :
+                        _frames is { Length: > 0 } ? _frames[0] : null;
+                }
+                return;
+            }
+            if (_hdFrames == null)
+            {
+                var texture = AssetMode.Load<Texture2D>("Monsters/HD/" + speciesName);
+                var json = AssetMode.Load<TextAsset>("Monsters/HD/" + speciesName);
+                if (!texture || !json) return; // Existing presentation remains the fallback.
+                // The genus mask streams too: wait for it so the monster never flashes the wrong colours.
+                string maskPath = "Monsters/HD/" + speciesName + "_VariantMask";
+                if (StreamedTextures.Handles(maskPath) && !HdVariantTexture(maskPath)) return;
+                var layout = JsonUtility.FromJson<HdLayout>(json.text);
+                if (!ValidateHdLayout(layout, texture))
+                {
+                    Debug.LogWarning(speciesName + " HD atlas/layout mismatch; keeping original presentation.", this);
+                    return;
+                }
+                _hdLayout = layout;
+                _hdAssetName = speciesName;
+                _hdAtlas = texture;
+                _hdActions = new HdAction[HdActionNames.Length];
+                foreach (var action in layout.actions)
+                    _hdActions[Array.IndexOf(HdActionNames, action.name)] = action;
+                _hdFrames = new Sprite[layout.columns * layout.rows];
+                for (int index = 0; index < _hdFrames.Length; index++)
+                {
+                    var rect = layout.frameRects[index];
+                    _hdFrames[index] = Sprite.Create(texture, new Rect(rect.x, rect.y, rect.width, rect.height),
+                        new Vector2(rect.pivotX, rect.pivotY), layout.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                    _hdFrames[index].name = speciesName + " HD " + index;
+                }
+            }
+            SetHdPaletteProperties(true);
+            _renderer.sprite = _hdFrames[_hdActions[0].directions[4].frames[0]];
+        }
+
+        private static bool ValidateHdLayout(HdLayout layout, Texture2D texture)
+        {
+            if (layout == null || layout.rows <= 0 || layout.columns <= 0 || layout.rows * layout.columns > 4096 || layout.cellSize <= 0 ||
+                layout.pixelsPerUnit <= 0 || layout.ticksPerSecond <= 0 ||
+                texture.width != layout.columns * layout.cellSize || texture.height != layout.rows * layout.cellSize ||
+                layout.flipX == null || layout.flipX.Length != 8 ||
+                layout.frameRects == null || layout.frameRects.Length != layout.rows * layout.columns ||
+                layout.actions == null || layout.actions.Length != HdActionNames.Length) return false;
+            foreach (var rect in layout.frameRects)
+                if (rect == null || rect.x < 0 || rect.y < 0 || rect.width <= 0 || rect.height <= 0 ||
+                    rect.x + rect.width > texture.width || rect.y + rect.height > texture.height ||
+                    rect.pivotX < 0f || rect.pivotX > 1f || rect.pivotY < -0.5f || rect.pivotY > 1f) return false;
+            int names = 0;
+            foreach (var action in layout.actions)
+            {
+                int index = action == null ? -1 : Array.IndexOf(HdActionNames, action.name);
+                if (index < 0 || (names & (1 << index)) != 0 || action.directions == null || action.directions.Length != 8)
+                    return false;
+                names |= 1 << index;
+                for (int row = 0; row < 8; row++)
+                {
+                    var sequence = action.directions[row];
+                    if (sequence?.frames == null || sequence.frames.Length == 0 || sequence.ticks == null ||
+                        sequence.frames.Length != sequence.ticks.Length) return false;
+                    sequence.totalTicks = 0;
+                    for (int i = 0; i < sequence.frames.Length; i++)
+                    {
+                        int frame = sequence.frames[i];
+                        if (frame < 0 || frame >= layout.rows * layout.columns || sequence.ticks[i] <= 0)
+                            return false;
+                        sequence.totalTicks += sequence.ticks[i];
+                    }
+                }
+            }
+            return names == (1 << HdActionNames.Length) - 1;
+        }
+
+        private void SetHdPaletteProperties(bool active)
+        {
+            if (!active && _hdProperties == null) return;
+            _hdProperties ??= new MaterialPropertyBlock();
+            _renderer.GetPropertyBlock(_hdProperties);
+            _hdProperties.SetFloat(HdSpriteId, active ? 1f : 0f);
+            // Genus colors follow the original Pulunpa palette families: pink,
+            // blue/violet, amber. Hue only changes the green body, not ivory horns.
+            float hue = !active || _hdSpecies != 21 ? 0f : _paletteVariant switch
+            {
+                MonsterPaletteVariant.Fire => -130f / 360f,
+                MonsterPaletteVariant.Water => 130f / 360f,
+                MonsterPaletteVariant.Wind => -85f / 360f,
+                _ => 0f
+            };
+            string variant = _paletteVariant switch
+            {
+                MonsterPaletteVariant.Fire => "fire",
+                MonsterPaletteVariant.Water => "water",
+                MonsterPaletteVariant.Wind => "wind",
+                _ => "enemy"
+            };
+            string speciesName = _hdAssetName;
+            var mask = active ? HdVariantTexture("Monsters/HD/" + speciesName + "_VariantMask") : null;
+            var lut = active ? HdVariantTexture("Monsters/HD/" + speciesName + "_Lut_" + variant) : null;
+            bool recolor = mask && lut;
+            if (recolor)
+            {
+                _hdProperties.SetTexture(HdVariantMaskId, mask);
+                _hdProperties.SetTexture(HdVariantLutId, lut);
+            }
+            _hdProperties.SetFloat(HdVariantRecolorId, recolor ? 1f : 0f);
+            _hdProperties.SetFloat(HdBodyHueId, recolor ? 0f : hue);
+            _renderer.SetPropertyBlock(_hdProperties);
+        }
+
+        private static int HdFrameAt(HdSequence sequence, float normalized, bool loop)
+        {
+            float ticks = (loop ? Mathf.Repeat(normalized, 1f) : Mathf.Clamp01(normalized)) * sequence.totalTicks;
+            for (int i = 0; i < sequence.frames.Length; i++)
+            {
+                ticks -= sequence.ticks[i];
+                if (ticks < 0f) return sequence.frames[i];
+            }
+            return sequence.frames[sequence.frames.Length - 1];
+        }
+
+        private bool PresentReimaginedFrame(int octant, bool hit, float sleepTime)
+        {
+            if (_hdFrames == null || !AssetMode.IsReimagined) { UpdateHypnosisWatch(false, 0f, 0); return false; }
+            int action = _defeated ? 6 : hit ? 5 : _sleeping ? 4 :
+                _progress < 1f ? (_casting ? 3 : 2) : _walking ? 1 : 0;
+            var sequence = _hdActions[action].directions[octant & 7];
+            bool loop = action is 0 or 4;
+            // The turn controls walk/attack/hit duration. Preserve source tick
+            // weights within that duration; idle/sleep retain the old 8-cel/s pace.
+            float progress = action switch
+            {
+                1 => _walkProgress,
+                2 or 3 => _progress,
+                5 => _locomotion ? _locomotion.HitProgress : 0f,
+                6 => (AnimationTime - _defeatStartedAt) * CommunityFramesPerSecond / sequence.frames.Length,
+                4 => sleepTime * CommunityFramesPerSecond / sequence.frames.Length,
+                _ => AnimationTime * CommunityFramesPerSecond / sequence.frames.Length
+            };
+            _renderer.sprite = _hdFrames[HdFrameAt(sequence, progress, loop)];
+            _renderer.flipX = _hdLayout.flipX[octant & 7];
+            UpdateHypnosisWatch(action == 3, _progress, octant);
+            return true;
+        }
+
+        private bool TryBeginReimaginedDefeat(out float duration)
+        {
+            duration = 0f;
+            if (_hdFrames == null || !AssetMode.IsReimagined) return false;
+            _defeated = true;
+            _walking = _casting = false;
+            _progress = 1f;
+            _defeatStartedAt = AnimationTime;
+            int longest = 0;
+            foreach (var sequence in _hdActions[6].directions) longest = Mathf.Max(longest, sequence.frames.Length);
+            duration = Mathf.Clamp(longest / (float)CommunityFramesPerSecond, .18f, .55f);
+            return true;
+        }
+
+        private void ReleaseReimaginedFrames()
+        {
+            ReleaseHypnosisWatch();
+            if (_hdFrames != null) foreach (var sprite in _hdFrames) if (sprite) ReleaseSprite(sprite);
+            _hdFrames = null;
+            _hdAtlas = null;
+            _hdLayout = null;
+            _hdActions = null;
+            _hdAssetName = null;
+        }
+
+        /// <summary>Race rivals show the mounted Nyuel (jockey included) instead of the bare one.</summary>
+        internal bool RacingJockey { get; set; }
+
+        private string HdPresentationName(int species)
+        {
+            if (RacingJockey && species == 14) return "NyuelMounted";
+            if (IsFrogPresentation) return "Frog";
+            if (species != 22) return HdSpeciesName(species);
+            // The same native equipment atlas is selected at enemy spawn and
+            // familiar equipment changes; keep it as Classic's authoritative
+            // source and use its identity to select the matching HD overlay.
+            return _atlas ? _atlas.name switch
+            {
+                "TrollSwordActions" => "TrollSword",
+                "TrollHammerActions" => "TrollHammer",
+                "TrollBowActions" => "TrollBow",
+                _ => "TrollUnarmed"
+            } : "TrollUnarmed";
+        }
+    }
+}

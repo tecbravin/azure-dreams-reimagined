@@ -62,22 +62,42 @@ namespace AzureDreamsReimagined
             return point;
         }
 
+        // Every TownObject interaction puts the town state in TownDialogue (TownEventController), and
+        // MoveInTown only runs in TownIdle. Objects that open a dialogue get it back when the box closes;
+        // the slide opens none, so Koh was left frozen in the water (or beside the slide after a refusal).
+        // Released on the next frame so it does not depend on the order of the event subscribers.
+        private IEnumerator ReleasePoolSlideInputNextFrame()
+        {
+            yield return null;
+            ReleasePoolSlideInput();
+        }
+
+        private void ReleasePoolSlideInput()
+        {
+            if (_townFlow && _townFlow.State.Current == TownGameState.State.TownDialogue && !_storySpeaker &&
+                !_activeTownNpc && !_townObjectDialogueOpen)
+                _townFlow.State.TrySet(TownGameState.State.TownIdle);
+        }
+
         private void BeginPoolSlide()
         {
             if (!InRestoredPool || _poolSceneAnimating || _poolSlideRoutine != null) return;
             if (!_poolKohWearingSwimsuit)
             {
                 _message = T("Change into swimwear before using the slide.", "Troque para a roupa de banho antes de usar o escorregador.");
+                StartCoroutine(ReleasePoolSlideInputNextFrame());
                 return;
             }
             if (_carriedItem != null || _heldTownPot)
             {
                 _message = T("Put down what you are holding first.", "Coloque no chão o que está segurando primeiro.");
+                StartCoroutine(ReleasePoolSlideInputNextFrame());
                 return;
             }
             if (!TryFindPoolSlideLanding(out var landing))
             {
                 _message = T("The bottom of the slide is blocked.", "A saída do escorregador está bloqueada.");
+                StartCoroutine(ReleasePoolSlideInputNextFrame());
                 return;
             }
             _poolSceneAnimating = true;
@@ -161,6 +181,7 @@ namespace AzureDreamsReimagined
                         _playerLocomotion?.Present(Vector3.zero, 0f, false);
                         UpdateKohPoolSwimming(actor.transform.position);
                     }
+                    ReleasePoolSlideInput(); // control back to the player once Koh is in the water
                 }
             }
 

@@ -211,8 +211,8 @@ public class TowerMovementIntegrationTests
         Call("EnterTower");
         KeepTestCreatureAwake();
         Get<HashSet<Vector2Int>>("_walls").Clear();
-        SetCreatureField("Cell", new Vector2Int(8, 7));
-        Creature.transform.position = new Vector3(8, 0.55f, 7);
+        SetCreatureField("Cell", new Vector2Int(4, 1));
+        Creature.transform.position = new Vector3(4, 0.55f, 1);
         var p0 = Player.transform.position;
         var c0 = Creature.transform.position;
         Assert.That((bool)Call("TryTowerAction", Vector2Int.right), Is.True);
@@ -252,7 +252,8 @@ public class TowerMovementIntegrationTests
         Assert.That((bool)Call("TryTowerAction", Vector2Int.zero), Is.True);
         Call("TickTurnPresentation", 1f);
         Assert.That(Player.transform.position, Is.EqualTo(before));
-        Assert.That(Vector3.Distance(monster, Creature.transform.position), Is.EqualTo(1f).Within(0.001f));
+        // One tile in any of the eight directions.
+        Assert.That(Vector3.Distance(monster, Creature.transform.position), Is.InRange(0.999f, 1.415f));
         yield break;
     }
 
@@ -285,7 +286,8 @@ public class TowerMovementIntegrationTests
         Assert.That((bool)Call("TryTowerAction", Vector2Int.up), Is.True);
         Call("TickTurnPresentation", 0.04f);
         float progress = Vector3.Distance(p0, Player.transform.position);
-        Assert.That(Vector3.Distance(c0, Creature.transform.position), Is.EqualTo(progress).Within(0.0001f));
+        Assert.That(Vector3.Distance(c0, Creature.transform.position), Is.EqualTo(progress).Within(0.0001f)
+            .Or.EqualTo(progress * Mathf.Sqrt(2f)).Within(0.0001f));
         Assert.That(Vector3.Distance(f0, familiar.transform.position), Is.EqualTo(progress).Within(0.0001f));
         Call("TickTurnPresentation", 1f);
         Assert.That(familiar.transform.position, Is.EqualTo(new Vector3(2, 0.55f, 1)));

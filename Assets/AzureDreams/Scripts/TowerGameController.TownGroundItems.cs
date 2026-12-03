@@ -85,6 +85,7 @@ namespace AzureDreamsReimagined
             _carriedView = drop.view;
             var collider = _carriedView.GetComponent<BoxCollider>();
             if (collider) collider.enabled = false;
+            PlayRetailSound(RetailSfx.Lift);
             PresentTownInventoryItem();
             return true;
         }

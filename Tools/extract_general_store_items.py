@@ -41,12 +41,15 @@ def main():
  assert hashlib.sha256(town).hexdigest()=='907725012d8d9e1deab18c28b62f4d304057e86a6415df605b9ffb87cfb2fe18'
  assert hashlib.sha256(exe).hexdigest()=='ae19d8d4bdd2db9a933b1e44d70dd61be670781e441d7cb37da85250a7aed31f'
  vram=(WORK/'extracted_assets/azure_dreams_3d_models/ad_model_building_16_general_store/vram.bin').read_bytes()
- OUT.mkdir(parents=True,exist_ok=True);entries=[]
+ OUT.mkdir(parents=True,exist_ok=True);entries=[];icon_assets={}
  for i,id in enumerate(IDS):
   off=0x573E4+i*20
   key,idx,name,desc,unused,price,percent=struct.unpack_from('<HHIIIHH',town,off)
   assert 0x80089000<name<0x8008b000 and percent==100
-  entry=dict(id=id,nativeIndex=i,name=text(town,name-DELTA),description=text(town,desc-DELTA),price=price,service=id=='remove',recordOffset=hex(off),nameOffset=hex(name-DELTA),descriptionOffset=hex(desc-DELTA),recordHex=town[off:off+20].hex(),icon=icon(exe,vram,idx,OUT/(id+'.png')))
+  icon_asset=icon_assets.setdefault(idx,id)
+  existing=next((e['icon'] for e in entries if e['id']==icon_asset),None)
+  entry=dict(id=id,nativeIndex=i,name=text(town,name-DELTA),description=text(town,desc-DELTA),price=price,service=id=='remove',recordOffset=hex(off),nameOffset=hex(name-DELTA),descriptionOffset=hex(desc-DELTA),recordHex=town[off:off+20].hex(),icon=existing or icon(exe,vram,idx,OUT/(id+'.png')))
+  if icon_asset!=id:entry['iconAsset']=icon_asset
   entries.append(entry)
  # Separate inventory merchandise: the Music Box is not a furniture record.
  entries.append(dict(id='music_box',nativeIndex=-1,name=text(exe,exeoff(0x8002F738)),description=text(exe,exeoff(0x8002F6DC)),price=700,priceSource='existing GeneralStock; not asserted from this inventory record',service=False,recordOffset='SLUS_006.14:0x45BFC',nameOffset='SLUS_006.14:'+hex(exeoff(0x8002F738)),descriptionOffset='SLUS_006.14:'+hex(exeoff(0x8002F6DC)),icon=icon(exe,vram,20,OUT/'music_box.png')))
@@ -54,7 +57,7 @@ def main():
  p=OUT/'catalog.json';p.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8');meta(p)
  preview=Image.new('RGB',(640,((len(entries)+3)//4)*72),(30,30,40));draw=ImageDraw.Draw(preview)
  for i,e in enumerate(entries):
-  x=(i%4)*160;y=(i//4)*72;im=Image.open(OUT/(e['id']+'.png')).resize((32,32),Image.Resampling.NEAREST);preview.paste(im,(x+6,y+4),im);draw.text((x+4,y+40),e['id'],fill='white')
+  x=(i%4)*160;y=(i//4)*72;im=Image.open(OUT/(e.get('iconAsset',e['id'])+'.png')).resize((32,32),Image.Resampling.NEAREST);preview.paste(im,(x+6,y+4),im);draw.text((x+4,y+40),e['id'],fill='white')
  target=WORK/'Validation/GeneralStore';target.mkdir(parents=True,exist_ok=True);preview.save(target/'original-icons.png')
  print('Extracted',len(entries),'records/icons;',len(set(e['icon']['index'] for e in entries)),'native icon descriptors. Output:',OUT)
 if __name__=='__main__':main()

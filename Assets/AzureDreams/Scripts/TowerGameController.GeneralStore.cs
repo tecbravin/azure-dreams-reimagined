@@ -46,7 +46,19 @@ namespace AzureDreamsReimagined
             ("shoes", "Shoes", "Sapatos", 500, true),
             ("aura_bike", "Aura Bike", "Moto de aura", 20000, true),
             ("booster", "Booster", "Propulsor", 15000, true),
-            ("music_box", "Music Box", "Caixa de música", 700, false)
+            ("music_box", "Music Box", "Caixa de música", 700, false),
+            // Gifts (item kind 12, ids 11-14; prices from the SLUS item records 0x80072348-0x80072384).
+            // Cream is bought here in the original (Ghosh's scene, TOWN.BIN 0x40B2FA); the others share
+            // the gift category and are assumed to be sold alongside it.
+            ("gift_cream", "Cream", "Creme", 100, false),
+            ("gift_roses", "Roses", "Rosas", 400, false),
+            ("gift_hand_bag", "Hand Bag", "Bolsa", 1500, false),
+            ("gift_ring", "Ring", "Anel", 8000, false)
+        };
+
+        private static int GiftSubtype(string id) => id switch
+        {
+            "gift_cream" => 11, "gift_roses" => 12, "gift_hand_bag" => 13, "gift_ring" => 14, _ => 0
         };
 
         private GeneralStorePage _generalStorePage;
@@ -142,7 +154,9 @@ namespace AzureDreamsReimagined
             if (!InGeneralStore || !_generalStoreConfirm || _generalStorePage != GeneralStorePage.Buy) return;
             var item = GeneralStock[_generalStoreStockRows[_generalStoreSelection]];
             int owned = GeneralStoreOwned(item.Id);
-            if (item.Unique && owned > 0)
+            // Music boxes are carried consumables, including in saves that
+            // already record a previous purchase; never treat them as unique furniture.
+            if (item.Id != "music_box" && item.Unique && owned > 0)
             {
                 _generalStoreFeedback = T("You already bought this item.", "Você já comprou este item.");
                 return;
@@ -157,6 +171,15 @@ namespace AzureDreamsReimagined
                 _generalStoreFeedback = T("You haven't got enough money.", "Você não tem dinheiro suficiente.");
                 return;
             }
+            if (GiftSubtype(item.Id) > 0)
+            {
+                if (!_townInventory.HasSpace())
+                {
+                    _generalStoreFeedback = T("There is no room in your inventory.", "Não há espaço no inventário.");
+                    return;
+                }
+                _townInventory.AddDungeonItem(new AzureDreams.Core.DungeonItemEntry((byte)GiftSubtype(item.Id), 12, 0, 0));
+            }
             if (item.Id == "music_box")
             {
                 if (!_townInventory.HasSpace())
@@ -168,7 +191,9 @@ namespace AzureDreamsReimagined
             }
             if (item.Id.StartsWith("wallpaper_", System.StringComparison.Ordinal))
                 TownSaveVariables.SetString(HomeWallpaperKey, item.Id);
-            TownSaveVariables.SetInt(GeneralStorePurchases + "." + item.Id, owned == int.MaxValue ? owned : owned + 1);
+            // Gifts are carried items, not furnishings: they never enter the "Purchased" list.
+            if (GiftSubtype(item.Id) == 0)
+                TownSaveVariables.SetInt(GeneralStorePurchases + "." + item.Id, owned == int.MaxValue ? owned : owned + 1);
             _gold -= item.Price;
             RecordFurPurchase();
             _generalStoreConfirm = false;
@@ -176,6 +201,9 @@ namespace AzureDreamsReimagined
                 $"Muito obrigada!\n{item.Portuguese} será colocado na casa do Koh.");
             if (item.Id == "music_box")
                 _generalStoreFeedback = T("Music Box added to your inventory.", "Caixa de música adicionada ao inventário.");
+            else if (item.Id is "vest" or "jacket" or "trousers" or "shoes" or "aura_bike" or "booster")
+                // Original: these goods are only recorded as owned; nothing is set up in the house.
+                _generalStoreFeedback = T("Thank you very much!", "Muito obrigada!");
             PlayRetailSound(RetailSfx.Confirm);
             TownEventBus.Publish(TownEventBus.EventId.ShopPurchased, item.Id);
             if (item.Id == "music_box" && owned == 0 && FindStoryActor("fur") is { } fur && fur)
@@ -198,57 +226,66 @@ namespace AzureDreamsReimagined
         private sealed class GeneralStoreCatalogEntry
         {
             public string id;
+            public string iconAsset;
             public string description;
             public string descriptionPtBr;
         }
 
         private readonly System.Collections.Generic.Dictionary<string, Texture2D> _generalStoreIcons = new();
-        private GeneralStoreCatalog _generalStoreCatalog;
+        private Dictionary<string, GeneralStoreCatalogEntry> _generalStoreEntries;
+
+        private GeneralStoreCatalogEntry FindGeneralStoreEntry(string id)
+        {
+            if (_generalStoreEntries == null)
+            {
+                _generalStoreEntries = new Dictionary<string, GeneralStoreCatalogEntry>();
+                var asset = AssetMode.Load<TextAsset>("Town/GeneralStore/catalog");
+                var entries = asset ? JsonUtility.FromJson<GeneralStoreCatalog>(asset.text)?.entries : null;
+                if (entries != null)
+                    foreach (var entry in entries)
+                        if (entry != null && !string.IsNullOrEmpty(entry.id)) _generalStoreEntries[entry.id] = entry;
+            }
+
+            return _generalStoreEntries.TryGetValue(id, out var item) ? item : null;
+        }
 
         private Texture2D GeneralStoreIcon(string id)
         {
-            if (!_generalStoreIcons.TryGetValue(id, out var icon))
-                _generalStoreIcons[id] = icon = AssetMode.Load<Texture2D>(id == "music_box" ? "Tower/MusicBox" : "Town/GeneralStore/" + id);
+            string iconAsset = FindGeneralStoreEntry(id)?.iconAsset;
+            string key = string.IsNullOrEmpty(iconAsset) ? id : iconAsset;
+            if (!_generalStoreIcons.TryGetValue(key, out var icon))
+            {
+                string path = key == "music_box" ? "Tower/MusicBox" : "Town/GeneralStore/" + key;
+                _generalStoreIcons[key] = icon = AssetMode.Load<Texture2D>(path);
+            }
             return icon;
         }
 
         private string GeneralStoreDescription(string id)
         {
-            if (_generalStoreCatalog == null)
-            {
-                var asset = AssetMode.Load<TextAsset>("Town/GeneralStore/catalog");
-                _generalStoreCatalog = (asset ? JsonUtility.FromJson<GeneralStoreCatalog>(asset.text) : null)
-                    ?? new GeneralStoreCatalog();
-            }
-
-            var entries = _generalStoreCatalog.entries;
-            if (entries == null) return string.Empty;
-            foreach (var entry in entries)
-                if (entry != null && entry.id == id)
-                {
-                    string english = entry.description ?? string.Empty;
-                    return T(english, string.IsNullOrEmpty(entry.descriptionPtBr) ? english : entry.descriptionPtBr);
-                }
-            return string.Empty;
+            var entry = FindGeneralStoreEntry(id);
+            if (entry == null) return string.Empty;
+            string english = entry.description ?? string.Empty;
+            return T(english, string.IsNullOrEmpty(entry.descriptionPtBr) ? english : entry.descriptionPtBr);
         }
 
         private void DrawGeneralStore()
         {
             if (_generalStorePage == GeneralStorePage.Closed) return;
             DrawHudPanel(new Rect(85, 86, 470, 301));
-            GUI.Label(new Rect(103, 101, 320, 24), T("General Store · Fur", "Loja Geral · Fur"));
+            ShopTitle(new Rect(103, 101, 432, 24), T("General Store · Fur", "Loja Geral · Fur"));
             if (_generalStoreConfirm)
             {
                 var item = GeneralStock[_generalStoreStockRows[_generalStoreSelection]];
-                GUI.Label(new Rect(103, 144, 432, 50), _generalStoreFeedback ??
+                ShopLabel(new Rect(103, 144, 432, 50), _generalStoreFeedback ??
                     T($"Buy {item.English} for {item.Price} G?", $"Comprar {item.Portuguese} por {item.Price} G?"));
                 var icon = GeneralStoreIcon(item.Id);
                 if (icon) GUI.DrawTexture(new Rect(103, 190, 32, 32), icon, ScaleMode.ScaleToFit);
                 string description = GeneralStoreDescription(item.Id);
                 if (!string.IsNullOrEmpty(description))
-                    GUI.Label(new Rect(145, 184, 390, 93), description, _messageStyle);
-                if (GUI.Button(new Rect(103, 284, 215, 26), WithInteractHint("Confirm", "Confirmar"))) BuyGeneralStoreItem();
-                if (GUI.Button(new Rect(320, 284, 215, 26), T("Back", "Voltar"))) BackFromGeneralStore();
+                    ShopLabel(new Rect(145, 184, 390, 93), description, _messageStyle);
+                if (ShopButton(new Rect(103, 284, 215, 26), WithInteractHint("Confirm", "Confirmar"))) BuyGeneralStoreItem();
+                if (ShopBackButton(new Rect(320, 284, 215, 26))) BackFromGeneralStore();
                 return;
             }
             string prompt = _generalStorePage switch
@@ -258,7 +295,7 @@ namespace AzureDreamsReimagined
                 _ => GeneralStoreOptionCount == 0 ? T("You haven't bought anything yet.", "Você ainda não comprou nenhum item.") :
                     T("Your purchases", "Suas compras")
             };
-            GUI.Label(new Rect(103, 144, 432, 48), _generalStoreFeedback ?? prompt);
+            ShopLabel(new Rect(103, 144, 432, 48), _generalStoreFeedback ?? prompt);
             int first = _generalStoreSelection / GeneralStoreRows * GeneralStoreRows;
             int count = GeneralStoreOptionCount;
             for (int i = first; i < Mathf.Min(first + GeneralStoreRows, count); i++)
@@ -275,7 +312,7 @@ namespace AzureDreamsReimagined
                     rowIcon = GeneralStoreIcon(item.Id);
                     label = T(item.English, item.Portuguese) + (buying ? $"   {item.Price} G" : $"   ×{GeneralStoreOwned(item.Id)}");
                 }
-                bool clicked = GUI.Button(row, i == _generalStoreSelection ? "› " + label : label);
+                bool clicked = ShopButton(row, i == _generalStoreSelection ? "› " + label : label);
                 if (rowIcon) GUI.DrawTexture(new Rect(row.x + 6f, row.y + 3f, 18f, 18f), rowIcon, ScaleMode.ScaleToFit);
                 if (clicked)
                 {
@@ -284,11 +321,11 @@ namespace AzureDreamsReimagined
                     break;
                 }
             }
-            if (first > 0 && GUI.Button(new Rect(103, 350, 110, 26), T("Previous", "Anterior")))
+            if (first > 0 && ShopArrowButton(new Rect(103, 350, 110, 26), true))
                 _generalStoreSelection = first - GeneralStoreRows;
-            if (first + GeneralStoreRows < count && GUI.Button(new Rect(218, 350, 110, 26), T("Next", "Próxima")))
+            if (first + GeneralStoreRows < count && ShopArrowButton(new Rect(218, 350, 110, 26), false))
                 _generalStoreSelection = first + GeneralStoreRows;
-            if (GUI.Button(new Rect(416, 350, 119, 26), WithCancelHint("Back", "Voltar"))) BackFromGeneralStore();
+            if (ShopBackButton(new Rect(416, 350, 119, 26))) BackFromGeneralStore();
         }
     }
 }

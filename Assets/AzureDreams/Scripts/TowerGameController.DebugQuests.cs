@@ -191,20 +191,22 @@ namespace AzureDreamsReimagined
             float panelHeight = listHeight + 72f;
             var panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f, panelWidth, panelHeight);
             DrawHudPanel(panel);
-            GUI.Label(new Rect(panel.x + 12f, panel.y + 6f, panel.width - 106f, 24f),
+            CrispLabel(new Rect(panel.x + 12f, panel.y + 6f, panel.width - 106f, 24f),
                 T("Quest variables [Numpad 6]", "Variáveis de quest [Num 6]"));
-            if (GUI.Button(new Rect(panel.xMax - 90f, panel.y + 6f, 78f, 24f), T("Close", "Fechar")))
+            if (CrispButton(new Rect(panel.xMax - 90f, panel.y + 6f, 78f, 24f), T("Close", "Fechar")))
                 _debugQuestPickerOpen = false;
 
             var viewport = new Rect(panel.x + 12f, panel.y + 34f, panel.width - 24f, listHeight);
-            float rowWidth = viewport.width - 17f;
-            _debugQuestScroll = GUI.BeginScrollView(viewport, _debugQuestScroll,
-                new Rect(0f, 0f, rowWidth, DebugQuestVariables.Length * DebugQuestRowHeight));
+            // Own row list instead of GUI.BeginScrollView, so the labels stay crisp (HudForm.cs).
+            BeginHudForm(viewport, _debugQuestScroll.y, DebugQuestVariables.Length * DebugQuestRowHeight);
             int clicked = -1;
-            int first = Mathf.Max(0, Mathf.FloorToInt(_debugQuestScroll.y / DebugQuestRowHeight));
+            int first = Mathf.Clamp(Mathf.FloorToInt(_debugQuestScroll.y / DebugQuestRowHeight), 0, DebugQuestVariables.Length);
             int last = Mathf.Min(DebugQuestVariables.Length, first + Mathf.CeilToInt(listHeight / DebugQuestRowHeight) + 1);
+            HudFormSkip(first * DebugQuestRowHeight);
             for (int i = first; i < last; i++)
             {
+                if (!HudFormRow(DebugQuestRowHeight, out var row, gap: 0f)) continue;
+                row.height -= 2f;
                 var variable = DebugQuestVariables[i];
                 string prefix = i == _debugQuestSelection ? "> " : "";
                 string state = DebugQuestEnabled(variable) ? "[ON]" : "[OFF]";
@@ -214,11 +216,11 @@ namespace AzureDreamsReimagined
                     DebugQuestValueKind.StoryRoute => variable.Route + "/" + variable.FlagId,
                     _ => variable.SaveKey
                 };
-                if (GUI.Button(new Rect(0f, i * DebugQuestRowHeight, rowWidth, DebugQuestRowHeight - 2f),
-                    $"{prefix}{state} {T(variable.English, variable.Portuguese)}  [{key}]")) clicked = i;
+                if (CrispButton(row, $"{prefix}{state} {T(variable.English, variable.Portuguese)}  [{key}]")) clicked = i;
             }
-            GUI.EndScrollView();
-            GUI.Label(new Rect(panel.x + 12f, viewport.yMax + 4f, panel.width - 24f, 26f),
+            HudFormSkip((DebugQuestVariables.Length - last) * DebugQuestRowHeight);
+            _debugQuestScroll.y = EndHudForm(out _, DebugQuestRowHeight);
+            CrispLabel(new Rect(panel.x + 12f, viewport.yMax + 4f, panel.width - 24f, 26f),
                 T("Click a quest or use the arrow keys and Enter. Changes are saved immediately.",
                     "Clique em uma quest ou use as setas e Enter. As mudanças são salvas imediatamente."));
             if (clicked >= 0) ToggleDebugQuestVariable(clicked);

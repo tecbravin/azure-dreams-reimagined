@@ -142,13 +142,27 @@ namespace AzureDreamsReimagined
 #endif
         }
 
-        private void SetAreaMusicVolume()
+        private void SetAreaMusicVolume() => ApplyAreaMusicVolume(DefaultMusicVolume * _bgmVolume);
+
+        private void ApplyAreaMusicVolume(float volume)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            AzureBgmSetVolume(DefaultMusicVolume * _bgmVolume);
+            AzureBgmSetVolume(volume);
 #else
-            if (_backgroundMusic) _backgroundMusic.volume = DefaultMusicVolume * _bgmVolume;
+            if (_backgroundMusic) _backgroundMusic.volume = volume;
 #endif
+        }
+
+        /// <summary>Scripted fade before a cue change. The next PlayAreaMusic restores the volume.</summary>
+        private System.Collections.IEnumerator FadeOutAreaMusic(float seconds)
+        {
+            float volume = DefaultMusicVolume * _bgmVolume;
+            for (float elapsed = 0f; elapsed < seconds; elapsed += Time.unscaledDeltaTime)
+            {
+                ApplyAreaMusicVolume(volume * (1f - elapsed / seconds));
+                yield return null;
+            }
+            ApplyAreaMusicVolume(0f);
         }
 
         private void ReleaseAreaMusic()

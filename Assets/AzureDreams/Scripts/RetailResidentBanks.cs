@@ -18,7 +18,7 @@ namespace AzureDreamsReimagined
 
         // Unity npc id -> native bank (F_act_* name; slot = F_act - 62 = dialogue speaker id).
         // Only identities confirmed by symbol name, scene speaker tables or visual match.
-        // Gym Kims and casino residents use their scene-specific minigame banks instead.
+        // Gym Kims keep their scene-specific minigame clips via ApplyNativeMinigameResident.
         private static readonly Dictionary<string, string> Banks = new()
         {
             ["center_nada"] = "narder",
@@ -37,6 +37,7 @@ namespace AzureDreamsReimagined
             ["selfi"] = "selfy_equipped",
             ["patty"] = "paty",
             ["vivian"] = "vivian",
+            ["vivian_walk"] = "vivian",
             ["mia"] = "mia",
             ["cherrl"] = "cheril",
             ["nadia"] = "nerdia",
@@ -47,6 +48,8 @@ namespace AzureDreamsReimagined
             ["race_host"] = "der",
             ["tonka"] = "tonka",
             ["barry"] = "bary",
+            ["kim_big"] = "kimani",
+            ["kim_little"] = "kimotouto",
             ["gym_barry"] = "bary",
             ["coppe"] = "koppe",
             ["bar_barten"] = "brten",
@@ -54,6 +57,10 @@ namespace AzureDreamsReimagined
             ["bet"] = "bet",
             ["race_bet"] = "bet",
             ["arcade_bet"] = "bet",
+            ["bowling_gambler"] = "bet",
+            // Arcade attendant: speaker 0x2B in the arcade scripts (TOWN.BIN 0x4B2059 / 0x4B4011) = person slot 43,
+            // F_act_setumeiin ("explainer").
+            ["arcade_attendant"] = "setumeiin",
             ["dar"] = "der",
             ["construction_pen"] = "pen",
             ["wookie"] = "wata",
@@ -94,7 +101,7 @@ namespace AzureDreamsReimagined
             ["pool_girl"] = "pool_kiku",
             ["pool_kid"] = "pool_miru",
             ["pool_grandpa"] = "pool_gigi",
-            ["pool_woman"] = "narder",
+            ["pool_woman"] = "pool_narder", // Owner-requested pool-only HD outfit; native alias retains narder.
             ["pool_hunter"] = "pool_hunter1",
             ["pool_aunt"] = "pool_obasan",
             ["pool_man"] = "pool_oyaji",
@@ -103,6 +110,20 @@ namespace AzureDreamsReimagined
             ["pool_kim_big"] = "pool_kimani",
             ["pool_kim_little"] = "pool_kimotouto",
             ["pool_heckler_big"] = "pool_aniki",
+            // Theater audience (speaker table TOWN.BIN 0x4A1574) and Vivian's backup dancers (slots 70-73).
+            // Restaurant hunter: speaker 0x34 (slot 52) of his line at TOWN.BIN 0x569427.
+            ["restaurant_hunter"] = "hunter1",
+            ["theater_aniki"] = "aniki",
+            ["theater_otouto"] = "otouto",
+            ["theater_hunter"] = "hunter1",
+            ["theater_romi"] = "romi",
+            ["theater_mother"] = "narder",
+            ["theater_kid_1"] = "miru",
+            ["theater_kid_2"] = "kiku",
+            ["theater_dancer_1"] = "odori1",
+            ["theater_dancer_2"] = "odori2",
+            ["theater_dancer_3"] = "odori3",
+            ["theater_dancer_4"] = "odori4",
             ["pool_heckler_little"] = "pool_otouto",
             ["nico_dad"] = "nikotiti",
             ["grandpa"] = "gigi",
@@ -144,17 +165,17 @@ namespace AzureDreamsReimagined
             if (!atlas || !data) return false;
             var retail = instance.GetComponent<RetailTownResidentSpriteView>();
             if (retail && retail.UsesAtlas(atlas)) return true;
-            atlas.filterMode = FilterMode.Point;
+            if (!RetailTownResidentSpriteView.HasHdResidentArt(bank) || !AssetMode.IsReimagined) atlas.filterMode = FilterMode.Point;
 
             // Remove every competing presentation before the retail view creates its child.
             foreach(var view in instance.GetComponentsInChildren<MonsterTurnSpriteView>(true)) view.enabled=false;
-            foreach (var view in instance.GetComponentsInChildren<NicoSpriteView>(true)) { view.enabled=false; Object.Destroy(view); }
-            foreach (var view in instance.GetComponentsInChildren<OriginalTownSpriteView>(true)) Object.Destroy(view);
-            foreach (var view in instance.GetComponentsInChildren<RacetrackResidentSpriteView>(true)) Object.Destroy(view);
-            foreach (var view in instance.GetComponentsInChildren<SilverSpriteView>(true)) Object.Destroy(view);
-            foreach (var view in instance.GetComponentsInChildren<TownCharacterSpriteView>(true)) Object.Destroy(view);
-            foreach (var view in instance.GetComponentsInChildren<TownHumanoidView>(true)) Object.Destroy(view);
-            foreach (var view in instance.GetComponentsInChildren<WeedyIdleAnimation>(true)) Object.Destroy(view);
+            foreach (var view in instance.GetComponentsInChildren<NicoSpriteView>(true)) { view.enabled=false; RemovePresentation(view); }
+            foreach (var view in instance.GetComponentsInChildren<OriginalTownSpriteView>(true)) RemovePresentation(view);
+            foreach (var view in instance.GetComponentsInChildren<RacetrackResidentSpriteView>(true)) RemovePresentation(view);
+            foreach (var view in instance.GetComponentsInChildren<SilverSpriteView>(true)) RemovePresentation(view);
+            foreach (var view in instance.GetComponentsInChildren<TownCharacterSpriteView>(true)) RemovePresentation(view);
+            foreach (var view in instance.GetComponentsInChildren<TownHumanoidView>(true)) RemovePresentation(view);
+            foreach (var view in instance.GetComponentsInChildren<WeedyIdleAnimation>(true)) RemovePresentation(view);
             foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
 
             if (!retail) retail = instance.AddComponent<RetailTownResidentSpriteView>();
@@ -162,6 +183,12 @@ namespace AzureDreamsReimagined
             if (instance.TryGetComponent<ActorLocomotionView>(out var locomotion))
                 locomotion.UseRetailTownSprite(retail);
             return true;
+        }
+
+        private static void RemovePresentation(Object view)
+        {
+            if (Application.isPlaying) Object.Destroy(view);
+            else Object.DestroyImmediate(view);
         }
     }
 }

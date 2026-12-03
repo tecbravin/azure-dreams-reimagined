@@ -8,6 +8,8 @@ namespace AzureDreamsReimagined
         private bool InFortuneHouse => _interior && _interior.interiorId == FortuneHouseInterior;
         private readonly List<TownInteriorScene.FurnitureSurface> _fortuneFloors = new();
         private readonly List<(Vector3 A, Vector3 B, Vector3 C)> _fortuneRamps = new();
+        private static readonly Rect FortuneDeckSupport = Rect.MinMaxRect(14f, 9f, 18f, 11f);
+        private static float FortuneSolidTop(Rect rect) => rect == FortuneDeckSupport ? 4f : 8f;
         // The side stone stairs lead outside the room. Only the central exit
         // remains accessible; the internal wooden stairs are walking surfaces.
         private static readonly Rect[] FortuneSolids =
@@ -15,7 +17,7 @@ namespace AzureDreamsReimagined
             Rect.MinMaxRect(8.85f, 9f, 9f, 17f), Rect.MinMaxRect(23f, 9f, 23.15f, 17f),
             Rect.MinMaxRect(9f, 8.85f, 23f, 9f),
             Rect.MinMaxRect(10f, 16.95f, 15f, 17.05f), Rect.MinMaxRect(17f, 16.95f, 22f, 17.05f),
-            Rect.MinMaxRect(14f, 9f, 18f, 11f),
+            FortuneDeckSupport,
             Rect.MinMaxRect(9f, 14f, 10f, 17.1f), Rect.MinMaxRect(22f, 14f, 23f, 17.1f)
         };
         private static bool TouchesFortuneRect(Rect rect, Vector3 p, float radius) =>
@@ -27,12 +29,17 @@ namespace AzureDreamsReimagined
             if (position.x < 8.75f + radius || position.x > 23.25f - radius ||
                 position.z < 9f + radius || position.z > 17f - radius) return true;
             foreach (var rect in FortuneSolids)
-                if (TouchesFortuneRect(rect, position, radius)) return true;
+                if (TouchesFortuneRect(rect, position, radius) &&
+                    position.y - TownActorFootOffset < FortuneSolidTop(rect) - TownGroundTolerance) return true;
             return false;
         }
 
         private static bool FortuneStair(Vector3 p) => p.z >= 12f && p.z <= 14.05f &&
             (p.x >= 11f && p.x <= 13f || p.x >= 19f && p.x <= 21f);
+
+        private bool CanTalkToShiela() => _player && !FortuneStair(_player.transform.position) &&
+            _townJumpHeight <= TownGroundTolerance &&
+            Mathf.Abs(_player.transform.position.y - TownActorFootOffset - 2f) <= TownGroundTolerance;
 
         private float FortuneFurnitureTop(Vector3 p, float radius) =>
             TouchesFortuneRect(Rect.MinMaxRect(15.125f, 13f, 16.875f, 13.875f), p, radius)
@@ -90,17 +97,25 @@ namespace AzureDreamsReimagined
         {
             if (!InFortuneHouse) return;
             LoadFortuneFloors();
+            // Captured floor ends at z12.75, but its raised wooden lip extends
+            // to z13 (y4..4.75). Keep her upright depth plane beyond that lip.
+            var shiela = FindStoryActor("shiela");
+            if (shiela)
+                shiela.transform.position = new Vector3(16f, 2f + TownActorFootOffset, 12.7f);
             foreach (var rect in FortuneSolids)
             {
                 var body = new GameObject("Fortune house fixed wall or furnishing");
                 body.transform.SetParent(transform, false);
-                body.transform.position = new Vector3(rect.center.x, 4f, rect.center.y);
-                body.AddComponent<BoxCollider>().size = new Vector3(rect.width, 8f, rect.height);
+                float top = FortuneSolidTop(rect);
+                body.transform.position = new Vector3(rect.center.x, top * .5f, rect.center.y);
+                body.AddComponent<BoxCollider>().size = new Vector3(rect.width, top, rect.height);
                 _generated.Add(body);
             }
             // Decorative crystal ball: no inventory record, pot or lifting component.
-            CreatePrimitive(PrimitiveType.Sphere, "Shiela fixed crystal ball",
-                new Vector3(16f, 3.05f, 13.45f), Vector3.one * .6f, _accentMaterial, true);
+            var ball = CreateGroundItemView(new Vector2Int(16, 13),
+                new AzureDreams.Core.DungeonItemEntry(1, AzureDreams.Core.ItemSystem.Kind.Ball, 0, 0));
+            ball.name = "Shiela fixed crystal ball";
+            ball.transform.position = new Vector3(16f, 3.05f, 13.45f);
         }
     }
 }

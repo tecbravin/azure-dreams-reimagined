@@ -11,8 +11,10 @@ namespace AzureDreamsReimagined
         [SerializeField] private Texture2D _titleBackground;
         private Texture2D _streamedTitleBackground;
         private bool _titleBackgroundLoading;
+        private static bool _returnToTitleOnSceneLoad;
         [SerializeField] private Texture2D _titleMenuCrystal;
         private GUIStyle _titleOptionStyle;
+        private const int TitleMainOptionCount = 3;
 
         private enum TitlePage { Closed, Opening, Main, Continue, NewGame, Options, Manual, Gallery }
         private const int ManualPageCount = 32;
@@ -39,19 +41,41 @@ namespace AzureDreamsReimagined
             TownSaveVariables.HasValue("gold") || TownSaveVariables.HasValue("level") ||
             TownSaveVariables.HasValue("item_Healing Draught");
 
-        private void ShowTitle()
+        private void ReturnToTitleScreen()
+        {
+            CloseSettings();
+            if (_titlePage != TitlePage.Closed && !_townCollectionOpen)
+            {
+                _titlePage = TitlePage.Main;
+                _titleMainStarted = Time.unscaledTime;
+                return;
+            }
+            // Reload the gameplay scene to release the current run, interiors,
+            // coroutines and transient UI without writing a gameplay checkpoint.
+            StopLevelUpMusic(resumeBackground: false);
+            ReleaseAreaMusic();
+            _returnToTitleOnSceneLoad = true;
+            _titlePage = TitlePage.Main;
+            _titleMainStarted = Time.unscaledTime;
+            UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(gameObject.scene.path,
+                UnityEngine.SceneManagement.LoadSceneMode.Single);
+        }
+
+        private void ShowTitle(bool skipOpening = false)
         {
             _titleConfirmRow = -1;
             _titleAutosave = HasAutomaticProgress;
             _titleAutomaticSummary = _titleAutosave ? ReadAutomaticSaveSummary() : null;
             _titleHasSave = _titleAutosave;
+            // The Continue list builds its HD save icons on first draw (a hitch); do it ahead, one per frame.
+            if (_titleHasSave && !_saveIconsPreloading) StartCoroutine(PreloadSaveSlotIcons());
             for (int i = 0; i < _titleSlots.Length; i++)
             {
                 _titleSlots[i] = SaveSystem.ReadSlot(i);
                 _titleHasSave |= _titleSlots[i] != null;
             }
             _titleSelection = _titleHasSave ? 1 : 0;
-            if (_openingFiles == null || _openingFiles.Length == 0)
+            if (skipOpening || _openingFiles == null || _openingFiles.Length == 0)
             {
                 EnsureTitleBackground();
                 _titlePage = TitlePage.Main;
@@ -119,16 +143,12 @@ namespace AzureDreamsReimagined
 
         private void ConfigureCinematicAudio(VideoPlayer video)
         {
-#if UNITY_WEBGL && !UNITY_EDITOR
+            // Direct output on every platform. The AudioSource route feeds an AudioSampleProvider whose buffer
+            // overflowed on the prologue films ("AudioSampleProvider buffer overflow. 13312 sample frames
+            // discarded": ~0.28 s of the 48 kHz track) when the decoder ran ahead of the source, during prepare or
+            // after a dropped frame. Direct output has no intermediate buffer; volume goes through SetDirectAudioVolume.
             video.audioOutputMode = VideoAudioOutputMode.Direct;
-#else
-            if (!_cinematicAudio)
-            {
-                _cinematicAudio = gameObject.AddComponent<AudioSource>();
-                _cinematicAudio.playOnAwake = false;
-                _cinematicAudio.spatialBlend = 0f;
-            }
-            video.audioOutputMode = VideoAudioOutputMode.AudioSource;
+#if !(UNITY_WEBGL && !UNITY_EDITOR)
             if (video.canSetTimeUpdateMode) video.timeUpdateMode = VideoTimeUpdateMode.DSPTime;
             if (video.canSetSkipOnDrop) video.skipOnDrop = true;
 #endif
@@ -182,6 +202,7 @@ namespace AzureDreamsReimagined
         private bool HandleTitleInput()
         {
             if (_titlePage == TitlePage.Closed) return false;
+            if (_returnToTitleOnSceneLoad) return true;
             if (_titleConfirmRow >= 0) { TickTitleConfirmation(); return true; }
             var keys = Keyboard.current;
             bool confirm = keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) ||
@@ -207,7 +228,7 @@ namespace AzureDreamsReimagined
                 int previous = _titleSelection;
                 if (step != 0)
                 {
-                    do { _titleSelection = (_titleSelection + step + 4) % 4; }
+                    do { _titleSelection = (_titleSelection + step + TitleMainOptionCount) % TitleMainOptionCount; }
                     while (_titleSelection == 1 && !_titleHasSave);
                 }
                 if (_titleSelection != previous) PlayRetailSound(RetailSfx.Cursor);
@@ -243,7 +264,7 @@ namespace AzureDreamsReimagined
 
         private void SelectTitleOption(int row)
         {
-            if (_titleConfirmRow >= 0 || row == 1 && !_titleHasSave) return;
+            if (row < 0 || row >= TitleMainOptionCount || _titleConfirmRow >= 0 || row == 1 && !_titleHasSave) return;
             _titleSelection = row;
             if (row is 0 or 1)
             {
@@ -274,7 +295,6 @@ namespace AzureDreamsReimagined
                     _titlePage = TitlePage.Options;
                     _titleSubSelection = 0;
                     break;
-                case 3: _titlePage = TitlePage.Gallery; break;
             }
         }
 
@@ -300,6 +320,11 @@ namespace AzureDreamsReimagined
 
         private void BeginNewGame()
         {
+            WithWebPack(WebDeferredResources.Shared, BeginNewGameReady);
+        }
+
+        private void BeginNewGameReady()
+        {
             _unsavedPlaySeconds = 0f;
             SaveSystem.Clear();
             TownSaveVariables.Clear();
@@ -308,6 +333,11 @@ namespace AzureDreamsReimagined
         }
 
         private void BeginTitleGame(SaveSystem.Checkpoint checkpoint)
+        {
+            WithWebPack(WebDeferredResources.Shared, () => BeginTitleGameReady(checkpoint));
+        }
+
+        private void BeginTitleGameReady(SaveSystem.Checkpoint checkpoint)
         {
             _titlePage = TitlePage.Closed;
             if (checkpoint == null) StartPlayableGame();
@@ -420,17 +450,21 @@ namespace AzureDreamsReimagined
                     WithCancelHint("Back", "Voltar"))) BackFromTitlePage();
                 return;
             }
-            GUILayout.BeginArea(WindowDesignSystem.Content(panel, footer: true));
-            switch (_titlePage)
+            // HUD controls in place of a GUILayout area (its clip kept the text stretched/blurry).
+            var content = WindowDesignSystem.Content(panel, footer: true);
+            var row = new Rect(content.x, content.y, content.width, 27f);
+            if (_titlePage == TitlePage.Options)
             {
-                case TitlePage.Options:
-                    GUILayout.Label(T("Menu", "Menu"), _bodyStyle);
-                    if (DrawTitleSubButton(0, T("Settings", "Configurações"))) SelectTitleSettings(0);
-                    if (DrawTitleSubButton(1, T("Manual", "Manual"))) SelectTitleSettings(1);
-                    break;
+                DrawInventoryText(row, T("Menu", "Menu"), _bodyStyle);
+                row.y += row.height + 6f;
+                row.height = 29f;
+                if (DrawTitleSubButton(row, 0, T("Settings", "Configurações"))) SelectTitleSettings(0);
+                row.y += row.height + 6f;
+                if (DrawTitleSubButton(row, 1, T("Manual", "Manual"))) SelectTitleSettings(1);
+                row.y += row.height + 6f;
             }
-            if (GUILayout.Button(WithCancelHint("Back", "Voltar"))) BackFromTitlePage();
-            GUILayout.EndArea();
+            row.height = 29f;
+            if (HudFormButton(row, WithCancelHint("Back", "Voltar"), confirmSound: false)) BackFromTitlePage();
         }
 
         private void DrawTitleMenu(Rect screen)
@@ -451,25 +485,24 @@ namespace AzureDreamsReimagined
             _titleOptionStyle.fontSize = Mathf.Max(1, Mathf.RoundToInt(rowHeight * 0.78f));
             float left = (screen.width - rowWidth) * 0.5f;
             float arrival = Mathf.Clamp01((elapsed - TitleMenuArrivalSeconds) / 0.65f);
-            float lowestTop = screen.height - 4f * rowHeight - 21f;
+            float lowestTop = screen.height - TitleMainOptionCount * rowHeight - 21f;
             float top = Mathf.Lerp(lowestTop, Mathf.Min(lowestTop, screen.height * 0.59f), arrival);
 
             if (!_streamedTitleBackground && !_titleBackground)
-                GUI.Label(new Rect(0f, screen.height * 0.30f, screen.width, rowHeight * 2f),
+                CrispLabel(new Rect(0f, screen.height * 0.30f, screen.width, rowHeight * 2f),
                     "Azure Dreams", _titleOptionStyle);
 
-            DrawDialogueFrame(new Rect(left - 10f, top - 7f, rowWidth + 20f, 4f * rowHeight + 14f));
+            DrawDialogueFrame(new Rect(left - 10f, top - 7f, rowWidth + 20f, TitleMainOptionCount * rowHeight + 14f));
             DrawTitleOption(new Rect(left, top, rowWidth, rowHeight), 0, T("New Game", "Novo jogo"), arrival: arrival);
             DrawTitleOption(new Rect(left, top + rowHeight, rowWidth, rowHeight), 1, T("Continue", "Continuar"), _titleHasSave, arrival);
             DrawTitleOption(new Rect(left, top + 2f * rowHeight, rowWidth, rowHeight), 2, T("Menu", "Menu"), arrival: arrival);
-            DrawTitleOption(new Rect(left, top + 3f * rowHeight, rowWidth, rowHeight), 3, T("Gallery", "Galeria"), arrival: arrival);
         }
 
         private void DrawTitleFlare(Rect screen, float ascent) => DrawRetailTitleLens(screen);
 
         private void DrawTitleOption(Rect row, int option, string label, bool enabled = true, float arrival = 1f)
         {
-            if (enabled && GUI.Button(row, GUIContent.none, GUIStyle.none))
+            if (enabled && CrispButton(row, GUIContent.none, GUIStyle.none))
                 SelectTitleOption(option);
             if (Event.current.type != EventType.Repaint) return;
 
@@ -489,52 +522,53 @@ namespace AzureDreamsReimagined
             float opacity = (selected ? 1f : enabled ? 0.70f : 0.38f) * arrival * pulse * departing;
             Color previousColor = GUI.contentColor;
             GUI.contentColor = new Color(0f, 0f, 0f, opacity);
-            const float outline = 1.35f;
-            for (int y = -1; y <= 1; y++)
-            for (int x = -1; x <= 1; x++)
-            {
-                if (x == 0 && y == 0) continue;
-                GUI.Label(new Rect(row.x + x * outline, row.y + y * outline, row.width, row.height),
-                    label, _titleOptionStyle);
-            }
+            // Outline from the four diagonal copies (was all eight neighbours: 9 label draws per
+            // row, 36 for the menu). The diagonals already cover the sides of every stroke.
+            const float outline = 1.15f;
+            for (int i = 0; i < 4; i++)
+                CrispLabel(new Rect(row.x + ((i & 1) == 0 ? -outline : outline), row.y + (i < 2 ? -outline : outline),
+                    row.width, row.height), label, _titleOptionStyle);
             GUI.contentColor = new Color(1f, 1f, 1f, opacity);
-            GUI.Label(row, label, _titleOptionStyle);
+            CrispLabel(row, label, _titleOptionStyle);
             GUI.contentColor = previousColor;
         }
 
-        private bool DrawTitleSubButton(int row, string label) =>
-            GUILayout.Button((_titleSubSelection == row ? "›  " : "") + label, GUILayout.Height(29f));
+        private bool DrawTitleSubButton(Rect rect, int row, string label) =>
+            DrawInventoryButton(rect, (_titleSubSelection == row ? "›  " : "") + label, _titleSubSelection == row);
 
         private void DrawTitleCollection(float width, float height)
         {
             bool manual = _titlePage == TitlePage.Manual;
             var panel = new Rect(12f, 10f, width - 24f, height - 20f);
             DrawHudPanel(panel);
-            GUILayout.BeginArea(WindowDesignSystem.Content(panel, footer: true));
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(manual ? T("Game Manual (English)", "Manual do jogo (em inglês)") : T("Portrait Gallery", "Galeria de retratos"), _bodyStyle);
-            if (GUILayout.Button(WithCancelHint("Back", "Voltar"), GUILayout.Width(104f))) BackFromTitlePage();
-            GUILayout.EndHorizontal();
+            var content = WindowDesignSystem.Content(panel, footer: true);
+            // Header and manual controls are HUD controls outside the GUILayout area, so they are
+            // crisp; the Back button is as wide as its label (a fixed 104 px clipped "Voltar [key]").
+            string backLabel = WithCancelHint("Back", "Voltar");
+            float backWidth = Mathf.Max(104f, CachedTextSize(_bodyStyle, backLabel).x + 28f);
+            var header = new Rect(content.x, content.y, content.width, SettingsRowHeight);
+            HudFormLabel(new Rect(header.x, header.y, header.width - backWidth - 8f, header.height),
+                manual ? T("Game Manual (English)", "Manual do jogo (em inglês)") : T("Portrait Gallery", "Galeria de retratos"));
+            if (HudFormButton(new Rect(header.xMax - backWidth, header.y, backWidth, header.height), backLabel, confirmSound: false))
+            {
+                BackFromTitlePage();
+                return;
+            }
+            float top = header.yMax + 6f;
             if (manual)
             {
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button("‹", GUILayout.Width(35f))) ChangeManualPage(-1);
-                GUILayout.Label($"{_manualPage} / {ManualPageCount}", GUILayout.Width(72f));
-                if (GUILayout.Button("›", GUILayout.Width(35f))) ChangeManualPage(1);
-                bool zoom = GUILayout.Toggle(_manualZoom, T("Zoom", "Ampliar"));
+                var controls = new Rect(content.x, top, content.width, SettingsRowHeight);
+                if (HudFormButton(new Rect(controls.x, controls.y, 40f, controls.height), "‹", confirmSound: false)) ChangeManualPage(-1);
+                HudFormLabel(new Rect(controls.x + 48f, controls.y, 84f, controls.height), $"{_manualPage} / {ManualPageCount}");
+                if (HudFormButton(new Rect(controls.x + 136f, controls.y, 40f, controls.height), "›", confirmSound: false)) ChangeManualPage(1);
+                bool zoom = HudFormToggle(new Rect(controls.x + 190f, controls.y, 180f, controls.height), T("Zoom", "Ampliar"), _manualZoom);
                 if (zoom != _manualZoom) { _manualZoom = zoom; _titleImageScroll = Vector2.zero; }
-                GUILayout.EndHorizontal();
-                if (_titlePage == TitlePage.Manual)
-                {
-                    var page = StreamImage($"Manual/Page-{_manualPage:00}.jpg");
-                    DrawManualPage(page);
-                }
+                top = controls.yMax + 6f;
             }
-            else
-            {
-                DrawGalleryCollection(panel);
-            }
-            GUILayout.EndArea();
+            // Plain rectangles (no GUILayout area): the gallery labels and buttons stay crisp.
+            var area = new Rect(content.x, top, content.width, Mathf.Max(1f, content.yMax - top));
+            if (manual) DrawManualPage(area, StreamImage($"Manual/Page-{_manualPage:00}.jpg"));
+            else DrawGalleryCollection(area);
         }
 
         private static Rect FitManualPage(Rect viewport, Vector2 imageSize)
@@ -544,11 +578,9 @@ namespace AzureDreamsReimagined
             return new Rect(viewport.center-size*.5f,size);
         }
 
-        private void DrawManualPage(Texture2D image)
+        private void DrawManualPage(Rect viewport, Texture2D image)
         {
-            // Use the space left by the actual header/control rows, not a guessed
-            // height that can extend beyond the window when the font changes.
-            var viewport=GUILayoutUtility.GetRect(GUIContent.none,GUIStyle.none,GUILayout.ExpandWidth(true),GUILayout.ExpandHeight(true));
+            // Uses the space left by the actual header/control rows.
             viewport=new Rect(viewport.x+8f,viewport.y+8f,Mathf.Max(1f,viewport.width-16f),Mathf.Max(1f,viewport.height-16f));
             if(!image) return;
             var fitted=FitManualPage(viewport,new Vector2(image.width,image.height));
@@ -559,18 +591,6 @@ namespace AzureDreamsReimagined
             _titleImageScroll=GUI.BeginScrollView(viewport,_titleImageScroll,content);
             GUI.DrawTexture(new Rect(content.center-enlarged*.5f,enlarged),image,ScaleMode.ScaleToFit);
             GUI.EndScrollView();
-        }
-
-        private void DrawTitleImage(Texture2D image, float width, float height, float zoom, bool scrollTall = false)
-        {
-            if (!image) return;
-            float aspect = (float)image.width / image.height;
-            float imageWidth = (scrollTall ? Mathf.Min(width, image.width * 3f) : Mathf.Min(width, height * aspect)) * zoom;
-            float imageHeight = imageWidth / aspect;
-            _titleImageScroll = GUILayout.BeginScrollView(_titleImageScroll, GUILayout.Height(height));
-            var rect = GUILayoutUtility.GetRect(Mathf.Max(width, imageWidth), imageHeight, GUILayout.ExpandWidth(false));
-            GUI.DrawTexture(new Rect(rect.x + (rect.width - imageWidth) / 2f, rect.y, imageWidth, imageHeight), image, ScaleMode.ScaleToFit);
-            GUILayout.EndScrollView();
         }
     }
 }

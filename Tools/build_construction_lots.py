@@ -57,7 +57,13 @@ def main():
                 x = sum(p[0] for p in points) / len(points)
                 z = sum(p[2] for p in points) / len(points)
                 for name, (x0, z0, x1, z1) in selected.items():
-                    if x0 <= x < x1 and z0 <= z < z1:
+                    # The fountain's outer planter walls lie exactly on x1/z1.
+                    # Keep these vertical boundary faces; the half-open crop
+                    # otherwise retains their rims but leaves holes underneath.
+                    fountain_edge = name == "fountain" and max(p[1] for p in points) - min(p[1] for p in points) > 0.01 and all(
+                        x0 - 0.0001 <= p[0] <= x1 + 0.0001 and z0 - 0.0001 <= p[2] <= z1 + 0.0001 for p in points
+                    )
+                    if (x0 <= x < x1 and z0 <= z < z1) or fountain_edge:
                         # No intermediate town capture was supplied. The
                         # developed capture has a main house and a later side
                         # wing. Keep its main house for rank 1, and remove

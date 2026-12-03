@@ -298,6 +298,85 @@ public class TowerActorActionsIntegrationTests
     }
 
     [UnityTest]
+    public IEnumerator MixMagicUsesTheCastersTurnOnlyWhenKohAttacks()
+    {
+        Call("StopTowerEntrance");
+        Creatures.Clear();
+        var cell = new Vector2Int(5, 5);
+        Set("_playerCell", cell);
+        Get<GameObject>("_player").transform.position = new Vector3(cell.x, 0.55f, cell.y);
+        Set("_towerFacing", Vector2Int.up);
+        const int initialMp = 50 * 256;
+        const int mixCost = 128;
+        var red = new CoreActor { Level = 1, Hp = 20, MaxHp = 20, MaxMp = 50, MpRaw = initialMp };
+        var blue = new CoreActor { Level = 1, Hp = 20, MaxHp = 20, MaxMp = 50, MpRaw = initialMp };
+        red.SetRaw(8, 1);
+        blue.SetRaw(8, 1);
+        var definition = ScriptableObject.CreateInstance<ActorDefinition>();
+        definition.Configure("Test familiar", ActorKind.Familiar, 20, 5, 0.16f, Color.white, null);
+        var type = typeof(TowerGameController);
+        var aiType = type.GetNestedType("FamiliarAi", BindingFlags.NonPublic);
+        var orderType = type.GetNestedType("ManualOrder", BindingFlags.NonPublic);
+        var pending = Get<IDictionary>("_pendingFamiliarCommands");
+        object AssistOrder() => Activator.CreateInstance(pending.GetType().GetGenericArguments()[1],
+            Enum.Parse(orderType, "Assist"), Vector2Int.up);
+        try
+        {
+            var redView = new GameObject("Red familiar");
+            redView.transform.SetParent(_root.transform);
+            var redOffset = (Vector2Int)Call("FamiliarFormationTargetOffset", red);
+            var redPosition = cell + redOffset;
+            void PlaceRed(Vector2Int position)
+            {
+                redView.transform.position = new Vector3(position.x, 0.55f, position.y);
+                Set("_familiarCell", position);
+            }
+            PlaceRed(redPosition);
+            Set("_familiar", redView);
+            Set("_familiarDefinition", definition);
+            Set("_familiarActor", red);
+            Set("_familiarHealth", (int)red.Hp);
+            Set("_familiarInBag", false);
+            var reserve = new TowerGameController.BagFamiliar();
+            reserve.GetType().GetField("Definition", Flags).SetValue(reserve, definition);
+            reserve.GetType().GetField("Actor", Flags).SetValue(reserve, blue);
+            Call("SpawnBlueCollarFamiliar", reserve, cell - redOffset, false);
+            var mixAi = Enum.Parse(aiType, "MixMagic");
+            Call("SetFamiliarAi", red, mixAi);
+            Call("SetFamiliarAi", blue, mixAi);
+
+            Assert.That(_controller.TryTowerAction(Vector2Int.zero), Is.True);
+            Assert.That(Get<bool>("_kohMixingThisTurn"), Is.False);
+            Assert.That(Get<Vector2Int>("_familiarCell"), Is.EqualTo(redPosition));
+            Assert.That(red.MpRaw, Is.EqualTo(initialMp));
+            _controller.TickTurnPresentation(float.MaxValue);
+
+            Assert.That(_controller.TryTowerAttack(Vector2Int.up), Is.True);
+            Assert.That(Get<bool>("_kohMixingThisTurn"), Is.True, "An attack into an empty tile should still mix.");
+            Assert.That(red.MpRaw, Is.EqualTo(initialMp - mixCost));
+            Assert.That(blue.MpRaw, Is.EqualTo(initialMp));
+            Assert.That(Get<Vector2Int>("_familiarCell"), Is.EqualTo(redPosition));
+            _controller.TickTurnPresentation(float.MaxValue);
+
+            pending[blue] = AssistOrder();
+            Assert.That(_controller.TryTowerAttack(Vector2Int.up), Is.True);
+            Assert.That(blue.MpRaw, Is.EqualTo(initialMp - mixCost));
+            Assert.That(red.MpRaw, Is.EqualTo(initialMp - mixCost));
+            _controller.TickTurnPresentation(float.MaxValue);
+
+            Call("SetFamiliarAi", red, Enum.Parse(aiType, "Follow"));
+            PlaceRed(redPosition + redOffset);
+            pending[red] = AssistOrder();
+            Assert.That(_controller.TryTowerAction(Vector2Int.zero), Is.True);
+            Assert.That(Get<bool>("_kohMixingThisTurn"), Is.False);
+            Assert.That(Get<Vector2Int>("_familiarCell"), Is.EqualTo(redPosition), "An unused Mix order should follow the selected AI.");
+            Assert.That(red.MpRaw, Is.EqualTo(initialMp - mixCost));
+        }
+        finally { UnityEngine.Object.Destroy(definition); }
+        yield break;
+    }
+
+    [UnityTest]
     public IEnumerator Controller_PermanentFamiliarKeepsExperienceWhenReturningWithATemporaryFamiliar()
     {
         var townPrefs = typeof(TownSaveVariables);

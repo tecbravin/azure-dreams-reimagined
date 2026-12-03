@@ -16,8 +16,13 @@ BANKS = {
 # Town scenes carry their own one-program VAB for the 0x7xx selectors (scene
 # effects).  Header offsets in TOWN.BIN; the body follows, sector aligned.
 TOWN_SCENE_BANKS = {
+    # load_pending_sound_record loads bank record 2 (SLUS 0x8006E61C+2*12).
+    # Descriptor header/body LBAs 0x10BC/0x10BE, TOWN begins at LBA 0xC05.
+    "town": 0x25B800,
     "casino": 0x45A000,
     "theater": 0x4A2800,
+    # Koh's house in the prologue (rain scenes): TOWN.BIN script opcode 1E lo hi plays 0x07hi:lo from this bank.
+    "prologue": 0x3D6000,
 }
 PREDICTORS = ((0, 0), (60, 0), (115, -52), (98, -55), (122, -60))
 RATE = 44100

@@ -25,7 +25,7 @@ namespace AzureDreamsReimagined
             var target = creature >= 0 ? _creatures[creature].Actor :
                 _familiar && targetCell == _familiarCell ? _familiarActor :
                 _thrownEggs.Find(ally => ally.Cell == targetCell && ally.Turns > 0)?.Actor;
-            if (_carriedView || ItemImmobilized(_playerActor) || KohIsConfused || target == null || IsSubmerged(target))
+            if (_carriedView || IsFrog(_playerActor) || ItemImmobilized(_playerActor) || KohIsConfused || target == null || IsSubmerged(target))
             {
                 ResetTowerPushHold();
                 return;

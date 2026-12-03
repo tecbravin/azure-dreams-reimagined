@@ -11,23 +11,59 @@ namespace AzureDreamsReimagined
     {
         private readonly Dictionary<string, Sprite> _reimaginedItemSprites = new();
 
-        private void SubscribeAssetMode() => AssetMode.Changed += OnAssetModeChanged;
+        private void SubscribeAssetMode()
+        {
+            AssetMode.Changed += OnAssetModeChanged;
+            StreamedTextures.Ready += OnHomeGoodsStreamedTextureReady;
+        }
 
-        private void UnsubscribeAssetMode() => AssetMode.Changed -= OnAssetModeChanged;
+        private void UnsubscribeAssetMode()
+        {
+            AssetMode.Changed -= OnAssetModeChanged;
+            StreamedTextures.Ready -= OnHomeGoodsStreamedTextureReady;
+            ReleaseSlotReelArt();
+        }
 
         private void OnAssetModeChanged()
         {
+            ReleaseMusicBoxInventorySprite();
+            ReleaseDumplingsInventorySprite();
+            RefreshRetailSurfaceStyle();
+            if (_entranceDoorMaterial) _entranceDoorMaterial.mainTexture = AssetMode.Load<Texture2D>(EntranceResources + "Door");
+            if (_entranceStoneMaterial) _entranceStoneMaterial.mainTexture = AssetMode.Load<Texture2D>(EntranceResources + "Stone");
+            if (_entrancePortalMaterial) _entrancePortalMaterial.mainTexture = AssetMode.Load<Texture2D>(EntranceResources + "Portal");
+            _entranceTitle = null;
+            if (_entranceGlow)
+            {
+                var texture = AssetMode.Load<Texture2D>(EntranceResources + "IconGlow");
+                if (texture)
+                {
+                    var previousGlow = _entranceGlow;
+                    _entranceGlow = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                        Vector2.one * 0.5f, 64f * texture.width / 256f);
+                    foreach (var generated in _generated)
+                        if (generated && generated.TryGetComponent<SpriteRenderer>(out var glow) && glow.sprite == previousGlow)
+                            glow.sprite = _entranceGlow;
+                    Destroy(previousGlow);
+                }
+            }
+            RefreshTitleCrystalStyle();
             ReleaseStreamedPortraits();
+            ReleaseHomeGoodsSpriteCache();
             ReleaseStreamedTextures();
+            RefreshHomeGoodsArt();
+            _storyPortraitFrameDurations = StoryPortraitFrameDurationsFor(_storyPortraitPath);
             _familiarStatusTextures.Clear();
             ReleaseReimaginedItemSprites();
+            RefreshGroundItemIconStyle();
+            RefreshDecorPotShards();
             ReloadLevelUpMusic();
             RestartAreaMusicForAssetMode();
             if (_towerBackdrop) RefreshFractalBackdrop();
         }
 
         private static string AssetModeLabel(ArtStyle style) => style == ArtStyle.Classic
-            ? T("Classic", "Clássico")
+            ? T("Classic", "ClÃ¡ssico")
             : T("Reimagined", "Reimagined");
 
         /// <summary>Redesigned item icon from Resources/Reimagined/Items/&lt;name&gt;.png, or null.</summary>

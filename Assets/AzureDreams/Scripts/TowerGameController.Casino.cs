@@ -68,6 +68,7 @@ namespace AzureDreamsReimagined
             public GameObject View;
             public Vector3 Position, Velocity;
             public int Denomination, State, Timer;
+            public bool Persistent; // Roulette winnings remain until collected or the room is left.
         }
 
         private sealed class SlotReel
@@ -94,7 +95,7 @@ namespace AzureDreamsReimagined
 
         // Roulette
         private RouletteMode _rouletteMode;
-        private int _roulettePad = -1, _rouletteBet, _rouletteTimer, _rouletteCount, _rouletteSector, _roulettePayTimer;
+        private int _roulettePad = -1, _rouletteBet, _rouletteTimer, _rouletteCount, _rouletteSector;
         private int _wheelAngle, _wheelSpeed, _wheelPhase, _wheelStopTicks;
         private Vector3 _rouletteKoh, _rouletteKohVelocity;
         private float _rouletteRideAngle;
@@ -105,12 +106,25 @@ namespace AzureDreamsReimagined
         private bool AtCasinoSlots => _interior && _interior.interiorId == CasinoRoom;
         private bool AtCasinoRoulette => _interior && _interior.interiorId == CasinoRouletteRoom;
         private Vector2 CasinoPlayerPoint => new(_player.transform.position.x, _player.transform.position.z);
+        // The bet boxes are solid (build_casino_heights.py): Koh presses the one he stands next to.
+        private int NearestRoulettePad(float reach)
+        {
+            int best = -1; float bestDistance = reach;
+            for (int pad = 0; pad < 3; pad++)
+            {
+                float d = Flat(_player.transform.position - RoulettePadPosition(pad));
+                if (d < bestDistance) { bestDistance = d; best = pad; }
+            }
+            return best;
+        }
+
         private static Vector3 RoulettePadPosition(int pad) => new((0x460 + pad * 0x80) / CasinoUnits, 0f, 0x360 / CasinoUnits);
 
         // ================================================================= set-up
 
         private void SetupCasino()
         {
+            ReleaseSlotReelArt();
             _slotMode = SlotMode.Idle;
             _rouletteMode = RouletteMode.Idle;
             _roulettePad = -1;
@@ -149,19 +163,11 @@ namespace AzureDreamsReimagined
             if (_interior.TryGetComponent<MeshRenderer>(out var renderer))
                 foreach (var material in renderer.sharedMaterials)
                 {
-                    if (!material || material.mainTexture is not Texture2D source ||
-                        !source.name.StartsWith("page_134", System.StringComparison.Ordinal)) continue;
-                    try
-                    {
-                        _slotSource = System.Array.ConvertAll(source.GetPixels(), c => (Color32)c);
-                        _slotPixels = (Color32[])_slotSource.Clone();
-                        _slotTexture = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false)
-                            { filterMode = source.filterMode, wrapMode = TextureWrapMode.Clamp, name = "Slot reels (runtime)" };
-                        _slotTexture.SetPixels32(_slotPixels);
-                        _slotTexture.Apply(false);
-                        material.mainTexture = _slotTexture;
-                    }
-                    catch (UnityException) { _slotTexture = null; }
+                    if (!material || material.mainTexture is not Texture2D) continue;
+                    if (!_interior.TryGetNativeSurfaceTexture(material, out var nativeSource) || !nativeSource ||
+                        nativeSource.name.IndexOf("page_134", System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    InitializeSlotReelArt(material, nativeSource);
+                    break;
                 }
             for (int i = 0; i < _slotReels.Length; i++)
             {
@@ -175,12 +181,11 @@ namespace AzureDreamsReimagined
             _slotLever.transform.position = CasinoFloor(SlotLever, 0f);
             CasinoPart(PrimitiveType.Cylinder, "Slot switch", CasinoFloor(SlotSwitch, 0.03f),
                 new Vector3(0.62f, 0.03f, 0.62f), new Color(1f, 0.8f, 0.2f));
-            CreatePrimitive(PrimitiveType.Cylinder, "Casino passage", CasinoFloor(SlotPassage, 0.03f),
-                new Vector3(0.8f, 0.03f, 0.8f), _accentMaterial, false);
         }
 
         private void SetupRouletteRoom()
         {
+            BuildCasinoCameraWalls();
             BuildCasinoRampCollider();
             BuildRouletteWheel();
             var labels = new[] { "x6", "x3", "x2" };
@@ -216,37 +221,16 @@ namespace AzureDreamsReimagined
                 _constructionGeometry.Add(collisionMesh);
                 filter.gameObject.AddComponent<MeshCollider>().sharedMesh = collisionMesh;
             }
+            BuildRouletteWalkCollider();
             _rouletteColliders = _wheel.GetComponentsInChildren<MeshCollider>();
             _wheelAngle = 0; _wheelSpeed = 0; _wheelPhase = 0;
         }
 
         private float RouletteObstacleTop(Vector3 position, float radius)
         {
-            if (!AtCasinoRoulette || !_wheel || !_wheel.activeInHierarchy) return float.NegativeInfinity;
-            var delta = position - _wheel.transform.position;
-            delta.y = 0f;
-            if (delta.sqrMagnitude > (WheelRadius + radius) * (WheelRadius + radius))
-                return float.NegativeInfinity;
-            float top = float.NegativeInfinity;
-            foreach (var collider in _rouletteColliders)
-            {
-                if (!collider || !collider.enabled) continue;
-                var bounds = collider.bounds;
-                // Sample the feet and their perimeter, allowing landing on the native
-                // wheel mesh while preserving collision against its raised sides.
-                for (int sample = 0; sample < 5; sample++)
-                {
-                    var point = position;
-                    if (sample == 1) point.x += radius;
-                    if (sample == 2) point.x -= radius;
-                    if (sample == 3) point.z += radius;
-                    if (sample == 4) point.z -= radius;
-                    point.y = bounds.max.y + .5f;
-                    if (collider.Raycast(new Ray(point, Vector3.down), out var hit, bounds.size.y + 1f))
-                        top = Mathf.Max(top, hit.point.y);
-                }
-            }
-            return top;
+            // A continuous support height avoids rim sampling lifting Koh early
+            // and the native wedge seams snagging his feet.
+            return RouletteWalkSurface(position);
         }
 
         // ============================================================= residents
@@ -295,7 +279,7 @@ namespace AzureDreamsReimagined
                 ApplyNativeMinigameResident("slot_lucky_woman", "CasinoWoman");
                 ApplyNativeMinigameResident("slot_old_man", "CasinoOldMan");
             }
-            else
+            if (!AtCasinoSlots)
             {
                 // The two extracted atlases carry swapped names: the speaker table
                 // (TOWN.BIN 0x451C8C) gives the attendant speaker 0x2B (person slot 43,
@@ -307,6 +291,32 @@ namespace AzureDreamsReimagined
                 ApplyNativeMinigameResident("casino_loser", "RouletteAttendant");
                 ApplyNativeMinigameResident("casino_broke", "CasinoBroke");
             }
+            PlaceCasinoResidents();
+
+        }
+
+        /// <summary>
+        /// Positions asked for by the user (the native OSETDT positions are not decoded): the slot attendant in
+        /// the space between the machines' counter and the back wall (talked to across it, reach 3 in
+        /// Town.cs); the man that stood below the room goes inside near the wheel; the old man by the red
+        /// bet box goes 3 tiles down the screen.
+        /// </summary>
+        private void PlaceCasinoResidents()
+        {
+            void Place(string id, Vector3 point)
+            {
+                var npc = FindStoryActor(id);
+                if (!npc) return;
+                npc.transform.position = RetailTownActorPosition(point, 0f);
+            }
+            if (AtCasinoSlots) Place("slot_attendant", new Vector3(18.5f, 0f, 11.5f));
+            else
+            {
+                Place("casino_broke", new Vector3(16.5f, 0f, 17f));
+                if (FindStoryActor("casino_loser") is { } loser)
+                    loser.transform.position = RetailTownActorPosition(loser.transform.position + Vector3.forward * 3f, 0f);
+            }
+            RefreshTownNpcCells();
         }
 
         private bool CasinoResidentDialogue(NPCController npc)
@@ -450,7 +460,7 @@ namespace AzureDreamsReimagined
             }
             if (AtCasinoRoulette && _rouletteMode == RouletteMode.Idle)
                 for (int pad = 0; pad < 3; pad++)
-                    if (Flat(_player.transform.position - RoulettePadPosition(pad)) < 0.75f)
+                    if (pad == NearestRoulettePad(1.5f))
                     {
                         if (_gold < 100) { _message = T("You need 100 G to play.", "Você precisa de 100 G para jogar."); return true; }
                         _roulettePad = pad;
@@ -653,25 +663,7 @@ namespace AzureDreamsReimagined
 
         private void DrawSlotReel(int column)
         {
-            if (_slotPixels == null || _slotTexture == null) return;
-            var reel = _slotReels[column];
-            int width = _slotTexture.width, height = _slotTexture.height;
-            for (int row = -1; row < 3; row++)
-            {
-                if (row < 0 && reel.Scroll == 0) continue;
-                int tile = SlotStrips[column * 12 + (reel.Offset + 12 + row) % 12];
-                int rowY = ((2 - row) << 5) - reel.Scroll;
-                int srcX = (tile & 3) * 32, srcY = (tile >> 2) * 32, h = 32, destY = rowY + 128;
-                if (rowY < 0) { srcY -= rowY; h = rowY + 32; destY = 128; }
-                if (destY + h > 224) h = 224 - destY;
-                for (int y = 0; y < h; y++)
-                {
-                    int sy = height - 1 - (srcY + y), dy = height - 1 - (destY + y);
-                    if (sy < 0 || dy < 0) continue;
-                    System.Array.Copy(_slotSource, sy * width + srcX, _slotPixels, dy * width + column * 32, 32);
-                }
-            }
-            _slotDirty = true;
+            DrawSlotReelScaled(column);
         }
 
         private bool _slotDirty;
@@ -777,8 +769,7 @@ namespace AzureDreamsReimagined
                     if (_rouletteKoh.z > WheelCenter.z && distance >= 161f / CasinoUnits && _rouletteCount >= 2)
                     {
                         // update_effect_position_spin_phases phase 3: the sector under Koh decides the bet.
-                        int a = _wheelAngle & 0x7FF;
-                        _rouletteSector = a >= 0x6AB ? 0 : (a >= 0x554 ? 2 : a >= 0x3FF ? 1 : a >= 0x2AA ? 2 : a >= 0x155 ? 1 : 2);
+                        _rouletteSector = RoulettePadAtLanding(_wheelAngle, _rouletteKoh);
                         _wheelPhase = 3;
                         _rouletteRideAngle = Mathf.Atan2(_rouletteKoh.x - WheelCenter.x, _rouletteKoh.z - WheelCenter.z);
                         _rouletteKoh.y = 0.06f;
@@ -805,17 +796,17 @@ namespace AzureDreamsReimagined
                                 float angle = index * Mathf.PI * 2f / Mathf.Max(1, total);
                                 // rsin*5<<6 = 20 units per tick outwards, 2 squares up, -8 units vertical.
                                 SpawnCasinoCoin(d, CasinoFloor(WheelCenter, 2f),
-                                    new Vector3(Mathf.Sin(angle) * 20f, 8f, Mathf.Cos(angle) * 20f) / CasinoUnits / 2.5f, 8);
+                                    new Vector3(Mathf.Sin(angle) * 20f, 8f, Mathf.Cos(angle) * 20f) / CasinoUnits / 2.5f, 8, persistent: true);
                             }
                         _rouletteMode = RouletteMode.Paying;
-                        _roulettePayTimer = 0xF0;
+
                     }
                     else EndRoulette(refund: false);
                     _rouletteBet = 0;
                     UpdateBetStacks();
                     break;
                 case RouletteMode.Paying:
-                    if (--_roulettePayTimer <= 0) EndRoulette(refund: false);
+                    if (_casinoCoins.Count == 0) EndRoulette(refund: false);
                     break;
             }
         }
@@ -890,13 +881,13 @@ namespace AzureDreamsReimagined
 
         // ================================================================ coins
 
-        private void SpawnCasinoCoin(int denomination, Vector3 position, Vector3 velocity, int flightTicks)
+        private void SpawnCasinoCoin(int denomination, Vector3 position, Vector3 velocity, int flightTicks, bool persistent = false)
         {
             var view = CreateNativeCasinoCoin(denomination, position);
             _casinoCoins.Add(new CasinoCoin
             {
                 View = view, Position = position, Velocity = velocity, Denomination = denomination,
-                State = 2, Timer = flightTicks
+                State = 2, Timer = flightTicks, Persistent = persistent
             });
         }
 
@@ -908,6 +899,10 @@ namespace AzureDreamsReimagined
                 var coin = _casinoCoins[i];
                 bool gone = false;
                 float floor = CasinoFloor(coin.Position, 0.15f).y;
+                // The heightmap describes the room floor, not the raised roulette mesh.
+                // Keep prizes above the same surface that supports Koh.
+                float wheelTop = RouletteObstacleTop(coin.Position, 0f);
+                if (!float.IsNegativeInfinity(wheelTop)) floor = Mathf.Max(floor, wheelTop + .15f);
                 if (coin.State == 2)
                 {
                     coin.Position += coin.Velocity;
@@ -934,7 +929,7 @@ namespace AzureDreamsReimagined
                 }
                 else if (coin.State == 4)
                 {
-                    if (--coin.Timer <= 0) { coin.Timer = 31; coin.State = 5; }
+                    if (!coin.Persistent && --coin.Timer <= 0) { coin.Timer = 31; coin.State = 5; }
                 }
                 else if (coin.State == 5)
                 {
@@ -1005,7 +1000,7 @@ namespace AzureDreamsReimagined
                     hint = WithInteractHint("Hit the switch (100 G)", "Apertar o botão (100 G)");
                 if (AtCasinoRoulette && _rouletteMode == RouletteMode.Idle)
                     for (int pad = 0; pad < 3; pad++)
-                        if (Flat(_player.transform.position - RoulettePadPosition(pad)) < 0.75f)
+                        if (pad == NearestRoulettePad(1.5f))
                             hint = WithInteractHint($"Bet on x{6 / (pad + 1)}", $"Apostar no x{6 / (pad + 1)}");
             }
 

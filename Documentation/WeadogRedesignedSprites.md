@@ -1,0 +1,7 @@
+# Weadog HD no Redesigned
+Fonte extraída: espécie34, banco0x1625800,96px/origem45,68;Tools/build_retail_monster_actions.py ActionSet Weadog0/5/15/40/10.
+Arte imagegen autoral guiada pelos sprites originais;75poses/7estados/8direções (5vistas+3espelhos),atlas3840x3072/80retângulos/288PPU. Banco original traseira→frente remapeado4-d para folhaHD frente→traseira. Pesos positivos nativos preservados;comandos de duração0atualizam partes sem intervalo visível.
+Caminhada,ataque,magia,sono,recuo e derrota HD;poses especiais reconstruídas. Uma máscara mauve/4LUTs nativas (enemy/fire/water/wind);dentes/garras neutros preservados. MáscaraRGB aproximação artística;sem nova paleta inventada. Ataque físico+drenoMP,IA,colisores,Classic e fade16ticks preservados.
+Arquivos: Tools/install_weadog_hd.py,Tools/check_weadog_hd.py;MonsterTurnSpriteView.Reimagined.cs lookup34;Resources/Reimagined/Monsters/HD/Weadog*;ArtExperiments/WeadogHD/FullSheet-v1;Validation/WeadogHD.
+Validação concluída2026-11-30:import3840x3072/12mips;896seleções ponderadas,56ações/direções,8LateUpdate,4modos,4paletas,6GPU e16fade passaram. Classic-HD<=1pixel;âncora original preservada. Offline75alpha/80rects/256entradas/pesos/hashes/ZIPCRC passaram. Compilação eConsole atuais0erros/0warnings. Sem controlar Play nem gravar saves;revisão visual na partida pelo usuário.
+Normalização mede30%superior da cabeça para excluir braços estendidos;largura+1,5%calibrada por GPU.

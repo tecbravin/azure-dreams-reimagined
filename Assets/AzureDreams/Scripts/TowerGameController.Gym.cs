@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace AzureDreamsReimagined
@@ -77,7 +77,8 @@ namespace AzureDreamsReimagined
             // initialize_gym_minigame: mesh 0x34 spins over the back wall
             // (0x380, 0x260, one and a half squares up) and four 0x35 meshes
             // spin at the sides (X 0x270/0x490, Y 0x2E0/0x3E0, half a square up).
-            CreateGymEmblem(new Vector3(0x380 / GymUnits, 1.5f, 0x260 / GymUnits));
+            // Requested clearance: keep the full rotating radius in front of the back wall.
+            CreateGymEmblem(new Vector3(0x380 / GymUnits, 1.5f, 0x260 / GymUnits + 1.25f));
             foreach (float x in new[] { 0x270 / GymUnits, 0x490 / GymUnits })
                 foreach (float z in new[] { 0x2E0 / GymUnits, 0x3E0 / GymUnits })
                     CreateGymRoller(new Vector3(x, 0.5f, z));
@@ -152,8 +153,10 @@ namespace AzureDreamsReimagined
             visual.transform.SetParent(root.transform, false);
             visual.transform.localPosition = Vector3.up * 0.25f;
             var texture = AssetMode.Load<Texture2D>("Town/Minigames/GymBarbell");
-            var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f), 48f);
-            visual.AddComponent<SpriteRenderer>().sprite = sprite;
+            var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f), 48f * texture.width / 64f);
+            var renderer = visual.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            visual.AddComponent<NativeSizedSpriteBinding>().Configure(renderer, "Town/Minigames/GymBarbell");
             visual.AddComponent<AzureDreamsReimagined.Rendering.CameraFacingSprite>();
             _constructionGeometry.Add(sprite);
             _generated.Add(root);

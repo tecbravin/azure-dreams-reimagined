@@ -7486,143 +7486,58 @@
         {
           "name": "walk",
           "file": "monster_18_walk.png",
-          "columns": 3,
+          "columns": 5,
           "frame_counts": [
-            3,
-            3,
-            3,
-            3,
-            3
+            5,
+            5,
+            5,
+            5,
+            5
           ],
-          "source_sha256": [
-            [
-              "277c7aeee6dfcec2dbee09bc33aedbdafc6f5aea1434f2be0f5e257300cfcc20",
-              "db5c07b0ff66335fba4ebc89693481a435a671b8d7410d56e61f3210a7ee7e3f",
-              "476707b92e9111564fad8616f0555182f620986d6c22bb21ba240abc213d98cd"
-            ],
-            [
-              "fb86cb71eab7b5e9c6c89e8da636471332ddcf4ec7b57363548ba950773ca250",
-              "0196131cbd09646c8def33deeb46975f6e0222db83e74f139a50d1d0f76c26e2",
-              "1d586c187e1206aabeaf32b9833c0ba9569a53117ed0633bc4f1938270af52af"
-            ],
-            [
-              "c79532ecae2f923a4b806fd51d4b81dc85b9fef0452d0ff1be2e747572a2340a",
-              "a6dd162f3144c81903edd0c2022cd227814c109106c7ad0fff9f05dc979dc5ee",
-              "7534d82949a2127d74da965a50666332923b8f90d5e33ea185879f54b2a76019"
-            ],
-            [
-              "50d254a7d48bee335b74f8e69d8ed7a0824d1a55dcf6394da363b1d53e6c8486",
-              "e552607b11ee048a00104e4c7b71832d7e0d3ab501c7d70818019bf05c077a8f",
-              "08688cd35e5dd05ff4ea08655c675415d1ada5827dbefe9e29940041e0a41982"
-            ],
-            [
-              "22e75ef18429394fb27025304a70491595addb8d46008fd781541f4e60488159",
-              "fab62e3e3269cd51103bf8070d7e8b04d68a9dd13f573aca8673826b8a42fd70",
-              "ce607d0be4ff57c6265d8e7f8aa465efb7944bf72bdbd5e1a53f8de360093a47"
-            ]
-          ]
+          "indexed_source": "UBoatIndexedActions.png",
+          "indexed_source_sha256": "494f91cff112ec01a61f05e627d05bcd9828689385453942b043d83aa6c4168f"
         },
         {
           "name": "attack",
           "file": "monster_18_attack.png",
-          "columns": 1,
+          "columns": 5,
           "frame_counts": [
-            1,
-            1,
-            1,
-            1,
-            1
+            5,
+            5,
+            5,
+            5,
+            5
           ],
-          "source_sha256": [
-            [
-              "31db8aa24d72ecdb741f1e083f1d1db263c3baca250f60ed0441e4599b4dbc15"
-            ],
-            [
-              "0e84e8d196ce2825068a0ea98852555888c5b767c6e7289b7b4ebe5126739b62"
-            ],
-            [
-              "29883502f0cef4a0fddf9ffca77c670666dc562c71b59f0d7fb8cdca7d507d88"
-            ],
-            [
-              "1e453982f399a52db163ffd4e494210ed07812fa86cc6c61fe16030b2c75135b"
-            ],
-            [
-              "03c2640d051110ee37d2fe6003e7d513160f93027ab241749534b92cef183a3b"
-            ]
-          ]
+          "indexed_source": "UBoatIndexedActions.png",
+          "indexed_source_sha256": "494f91cff112ec01a61f05e627d05bcd9828689385453942b043d83aa6c4168f"
         },
         {
           "name": "magic",
           "file": "monster_18_magic.png",
-          "columns": 4,
+          "columns": 6,
           "frame_counts": [
-            4,
-            4,
-            4,
-            4,
-            4
+            6,
+            6,
+            6,
+            6,
+            6
           ],
-          "source_sha256": [
-            [
-              "6e89156576d81c8018ccd59aa7460ca53135072e31fba61d168b11ed7183e58e",
-              "ecf58958c442b0dc67e6880e7f76acb05fe525a98a6c0eb9ff4bdff6234b25c0",
-              "ecf58958c442b0dc67e6880e7f76acb05fe525a98a6c0eb9ff4bdff6234b25c0",
-              "6e89156576d81c8018ccd59aa7460ca53135072e31fba61d168b11ed7183e58e"
-            ],
-            [
-              "d871037c48dac9b96e8c8da6a486a9b3e5ce17fbd65aa528f98ebba11dbfe918",
-              "4c3b04222672605741ee52cee93f8929d8ba97f93ab845cb99bd299b12ff955b",
-              "4c3b04222672605741ee52cee93f8929d8ba97f93ab845cb99bd299b12ff955b",
-              "d871037c48dac9b96e8c8da6a486a9b3e5ce17fbd65aa528f98ebba11dbfe918"
-            ],
-            [
-              "cb1a0af6ec3029b9c1ad00c95fc6b5b393c87db4ab7e91e871e04e1c851cc356",
-              "c8bfb412c6287b3f39c1f12a0a14a059fbd42d97462b3440f71d2c219c8a81ac",
-              "c8bfb412c6287b3f39c1f12a0a14a059fbd42d97462b3440f71d2c219c8a81ac",
-              "cb1a0af6ec3029b9c1ad00c95fc6b5b393c87db4ab7e91e871e04e1c851cc356"
-            ],
-            [
-              "b625c7aa075f91436f1fbea80729bdab07c5540b15699f77292cdf24d6945031",
-              "5c8c01da6ace79ae65449deb3151fad6bcb0dab41d67969c80130f0bbdc72a95",
-              "5c8c01da6ace79ae65449deb3151fad6bcb0dab41d67969c80130f0bbdc72a95",
-              "b625c7aa075f91436f1fbea80729bdab07c5540b15699f77292cdf24d6945031"
-            ],
-            [
-              "dc23de6c3f60ad238ad19b41ea9165640304b6ba0cea93a3bedce108d90f822b",
-              "bac0f27d4d55e49ab4ded738932624c66859191009f2ccaba2aa21a593b3d02f",
-              "bac0f27d4d55e49ab4ded738932624c66859191009f2ccaba2aa21a593b3d02f",
-              "dc23de6c3f60ad238ad19b41ea9165640304b6ba0cea93a3bedce108d90f822b"
-            ]
-          ]
+          "indexed_source": "UBoatIndexedActions.png",
+          "indexed_source_sha256": "494f91cff112ec01a61f05e627d05bcd9828689385453942b043d83aa6c4168f"
         },
         {
           "name": "sleep",
           "file": "monster_18_sleep.png",
-          "columns": 1,
+          "columns": 2,
           "frame_counts": [
-            1,
-            1,
-            1,
-            1,
-            1
+            2,
+            2,
+            2,
+            2,
+            2
           ],
-          "source_sha256": [
-            [
-              "31db8aa24d72ecdb741f1e083f1d1db263c3baca250f60ed0441e4599b4dbc15"
-            ],
-            [
-              "0e84e8d196ce2825068a0ea98852555888c5b767c6e7289b7b4ebe5126739b62"
-            ],
-            [
-              "29883502f0cef4a0fddf9ffca77c670666dc562c71b59f0d7fb8cdca7d507d88"
-            ],
-            [
-              "1e453982f399a52db163ffd4e494210ed07812fa86cc6c61fe16030b2c75135b"
-            ],
-            [
-              "03c2640d051110ee37d2fe6003e7d513160f93027ab241749534b92cef183a3b"
-            ]
-          ]
+          "indexed_source": "UBoatIndexedActions.png",
+          "indexed_source_sha256": "494f91cff112ec01a61f05e627d05bcd9828689385453942b043d83aa6c4168f"
         },
         {
           "name": "hit",

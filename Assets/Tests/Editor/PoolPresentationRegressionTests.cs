@@ -10,6 +10,65 @@ namespace AzureDreamsReimagined.Tests
         private static BindingFlags InstanceFlags => BindingFlags.Instance | BindingFlags.NonPublic;
 
         [Test]
+        public void PoolEntryWarningIsIssuedOnceUntilKohStepsAwayFromWater()
+        {
+            var controllerObject = new GameObject("Pool controller test");
+            var roomObject = new GameObject("Pool room test");
+            var player = new GameObject("Pool player test");
+            const int poolOpenFlag = 4604;
+            var flags = TownRetailScriptFlags.CreatePersistent();
+            bool wasOpen = flags.IsFlagSet(poolOpenFlag);
+            try
+            {
+                controllerObject.SetActive(false);
+                roomObject.SetActive(false);
+                var controller = controllerObject.AddComponent<TowerGameController>();
+                var room = roomObject.AddComponent<TownInteriorScene>();
+                room.interiorId = "Interior_0d_pool_quest_done";
+                Set(room, "_poolWaterVertices", new[]
+                {
+                    new Vector3(10f, 0f, 8f), new Vector3(12f, 0f, 8f),
+                    new Vector3(10f, 0f, 12f), new Vector3(12f, 0f, 12f)
+                });
+                Set(room, "_poolWaterTriangles", new[] { 0, 1, 2, 1, 3, 2 });
+                flags.SetBit(poolOpenFlag);
+                Set(controller, "_interior", room);
+                Set(controller, "_area", Enum.Parse(typeof(TowerGameController).GetNestedType("Area", BindingFlags.NonPublic), "Town"));
+                Set(controller, "_player", player);
+                Set(controller, "_townMoveSpeed", 4f);
+                var shore = new Vector3(9.95f, .55f, 10f);
+                player.transform.position = shore;
+
+                controller.MoveInTown(Vector2.right, .025f);
+                Assert.That(player.transform.position, Is.EqualTo(shore));
+                var messages = (System.Collections.Generic.List<string>)Get(controller, "_messageStack");
+                Assert.That(messages, Has.Count.EqualTo(1));
+                controller.MoveInTown(Vector2.right, .025f);
+                controller.MoveInTown(Vector2.zero, .025f);
+                controller.MoveInTown(Vector2.up, .025f);
+                controller.MoveInTown(Vector2.right, .025f);
+                Assert.That(messages, Has.Count.EqualTo(1), "Holding, releasing, or moving along the edge keeps the same contact.");
+
+                controller.MoveInTown(Vector2.left, .05f);
+                controller.MoveInTown(Vector2.right, .075f);
+                Assert.That(messages, Has.Count.EqualTo(2), "Returning to the water after stepping away starts a new contact.");
+                Assert.That(player.transform.position.x, Is.LessThan(10f));
+
+                Set(controller, "_poolKohWearingSwimsuit", true);
+                controller.MoveInTown(Vector2.right, .075f);
+                Assert.That(player.transform.position.x, Is.GreaterThan(10f));
+                Assert.That(messages, Has.Count.EqualTo(2));
+            }
+            finally
+            {
+                if (!wasOpen) flags.ClearBit(poolOpenFlag);
+                UnityEngine.Object.DestroyImmediate(controllerObject);
+                UnityEngine.Object.DestroyImmediate(roomObject);
+                UnityEngine.Object.DestroyImmediate(player);
+            }
+        }
+
+        [Test]
         public void PoolExitMessageIsSuppressedUntilExitAttemptIsRearmed()
         {
             var controllerObject = new GameObject("Pool controller test");

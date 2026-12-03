@@ -17,6 +17,12 @@ namespace AzureDreamsReimagined
         private int _titleConfirmRow = -1;
         private float _titleConfirmStarted;
 
+        private void RefreshTitleCrystalStyle()
+        {
+            if (_retailTitleEffects != null)
+                _retailTitleCrystals = AssetMode.Load<Texture2D>("Title/RetailEffects/Crystals");
+        }
+
         private void LoadRetailTitleEffects()
         {
             if (_retailTitleEffects != null) return;

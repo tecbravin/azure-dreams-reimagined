@@ -89,7 +89,7 @@ namespace AzureDreamsReimagined
         private readonly Dictionary<Vector2Int, int> _cellToSlot = new Dictionary<Vector2Int, int>();
         private readonly Dictionary<Vector2Int, CoreDungeon.TileType> _trapTerrain = new Dictionary<Vector2Int, CoreDungeon.TileType>();
         private static readonly byte[] ProceduralSwords = { 2, 3, 4, TowerGameController.RustySwordSubtype };
-        private static readonly byte[] ProceduralShields = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+        private static readonly byte[] ProceduralShields = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, TowerGameController.GoldShield, TowerGameController.DemonHunterShield };
 
         private CoreDungeon _trackedDungeon;
 
@@ -197,6 +197,19 @@ namespace AzureDreamsReimagined
             _cellToSlot.Clear();
         }
 
+        internal void PopulateRetailFloorItems()
+        {
+            if (_floor.Retail == null || _floor.Retail.IsFixedLayout) return;
+            // dungeon/level/spawn.c populate_floor_item_records: one room gets 8..15
+            // item slots; other random floors get floor(room count / 2) + 0..3.
+            int rooms = _floor.Dungeon.RoomCount;
+            int count = rooms == 1 ? 8 + (_rng.Next() & 7) : rooms / 2 + (_rng.Next() & 3);
+            SpawnItems(count);
+            // generate.c ItemRoom premarks extra item positions independently of the base roll.
+            foreach (var cell in _floor.Retail.RoomItems)
+                if (GetItemAt(cell) == null) TryPlaceItem(cell, SelectItem());
+        }
+
         internal void AddEquipmentToGeneratedLoot()
         {
             // Preserve item positions, counts and the run RNG while supplementing the existing loot table.
@@ -245,7 +258,8 @@ namespace AzureDreamsReimagined
                 : sample < 968 ? (sbyte)1
                 : (sbyte)2;
             byte flags = Inventory.UnrevealedEquipmentFlag;
-            if (modifier == -1 || (kind == CoreItems.Kind.Sword && subtype == TowerGameController.DarkSword))
+            if (modifier == -1 || (kind == CoreItems.Kind.Sword && subtype == TowerGameController.DarkSword) ||
+                (kind == CoreItems.Kind.Shield && subtype == TowerGameController.DarkShield))
                 flags |= Inventory.CursedEquipmentFlag;
             return new CoreItem(subtype, kind, modifier, flags);
         }
@@ -292,11 +306,27 @@ namespace AzureDreamsReimagined
         {
             if (floor <= 2) return TowerTrapEffect.Slam;
             var effect = GeneratedTrapEffects[((floor - 3) * 5 + index) % GeneratedTrapEffects.Length];
-            // Go Down nunca aparece nos andares 1-3 (cedo demais para descer) nem no andar do
-            // Beldo (TowerFloorRules.BeldoFloor) - pedido explicito do usuario.
-            if (effect == TowerTrapEffect.GoDown && (floor == 3 || floor == TowerFloorRules.BeldoFloor))
+            // The second tower starts at internal floor 41, displayed as floor 1.
+            // Preserve the existing first-tower floors 1-3 and Beldo exclusions.
+            if (effect == TowerTrapEffect.GoDown && (floor == 3 || floor == TowerFloorRules.BeldoFloor ||
+                floor == TowerFloorRules.BeldoFloor + 1))
                 return TowerTrapEffect.Slam;
             return effect;
+        }
+
+        // Original names/rarity: SLUS_006.14 RAM0x80072CD0,20rows*12bytes.
+        internal static bool TryRetailTrapEffect(int id, out TowerTrapEffect effect)
+        {
+            effect = id switch
+            {
+                1 => TowerTrapEffect.Reversal, 2 => TowerTrapEffect.Slow, 3 => TowerTrapEffect.Warp,
+                4 => TowerTrapEffect.GoUp, 5 => TowerTrapEffect.Chaos, 7 => TowerTrapEffect.Bomb,
+                8 => TowerTrapEffect.Slam, 9 => TowerTrapEffect.Sleep, 10 => TowerTrapEffect.Blind,
+                11 => TowerTrapEffect.Poison, 12 => TowerTrapEffect.Prison, 13 => TowerTrapEffect.Frog,
+                14 => TowerTrapEffect.Bump, 15 => TowerTrapEffect.Crack, 16 => TowerTrapEffect.Upheaval,
+                17 => TowerTrapEffect.Seal, 18 => TowerTrapEffect.Rust, _ => default
+            };
+            return id >= 1 && id <= 18 && id != 6;
         }
 
         /// <summary>
@@ -309,6 +339,23 @@ namespace AzureDreamsReimagined
             count = Mathf.Clamp(count, 0, RetailMaxTrapsPerFloor);
 
             RegisterExistingItems();
+            // RetailTowerFloor.Feature already rolls4/256 with the shared1/2/4 lock.
+            // Consume those records directly: a second roll would change the PDF's floor odds.
+            if (_floor.Retail != null)
+                foreach (var record in _floor.Retail.RoomTraps)
+                {
+                    var cell = record.Cell;
+                    if (!TryRetailTrapEffect(record.Kind, out var effect) ||
+                        !_floor.IsWalkable(cell.x, cell.y) || cell == _floor.StairsDownCell || cell == _floor.StairsUpCell ||
+                        _cellToSlot.ContainsKey(cell) || _traps.ContainsKey(cell) || _traps.Count >= RetailMaxTrapsPerFloor) continue;
+                    _trapTerrain[cell] = _floor.Dungeon.Grid[cell.y, cell.x];
+                    _floor.Dungeon.Grid[cell.y, cell.x] = CoreDungeon.TileType.Trap;
+                    _floor.Dungeon.SetFlag(cell.x, cell.y, CoreDungeon.TileFlag.HasTrap);
+                    _traps.Add(cell, new TowerTrapState { Effect = effect });
+                    result.Add(cell);
+                }
+            // Room traps occupy the low object slots before the ordinary pass (PDF p4).
+            count = Mathf.Max(0, count - _traps.Count);
             var candidates = PlacementCandidates(allowCorridors: true);
             for (int i = 0; i < count && candidates.Count > 0; i++)
             {
@@ -501,7 +548,7 @@ namespace AzureDreamsReimagined
         // ported. Do not claim retail fidelity for item spawns.
         private CoreItem RollRareFloorItem()
         {
-            // Five distinct outcomes out of 5,000, one per rare item.
+            // Six distinct outcomes out of 5,000, one per rare item (Dark Shield included).
             return _rareLootRng.Next(5000) switch
             {
                 0 => CreateTowerEquipment(CoreItems.Kind.Sword, 15, _rareLootRng.Next(1024)), // Bow Gun
@@ -509,6 +556,7 @@ namespace AzureDreamsReimagined
                 2 => CreateTowerEquipment(CoreItems.Kind.Sword, 10, _rareLootRng.Next(1024)), // Holy Sword
                 3 => CoreItems.CreateFloorItem(7, CoreItems.Kind.Fruit, 0), // Roche Fruit
                 4 => CreateTowerEquipment(CoreItems.Kind.Wand, 2, _rareLootRng.Next(1024)), // Trained Wand
+                5 => CreateTowerEquipment(CoreItems.Kind.Shield, TowerGameController.DarkShield, _rareLootRng.Next(1024)), // Dark Shield
                 _ => null
             };
         }

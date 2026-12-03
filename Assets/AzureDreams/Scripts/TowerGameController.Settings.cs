@@ -13,6 +13,8 @@ namespace AzureDreamsReimagined
         private float _bgmVolume = 1f, _sfxVolume = 1f;
         private bool _autorun = true;
         private bool _audioSettingsDirty, _settingsOpen, _mappingOpen, _graphicsSettingsOpen;
+        private bool _returnTitleConfirmation;
+        private int _returnTitleChoice = 1;
         private int _settingsRow, _mappingRow, _rebindingRow = -1, _rebindStartFrame;
         private string _mappingNotice;
         private Vector2 _mappingScroll;
@@ -144,6 +146,7 @@ namespace AzureDreamsReimagined
 
         private void OpenSettings()
         {
+            _returnTitleConfirmation = false;
             _settingsOpen = true;
             _settingsRow = 0;
             _settingsScroll = Vector2.zero;
@@ -159,6 +162,7 @@ namespace AzureDreamsReimagined
         private void CloseSettings()
         {
             _settingsOpen = _mappingOpen = _graphicsSettingsOpen = false;
+            _returnTitleConfirmation = false;
             _rebindingRow = -1;
             SaveAudioSettings();
         }
@@ -178,7 +182,8 @@ namespace AzureDreamsReimagined
             if ((_cancel?.WasPressedThisFrame() == true))
             {
                 PlayRetailSound(RetailSfx.Cancel);
-                if (_rebindingRow >= 0) _rebindingRow = -1;
+                if (_returnTitleConfirmation) _returnTitleConfirmation = false;
+                else if (_rebindingRow >= 0) _rebindingRow = -1;
                 else if (_mappingOpen || _graphicsSettingsOpen) _mappingOpen = _graphicsSettingsOpen = false;
                 else CloseSettings();
                 return true;
@@ -201,6 +206,17 @@ namespace AzureDreamsReimagined
 
             int vertical = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
             bool confirm = keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame;
+            if (_returnTitleConfirmation)
+            {
+                int direction = vertical != 0 ? vertical : MenuDirectionPressed(3) ? -1 : MenuDirectionPressed(4) ? 1 : 0;
+                if (direction != 0)
+                {
+                    _returnTitleChoice = Mathf.Clamp(_returnTitleChoice + direction, 0, 1);
+                    PlayRetailSound(RetailSfx.Cursor);
+                }
+                if (confirm) ResolveReturnTitleConfirmation(_returnTitleChoice == 0);
+                return true;
+            }
             if (_mappingOpen)
             {
                 if (vertical != 0)
@@ -219,7 +235,7 @@ namespace AzureDreamsReimagined
             else
             {
                 int previous = _settingsRow;
-                _settingsRow = Mathf.Clamp(_settingsRow + vertical, 0, 6);
+                _settingsRow = Mathf.Clamp(_settingsRow + vertical, 0, 8);
                 if (_settingsRow != previous)
                 {
                     _settingsScroll.y = Mathf.Max(0f, (_settingsRow - 3) * 35f);
@@ -250,6 +266,8 @@ namespace AzureDreamsReimagined
                 if (confirm && _settingsRow >= 5) PlayRetailSound(RetailSfx.Confirm);
                 if (_settingsRow == 5 && confirm) OpenGraphicsSettings();
                 if (_settingsRow == 6 && confirm) OpenInputMapping();
+                if (_settingsRow == 7 && confirm) OpenReturnTitleConfirmation();
+                if (_settingsRow == 8 && confirm) CloseSettings();
             }
             return true;
         }
@@ -284,7 +302,7 @@ namespace AzureDreamsReimagined
             bool navigationKey = code is Key.UpArrow or Key.DownArrow or Key.LeftArrow or Key.RightArrow;
             if ((navigationKey && row.action != _move) ||
                 code is Key.Enter or Key.NumpadEnter or Key.LeftAlt or Key.RightAlt or Key.LeftMeta or Key.RightMeta
-                or Key.F1 or Key.F2 or Key.O or Key.Numpad6 or Key.Numpad7 or Key.Numpad8 or Key.Numpad0)
+                or Key.F1 or Key.F2 or Key.O or Key.Numpad3 or Key.Numpad6 or Key.Numpad7 or Key.Numpad8 or Key.Numpad0)
             {
                 _mappingNotice = T("This key is reserved. Try another key.", "Essa tecla é reservada. Tente outra.");
                 return;
@@ -322,82 +340,123 @@ namespace AzureDreamsReimagined
             _mappingNotice = T("Default keys restored.", "Teclas padrão restauradas.");
         }
 
+        // Settings, graphics and input mapping are drawn with the HUD-style form (HudForm.cs):
+        // no GUILayout areas, so every label and control is crisp (CrispLabel) at any resolution.
+        private const float SettingsRowHeight = 31f; // + HudRowGap = 35, the step HandleSettingsInput scrolls by.
+        private float _settingsContentHeight, _graphicsContentHeight, _mappingContentHeight;
+
         private void DrawSettingsPanel(float width, float height)
         {
+            if (_returnTitleConfirmation)
+            {
+                DrawReturnTitleConfirmation(width, height);
+                return;
+            }
             var panel = new Rect(0f, 0f, width, height);
             DrawHudPanel(panel);
-            if (GUI.Button(new Rect(panel.xMax - 27f, panel.y + 5f, 22f, 22f),
+            if (CrispButton(new Rect(panel.xMax - 27f, panel.y + 5f, 22f, 22f),
                 new GUIContent("X", T("Close", "Fechar"))))
             {
                 PlayRetailSound(RetailSfx.Cancel);
                 CloseSettings();
                 return;
             }
-            GUILayout.BeginArea(new Rect(panel.x + 24f, panel.y + 18f, panel.width - 48f, panel.height - 36f - WindowDesignSystem.Footer));
+            _hudFormTooltip = null;
+            var area = new Rect(panel.x + 24f, panel.y + 18f, panel.width - 48f, panel.height - 36f - WindowDesignSystem.Footer);
             string heading = _mappingOpen ? T("Input Mapping", "Mapeamento de controles") :
                 _graphicsSettingsOpen ? T("Graphics Effects", "Efeitos gráficos") : T("Settings", "Configurações");
             _settingsHeadingStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             _settingsLineStyle ??= new GUIStyle(_bodyStyle) { wordWrap = false, alignment = TextAnchor.MiddleLeft };
-            _settingsContentWidth = panel.width - 48f;
-            GUILayout.Label(heading, _settingsHeadingStyle);
-            if (_mappingOpen) DrawInputMappingRows();
+            _settingsContentWidth = area.width;
+            DrawHudText(new Rect(area.x, area.y, area.width, 30f), heading, _settingsHeadingStyle, dialogue: true);
+            var body = new Rect(area.x, area.y + 36f, area.width, area.height - 36f);
+            if (_mappingOpen) DrawInputMappingRows(body);
             else if (_graphicsSettingsOpen)
             {
-                DrawGraphicsSettings();
-                if (GUILayout.Button(WithCancelHint("Back", "Voltar")))
+                var back = new Rect(body.x, body.yMax - SettingsRowHeight, body.width, SettingsRowHeight);
+                DrawGraphicsSettings(new Rect(body.x, body.y, body.width, body.height - SettingsRowHeight - 6f));
+                if (HudFormButton(back, WithCancelHint("Back", "Voltar"), confirmSound: false))
                 {
                     PlayRetailSound(RetailSfx.Cancel);
                     _graphicsSettingsOpen = false;
                 }
             }
-            else
-            {
-                _settingsScroll = GUILayout.BeginScrollView(_settingsScroll, false, true);
-                float bgm = DrawVolumeSlider(0, T("BGM", "Música"), _bgmVolume);
-                float sfx = DrawVolumeSlider(1, T("SFX", "Efeitos sonoros"), _sfxVolume);
-                SetAudioSettings(bgm, sfx);
-                GUILayout.BeginHorizontal();
-                GUILayout.Label((_settingsRow == 2 ? "› " : "") + T("Language", "Idioma"), GUILayout.Width(110f));
-                DrawSettingsLanguage("en", "English", !GameLanguage.Portuguese);
-                DrawSettingsLanguage("pt-BR", "Português (Brasil)", GameLanguage.Portuguese);
-                GUILayout.EndHorizontal();
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(new GUIContent((_settingsRow == 3 ? "› " : "") + T("Game style", "Estilo do jogo"), SettingsArtTooltip), _settingsLineStyle, GUILayout.Width(220f));
-                DrawSettingsAssetMode(ArtStyle.Reimagined);
-                DrawSettingsAssetMode(ArtStyle.Classic);
-                GUILayout.EndHorizontal();
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(new GUIContent((_settingsRow == 4 ? "› " : "") + T("Autorun", "Correr automático"), SettingsAutorunTooltip), _settingsLineStyle, GUILayout.Width(220f), GUILayout.Height(30f));
-                if (GUILayout.Button(new GUIContent(_autorun ? T("On", "Ligado") : T("Off", "Desligado"), SettingsAutorunTooltip), GUILayout.Width(140f), GUILayout.Height(30f))) { _settingsRow = 4; SetAutorun(!_autorun); }
-                GUILayout.FlexibleSpace();
-                GUILayout.EndHorizontal();
-                if (GUILayout.Button((_settingsRow == 5 ? "› " : "") + T("Graphics Effects", "Efeitos gráficos")))
-                {
-                    PlayRetailSound(RetailSfx.Confirm);
-                    OpenGraphicsSettings();
-                }
-                if (GUILayout.Button((_settingsRow == 6 ? "› " : "") + T("Input Mapping", "Mapeamento de controles")))
-                {
-                    PlayRetailSound(RetailSfx.Confirm);
-                    OpenInputMapping();
-                }
-                if (GUILayout.Button(WithCancelHint("Close", "Fechar")))
-                {
-                    PlayRetailSound(RetailSfx.Cancel);
-                    CloseSettings();
-                }
-                GUILayout.EndScrollView();
-            }
-            GUILayout.EndArea();
-            DrawSettingsTooltip(width,height);
+            else DrawMainSettings(body);
+            DrawSettingsTooltip(width, height);
         }
 
-        private void DrawSettingsLanguage(string code, string label, bool selected)
+        private void DrawMainSettings(Rect viewport)
         {
-            if (!GUILayout.Button((selected ? "› " : "") + label)) return;
-            PlayRetailSound(RetailSfx.Confirm);
-            _settingsRow = 2;
-            GameLanguage.Select(code);
+            BeginHudForm(viewport, _settingsScroll.y, _settingsContentHeight);
+            if (HudFormRow(SettingsRowHeight, out var row))
+                SetAudioSettings(DrawVolumeSlider(row, 0, T("BGM", "Música"), _bgmVolume), _sfxVolume);
+            if (HudFormRow(SettingsRowHeight, out row))
+                SetAudioSettings(_bgmVolume, DrawVolumeSlider(row, 1, T("SFX", "Efeitos sonoros"), _sfxVolume));
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, T("Language", "Idioma"), 180f, _settingsRow == 2,
+                    new[] { "English", "Português (Brasil)" }, GameLanguage.Portuguese ? 1 : 0);
+                if (pick >= 0) { _settingsRow = 2; GameLanguage.Select(pick == 0 ? "en" : "pt-BR"); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, T("Game style", "Estilo do jogo"), 180f, _settingsRow == 3,
+                    new[] { AssetModeLabel(ArtStyle.Reimagined), AssetModeLabel(ArtStyle.Classic) },
+                    AssetMode.Current == ArtStyle.Reimagined ? 0 : 1);
+                HudFormTooltip(row, SettingsArtTooltip);
+                if (pick >= 0) { _settingsRow = 3; AssetMode.Select(pick == 0 ? ArtStyle.Reimagined : ArtStyle.Classic); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, T("Autorun", "Correr automático"), 180f, _settingsRow == 4,
+                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, _autorun ? 0 : 1);
+                HudFormTooltip(row, SettingsAutorunTooltip);
+                if (pick >= 0 && (pick == 0) != _autorun) { _settingsRow = 4; SetAutorun(pick == 0); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row) &&
+                HudFormButton(row, (_settingsRow == 5 ? "› " : "") + T("Graphics Effects", "Efeitos gráficos"), _settingsRow == 5))
+                OpenGraphicsSettings();
+            if (HudFormRow(SettingsRowHeight, out row) &&
+                HudFormButton(row, (_settingsRow == 6 ? "› " : "") + T("Input Mapping", "Mapeamento de controles"), _settingsRow == 6))
+                OpenInputMapping();
+            if (HudFormRow(SettingsRowHeight, out row) && HudFormButton(row,
+                (_settingsRow == 7 ? "› " : "") + T("Return to title screen", "Voltar à tela de título"), _settingsRow == 7))
+                OpenReturnTitleConfirmation();
+            if (HudFormRow(SettingsRowHeight, out row) && HudFormButton(row,
+                (_settingsRow == 8 ? "› " : "") + WithCancelHint("Close", "Fechar"), _settingsRow == 8, confirmSound: false))
+            {
+                PlayRetailSound(RetailSfx.Cancel);
+                CloseSettings();
+            }
+            _settingsScroll.y = EndHudForm(out _settingsContentHeight);
+        }
+
+        private void OpenReturnTitleConfirmation()
+        {
+            _settingsRow = 7;
+            _returnTitleChoice = 1;
+            _returnTitleConfirmation = true;
+        }
+
+        private void ResolveReturnTitleConfirmation(bool confirmed)
+        {
+            _returnTitleConfirmation = false;
+            PlayRetailSound(confirmed ? RetailSfx.Confirm : RetailSfx.Cancel);
+            if (confirmed) ReturnToTitleScreen();
+        }
+
+        private void DrawReturnTitleConfirmation(float width, float height)
+        {
+            var panel = new Rect((width - 440f) * .5f, (height - 170f) * .5f, 440f, 170f);
+            DrawHudPanel(panel);
+            CrispLabel(new Rect(panel.x + 18f, panel.y + 14f, 404f, 30f),
+                T("Return to title screen?", "Voltar à tela de título?"));
+            CrispLabel(new Rect(panel.x + 18f, panel.y + 52f, 404f, 45f),
+                T("Unsaved progress may be lost.", "Progresso não salvo pode ser perdido."));
+            if (CrispButton(new Rect(panel.x + 18f, panel.y + 116f, 196f, 32f),
+                (_returnTitleChoice == 0 ? "› " : "") + T("Yes", "Sim"))) ResolveReturnTitleConfirmation(true);
+            if (CrispButton(new Rect(panel.x + 226f, panel.y + 116f, 196f, 32f),
+                (_returnTitleChoice == 1 ? "› " : "") + T("No", "Não"))) ResolveReturnTitleConfirmation(false);
         }
 
         private string SettingsArtTooltip => T("Sets the game's appearance and music to the PSX version or recreated versions.",
@@ -408,70 +467,61 @@ namespace AzureDreamsReimagined
 
         private void DrawSettingsTooltip(float width, float height)
         {
-            if (string.IsNullOrEmpty(GUI.tooltip)) return;
+            string tooltip = !string.IsNullOrEmpty(_hudFormTooltip) ? _hudFormTooltip : GUI.tooltip;
+            if (string.IsNullOrEmpty(tooltip) || tooltip == T("Close", "Fechar")) return;
             _settingsTooltipStyle ??= new GUIStyle(_messageStyle) { wordWrap = true, alignment = TextAnchor.UpperLeft };
             float boxWidth = Mathf.Min(560f, width - 48f);
-            float boxHeight = _settingsTooltipStyle.CalcHeight(new GUIContent(GUI.tooltip), boxWidth - 20f) + 16f;
+            float boxHeight = CachedTextHeight(_settingsTooltipStyle, tooltip, boxWidth - 20f) + 16f;
             var box = new Rect((width - boxWidth) * .5f, height - boxHeight - 20f, boxWidth, boxHeight);
             DrawHudPanel(box);
-            DrawHudText(new Rect(box.x + 10f, box.y + 8f, box.width - 20f, box.height - 16f), GUI.tooltip, _settingsTooltipStyle);
+            DrawHudText(new Rect(box.x + 10f, box.y + 8f, box.width - 20f, box.height - 16f), tooltip, _settingsTooltipStyle);
         }
 
-        private void DrawSettingsAssetMode(ArtStyle style)
+        private float DrawVolumeSlider(Rect row, int index, string label, float volume)
         {
-            if (!GUILayout.Button(new GUIContent((AssetMode.Current == style ? "› " : "") + AssetModeLabel(style), SettingsArtTooltip))) return;
-            PlayRetailSound(RetailSfx.Confirm);
-            _settingsRow = 3;
-            AssetMode.Select(style);
-        }
-
-        private float DrawVolumeSlider(int row, string label, float volume)
-        {
-            GUILayout.BeginHorizontal();
-            GUILayout.Label((_settingsRow == row ? "› " : "") + label, _settingsLineStyle, GUILayout.Width(180f), GUILayout.Height(30f));
-            float sliderWidth = Mathf.Clamp(_settingsContentWidth-288f,100f,600f);
-            float updated = GUILayout.HorizontalSlider(volume, 0f, 1f, GUILayout.Width(sliderWidth));
-            if (updated != volume) _settingsRow = row;
-            GUILayout.Label($"{Mathf.RoundToInt(updated * 100f)}%", _settingsLineStyle, GUILayout.Width(76f), GUILayout.Height(30f));
-            GUILayout.FlexibleSpace();
-            GUILayout.EndHorizontal();
+            float updated = HudFormSlider(row, label, volume, 0f, 1f, $"{Mathf.RoundToInt(volume * 100f)}%",
+                180f, _settingsRow == index);
+            if (!Mathf.Approximately(updated, volume)) _settingsRow = index;
             return updated;
         }
 
-        private void DrawInputMappingRows()
+        private void DrawInputMappingRows(Rect body)
         {
-            GUILayout.Label(_mappingNotice ?? (_rebindingRow >= 0
+            const float footerRows = 2f;
+            float footerHeight = footerRows * (SettingsRowHeight + HudRowGap);
+            HudFormLabel(new Rect(body.x, body.y, body.width, SettingsRowHeight), _mappingNotice ?? (_rebindingRow >= 0
                 ? T($"Press a new key, or {CancelKey} to cancel.", $"Pressione uma nova tecla ou {CancelKey} para cancelar.")
                 : T("Choose a control to change its key.", "Escolha um controle para trocar sua tecla.")));
-            _mappingScroll = GUILayout.BeginScrollView(_mappingScroll, false, true);
+            var viewport = new Rect(body.x, body.y + SettingsRowHeight + 6f, body.width,
+                body.height - SettingsRowHeight - 6f - footerHeight);
+            BeginHudForm(viewport, _mappingScroll.y, _mappingContentHeight);
             for (int i = 0; i < _mappingRows.Length; i++)
             {
-                var row = _mappingRows[i];
-                GUILayout.BeginHorizontal(GUILayout.Height(MappingRowHeight - 4f));
-                GUILayout.Label((i == _mappingRow ? "› " : "") + T(row.en, row.pt));
-                string binding = i == _rebindingRow ? "…" : row.action.GetBindingDisplayString(row.index);
-                if (GUILayout.Button(binding, GUILayout.Width(162.5f), GUILayout.Height(31.2f)))
-                {
-                    PlayRetailSound(RetailSfx.Confirm);
+                // MappingRowHeight (36.4) is the step HandleSettingsInput scrolls by.
+                if (!HudFormRow(MappingRowHeight - HudRowGap, out var row)) continue;
+                var mapping = _mappingRows[i];
+                const float bindingWidth = 162.5f;
+                HudFormLabel(new Rect(row.x, row.y, row.width - bindingWidth - 8f, row.height),
+                    T(mapping.en, mapping.pt), i == _mappingRow);
+                string binding = i == _rebindingRow ? "…" : mapping.action.GetBindingDisplayString(mapping.index);
+                if (HudFormButton(new Rect(row.xMax - bindingWidth, row.y, bindingWidth, row.height), binding, i == _mappingRow))
                     BeginRebinding(i);
-                }
-                GUILayout.EndHorizontal();
             }
-            GUILayout.EndScrollView();
-            GUILayout.Label(T("Fixed controls: O (settings), mouse wheel (zoom)", "Controles fixos: O (configurações), roda do mouse (zoom)"));
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(T("Restore default keys", "Restaurar teclas padrão")))
-            {
-                PlayRetailSound(RetailSfx.Confirm);
+            _mappingScroll.y = EndHudForm(out _mappingContentHeight);
+
+            float y = body.yMax - footerHeight + HudRowGap;
+            HudFormLabel(new Rect(body.x, y, body.width, SettingsRowHeight),
+                T("Fixed controls: O (settings), mouse wheel (zoom)", "Controles fixos: O (configurações), roda do mouse (zoom)"));
+            y += SettingsRowHeight + HudRowGap;
+            float half = (body.width - 6f) * 0.5f;
+            if (HudFormButton(new Rect(body.x, y, half, SettingsRowHeight), T("Restore default keys", "Restaurar teclas padrão")))
                 RestoreDefaultBindings();
-            }
-            if (GUILayout.Button(WithCancelHint("Back", "Voltar")))
+            if (HudFormButton(new Rect(body.x + half + 6f, y, half, SettingsRowHeight), WithCancelHint("Back", "Voltar"), confirmSound: false))
             {
                 PlayRetailSound(RetailSfx.Cancel);
                 _rebindingRow = -1;
                 _mappingOpen = false;
             }
-            GUILayout.EndHorizontal();
         }
 
         private string ControlsHint()

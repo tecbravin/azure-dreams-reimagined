@@ -30,7 +30,22 @@ namespace AzureDreamsReimagined
                         if(FindStoryActor(resident.Item1)) continue;
                         SpawnStoryResident("dar",resident.Item1,resident.Item2,default);
                         var person=FindStoryActor(resident.Item1);
-                        if(person){person.dialogueLines=System.Array.Empty<string>();person.transform.rotation=Quaternion.LookRotation(Vector3.back);}
+                        if(person)
+                        {
+                            person.dialogueLines=System.Array.Empty<string>();
+                            person.transform.rotation=Quaternion.LookRotation(Vector3.back);
+                            if(resident.Item1=="library_keeper")
+                            {
+                                // Chair behind the counter; (17.5, 11.5) is the planter.
+                                person.transform.position = new Vector3(19.5f, 0f, 10.625f);
+                                person.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+                                person.GetComponent<ActorLocomotionView>()?.Present(Vector3.forward, 0f, false);
+                                if(person.TryGetComponent<RetailTownResidentSpriteView>(out var view)) view.SetSeated(true);
+                                var depth=person.GetComponent<AzureDreamsReimagined.Rendering.ActorSpriteDepth>();
+                                if(!depth) depth=person.gameObject.AddComponent<AzureDreamsReimagined.Rendering.ActorSpriteDepth>();
+                                depth.SetSeated(true,new Vector3(0f,0f,.22f));
+                            }
+                        }
                     }
                     break;
                 case BarRoom:
@@ -381,8 +396,7 @@ namespace AzureDreamsReimagined
         // TOWN.BIN 0x569006–0x5696B6.
         private bool RestaurantAmbientDialogue(NPCController npc) => npc.npcId switch
         {
-            "coppe" => StoryTalk(npc, "Hi-ya {name}!\nMaking good food comes from the heart!",
-                "Oi, {name}!\nFazer boa comida vem do coração!"),
+            "coppe" => CoppeRestaurantDialogue(npc),
             "dar" => TownDialogueSequence(npc, null, null,
                 ("It’s good, it’s good, it’s great.This is a great place.", "É bom, é bom, é ótimo. Este lugar é ótimo."),
                 ("With this place, we don’t need any other restaurant.", "Com este lugar, não precisamos de outro restaurante.")),
@@ -397,5 +411,28 @@ namespace AzureDreamsReimagined
                 "A comida é ótima e a Patty é muito simpática.\nEste lugar é excelente."),
             _ => false
         };
+
+        private bool CoppeRestaurantDialogue(NPCController npc)
+        {
+            if (StoryStage("patty") < StoryComplete &&
+                !TownRetailScriptFlags.CreatePersistent().IsFlagSet(PattyLoveFlag))
+                return StoryTalk(npc, "Hi-ya {name}!\nMaking good food comes from the heart!",
+                    "Oi, {name}!\nFazer boa comida vem do coração!");
+
+            const string nextLineKey = "dialogue.coppe.patty_complete_next";
+            int line = TownSaveVariables.GetInt(nextLineKey) & 1;
+            return StoryTalk(npc,
+                line == 0
+                    ? "Your father was a great man and taught you well. I say that because my daughter seems to have grown fond of you. That makes me happy. You’re a good young man."
+                    : "Know that you’re always welcome here. Be careful up in the tower. There are people here who care about you.",
+                line == 0
+                    ? "Seu pai foi um grande homem e te ensinou bem. Eu digo isso porque minha filha parece ter se afeiçoado a você. Isso me deixa feliz, você é um bom rapaz."
+                    : "Saiba que é sempre bem vindo aqui. Tome cuidado lá na torre, tem pessoas que se importam com você aqui.",
+                () =>
+                {
+                    TownSaveVariables.SetInt(nextLineKey, 1 - line);
+                    PersistTownProgress();
+                });
+        }
     }
 }

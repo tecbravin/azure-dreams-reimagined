@@ -87,8 +87,9 @@ ADDITIONAL_ACTIONS = {
 }
 
 
-def frame_parts(parts, indices, words, omit_clown_markers=False):
-    frame = Image.new("RGBA", (CELL, CELL))
+def frame_parts(parts, indices, words, omit_clown_markers=False, cell=CELL):
+    padding = (cell - CELL) // 2
+    frame = Image.new("RGBA", (cell, cell))
     for part in reversed(parts):
         if part["is_callback"] or part["source_page"] != "resource_atlas" or part["texture_mode"] != 0:
             continue
@@ -110,7 +111,7 @@ def frame_parts(parts, indices, words, omit_clown_markers=False):
         if flags & 2:
             y = -y - h
             tile = tile.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-        frame.alpha_composite(tile, (ORIGIN[0] + x, ORIGIN[1] + y))
+        frame.alpha_composite(tile, (ORIGIN[0] + padding + x, ORIGIN[1] + padding + y))
     return frame
 
 
@@ -137,11 +138,9 @@ def pixel_count(frame):
     return frame.getchannel("A").histogram()[255]
 
 
-def bake(dungeon, species, actions):
-    resource = f"resource_{species:03}"
-    metadata = json.loads((SPRITES / "DungeonCreatures" / resource / "metadata.json").read_text())
-    chains = {chain["pointer"]: chain["parts"] for chain in metadata["chains"]}
-    indices = Image.open(SPRITES / "Indexed" / resource / "atlas_indices.png").convert("L")
+def bake(dungeon, species, actions, cell=CELL):
+    from extract_monster_sprites import decode_bank
+    _, native_header, chains, indices, _ = decode_bank(dungeon, species)
     assert indices.getextrema()[1] <= 15
 
     # Dungeon actor sprite-bank table (ISO DUNGEON.BIN starts at LBA 12310).
@@ -153,7 +152,7 @@ def bake(dungeon, species, actions):
         bank = (0x56D6 - 12310 + (species - 1) * 43) * 2048
         clut_offset = 26 * 2048 + 0x8000
     header = struct.unpack_from("<10I", dungeon, bank)
-    assert list(header) == metadata["header_words"] and header[9] == 0
+    assert header == native_header and header[9] == 0
     offsets = struct.unpack_from(f"<{header[1]}I", dungeon, bank + header[0]) + (header[2],)
     words = struct.unpack_from("<256H", dungeon, bank + clut_offset)
 
@@ -165,7 +164,7 @@ def bake(dungeon, species, actions):
             _, kind, pointer = struct.unpack_from("<HHI", dungeon, bank + offset)
             if kind != 2:
                 continue  # Callback and loop commands belong to the original player, not its sprite poses.
-            frame = frame_parts(chains[pointer], indices, words, omit_clown_markers=species == 16 and entry >= 20)
+            frame = frame_parts(chains[pointer], indices, words, omit_clown_markers=species == 16 and entry >= 20, cell=cell)
             if frame.getbbox():
                 frames.append(frame)
         return frames
@@ -174,7 +173,7 @@ def bake(dungeon, species, actions):
     if species in HIT_TABLES:
         offset, hit_table = HIT_TABLES[species]
         assert dungeon[offset:offset + 8] == hit_table
-    atlas = Image.new("RGBA", ((21 if hit_table else 20) * CELL, 5 * CELL))
+    atlas = Image.new("RGBA", ((21 if hit_table else 20) * cell, 5 * cell))
     for row in range(5):
         idle = render(actions.idle + row)
         idle = idle or render(actions.idle)
@@ -226,7 +225,7 @@ def bake(dungeon, species, actions):
                 print(f"{actions.name}, direction {row}: using the complete idle pose for recoil")
             frames.append(complete_hit[len(complete_hit) // 2] if complete_hit else idle[0])
         for column, frame in enumerate(frames):
-            atlas.paste(frame, (column * CELL, row * CELL))
+            atlas.paste(frame, (column * cell, row * cell))
     if actions.retail_colors:
         colors = [tuple(((word >> shift & 31) * 255 + 15) // 31 for shift in (0, 5, 10)) for word in words]
         atlas.putdata([(*colors[index], alpha) if alpha else (0, 0, 0, 0)

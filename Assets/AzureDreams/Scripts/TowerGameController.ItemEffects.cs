@@ -53,6 +53,7 @@ namespace AzureDreamsReimagined
         {
             var effectActor=recipient ?? _familiarActor;
             if (IsOctopusDumplings(item)) return _area == Area.Tower && !giving;
+            if (IsMeat(item)) return giving;
             return item.Kind switch
             {
                 ItemKind.Herb => item.Subtype is >= 1 and <= 15 and not 8,
@@ -150,6 +151,18 @@ namespace AzureDreamsReimagined
 
         private void ApplyInventoryEffect(DungeonItemEntry item, ActorRecord target, bool thrown = false)
         {
+            // Green flash (Reimagined) when the item left the target better off: HP is covered by
+            // AdjustItemHealth; here MP and permanent stats.
+            int mp = target.CurrentMp, maxHp = target.MaxHp, maxMp = target.MaxMp,
+                attack = target.CurrentAttack, defense = target.CurrentDefense, level = target.Level;
+            ApplyInventoryEffectCore(item, target, thrown);
+            if (target.CurrentMp > mp || target.MaxHp > maxHp || target.MaxMp > maxMp ||
+                target.CurrentAttack > attack || target.CurrentDefense > defense || target.Level > level)
+                BenefitFlash(target);
+        }
+
+        private void ApplyInventoryEffectCore(DungeonItemEntry item, ActorRecord target, bool thrown)
+        {
             byte originalSpecies = target.Species;
             int changedGenus = 0;
             if (IsOctopusDumplings(item))
@@ -163,6 +176,11 @@ namespace AzureDreamsReimagined
                 if (!thrown) PlayRetailSound(target == _playerActor ? RetailSfx.Eat : RetailSfx.FeedFamiliar);
                 if (item.Kind == ItemKind.Herb) ApplyHerb(item, target);
                 else ApplyFruit(item, target);
+            }
+            else if (IsMeat(item))
+            {
+                if (!thrown) PlayRetailSound(RetailSfx.FeedFamiliar);
+                target.CurrentMp = Mathf.Min(target.MaxMp, target.CurrentMp + MeatMpGain);
             }
             else if (item.Kind == ItemKind.Seed)
             {
@@ -300,8 +318,8 @@ namespace AzureDreamsReimagined
                     PlayRetailSound(RetailSfx.Restore);
                     break;
                 case 3:
+                    // Sounds and animation: TowerGameController.ReturnMagic.cs.
                     _returnWithCrystal = true;
-                    PlayRetailSound(RetailSfx.ReturnMagic);
                     break;
             }
         }
@@ -371,6 +389,7 @@ namespace AzureDreamsReimagined
 
         private void AdjustItemHealth(ActorRecord actor, int delta)
         {
+            if (delta > 0) BenefitFlash(actor);
             if (actor == _playerActor)
                 _health = Mathf.Clamp(_health + delta, 0, KohMaxHealth);
             else if (actor == _familiarActor)
@@ -395,17 +414,20 @@ namespace AzureDreamsReimagined
 
         // Alguns familiares passam uma de suas proprias imunidades a status para Koh
         // enquanto estao fora da bolsa e o acompanhando ativamente - ex: o talento
-        // Sleep-proof do Dreamin (33554432) tambem protege Koh contra sono enquanto
-        // Dreamin e o familiar ativo, imitando o traco "resistencia emprestada" do
-        // jogo original. Deliberadamente restrito a este unico ponto (o teste de
-        // "o status X e resistido?"), e nao a HasTalent em geral, para nao vazar
-        // talentos de atributo do familiar (Quick, HP Increased, etc.) para Koh.
+        // Owner rule (2026-11-30), overriding Clay Halo 3.2: active familiars
+        // share immunities with Koh. Bag/dead/frog familiars supply no protection.
         private bool HasActiveFamiliarImmunity(ActorRecord actor, int immunity) =>
-            immunity != 0 && actor == _playerActor && _familiarDefinition && !_familiarInBag &&
-            _familiarActor != null && HasTalent(_familiarActor, immunity);
+            immunity != 0 && actor == _playerActor &&
+            (((_familiar || _carriedFamiliar) && _familiarActor != null && _familiarActor.Hp > 0 &&
+                HasTalent(_familiarActor, immunity)) ||
+             (_blueCollarAlly?.View && _blueCollarAlly.Actor.Hp > 0 && HasTalent(_blueCollarAlly.Actor, immunity)));
 
         private void Status(ActorRecord actor, sbyte status, sbyte turns)
         {
+            // Green flash (Reimagined): a protective status, or a harmful one being cured.
+            if (turns != 0 ? IsBeneficialStatus(status) && !(status == StatusId.SPEED && turns < 0)
+                    : !IsBeneficialStatus(status) && Combat.HasStatus(actor, status))
+                BenefitFlash(actor);
             if (turns != 0)
             {
                 if (status == StatusId.CONFUSION && HasHolySwordProtection(actor)) return;
@@ -420,8 +442,10 @@ namespace AzureDreamsReimagined
                     StatusId.BRAINWASH => 0x00100000,
                     _ => 0
                 };
+                if (status == StatusId.POISON && actor == _playerActor && KohHasSet(EquipmentSet.Penicilin)) return;
                 if (!HasTalent(actor, immunity) && !HasActiveFamiliarImmunity(actor, immunity))
                     ActorStatusEffects.SetOrClear(actor, status, status == StatusId.BLIND ? BlindnessTurns : turns);
+                if (actor == _playerActor && status == StatusId.FROG && IsFrog(actor)) DropCarriedObjectForFrog();
                 return;
             }
             if (status == StatusId.POISON) _pendingPoison.Remove(actor);
@@ -482,8 +506,11 @@ namespace AzureDreamsReimagined
                 case 13: Status(actor, StatusId.SLEEP, 8); break;
                 case 14: Status(actor, StatusId.BLIND, 0); break;
             }
-            // Nyuel recupera todo o MP comendo qualquer erva, nao so Pita Fruit.
+            // Owner rule (2026-11-30): any herb completely restores Nyuel's MP.
             if ((MonsterSpecies)actor.Species == MonsterSpecies.NYUEL) actor.CurrentMp = actor.MaxMp;
+            // Other monsters use extracted unit_progression.likesVegetation.
+            else if (actor != _playerActor)
+                actor.CurrentMp = Mathf.Min(actor.MaxMp, actor.CurrentMp + (UnitProfile(actor.Species)?.likesVegetation ?? 3));
         }
 
         // Espadas e todos os escudos exceto Wood(1)/Leather(2)/Mirror(3)/Diamond(7) contam
@@ -661,6 +688,12 @@ namespace AzureDreamsReimagined
         private const int LiveShield = 11;
 
         internal const byte DarkSword = 9;
+        // Rare shield (1 in 5000 floor items): DEF 6, always spawns cursed and raises damage taken by 10%.
+        internal const byte DarkShield = 12;
+        // Gold Shield (id 13): DEF 1, resale 1000 G; never rusts because rust needs more than 1 DEF.
+        internal const byte GoldShield = 13;
+        // Demon Hunter Shield (id 14): DEF 3, spells and magic impacts deal 30% less damage to the wearer.
+        internal const byte DemonHunterShield = 14;
         private const byte GoldSword = 1;
         private const byte VitalSword = 8;
         private const byte HolySword = 10;
@@ -677,8 +710,10 @@ namespace AzureDreamsReimagined
             return IsSword(weapon, HolySword) && ItemSystem.GetEquipmentModifier(weapon) >= 20;
         }
 
-        private void RustEquippedGear(ActorRecord actor)
+        private bool RustEquippedGear(ActorRecord actor)
         {
+            // Clay Halo 3.2: inherited Rust-proof also protects a Troll's weapons.
+            if (HasTalent(actor, 0x00010000) || HasActiveFamiliarImmunity(actor, 0x00010000)) return false;
             var weapon = CombatGear(actor, false);
             var shield = CombatGear(actor, true);
             bool rustWeapon = weapon?.Kind == ItemKind.Sword && weapon.Subtype != GoldSword &&
@@ -687,7 +722,7 @@ namespace AzureDreamsReimagined
                 shield.Param > sbyte.MinValue && Inventory.EquipmentStat(shield, InventoryText.Find(shield)) > 1;
             if (rustWeapon) weapon.Param--;
             if (rustShield) shield.Param--;
-            if (actor != _playerActor) return;
+            if (actor != _playerActor) return rustWeapon || rustShield;
             if (rustWeapon && rustShield)
                 _message = T("Your sword and shield rusted. You lost 1 ATK and 1 DEF.",
                     "Sua espada e seu escudo enferrujaram. Você perdeu 1 ATQ e 1 DEF.");
@@ -695,6 +730,7 @@ namespace AzureDreamsReimagined
                 _message = T("Your sword rusted and lost 1 ATK.", "Sua espada enferrujou e perdeu 1 ATQ.");
             else if (rustShield)
                 _message = T("Your shield rusted and lost 1 DEF.", "Seu escudo enferrujou e perdeu 1 DEF.");
+            return rustWeapon || rustShield;
         }
 
         private const byte LifeWand = 3;
@@ -736,6 +772,13 @@ namespace AzureDreamsReimagined
         }
 
         private bool RollCombatItemEffect(int percent) => _towerRun?.Rng != null && RollSpawnRange(100) < percent;
+
+        private static int ApplyDemonHunterShield(int damage, DungeonItemEntry shield) =>
+            damage > 0 && shield?.Kind == ItemKind.Shield && shield.Subtype == DemonHunterShield
+                ? Mathf.Max(1, (damage * 7 + 5) / 10) : damage;
+
+        private static int ApplyDarkShieldPenalty(int damage, DungeonItemEntry shield) =>
+            damage > 0 && shield?.Kind == ItemKind.Shield && shield.Subtype == DarkShield ? (damage * 11 + 5) / 10 : damage;
 
         private static int ApplyElementalShield(int damage, int attackElements, DungeonItemEntry shield)
         {
@@ -836,7 +879,10 @@ namespace AzureDreamsReimagined
                 if (rng != null)
                 {
                     var prepared = Combat.PrepareDirectionalAttack(actor, target, rng);
-                    if (prepared == null) return 0;
+                    if (prepared == null) { NoteTowerEvasion(actor, target); return 0; }
+                    if (target == _playerActor && actor != _playerActor && KohHasSet(EquipmentSet.KungFu) && RollCombatItemEffect(10))
+                    { NoteTowerEvasion(actor, target); return 0; }
+                    if (actor == _playerActor && KohHasSet(EquipmentSet.Terraform)) TryTerraform(attackerCell, targetCell);
                     power += prepared.AttackPower - 2 * (actor.CurrentAttack + actor.AttackBonus());
 
                     int baseCritOutcomes = 1 + ((actor.Flags1C & ActorFlag.ANGRY) != 0 ? actor.Luck >> 1 : actor.Luck >> 6);
@@ -846,10 +892,12 @@ namespace AzureDreamsReimagined
                     if (HasHolySwordProtection(target)) critAdjustment -= 20;
                     // Atrocious talent (Killer): flat +10% crit chance, independent of weapon.
                     if (HasTalent(actor, AtrociousTalent)) critAdjustment += 10;
+                    if (actor == _playerActor && KohHasSet(EquipmentSet.IronFist)) critAdjustment += 5;
 
                     // The fruit adds half the base critical rate. Gear adds percentage points.
                     int adjustment = critAdjustment * 256 + (Combat.HasStatus(actor, StatusId.ANGER) ? baseCritOutcomes * 100 : 0);
                     critical = AdjustRolledChance(prepared.Critical, baseCritOutcomes * 2, 256, adjustment);
+                    if (critical) NoteTowerCritical(actor, target);
                 }
 
                 ApplyCombatDefense(target, shield, bypassShield: trollSword);
@@ -859,9 +907,11 @@ namespace AzureDreamsReimagined
                 int damage = -Combat.ResolvePhysicalDamage(actor, target, power, critical,
                     attackElements, UnitElement(target) | GearElement(shield));
                 damage = ScaleElevationDamage(damage, TowerTileHeight(attackerCell), TowerTileHeight(targetCell));
-                damage = ApplyElementalShield(damage, attackElements, shield);
+                damage = ApplyDarkShieldPenalty(ApplyElementalShield(damage, attackElements, shield), shield);
                 if (shield?.Subtype == LiveShield) ApplyLiveShield(target, actor, damage);
                 if (!IsSword(weapon, VitalSword) && damage > 0) RevertManoevaDisguise(target);
+                damage = ApplyKohSetOnDefense(target, damage);
+                damage = ApplyKohSetOnHit(actor, target, damage);
                 if (damage > 0) damage = TryManoevaSplit(target, damage);
                 return damage;
             }
@@ -976,7 +1026,8 @@ namespace AzureDreamsReimagined
                 if (caster != null) power = WandSpellPower(CombatGear(caster, false), power, spellLevel, element);
                 int damage = -Combat.ResolveSpellDamage(caster, target, power, spellLevel,
                     element, UnitElement(target) | GearElement(shield), 0);
-                damage = ApplyElementalShield(damage, element, shield);
+                damage = ApplyDemonHunterShield(ApplyDarkShieldPenalty(ApplyElementalShield(damage, element, shield), shield), shield);
+                damage = ApplyDivineProtection(damage, target);
                 if (caster != null && damage > 0) RevertManoevaDisguise(target);
                 if (damage > 0) damage = TryManoevaSplit(target, damage);
                 return damage;
@@ -1274,7 +1325,7 @@ namespace AzureDreamsReimagined
         private void CastCrystalBall(DungeonItemEntry item, ActorRecord caster)
         {
             if (!CanCastMagic(caster) || IsSubmerged(caster)) return;
-            if (caster == _familiarActor && !SpendMonsterMp(caster, HasTalent(caster, 256) ? 128 : 256)) return;
+            if (caster == _familiarActor && !SpendMonsterMp(caster, 256)) return;
             Vector2Int origin = caster == _familiarActor ? _familiarCell : _playerCell;
             bool confused = caster == _playerActor ? KohIsConfused : Combat.HasStatus(caster, StatusId.CONFUSION);
             Vector2Int direction = confused && item.Subtype is not (6 or 7)
@@ -1314,6 +1365,8 @@ namespace AzureDreamsReimagined
             int family = SpellFamily(spell);
             switch (family)
             {
+                // Direct Dark Wave protects Koh; its mixture is offensive (Clay Halo).
+                case 15: Status(_playerActor, StatusId.DAMAGE_GUARD, 8); return;
                 case 5: Status(caster, WallProtectionStatus(spell), 8); return;
                 case 6: _reflectionTurns = 8; return;
                 case 7:
@@ -1324,6 +1377,7 @@ namespace AzureDreamsReimagined
                     {
                         _walls.Add(ice);
                         var view = CreateMarker(ice, "Ice Rock", EarlyTowerTiles ? EarlyTowerTiles : _accentMaterial, PrimitiveType.Cube, 0.75f);
+                        view.AddComponent<TowerObstacleArtView>().Initialize(true, .195f);
                         _iceBlocks.Add((ice, view, 8));
                     }
                     return;
@@ -1382,6 +1436,11 @@ namespace AzureDreamsReimagined
 
         private void ResolveThrownItem(DungeonItemEntry item, ActorRecord target, Vector2Int impact, Vector2Int landing)
         {
+            if (target != null && target == _fallenKewneActor)
+            {
+                ReviveFallenKewne();
+                return;
+            }
             if (TryRecycleThrownItem(target, impact)) return;
             if (item.Kind == MonsterEgg.Kind)
             {
@@ -1443,28 +1502,28 @@ namespace AzureDreamsReimagined
                 for (int i = 0; i < _creatures.Count; i++)
                 {
                     int candidate = (start + i) % _creatures.Count;
-                    int distance = Distance(ally.Cell, _creatures[candidate].Cell);
-                    if (ally.Salamander && (target < 0 || distance < Distance(ally.Cell, _creatures[target].Cell)))
+                    int distance = TileDistance(ally.Cell, _creatures[candidate].Cell);
+                    if (ally.Salamander && (target < 0 || distance < TileDistance(ally.Cell, _creatures[target].Cell)))
                         target = candidate;
-                    if (distance != 1) continue;
+                    if (!CanStrike(ally.Cell, _creatures[candidate].Cell)) continue;
                     target = candidate;
                     break;
                 }
                 bool blind = Combat.HasStatus(ally.Actor, StatusId.BLIND);
                 bool confused = Combat.HasStatus(ally.Actor, StatusId.CONFUSION);
                 var cell = target >= 0 ? _creatures[target].Cell : _playerCell;
-                if (target >= 0 && !IsFrog(ally.Actor) && Distance(ally.Cell, cell) == 1)
+                if (target >= 0 && !IsFrog(ally.Actor) && !blind && CanStrike(ally.Cell, cell))
                 {
                     var direction = confused ? RollTowerDirection(allowDiagonals: true) : cell - ally.Cell;
                     cell = ally.Cell + direction;
-                    if (confused) target = HasTowerPassage(ally.Cell, direction) ? CreatureAt(cell) : -1;
+                    if (confused) target = CanStrike(ally.Cell, cell) ? CreatureAt(cell) : -1;
                     QueueMonsterSpriteAction(ally.View, direction);
                     if (ally.Salamander && ally.View.TryGetComponent<SalamanderSpriteView>(out var salamander))
                         salamander.PresentAttack(direction);
                     SpendMonsterMp(ally.Actor, 256);
                     if (target >= 0)
                         QueueCreatureDamage(ally.Actor, target, WithItemCombatEffects(ally.Actor, ally.Actor.CurrentAttack,
-                            _creatures[target].Actor, ally.Cell, cell));
+                            _creatures[target].Actor, ally.Cell, cell), contact: true);
                 }
                 else
                 {
@@ -1472,10 +1531,12 @@ namespace AzureDreamsReimagined
                         (!_familiar || tile != _familiarCell) && CreatureAt(tile) < 0 &&
                         !_thrownEggs.Exists(other => other != ally && other.View && other.Cell == tile) &&
                         !IsRevealedActiveTrap(tile);
-                    var step = confused || blind ? RandomTowerStep(ally.Cell) : ChaseStep(ally.Cell, cell);
+                    Vector2Int ToTarget(Vector2Int origin) => ApproachStep(ally.Actor, origin, cell, direction =>
+                        CanTowerStep(origin, direction) && origin + direction != _stairCell && Available(origin + direction));
+                    var step = confused || blind ? RandomTowerStep(ally.Cell) : ToTarget(ally.Cell);
                     var next = ally.Cell + step;
                     if (!Available(next)) continue;
-                    var extraStep = ally.Salamander && !confused && !blind ? ChaseStep(next, cell) : step;
+                    var extraStep = ally.Salamander && !confused && !blind ? ToTarget(next) : step;
                     var extra = next + extraStep;
                     if (step != Vector2Int.zero && extraStep != Vector2Int.zero &&
                         (MovementSpeedTurns(ally.Actor) > 0 || (ally.Salamander && HasTalent(ally.Actor, QuickTalent))) && extra != _stairCell &&

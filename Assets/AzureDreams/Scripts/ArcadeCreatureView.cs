@@ -4,8 +4,7 @@ using UnityEngine.Rendering;
 
 namespace AzureDreamsReimagined
 {
-    // Reconstructed models based on the recovered monster-book appearances.
-    // The native arcade creature animation banks have not yet been resolved.
+    // Uses extracted arcade sprites, with reconstructed models as a missing-asset fallback.
     public sealed class ArcadeCreatureView : MonoBehaviour
     {
         private readonly List<Material> _materials = new();
@@ -17,6 +16,10 @@ namespace AzureDreamsReimagined
 
         internal void Configure(bool takopoo)
         {
+            var original=gameObject.AddComponent<ArcadeOriginalSpriteView>();
+            if(original.Configure("Town/Minigames/"+(takopoo ? "TakopooOriginal" : "SoilclawOriginal")))
+            { _original=original; return; }
+            if(Application.isPlaying)Destroy(original);else DestroyImmediate(original);
             if (_body) return;
             _takopoo = takopoo;
             var bodyColor = takopoo ? new Color(.38f, .31f, .48f) : new Color(.35f, .45f, .20f);
@@ -65,7 +68,7 @@ namespace AzureDreamsReimagined
             part.transform.localScale = scale;
             var collider = part.GetComponent<Collider>();
             collider.enabled = false;
-            Destroy(collider);
+            if(Application.isPlaying)Destroy(collider);else DestroyImmediate(collider);
             var material = new Material(AssetMode.Load<Shader>("Town/Arcade/Creature")) { color = color };
             _materials.Add(material);
             _colors.Add(color);
@@ -78,9 +81,15 @@ namespace AzureDreamsReimagined
         internal void SetInk(int returns)
         {
             _darkness = Mathf.Clamp01(returns / 10f);
+            if(_original){_original.SetInk(_darkness);_original.Play("reaction");return;}
             for (int i = 0; i < _materials.Count; i++)
                 _materials[i].color = Color.Lerp(_colors[i], new Color(.035f, .025f, .045f), _darkness);
         }
+
+        private ArcadeOriginalSpriteView _original;
+        internal void SetSoilclawSlot(int slot) {if(_original)_original.SetSoilclawSlot(slot);}
+        internal void PlayHit() {if(_original)_original.Play("reaction");}
+        internal void PlayEmerge() {if(_original)_original.Play("emerge");}
 
         private void LateUpdate()
         {
@@ -96,7 +105,8 @@ namespace AzureDreamsReimagined
 
         private void OnDestroy()
         {
-            foreach (var material in _materials) if (material) Destroy(material);
+            foreach (var material in _materials) if (material)
+            {if(Application.isPlaying)Destroy(material);else DestroyImmediate(material);}
         }
     }
 }

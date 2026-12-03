@@ -17,42 +17,25 @@ namespace AzureDreamsReimagined
         private const int RaceTicketLimit = 10;
         private enum RaceScreen { Closed, Tickets, Loading, Countdown, Racing, Results }
         private const string RaceLastPlace = "racetrack.last_place";
-        private const string RaceBestTime = "racetrack.best_time_ms";
+        private const string RaceBestLap = "racetrack.best_lap_ticks";
         private const string RaceRecord = "racetrack.new_record";
 
         private static readonly string[] RaceNames = { "Running Boss", "Okuchi Chuck", "Nenkojo Relina", "Holy Night" };
         private static readonly (int A, int B)[] RacePairs = { (0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3) };
-        // Centerline reconstructed from the three loops of the captured course.
-        private static readonly Vector2[] RaceRoute =
-        {
-            new(62.5f, 16), new(55, 16), new(52, 18), new(50, 22), new(50, 32),
-            new(49, 35), new(46, 37), new(29, 37), new(26, 35), new(25, 32),
-            new(25, 23), new(25, 19), new(23, 17), new(21, 16), new(18, 17),
-            new(16, 20), new(16, 23), new(18, 26), new(45, 26), new(71, 26),
-            new(74, 24), new(76, 21), new(76, 18), new(73, 16), new(62.5f, 16)
-        };
-        // The captured hedges cross the route at (63.5, 26) and (16, 22).
-        private static readonly float[] RaceHurdles = { 82.9456f, 133.0512f };
-
         private sealed class NyuelRacer
         {
             public GameObject Mount;
             public MonsterTurnSpriteView Sprite;
-            public ActorLocomotionView Rider;
-            public float Distance, Lane, Speed, Pace, Jump, Sprint;
-            public float FinishTime = -1f;
-            public int Hurdle;
         }
 
         private readonly NyuelRacer[] _nyuelRacers = new NyuelRacer[4];
         private readonly int[] _raceOdds = new int[4];
-        private readonly int[] _racePlaces = new int[4];
-        private readonly int[] _raceFrameFinishers = new int[4];
-        private readonly float[] _raceFrameFractions = new float[4];
         private RaceScreen _raceScreen;
-        private int _raceHorse, _raceTickets = 1, _raceFinished, _racePrize;
-        private float _raceStartTime, _raceClock, _raceThirdFinished, _raceLength;
-        private float[] _raceDistances;
+        private int _raceHorse, _raceTickets = 1, _racePrize;
+        // The retail rules run at 30 ticks per second; frames in between are interpolated.
+        private NyuelRaceSimulation _race;
+        private float _raceTickClock, _raceHintUntil, _raceResultsReadyAt;
+        private bool _raceForwardPressed, _raceBackPressed, _raceJumpPressed;
         private bool _raceSpectating;
 
         private bool InRaceLobby => _interior && _interior.interiorId == RaceLobby;
@@ -103,11 +86,26 @@ namespace AzureDreamsReimagined
             }
         }
 
+        // The retail mounted cels (jockey included), recoloured like the retail riders.
+        private static void ConfigureMountedRacetrackNyuel(GameObject horse, MonsterPaletteVariant variant)
+        {
+            int species = (int)MonsterSpecies.NYUEL;
+            var atlas = AssetMode.Load<Texture2D>("Monsters/RetailActions/monster_0e");
+            var sprite = horse.GetComponentInChildren<MonsterTurnSpriteView>();
+            if (sprite)
+            {
+                sprite.RacingJockey = true;
+                if (atlas) sprite.UseRetailAtlas(species, atlas);
+                sprite.SetPalette(species, variant);
+            }
+            foreach (var collider in horse.GetComponentsInChildren<Collider>()) collider.enabled = false;
+        }
+
         private static void ConfigureRacetrackNyuel(GameObject horse)
         {
             // The community Nyuel export repeats a mounted front pose in every
             // direction. Use the original directional body cels, without the
-            // embedded rider, so Koh and the jockeys can be drawn independently.
+            // embedded rider: the stable horses and Koh's own mount are bare.
             var atlas = AssetMode.Load<Texture2D>("Town/Racetrack/NyuelIndexed");
             var sprite = horse.GetComponentInChildren<MonsterTurnSpriteView>();
             if (sprite && atlas) sprite.UseRetailAtlas((int)MonsterSpecies.NYUEL, atlas);
@@ -118,21 +116,12 @@ namespace AzureDreamsReimagined
         {
             if (_raceScreen == RaceScreen.Closed) return false;
             if (_raceScreen == RaceScreen.Loading) return true;
-            if (_raceScreen == RaceScreen.Countdown)
+            if (_raceScreen is RaceScreen.Countdown or RaceScreen.Racing)
             {
-                if (Time.unscaledTime >= _raceStartTime)
-                {
-                    _raceScreen = RaceScreen.Racing;
-                    PlayAreaMusic("MonsterRacing.mp3");
-                    PlayRetailSound(RetailSfx.Confirm);
-                }
+                TickNyuelRace(Mathf.Min(0.1f, Time.unscaledDeltaTime));
                 return true;
             }
-            if (_raceScreen == RaceScreen.Racing)
-            {
-                TickNyuelRace(Mathf.Min(0.05f, Time.unscaledDeltaTime));
-                return true;
-            }
+            if (_raceScreen == RaceScreen.Results && Time.unscaledTime < _raceResultsReadyAt) return true;
             if (_cancel?.WasPressedThisFrame() == true)
             {
                 if (_raceScreen == RaceScreen.Results) ReturnFromRace();
@@ -197,16 +186,11 @@ namespace AzureDreamsReimagined
             yield return LoadInterior(RaceCourse);
             if (!InRaceCourse) { _raceScreen = RaceScreen.Closed; yield break; }
 
-            _raceDistances = new float[RaceRoute.Length];
-            for (int i = 1; i < RaceRoute.Length; i++)
-                _raceDistances[i] = _raceDistances[i - 1] + Vector2.Distance(RaceRoute[i - 1], RaceRoute[i]);
-            _raceLength = _raceDistances[_raceDistances.Length - 1];
-            _raceFinished = 0;
             _racePrize = 0;
-            _raceClock = 0f;
-            _raceThirdFinished = -1f;
+            _raceTickClock = 0f;
+            _raceForwardPressed = _raceBackPressed = _raceJumpPressed = false;
+            _race = null;
 
-            System.Array.Fill(_racePlaces, -1);
             int species = (int)MonsterSpecies.NYUEL;
             var nyuel = HatchedFamiliarPrefab(species);
             if (!nyuel)
@@ -215,137 +199,109 @@ namespace AzureDreamsReimagined
                 _message = T("The Nyuel racing model is unavailable.", "O modelo de corrida do Nyuel está indisponível.");
                 yield break;
             }
+            var race = new NyuelRaceSimulation(!_raceSpectating,
+                TownSaveVariables.GetInt(RaceBestLap, NyuelRaceSimulation.DefaultBestLapTicks),
+                new System.Random(Random.Range(0, int.MaxValue)));
             for (int i = 0; i < _nyuelRacers.Length; i++)
             {
-                var start = new Vector2Int(Mathf.RoundToInt(RaceRoute[0].x), Mathf.RoundToInt(RaceRoute[0].y));
-                var mount = SpawnActor(nyuel, start, RaceNames[i], species: species, groundedIdle: true);
-                ConfigureRacetrackNyuel(mount);
+                Vector3 start = race.Position(i, 1f);
+                var cell = new Vector2Int(Mathf.FloorToInt(start.x), Mathf.FloorToInt(start.z));
+                var mount = SpawnActor(nyuel, cell, RaceNames[i], species: species, groundedIdle: true);
+                // Koh sits on a bare Nyuel; the other riders are part of the retail Nyuel sprite,
+                // each with its own colour row (retail CLUT offsets 4, 8 and 12).
+                if (i == 0 && !_raceSpectating) ConfigureRacetrackNyuel(mount);
+                else ConfigureMountedRacetrackNyuel(mount, (MonsterPaletteVariant)(i * 4));
                 _nyuelRacers[i] = new NyuelRacer
                 {
                     Mount = mount,
-                    Sprite = mount.GetComponentInChildren<MonsterTurnSpriteView>(),
-                    Lane = (i - 1.5f) * 0.67f,
-                    Pace = Random.Range(5.65f, 7.3f)
+                    Sprite = mount.GetComponentInChildren<MonsterTurnSpriteView>()
                 };
-                if ((i != 0 || _raceSpectating) && jockeyPrefab)
-                {
-                    var rider = Instantiate(jockeyPrefab, mount.transform);
-                    rider.transform.localPosition = Vector3.up;
-                    rider.transform.localScale *= 0.72f;
-                    foreach (var collider in rider.GetComponentsInChildren<Collider>()) collider.enabled = false;
-                    if (rider.TryGetComponent<NPCController>(out var npc)) npc.enabled = false;
-                    if (rider.TryGetComponent<TownHumanoidView>(out var humanoid)) humanoid.SetSeated(0.5f);
-                    _nyuelRacers[i].Rider = rider.GetComponent<ActorLocomotionView>();
-                }
-                PlaceNyuelRacer(i, false);
             }
+            _race = race;
 
             _player.SetActive(!_raceSpectating);
             if (!_raceSpectating) _kohSprite?.PresentDining(true);
+            PlaceNyuelRacers(1f);
             UpdateCameraFollow(snap: true);
-            _raceStartTime = Time.unscaledTime + 3f;
             _raceScreen = RaceScreen.Countdown;
         }
 
-        private Vector2 RacePoint(float distance, out Vector2 direction)
+        private void PlaceNyuelRacers(float blend)
         {
-            int segment = 1;
-            while (segment < _raceDistances.Length - 1 && distance > _raceDistances[segment]) segment++;
-            Vector2 a = RaceRoute[segment - 1], b = RaceRoute[segment];
-            direction = (b - a).normalized;
-            return Vector2.Lerp(a, b, Mathf.InverseLerp(_raceDistances[segment - 1], _raceDistances[segment], distance));
-        }
-
-        private void PlaceNyuelRacer(int index, bool moving)
-        {
-            var racer = _nyuelRacers[index];
-            Vector2 center = RacePoint(racer.Distance, out Vector2 direction) + new Vector2(-direction.y, direction.x) * racer.Lane;
-            Vector3 position = new(center.x, 0f, center.y);
-            position.y = TownActorFootOffset + RaceCourseElevation(center, direction) +
-                Mathf.Sin(Mathf.Clamp01(racer.Jump / 0.7f) * Mathf.PI) * 1.8f;
-            racer.Mount.transform.position = position;
-            racer.Mount.transform.rotation = Quaternion.LookRotation(new Vector3(direction.x, 0f, direction.y));
-            if (racer.Sprite)
-                racer.Sprite.PresentMovement(new Vector3(direction.x, 0f, direction.y), racer.Distance * 0.37f % 1f, moving);
-            racer.Rider?.Present(new Vector3(direction.x, 0f, direction.y), 0f, false);
-            if (index != 0) return;
-            _player.transform.position = position + Vector3.up * 0.75f;
-            if (_kohSprite) _kohSprite.SetFacing(direction);
-        }
-
-        private void TickNyuelRace(float dt)
-        {
-            _raceClock += dt;
-            int frameFinishers = 0;
-            Vector2 input = _move?.ReadValue<Vector2>() ?? Vector2.zero;
-            bool accelerate = _runAction?.IsPressed() == true || input.y > 0.5f;
-            bool pulse = _runAction?.WasPressedThisFrame() == true;
-            bool jump = _wait?.WasPressedThisFrame() == true;
+            if (_race == null) return;
+            bool running = _raceScreen != RaceScreen.Results;
             for (int i = 0; i < _nyuelRacers.Length; i++)
             {
                 var racer = _nyuelRacers[i];
-                if (racer.Distance >= _raceLength) continue;
-                racer.Jump = Mathf.Max(0f, racer.Jump - dt);
-                if (i == 0 && !_raceSpectating)
+                if (racer == null || !racer.Mount) continue;
+                var horse = _race.Horses[i];
+                Vector3 position = _race.Position(i, blend);
+                // The sim height is relative to the road; add the town height map under the horse so the
+                // mounts follow the real ground (they floated, and their heads crossed the bridges).
+                float ground = RetailTownHeight(position);
+                position.y += (ground > -100f ? ground : 0f) + TownActorFootOffset;
+                Vector2 direction = _race.Direction(i, blend);
+                var forward = new Vector3(direction.x, 0f, direction.y);
+                racer.Mount.transform.position = position;
+                racer.Mount.transform.rotation = Quaternion.LookRotation(forward);
+                if (racer.Sprite)
                 {
-                    racer.Lane = Mathf.Clamp(racer.Lane + input.x * dt * 2.3f, -1.15f, 1.15f);
-                    racer.Sprint = Mathf.Max(0f, racer.Sprint - dt * 3f);
-                    if (pulse) racer.Sprint = Mathf.Min(3f, racer.Sprint + 1.15f);
-                    float target = input.y < -0.5f ? -2.2f : accelerate || racer.Sprint > 0f ? 6.5f + racer.Sprint : 0f;
-                    racer.Speed = Mathf.MoveTowards(racer.Speed, target, dt * 4.5f);
-                    if (jump && racer.Jump == 0f) racer.Jump = 0.7f;
+                    // The gate run-in moves the horses while their speed is still zero.
+                    bool moving = running && (horse.Moving || horse.X != horse.PreviousX || horse.Y != horse.PreviousY);
+                    float stride = horse.Moving ? horse.Stride : Time.unscaledTime * 2f;
+                    racer.Sprite.FaceDirection(direction);
+                    racer.Sprite.PresentMovement(forward, stride % 1f, moving);
                 }
-                else
-                {
-                    racer.Speed = racer.Pace + Mathf.Sin(_raceClock * 0.8f + i * 3f) * 0.8f;
-                    if (racer.Jump == 0f && racer.Hurdle < RaceHurdles.Length &&
-                        RaceHurdles[racer.Hurdle] - racer.Distance < 2f)
-                        racer.Jump = 0.7f;
-                }
-
-                float previousDistance = racer.Distance;
-                racer.Distance = Mathf.Clamp(racer.Distance + racer.Speed * dt, 0f, _raceLength);
-                if (racer.Hurdle < RaceHurdles.Length && racer.Distance >= RaceHurdles[racer.Hurdle])
-                {
-                    racer.Hurdle++;
-                    if (racer.Jump <= 0f) racer.Speed *= 0.28f;
-                }
-                PlaceNyuelRacer(i, racer.Distance < _raceLength && Mathf.Abs(racer.Speed) > 0.1f);
-                if (racer.Distance >= _raceLength)
-                {
-                    float fraction = (_raceLength - previousDistance) / Mathf.Max(0.0001f, racer.Speed * dt);
-                    racer.FinishTime = _raceClock - dt + fraction * dt;
-                    int slot = frameFinishers++;
-                    while (slot > 0 && fraction < _raceFrameFractions[slot - 1])
-                    {
-                        _raceFrameFinishers[slot] = _raceFrameFinishers[slot - 1];
-                        _raceFrameFractions[slot] = _raceFrameFractions[slot - 1];
-                        slot--;
-                    }
-                    _raceFrameFinishers[slot] = i;
-                    _raceFrameFractions[slot] = fraction;
-                }
+                if (!horse.Piloted) continue;
+                _player.transform.position = position + Vector3.up * 0.75f;
+                if (_kohSprite) _kohSprite.SetFacing(direction);
             }
-            for (int i = 0; i < frameFinishers; i++) _racePlaces[_raceFinished++] = _raceFrameFinishers[i];
-            if (_raceFinished == 3 && _raceThirdFinished < 0f) _raceThirdFinished = _raceClock;
-            if (_raceFinished == 4 || (_raceThirdFinished >= 0f && _raceClock - _raceThirdFinished > 10f))
-                FinishNyuelRace();
+        }
+
+        // Retail buttons: circle forward, cross back, triangle jump, left/right to steer.
+        private void TickNyuelRace(float dt)
+        {
+            if (_race == null) return;
+            _raceForwardPressed |= _interact?.WasPressedThisFrame() == true;
+            _raceBackPressed |= _cancel?.WasPressedThisFrame() == true;
+            _raceJumpPressed |= _wait?.WasPressedThisFrame() == true;
+            const float step = 1f / NyuelRaceSimulation.TicksPerSecond;
+            _raceTickClock += dt;
+            while (_raceTickClock >= step && !_race.Finished)
+            {
+                _raceTickClock -= step;
+                float steer = _move?.ReadValue<Vector2>().x ?? 0f;
+                _race.Tick(new NyuelRaceSimulation.Pad
+                {
+                    Forward = _interact?.IsPressed() == true,
+                    Back = _cancel?.IsPressed() == true,
+                    Left = steer < -0.5f,
+                    Right = steer > 0.5f,
+                    ForwardPressed = _raceForwardPressed,
+                    BackPressed = _raceBackPressed,
+                    JumpPressed = _raceJumpPressed
+                });
+                _raceForwardPressed = _raceBackPressed = _raceJumpPressed = false;
+            }
+            if (_raceScreen == RaceScreen.Countdown && _race.Phase == NyuelRaceSimulation.Stage.Racing)
+            {
+                _raceScreen = RaceScreen.Racing;
+                _raceHintUntil = Time.unscaledTime + 6f;
+                PlayAreaMusic("MonsterRacing.mp3");
+                PlayRetailSound(RetailSfx.Confirm);
+            }
+            PlaceNyuelRacers(_race.Finished ? 1f : Mathf.Clamp01(_raceTickClock / step));
+            if (_race.Finished) FinishNyuelRace();
         }
 
         private void FinishNyuelRace()
         {
-            if (_raceScreen != RaceScreen.Racing) return;
-            for (int i = 0; i < _nyuelRacers.Length; i++)
-                if (System.Array.IndexOf(_racePlaces, i, 0, _raceFinished) < 0)
-                    _racePlaces[_raceFinished++] = i;
+            if (_raceScreen != RaceScreen.Racing || _race == null) return;
             if (!_raceSpectating)
             {
-                TownSaveVariables.SetInt(RaceLastPlace, System.Array.IndexOf(_racePlaces, 0) + 1);
-                int time = Mathf.RoundToInt(_nyuelRacers[0].FinishTime * 1000f);
-                int previous = TownSaveVariables.GetInt(RaceBestTime, int.MaxValue);
-                bool record = time > 0 && time < previous;
-                TownSaveVariables.SetBool(RaceRecord, record);
-                if (record) TownSaveVariables.SetInt(RaceBestTime, time);
+                TownSaveVariables.SetInt(RaceLastPlace, _race.Horses[0].Place);
+                TownSaveVariables.SetBool(RaceRecord, _race.NewRecord);
+                if (_race.NewRecord) TownSaveVariables.SetInt(RaceBestLap, _race.BestLapTicks);
             }
             int tickets = BoughtRaceTickets;
             _racePrize = 0;
@@ -363,55 +319,55 @@ namespace AzureDreamsReimagined
             TownSaveVariables.SetInt(RaceTicketOdds, 0);
             PersistTownProgress();
             _raceScreen = RaceScreen.Results;
+            // Riders are still tapping the buttons at the line: do not let that close the results.
+            _raceResultsReadyAt = Time.unscaledTime + 1.2f;
+            PlaceNyuelRacers(1f);
             PlayAreaMusic(RaceCourseMusicCue);
         }
 
         private bool RaceTicketWon()
         {
             int winner = TownSaveVariables.GetInt(RaceTicketWinner, -1);
-            if (winner >= 0) return winner < RaceNames.Length && _racePlaces[0] == winner;
+            var places = _race.Places;
+            if (winner >= 0) return winner < RaceNames.Length && places[0] == winner;
             // Honor already purchased tickets from saves using the former pair bet.
             int index = TownSaveVariables.GetInt(RaceTicketPair, -1);
             if ((uint)index >= RacePairs.Length) return false;
             var pair = RacePairs[index];
-            return (_racePlaces[0] == pair.A && _racePlaces[1] == pair.B) ||
-                   (_racePlaces[0] == pair.B && _racePlaces[1] == pair.A);
+            return (places[0] == pair.A && places[1] == pair.B) ||
+                   (places[0] == pair.B && places[1] == pair.A);
         }
+
+        private bool RacetrackShowsCourse => InRaceCourse && _race != null &&
+            _raceScreen is RaceScreen.Countdown or RaceScreen.Racing or RaceScreen.Results;
 
         private Vector3 FrameRacetrackCamera(Vector3 fallback)
         {
-            if (!InRaceCourse || _raceScreen is not (RaceScreen.Countdown or RaceScreen.Racing or RaceScreen.Results))
-                return fallback;
+            if (!RacetrackShowsCourse) return fallback;
             int focus = 0;
-            if (_raceSpectating && _raceFinished > 0)
-                focus = _racePlaces[0];
+            if (_raceSpectating && _race.FinishedCount > 0)
+                focus = _race.Places[0];
             else if (_raceSpectating)
                 for (int i = 1; i < _nyuelRacers.Length; i++)
-                    if (_nyuelRacers[i] != null && (_nyuelRacers[focus] == null ||
-                        _nyuelRacers[i].Distance > _nyuelRacers[focus].Distance)) focus = i;
+                    if (_race.Standing(i) < _race.Standing(focus)) focus = i;
             return _nyuelRacers[focus]?.Mount
                 ? _nyuelRacers[focus].Mount.transform.position : fallback;
         }
 
-        private static float RaceCourseElevation(Vector2 position, Vector2 direction)
+        /// <summary>While Koh rides, the camera follows behind the horse with the retail lag.</summary>
+        private bool RacetrackChaseCamera(out float yaw)
         {
-            // Original bridge road vertices rise 0.625 per tile from z=21 to
-            // z=25, stay at y=2.5 through z=29, then descend to z=33. The
-            // east/west straight passes underneath both bridges at floor level.
-            bool onBridge = Mathf.Abs(direction.y) > 0.75f &&
-                (Mathf.Abs(position.x - 25f) < 3f || Mathf.Abs(position.x - 50f) < 3f);
-            if (!onBridge) return 0f;
-            return 2.5f * Mathf.Min(Mathf.InverseLerp(21f, 25f, position.y),
-                1f - Mathf.InverseLerp(29f, 33f, position.y));
+            bool chase = RacetrackShowsCourse && !_raceSpectating;
+            yaw = chase ? _race.CameraYaw(_race.Finished ? 1f
+                : Mathf.Clamp01(_raceTickClock * NyuelRaceSimulation.TicksPerSecond)) : 0f;
+            return chase;
         }
 
         private void ResetRacetrack(bool preserveTransition = false)
         {
             _kohSprite?.PresentDining(false);
             System.Array.Clear(_nyuelRacers, 0, _nyuelRacers.Length);
-            System.Array.Fill(_racePlaces, -1);
-            _raceDistances = null;
-            _raceFinished = 0;
+            _race = null;
             if (preserveTransition) return;
             _raceScreen = RaceScreen.Closed;
             _raceSpectating = false;
@@ -429,60 +385,122 @@ namespace AzureDreamsReimagined
             _raceScreen = RaceScreen.Closed;
         }
 
+        private static string RaceTime(int ticks) =>
+            $"{ticks / NyuelRaceSimulation.TicksPerSecond}.{ticks % NyuelRaceSimulation.TicksPerSecond * 100 / NyuelRaceSimulation.TicksPerSecond:00}";
+
         private bool DrawRacetrack(float width, float height)
         {
             if (_raceScreen == RaceScreen.Closed) return false;
             if (_raceScreen == RaceScreen.Loading) return true;
             if (_raceScreen is RaceScreen.Countdown or RaceScreen.Racing)
             {
-                var hud = new Rect(18f, 18f, 320f, 70f);
-                DrawDialogueFrame(hud);
-                int position = 1;
-                if (_nyuelRacers[0].Distance >= _raceLength)
-                    position = System.Array.IndexOf(_racePlaces, 0, 0, _raceFinished) + 1;
-                else
-                    for (int i = 1; i < _nyuelRacers.Length; i++)
-                        if (_nyuelRacers[i].Distance > _nyuelRacers[0].Distance) position++;
-                string phase = _raceScreen == RaceScreen.Countdown
-                    ? T($"Ready… {Mathf.Max(1, Mathf.CeilToInt(_raceStartTime - Time.unscaledTime))}", $"Preparar… {Mathf.Max(1, Mathf.CeilToInt(_raceStartTime - Time.unscaledTime))}")
-                    : _raceSpectating ? T("Watching the race", "Assistindo à corrida")
-                    : T($"Jockey 1 · Place {position}/4", $"Jóquei 1 · Posição {position}/4");
-                DrawHudText(new Rect(hud.x + 10f, hud.y + 5f, hud.width - 20f, 25f), phase, _bodyStyle);
-                DrawHudText(new Rect(hud.x + 10f, hud.y + 32f, hud.width - 20f, 30f),
-                    $"{_raceClock:0.0}s   ·   {_nyuelRacers[0].Distance / _raceLength:P0}", _messageStyle);
+                DrawRaceHud(width, height);
                 return true;
             }
-
-            float w = Mathf.Min(width - 24f, 480f);
-            var box = new Rect((width - w) * 0.5f, (height - 330f) * 0.5f, w, 330f);
-            DrawDialogueFrame(box);
-            GUILayout.BeginArea(WindowDesignSystem.Content(box, footer: true));
-            switch (_raceScreen)
-            {
-                case RaceScreen.Tickets: DrawRaceTickets(); break;
-                case RaceScreen.Results:
-                    GUILayout.Label(T("Race results", "Resultado da corrida"), _bodyStyle);
-                    if (!_raceSpectating && _nyuelRacers[0].FinishTime > 0f)
-                        GUILayout.Label(T($"Your time: {_nyuelRacers[0].FinishTime:0.000}s",
-                            $"Seu tempo: {_nyuelRacers[0].FinishTime:0.000}s"), _messageStyle);
-                    for (int place = 0; place < _raceFinished; place++)
-                    {
-                        int rider = _racePlaces[place];
-                        GUILayout.Label($"{place + 1}.  #{rider + 1}  {RaceNames[rider]}", _messageStyle);
-                    }
-                    GUILayout.Label(_racePrize > 0 ? T($"Winning ticket: +{_racePrize} G", $"Bilhete vencedor: +{_racePrize} G") :
-                        T("No prize.", "Sem prêmio."), _messageStyle);
-                    if (GUILayout.Button(WithInteractHint("Return to the lobby", "Voltar à bilheteria"))) ReturnFromRace();
-                    break;
-            }
-            GUILayout.EndArea();
+            if (_raceScreen == RaceScreen.Tickets) DrawRaceTickets(width, height);
+            else DrawRaceResults(width, height);
             return true;
         }
 
-        private void DrawRaceTickets()
+        private void DrawRaceHud(float width, float height)
         {
-            GUILayout.Label(T("Betting tickets", "Bilhetes de aposta"), _bodyStyle);
-            GUILayout.Label(T($"{HeroName}, you're jockey number one. A ticket costs 100 G.", $"{HeroName}, você é o jóquei número um. Cada bilhete custa 100 G."), _messageStyle);
+            if (_race == null) return;
+            const float row = 22f, padding = WindowDesignSystem.Padding;
+            int focus = _raceSpectating ? 0 : -1;
+            if (_raceSpectating)
+                for (int i = 1; i < _nyuelRacers.Length; i++)
+                    if (_race.Standing(i) < _race.Standing(focus)) focus = i;
+            var horse = _race.Horses[Mathf.Max(0, focus)];
+            int lap = Mathf.Min(horse.Laps + 1, NyuelRaceSimulation.LapCount);
+            int rows = _raceSpectating ? 3 : 2 + NyuelRaceSimulation.LapCount;
+            var panel = new Rect(18f, 18f, 230f, padding * 2f + rows * row);
+            DrawDialogueFrame(panel);
+            var line = WindowDesignSystem.Content(panel);
+            line.height = row;
+            void Row(string text, GUIStyle style)
+            {
+                DrawHudText(line, text, style);
+                line.y += row;
+            }
+            if (_raceSpectating)
+            {
+                Row(T("Watching the race", "Assistindo à corrida"), _bodyStyle);
+                Row(T($"Lap {lap}/{NyuelRaceSimulation.LapCount}", $"Volta {lap}/{NyuelRaceSimulation.LapCount}"), _messageStyle);
+                Row(T($"Leader: #{focus + 1} {RaceNames[focus]}", $"Líder: #{focus + 1} {RaceNames[focus]}"), _messageStyle);
+            }
+            else
+            {
+                int standing = _race.Standing(0);
+                Row(T($"Lap {lap}/{NyuelRaceSimulation.LapCount} · Place {standing}/4",
+                    $"Volta {lap}/{NyuelRaceSimulation.LapCount} · Posição {standing}/4"), _bodyStyle);
+                // The retail board: best lap on record, then one time per lap.
+                Row(T($"Best lap   {RaceTime(_race.BestLapTicks)}", $"Recorde   {RaceTime(_race.BestLapTicks)}"), _messageStyle);
+                for (int i = 0; i < NyuelRaceSimulation.LapCount; i++)
+                {
+                    string time = horse.LapTimes[i] > 0 ? RaceTime(horse.LapTimes[i]) : "--.--";
+                    Row(T($"Lap {i + 1}   {time}", $"Volta {i + 1}   {time}"), _messageStyle);
+                }
+            }
+
+            if (_raceScreen == RaceScreen.Countdown)
+            {
+                int seconds = Mathf.Max(1, Mathf.CeilToInt(_race.CountdownTicks / (float)NyuelRaceSimulation.TicksPerSecond));
+                var count = new Rect((width - 180f) * 0.5f, height * 0.18f, 180f, 44f);
+                DrawDialogueFrame(count);
+                DrawHudText(WindowDesignSystem.Content(count), T($"Ready… {seconds}", $"Preparar… {seconds}"), _bodyStyle);
+            }
+            if (_raceSpectating || (_raceScreen == RaceScreen.Racing && Time.unscaledTime >= _raceHintUntil)) return;
+            string left = _move?.GetBindingDisplayString(3) ?? "A";
+            string right = _move?.GetBindingDisplayString(4) ?? "D";
+            string jump = _wait?.GetBindingDisplayString() ?? "Space";
+            string hint = T($"[{InteractKey}] forward (tap to trot faster) · [{CancelKey}] back · [{jump}] jump · [{left}/{right}] steer",
+                $"[{InteractKey}] avançar (toque repetido: mais rápido) · [{CancelKey}] recuar · [{jump}] pular · [{left}/{right}] virar");
+            float boxWidth = Mathf.Min(width - 24f, 520f);
+            float textHeight = CachedTextHeight(_messageStyle, hint, boxWidth - padding * 2f);
+            var box = new Rect((width - boxWidth) * 0.5f, height - textHeight - padding * 2f - 18f,
+                boxWidth, textHeight + padding * 2f);
+            DrawDialogueFrame(box);
+            DrawHudText(WindowDesignSystem.Content(box), hint, _messageStyle, dialogue: true);
+        }
+
+        private void DrawRaceResults(float width, float height)
+        {
+            if (_race == null) return;
+            float w = Mathf.Min(width - 24f, 460f);
+            float boxHeight = Mathf.Min(height - 80f, 360f);
+            var panel = new Rect((width - w) * 0.5f, (height - boxHeight) * 0.5f + 20f, w, boxHeight);
+            BeginHudPanelMenu("race-results", panel);
+            HudMenuLabel(T("Race results", "Resultado da corrida"), _bodyStyle);
+            for (int place = 0; place < _race.FinishedCount; place++)
+            {
+                int rider = _race.Places[place];
+                string you = rider == 0 && !_raceSpectating ? $" ({HeroName})" : string.Empty;
+                HudMenuLabel($"{place + 1}.  #{rider + 1}  {RaceNames[rider]}{you}");
+            }
+            if (!_raceSpectating)
+            {
+                var koh = _race.Horses[0];
+                if (koh.Laps >= NyuelRaceSimulation.LapCount)
+                    HudMenuLabel(T($"Your time: {RaceTime(koh.TotalTicks)}", $"Seu tempo: {RaceTime(koh.TotalTicks)}"));
+                if (_race.NewRecord)
+                    HudMenuLabel(T($"New lap record: {RaceTime(_race.BestLapTicks)}",
+                        $"Novo recorde de volta: {RaceTime(_race.BestLapTicks)}"));
+            }
+            HudMenuLabel(_racePrize > 0 ? T($"Winning ticket: +{_racePrize} G", $"Bilhete vencedor: +{_racePrize} G") :
+                T("No prize.", "Sem prêmio."));
+            if (HudMenuButton(WithInteractHint("Return to the lobby", "Voltar à bilheteria")) &&
+                Time.unscaledTime >= _raceResultsReadyAt) ReturnFromRace();
+            EndHudPanelMenu();
+            DrawWindowPageCorner(panel);
+            DrawSpeakerWindow(panel, T("Race attendant", "Atendente da pista"));
+        }
+
+        private void DrawRaceTickets(float width, float height)
+        {
+            float w = Mathf.Min(width - 24f, 480f);
+            float boxHeight = Mathf.Min(height - 80f, 360f);
+            var panel = new Rect((width - w) * 0.5f, height * 0.96f - boxHeight, w, boxHeight);
+            BeginHudPanelMenu("race-tickets", panel);
             if (BoughtRaceTickets > 0)
             {
                 int winner = TownSaveVariables.GetInt(RaceTicketWinner, -1);
@@ -493,28 +511,49 @@ namespace AzureDreamsReimagined
                     var bought = RacePairs[Mathf.Clamp(TownSaveVariables.GetInt(RaceTicketPair), 0, RacePairs.Length - 1)];
                     selection = $"{bought.A + 1}–{bought.B + 1}";
                 }
-                GUILayout.Label(T($"{BoughtRaceTickets} ticket(s) on {selection}. Payout: ×{TownSaveVariables.GetInt(RaceTicketOdds)}.",
-                    $"{BoughtRaceTickets} bilhete(s) em {selection}. Prêmio: ×{TownSaveVariables.GetInt(RaceTicketOdds)}."), _messageStyle);
-                if (GUILayout.Button(WithInteractHint("Back", "Voltar"))) ConfirmRaceMenu();
-                return;
+                HudMenuLabel(T($"{BoughtRaceTickets} ticket(s) on {selection}. Payout: ×{TownSaveVariables.GetInt(RaceTicketOdds)}.",
+                    $"{BoughtRaceTickets} bilhete(s) em {selection}. Prêmio: ×{TownSaveVariables.GetInt(RaceTicketOdds)}."), wrap: true);
+                if (HudMenuButton(WithInteractHint("Back", "Voltar"), selected: true)) ConfirmRaceMenu();
             }
-            GUILayout.Label(T("Choose the winner.", "Escolha o vencedor."), _messageStyle);
-            for (int i = 0; i < RaceNames.Length; i++)
+            else
             {
-                if (GUILayout.Button($"{(_raceHorse == i ? "› " : "")}#{i + 1} {RaceNames[i]}    ×{_raceOdds[i]}"))
-                    _raceHorse = i;
+                HudMenuLabel(T($"{HeroName}, you're jockey number one. A ticket costs 100 G. Choose the winner.",
+                    $"{HeroName}, você é o jóquei número um. Cada bilhete custa 100 G. Escolha o vencedor."), wrap: true);
+                for (int i = 0; i < RaceNames.Length; i++)
+                {
+                    if (HudMenuButton($"#{i + 1} {RaceNames[i]}    ×{_raceOdds[i]}", _raceHorse == i, 28f))
+                    {
+                        _raceHorse = i;
+                        PlayRetailSound(RetailSfx.Cursor);
+                    }
+                }
+                if (HudFormRow(28f, out var count))
+                {
+                    if (HudFormButton(new Rect(count.x, count.y, 40f, count.height), "−", confirmSound: false))
+                        _raceTickets = Mathf.Max(1, _raceTickets - 1);
+                    DrawInventoryText(new Rect(count.x + 48f, count.y, count.width - 96f, count.height),
+                        T($"Tickets: {_raceTickets} · {_raceTickets * RaceTicketPrice} G",
+                            $"Bilhetes: {_raceTickets} · {_raceTickets * RaceTicketPrice} G"), _messageStyle);
+                    if (HudFormButton(new Rect(count.xMax - 40f, count.y, 40f, count.height), "+", confirmSound: false))
+                        _raceTickets = Mathf.Min(RaceTicketLimit, _raceTickets + 1);
+                }
+                if (_gold >= _raceTickets * RaceTicketPrice)
+                {
+                    if (HudMenuButton(WithInteractHint("Buy tickets", "Comprar bilhetes"))) ConfirmRaceMenu();
+                }
+                else HudMenuLabel(T("Not enough gold.", "Ouro insuficiente."));
+                if (HudMenuButton(WithCancelHint("Leave", "Sair"))) _raceScreen = RaceScreen.Closed;
             }
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("−")) _raceTickets = Mathf.Max(1, _raceTickets - 1);
-            GUILayout.Label(T($"{_raceTickets} tickets · {_raceTickets * RaceTicketPrice} G", $"{_raceTickets} bilhetes · {_raceTickets * RaceTicketPrice} G"), _messageStyle);
-            if (GUILayout.Button("+")) _raceTickets = Mathf.Min(RaceTicketLimit, _raceTickets + 1);
-            GUILayout.EndHorizontal();
-            if (_gold >= _raceTickets * RaceTicketPrice)
-            {
-                if (GUILayout.Button(WithInteractHint("Buy tickets", "Comprar bilhetes"))) ConfirmRaceMenu();
-            }
-            else GUILayout.Label(T("Not enough gold.", "Ouro insuficiente."), _messageStyle);
-            if (GUILayout.Button(T("Leave", "Sair"))) _raceScreen = RaceScreen.Closed;
+            EndHudPanelMenu();
+            if (BoughtRaceTickets == 0)
+                DrawHudText(new Rect(panel.x + WindowDesignSystem.Padding,
+                        panel.yMax - WindowDesignSystem.Padding - WindowDesignSystem.Footer,
+                        panel.width - WindowDesignSystem.Padding * 2f - WindowDesignSystem.PageSize,
+                        WindowDesignSystem.Footer),
+                    T("Up/down: horse · left/right: tickets", "Cima/baixo: cavalo · esquerda/direita: bilhetes"),
+                    _messageStyle);
+            DrawWindowPageCorner(panel);
+            DrawSpeakerWindow(panel, T("Ticket Clerk", "Bilheteria"));
         }
     }
 }

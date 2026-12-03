@@ -111,7 +111,7 @@ namespace AzureDreamsReimagined
                 // The Acid Rain ball can never be handed to a familiar.
                 ItemKind.Ball => !IsAcidRainBall(item),
                 ItemKind.Sword => IsTrollWeapon(item),
-                _ => false
+                _ => IsMeat(item)
             };
 
         private bool CanGiveToFamiliar(DungeonItemEntry item) =>
@@ -214,12 +214,15 @@ namespace AzureDreamsReimagined
 
         private void ResetInventoryCommands()
         {
+            _familiarReplacement = null;
+            _familiarReplacementNotice = null;
             _giveRecipientAction=null;
             _giveRecipients.Clear();
             _pendingItemCommand = null;
             _fusionPreview = null;
             _itemTargetSource = null;
             _discardedUnderKoh = null;
+            PoolTownDroppedItems();
             _townDroppedItems.Clear();
             _townItemStacks.Clear();
             _itemCommandIndex = -1;
@@ -644,6 +647,7 @@ namespace AzureDreamsReimagined
             float support = Mathf.Max(TownTerrainHeight(target), TownItemTop(target, 0f, null));
             if (!TownPositionOpen(target, support)) return;
             if (!PlaceInventoryItem(cell, _carriedItem)) return;
+            PlayRetailSound(throwing ? RetailSfx.Throw : RetailSfx.PutDown);
             if (throwing && _carriedView)
                 StartCoroutine(AnimateThrownTownItem(_townDroppedItems[cell].view, _carriedView.transform.position));
             RemoveGenerated(_carriedView);

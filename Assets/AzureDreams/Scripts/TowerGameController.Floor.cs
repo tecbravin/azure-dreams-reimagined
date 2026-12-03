@@ -90,6 +90,7 @@ namespace AzureDreamsReimagined
             else if (_floor == TowerFloorRules.BeldoFloor) _towerItemTraps.ClearGeneratedLoot();
             else
             {
+                _towerItemTraps.PopulateRetailFloorItems();
                 _towerItemTraps.AddEquipmentToGeneratedLoot();
                 if (InSecondTower) ApplySecondTowerLoot();
                 bool cherrlHerbActive = TownSaveVariables.GetInt(StoryPrefix + "cherrl.stage") >= CherrlHerbAvailable;
@@ -122,7 +123,7 @@ namespace AzureDreamsReimagined
             if (_familiarDefinition && !_familiarDefeated && !_familiarInBag)
             {
                 _familiarCell = FindArrivalFamiliarCell(false);
-                _familiar = SpawnFamiliar(showSummoningEffect: _floor != 1 || !_starterJoinedThisRun);
+                _familiar = SpawnFamiliar(showSummoningEffect: false); // arrives with Koh, no bag animation
                 _familiarHealth = _floor == 1 ? FamiliarMaxHealth : Mathf.Min(_familiarHealth, FamiliarMaxHealth);
                 _familiarActor.Hp = StatByte(_familiarHealth);
             }
@@ -135,17 +136,15 @@ namespace AzureDreamsReimagined
                     levelOverride: 1, allowSpawnSleep: false);
             else if (_floor == TowerFloorRules.BeldoFloor && !TownSaveVariables.GetBool(BeldoClearedKey))
             {
-                // Retail layout 1 places Beldo at (32, 24), at the head of the arena.
-                SpawnManagedCreature(_towerFloorLayout.Retail != null ? new Vector2Int(32, 24) : new Vector2Int(32, 22),
+                // The confrontation script moves Beldo twelve tiles ahead of the entrance, before the sealed egg.
+                SpawnManagedCreature(_towerFloorLayout.Retail != null ? BeldoStartCell : new Vector2Int(32, 22),
                     BeldoBossSpecies);
+                PrepareBeldoArena();
             }
             else if (TowerFloorRules.AllowsRandomMonsters(_floor))
             {
-                int average = Mathf.Max(1, Mathf.RoundToInt(_towerFloorLayout.RoomCount / 3f));
-                int count = Mathf.Max(1, average - 1 + RollSpawnRange(3));
-                // Preserve the previous population baseline before halving it.
-                if (_floor == 1) count = Mathf.Max(count, TowerEncounterTable.FirstFloorCount);
-                count = Mathf.Max(1, (count + 1) / 2);
+                // Retail spawn_initial_floor_monsters: 4..8 monsters per floor (random_dungeon_range_16(4, 8)).
+                int count = 4 + RollSpawnRange(5);
                 bool spawnMedalPicket = _floor == WaterMedalFloor &&
                     !TownRetailScriptFlags.CreatePersistent().IsFlagSet(PoolQuestCompleteFlag);
                 for (int i = 0; i < count; i++)
@@ -156,8 +155,9 @@ namespace AzureDreamsReimagined
                     SpawnManagedCreature(cell, carriesWaterMedal ? AzureDreams.Core.MonsterSpecies.PICKET : species,
                         carriesWaterMedal);
                 }
-                _turnsUntilReinforcement = 25 + RollSpawnRange(36);
+                _turnsUntilReinforcement = RetailSpawnInterval();
             }
+            PlaceFallenKewne();
             if (_floor == 2) SpawnTowerEventNpc();
             if (!InTowerTutorial && _floor != TowerFloorRules.BeldoFloor) PlaceGeneratedEgg();
             _hasLoot = false;
@@ -203,9 +203,13 @@ namespace AzureDreamsReimagined
             };
             if (!missing) return;
 
-            string hint = T("Kewne: Hey, I smell something important here! Stay alert!",
-                "Kewne: Hey, sinto cheiro de algo importante aqui! Fique atento!");
-            _message = string.IsNullOrEmpty(_message) ? hint : _message + "\n" + hint;
+            // Shown as Kewne's own dialogue window (portrait variant 6, the excited face) instead of a log line:
+            // the log is cleared so the warning stands alone (TowerGameController.Tutorial.cs, topic 9).
+            _messageStack.Clear();
+            _message = string.Empty;
+            _tutorialDialogue = KewneImportantTopic;
+            _tutorialHintPage = 0;
+            _tutorialDialogueStarted = Time.unscaledTime;
         }
 
         private bool OwnsTowerQuestItem(int subtype, int kind = QuestItemKind)
@@ -233,6 +237,8 @@ namespace AzureDreamsReimagined
 
         private int _turnsUntilReinforcement;
 
+        // Retail tick_monster_spawn_timer: (rand & 0x1F) | 0x20 = 32..63 turns.
+        private int RetailSpawnInterval() => 32 + RollSpawnRange(32);
         private int RollSpawnRange(int count) => RollTowerRange(_towerRun.Rng, count);
 
         private static int RollTowerRange(AzureDreams.Core.RetailRng rng, int count)
@@ -255,7 +261,6 @@ namespace AzureDreamsReimagined
                 int top = room.Y + room.Height - 1;
                 int distance = Mathf.Abs(_playerCell.x - Mathf.Clamp(_playerCell.x, room.X, right))
                     + Mathf.Abs(_playerCell.y - Mathf.Clamp(_playerCell.y, room.Y, top));
-                if (distantRoom && (distance < 6 || distance < bestDistance)) continue;
 
                 for (int y = room.Y; y <= top; y++)
                 for (int x = room.X; x <= right; x++)
@@ -263,14 +268,12 @@ namespace AzureDreamsReimagined
                     var cell = new Vector2Int(x, y);
                     if (dungeon.Grid[y, x] != CoreDungeon.TileType.Floor ||
                         cell == _playerCell || cell == _stairCell || cell == _towerFloorLayout.StairsDownCell ||
+                        (_beldoVision && cell == _beldoVisionCell) ||
                         (_familiar && cell == _familiarCell) || _thrownEggs.Exists(ally => ally.View && ally.Cell == cell) || CreatureAt(cell) >= 0 || IsSacredTile(cell) ||
                         (dungeon.GetFlags(x, y) & (ushort)CoreDungeon.TileFlag.HasItem) != 0)
                         continue;
-                    if (distantRoom && distance > bestDistance)
-                    {
-                        candidates.Clear();
-                        bestDistance = distance;
-                    }
+                    // Retail: a random room tile more than 32 tiles (Manhattan) from Koh; none -> no spawn this time.
+                    if (distantRoom && Mathf.Abs(_playerCell.x - x) + Mathf.Abs(_playerCell.y - y) <= 32) continue;
                     candidates.Add(cell);
                 }
             }
@@ -301,6 +304,7 @@ namespace AzureDreamsReimagined
             };
             Animate(creature.Animation, false);
             _creatures.Add(creature);
+            MaybeSpawnInvisible(creature);
             return view;
         }
 
@@ -336,7 +340,9 @@ namespace AzureDreamsReimagined
                 run?.CurrentState != TowerRunManager.State.InTower || run.Rng == null ||
                 _towerFloorLayout?.Dungeon == null) return;
             if (_turnsUntilReinforcement <= 0 || --_turnsUntilReinforcement > 0) return;
-            _turnsUntilReinforcement = 25 + RollSpawnRange(36);
+            _turnsUntilReinforcement = RetailSpawnInterval();
+            // Retail spawn_floor_monster_from_table: nothing spawns once 32 monsters are alive.
+            if (_creatures.Count >= 32) return;
             if (TryFindManagedCreatureCell(true, out var cell))
                 SpawnManagedCreature(cell, RollTowerSpecies());
         }

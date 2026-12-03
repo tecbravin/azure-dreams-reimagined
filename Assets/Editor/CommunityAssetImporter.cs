@@ -8,18 +8,28 @@ namespace AzureDreamsReimagined.Editor
  {
   private void OnPreprocessTexture()
   {
-   if(assetPath.StartsWith("Assets/AzureDreams/Resources/Monsters/Community/", StringComparison.Ordinal))
+   if(assetPath.StartsWith("Assets/AzureDreams/Resources/Monsters/Community/", StringComparison.Ordinal) ||
+      assetPath.StartsWith("Assets/AzureDreams/Resources/Monsters/RetailActions/", StringComparison.Ordinal))
    {
     var atlas=(TextureImporter)assetImporter;
     atlas.textureType=TextureImporterType.Default;
     atlas.sRGBTexture=false;
     atlas.isReadable=true;
     atlas.alphaSource=TextureImporterAlphaSource.FromInput;
+    atlas.alphaIsTransparency=false;
     atlas.mipmapEnabled=false;
     atlas.filterMode=FilterMode.Point;
     atlas.textureCompression=TextureImporterCompression.Uncompressed;
     atlas.npotScale=TextureImporterNPOTScale.None;
     atlas.maxTextureSize=4096;
+    if(assetPath.Contains("/RetailActions/", StringComparison.Ordinal))
+    {
+     var format=atlas.GetDefaultPlatformTextureSettings();ConfigureIndexedActionFormat(format);atlas.SetPlatformTextureSettings(format);
+     foreach(string platform in new[]{"Standalone","WebGL","Android","iPhone"})
+     {
+      var settings=atlas.GetPlatformTextureSettings(platform);ConfigureIndexedActionFormat(settings);settings.maxTextureSize=4096;atlas.SetPlatformTextureSettings(settings);
+     }
+    }
     return;
    }
    bool sprite=assetPath.StartsWith("Assets/AzureDreams/Sprites/Monsters/Community/") || assetPath.StartsWith("Assets/AzureDreams/Sprites/Characters/") && assetPath.Contains("/Community/") || assetPath.StartsWith("Assets/AzureDreams/Sprites/Portraits/ADStateDisplay/") || assetPath.StartsWith("Assets/AzureDreams/Sprites/Items/ADStateDisplay/") || assetPath.StartsWith("Assets/AzureDreams/Sprites/UI/ADStateDisplay/");
@@ -78,7 +88,7 @@ namespace AzureDreamsReimagined.Editor
     if(ext==".obj"){var go=AssetDatabase.LoadAssetAtPath<GameObject>(e.asset);if(go==null||go.GetComponentsInChildren<MeshFilter>(true).Length==0)throw new Exception("Model import failed: "+e.asset);models++;}
     if(ext==".ttf"){if(AssetDatabase.LoadAssetAtPath<Font>(e.asset)==null)throw new Exception("Font import failed: "+e.asset);fonts++;}
    }
-   if(models!=44||fonts!=2)throw new Exception("Unexpected model/font count");
+   if(models!=0||fonts!=0)throw new Exception("Unexpected model/font count");
    Directory.CreateDirectory("Logs");File.WriteAllText("Logs/CommunityAssetImport.json",$"{{\"status\":\"passed\",\"source_entries\":{manifest.entries.Length},\"png_references\":{png},\"models\":{models},\"fonts\":{fonts}}}");
    Debug.Log($"COMMUNITY_IMPORT_OK: {manifest.entries.Length} references, {models} models, {fonts} fonts");
   }

@@ -120,7 +120,11 @@ namespace AzureDreamsReimagined
                 _towerEventSelfi = SpawnVisitor(_floorTwoSelfi,
                     _visitorEvent == VisitorEvent.Argument ? secondCell : FloorTwoVisitorCell, "Selfi");
             if (_towerEventGhosh) StartCoroutine(MatchGhoshHeightToKoh(_towerEventGhosh, _player));
+            // U-Boat rescue: Selfi only appears when she comes to help (TowerGameController.SelfiUBoatChase.cs).
+            if (IsUBoatChase && _towerEventSelfi) _towerEventSelfi.gameObject.SetActive(false);
             BuildVisitorTriggerCells(secondCell);
+            _uBoatChasing = false;
+            _uBoatArmed = false;
             _visitorStage = VisitorStage.Waiting;
         }
 
@@ -177,7 +181,9 @@ namespace AzureDreamsReimagined
             bool retail=character=="Ghosh" && RetailResidentBanks.Apply(view,"ghosh");
             var sprite = retail ? null : view.GetComponentInChildren<MonsterTurnSpriteView>();
             view.transform.position = new Vector3(cell.x, TowerGroundY(cell) + (sprite ? 0.55f : 0f), cell.y);
-            return view.AddComponent<TowerEventNpc>();
+            var npc = view.AddComponent<TowerEventNpc>();
+            if (character == "Selfi") npc.SetCalm(true);
+            return npc;
         }
 
         private bool TryTowerEventInteraction()
@@ -185,6 +191,8 @@ namespace AzureDreamsReimagined
             if (!IsTowerEventFloor || _visitorStage != VisitorStage.Waiting || !_player ||
                 _inventoryOpen || _inventoryMenu != InventoryMenu.Closed ||
                 !_visitorTriggerCells.Contains(_playerCell)) return false;
+            if (IsUBoatChase && _uBoatChasing) return TryUBoatRescue();
+            if (TryStartUBoatChase()) return true;
             BuildVisitorApproachPath();
             var playerPosition = CellPosition(_visitorApproachPath[_visitorApproachPath.Count - 1]);
             var visitor = _towerEventGhosh ? _towerEventGhosh : _towerEventSelfi;
@@ -328,6 +336,7 @@ namespace AzureDreamsReimagined
 
         private void AdvanceVisitorDialogue()
         {
+            if (_uBoatChaseBusy) return;
             if ((Time.unscaledTime - _dialogueStarted) * 42f < _dialogueLine.Length)
             {
                 _dialogueStarted = Time.unscaledTime - (_dialogueLine.Length + 1) / 42f;
@@ -335,6 +344,7 @@ namespace AzureDreamsReimagined
             }
             if (++_visitorLine < CurrentVisitorScript.Length)
             {
+                if (PlayUBoatChaseBeat(_visitorLine)) return;
                 ShowVisitorLine();
                 return;
             }
@@ -578,6 +588,9 @@ namespace AzureDreamsReimagined
 
         private void ResetVisitorEvent()
         {
+            _uBoatChaseBusy = false;
+            _uBoatChasing = false;
+            _uBoatArmed = false;
             _selfiVisitorStory = 0;
             _selfiEncounterMonster = null;
             _towerEventGhosh = _towerEventSelfi = null;

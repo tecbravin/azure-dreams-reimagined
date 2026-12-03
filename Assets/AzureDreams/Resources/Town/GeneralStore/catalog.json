@@ -29,6 +29,7 @@
     },
     {
       "id": "canopy",
+      "iconAsset": "bed",
       "nativeIndex": 1,
       "name": "Canopy",
       "description": "A canopy bed.\nGorgeous and so comfortable.",
@@ -52,6 +53,7 @@
     },
     {
       "id": "table",
+      "iconAsset": "bed",
       "nativeIndex": 2,
       "name": "Table",
       "description": "A low dining table.",
@@ -75,6 +77,7 @@
     },
     {
       "id": "bonsai",
+      "iconAsset": "bed",
       "nativeIndex": 3,
       "name": "Bonsai",
       "description": "Bonsai. Must be a lot of work.",
@@ -98,6 +101,7 @@
     },
     {
       "id": "plant",
+      "iconAsset": "bed",
       "nativeIndex": 4,
       "name": "Plant",
       "description": "A foliage plant. ",
@@ -121,6 +125,7 @@
     },
     {
       "id": "carpet_1",
+      "iconAsset": "bed",
       "nativeIndex": 5,
       "name": "Carpet 1",
       "description": "A nice carpet.\nWoven with magic.",
@@ -144,6 +149,7 @@
     },
     {
       "id": "carpet_2",
+      "iconAsset": "bed",
       "nativeIndex": 6,
       "name": "Carpet 2",
       "description": "A cute carpet.\nWeedy will like this one.",
@@ -167,6 +173,7 @@
     },
     {
       "id": "carpet_3",
+      "iconAsset": "bed",
       "nativeIndex": 7,
       "name": "Carpet 3",
       "description": "A gorgeous carpet.\nGorgeous one matches my taste.",
@@ -190,6 +197,7 @@
     },
     {
       "id": "tiger_fur",
+      "iconAsset": "bed",
       "nativeIndex": 8,
       "name": "Tiger Fur",
       "description": "A tiger fur.",
@@ -213,6 +221,7 @@
     },
     {
       "id": "stuffed_deer",
+      "iconAsset": "bed",
       "nativeIndex": 9,
       "name": "Stuffed D.",
       "description": "A stuffed deer.\nImported from the Chelbo\nRegion.",
@@ -236,6 +245,7 @@
     },
     {
       "id": "wallpaper_1",
+      "iconAsset": "bed",
       "nativeIndex": 10,
       "name": "Wall P. 1",
       "description": "Tacky wallpaper.\nAbsolutely pop.",
@@ -259,6 +269,7 @@
     },
     {
       "id": "wallpaper_2",
+      "iconAsset": "bed",
       "nativeIndex": 11,
       "name": "Wall P. 2",
       "description": "Fashionable wallpaper.\nDesigner brand.",
@@ -282,6 +293,7 @@
     },
     {
       "id": "wallpaper_3",
+      "iconAsset": "bed",
       "nativeIndex": 12,
       "name": "Wall P. 3",
       "description": "Peaceful wallpaper.\nMy mom will be happy with it.",
@@ -305,6 +317,7 @@
     },
     {
       "id": "painting",
+      "iconAsset": "bed",
       "nativeIndex": 13,
       "name": "Painting",
       "description": "Strange painting. Painted by\nToir, a genius of magic art.",
@@ -328,6 +341,7 @@
     },
     {
       "id": "scrolls",
+      "iconAsset": "bed",
       "nativeIndex": 14,
       "name": "Scroll",
       "description": "A scroll painting.",
@@ -351,6 +365,7 @@
     },
     {
       "id": "poster",
+      "iconAsset": "bed",
       "nativeIndex": 15,
       "name": "Poster",
       "description": "Oh my...",
@@ -374,6 +389,7 @@
     },
     {
       "id": "sculpture",
+      "iconAsset": "bed",
       "nativeIndex": 16,
       "name": "Sculpture",
       "description": "A sculpture of a Venus.",
@@ -397,6 +413,7 @@
     },
     {
       "id": "something",
+      "iconAsset": "bed",
       "nativeIndex": 17,
       "name": "Something",
       "description": "Magical life form for which you\nneed a large room.",
@@ -420,6 +437,7 @@
     },
     {
       "id": "tv",
+      "iconAsset": "bed",
       "nativeIndex": 18,
       "name": "TV",
       "description": "A television. This is a TV?\nLooks like a crystal ball.",
@@ -443,6 +461,7 @@
     },
     {
       "id": "fridge",
+      "iconAsset": "bed",
       "nativeIndex": 19,
       "name": "Fridge",
       "description": "A refrigerator.\nKeep me cool in the summer too.",
@@ -466,6 +485,7 @@
     },
     {
       "id": "washer",
+      "iconAsset": "bed",
       "nativeIndex": 20,
       "name": "W Machine",
       "description": "Washing machine.",
@@ -489,6 +509,7 @@
     },
     {
       "id": "range",
+      "iconAsset": "bed",
       "nativeIndex": 21,
       "name": "Range",
       "description": "An aura range.",
@@ -512,6 +533,7 @@
     },
     {
       "id": "light",
+      "iconAsset": "bed",
       "nativeIndex": 22,
       "name": "Light",
       "description": "A fancy light.\nNow I feel safe at night.",
@@ -558,6 +580,7 @@
     },
     {
       "id": "jacket",
+      "iconAsset": "vest",
       "nativeIndex": 24,
       "name": "Jacket",
       "description": "A good jacket. Same design as\nthe one I am wearing.",
@@ -581,6 +604,7 @@
     },
     {
       "id": "trousers",
+      "iconAsset": "vest",
       "nativeIndex": 25,
       "name": "Trousers",
       "description": "A good trousers. Look just like\nthe ones I am wearing.",
@@ -604,6 +628,7 @@
     },
     {
       "id": "shoes",
+      "iconAsset": "vest",
       "nativeIndex": 26,
       "name": "Shoes",
       "description": "Good shoes.\nCalled Air something.\nHow similar they look to mine.",
@@ -629,8 +654,8 @@
       "id": "aura_bike",
       "nativeIndex": 27,
       "name": "Aura Bike",
-      "description": "An aura bike.\nSomeday, I will get one.",
-      "descriptionPtBr": "Uma moto movida a aura para andar pela cidade.",
+      "description": "An aura bike.\nSomeday, I will get one.\nPress T to summon it.",
+      "descriptionPtBr": "Uma moto movida a aura para andar pela cidade.\nPressione T para chamá-la.",
       "price": 20000,
       "service": false,
       "recordOffset": "0x57600",
@@ -650,6 +675,7 @@
     },
     {
       "id": "booster",
+      "iconAsset": "aura_bike",
       "nativeIndex": 28,
       "name": "Booster",
       "description": "A booster. Output reinforcing\noption for an Aura bike.",
@@ -673,6 +699,7 @@
     },
     {
       "id": "telephone",
+      "iconAsset": "bed",
       "nativeIndex": 29,
       "name": "Telephone",
       "description": "A telephone.",
@@ -696,6 +723,7 @@
     },
     {
       "id": "trophy",
+      "iconAsset": "bed",
       "nativeIndex": 30,
       "name": "Trophy",
       "description": "A trophy.",

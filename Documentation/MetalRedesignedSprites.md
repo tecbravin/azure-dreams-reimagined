@@ -1,0 +1,9 @@
+# Metal HD — Redesigned
+
+Species19 (0x13). Original reference `../extracted_assets/rom_monster_sprites/19_Metal.png/.json`,112pxsourcecells,bank21901312; retail action definition `Tools/build_retail_monster_actions.py` Metal0/5/(15)/40/10. Sourcecapture omits386sharedparts.75complete HDbodyposes use25idle/walkposes,15nativeattackposes plus10casting/15sleep/10recoil reconstructions. Native walk/attack weightedticks retained. Native idle frames1/2 (and equivalentotherdirections) alias the fullidlepose0 while preserving native timing. Casting/sleep/recoil are artistic complete-body reconstructions guided by original silhouette, not newROMextractions.
+
+Five originalviews plus3mirrors give8directions,7states. Batch0followssource directionrows; batches1/2 are explicitlytransposed fromdirectioncolumns. Atlas3840x3072/384cells/288PPU with80rectangles(75poses+5unusedpadding). Heightcalibrated+1.2% to match opaqueClassicrender; defaultbottompivot registration retained. Paddingusespose0.
+
+Installed only under `Resources/Reimagined/Monsters/HD/Metal`, species19lookup `MonsterTurnSpriteView.Reimagined.cs`, AssetMode loader. Native bodyCLUT2..12 pluscyanface15, neutralhighlight1; oneenemy sheet,mask,fourCLUTLUTs. Classic/prefab/collider/AI/metaliteminteractions/default16tickfade preserved. Unsupported-species diagnostic now uses18 because19is supported.
+
+Tools `prepare_metal_hd.py`, `install_metal_hd.py`, `check_metal_hd.py`. Rawart/references/prompts/75individualPNGs/GIF/atlasJSON/ZIP in `ArtExperiments/MetalHD/FullSheet-v1`; Editor evidence `Validation/MetalHD`.896weighted/56action-directions/8LateUpdate/4modes/4palettes/frog-speciesguards,16fade ticks,6GPUrenderspassed. Classic/HD bounds[88,60,169,201]/[89,61,168,200],within1pixel. Compilation0errors/warnings. NoPlay orpersistedsettings; owner visualreviewin game remains.

@@ -1,0 +1,408 @@
+{
+  "source": "TOWN descriptor 0x800D4740, overlay table 0x80026F80",
+  "lba": 6961,
+  "overlaySha256": "421bbe53bcddb042c2cc5f73eb3d728bf948a79ea54edde491546396159d401c",
+  "ticksPerSecond": 60,
+  "rounds": [
+    {
+      "delay": 0,
+      "shots": [
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 50
+        },
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 80
+        }
+      ]
+    },
+    {
+      "delay": 90,
+      "shots": [
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 40
+        },
+        {
+          "velocity": -327680,
+          "acceleration": 0,
+          "delay": 60
+        }
+      ]
+    },
+    {
+      "delay": 80,
+      "shots": [
+        {
+          "velocity": -524288,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -524288,
+          "acceleration": 0,
+          "delay": 44
+        },
+        {
+          "velocity": -524288,
+          "acceleration": 0,
+          "delay": 68
+        }
+      ]
+    },
+    {
+      "delay": 80,
+      "shots": [
+        {
+          "velocity": -262144,
+          "acceleration": 0,
+          "delay": 35
+        },
+        {
+          "velocity": -196608,
+          "acceleration": -8192,
+          "delay": 30
+        },
+        {
+          "velocity": -524288,
+          "acceleration": 0,
+          "delay": 20
+        }
+      ]
+    },
+    {
+      "delay": 100,
+      "shots": [
+        {
+          "velocity": -327680,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -327680,
+          "acceleration": 0,
+          "delay": 39
+        },
+        {
+          "velocity": -327680,
+          "acceleration": 0,
+          "delay": 58
+        }
+      ]
+    },
+    {
+      "delay": 72,
+      "shots": [
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 42
+        },
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 64
+        }
+      ]
+    },
+    {
+      "delay": 70,
+      "shots": [
+        {
+          "velocity": -589824,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -589824,
+          "acceleration": 0,
+          "delay": 42
+        },
+        {
+          "velocity": -589824,
+          "acceleration": 0,
+          "delay": 64
+        }
+      ]
+    },
+    {
+      "delay": 80,
+      "shots": [
+        {
+          "velocity": -262144,
+          "acceleration": 0,
+          "delay": 36
+        },
+        {
+          "velocity": -425984,
+          "acceleration": 0,
+          "delay": 28
+        },
+        {
+          "velocity": -589824,
+          "acceleration": 0,
+          "delay": 20
+        }
+      ]
+    },
+    {
+      "delay": 80,
+      "shots": [
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 28
+        },
+        {
+          "velocity": -720896,
+          "acceleration": 14080,
+          "delay": 20
+        },
+        {
+          "velocity": -262144,
+          "acceleration": 0,
+          "delay": 20
+        }
+      ]
+    },
+    {
+      "delay": 65,
+      "shots": [
+        {
+          "velocity": -589824,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 50
+        },
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 80
+        }
+      ]
+    },
+    {
+      "delay": 0,
+      "shots": [
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 40
+        },
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 60
+        }
+      ]
+    },
+    {
+      "delay": 56,
+      "shots": [
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 36
+        },
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 52
+        }
+      ]
+    },
+    {
+      "delay": 50,
+      "shots": [
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 34
+        },
+        {
+          "velocity": -393216,
+          "acceleration": 0,
+          "delay": 48
+        }
+      ]
+    },
+    {
+      "delay": 48,
+      "shots": [
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 40
+        },
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 60
+        }
+      ]
+    },
+    {
+      "delay": 56,
+      "shots": [
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 36
+        },
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 52
+        }
+      ]
+    },
+    {
+      "delay": 48,
+      "shots": [
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 36
+        },
+        {
+          "velocity": -458752,
+          "acceleration": 0,
+          "delay": 52
+        }
+      ]
+    },
+    {
+      "delay": 52,
+      "shots": [
+        {
+          "velocity": -524288,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -524288,
+          "acceleration": 0,
+          "delay": 40
+        },
+        {
+          "velocity": -524288,
+          "acceleration": 0,
+          "delay": 60
+        }
+      ]
+    },
+    {
+      "delay": 56,
+      "shots": [
+        {
+          "velocity": -524288,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -524288,
+          "acceleration": 0,
+          "delay": 36
+        },
+        {
+          "velocity": -524288,
+          "acceleration": 0,
+          "delay": 52
+        }
+      ]
+    },
+    {
+      "delay": 52,
+      "shots": [
+        {
+          "velocity": -589824,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -589824,
+          "acceleration": 0,
+          "delay": 38
+        },
+        {
+          "velocity": -589824,
+          "acceleration": 0,
+          "delay": 56
+        }
+      ]
+    },
+    {
+      "delay": 52,
+      "shots": [
+        {
+          "velocity": -589824,
+          "acceleration": 0,
+          "delay": 20
+        },
+        {
+          "velocity": -589824,
+          "acceleration": 0,
+          "delay": 36
+        },
+        {
+          "velocity": -589824,
+          "acceleration": 0,
+          "delay": 52
+        }
+      ]
+    }
+  ]
+}

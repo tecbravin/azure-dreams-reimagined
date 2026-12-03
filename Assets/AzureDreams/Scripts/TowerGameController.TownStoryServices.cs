@@ -8,7 +8,6 @@ namespace AzureDreamsReimagined
         private const string PattyMeals = StoryPrefix + "patty.meals";
         private const string PattyAllMealsDay = StoryPrefix + "patty.allMealsDay";
         private const string PattyMealDue = StoryPrefix + "patty.mealDue";
-        private const string PattyGhoshCheapMealSeen = StoryPrefix + "patty.ghoshCheapMealSeen";
         private const string PattyRouteVersion = StoryPrefix + "patty.routeVersion";
         private const int PattyLoveFlag = 5242;
         private const int PattyUnpaidMealFlag = 1003; // F_paty_kuinige
@@ -98,12 +97,27 @@ namespace AzureDreamsReimagined
             PattyVisitChoice(npc, 0, "Hello.  Can I help you?", "Olá. Posso ajudar?",
                 () =>
                 {
-                    if (StoryStage("patty") >= StoryComplete) PattyMealAdvice(npc, () => OpenPattyMealMenu(npc));
+                    if (StoryStage("patty") >= StoryComplete) PattyMealAdvice(npc, () => PattyRegularMealMenu(npc));
                     else PattyTalk(npc, 0, "Really?  You want something to eat?\nThen please sit there.",
                         "É mesmo? Quer comer alguma coisa?\nEntão, por favor, sente-se ali.",
-                        () => OpenPattyMealMenu(npc));
+                        () => PattyRegularMealMenu(npc));
                 },
                 () => PattyTalk(npc, 0, "That’s what I thought.", "Foi o que pensei."));
+
+        // TOWN.BIN 0x56D519–0x56D624: Ghosh objects to sharing his table when already dining.
+        private void PattyRegularMealMenu(NPCController patty)
+        {
+            var ghosh = FindStoryActor("patty_ghosh");
+            if (!ghosh || !ghosh.gameObject.activeSelf) { OpenPattyMealMenu(patty); return; }
+            BeginRestaurantGhoshMusic();
+            void Menu() { EndRestaurantGhoshMusic(); OpenPattyMealMenu(patty); }
+            StoryAsk(ghosh, "Don’t sit close to me.\nThis wonderful taste will be\nruined with your presence.",
+                "Não se sente perto de mim.\nSua presença vai estragar\nesse sabor maravilhoso.", GhoshPortrait,
+                (T("Shut up.", "Cale a boca."), () => GhoshIrritatedTalk(ghosh,
+                    "Who are you telling to shut up!\nYou need your mouth washed\nwith soap!",
+                    "Está mandando quem calar a boca!?\nVocê precisa lavar a boca\ncom sabão!", Menu)),
+                (T("Don’t sit close to me too.", "Também não se sente perto de mim."), Menu));
+        }
 
         private bool PattyMealAdvice(NPCController npc, System.Action next) =>
             PattyTalk(npc, 0, "You don’t have to show off by having anything expensive, just have what you really want, okay?",
@@ -240,7 +254,7 @@ namespace AzureDreamsReimagined
                     (T("Let’s take good care of it!", "Vamos cuidar bem dela!"), () => PattySecretMealMenu(npc))));
             var ghosh = FindPattyGhosh();
             if (!ghosh) { DiscussSecret(); return; }
-            GhoshSequence(ghosh, () => PattyTalk(npc, 0, "Huh...", "Hã...", DiscussSecret),
+            GhoshSequence(ghosh, () => { EndRestaurantGhoshMusic(); PattyTalk(npc, 0, "Huh...", "Hã...", DiscussSecret); },
                 ("What, what’s that?\nPatty, it would be bad luck to share a secret with this guy.",
                     "O quê? O que foi?\nPatty, vai dar azar ter um segredo com esse sujeito."),
                 ("You just concentrate on how you can show your love to me.",
@@ -275,7 +289,7 @@ namespace AzureDreamsReimagined
             if (!ghosh) { AskPattyToCook(); return; }
             GhoshTalk(ghosh, "Yes!  The food prepared by Patty is the best!", "Sim! A comida que a Patty prepara é a melhor!", () =>
                 PattyTalk(npc, 0, "Actually, the food is prepared by my father...", "Na verdade, é meu pai que prepara a comida...", () =>
-                    GhoshSequence(ghosh, () => PattyTalk(npc, 0, "R...Really?", "S...Sério?", AskPattyToCook),
+                    GhoshSequence(ghosh, () => { EndRestaurantGhoshMusic(); PattyTalk(npc, 0, "R...Really?", "S...Sério?", AskPattyToCook); },
                         ("Oh, well your love for me is absorbed by the food when you bring it to me.",
                             "Ah, bem, seu amor por mim passa para a comida quando você a traz."),
                         ("This great taste is the taste of your love, and therefore it is the same as if you had",
@@ -371,60 +385,126 @@ namespace AzureDreamsReimagined
                 () => BeginRestaurantMeal(npc, index, afterServe));
         }
 
-        // TOWN.BIN 0x56CEBD–0x56D092.
+        // TOWN.BIN 0x56CEBD–0x56D0E2.
         private void PattyRegularMealAtTable(NPCController npc, int mealIndex, int due)
         {
-            var ghosh = mealIndex <= 2 && StoryStage("patty") >= StoryComplete &&
-                !TownSaveVariables.GetBool(PattyGhoshCheapMealSeen) ? FindPattyGhosh() : null;
+            var present = FindStoryActor("patty_ghosh");
+            var ghosh = !PattyAloneInRestaurant &&
+                (!_pattyCheapMealGhoshSeen || (present && present.gameObject.activeSelf))
+                ? FindPattyGhosh() : null;
             if (!ghosh) { PattyBill(npc, due); return; }
 
-            StartCoroutine(PlayPattyCheapMealGhoshEntrance(npc,ghosh,due));
-        }
-
-        private System.Collections.IEnumerator PlayPattyCheapMealGhoshEntrance(NPCController patty,NPCController ghosh,int due)
-        {
-            if(_restaurantMealAnimating) yield break;
-            _restaurantMealAnimating=true;
-            bool arrived=false;
-            try
+            _pattyCheapMealGhosh = ghosh;
+            if (_pattyCheapMealGhoshSeen)
             {
-                if(!ghosh || !_interior || StoryRoom!=RestaurantRoom) yield break;
-                // Enter from the actual exit mat, then take the central aisle
-                // between the two tables instead of appearing at a random cell.
-                var entry=HomeEntry(_interior);
-                ghosh.transform.position=RetailTownActorPosition(entry,0f);
-                var aisle=RetailTownActorPosition(new Vector3(18f,0f,entry.z-1f),0f);
-                var stop=RetailTownActorPosition(new Vector3(18f,0f,12.6f),0f);
-                yield return PlayStoryWalk(ghosh,aisle,Mathf.Max(.25f,Vector3.Distance(ghosh.transform.position,aisle)/3f));
-                if(!ghosh || StoryRoom!=RestaurantRoom) yield break;
-                yield return PlayStoryWalk(ghosh,stop,Mathf.Max(.25f,Vector3.Distance(aisle,stop)/3f));
-                if(!ghosh || !patty || !_player || StoryRoom!=RestaurantRoom) yield break;
-                var facing=_player.transform.position-ghosh.transform.position;facing.y=0f;
-                if(facing.sqrMagnitude>.001f) ghosh.transform.rotation=Quaternion.LookRotation(facing);
-                arrived=true;
+                PattyMealGhoshReaction(npc, ghosh, due, mealIndex);
+                return;
             }
-            finally { _restaurantMealAnimating=false; }
-            if(arrived) PattyCheapMealGhoshDialogue(patty,ghosh,due);
+            _restaurantMealAnimating = true;
+            _restaurantMealRoutine = StartCoroutine(PlayPattyCheapMealGhoshEntrance(npc, ghosh, due, mealIndex));
         }
 
-        private void PattyCheapMealGhoshDialogue(NPCController npc,NPCController ghosh,int due)
+        private System.Collections.IEnumerator PlayPattyCheapMealGhoshEntrance(NPCController patty, NPCController ghosh, int due, int mealIndex)
         {
-            TownSaveVariables.SetBool(PattyGhoshCheapMealSeen, true);
-            PersistTownProgress();
-            StoryAsk(ghosh, "Can humans eat that?", "Isso é comida para gente?", GhoshPortrait,
+            var door = HomeEntry(_interior);
+            ghosh.transform.position = RetailTownActorPosition(door, 0f);
+            yield return WalkPattyGhosh(ghosh, RestaurantDoorAisle(door));
+            yield return WalkPattyGhosh(ghosh, new Vector3(18f, 0f, 13.4f));
+            _restaurantMealRoutine = null;
+            _restaurantMealAnimating = false;
+            if (!patty || StoryRoom != RestaurantRoom) yield break;
+            if (!ghosh || !_player) { PattyBill(patty, due); yield break; }
+
+            ghosh.GetComponent<ActorLocomotionView>()?.Present(_player.transform.position - ghosh.transform.position, 0f, false);
+            _pattyCheapMealGhoshSeen = true;
+            GhoshTalk(ghosh, "{name}?  It’s you.\nFancy meeting you here.\nBy the way...",
+                "{name}? É você.\nQue surpresa encontrar você aqui.\nA propósito...",
+                () => PattyMealGhoshReaction(patty, ghosh, due, mealIndex));
+        }
+
+        private void PattyMealGhoshReaction(NPCController patty, NPCController ghosh, int due, int mealIndex)
+        {
+            void Done()
+            {
+                EndRestaurantGhoshMusic();
+                _pattyCheapMealGhosh = null;
+                PattyBill(patty, due);
+            }
+            if (mealIndex <= 2) { PattyCheapMealGhoshDialogue(patty, ghosh, due); return; }
+            if (mealIndex == 10)
+            {
+                GhoshTalk(ghosh, "Hm!  For once you’re ordering\nsomething decent.",
+                    "Hum! Pela primeira vez você está pedindo\nalguma coisa decente.", Done);
+                return;
+            }
+            if (mealIndex >= 11)
+            {
+                GhoshIrritatedTalk(ghosh, "Wha..., you couldn’t possibly\nknow the quality of it’s taste.\nDarn!",
+                    "O quê... Você não seria capaz de\nreconhecer a qualidade desse sabor.\nDroga!", () =>
+                    {
+                        _restaurantMealAnimating = true;
+                        _restaurantMealRoutine = StartCoroutine(PlayPattyCheapMealGhoshExit(patty, ghosh, due));
+                    });
+                return;
+            }
+            StoryAsk(ghosh, "What you’re having suits you\nbetter.", "Esse prato combina mais\ncom você.", GhoshPortrait,
+                (T("You only consider the price.", "Você só leva o preço em conta."), () =>
+                    GhoshIrritatedTalk(ghosh, "What!?  Are you suggesting\nthat I don’t know what this\ntastes like!?  What an insult!",
+                        "O quê!? Está insinuando\nque eu não sei o gosto disso!?\nQue insulto!", Done)),
+                (T("Did you ever taste it?", "Você já provou?"), () => GhoshSequence(ghosh, Done,
+                    ("Well, it’s got this nice\ngentle taste that...", "Bem, tem aquele sabor\nsuave e agradável que..."),
+                    ("No, no, no, I’ve never had\nsuch thing in my life.", "Não, não, não! Nunca comi\numa coisa dessas na vida."))));
+        }
+
+        private void PattyCheapMealGhoshDialogue(NPCController npc, NPCController ghosh, int due)
+        {
+            StoryAsk(ghosh, "Can humans eat that?", "Dá mesmo para comer isso?", GhoshPortrait,
                 (T("It’s good, you want some?", "É bom. Quer um pouco?"), () =>
-                    GhoshTalk(ghosh, "How could I possibly put that in my mouth?",
-                        "Como é que eu poderia pôr isso na boca?", () => PattyBill(npc, due))),
-                (T("Patty, listen to this guy.", "Patty, escuta só esse cara."), () =>
-                    GhoshTalk(ghosh, "Ah, no.\nI’m not implying anything against the restaurant food...",
+                    GhoshTalk(ghosh, "How could I possibly put that\nin my mouth?",
+                        "Como é que eu vou pôr isso na boca?", () =>
+                        {
+                            EndRestaurantGhoshMusic();
+                            _pattyCheapMealGhosh = null;
+                            PattyBill(npc, due);
+                        })),
+                (T("Patty, listen to this guy.", "Patty, escuta só o que ele disse."), () =>
+                {
+                    var view = ghosh.GetComponent<ActorLocomotionView>();
+                    view?.Present(npc.transform.position - ghosh.transform.position, 0f, false);
+                    GhoshTalk(ghosh, "Ah, no.\nI’m not implying anything\nagainst the restaurant food...",
                         "Ah, não.\nNão quis falar mal da comida do restaurante...", () =>
                             PattyTalk(npc, 1, "... Will you please leave!", "... Faça o favor de sair!", () =>
-                                GhoshTalk(ghosh, "Darn!  {name}, I’ll get back at you for this!",
-                                    "Droga! {name}, vou fazer você pagar por isso!", () =>
+                            {
+                                view?.Present(_player.transform.position - ghosh.transform.position, 0f, false);
+                                GhoshIrritatedTalk(ghosh, "Darn!  {name},\nI’ll get back at you for this!",
+                                    "Droga! {name},\nvocê vai me pagar!", () =>
                                     {
-                                        StartCoroutine(PlayGhoshDeparture(ghosh, Vector3.right));
-                                        PattyBill(npc, due);
-                                    })))));
+                                        _restaurantMealAnimating = true;
+                                        _restaurantMealRoutine = StartCoroutine(PlayPattyCheapMealGhoshExit(npc, ghosh, due));
+                                    });
+                            }));
+                }));
+        }
+
+        private System.Collections.IEnumerator PlayPattyCheapMealGhoshExit(NPCController patty, NPCController ghosh, int due)
+        {
+            EndRestaurantGhoshMusic();
+            var door = HomeEntry(_interior);
+            yield return WalkPattyGhosh(ghosh, RestaurantDoorAisle(door));
+            yield return WalkPattyGhosh(ghosh, door);
+            DismissPattyCheapMealGhosh();
+            _restaurantMealRoutine = null;
+            _restaurantMealAnimating = false;
+            if (patty && StoryRoom == RestaurantRoom) PattyBill(patty, due);
+        }
+
+        private static Vector3 RestaurantDoorAisle(Vector3 door) => new Vector3(18f, 0f, door.z - 1f);
+
+        private System.Collections.IEnumerator WalkPattyGhosh(NPCController ghosh, Vector3 destination)
+        {
+            if (!ghosh) yield break;
+            var target = RetailTownActorPosition(destination, 0f);
+            yield return PlayStoryWalk(ghosh, target, Mathf.Max(.25f, Vector3.Distance(ghosh.transform.position, target) / 3f));
         }
 
         // TOWN.BIN 0x56CA36–0x56CC74 and 0x57010D–0x5702C1.
@@ -440,7 +520,8 @@ namespace AzureDreamsReimagined
                 {
                     TownRetailScriptFlags.CreatePersistent().SetBit(PattyUnpaidMealFlag);
                     PersistTownProgress();
-                    PattyTalk(npc, 1, "Hey! Wait!", "Ei! Espere!");
+                    PattyTalk(npc, 1, "Hey! Wait!", "Ei! Espere!", () =>
+                        StartCoroutine(PlayRestaurantBillEscape()));
                 }));
 
         private bool PattyOutstandingMeal(NPCController npc, int due) =>
@@ -455,7 +536,7 @@ namespace AzureDreamsReimagined
                             else PattyTalk(npc, 1, "Get out, please!", "Saia, por favor!");
                         }),
                         (T("I haven’t got enough.", "Não tenho o suficiente."), () =>
-                            PattyTalk(npc, 1, "Get out, please!", "Saia, por favor!")))),
+                            PattyWashDishes(npc)))),
                 (T("No particular reason.", "Nada em particular."), () =>
                     PattyTalk(npc, 0, "Okay, bye.", "Certo, tchau.")));
 
@@ -478,7 +559,7 @@ namespace AzureDreamsReimagined
         private void PattyWashDishes(NPCController npc) =>
             PattyTalk(npc, 2, "... you haven’t got the money?\nCome with me!",
                 "... você não tem o dinheiro?\nVenha comigo!", () =>
-                PattyTalk(npc, 1, "Father.  He tried to eat for free.", "Pai, ele tentou comer de graça.", () =>
+                StartCoroutine(PlayRestaurantDishEscort(npc, () =>
                 {
                     var koppe = FindStoryActor("coppe");
                     var speaker = koppe ? koppe : npc;
@@ -494,7 +575,7 @@ namespace AzureDreamsReimagined
                     if (koppe)
                         StoryTalk(koppe, "We’ll have him wash dishes, then.", "Então vamos pôr ele para lavar a louça.", FinishDishes);
                     else FinishDishes();
-                }));
+                })));
 
         private void PattyFirstMealAfter(NPCController npc)
         {
@@ -548,9 +629,12 @@ namespace AzureDreamsReimagined
         {
             var ghosh = FindStoryActor("patty_ghosh");
             if (!ghosh) { PattyThirdMealTasting(npc); return; }
+            BeginRestaurantGhoshMusic();
             GhoshTalk(ghosh, "Hmmmmm.\nI’m not feeling well!\nI’m leaving.",
                 "Hmmmmm.\nNão estou me sentindo bem!\nEstou indo embora.", () =>
                 {
+                    EndRestaurantGhoshMusic();
+                    _pattyCheapMealGhoshSeen = true;
                     StartCoroutine(PlayGhoshDeparture(ghosh, Vector3.right));
                     void OnAnswer() => PattyTalk(npc, 1, "Oh no!  He hasn’t paid yet!\nMan!\nAnd I was in such a good mood!",
                         "Ah, não! Ele ainda não pagou!\nPoxa!\nE eu estava de tão bom humor!", () => PattyThirdMealTasting(npc));
@@ -608,10 +692,13 @@ namespace AzureDreamsReimagined
             if (ghosh)
             {
                 ghosh.gameObject.SetActive(true);
+                BeginRestaurantGhoshMusic();
                 return ghosh;
             }
             SpawnStoryResident("ghosh", "patty_ghosh", "Ghosh", default);
-            return FindStoryActor("patty_ghosh");
+            ghosh = FindStoryActor("patty_ghosh");
+            if (ghosh) BeginRestaurantGhoshMusic();
+            return ghosh;
         }
 
         private System.Collections.IEnumerator PlayPattyFinalScene()
@@ -651,6 +738,8 @@ namespace AzureDreamsReimagined
             ghosh.transform.rotation = Quaternion.LookRotation(-side, Vector3.up);
             void LeaveRestaurant()
             {
+                EndRestaurantGhoshMusic();
+                _pattyCheapMealGhoshSeen = true;
                 AdvanceTownStory("patty", PattyFinalTalk);
                 StartCoroutine(PlayGhoshDeparture(ghosh, side));
             }
@@ -688,7 +777,9 @@ namespace AzureDreamsReimagined
                                 PattyTalk(patty, 3, "R...Right...", "C...Certo...", () =>
                                 {
                                     CompletePattyStory();
-                                    StartCoroutine(PlayGhoshDeparture(ghosh, Vector3.right));
+                                    EndRestaurantGhoshMusic();
+                                    _restaurantMealAnimating = true;
+                                    _restaurantMealRoutine = StartCoroutine(SeatRestaurantGhosh(ghosh));
                                 })));
                 }));
         }
@@ -854,7 +945,7 @@ namespace AzureDreamsReimagined
             MiaSequence(mia, 0, () => MiaAsk(mia, 0,
                     "Don't you find me kind of boring?", "Você não me acha meio entediante?",
                     (T("No, it's quite interesting.", "Não, é bem interessante."), () => MiaSequence(mia, 2,
-                        () => AdvanceTownStory("mia", MiaBookInterest),
+                        () => { AdvanceTownStory("mia", MiaBookInterest); MiaWalkOut(mia); },
                         ("Wow,\nI've never met anyone like you before.", "Uau,\nnunca conheci ninguém como você antes."),
                         ("Well, I must be going.", "Bem, preciso ir."))),
                     (T("You're boring.", "Você é entediante."), () => MiaTalk(mia, 0,
@@ -877,7 +968,7 @@ namespace AzureDreamsReimagined
                     "I'm going on again with topics that don't make sense.",
                     "Lá estou eu de novo falando de coisas que não fazem sentido.",
                     (T("It's actually pretty amusing.", "Na verdade é bem divertido."), () => MiaSequence(mia, 2,
-                        () => AdvanceTownStory("mia", MiaGhoshCollision),
+                        () => { AdvanceTownStory("mia", MiaGhoshCollision); MiaWalkOut(mia); },
                         ("Wow,\nit's the first time.", "Uau,\né a primeira vez."),
                         ("The first time anyone has actually listened to what I have to say.",
                             "É a primeira vez que alguém realmente escuta o que eu tenho a dizer."),
@@ -902,10 +993,10 @@ namespace AzureDreamsReimagined
                     "I just said some pretty scary things, didn't I?", "Eu acabei de dizer coisas bem assustadoras, não disse?",
                     (T("Yeah, it was kind of scary", "Sim, foi meio assustador"), () => MiaTalk(mia, 4,
                         "Oh no, what should I do.\nThat was a big mistake.", "Ah, não. O que eu faço?\nFalei demais.",
-                        () => AdvanceTownStory("mia", MiaAfterGlasses))),
+                        () => { AdvanceTownStory("mia", MiaAfterGlasses); MiaLeaveUntilTower(mia); })),
                     (T("I wasn't listening", "Eu não estava ouvindo"), () => MiaTalk(mia, 0,
                         "Oh, good.\nWell, I've got to get going.", "Ah, que bom.\nBom, preciso ir.",
-                        () => AdvanceTownStory("mia", MiaAfterGlasses)))),
+                        () => { AdvanceTownStory("mia", MiaAfterGlasses); MiaLeaveUntilTower(mia); }))),
                 ("I can't stand people like that.\nNext time we meet, I'm going to put tacks in his shoes.",
                     "Não suporto gente assim.\nDa próxima vez, vou pôr tachinhas nos sapatos dele."),
                 ("Or maybe hide his shoes.\nOr even better, I'll call in 50 orders of deluxe sushi to be paid and delivered under his name...",
@@ -1021,7 +1112,7 @@ namespace AzureDreamsReimagined
             if (WearingPoolSprite(mia)) return MiaSwimsuitQuestion(mia);
             return MiaTalk(mia, 2, "Um, I'm going to go and get changed.", "Hum, vou me trocar.", () =>
             {
-                ChangePoolOutfit(mia, () => MiaSwimsuitQuestion(mia));
+                ChangePoolOutfit(mia, () => MiaSwimsuitQuestion(mia), MiaBesideKoh());
             });
         }
 
@@ -1035,7 +1126,7 @@ namespace AzureDreamsReimagined
 
         private void MiaPoolAfterCompliment(NPCController mia)
         {
-            PoolSequence(mia, PoolMiaPortrait, () => MiaPoolGhoshEntrance(mia),
+            PoolSequence(mia, PoolMiaPortrait, () => StartCoroutine(MiaPoolWalkThenGhosh(mia)),
                 ("I'm so happy.\nIt's the first time ever.", "Estou tão feliz.\nÉ a primeira vez."),
                 ("Or, should I say, I've always disliked any man saying those kinds of things to me, but with you it's different, {name}.",
                     "Quer dizer, sempre detestei ouvir esse tipo de coisa de um homem. Mas com você é diferente, {name}."),
@@ -1281,6 +1372,9 @@ namespace AzureDreamsReimagined
         private void SpawnMiaGlasses(Vector3 position)
         {
             if (_miaGlassesObject) Destroy(_miaGlassesObject);
+            // Two tiles right and two up on screen, user request. Interior camera yaw is 180: screen-right is -X,
+            // screen-up is -Z (doors are at the bottom).
+            position += new Vector3(-2f, 0f, -2f);
             var glasses = new GameObject("Mia's dropped glasses");
             glasses.transform.SetParent(transform, false);
             glasses.transform.position = RetailTownActorPosition(position, 0.12f);

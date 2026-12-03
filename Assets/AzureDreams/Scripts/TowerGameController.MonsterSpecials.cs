@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using AzureDreams.Core;
+using UnityEngine;
+
+namespace AzureDreamsReimagined
+{
+    // Golem rocket punch, Tyrant berserk, Killer psyched-up strike and Stealth invisibility.
+    // Odds, costs and conditions come from the decomp (Documentation/MonsterTraitsAndAbilities.md).
+    // NOT CONFIRMED in the C (provisional, owner-approved 2026-12-01): invisibility lasts until the Stealth attacks
+    // or takes damage, berserk x1.3, psyched-up x1.5, rocket punch power = ice-boulder formula, no projectile art.
+    public sealed partial class TowerGameController
+    {
+        private const int BerserkNum = 13, BerserkDen = 10;
+        private const int PsychedNum = 3, PsychedDen = 2;
+        private const int GolemPunchRange = 8;
+        private const int BerserkMp = 8, PsychedMp = 16, GolemPunchMp = 8, VanishMp = 8;
+        private readonly HashSet<ActorRecord> _invisibleActors = new();
+
+        private bool IsInvisible(ActorRecord actor) => actor != null && _invisibleActors.Contains(actor);
+
+        private GameObject ActorView(ActorRecord actor)
+        {
+            int enemy = CreatureIndexOf(actor);
+            if (enemy >= 0) return _creatures[enemy].View;
+            if (_familiar && actor == _familiarActor) return _familiar;
+            return _blueCollarAlly?.Actor == actor ? _blueCollarAlly.View : null;
+        }
+
+        private void SetInvisible(ActorRecord actor, bool invisible)
+        {
+            if (actor == null) return;
+            if (invisible) _invisibleActors.Add(actor); else _invisibleActors.Remove(actor);
+            var view = ActorView(actor);
+            if (view && view.GetComponentInChildren<MonsterTurnSpriteView>() is { } sprite)
+                sprite.SetGhost(invisible ? 0.3f : 1f);
+        }
+
+        private void RevealActor(ActorRecord actor)
+        {
+            if (IsInvisible(actor)) SetInvisible(actor, false);
+        }
+
+        private void MaybeSpawnInvisible(CreatureState creature)
+        {
+            if ((MonsterSpecies)creature.Actor.Species == MonsterSpecies.STEALTH && RollSpawnRange(4) == 0)
+                SetInvisible(creature.Actor, true);
+        }
+
+        private bool TryVanish(ActorRecord actor, GameObject view, Vector2Int direction)
+        {
+            if (IsInvisible(actor) || !SpendMonsterMp(actor, VanishMp * 256)) return false;
+            RevertManoevaDisguise(actor);
+            QueueMonsterSpriteAction(view, direction, casting: true);
+            SetInvisible(actor, true);
+            AddSpeciesMessage(T($"{TowerCombatName(actor)} vanished!", $"{TowerCombatName(actor)} sumiu de vista!"));
+            return true;
+        }
+
+        // Wild plain attack: Tyrant 1/32 berserk strike (8 MP), Killer 1/64 psyched-up strike (16 MP), otherwise 1 MP.
+        // A Stealth that strikes is revealed. Returns the damage ratio, MP and sound for this strike.
+        private (int Num, int Den, int Mp, int Sound) PrepareWildStrike(CreatureState creature, bool aware, bool confused)
+        {
+            var actor = creature.Actor;
+            string name = TowerCombatName(actor);
+            if (!confused && actor.MpRaw > 0)
+            {
+                switch ((MonsterSpecies)actor.Species)
+                {
+                    case MonsterSpecies.TYRANT when aware && RollSpawnRange(32) == 0:
+                        AddSpeciesMessage(T($"{name} went berserk!", $"{name} ficou furioso!"));
+                        return (BerserkNum, BerserkDen, BerserkMp * 256, 0x809);
+                    case MonsterSpecies.KILLER when RollSpawnRange(64) == 0:
+                        AddSpeciesMessage(T($"{name} is psyched up!", $"{name} está empolgado!"));
+                        AddSpeciesMessage(T($"{name} revealed its true power!", $"{name} revelou seu verdadeiro poder!"));
+                        return (PsychedNum, PsychedDen, PsychedMp * 256, 0x606);
+                }
+            }
+            if (IsInvisible(actor))
+            {
+                RevealActor(actor);
+                AddSpeciesMessage(T($"{name} struck from the shadows!", $"{name} atacou das sombras!"));
+            }
+            return (1, 1, 256, 0);
+        }
+
+        // ----- Golem rocket punch -------------------------------------------------------------
+
+        private bool GolemPunchPathClear(Vector2Int from, Vector2Int to)
+        {
+            if (Mathf.Abs(TowerTileHeight(to) - TowerTileHeight(from)) > HeightRiseLimit) return false;
+            var direction = new Vector2Int(Math.Sign(to.x - from.x), Math.Sign(to.y - from.y));
+            for (var cell = from; cell != to; cell += direction)
+            {
+                var next = cell + direction;
+                if (!HasTowerPassage(cell, direction) || (next != to && BellCellOccupied(next))) return false;
+            }
+            return true;
+        }
+
+        private bool QueueGolemPunch(ActorRecord caster, GameObject view, Vector2Int from, Vector2Int direction)
+        {
+            if (direction == Vector2Int.zero || !HasTowerPassage(from, direction)) return false;
+            return QueueSpeciesAbility(caster, view, direction, GolemPunchMp, 0x808, true,
+                () => ResolveGolemPunch(caster, direction));
+        }
+
+        private void ResolveGolemPunch(ActorRecord caster, Vector2Int direction)
+        {
+            if (!TryActorCell(caster, out var cell)) return;
+            bool wild = CreatureIndexOf(caster) >= 0;
+            string name = TowerCombatName(caster);
+            AddSpeciesMessage(T($"{name} fired a rocket punch.", $"{name} disparou um soco à distância."));
+            for (int i = 0; i < GolemPunchRange && HasTowerPassage(cell, direction); i++)
+            {
+                cell += direction;
+                if (!TryActorAt(cell, caster, out var victim)) continue;
+                if ((CreatureIndexOf(victim) < 0) == wild && !IsSubmerged(victim) && !(wild && IsSacredTile(cell)))
+                {
+                    PlayRetailSound((RetailSfx)0x80B);
+                    HitWithProjectile(caster, victim, UnitElement(caster));
+                }
+                break;
+            }
+        }
+    }
+}

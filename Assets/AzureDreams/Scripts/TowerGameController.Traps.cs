@@ -22,9 +22,38 @@ namespace AzureDreamsReimagined
         private bool _trapGoDown;
         private bool _goDownTransition;
 
+        // Vertical offset of Koh during the Go Up / Go Down trap motion. The camera target subtracts it,
+        // so the camera stays on the floor while Koh shoots upward or drops through it.
+        private float _trapKohLift;
+
+        private System.Collections.IEnumerator AnimateKohTrapMotion(bool up)
+        {
+            var koh = _player;
+            if (!koh) yield break;
+            var origin = koh.transform.position;
+            // Go Up: straight up, accelerating hard (about 75 units/s at the end). Go Down: Koh drops through the floor.
+            float delay = up ? 0.12f : 0.05f, duration = up ? 0.55f : 0.75f;
+            for (float wait = 0f; wait < delay && koh; wait += Time.unscaledDeltaTime) yield return null;
+            for (float elapsed = 0f; elapsed < duration && koh; elapsed += Time.unscaledDeltaTime)
+            {
+                float t = elapsed;
+                _trapKohLift = up ? 70f * t * t : -22f * t * t;
+                koh.transform.position = origin + Vector3.up * _trapKohLift;
+                yield return null;
+            }
+        }
+
+        private void RestoreKohAfterTrapMotion(Vector3 origin)
+        {
+            _trapKohLift = 0f;
+            if (_player) _player.transform.position = origin;
+        }
+
         private System.Collections.IEnumerator PlayGoUpTransition()
         {
             _goUpTransition = true;
+            var kohOrigin = _player ? _player.transform.position : Vector3.zero;
+            StartCoroutine(AnimateKohTrapMotion(true));
             try
             {
                 yield return new WaitForSecondsRealtime(.32f / (TowerAnimationSpeed * .7f));
@@ -36,10 +65,12 @@ namespace AzureDreamsReimagined
                 }
                 _fadeToBlack = 1f;
                 yield return new WaitForSecondsRealtime(2f);
+                RestoreKohAfterTrapMotion(kohOrigin);
                 CompleteElevatorAscent();
             }
             finally
             {
+                _trapKohLift = 0f;
                 _fadeToBlack = 0f;
                 _goUpTransition = false;
                 _trapAnimationSpeed = TowerAnimationSpeed;
@@ -51,6 +82,8 @@ namespace AzureDreamsReimagined
         private System.Collections.IEnumerator PlayGoDownTransition()
         {
             _goDownTransition = true;
+            var kohOrigin = _player ? _player.transform.position : Vector3.zero;
+            StartCoroutine(AnimateKohTrapMotion(false));
             try
             {
                 const float fadeSeconds = 0.3f;
@@ -61,10 +94,12 @@ namespace AzureDreamsReimagined
                 }
                 _fadeToBlack = 1f;
                 yield return new WaitForSecondsRealtime(2f);
+                RestoreKohAfterTrapMotion(kohOrigin);
                 CompleteTrapDescent();
             }
             finally
             {
+                _trapKohLift = 0f;
                 _fadeToBlack = 0f;
                 _goDownTransition = false;
                 _trapAnimationSpeed = TowerAnimationSpeed;
@@ -82,7 +117,8 @@ namespace AzureDreamsReimagined
         }
         private float _trapAnimationSpeed = TowerAnimationSpeed;
         private const int TerrainTrapTurns = 20;
-        private const float TrapMarkerWidth = 1.10f;
+        private const float TrapVisualScale = 0.8f;
+        private const float TrapMarkerWidth = 1.10f * TrapVisualScale;
         private static readonly Vector2Int[] TrapCross =
         {
             Vector2Int.zero, Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left
@@ -274,15 +310,19 @@ namespace AzureDreamsReimagined
             if (!sprung) return;
             RefreshTrapMarker(cell);
             var effect = TrapAt(cell).Effect;
-            PlayRetailSound(TrapActivationSound(effect));
+            bool audible = TrapSoundAudible(effect, actor, cell);
+            if (audible) PlayTrapSound(TrapCue(effect));
             switch (effect)
             {
                 case TowerTrapEffect.Rust:
-                    RustEquippedGear(actor);
+                    if (RustEquippedGear(actor) && audible) PlayTrapSound("615");
                     break;
                 case TowerTrapEffect.Prison:
                     if (_towerRun?.Rng == null || RollSpawnRange(Mathf.Max(1, AttackLuck(actor))) < 0x40)
+                    {
                         Status(actor, StatusId.PARALYSIS, PrisonTrapTurns);
+                        if (audible) StartCoroutine(PlayPrisonTrapSounds());
+                    }
                     break;
                 case TowerTrapEffect.Chaos: Status(actor, StatusId.CONFUSION, ChaosTurns); break;
                 case TowerTrapEffect.Blind: Status(actor, StatusId.BLIND, BlindnessTurns); break;
@@ -313,7 +353,10 @@ namespace AzureDreamsReimagined
                         _trapGoDown = true;
                     break;
                 case TowerTrapEffect.Reversal:
-                    if (actor == _playerActor) _trapReversalUntil = _completedTowerTurns + 21;
+                    if (actor != _playerActor) break;
+                    // Retail only rumbles when the view starts turning; a second trap while turned is silent.
+                    if (_trapReversalUntil <= _completedTowerTurns) PlayTrapSound("818");
+                    _trapReversalUntil = _completedTowerTurns + 21;
                     break;
                 case TowerTrapEffect.Bump: WakeUnitsOnFloor(); break;
                 case TowerTrapEffect.Crack: ChangeTrapTerrain(cell, -TowerFloorManager.TerrainBlockHeight); break;
@@ -321,8 +364,8 @@ namespace AzureDreamsReimagined
                 case TowerTrapEffect.Warp: WarpTrapActor(cell, actor); break;
                 case TowerTrapEffect.Bomb: ExplodeTrap(cell); break;
                 case TowerTrapEffect.Slam:
-                    StartCoroutine(PresentSlamTrap(cell));
-                    DamageFromTrap(actor, 10, "a Slam trap", "uma armadilha de impacto");
+                    StartCoroutine(PresentSlamTrap(cell,
+                        DamageFromTrap(actor, 10, "a Slam trap", "uma armadilha de impacto")));
                     break;
             }
             if (actor == _playerActor && effect != TowerTrapEffect.Rust)
@@ -331,19 +374,6 @@ namespace AzureDreamsReimagined
                 _message = T($"Koh steps on a trap ({name}).", $"Koh pisa em uma armadilha ({name}).");
             }
         }
-
-        // Match the retail SD_Call selectors used by the original trap handlers.
-        // 0x611 is the confusion effect, not a universal trap cue.
-        private static RetailSfx TrapActivationSound(TowerTrapEffect effect) => effect switch
-        {
-            TowerTrapEffect.Chaos => RetailSfx.TrapConfusion,
-            TowerTrapEffect.Slam => RetailSfx.FallingWeight,
-            TowerTrapEffect.Frog => RetailSfx.Frog,
-            TowerTrapEffect.Slow => RetailSfx.TrapSlow,
-            TowerTrapEffect.Crack or TowerTrapEffect.Upheaval => RetailSfx.TerrainShift,
-            TowerTrapEffect.Warp => RetailSfx.TrapWarp,
-            _ => RetailSfx.TrapTrigger
-        };
 
         private string TrapDisplayName(TowerTrapEffect effect) => effect switch
         {
@@ -367,39 +397,51 @@ namespace AzureDreamsReimagined
             _ => T("Rust", "Ferrugem")
         };
 
-        private System.Collections.IEnumerator PresentSlamTrap(Vector2Int cell)
+        // 0x50D as the weight appears, 0x701 while it falls, the 0x601 damage hit when it lands.
+        private System.Collections.IEnumerator PresentSlamTrap(Vector2Int cell, bool hurts)
         {
             var end = CellPosition(cell);
             var rock = CreatePrimitive(PrimitiveType.Sphere, "Slam trap weight",
                 end + Vector3.up * 2f, Vector3.one * 0.4f, _wallMaterial, false);
+            PlayTrapSound("50D");
+            const float fallSeconds = TrapLandingTick * RetailTrapTick;
+            bool whistled = false;
             float elapsed = 0f;
-            while (rock && elapsed < 0.24f)
+            while (rock && elapsed < fallSeconds)
             {
                 yield return null;
-                elapsed += Time.deltaTime * TrapAnimationSpeed;
-                if (rock) rock.transform.position = end + Vector3.up * (2f * (1f - Mathf.Clamp01(elapsed / 0.24f)));
+                elapsed += Time.deltaTime;
+                if (!whistled && elapsed >= TrapWhistleTick * RetailTrapTick)
+                {
+                    whistled = true;
+                    PlayTrapSound("701");
+                }
+                float fall = Mathf.Clamp01(elapsed / fallSeconds);
+                if (rock) rock.transform.position = end + Vector3.up * (2f * (1f - fall * fall));
             }
             if (!rock) yield break;
-            PlayRetailSound(RetailSfx.FallingWeight);
+            if (hurts) PlayTrapSound("601");
             SpawnFx(_fxDust, end, TrapAnimationSpeed);
             RemoveGenerated(rock);
         }
 
-        private void DamageFromTrap(ActorRecord actor, int power, string source, string sourcePt)
+        private bool DamageFromTrap(ActorRecord actor, int power, string source, string sourcePt)
         {
-            if (actor.Hp == 0 || (actor == _playerActor && _testInvulnerable)) return;
+            if (actor.Hp == 0 || (actor == _playerActor && _testInvulnerable)) return false;
             int damage = Mathf.Min(actor.Hp, SpellOrImpactDamage(actor, power, actor.Level));
-            if (damage <= 0) return;
+            if (damage <= 0) return false;
             int remaining = actor.Hp - damage;
             AdjustItemHealth(actor, -damage);
             actor.Hp = StatByte(remaining);
             if (actor == _playerActor) _towerRun?.SetHealth(_health);
             RecordTowerHazard(actor, damage, source, sourcePt);
+            return true;
         }
 
         private void ExplodeTrap(Vector2Int center)
         {
             StartCoroutine(PresentBlastTrap(center));
+            bool hit = false;
             foreach (var offset in TrapCross)
             {
                 var cell = center + offset;
@@ -412,13 +454,16 @@ namespace AzureDreamsReimagined
                     if (_salvageMarker) RemoveGenerated(_salvageMarker);
                     _salvageMarker = null;
                 }
-                if (cell == _playerCell) DamageFromTrap(_playerActor, 10, "a Bomb trap", "uma armadilha de bomba");
-                if (_familiar && cell == _familiarCell) DamageFromTrap(_familiarActor, 10, "a Bomb trap", "uma armadilha de bomba");
+                if (cell == _playerCell) hit |= DamageFromTrap(_playerActor, 10, "a Bomb trap", "uma armadilha de bomba");
+                if (_familiar && cell == _familiarCell)
+                    hit |= DamageFromTrap(_familiarActor, 10, "a Bomb trap", "uma armadilha de bomba");
                 int enemy = CreatureAt(cell);
-                if (enemy >= 0) DamageFromTrap(_creatures[enemy].Actor, 10, "a Bomb trap", "uma armadilha de bomba");
+                if (enemy >= 0) hit |= DamageFromTrap(_creatures[enemy].Actor, 10, "a Bomb trap", "uma armadilha de bomba");
                 foreach (var ally in _thrownEggs)
-                    if (ally.View && ally.Cell == cell) DamageFromTrap(ally.Actor, 10, "a Bomb trap", "uma armadilha de bomba");
+                    if (ally.View && ally.Cell == cell)
+                        hit |= DamageFromTrap(ally.Actor, 10, "a Bomb trap", "uma armadilha de bomba");
             }
+            if (hit) PlayTrapSound("601"); // the retail damage routine's hit, together with the blast
         }
 
         private void WakeUnitsOnFloor()
@@ -455,8 +500,9 @@ namespace AzureDreamsReimagined
                 _trapTerrainChanges[cell] = (original, _completedTowerTurns + TerrainTrapTurns + 1);
                 changes[cell] = original + heightDelta;
             }
-            if (changes.Count > 0)
-                ApplyTowerHeightChanges(cell => changes.TryGetValue(cell, out int height) ? height : TowerTileHeight(cell));
+            if (changes.Count == 0) return;
+            ApplyTowerHeightChanges(cell => changes.TryGetValue(cell, out int height) ? height : TowerTileHeight(cell));
+            PlayTrapSound("818x4"); // 0x818 every 8 ticks while the floor moves
         }
 
         private void RestoreExpiredTrapTerrain()
@@ -472,6 +518,7 @@ namespace AzureDreamsReimagined
             if (expired == null) return;
             foreach (var cell in expired.Keys) _trapTerrainChanges.Remove(cell);
             ApplyTowerHeightChanges(cell => expired.TryGetValue(cell, out int height) ? height : TowerTileHeight(cell));
+            PlayTrapSound("818x4"); // and again while it moves back
         }
 
         private void WarpTrapActor(Vector2Int from, ActorRecord actor)
@@ -602,23 +649,19 @@ namespace AzureDreamsReimagined
         {
             if (_trapDisarmCell.HasValue)
             {
-                var disarmRect = new Rect(width * 0.5f - 145f, height * 0.5f - 90f, 290f, 180f);
-                DrawDialogueFrame(disarmRect);
-                GUILayout.BeginArea(WindowDesignSystem.Content(disarmRect, footer: true));
-                GUILayout.Label(T("Disarm this trap?", "Desarmar esta armadilha?"));
-                if (GUILayout.Button(WithInteractHint("Yes", "Sim"))) ConfirmTrapDisarm();
-                if (GUILayout.Button(WithCancelHint("No", "Não"))) _trapDisarmCell = null;
-                GUILayout.EndArea();
+                BeginHudPanelMenu("trap_disarm", new Rect(width * 0.5f - 145f, height * 0.5f - 90f, 290f, 180f));
+                HudMenuLabel(T("Disarm this trap?", "Desarmar esta armadilha?"), _bodyStyle);
+                if (HudMenuButton(WithInteractHint("Yes", "Sim"))) ConfirmTrapDisarm();
+                else if (HudMenuButton(WithCancelHint("No", "Não"))) _trapDisarmCell = null;
+                EndHudPanelMenu();
                 return;
             }
             if (!_trapRearmCell.HasValue) return;
-            var rect = new Rect(width * 0.5f - 145f, height * 0.5f - 90f, 290f, 180f);
-            DrawDialogueFrame(rect);
-            GUILayout.BeginArea(WindowDesignSystem.Content(rect, footer: true));
-            GUILayout.Label(T("Rearm this trap?", "Reativar esta armadilha?"));
-            if (GUILayout.Button(WithInteractHint("Yes", "Sim"))) ConfirmTrapRearm();
-            if (GUILayout.Button(WithCancelHint("No", "Não"))) _trapRearmCell = null;
-            GUILayout.EndArea();
+            BeginHudPanelMenu("trap_rearm", new Rect(width * 0.5f - 145f, height * 0.5f - 90f, 290f, 180f));
+            HudMenuLabel(T("Rearm this trap?", "Reativar esta armadilha?"), _bodyStyle);
+            if (HudMenuButton(WithInteractHint("Yes", "Sim"))) ConfirmTrapRearm();
+            else if (HudMenuButton(WithCancelHint("No", "Não"))) _trapRearmCell = null;
+            EndHudPanelMenu();
         }
     }
 }

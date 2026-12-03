@@ -116,6 +116,8 @@ namespace AzureDreamsReimagined
         // Miya's final portrait is the only one in her extracted set with
         // multiple cels.  These timings match the normal town portrait blink.
         private static readonly int[] MiaPortraitBlinkFrames = { 96, 6, 12, 2 };
+        private static readonly int[] RedesignedPortraitBlinkFrames = { 96, 4, 8, 2 };
+        private static readonly int[] RedesignedShortPortraitBlinkFrames = { 96, 4, 8 };
         // Vivian's extracted expressions use the retail portrait blink cadence.
         // Variants 0 and 5 are still illustrations; the others contain blink cels.
         private static readonly int[][] VivianPortraitFrameDurations =
@@ -201,9 +203,10 @@ namespace AzureDreamsReimagined
             if (npc && AssetMode.IsReimagined)
                 portraitPath = npc.npcId switch
                 {
-                    "bet" or "arcade_bet" or "race_bet" => "Dialogue/Bet_variant0_frame0",
+                    "bet" or "arcade_bet" or "race_bet" or "casino_gambler" or "bowling_gambler" => "Dialogue/Bet_variant0_frame0",
                     "rhodes_butler" => "Dialogue/Butler_variant0_frame0",
-                    "hal" => "Dialogue/drhal_variant0_frame0",
+                    "roost" => "Dialogue/Roost_variant0_frame0",
+                    "hush" => "Dialogue/drhush_variant0_frame0",
                     "okami" when portraitPath == null => OkamiReimaginedPortrait,
                     _ => portraitPath
                 };
@@ -226,19 +229,15 @@ namespace AzureDreamsReimagined
         private Texture2D StoryDialoguePortrait()
         {
             if (!_storySpeaker || string.IsNullOrEmpty(_storyPortraitPath)) return null;
+            if (TryKewnePortraitVariant(_storyPortraitPath, out _))
+                return KewneDialoguePortrait(_storyPortraitPath, _storyPortraitStarted);
             if (_storyPortraitPath == FonPortrait) return FonDialoguePortrait(_storyPortraitStarted);
             if (_storyPortraitPath == WeedyBookOfferPortrait) return WeedyBookDialoguePortrait();
             if (_storyPortraitPath == JordaPortrait) return JordaDialoguePortrait(_storyPortraitStarted);
             if (_storyPortraitPath is GhoshIrritatedPortrait or GhoshSwimsuitPortrait)
                 return GhoshDialoguePortrait(_storyPortraitPath, _storyPortraitStarted);
-            string path = _storyPortraitPath;
-            if (_storyPortraitFrameDurations != null)
-            {
-                int elapsedFrames = Mathf.FloorToInt((Time.unscaledTime - _storyPortraitStarted) * 60f);
-                int frame = StoryPortraitFrame(_storyPortraitFrameDurations, elapsedFrames);
-                path = path.Replace("_frame0", "_frame" + frame);
-            }
-            return StreamPortrait(path) ?? (path != _storyPortraitPath ? StreamPortrait(_storyPortraitPath) : null);
+            int elapsedFrames = Mathf.FloorToInt((Time.unscaledTime - _storyPortraitStarted) * 60f);
+            return StreamPortraitFrame(_storyPortraitPath, StoryPortraitFrame(_storyPortraitFrameDurations, elapsedFrames));
         }
 
         private static int StoryPortraitFrame(int[] durations, int elapsedFrames)
@@ -256,11 +255,32 @@ namespace AzureDreamsReimagined
             return 0;
         }
 
-        private static int[] StoryPortraitFrameDurationsFor(string portraitPath) =>
-            PattyPortraitFrameDurationsFor(portraitPath) ?? CherrlPortraitFrameDurationsFor(portraitPath) ??
-            MiaPortraitFrameDurationsFor(portraitPath) ?? VivianPortraitFrameDurationsFor(portraitPath) ??
-            FurPortraitFrameDurationsFor(portraitPath) ?? SelfiPortraitFrameDurationsFor(portraitPath) ??
-            NicoPortraitFrameDurationsFor(portraitPath);
+        private static int[] StoryPortraitFrameDurationsFor(string portraitPath)
+        {
+            if (AssetMode.IsReimagined)
+            {
+                switch (portraitPath)
+                {
+                    case CherrlPortraitPrefix + "8_frame0":
+                    case FurPortraitPrefix + "1_frame0":
+                    case FurPortraitPrefix + "2_frame0":
+                    case VivianPortraitPrefix + "0_frame0":
+                    case VivianPortraitPrefix + "5_frame0":
+                    case "Dialogue/Vivian_variant1_frame0":
+                        return RedesignedPortraitBlinkFrames;
+                    case PattyPortraitPrefix + "4_frame0":
+                    case WreathPortrait:
+                    case "Dialogue/Vivian_variant0_frame0":
+                    case VivianPortraitPrefix + "2_frame0":
+                    case VivianPortraitPrefix + "4_frame0":
+                        return RedesignedShortPortraitBlinkFrames;
+                }
+            }
+            return PattyPortraitFrameDurationsFor(portraitPath) ?? CherrlPortraitFrameDurationsFor(portraitPath) ??
+                MiaPortraitFrameDurationsFor(portraitPath) ?? VivianPortraitFrameDurationsFor(portraitPath) ??
+                FurPortraitFrameDurationsFor(portraitPath) ?? SelfiPortraitFrameDurationsFor(portraitPath) ??
+                NicoPortraitFrameDurationsFor(portraitPath);
+        }
 
         private const string MiaPortraitPrefix = "Dialogue/MiyaRetail_variant";
 
@@ -289,7 +309,17 @@ namespace AzureDreamsReimagined
             params (string Label, System.Action Apply)[] choices) =>
             StoryAsk(npc, en, pt, MiaPortrait(expression), choices);
 
-        private static string VivianPortrait(int expression) => $"{VivianPortraitPrefix}{expression}_frame0";
+        private static string VivianPortrait(int expression)
+        {
+            // Existing accepted HD art uses these filenames. Retail face3 shares
+            // the hands-to-cheeks illustration with HD face2; Classic keeps face3.
+            if (AssetMode.IsReimagined)
+            {
+                if (expression is 0 or 1) return $"Dialogue/Vivian_variant{expression}_frame0";
+                if (expression == 3) expression = 2;
+            }
+            return $"{VivianPortraitPrefix}{expression}_frame0";
+        }
 
         private bool VivianTalk(NPCController npc, int expression, string en, string pt, Action next = null) =>
             StoryTalk(npc, en, pt, VivianPortrait(expression), next);
@@ -336,6 +366,7 @@ namespace AzureDreamsReimagined
             if (closingChangingRoom) ReleasePoolChangingRoomInput();
             if (finishWakeUpVisit)
             {
+                EndRestaurantGhoshMusic();
                 FinishRestaurantMeal();
                 _vivianFonScoutPlaying = false;
                 _vivianRoseScenePlaying = false;
@@ -386,14 +417,14 @@ namespace AzureDreamsReimagined
         private float StoryChoiceRowHeight(string label, float width)
         {
             _storyChoiceStyle ??= new GUIStyle(_dialogueTextStyle) { alignment = TextAnchor.MiddleLeft };
-            return Mathf.Max(DialogueChoiceRowHeight, _storyChoiceStyle.CalcHeight(new GUIContent(label), width - 10f) + 6f);
+            return Mathf.Max(DialogueChoiceRowHeight, CachedTextHeight(_storyChoiceStyle, label, width - 10f) + 6f);
         }
 
         private void DrawStoryChoices(Rect viewport)
         {
             float contentHeight = MeasureStoryChoices(viewport.width);
             bool scroll = contentHeight > viewport.height;
-            float rowWidth = scroll ? viewport.width - 18f : viewport.width;
+            float rowWidth = scroll ? viewport.width - (HudScrollbarWidth + 6f) : viewport.width;
             if (scroll) contentHeight = MeasureStoryChoices(rowWidth);
             if (_storyFocusChoice)
             {
@@ -405,21 +436,19 @@ namespace AzureDreamsReimagined
                 _storyFocusChoice = false;
             }
             _storyScroll.y = Mathf.Clamp(_storyScroll.y, 0f, Mathf.Max(0f, contentHeight - viewport.height));
-            var content = new Rect(0f, 0f, rowWidth, contentHeight);
-            if (scroll) _storyScroll = GUI.BeginScrollView(viewport, _storyScroll, content);
-            else GUI.BeginGroup(viewport);
+            // Rows are drawn in place (HudForm.cs) instead of inside a GUI scroll view / clip group,
+            // which kept the choice labels on the stretched, blurry path. Rows that are not entirely
+            // inside the viewport are skipped (the focused one is always scrolled into view above).
+            BeginHudForm(viewport, _storyScroll.y, scroll ? contentHeight : 0f);
             int picked = -1;
-            float y = 0f;
             for (int i = 0; i < _storyChoices.Length; i++)
             {
                 string label = _storyChoices[i].Label;
-                float rowHeight = StoryChoiceRowHeight(label, rowWidth);
-                var row = new Rect(0f, y, rowWidth, rowHeight - 2f);
+                if (!HudFormRow(StoryChoiceRowHeight(label, rowWidth), out var row, gap: 0f)) continue;
+                row.height -= 2f;
                 if (DrawInventoryButton(row, label, i == _storyChoice, _storyChoiceStyle)) picked = i;
-                y += rowHeight;
             }
-            if (scroll) GUI.EndScrollView();
-            else GUI.EndGroup();
+            _storyScroll.y = EndHudForm(out _);
             if (picked >= 0) PickStoryChoice(picked);
         }
 
@@ -435,6 +464,10 @@ namespace AzureDreamsReimagined
                 "wreath" when HouseIndex >= 0 => WreathStory(npc),
                 "weedy" when HouseIndex >= 0 => WeedyStory(npc),
                 "ghosh" when StoryRoom == RhodesHouse => GhoshHouseTalk(npc),
+                "patty_ghosh" when StoryRoom == RestaurantRoom => RestaurantGhoshRepeat(npc),
+                // TOWN.BIN 0x6A3320: he stays in the bar after Vivian's dance and repeats his reaction.
+                "vivian_bar_ghosh" when StoryRoom == BarRoom =>
+                    GhoshTalk(npc, "This is great...", "Isso é ótimo..."),
                 "isaac" => IsaacStory(npc),
                 "cherrl" or "hush" => CherrlStory(npc),
                 "nadia" when StoryRoom == CherrlHouse => NadiaStory(npc),
@@ -461,7 +494,8 @@ namespace AzureDreamsReimagined
         // This branch deliberately lives in Dr. Hal's house.  The temporary
         // outdoor construction giver used a generic resident and let players
         // bypass the original Water Medal sequence entirely.
-        private bool HalStory(NPCController npc)
+        // Replaced by the original flow in TowerGameController.DrHal.cs (kept for reference, unused).
+        private bool HalStoryLegacy(NPCController npc)
         {
             if (StoryRoom != DrHalHouse) return false;
 
@@ -561,8 +595,12 @@ namespace AzureDreamsReimagined
         {
             var flags = TownRetailScriptFlags.CreatePersistent();
             if (flags.IsFlagSet(WindmillQuestCompleteFlag))
-                return StoryTalk(npc, "The windmills are working again. Thank you, {name}!",
-                    "Os moinhos voltaram a funcionar. Obrigado, {name}!");
+                return StoryTalk(npc,
+                    "The windmills are working thanks to you. If it's not too much to ask, could you also help Roost? He helps provide food for all of Monsbaya.",
+                    "Os moinhos estão funcionando graças a você. Se não for pedir demais, poderia ajudar o Roost também? Ele ajuda a fornecer comida para toda Monsbaya.",
+                    () => StoryTalk(npc,
+                        "He is not a run-of-the-mill farmer, he is out standing in his field.",
+                        "Ele não é um fazendeiro qualquer: é um destaque no campo."));
             if (!flags.IsFlagSet(IsaacAcceptedFlag) &&
                 TownSaveVariables.GetInt(TownReputation.HighestFloorKey) < IsaacQuestFloor)
                 return StoryTalk(npc, "I look after the windmills here.", "Eu cuido dos moinhos daqui.");
@@ -948,7 +986,8 @@ namespace AzureDreamsReimagined
                 return CherrlRestConversation(npc, null);
             if (StoryRoom == CherrlHouse)
                 return CherrlTalk(npc, 0, "I also feel better when you're here.", "Também me sinto melhor quando você está aqui.");
-            if (StoryRoom == CherrlHospital && stage is >= CherrlHerbDelivered and <= CherrlHospitalFollowUp)
+            // TOWN.BIN 0x5A1F17: also covers the rest of the visit after the follow-up moves on to the nurse choice.
+            if (StoryRoom == CherrlHospital && stage is >= CherrlHerbDelivered and <= CherrlNurseChoice)
                 return CherrlTalk(npc, 0, "I'll do my best.\nSo come again.", "Vou me esforçar.\nEntão volte para me ver.");
             return false;
         }
@@ -1253,9 +1292,9 @@ namespace AzureDreamsReimagined
             void ThankKoh() => CherrlThankKoh(cherrl);
             return CherrlTalkSequence(cherrl, () => CherrlAsk(cherrl, 7,
                     "There's no way I'm going to put that effort to waste.", "De jeito nenhum vou deixar que esse esforço seja em vão.",
-                    (T("Sorry.", "Desculpe."), ThankKoh),
-                    (T("Sorry.", "Desculpe."), ThankKoh),
-                    (T("Curry.", "Curry."), () => CherrlTalk(cherrl, 7, "?????", "?????", ThankKoh))),
+                    // The US script repeats Sorry and includes a Curry/????? gag.
+                    // Keep the approved single apology and the original thank-you sequence.
+                    (T("Sorry.", "Desculpe."), ThankKoh)),
                 new CherrlStoryLine(7, "Of course I'm going to make an effort myself.\nWhy shouldn't I.",
                     "É claro que vou me esforçar.\nPor que eu não iria?"),
                 new CherrlStoryLine(7, "{name}, a very important person to me, risked his life to get the Healing Herb for me.",
@@ -2157,43 +2196,9 @@ namespace AzureDreamsReimagined
             AdvanceTownStory("vivian", StoryComplete);
         }
 
-        private IEnumerator PlayVivianWalkScene(NPCController vivian)
-        {
-            if (!vivian || StoryRoom != TheaterRoom || StoryStage("vivian") != 6) yield break;
-            Vector3 meetingPoint = vivian.transform.position + Vector3.left * 1.1f;
-            yield return PlayStoryWalk(vivian, meetingPoint, 0.55f);
-            if (!vivian || StoryRoom != TheaterRoom) yield break;
-
-            if (!FindStoryActor("vivian_walk_ghosh")) SpawnStoryResident("ghosh", "vivian_walk_ghosh", "Ghosh", default);
-            var ghosh = FindStoryActor("vivian_walk_ghosh");
-            if (!ghosh)
-            {
-                AdvanceTownStory("vivian", 8);
-                yield break;
-            }
-            Vector3 stop = meetingPoint + Vector3.right * 0.75f;
-            ghosh.transform.position = stop + Vector3.right * 1.4f;
-            yield return PlayStoryWalk(ghosh, stop, 0.55f);
-            if (!vivian || !ghosh || StoryRoom != TheaterRoom) yield break;
-
-            // TOWN.BIN 0x6B88D0–0x6B8C61.
-            VivianSequence(vivian, 2, () => GhoshSequence(ghosh, () =>
-                    VivianTalk(vivian, 0, "Are you talking about {name}?\nHe's an important friend of mine.",
-                        "Está falando do {name}?\nEle é um amigo muito importante para mim.", () =>
-                            GhoshSequence(ghosh, () => VivianBarOrTheaterChoice(vivian, ghosh),
-                                ("It mustn't be.\nYou are being deceived.", "Não pode ser.\nEle está enganando você."),
-                                ("Here, come to the bar with me.\nPlease let me see your wonderful dancing.",
-                                    "Venha comigo ao bar.\nPor favor, quero ver você dançar de novo."))),
-                    ("Hello, Miss Vivian.\nI bless this day, for being able to meet you.", "Olá, senhorita Vivian.\nQue dia abençoado, encontrar você assim."),
-                    ("By the way...\nWhat is your relationship with that scum beside you?", "A propósito...\nQuem é esse canalha ao seu lado?")),
-                ("I'd rather take a walk outside and take in all that fresh air.\nPhew...",
-                    "Prefiro dar uma volta lá fora e respirar um pouco de ar fresco.\nUfa..."),
-                ("Wow...\nI had forgotten how blue the sky is.", "Nossa...\nEu tinha esquecido como o céu é azul."));
-        }
-
         private void VivianBarOrTheaterChoice(NPCController vivian, NPCController ghosh)
         {
-            VivianSequence(vivian, 2, () => GhoshTalk(ghosh, "Is that so.\nNo wonder I never see you at the bar.",
+            VivianSequence(vivian, VivianWalkFace, () => GhoshTalk(ghosh, "Is that so.\nNo wonder I never see you at the bar.",
                     "É mesmo?\nPor isso nunca mais vi você no bar.", () => StoryAsk(ghosh,
                         "I imagine you'd be very beautiful dancing on that large stage!",
                         "Imagino como você deve estar linda dançando naquele palco enorme!",
@@ -2208,7 +2213,7 @@ namespace AzureDreamsReimagined
 
         private void VivianRemainAtTheater(NPCController vivian)
         {
-            VivianSequence(vivian, 2, null,
+            VivianSequence(vivian, VivianWalkFace, () => StartCoroutine(VivianWalkReturnToTheater(vivian)),
                 ("The Theater...\nMe...!?", "No teatro...\nEu...!?"),
                 ("No I can't. I'll just get in the way of the others.", "Não, não consigo. Só vou atrapalhar os outros."),
                 ("I... I must... return...", "Eu... eu preciso... voltar..."));
@@ -2216,7 +2221,7 @@ namespace AzureDreamsReimagined
 
         private void VivianReturnToBarWithGhosh(NPCController vivian, NPCController ghosh)
         {
-            VivianSequence(vivian, 0, () => VivianAsk(vivian, 2,
+            VivianSequence(vivian, VivianWalkFace, () => VivianAsk(vivian, VivianWalkFace,
                     "She was so kind to give me a job... then as soon as I was called on by the Theater, I immediately quit the Bar job.",
                     "Ela foi tão gentil em me dar trabalho... e, assim que o teatro me chamou, larguei o emprego no bar.",
                     (T("Of course she would.", "Claro que permitiria."), () => ReturnVivianToBar()),
@@ -2248,6 +2253,7 @@ namespace AzureDreamsReimagined
                 yield break;
             }
 
+            ghosh.gameObject.SetActive(true);
             Vector3 stop = vivian.transform.position + Vector3.right * 0.8f;
             ghosh.transform.position = stop + Vector3.right * 1.25f;
             yield return PlayStoryWalk(ghosh, stop, 0.55f);
@@ -2263,8 +2269,12 @@ namespace AzureDreamsReimagined
                     "Em busca de algo que refletisse sua beleza, trouxe este buquê de flores.", () => VivianTalk(vivian, 0,
                         "Thank you Ghosh.", "Obrigada, Ghosh.", () => GhoshTalk(ghosh,
                             "Unfortunately, I must be going, as I have other plans today.",
-                            "Infelizmente preciso ir, pois tenho outros planos hoje.", () => VivianTalk(vivian, 0,
-                                "The flowers smell wonderful.", "As flores têm um cheiro maravilhoso.", FinishVivianRoseScene)))));
+                            "Infelizmente preciso ir, pois tenho outros planos hoje.", () =>
+                            {
+                                if (ghosh) StartCoroutine(PlayGhoshDeparture(ghosh, Vector3.right));
+                                VivianTalk(vivian, 0, "The flowers smell wonderful.", "As flores têm um cheiro maravilhoso.",
+                                    FinishVivianRoseScene);
+                            }))));
         }
 
         private void FinishVivianRoseScene()
@@ -2294,6 +2304,7 @@ namespace AzureDreamsReimagined
                 _vivianFonScoutPlaying = false;
                 yield break;
             }
+            fon.gameObject.SetActive(true);
             Vector3 stop = vivian.transform.position + Vector3.left * 0.9f;
             fon.transform.position = stop + Vector3.left * 1.3f;
             yield return PlayStoryWalk(fon, stop, 0.55f);
@@ -2315,6 +2326,8 @@ namespace AzureDreamsReimagined
             FonTalk(fon, "Good morning {name}!\nToday, I'm here as a scout, to see Vivian.\nWell, I've gotta get moving.",
                 "Bom dia, {name}!\nVim ver a Vivian a trabalho, como olheiro.\nBom, já preciso ir.", () =>
                 {
+                    // "I've gotta get moving": he leaves the bar (same walk-out used by the other visitors).
+                    if (fon) StartCoroutine(PlayGhoshDeparture(fon, Vector3.left));
                     var madam = FindStoryActor("okami");
                     if (madam) StoryTalk(madam, "Yes, a scout was here from the Theater.", "Sim, veio um olheiro do teatro.", VivianAnnouncesOffer);
                     else VivianAnnouncesOffer();
@@ -2352,35 +2365,54 @@ namespace AzureDreamsReimagined
         private bool VivianPoolStory(NPCController vivian)
         {
             int visit = TownSaveVariables.GetInt(VivianPoolDateKey);
+            // The date is ONE continuous scene in the original (event 0x533602 + talk script 0x533628,
+            // TOWN.BIN 0x53363F-0x533CE0): after "watching you from here" Koh dives in (subroutine
+            // 0x8001A640) and Vivian asks straight away whether he is finished; "swim more" dives again
+            // and asks again. Visit 2 only remains for a date resumed after a reload.
+            void AskFinished() => VivianAsk(vivian, 5, "Are you finished?\nShall we go now?", "Já terminou?\nVamos embora?",
+                (T("Let's go now.", "Vamos agora."), () => VivianFinishPoolDate(vivian)),
+                (T("I want to swim a little more.", "Quero nadar mais um pouco."), () => VivianTalk(vivian, 5,
+                    "Okay.\nYou're just full of energy,\n{name}.", "Está bem.\nVocê tem energia de sobra,\n{name}.",
+                    () => PlayKohPoolDive(AskFinished))));
             if (visit == 1)
             {
-                // TOWN.BIN 0x53363F–0x53392E.
                 void WatchKohSwim() => VivianTalk(vivian, 5, "Wow, that's great!\nTo tell you the truth, I can't swim.",
                     "Uau, que ótimo!\nPara falar a verdade, eu não sei nadar.", () => VivianTalk(vivian, 5,
                         "{name}, You just keep swimming until you get bored.  I'll just be watching you from here.",
-                        "{name}, nade até cansar. Eu fico daqui olhando.", () => SetVivianPoolVisit(2)));
+                        "{name}, nade até cansar. Eu fico daqui olhando.", () =>
+                        {
+                            SetVivianPoolVisit(2);
+                            PlayKohPoolDive(AskFinished);
+                        }));
 
                 void AtPoolside() => VivianSequence(vivian, 5, () => VivianAsk(vivian, 5, "Can you swim, {name}?", "Você sabe nadar, {name}?",
+                        // 0x533871: "Let me see!" -> Koh dives (0x533EA0) -> "Wow, that's great!".
                         (T("Nothing's impossible for me.", "Nada é impossível para mim."), () => VivianTalk(vivian, 5,
-                            "Let me see!  Let me see you swim!", "Quero ver! Quero ver você nadar!", WatchKohSwim)),
+                            "Let me see!  Let me see you swim!", "Quero ver! Quero ver você nadar!", () => PlayKohPoolDive(WatchKohSwim))),
+                        // 0x53383E: "What?" jumps straight to "Wow, that's great!" (0x5338A4).
                         (T("I like the wading pool.", "Gosto da piscina rasa."), () => VivianTalk(vivian, 5,
                             "What?  What's that?", "O quê? Como assim?", WatchKohSwim))),
                     ("Sorry to keep you waiting!", "Desculpe fazer você esperar!"),
                     ("A pool is really needed in the city of Monsbaiya.", "Monsbaiya precisava mesmo de uma piscina."),
                     ("Otherwise everyone would become mummies.", "Senão todo mundo ia virar múmia."));
                 if (!WearingPoolSprite(vivian))
-                    return VivianTalk(vivian, 0, "Wait for me at the pool side.", "Espere por mim na beira da piscina.", () =>
-                    {
-                        ChangePoolOutfit(vivian, AtPoolside);
-                    });
+                {
+                    // Arrival (0x533602): Wotta greets them, then Vivian goes to change and comes back.
+                    void Arrival() => VivianTalk(vivian, 0, "Wait for me at the pool side.", "Espere por mim na beira da piscina.",
+                        () => ChangePoolOutfit(vivian, AtPoolside));
+                    var wotta = FindStoryActor("wookie");
+                    if (wotta) StoryTalk(wotta, "Have lots of fun!", "Divirta-se bastante!", Arrival);
+                    else Arrival();
+                    return true;
+                }
                 AtPoolside();
                 return true;
             }
             if (visit == 2)
-                return VivianAsk(vivian, 5, "Are you finished?\nShall we go now?", "Já terminou?\nVamos embora?",
-                    (T("Let's go now.", "Vamos agora."), () => VivianFinishPoolDate(vivian)),
-                    (T("I want to swim a little more.", "Quero nadar mais um pouco."), () => VivianTalk(vivian, 5,
-                        "Okay.\nYou're just full of energy,\n{name}.", "Está bem.\nVocê tem energia de sobra,\n{name}.")));
+            {
+                AskFinished();
+                return true;
+            }
 
             // TOWN.BIN 0x53609E–0x536277, the ordinary pool encounter.
             VivianSequence(vivian, 5, () => VivianAsk(vivian, 5,

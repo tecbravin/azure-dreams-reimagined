@@ -7,8 +7,11 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
-        private enum FamiliarAi { Wait = 1, Follow, Support, Direct, Aggressive }
+        private enum FamiliarAi { Wait = 1, Follow, Support, Direct, Aggressive, MixMagic }
         private enum FamiliarOrderPicker { None, Formation, Ai, Fusion }
+        private enum FamiliarMagic { Heal, Attack, Ward }
+        private const int FamiliarAiCount = (int)FamiliarAi.MixMagic;
+        private const float FamiliarAiPanelHeight = 39f + FamiliarAiCount * 29f;
         private const int FusionOrderIndex = 2;
         private int FamiliarOrderCount => HasBlueCollar ? 3 : 2;
 
@@ -16,12 +19,11 @@ namespace AzureDreamsReimagined
         {
             internal FamiliarAi Ai = FamiliarAi.Direct;
             internal Vector2Int Offset;
-            internal ActorRecord Target;
         }
 
         private readonly Dictionary<ActorRecord, FamiliarOrders> _familiarOrders = new();
-        private readonly Queue<(Vector2Int Cell, Vector2Int Step)> _familiarPath = new();
-        private readonly HashSet<Vector2Int> _familiarVisited = new();
+        private readonly List<(int Spell, int Level)> _familiarAiSpells = new(MaxFamiliarSpells);
+        private Vector2Int? _redFamiliarFormationTarget, _blueFamiliarFormationTarget;
         private int _inventoryActorSlot, _familiarOrderChoice;
         private FamiliarOrderPicker _familiarOrderPicker;
         private FamiliarAi _familiarAiCursor;
@@ -134,7 +136,7 @@ namespace AzureDreamsReimagined
 
         private void RestoreFamiliarOrder(ActorRecord actor, SaveSystem.FamiliarOrder saved)
         {
-            if (saved.ai is < (int)FamiliarAi.Wait or > (int)FamiliarAi.Aggressive) return;
+            if (saved.ai is < (int)FamiliarAi.Wait or > FamiliarAiCount) return;
             var orders = OrdersFor(actor);
             orders.Ai = (FamiliarAi)saved.ai;
             if (saved.offset != Vector2Int.zero && saved.offset.x is >= -1 and <= 1 && saved.offset.y is >= -1 and <= 1)
@@ -219,8 +221,9 @@ namespace AzureDreamsReimagined
         {
             FamiliarAi.Wait => T("Stay still", "Ficar parado"),
             FamiliarAi.Follow => T("Follow", "Seguir"),
-            FamiliarAi.Support => T("Support with magic", "Usar magia de apoio"),
+            FamiliarAi.Support => T("Prefer magic", "Preferir magia"),
             FamiliarAi.Direct => T("Attack directly", "Atacar diretamente"),
+            FamiliarAi.MixMagic => "Mix Magic",
             _ => T("Attack aggressively", "Atacar agressivamente")
         };
 
@@ -229,7 +232,7 @@ namespace AzureDreamsReimagined
             if (_area != Area.Tower || actor == null) return false;
             if (actor == _familiarActor && _familiar) return IsFamiliarDistant();
             return _blueCollarAlly?.View && actor == _blueCollarAlly.Actor &&
-                Distance(_playerCell, _blueCollarAlly.Cell) > FamiliarLostDistance;
+                !UpdateAwareness(actor, _blueCollarAlly.Cell, _playerCell);
         }
 
         private Vector2Int FormationWorldOffset(Vector2Int screen) => Vector2Int.RoundToInt(CameraRelativeMovement(screen));
@@ -254,7 +257,6 @@ namespace AzureDreamsReimagined
         {
             var orders = OrdersFor(actor);
             orders.Ai = ai;
-            orders.Target = null;
             if (actor == _familiarActor) _familiarWaiting = false;
             _familiarOrderPicker = FamiliarOrderPicker.None;
         }
@@ -298,7 +300,8 @@ namespace AzureDreamsReimagined
                         break;
                     }
                     if (vertical != 0 || horizontal != 0)
-                        _familiarAiCursor = (FamiliarAi)Mathf.Clamp((int)_familiarAiCursor + (vertical != 0 ? vertical : horizontal), 1, 5);
+                        _familiarAiCursor = (FamiliarAi)Mathf.Clamp((int)_familiarAiCursor +
+                            (vertical != 0 ? vertical : horizontal), 1, FamiliarAiCount);
                     if (confirm) SetFamiliarAi(actor, _familiarAiCursor);
                     break;
                 case FamiliarOrderPicker.Fusion:
@@ -388,7 +391,7 @@ namespace AzureDreamsReimagined
             {
                 DrawInventoryText(new Rect(panel.x + 10f, panel.y + 7f, panel.width - 20f, 23f),
                     T("Change AI", "Mudar IA"), _bodyStyle);
-                for (int i = 1; i <= 5; i++)
+                for (int i = 1; i <= FamiliarAiCount; i++)
                 {
                     var ai = (FamiliarAi)i;
                     string label = $"{i}  {FamiliarAiLabel(ai)}";
@@ -458,120 +461,181 @@ namespace AzureDreamsReimagined
                 return (Vector2Int.zero, -1);
             }
             if (executeFamiliarCommands && !IsFamiliarLost(actor) && _pendingFamiliarCommands.TryGetValue(actor, out var manual))
-                return PlanManualFamiliarOrder(actor, view, from, manual.Direction, manual.Order, kohDestination, reserved, otherDestination);
+            {
+                // Mix Magic is resolved with Koh's attack. Any unused Mix order falls through to the familiar's AI.
+                if (manual.Order != ManualOrder.Assist)
+                    return PlanManualFamiliarOrder(actor, view, from, manual.Direction, manual.Order, kohDestination, reserved, otherDestination);
+                _pendingFamiliarCommands.Remove(actor);
+            }
             var orders = OrdersFor(actor);
             bool staysStill = orders.Ai == FamiliarAi.Wait || (actor == _familiarActor && _familiarWaiting);
             bool isLost = IsFamiliarLost(actor);
             if (isLost) _pendingFamiliarCommands.Remove(actor);
             if (MonsterExhausted(actor) || ItemImmobilized(actor) || SlowBlocksAction(actor) ||
                 (actor == _familiarActor && _landingFamiliar)) return (Vector2Int.zero, -1);
-            if (isLost)
-            {
-                // A lost familiar cannot be given orders or cast support magic. It still
-                // defends itself when a monster reaches an adjacent, connected tile.
-                int enemy = _creatures.FindIndex(entry => entry.Health > 0 && !IsSubmerged(entry.Actor) &&
-                    Distance(from, entry.Cell) == 1 && FamiliarHasSight(from, entry.Cell));
-                if (enemy >= 0) return (Vector2Int.zero, enemy);
-                if (staysStill) return (Vector2Int.zero, -1);
 
-                // Every non-wait AI searches for Koh. The path routine settles on the
-                // nearest legal cell next to Koh because Koh's own tile is occupied.
-                var seekKoh = FindFamiliarOrderStep(actor, from, kohDestination, kohDestination,
-                    reserved, otherDestination, false);
-                return (seekKoh, -1);
-            }
-            if (staysStill) return (Vector2Int.zero, -1);
-            if (orders.Ai == FamiliarAi.Support && !IsSubmerged(actor) && TryFamiliarSupportMagic(actor, view, from))
-                return (Vector2Int.zero, -1);
-            if (orders.Ai is FamiliarAi.Direct or FamiliarAi.Aggressive && !IsFrog(actor))
+            var behaviour = staysStill ? FamiliarAi.Wait : orders.Ai;
+            if (!isLost && behaviour == FamiliarAi.MixMagic)
+                return (FamiliarFollowStep(actor, from, kohDestination, reserved, otherDestination, isLost), -1);
+            // Retail: with Koh asleep, paralyzed or a frog, every familiar in contact that is not
+            // attacking aggressively attacks directly.
+            if (!isLost && behaviour != FamiliarAi.Aggressive &&
+                (ItemImmobilized(_playerActor) || IsFrog(_playerActor))) behaviour = FamiliarAi.Direct;
+
+            if (Combat.HasStatus(actor, StatusId.CONFUSION))
+                return PlanConfusedFamiliar(actor, from, kohDestination, reserved, otherDestination);
+            if (!IsSubmerged(actor) && TryPlanMeatWalk(actor, from, move => CanTowerStep(from, move) &&
+                    FamiliarOrderCellOpen(actor, from + move, kohDestination, reserved, otherDestination), out var meatStep))
+                return (meatStep, -1);
+            if (Combat.HasStatus(actor, StatusId.BLIND))
             {
-                bool aggressive = orders.Ai == FamiliarAi.Aggressive;
-                int enemy = aggressive && orders.Target != null
-                    ? _creatures.FindIndex(entry => entry.Actor == orders.Target && entry.Health > 0 && !IsSubmerged(entry.Actor)) : -1;
-                if (enemy < 0)
-                {
-                    orders.Target = null;
-                    int nearest = aggressive ? int.MaxValue : 3;
-                    for (int i = 0; i < _creatures.Count; i++)
-                    {
-                        var candidate = _creatures[i];
-                        int distance = Distance(from, candidate.Cell);
-                        if (candidate.Health <= 0 || IsSubmerged(candidate.Actor) || distance >= nearest ||
-                            !FamiliarHasSight(from, candidate.Cell)) continue;
-                        nearest = distance;
-                        enemy = i;
-                    }
-                    if (aggressive && enemy >= 0) orders.Target = _creatures[enemy].Actor;
-                }
+                if (behaviour == FamiliarAi.Wait) return (Vector2Int.zero, -1);
+                int heading = CurrentHeading(actor);
+                var ahead = from + HeadingStep(heading);
+                if (ahead == kohDestination || CellClaimed(ahead, actor)) return (Vector2Int.zero, -1);
+                return (TurnedStep(actor, heading, step => CanTowerStep(from, step) &&
+                    FamiliarOrderCellOpen(actor, from + step, kohDestination, reserved, otherDestination)), -1);
+            }
+
+            bool canUseMagic = !IsSubmerged(actor) && !IsFrog(actor) && CanCastMagic(actor);
+            bool supports = behaviour is FamiliarAi.Direct or FamiliarAi.Aggressive or FamiliarAi.Support;
+            if (canUseMagic && supports) FillFamiliarSpellList(actor, _familiarAiSpells);
+            if (canUseMagic && supports && TryFamiliarAiMagic(actor, view, from, FamiliarMagic.Heal, kohKnown: !isLost))
+                return (Vector2Int.zero, -1);
+
+            if (behaviour == FamiliarAi.Wait)
+            {
+                int adjacent = IsFrog(actor) ? -1 : FindAdjacentFamiliarEnemy(from);
+                return adjacent >= 0 ? FamiliarStrike(actor, from, adjacent) : (Vector2Int.zero, -1);
+            }
+
+            if (behaviour is FamiliarAi.Direct or FamiliarAi.Aggressive && !IsFrog(actor))
+            {
+                bool aggressive = behaviour == FamiliarAi.Aggressive;
+                int bow = FindFamiliarBowGunTarget(actor, from);
+                int enemy = ChooseFamiliarTarget(from, aggressive);
+                if (bow >= 0 && (bow == enemy || (aggressive && enemy < 0))) return FamiliarStrike(actor, from, bow);
                 if (enemy >= 0)
                 {
                     var target = _creatures[enemy].Cell;
-                    if ((Distance(from, target) == 1 && HasTowerPassage(from, target - from)) ||
-                        FindFamiliarBowGunTarget(actor, from) == enemy)
-                    {
-                        if (!IsSubmerged(actor)) return (Vector2Int.zero, enemy);
-                        Surface(actor, from);
+                    if (CanStrike(from, target)) return FamiliarStrike(actor, from, enemy);
+                    // Only the aggressive order spends offensive magic, on one turn in four.
+                    if (aggressive && canUseMagic && RollActorRange(4) == 0 &&
+                        TryFamiliarAiMagic(actor, view, from, FamiliarMagic.Attack, kohKnown: !isLost, enemy))
                         return (Vector2Int.zero, -1);
-                    }
-                    var approach = FindFamiliarOrderStep(actor, from, target, kohDestination, reserved, otherDestination, true);
-                    if (approach != Vector2Int.zero) return (approach, -1);
+                    return (ApproachStep(actor, from, target, step => CanTowerStep(from, step) &&
+                        FamiliarOrderCellOpen(actor, from + step, kohDestination, reserved, otherDestination)), -1);
                 }
             }
-            return (FindFamiliarOrderStep(actor, from, kohDestination + FamiliarFormationTargetOffset(actor),
-                kohDestination, reserved, otherDestination, false), -1);
+            var formationStep = FamiliarFollowStep(actor, from, kohDestination, reserved, otherDestination, isLost);
+            if (formationStep != Vector2Int.zero) return (formationStep, -1);
+            if (!isLost && canUseMagic && behaviour == FamiliarAi.Support &&
+                TryFamiliarAiMagic(actor, view, from, FamiliarMagic.Ward, kohKnown: true))
+                return (Vector2Int.zero, -1);
+            if (!isLost && actor.Species == (byte)MonsterSpecies.MANOEVA && ManoevaCanDisguise &&
+                !_manoevaDisguised.ContainsKey(actor) && RollSpeciesAiOnce(actor, 16))
+                TryManoevaDisguise(actor, from);
+            return (Vector2Int.zero, -1);
+        }
+
+        // Towards its collar position around Koh; a familiar out of contact wanders on its own.
+        private Vector2Int FamiliarFollowStep(ActorRecord actor, Vector2Int from, Vector2Int kohDestination,
+            Vector2Int? reserved, Vector2Int? otherDestination, bool isLost)
+        {
+            bool Open(Vector2Int step) => CanTowerStep(from, step) &&
+                FamiliarOrderCellOpen(actor, from + step, kohDestination, reserved, otherDestination);
+            if (isLost) return RouteStep(actor, from, Open);
+            var goal = kohDestination + FamiliarFormationTargetOffset(actor);
+            if (actor == _familiarActor) _redFamiliarFormationTarget = goal;
+            else _blueFamiliarFormationTarget = goal;
+            if (from == goal) return Vector2Int.zero;
+            // A blocked formation tile is given up for Koh himself, without circling around him.
+            if (!Open(HeadingStep(RoundedHeading(from, goal).Heading))) goal = kohDestination;
+            return ApproachStep(actor, from, goal, Open, holdPastRightAngle: TileDistance(from, kohDestination) == 1);
+        }
+
+        private (Vector2Int Step, int Attack) PlanConfusedFamiliar(ActorRecord actor, Vector2Int from,
+            Vector2Int kohDestination, Vector2Int? reserved, Vector2Int? otherDestination)
+        {
+            if (IsSubmerged(actor))
+            {
+                Surface(actor, from);
+                return (Vector2Int.zero, -1);
+            }
+            // Confused: a random direction whenever anyone is adjacent, Koh and the other familiar included.
+            if (!IsFrog(actor) && HasAdjacentOther(actor, from, kohDestination))
+            {
+                var cell = from + HeadingStep(RollActorRange(8));
+                if (!CanStrike(from, cell)) return (Vector2Int.zero, -1);
+                int enemy = CreatureAt(cell);
+                if (enemy >= 0) return (Vector2Int.zero, enemy);
+                QueueConfusedFriendlyStrike(actor, from, cell, kohDestination);
+                return (Vector2Int.zero, -1);
+            }
+            for (int heading = 0; heading < 8; heading++)
+            {
+                var neighbour = from + HeadingStep(heading);
+                if (neighbour == kohDestination || CellClaimed(neighbour, actor)) return (Vector2Int.zero, -1);
+            }
+            return (TurnedStep(actor, RollActorRange(8), step => CanTowerStep(from, step) &&
+                FamiliarOrderCellOpen(actor, from + step, kohDestination, reserved, otherDestination)), -1);
+        }
+
+        private (Vector2Int Step, int Attack) FamiliarStrike(ActorRecord actor, Vector2Int from, int enemy)
+        {
+            if (!IsSubmerged(actor)) return (Vector2Int.zero, enemy);
+            Surface(actor, from);
+            return (Vector2Int.zero, -1);
+        }
+
+        // Aggressive: anyone in the same room, or closer than four tiles along corridors.
+        // Direct: closer than three tiles. A neighbour within reach always counts.
+        private int ChooseFamiliarTarget(Vector2Int from, bool aggressive)
+        {
+            int room = ActorRoomAt(from), best = -1, bestScore = int.MaxValue;
+            for (int i = 0; i < _creatures.Count; i++)
+            {
+                var candidate = _creatures[i];
+                if (candidate.Health <= 0 || IsSubmerged(candidate.Actor)) continue;
+                int distance = TileDistance(from, candidate.Cell);
+                bool reachable = CanStrike(from, candidate.Cell);
+                bool eligible = reachable || (aggressive
+                    ? room == ActorRoomAt(candidate.Cell) && (room >= 0 || distance < 4)
+                    : distance < 3);
+                int score = distance * 2 + (reachable ? 0 : 1);
+                if (!eligible || score >= bestScore) continue;
+                best = i;
+                bestScore = score;
+            }
+            return best;
+        }
+
+        private int FindAdjacentFamiliarEnemy(Vector2Int from)
+        {
+            for (int i = 0; i < _creatures.Count; i++)
+            {
+                var candidate = _creatures[i];
+                if (candidate.Health > 0 && !IsSubmerged(candidate.Actor) && CanStrike(from, candidate.Cell))
+                    return i;
+            }
+            return -1;
         }
 
         private bool FamiliarOrderCellOpen(ActorRecord actor, Vector2Int cell, Vector2Int kohDestination,
-            Vector2Int? reserved, Vector2Int? otherDestination) =>
+            Vector2Int? reserved, Vector2Int? otherDestination, bool avoidTraps = true) =>
             cell != kohDestination && cell != reserved && cell != otherDestination && cell != _stairCell &&
-            (!_familiar || actor == _familiarActor || cell != _familiarCell) && CreatureAt(cell) < 0 &&
+            (!_familiar || actor == _familiarActor || cell != _familiarCell) && !CreatureClaims(cell) &&
             !_thrownEggs.Exists(ally => ally.Actor != actor && ally.View && ally.Cell == cell) &&
-            !IsRevealedActiveTrap(cell);
+            (!avoidTraps || !IsRevealedActiveTrap(cell));
 
         // A revealed active trap is known danger for a familiar. Hidden traps and
         // disabled traps stay traversable, preserving the normal exploration rules.
         private bool IsRevealedActiveTrap(Vector2Int cell) =>
             TrapAt(cell) is { IsRevealed: true, IsActive: true };
 
-        private Vector2Int FindFamiliarOrderStep(ActorRecord actor, Vector2Int from, Vector2Int target,
-            Vector2Int kohDestination, Vector2Int? reserved, Vector2Int? otherDestination, bool approachingEnemy)
-        {
-            _familiarPath.Clear();
-            _familiarVisited.Clear();
-            _familiarPath.Enqueue((from, Vector2Int.zero));
-            _familiarVisited.Add(from);
-            int bestDistance = int.MaxValue;
-            Vector2Int fallback = Vector2Int.zero;
-            while (_familiarPath.Count > 0)
-            {
-                var (cell, first) = _familiarPath.Dequeue();
-                if (approachingEnemy)
-                {
-                    if (Distance(cell, target) == 1 && HasTowerPassage(cell, target - cell)) return first;
-                }
-                else
-                {
-                    if (cell == target) return first;
-                    var relative = cell - kohDestination;
-                    int distance = Distance(cell, target);
-                    if (Mathf.Abs(relative.x) <= 1 && Mathf.Abs(relative.y) <= 1 && relative != Vector2Int.zero &&
-                        distance < bestDistance)
-                    {
-                        bestDistance = distance;
-                        fallback = first;
-                    }
-                }
-                foreach (var step in FormationDirections)
-                {
-                    var next = cell + step;
-                    if (_familiarVisited.Contains(next) || !CanTowerStep(cell, step) ||
-                        !FamiliarOrderCellOpen(actor, next, kohDestination, reserved, otherDestination)) continue;
-                    _familiarVisited.Add(next);
-                    _familiarPath.Enqueue((next, cell == from ? step : first));
-                }
-            }
-            return fallback;
-        }
+        private static (int DistanceToKoh, int DistanceToFormation) FamiliarPositionScore(
+            Vector2Int cell, Vector2Int kohCell, Vector2Int formationCell) =>
+            ((cell - kohCell).sqrMagnitude, (cell - formationCell).sqrMagnitude);
 
         private bool FamiliarHasSight(Vector2Int from, Vector2Int to, bool clearShot = false)
         {
@@ -595,61 +659,66 @@ namespace AzureDreamsReimagined
         }
 
         // Tries every known spell (up to three, including ones learned from balls) in slot order.
-        private bool TryFamiliarSupportMagic(ActorRecord actor, GameObject view, Vector2Int from)
+        private bool TryFamiliarAiMagic(ActorRecord actor, GameObject view, Vector2Int from, FamiliarMagic purpose,
+            bool kohKnown, int enemy = -1)
         {
-            if (!CanCastMagic(actor)) return false;
-            foreach (var known in FamiliarSpellList(actor))
-                if (TryFamiliarSupportSpell(actor, view, from, known.Spell)) return true;
+            foreach (var known in _familiarAiSpells)
+                if (TryFamiliarAiSpell(actor, view, from, known.Spell, known.Level, purpose, kohKnown, enemy)) return true;
             return false;
         }
 
-        private bool TryFamiliarSupportSpell(ActorRecord actor, GameObject view, Vector2Int from, int spell)
+        // check_scaled_value_threshold: healing waits until HP is low for the level.
+        private static bool NeedsHealing(int health, int maxHealth, int level) =>
+            health > 0 && health < maxHealth && health <= maxHealth / ((level >> 1) + 2);
+
+        private bool TryFamiliarAiSpell(ActorRecord actor, GameObject view, Vector2Int from, int spell, int level,
+            FamiliarMagic purpose, bool kohKnown, int enemy)
         {
-            int cost = NativeSpellCost(actor, spell);
-            if (cost == 0 || actor.MpRaw < cost && !_mpProtection.ContainsKey(actor)) return false;
+            int cost = NativeSpellCost(spell);
+            if (cost == 0 || actor.MpRaw < ConservedMpCost(actor, cost) && !_mpProtection.ContainsKey(actor)) return false;
             int family = SpellFamily(spell);
-            if (family == 5 && !Combat.HasStatus(actor, WallProtectionStatus(spell)))
-                return Cast(actor, from);
-            if (family == 6 && _reflectionTurns == 0) return Cast(actor, from);
-            if (family is 8 or 9)
+            if (purpose == FamiliarMagic.Ward)
             {
-                if (_health > 0 && _health < KohMaxHealth && Distance(from, _playerCell) <= 4 &&
-                    FamiliarHasSight(from, _playerCell, true)) return Cast(_playerActor, _playerCell);
-                if (actor != _familiarActor && _familiar && _familiarHealth > 0 && _familiarHealth < FamiliarMaxHealth &&
-                    Distance(from, _familiarCell) <= 4 && FamiliarHasSight(from, _familiarCell, true))
+                if (family == 15) return !Combat.HasStatus(_playerActor, StatusId.DAMAGE_GUARD) && Cast(_playerActor, _playerCell);
+                if (family == 5) return !Combat.HasStatus(actor, WallProtectionStatus(spell)) && Cast(actor, from);
+                if (family == 6) return _reflectionTurns == 0 && Cast(actor, from);
+                return false;
+            }
+            if (purpose == FamiliarMagic.Heal)
+            {
+                if (family is not (8 or 9)) return false;
+                if (kohKnown && NeedsHealing(_health, KohMaxHealth, _playerActor.Level) &&
+                    TileDistance(from, _playerCell) <= 4 && FamiliarHasSight(from, _playerCell, true))
+                    return Cast(_playerActor, _playerCell);
+                if (actor != _familiarActor && _familiar && NeedsHealing(_familiarHealth, FamiliarMaxHealth, _familiarActor.Level) &&
+                    TileDistance(from, _familiarCell) <= 4 && FamiliarHasSight(from, _familiarCell, true))
                     return Cast(_familiarActor, _familiarCell);
                 var blue = _blueCollarAlly;
-                if (blue?.View && actor != blue.Actor && blue.Actor.Hp > 0 && blue.Actor.Hp < blue.Actor.MaxHp &&
-                    Distance(from, blue.Cell) <= 4 && FamiliarHasSight(from, blue.Cell, true))
+                if (blue?.View && actor != blue.Actor && NeedsHealing(blue.Actor.Hp, blue.Actor.MaxHp, blue.Actor.Level) &&
+                    TileDistance(from, blue.Cell) <= 4 && FamiliarHasSight(from, blue.Cell, true))
                     return Cast(blue.Actor, blue.Cell);
-                if (actor.Hp < actor.MaxHp) return Cast(actor, from);
-                return false;
+                return NeedsHealing(actor == _familiarActor ? _familiarHealth : actor.Hp,
+                    actor == _familiarActor ? FamiliarMaxHealth : actor.MaxHp, actor.Level) && Cast(actor, from);
             }
             int power = DirectSpellPower(spell);
             sbyte status = DirectSpellStatus(spell);
             if (power == 0 && status == 0 && family != 13) return false;
-            int nearest = 5, enemy = -1;
-            for (int i = 0; i < _creatures.Count; i++)
-            {
-                var candidate = _creatures[i];
-                int distance = Distance(from, candidate.Cell);
-                if (candidate.Health <= 0 || distance >= nearest ||
-                    (family == 13 && candidate.Actor.Level <= 1) ||
-                    (status != 0 && Combat.HasStatus(candidate.Actor, status)) ||
-                    !FamiliarHasSight(from, candidate.Cell, true)) continue;
-                nearest = distance;
-                enemy = i;
-            }
-            return enemy >= 0 && Cast(_creatures[enemy].Actor, _creatures[enemy].Cell);
+            if (enemy < 0) return false;
+            var chosen = _creatures[enemy];
+            if (TileDistance(from, chosen.Cell) > 4 || !IsAligned(from, chosen.Cell) ||
+                (family == 13 && chosen.Actor.Level <= 1) ||
+                (status != 0 && Combat.HasStatus(chosen.Actor, status)) ||
+                !FamiliarHasSight(from, chosen.Cell, true)) return false;
+            return Cast(chosen.Actor, chosen.Cell);
 
             bool Cast(ActorRecord target, Vector2Int cell)
             {
                 if (!SpendMonsterMp(actor, cost)) return false;
+                RevertManoevaDisguise(actor);
                 var direction = cell == from ? _towerFacing : cell - from;
                 QueueMonsterSpriteAction(view, direction, casting: true);
                 int element = UnitElement(actor);
                 QueueSpellCue(spell, element, from, cell);
-                int level = FamiliarSpellLevel(actor, spell);
                 _spellImpactAction += () => ResolveCrystalBall(spell, element, actor, target, from, cell, direction, from, level);
                 return true;
             }

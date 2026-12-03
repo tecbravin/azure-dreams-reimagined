@@ -52,7 +52,7 @@ MonoBehaviour:
   surfaceShader: {fileID: 4800000, guid: aeae4c31bf4248c58780c7cd63d2603c, type: 3}
   surfaceTextures:
   - {fileID: 2800000, guid: 9212f97c630de574c97c1257f0eebe04, type: 3}
-  - {fileID: 2800000, guid: 2271dc1e06f5e43438a4f7f8d255955c, type: 3}
+  - {fileID: 2800000, guid: 7bf6f0f37dda5f4459099559e2042d27, type: 3}
   - {fileID: 2800000, guid: 1fc336fdb1db1a942b47c5094161c580, type: 3}
   - {fileID: 2800000, guid: 9a15029c3cfcef0448ebf18ee4154db9, type: 3}
   - {fileID: 2800000, guid: 6215ce34fe99c25428c1c8c42c9555fd, type: 3}

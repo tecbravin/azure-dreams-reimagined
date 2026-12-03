@@ -25,31 +25,53 @@ namespace AzureDreamsReimagined
             SlotSpin = 0x524,
             SlotStart = 0x526,
             WheelTick = 0x701,
+            // Critical hit (resolve_attack_damage_and_effects: play_sound_if_enabled(0x700) before the 0x601 hit).
+            Critical = 0x700,
+            // Carrying (decomp src/dungeon/player/object): try_begin_lift_object 0x511, update_lift_object 0x510
+            // when the lift fails, begin_throw_carried_object 0x512, update_put_down_carried_object 0x50C (0x517 on
+            // a cell flagged 0x400).
+            Lift = 0x511,
+            LiftFail = 0x510,
+            Throw = 0x512,
+            PutDown = 0x50C,
             GymMiss = 0x506,
             GymCatch = 0x512,
             GymThrowBack = 0x525,
             CoinPickup = 0x516,
             FeedFamiliar = 0x51E,
             Hit = 0x601,
+            // Beldo's flashback script (opcode 1E 02 06).
+            BeldoStrike = 0x602,
             WeaponSwing = 0x605,
             Punch = 0x606,
             Rumble = 0x608,
+            KrakenShock = 0x60F,
             TrapConfusion = 0x611,
             FallingWeight = 0x612,
             Frog = 0x613,
             TrapTrigger = 0x614,
             TrapSlow = 0x615,
+            TrapSleep = 0x520,
+            TrapBars = 0x50D,
+            TrapRust = 0x70A,
             Restore = 0x702,
             TrapWarp = 0x705,
             Summon = 0x704,
+            // Return magic: create_five_point_effect 0x704, finished circle 0x603, familiar crystals 0x802.
+            ReturnCircle = 0x704,
+            ReturnBeam = 0x603,
             ReturnMagic = 0x802,
             MonsterAttack = 0x804,
             CycloneDash = 0x80E,
+            // Picket's theft dash plays the same cue (picket state 0x17: play_sound_if_enabled(0x80E)).
+            PicketDash = 0x80E,
             MonsterDefeat = 0x805,
             MonsterDefeatAlt = 0x806,
             BaloonPop = 0x807,
             Spell = 0x816,
-            TerrainShift = 0x818
+            TerrainShift = 0x818,
+            // The last stroke of Beldo's sword summon.
+            SealBreak = 0x819
         }
 
         private AudioSource _gameplayAudio;

@@ -27,6 +27,7 @@ namespace AzureDreamsReimagined
         private RetailTownResidentSpriteView _retailTownSprite;
         private Vector3 _walkOffset, _hitDirection;
         private float _hitStartedAt = float.NegativeInfinity;
+        private bool _shocked;
         internal const float HitDuration = 0.22f;
         internal float HitProgress => Mathf.Clamp01((Time.time - _hitStartedAt) / HitDuration);
         internal Vector3 HitOffset
@@ -36,14 +37,18 @@ namespace AzureDreamsReimagined
                 float progress = HitProgress;
                 if (progress >= 1f) return Vector3.zero;
                 float amount = Mathf.Sin(Mathf.Sqrt(progress) * Mathf.PI);
+                if (_shocked)
+                    return (_hitDirection * (0.065f * Mathf.Sin(progress * 8f * Mathf.PI)) + Vector3.up * 0.06f) * amount;
                 return (_hitDirection * 0.17f + Vector3.up * 0.035f) * amount;
             }
         }
 
-        internal void PresentHit(Vector3 away)
+        internal void PresentHit(Vector3 away, bool shock = false)
         {
+            if (!shock && _shocked && HitProgress < 1f) return;
             away.y = 0f;
             _hitDirection = away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward;
+            _shocked = shock;
             _hitStartedAt = Time.time;
         }
         private bool _hasSpeed, _hasWalking, _hasRunning, _billboard, _initialized;
@@ -164,7 +169,10 @@ namespace AzureDreamsReimagined
             }
             if (_visual == null) return;
             bool proceduralRun = IsRunningNow && (!_kohSprite || !_kohSprite.HasRetailRun);
-            float step = moving && !_monsterSprite && (!IsRunningNow || proceduralRun) ? Mathf.Sin(cycle * Mathf.PI * 2f) : 0f;
+            // Koh's own sprite plays a complete walk cycle; the generic per-tile bob and roll on top of it
+            // (one bump per 0.16s step) made him shake while walking in the tower.
+            bool ownGait = _kohSprite && !proceduralRun;
+            float step = moving && !_monsterSprite && !ownGait && (!IsRunningNow || proceduralRun) ? Mathf.Sin(cycle * Mathf.PI * 2f) : 0f;
             _walkOffset = Vector3.up * (Mathf.Abs(step) * (proceduralRun ? 0.085f : 0.05f));
             _visual.localRotation = Quaternion.Euler(proceduralRun ? 10f : 0f, 0f, step * (proceduralRun ? 5f : 3f));
         }

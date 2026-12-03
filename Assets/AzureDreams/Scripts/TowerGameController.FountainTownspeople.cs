@@ -14,8 +14,9 @@ namespace AzureDreamsReimagined
             {
                 ("center_nada",T("Townswoman","Moradora"),new(62,65)),
                 ("center_hear",T("Child","Criança"),new(67,65)),
+                ("center_miru",T("Child","Criança"),new(61,65)),
                 ("center_jacof",T("Farmer","Fazendeiro"),new(72,69)),
-                ("center_pop",T("Townsman","Morador"),new(72,75)),
+                ("center_pop",T("T-shirt seller","Vendedor de camisetas"),new(72,75)),
                 ("center_uncle",T("Townsman","Morador"),new(67,79)),
                 ("center_aunt",T("Aunt","Tia"),new(60,79)),
                 ("center_aunt_2",T("Townswoman","Moradora"),new(55,73)),
@@ -23,16 +24,37 @@ namespace AzureDreamsReimagined
             foreach(var resident in residents)
             {
                 if(FindStoryActor(resident.Id)) continue;
-                SpawnStoryResident("dar",resident.Id,resident.Name,resident.Cell);
+                const float loopRadius=8f;
+                const float kikuAngle=-1.166f;
+                const float angularSeparation=.80f;
+                Vector3? placed=null;
+                if(resident.Id=="center_hear") placed=FountainChildPosition(kikuAngle,loopRadius);
+                else if(resident.Id=="center_miru") placed=FountainChildPosition(kikuAngle-angularSeparation,loopRadius);
+                SpawnStoryResident("dar",resident.Id,resident.Name,resident.Cell,placed);
                 var npc=FindStoryActor(resident.Id);
                 if(!npc) continue;
                 // Never inherit the restaurant customer's lines from the fallback prefab.
                 npc.dialogueLines=System.Array.Empty<string>();
                 npc.loopDialogue=false;
+                if(resident.Id is "center_hear" or "center_miru")
+                {
+                    if(resident.Id=="center_miru") RetailResidentBanks.ApplyBank(npc.gameObject,"miru");
+                    var startPosition=npc.transform.position;
+                    var center=new Vector2(64f,72f);
+                    var angle=Mathf.Atan2(startPosition.z-center.y,startPosition.x-center.x);
+                    npc.ConfigureCircularPatrol(center,loopRadius,angle,.28f,_walls,
+                        UsingRetailTown?RetailTownSize:MapSize,_townBuildings,FountainChildGroundPosition);
+                }
                 var toward=new Vector3(64f,0f,72f)-npc.transform.position;toward.y=0;
                 if(toward.sqrMagnitude>.001f) npc.transform.rotation=Quaternion.LookRotation(toward);
+                if(resident.Id=="center_pop") CreateTshirtStall(npc);
             }
         }
+
+        private Vector3 FountainChildPosition(float angle,float radius) => RetailTownActorPosition(
+            new Vector3(64f+Mathf.Cos(angle)*radius,0f,72f+Mathf.Sin(angle)*radius),0f);
+
+        private Vector3 FountainChildGroundPosition(Vector3 position) => RetailTownActorPosition(position,0f);
         // Original English pages, not the fallback restaurant prefab dialogue.
         // 0x2CE009 (61), 0x2CE108 (60), 0x2CE1F1 (45), 0x2CEE5A (62),
         // 0x2CEFE0 (44), 0x2CF120 (31), 0x2CE87F (64).
@@ -47,6 +69,7 @@ namespace AzureDreamsReimagined
                             "Dizem que as canções das crianças são mensagens de Deus. Será que é verdade?"),
                         new TownStoryLine("But I still have no idea what they are singing about.",
                             "Mas ainda não faço ideia do que elas estão cantando."));
+                case "center_miru":
                 case "center_hear":
                     string attack = _attackAction?.GetBindingDisplayString() ?? "Attack";
                     string inventory = _inventoryAction?.GetBindingDisplayString() ?? "I";

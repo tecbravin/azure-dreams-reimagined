@@ -1,0 +1,383 @@
+{
+  "atlas": "BowlingMushrom",
+  "source": "TOWN/TOWN.BIN, bowling overlay and captured 0c_alley VRAM",
+  "cellSize": 64,
+  "originX": 32,
+  "originY": 48,
+  "coordinateOrigin": "top-left",
+  "frames": [
+    {
+      "x": 0,
+      "y": 0,
+      "source": "0x800F284C"
+    },
+    {
+      "x": 64,
+      "y": 0,
+      "source": "0x800F2858"
+    },
+    {
+      "x": 128,
+      "y": 0,
+      "source": "0x800F2864"
+    },
+    {
+      "x": 192,
+      "y": 0,
+      "source": "0x800F2870"
+    },
+    {
+      "x": 256,
+      "y": 0,
+      "source": "0x800F287C"
+    },
+    {
+      "x": 320,
+      "y": 0,
+      "source": "0x800F2888"
+    },
+    {
+      "x": 384,
+      "y": 0,
+      "source": "0x800F2894"
+    },
+    {
+      "x": 448,
+      "y": 0,
+      "source": "0x800F28A0"
+    },
+    {
+      "x": 0,
+      "y": 64,
+      "source": "0x800F28AC"
+    },
+    {
+      "x": 64,
+      "y": 64,
+      "source": "0x800F28B8"
+    },
+    {
+      "x": 128,
+      "y": 64,
+      "source": "0x800F28C4"
+    },
+    {
+      "x": 192,
+      "y": 64,
+      "source": "0x800F28D0"
+    },
+    {
+      "x": 256,
+      "y": 64,
+      "source": "0x800F28DC"
+    },
+    {
+      "x": 320,
+      "y": 64,
+      "source": "0x800F28E8"
+    },
+    {
+      "x": 384,
+      "y": 64,
+      "source": "0x800F2900"
+    },
+    {
+      "x": 448,
+      "y": 64,
+      "source": "0x800F290C"
+    },
+    {
+      "x": 0,
+      "y": 128,
+      "source": "0x800F2918"
+    },
+    {
+      "x": 64,
+      "y": 128,
+      "source": "0x800F2924"
+    },
+    {
+      "x": 128,
+      "y": 128,
+      "source": "0x800F2930"
+    },
+    {
+      "x": 192,
+      "y": 128,
+      "source": "0x800F293C"
+    },
+    {
+      "x": 256,
+      "y": 128,
+      "source": "0x800F2948"
+    },
+    {
+      "x": 320,
+      "y": 128,
+      "source": "0x800F2954"
+    },
+    {
+      "x": 384,
+      "y": 128,
+      "source": "0x800F2960"
+    },
+    {
+      "x": 448,
+      "y": 128,
+      "source": "0x800F296C"
+    },
+    {
+      "x": 0,
+      "y": 192,
+      "source": "0x800F2978"
+    },
+    {
+      "x": 64,
+      "y": 192,
+      "source": "0x800F2984"
+    },
+    {
+      "x": 128,
+      "y": 192,
+      "source": "0x800F2990"
+    },
+    {
+      "x": 192,
+      "y": 192,
+      "source": "0x800F299C"
+    },
+    {
+      "x": 256,
+      "y": 192,
+      "source": "0x800F29A8"
+    }
+  ],
+  "animations": [
+    {
+      "name": "idle",
+      "source": "0x800F29B4",
+      "loop": true,
+      "frames": [
+        {
+          "frame": 0,
+          "ticks": 6
+        },
+        {
+          "frame": 1,
+          "ticks": 6
+        },
+        {
+          "frame": 3,
+          "ticks": 6
+        },
+        {
+          "frame": 4,
+          "ticks": 6
+        },
+        {
+          "frame": 3,
+          "ticks": 6
+        },
+        {
+          "frame": 2,
+          "ticks": 6
+        },
+        {
+          "frame": 1,
+          "ticks": 6
+        },
+        {
+          "frame": 0,
+          "ticks": 6
+        },
+        {
+          "frame": 5,
+          "ticks": 6
+        },
+        {
+          "frame": 6,
+          "ticks": 6
+        },
+        {
+          "frame": 7,
+          "ticks": 6
+        },
+        {
+          "frame": 8,
+          "ticks": 6
+        },
+        {
+          "frame": 7,
+          "ticks": 6
+        },
+        {
+          "frame": 6,
+          "ticks": 6
+        },
+        {
+          "frame": 5,
+          "ticks": 6
+        }
+      ]
+    },
+    {
+      "name": "settle_a",
+      "source": "0x800F2A34",
+      "loop": false,
+      "frames": [
+        {
+          "frame": 18,
+          "ticks": 4
+        },
+        {
+          "frame": 19,
+          "ticks": 4
+        },
+        {
+          "frame": 20,
+          "ticks": 4
+        },
+        {
+          "frame": 21,
+          "ticks": 4
+        }
+      ]
+    },
+    {
+      "name": "settle_b",
+      "source": "0x800F2A5C",
+      "loop": false,
+      "frames": [
+        {
+          "frame": 22,
+          "ticks": 4
+        },
+        {
+          "frame": 23,
+          "ticks": 4
+        },
+        {
+          "frame": 24,
+          "ticks": 4
+        },
+        {
+          "frame": 25,
+          "ticks": 4
+        },
+        {
+          "frame": 26,
+          "ticks": 4
+        },
+        {
+          "frame": 27,
+          "ticks": 4
+        },
+        {
+          "frame": 28,
+          "ticks": 4
+        },
+        {
+          "frame": 0,
+          "ticks": 4
+        },
+        {
+          "frame": 18,
+          "ticks": 4
+        },
+        {
+          "frame": 19,
+          "ticks": 4
+        },
+        {
+          "frame": 20,
+          "ticks": 4
+        },
+        {
+          "frame": 21,
+          "ticks": 4
+        }
+      ]
+    },
+    {
+      "name": "hit_c",
+      "source": "0x800F2AC4",
+      "loop": false,
+      "frames": [
+        {
+          "frame": 9,
+          "ticks": 4
+        },
+        {
+          "frame": 16,
+          "ticks": 4
+        },
+        {
+          "frame": 17,
+          "ticks": 4
+        },
+        {
+          "frame": 18,
+          "ticks": 4
+        },
+        {
+          "frame": 19,
+          "ticks": 4
+        },
+        {
+          "frame": 20,
+          "ticks": 4
+        },
+        {
+          "frame": 21,
+          "ticks": 4
+        }
+      ]
+    },
+    {
+      "name": "reaction_a",
+      "source": "0x800F2B04",
+      "loop": true,
+      "frames": [
+        {
+          "frame": 14,
+          "ticks": 4
+        },
+        {
+          "frame": 15,
+          "ticks": 4
+        },
+        {
+          "frame": 12,
+          "ticks": 4
+        },
+        {
+          "frame": 13,
+          "ticks": 4
+        }
+      ]
+    },
+    {
+      "name": "reaction_b",
+      "source": "0x800F2B2C",
+      "loop": true,
+      "frames": [
+        {
+          "frame": 9,
+          "ticks": 4
+        },
+        {
+          "frame": 10,
+          "ticks": 4
+        },
+        {
+          "frame": 11,
+          "ticks": 4
+        },
+        {
+          "frame": 10,
+          "ticks": 4
+        }
+      ]
+    }
+  ]
+}

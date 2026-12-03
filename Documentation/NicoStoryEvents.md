@@ -16,6 +16,14 @@ The Nico route follows the day-by-day order recovered from the town-event refere
 
 Nico's eight original portrait variants are available under `StreamingAssets/Media/Portraits/Dialogue`. Their four-frame expressions animate while a Nico story dialogue is open.
 
+## Fountain donation staging (`TOWN.BIN` 0x2CF800–0x2D05FB)
+
+Talk to Nico in the central square and answer **Sure, I will**, then pick 0 G, 1 G, 100 G or 1,000 G.
+After a paid donation the town music fades (31 frames), Ghosh's theme starts, Ghosh walks in, matches the
+donation plus 1 G, walks away, and the town music returns. Nico's reaction alternates between "he called
+me Lady" and "so cultured". With 0 G or not enough gold she says it was stupid to expect better.
+The fountain needs a donation total of 3,000 (each donation adds twice the amount plus 1).
+
 ## Dialogue evidence
 
 Nico's spoken pages are decoded directly from the US `TOWN.BIN` Shift-JIS

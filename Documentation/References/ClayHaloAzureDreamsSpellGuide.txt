@@ -1,0 +1,430 @@
+CLAY HALO’S AZURE DREAMS SPELL GUIDE
+
+--------------------------------------------------------------------------------
+
+I’ve made a video version of this guide! You can view it on YouTube here if you
+prefer video to text:
+
+https://www.youtube.com/watch?v=y42cgpi4KNY
+
+--------------------------------------------------------------------------------
+
+CONTENTS
+
+1.0 Spell Basics
+1.1 Spells 101
+1.2 Spell Genus
+1.3 Spell List
+1.4 Hidden Spells
+
+2.0 Mixture Magic
+2.1 Mixture Magic Basics
+2.2 Mixture Magic List
+2.3 Full Mixture Magic Effect Explanation
+
+3.0 Spell Inheritance & Spellballs
+3.1 Fusion & the ‘Top Slot’
+3.2 The Perks of Hidden Spell Mons
+3.3 Spellballs & the ‘Bottom Slot’
+
+4.0 Levelling Spells
+4.1 Levelling Basics
+4.2 Genus Switching
+4.3 Mono-Typing
+4.4 High Level Spells
+
+5.0 Goodbye & Further Reading
+
+
+--------------------------------------------------------------------------------
+
+
+1.0 Spell Basics
+
+1.1 Spells 101
+
+In Azure Dreams, every monster innately has access to one spell. Spells which
+are known by a monster appear on their status screen, along with the genus and
+level of the spell, which we’ll get into later. The spell can be used in combat
+directly from the command menu or used automatically via AI protocol number 5.
+All spells need to hit their target to take effect, and require an unobstructed
+line-of-sight. All spells also effect friendlies as well as enemies.
+
+
+1.2 Spell Genus
+
+All spells have a ‘natural’ Genus – Genus is this game’s name for element. There
+are three main Genuses in the game – Fire, Wind and Water. The Genuses have a
+classic rock-paper-scissors relationship: Water is strong against Fire, Fire is
+strong against Wind, and Wind is strong against Water...for some reason. 
+
+Each spell has a ‘Natural’ Genus, which is the Genus the spell is naturally
+found in, which will always match the Natural Genus of the monster it’s found
+on. The Genus of monsters and the spells on them can be altered through
+consumable items and monster fusion. So a ‘Natural’ Genus simply means the Genus
+that a monster or spell will be as long as you don’t change it with one of these
+items or through fusion. 
+
+When spells change Genus, their names become slightly modified – for example the
+Natural Water Genus spell ‘DeHeal’, becomes ‘DeoHeal’ when the monster’s Genus
+is changed to Wind.
+
+
+1.3 Spell List
+
+Here’s a list of all the normal spells in the game:
+
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Natural Genus | Fire      | Wind      | Water     | Effect        | MP |Power|
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Fire          | Sled      | NoaSled   | NeoSled   | Direct Attack | 8  | 8   |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Fire          | Brid      | NoaBrid   | NeoBrid   | Direct Attack | 10 | 10  |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Fire          | Breath    | NoaBreath | NeoBreath | Direct Attack | 12 | 16  |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Fire          | Rise      | NoaRise   | NeoRise   | Direct Attack | 12 | 16  |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Fire          | Poison    | NoaPoison | NeoPoison | Poisons       | 8  | N/A |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Wind          | LaBind    | LoBind    | LeoBind   | Paralyses     | 12 | N/A |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Wind          | LaBlind   | LoBlind   | LeoBlind  | Blinds        | 8  | N/A |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Wind          | LaDown    | LoDown    | LeoDown   | Levels Down   | 9  | N/A |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Wind          | LaGrave   | LoGrave   | LeoGrave  | Direct Attack | 12 | 24  |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Wind          | LaSleep   | LoSleep   | LeoSleep  | Causes Sleep  | 10 | N/A |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Water         | DeaHeal   | DeoHeal   | DeHeal    | Heals HP      | 10 | N/A |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Water         | DeaForth  | DeoForth  | DeForth   | Heals HP      | 16 | N/A |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Water         | DeaMirror | DeoMirror | DeMirror  | Reflect Magic | 8  | N/A |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Water         | DeaRock   | DeoRock   | DeRock    | Creates Rock  | 6  | N/A |
+ 
++---------------+-----------+-----------+-----------+---------------+----+-----+
+| Water         | DeaWall   | DeoWall   | DeWall    | Buffs Defence | 8  | N/A |
++---------------+-----------+-----------+-----------+---------------+----+-----+
+
+You’ll notice most of the fire spells inflict direct damage; the only exception
+being ‘Poison’. Also, notice how the spell name changes when the genus of the
+spell changes – Brid becomes NoaBrid when changed to the Wind Genus, for
+example. But, even though the element of the spell will change, the other stats
+like damage, MP cost etc. remain the same. 
+
+Next are the natural Wind spells – you’ll notice most of them cause ailments and
+debuffs. At the bottom are the natural Water spells. While the natural fire
+spells mostly do damage, and the natural wind spells are mostly debuffs, natural
+water spells are mostly heals and buffs. Something to bear in mind when building
+your monsters.
+
+Aside from the fifteen normal spells listed, there is a post-game monster which
+possesses a unique spell called Dark Wave. This spell has unique effects. When
+used directly it grants Koh several turns of invincibility. When used as mixture
+magic (a topic we’ll get into later), it insta-kills all enemies within a 3x3
+grid directly in front of the player. 
+
+It’s a unique and highly powerful spell which has very little to do with the
+normal spells you’ll use in the main game, and is, like the monster it comes on,
+more of a reward for completing the game than an actual spell you’ll be using to
+play the game.
+
+
+1.4 Hidden Spells
+
+So, every mon innately has access to one of the spells in the above list, and
+some mons have the same spell. For instance, both Knight and Volcano have the
+spell ‘Sled’. But when you hatch mons from their eggs, you will discover that
+some monsters don’t have their spell listed on their status screen. This is
+because some mons are always born with their spells ‘hidden’. This means the
+spell doesn’t appear on their status screen, and they cannot use or level the
+spell until the spell is revealed.
+
+To reveal a hidden spell, you need to fuse together two mons that have hidden
+spells. Whichever mon retains its form in the fusion will come out the other
+side with their spell revealed. The spell will then function as normal from then
+on. 
+
+If you want to know more about what happens to spells when fusing monsters, I
+have a guide on monster fusion here on Gamefaqs: 
+
+https://gamefaqs.gamespot.com/ps/196675-azure-dreams/faqs/82075 
+
+and a video version here:
+
+https://youtube/Hdo1WLtXGUs
+
+That covers the basics, so let’s move on to looking at Mixture Magic.
+
+
+
+2.0 Mixture Magic
+
+2.1 Mixture Magic Basics
+
+We now know spells can be used by your monsters in combat, but you can also
+combine both the MCs and your mon’s turns to perform Mixture Magic with that
+spell. Mixture Magic is a way for a monster to use one of their spells to stack
+additional elemental damage onto Koh’s attack, with a much lower MP cost for
+your mons per cast. 
+
+All spells can be cast as Mixture Magic, with varying effects. Some Mixture
+Magics have a higher damage output, some have a greater area of effect. Some can
+also inflict statues. Also, while wands have lower physical stats which can’t be
+upgraded, (with the exception of the rare Trained Wand), they greatly boost the
+additional damage from Mixture Magic, making them a good option if your
+play-style leans heavily on Mixture Magic. 
+
+Mixture Magic can be used directly from the combat menu, activating on your next
+attack, or can be used automatically via AI protocol 3. If you have multiple
+spells, then the highest level spell will be the one used automatically for
+Mixture Magic. If multiple spells are tied at the same level, then the AI will
+use them for Mixture Magic randomly. 
+
+For this reason, it’s always a good idea to have the spell that produces your
+most commonly used Mixture Magic at a higher level than the rest, to save you
+having to continually select it from the combat menu.
+
+
+2.2 Mixture Magic List
+
+Which exact Mixture Magic you get depends on the spell your mon uses. There is a
+brilliant table made by FenLupis. It’s peak GameFaqs, and lists all the
+variations. 
+
+Original is here: 
+
+https://gamefaqs.gamespot.com/ps/196675-azure-dreams/map/15828-spell-reference-s
+heet
+
+I’m not sure about the meta of referencing Gamefaq guides within a Gamefaq
+guide, but for you the reader, I would recommend having this guide open in
+another tab while you read this one, so you can reference it when you need to!
+
+I’ll use FenLupis’s table during this section as a reference point, so let’s
+walk through these Mixture Magics now based on their effects. 
+
+
+2.3 Full Mixture Magic Effect Explanation
+
+The first 6 spell variants in Fenlupis’s table; Sled, Brid, Breath, Rise,
+DeaForth, DeaHeal, produce either Flame Sword, Blizzard Sword or Wind Cutter,
+depending on the Genus of the spell used.
+
+These produce the same effect, but with the damage being of the same element as
+the spell used. These ‘sword’ named Mixture Magics are always a good option for
+a mon to have. In many ways, these are the most ‘basic’ kind of Mixture Magic,
+producing a single hit against a single target for a very small MP cost. But
+this isn’t a bad thing. 
+
+These Mixture Magics are so MP efficient you can use them constantly for an
+entire dungeon session. They are like your bread-and-butter Mixture Magic, that
+works really well when used automatically though AI protocol 3. They’re
+fantastic.  
+
+The next group of spells produce the wave-type Mixture Magic; Grave, Poison, Lo
+Down.
+
+Another great magic which is like an upgraded version of the ‘basic’ magic we
+just looked at. They also hit a single target, but add an additional hit. After
+the standard melee hit, they then produce one more pure-element hit for another
+decent chunk of damage. 
+
+The cost for this upgrade is a 50% raise in the MP cost. These are good basic
+options if your mon has a large MP pool, but consistent success with them may
+also depend on you running into MP healing items while in the dungeon, or having
+a mon that can eat items to regenerate MP. Otherwise your mon’s MP may not last
+the entire trip. 
+
+Oh, and you may notice the Grave-spell variations produce a special, high-cost
+version of the magic. This is completely and totally not worth it – and I think
+this was a way for the game to nerf an otherwise very strong spell. 
+
+Moving on to the next group, the DeWall and DeMirror spells produce the ‘blade’
+named Mixture Magics, which are single target single hit spells like the ‘sword’
+types, but tend to have a lower damage output. 
+
+As an upside, they have an extra effect. Aqua blade delivers a second,
+moderate-damage hit, while the other two Genus magics have a good change of
+inflicting a status ailment on the opponent. They cost the same amount of MP as
+the basic ‘sword’ named magics, and while I prefer the more straightforward
+’sword’ types, I think these can be just as good of an option as a standard,
+go-to Mixture Magic. 
+
+The next group of Mixture Magic is quite unique. I call the Mixture Magic that
+is produced by the DeRock spell variants the ‘mythical’ types, as they produce
+an image of a mythical creature when used. They deliver a strong pure-element
+attack across a specific area. The Fire and Wind variations effect a 1 by 8 tile
+area stretching directly out from the MC’s position, in the direction he’s
+facing when launching the attack. The water variation summons a water dragon
+which hits every enemy in the current room, regardless of how big the room is. 
+
+It’s a strong magic, but with an appropriately high MP cost of 2 per cast. In my
+opinion, this is a good supplementary Mixture Magic, which is only good to use
+situationally – particularly when you’re outnumbered, and can line up multiple
+enemies to hit in one attack. 
+
+Finally the heavy hitters. The LoBlind, LoBind and LoSleep spell variants
+produce Mix Magic that cost a whopping 4MP per cast but can be used very
+effectively as room clearers. The water and wind versions hit the whole room,
+while the fire version hits a 7x7 tile area around the MC. All versions do very
+heavy damage to all enemies caught in blast. 
+
+Like the previous group, these are excellent in those uncommon situations when
+you’re being ganked by multiple enemies at once – monster ambushes, hordes etc.
+So, like the mythical types, these haymaker magics are a great supplement for a
+more basic MP efficient option like the ‘sword’ types. In fact, I prefer these
+to the mythical Mixture Magics – though that’s just my opinion, as I know some
+Azure Dreams players really like the mythical types.
+
+
+
+3.0 Spell Inheritance & Spellballs
+
+3.1 Fusion & the ‘Top Slot’
+
+You can gain another spell on any mon via fusion. When two mons with either one
+or two spells are fused together, the resulting monster will retain the form of
+the highest-level parent, whichever Genus has the type advantage between the
+two, and a spell from each monster being fused. And of course, if the fusion
+results in a Genus change, then all spells will immediately change into the
+appropriate Genus-specific version. 
+
+Again, I go into full detail in my fusion guide, but as far as inheriting two
+spells go, the fused mon will always get the spell in the top slot from each
+parent. This will remain true no matter how many other spells or what other
+spells any of the parents have in the other slots. So keep in mind that if you
+want to pass on a spell via fusion – it needs to be in the top slot. 
+
+
+3.2 The Perks of Hidden Spell Mons
+
+The top slot spell will always be the innate spell for that monster, unless the
+monster’s spell is hidden. If a monster’s spell is hidden, it’s top slot will be
+blank, and you’ll therefore be able to attach another spell into that slot
+through fusion. This is one of the subtle advantages of hidden spell mons. It
+may be a pain to have to fuse to reveal their spell, but they can be used in
+this way to give a monster a spell in its top slot that it wouldn’t ordinarily
+have. So, they can really come in handy.
+
+
+3.3 Spellballs & the ‘Bottom Slot’
+
+Spellballs are very strong in Azure Dreams. Not just because of their utility in
+dungeons, but also because they provide the only way to first complete a mon’s
+spell list. So we know how to acquire spells in the first two slots on a mon
+(fusion guide has all the details) – but what about that ‘bottom slot’? Although
+‘bottom slot’ sounds like a nickname you’d probably get in prison, it’s actually
+the third spell slot every mon has access to, but one that can’t get filled when
+fusing monsters with less than three spells already. 
+
+The only way to get a third spell on a mon, (if you don’t already have one to
+fuse), is to use the appropriate Spellball on that monster once it’s been
+upgraded with White Sand all the way up to 10 charges. So for instance, if you
+charge a Pillar Spellball, which has the Rise effect, up to 10, and then use it
+on a mon with a free slot, it’ll immediately learn the spell ‘Rise’. 
+
+As an example, if you wanted to build a monster with three spells - let’s say
+you want to do it with a Kraken, giving it Dewall, DeRock and DeHeal in that
+order: first, you’ll need to reveal the Kraken’s hidden spell DeWall by fusing
+it with another hidden spell mon, making sure you got a Kraken back. Then you
+could combine it with a Uboat for DeRock. Finally, you could then give it a +10
+Recovery Spellball for DeHeal in the bottom slot. 
+
+By planning fusions and preparing specific Spellballs, you can completely
+control a mons’ spells and therefore their build and play-style. It’s also a
+good idea to take the Mixture Magic you’ll get into consideration as well,
+particularly if you use it a lot.
+
+By the way, you can add any spell in any free slot with a Spellball, from top to
+bottom, but there’s just no point in using it to fill the first or second slots
+as it wouldn’t be worth the considerable time and effort of getting a +10
+Spellball, since it’s very easy to fill those two slots through planned fusions.
+
+
+
+4.0 Levelling Spells
+
+4.1 Levelling Basics
+
+The level of a spell determines its power – higher level spells do more damage
+when used directly AND when used for mixture magic. This has no effect on
+certain spells that don’t have any power scaling, like DeRock for example, but
+will still effect the Mixture Magic produced by DeRock.
+
+Spells level up along with your monster as it gains EXP, but this is only true
+for spells of the same Natural Genus of your monster. Spells not naturally of
+that Genus will not level up. So for instance, if you mon is a Fire type with
+Brid and LaSleep, Brid will level up, but LaSleep won’t, as it’s a natural Wind
+spell. You can tell which spells will level up based on the way they look on
+that mon’s status screen. Only spells highlighted with a yellow box will level
+up along with your mon. 
+
+
+4.2 Genus Switching
+
+So, what do you do if you’ve got spells from different Natural Genuses on one
+mon? Well, you can switch the Genus of you mon with a Genus-changing consumable
+to level the other spell or spells up. Because lower-level spells will level up
+more quickly, you’ll be able to catch up a lot of the levels you lost. You can
+regularly switch Genus like this to keep the levels of all your spells fairly
+even. But the downside is that none of your spells will be as high a level as
+they would be if you had just Natural Genus spells which can keep up with your
+mon’s current level.
+
+
+4.3 Mono-Typing
+
+So aside from Genus switching, the other strategy for building a mon’s spell
+list is mono-typing. Like with the Kraken example earlier, you can just simply
+keep all the spells on your mon as the same Natural Genus. This way you don’t
+have to worry about switching Genus regularly, and all the spells will be kept
+at the same, higher level. 
+
+Of course, this will limit you to choosing from only 5 out of a possible 15
+kinds of spells – so it’s really a cost/benefit calculation you have to run
+yourself when planning your mons. Which do you prefer, a Genus switching build
+where the average spell level will be lower but potential customisation is
+higher? Or a no-fuss mono-type build that limits customisation but ensures solid
+spell levels across the board? Experiment, and decide which you like. 
+
+
+4.4 High Level Spells
+
+Aside from levelling spells up with a single monster, there is a fairly
+straight-forward way of getting higher levels spells onto a fresh monster
+through fusion with a ‘spell donor’. Levelled spells can be passed on from
+higher to lower-level monsters via a Leva Fruit fusion. I call this strategy
+‘daisy-chaining’. For more information on this, check out my fusion guide, where
+I explain all the basics of daisy-chaining.
+
+
+
+5.0 Goodbye and Further Reading
+
+Okay, I think that’s the basics of spells covered in Azure Dreams.
+
+For more information on Azure Dreams, you can check out my other guides on
+Gamefaqs. I’m also now making video versions of my guides on my second channel
+on YouTube, which you can check out here:
+https://www.youtube.com/channel/UCrr0qxtTkIMOsB7vuj2bsKg
+
+Magic Chart by FenLupis:
+https://gamefaqs.gamespot.com/ps/196675-azure-dreams/map/15828-spell-reference-s
+heet

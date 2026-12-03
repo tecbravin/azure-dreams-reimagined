@@ -199,12 +199,12 @@ namespace AzureDreamsReimagined
                 foreach (var sprite in _pullBagFrames) if (sprite) Destroy(sprite);
             if (_closeBagFrames != null)
                 foreach (var sprite in _closeBagFrames) if (sprite) Destroy(sprite);
-            if (_elevatorSide) Destroy(_elevatorSide);
-            if (_elevatorCrystalMesh) Destroy(_elevatorCrystalMesh);
-            if (_elevatorFrames != null)
-                foreach (var sprite in _elevatorFrames) if (sprite) Destroy(sprite);
+            ReleaseElevatorSprites();
+            if (_streamedElevatorSheet) Destroy(_streamedElevatorSheet);
             if (_spellOrbSprite) Destroy(_spellOrbSprite);
             if (_spellOrbTexture) Destroy(_spellOrbTexture);
+            if (_softOrbSprite) Destroy(_softOrbSprite);
+            if (_softOrbTexture) Destroy(_softOrbTexture);
             if (_swordMixtureFrames != null)
                 foreach (var frame in _swordMixtureFrames) if (frame) Destroy(frame);
             if (_swordMixtureAtlas) Destroy(_swordMixtureAtlas);
@@ -300,7 +300,10 @@ namespace AzureDreamsReimagined
             _towerWallVertices = wallVertices;
             _towerCutawayMesh = _managedWallMesh.GetComponent<MeshFilter>().sharedMesh;
             _towerCutawayMesh.MarkDynamic();
-            if (includeBackdrop && retail) BuildTowerBackdrop(retailTiles);
+            // Always: the retail backdrop (and the Reimagined fractal) does not need this floor's tile
+            // material. Floors without one (a random floor whose retail stairs could not be placed,
+            // second-tower floors past the tile table) used to get no background at all.
+            if (includeBackdrop) BuildTowerBackdrop(retailTiles);
         }
 
         private void BuildTowerBackdrop(Material material)

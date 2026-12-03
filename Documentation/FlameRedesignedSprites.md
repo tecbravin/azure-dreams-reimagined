@@ -1,0 +1,11 @@
+# Flame HD — Reimagined-only integration
+
+60generated body poses, five painted views plus three mirrors, seven runtime actions. Art generated with built-in imagegen from native06_Flame.png/json (species6). Original Flame is an armored sword/shield monster, not a body made of fire. Dark metal armor,redscarf/shield,bluegauntlets/rim preserved. Sources/raw/prompts/model guide/individual512PNGs/GIF/ZIP in ArtExperiments/FlameHD/FullSheet-v1/.
+
+Tools/install_flame_hd.py installs3840x2304RGBAatlas/JSON,mask and4LUTs under Resources/Reimagined/Monsters/HD/Flame; MonsterTurnSpriteView HD lookup adds6. Classic/originalprefab/transform/source atlas untouched. Runtime384pxcells at288PPU(64native x6art x.75packing), pivots measured against indexed community96pxClassicbounds, opaque feet at96. Sprite bounds trim padding but keep anchor. Artwork is generated interpretation, not extracted original sprites.
+
+Nativewalkgroups0–4,attack10–14,guard/cast30–34 retain originalticks. Selectedposes0–44,137–151. Idle holds sourcepose2+5*view. Sleep/defeat currently hold that idlebody; hit reuses attack recovery. These last mappings are explicit fallback presentations, not newly extracted sleep/hit/defeat art. Native separatefire/slash/spellcircle banks are not additional bodyposes and remain outside this replacement. Actual gameplay defeat keeps existing16tickfade. No Flame-specific renderer or weapon-equipment system changed.
+
+Original species6 palette regions:blueaccents2–5,redcloth/shield6–9. Two separate masks/LUTramps keep metal neutral. Existing elementalpalettes and commonstatus/sapohiding retained. Future colour customizations use sameatlas+LUT pattern.
+
+Validation Unity6000.6.7f1,noPlay/PlayerPrefs:60sprites,896weighted samples,56action/facing selections,8actualLateUpdates,4modechanges,4palettes,status/frog/species guards.6GPUrenders Classic/HD/enemy/fire/water/wind/flash: normalClassicbounds[75,64,177,169],HD[76,65,177,169],within1px. Compile0errors0warnings.60alpha bounds/sourcehash/sequencechecks andZIPCRCpassed. Atlas/mask4096limit,RGBA32,mips/Trilinear/Clamp/nonreadable,Standalone/WebGL;LUTnoMips/Bilinear/sRGB. Evidence Validation/FlameHD/. No gameplay driven; owner in-gamevisualreview remains.

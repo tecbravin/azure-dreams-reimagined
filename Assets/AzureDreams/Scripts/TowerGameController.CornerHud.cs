@@ -37,17 +37,22 @@ namespace AzureDreamsReimagined
             DrawRetailHudPlaque(plaque);
             if (_hudGoldIcon)
                 GUI.DrawTexture(new Rect(plaque.x+5f,plaque.y+9f,16f,16f),_hudGoldIcon,ScaleMode.ScaleToFit,true);
-            DrawInventoryFittedText(new Rect(plaque.x+24f,plaque.y+3f,plaque.width-29f,28f),$"{_gold}G",InventoryEmphasisStyle(_bodyStyle));
+            DrawInventoryFittedText(new Rect(plaque.x+24f,plaque.y+3f,plaque.width-29f,28f),HudGoldText(),InventoryEmphasisStyle(_bodyStyle));
         }
 
         private static Rect CornerSettingsButton(float width,bool town) =>
             new Rect(width-42f,town ? 65f : 58f,26f,26f);
 
+        private GUIContent _cornerSettingsContent;
+
         private void DrawCornerSettingsButton(Rect button)
         {
             LoadCornerHudIcons();
 
-            if (GUI.Button(button,new GUIContent(string.Empty,T("Settings [O]","Configurações [O]"))))
+            // Reused content (was a new GUIContent per OnGUI event); the tooltip follows the language.
+            _cornerSettingsContent ??= new GUIContent(string.Empty);
+            _cornerSettingsContent.tooltip = T("Settings [O]","Configurações [O]");
+            if (CrispButton(button,_cornerSettingsContent))
             {
                 PlayRetailSound(RetailSfx.Confirm);
                 OpenSettings();

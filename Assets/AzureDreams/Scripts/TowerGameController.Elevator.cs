@@ -1,16 +1,19 @@
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
         [SerializeField] private Texture2D _elevatorSheet;
+        private const string ElevatorImagePath = "torre/elevator.png";
+        private Texture2D _streamedElevatorSheet;
+        private bool _elevatorSheetRequested;
         private Sprite[] _elevatorFrames;
         private Sprite _elevatorSide;
-        private Mesh _elevatorCrystalMesh;
-        private readonly System.Collections.Generic.List<(Transform Familiar, Transform Crystal, Vector3 Start,
-            Vector3 Scale, Vector3 Offset, float Spin)> _elevatorFamiliars = new(2);
-        private const float ElevatorBoardingDuration = 0.32f;
+        private readonly System.Collections.Generic.List<FamiliarCrystal> _elevatorFamiliars = new(2);
+        // The platform waits while the crystals form (16 retail ticks; elapsed time runs at tower speed).
+        private const float ElevatorBoardingDuration = 16f / RetailFrameRate * TowerAnimationSpeed;
         private const float ElevatorBlockDepth = 2.05f;
         private const float ElevatorBlockHalfWidth = 0.48f;
         private SpriteRenderer _elevatorBase, _elevatorGlow;
@@ -57,10 +60,10 @@ namespace AzureDreamsReimagined
         private Vector3 TowerQuakeShake()
         {
             float elapsed = _quakeAscending ? _elevatorElapsed : (Time.time - _towerShakeStartedAt) * TowerAnimationSpeed;
-            if (elapsed >= ElevatorAscentDuration) return Vector3.zero;
+            if (elapsed >= ElevatorAscentDuration) return ImpactShake();
             float amplitude = (_quakeAscending ? 0.24f : 0.12f) * (1f - elapsed / ElevatorAscentDuration);
             return _gameCamera.transform.right * (Mathf.Sin(elapsed * 83f) * amplitude) +
-                _gameCamera.transform.up * (Mathf.Sin(elapsed * 111f) * amplitude * 0.55f);
+                _gameCamera.transform.up * (Mathf.Sin(elapsed * 111f) * amplitude * 0.55f) + ImpactShake();
         }
         private const float ElevatorAscentDuration = 1.15f;
         private static readonly Vector2Int[] ElevatorColors =
@@ -69,27 +72,94 @@ namespace AzureDreamsReimagined
             new(67, 67), new(133, 67), new(199, 67), new(265, 67), new(67, 133)
         };
 
-        private bool HasRetailElevatorArt => _elevatorSheet && _elevatorSheet.width >= 329 && _elevatorSheet.height >= 197;
+        private static readonly Vector2Int[] RedesignedElevatorColors =
+        {
+            new(25, 250), new(265, 250), new(506, 250), new(747, 250), new(988, 250),
+            new(265, 488), new(506, 488), new(747, 488), new(988, 488), new(265, 726)
+        };
+        private static bool IsRedesignedElevatorSheet(Texture2D sheet) =>
+            sheet && sheet.width == 1254 && sheet.height == 1254;
+        private static bool IsElevatorSheet(Texture2D sheet) =>
+            IsRedesignedElevatorSheet(sheet) || (sheet && sheet.width >= 329 && sheet.width <= 350 && sheet.height >= 197);
+        private bool HasRetailElevatorArt => IsElevatorSheet(_streamedElevatorSheet) || IsElevatorSheet(_elevatorSheet);
+
+        private bool EnsureElevatorSprites()
+        {
+            RequestStreamedElevatorSheet();
+            if (_elevatorFrames != null) return true;
+            if (!HasRetailElevatorArt)
+                _elevatorSheet = AssetMode.Load<Texture2D>("Tower/elevatorSheet");
+            if (!HasRetailElevatorArt) return false;
+            BuildElevatorSprites(_streamedElevatorSheet ? _streamedElevatorSheet : _elevatorSheet);
+            return true;
+        }
+
+        private Coroutine RequestStreamedElevatorSheet(bool background = false)
+        {
+            if (_elevatorSheetRequested || !Application.isPlaying || !isActiveAndEnabled) return null;
+            _elevatorSheetRequested = true;
+            return StartCoroutine(LoadStreamedElevatorSheet(background));
+        }
+
+        private System.Collections.IEnumerator LoadStreamedElevatorSheet(bool background)
+        {
+            using var request = UnityWebRequestTexture.GetTexture(
+                StreamedMediaUrl(ElevatorImagePath, fromStreamingAssetsRoot: true), nonReadable: true);
+            request.timeout = 15;
+            var operation = request.SendWebRequest();
+            if (background) operation.priority = -1;
+            yield return operation;
+            var sheet = request.result == UnityWebRequest.Result.Success ? DownloadHandlerTexture.GetContent(request) : null;
+            if (!IsRedesignedElevatorSheet(sheet))
+            {
+                if (sheet) Destroy(sheet);
+                if (background) _elevatorSheetRequested = false;
+                yield break;
+            }
+
+            _streamedElevatorSheet = sheet;
+            sheet.filterMode = FilterMode.Bilinear;
+            sheet.wrapMode = TextureWrapMode.Clamp;
+            if (_area != Area.Tower) yield break;
+            BuildElevatorSprites(sheet);
+            RefreshElevatorSides(_elevatorPlatform);
+            RefreshElevatorSides(_secondTowerElevator);
+            AnimateTowerElevator();
+            AnimateSecondTowerElevator();
+        }
+
+        private void BuildElevatorSprites(Texture2D sheet)
+        {
+            ReleaseElevatorSprites();
+            bool redesigned = IsRedesignedElevatorSheet(sheet);
+            var cells = redesigned ? RedesignedElevatorColors : ElevatorColors;
+            int size = redesigned ? 240 : 64;
+            _elevatorFrames = new Sprite[cells.Length];
+            for (int i = 0; i < cells.Length; i++)
+            {
+                var cell = cells[i];
+                _elevatorFrames[i] = Sprite.Create(sheet, new Rect(cell.x, sheet.height - cell.y - size, size, size),
+                    Vector2.one * 0.5f, size, 0, SpriteMeshType.FullRect);
+            }
+            var side = redesigned ? new Rect(25, sheet.height - 962, 240, 474) : new Rect(1, sheet.height - 197, 64, 130);
+            _elevatorSide = Sprite.Create(sheet, side, new Vector2(0.5f, 1f), size, 0, SpriteMeshType.FullRect);
+        }
+
+        private void ReleaseElevatorSprites()
+        {
+            if (_elevatorSide) Destroy(_elevatorSide);
+            if (_elevatorFrames != null)
+                foreach (var sprite in _elevatorFrames) if (sprite) Destroy(sprite);
+            _elevatorFrames = null;
+            _elevatorSide = null;
+        }
 
         private void CreateTowerElevator()
         {
-            if (!HasRetailElevatorArt)
-                _elevatorSheet = AssetMode.Load<Texture2D>("Tower/ElevatorSheet");
-            if (!HasRetailElevatorArt)
+            if (!EnsureElevatorSprites())
             {
                 _elevatorPlatform = CreateMarker(_stairCell, "Tower Stairs", _accentMaterial, PrimitiveType.Cylinder, 0.7f).transform;
                 return;
-            }
-            if (_elevatorFrames == null)
-            {
-                _elevatorFrames = new Sprite[ElevatorColors.Length];
-                for (int i = 0; i < ElevatorColors.Length; i++)
-                {
-                    var cell = ElevatorColors[i];
-                    _elevatorFrames[i] = Sprite.Create(_elevatorSheet,
-                        new Rect(cell.x, _elevatorSheet.height - cell.y - 64, 64, 64),
-                        Vector2.one * 0.5f, 64f, 0, SpriteMeshType.FullRect);
-                }
             }
             var root = new GameObject("Tower Stairs");
             root.transform.SetParent(transform, false);
@@ -105,6 +175,7 @@ namespace AzureDreamsReimagined
 
         private void BeginElevatorAscent(bool fromQuake = false)
         {
+            PrewarmBeldoFloorAssets(_floor + 1); // 30 -> 31 (vision) and 39 -> 40 (fight)
             _elevatorAscending = true;
             _quakeAscending = fromQuake;
             _elevatorElapsed = 0f;
@@ -113,12 +184,11 @@ namespace AzureDreamsReimagined
             _playerLocomotion?.Present(Vector3.zero, 0f, false);
             Animate(_playerAnimation, false);
             if (fromQuake) return;
-            Vector3 right = _gameCamera ? _gameCamera.transform.right : Vector3.right;
-            right.y = 0f;
-            right.Normalize();
-            AddElevatorFamiliar(_familiar, right * 0.76f, new Color(1f, 0.21f, 0.25f), 1f);
-            AddElevatorFamiliar(_blueCollarAlly?.View, -right * 0.76f, new Color(0.22f, 0.52f, 1f), -1f);
-            PresentElevatorFamiliars(0f, Vector3.zero);
+            // Native slot order: the two familiars start on opposite sides of Koh.
+            AddElevatorFamiliar(_familiar, 0, _familiarActor);
+            AddElevatorFamiliar(_blueCollarAlly?.View, 1, _blueCollarAlly?.Actor);
+            PresentElevatorFamiliars(0f);
+            if (_elevatorFamiliars.Count > 0) PlayRetailSound(RetailSfx.ReturnMagic);
             var sound = AssetMode.Load<AudioClip>("Tower/ElevatorAscent");
             if (!sound) return;
             if (!_elevatorAudio)
@@ -147,7 +217,7 @@ namespace AzureDreamsReimagined
             }
             else if (_elevatorPlatform) _elevatorPlatform.position = _elevatorStart + rise;
             if (_player) _player.transform.position = _elevatorRiderStart + rise;
-            PresentElevatorFamiliars(progress, rise);
+            PresentElevatorFamiliars(deltaTime / TowerAnimationSpeed * RetailFrameRate);
             if (progress < 1f) return;
             _elevatorAscending = false;
             CompleteElevatorAscent();
@@ -157,15 +227,7 @@ namespace AzureDreamsReimagined
         {
             if (_elevatorAscending && _player) _player.transform.position = _elevatorRiderStart;
             if (_elevatorAscending && !_quakeAscending && _elevatorPlatform) _elevatorPlatform.position = _elevatorStart;
-            foreach (var rider in _elevatorFamiliars)
-            {
-                if (rider.Familiar)
-                {
-                    rider.Familiar.position = rider.Start;
-                    rider.Familiar.localScale = rider.Scale;
-                }
-                if (rider.Crystal) RemoveGenerated(rider.Crystal.gameObject);
-            }
+            foreach (var crystal in _elevatorFamiliars) crystal.Release();
             _elevatorFamiliars.Clear();
             _quakeAscending = false;
             _towerShakeStartedAt = float.NegativeInfinity;
@@ -179,9 +241,6 @@ namespace AzureDreamsReimagined
 
         private void AddElevatorBlockSides(Transform root)
         {
-            if (!_elevatorSide)
-                _elevatorSide = Sprite.Create(_elevatorSheet, new Rect(1f, _elevatorSheet.height - 197f, 64f, 130f),
-                    new Vector2(0.5f, 1f), 64f, 0, SpriteMeshType.FullRect);
             for (int i = 0; i < 4; i++)
             {
                 var face = new GameObject("Elevator block face");
@@ -191,67 +250,40 @@ namespace AzureDreamsReimagined
                 // The terrain's step faces sit at the tile boundary (0.5).
                 // Keep the moving block inside that boundary to avoid coplanar faces.
                 face.transform.localPosition = rotation * (Vector3.back * ElevatorBlockHalfWidth);
-                face.transform.localScale = new Vector3(2f * ElevatorBlockHalfWidth, ElevatorBlockDepth * 32f / 65f, 1f);
                 var renderer = face.AddComponent<SpriteRenderer>();
-                renderer.sprite = _elevatorSide;
                 renderer.sortingOrder = -3;
+                ApplyElevatorSide(renderer);
             }
         }
 
-        private void AddElevatorFamiliar(GameObject familiar, Vector3 offset, Color tint, float spin)
+        private void ApplyElevatorSide(SpriteRenderer renderer)
         {
-            if (!familiar) return;
-            var crystal = new GameObject(spin > 0f ? "Red elevator crystal" : "Blue elevator crystal");
-            crystal.transform.SetParent(transform, false);
-            crystal.AddComponent<MeshFilter>().sharedMesh = ElevatorCrystalMesh();
-            var renderer = crystal.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = _accentMaterial;
-            var colors = new MaterialPropertyBlock();
-            colors.SetColor("_BaseColor", tint);
-            colors.SetColor("_Color", tint);
-            renderer.SetPropertyBlock(colors);
-            _generated.Add(crystal);
-            _elevatorFamiliars.Add((familiar.transform, crystal.transform, familiar.transform.position,
-                familiar.transform.localScale, offset, spin));
+            renderer.sprite = _elevatorSide;
+            renderer.transform.localScale = new Vector3(2f * ElevatorBlockHalfWidth,
+                ElevatorBlockDepth / _elevatorSide.bounds.size.y, 1f);
         }
 
-        private Mesh ElevatorCrystalMesh()
+        private void RefreshElevatorSides(Transform root)
         {
-            if (_elevatorCrystalMesh) return _elevatorCrystalMesh;
-            var ring = new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
-            var vertices = new Vector3[24];
-            var indices = new int[24];
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 a = ring[i] * 0.24f, b = ring[(i + 1) % 4] * 0.24f;
-                int start = i * 6;
-                vertices[start] = a;
-                vertices[start + 1] = b;
-                vertices[start + 2] = Vector3.up * 0.43f;
-                vertices[start + 3] = b;
-                vertices[start + 4] = a;
-                vertices[start + 5] = Vector3.down * 0.43f;
-                for (int j = 0; j < 6; j++) indices[start + j] = start + j;
-            }
-            _elevatorCrystalMesh = new Mesh { name = "Elevator familiar crystal", vertices = vertices, triangles = indices };
-            _elevatorCrystalMesh.RecalculateNormals();
-            _elevatorCrystalMesh.RecalculateBounds();
-            return _elevatorCrystalMesh;
+            if (!root) return;
+            foreach (Transform child in root)
+                if (child.name == "Elevator block face" && child.TryGetComponent<SpriteRenderer>(out var renderer))
+                    ApplyElevatorSide(renderer);
         }
 
-        private void PresentElevatorFamiliars(float ascent, Vector3 rise)
+        private void AddElevatorFamiliar(GameObject familiar, int slot, AzureDreams.Core.ActorRecord actor)
         {
-            float boarding = Mathf.SmoothStep(0f, 1f, _elevatorElapsed / ElevatorBoardingDuration);
-            foreach (var rider in _elevatorFamiliars)
-            {
-                if (!rider.Familiar || !rider.Crystal) continue;
-                float angle = rider.Spin * ascent * 720f;
-                Vector3 center = _elevatorRiderStart + rider.Offset + rise + Vector3.up * 0.34f;
-                rider.Crystal.SetPositionAndRotation(center, Quaternion.Euler(0f, angle, 12f * rider.Spin));
-                rider.Crystal.localScale = Vector3.one * Mathf.Lerp(0.2f, 1f, boarding);
-                rider.Familiar.position = Vector3.Lerp(rider.Start, center, boarding);
-                rider.Familiar.localScale = rider.Scale * Mathf.Lerp(1f, 0.04f, boarding);
-            }
+            if (!familiar || !familiar.activeInHierarchy) return;
+            // Reimagined: the elevator crystal colour follows the slot, not the genus: familiar 1 red (fire), familiar 2 blue (water).
+            _elevatorFamiliars.Add(new FamiliarCrystal(familiar, slot, slot == 0 ? 1 : 2));
+        }
+
+        /// <summary>The crystals orbit Koh, who rides the platform.</summary>
+        private void PresentElevatorFamiliars(float ticks)
+        {
+            if (!_player) return;
+            var kohFeet = _player.transform.position + Vector3.down * 0.55f;
+            foreach (var crystal in _elevatorFamiliars) crystal.Advance(ticks, kohFeet, _gameCamera);
         }
 
         private SpriteRenderer CreateElevatorLayer(Transform parent, string name, float height, int sorting)

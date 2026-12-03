@@ -15,6 +15,21 @@ namespace AzureDreamsReimagined
         [SerializeField] private AudioClip _prologueBabyCry;
         private float _prologueAngelStarted;
         private Texture2D _prologueClouds;
+        private Texture2D _prologueSky;
+        private RenderTexture _prologueAngelSoftAura;
+        private Texture2D _prologueAngelSoftAuraSource;
+        private Material _prologueAngelAuraMaterial;
+        [System.Serializable]
+        private sealed class OpeningAngelAlignment
+        {
+            public int atlasWidth, atlasHeight;
+            public float[] xOffsets;
+        }
+        private OpeningAngelAlignment _prologueAngelAlignment;
+        private bool _prologueAngelAlignmentLoaded;
+        private GUIStyle _prologueNameInputStyle;
+        private GUIStyle _prologueNameConfirmStyle;
+        private readonly GUIContent _prologueConfirmContent = new();
         private const string AngelMusicCue = "AngelSong";
         [SerializeField] private GameObject _prologuePriest;
 
@@ -72,6 +87,8 @@ namespace AzureDreamsReimagined
             ("Angel", "On your way! Enjoy!", "Pode ir! Divirta-se!")
         };
 
+        private const int BirthDefaultNameSuggestion = 3;
+        private const int BirthChosenNameSuggestion = 5;
         private static readonly (string Speaker, string En, string Pt)[] BirthLines =
         {
             ("", "Whaaaa, whaaaa.", "Uááá, uááá."),
@@ -125,13 +142,9 @@ namespace AzureDreamsReimagined
             ("Aunt", "... you’re...", "... você é..."),
             ("Grandpa", "It’s Guy’s Familiar!\nHe’s got Guy’s [Monster Tamer’s Collar] on him!", "É o familiar de Guy!\nEle está com o [Colar de Domador de Monstros] de Guy!"),
             ("Grandpa", "Why is a familiar with Guy’s collar here with no sign of Guy!", "Por que um familiar está aqui com o colar de Guy, sem nenhum sinal dele!"),
-            ("Wreath", "Aaaa, ......\nGuy!", "Aaah, ......\nGuy!"),
-            ("Aunt", "Guy never did return, did he?", "Guy nunca mais voltou, não é?"),
-            ("Wreath", "......", "......"),
-            ("Aunt", "Coming to this city, you had accumulated numerous familiars,\nand the future was looking so bright.", "Quando veio para esta cidade, você já tinha reunido muitos familiares,\ne o futuro parecia tão promissor."),
-            ("Aunt", "Now you’re pregnant with your second child.", "Agora você está grávida do seu segundo filho."),
-            ("Wreath", "... I was prepared...", "... Eu estava preparada..."),
-            ("Wreath", "... I was prepared that this might happen someday.", "... Eu estava preparada para a possibilidade de isso acontecer algum dia.")
+            ("Wreath", "Aaaa, ......\nGuy!", "Aaah, ......\nGuy!")
+            // The scene ends on Wreath's cry ("Aaaa, ......" / "Guy!") and her turning away (user request): the original
+            // goes on with the Aunt/Wreath exchange (TOWN.BIN, end of 0x427CDC–0x4283EF), left out here.
         };
 
         // TOWN.BIN 0x412CE9–0x412F1C.
@@ -169,12 +182,19 @@ namespace AzureDreamsReimagined
         {
             _dialogueTextScroll = Vector2.zero;
             if (IsAngelPhase(_prologue) && !IsAngelPhase(phase)) ReleaseAngelPresentation();
+            StopPrologueAct();
+            _rainCameraZ = RainCameraDepth;
             _prologue = phase;
             _focusPrologueName = phase == Prologue.Name;
             _prologueLine = 0;
             _prologueChoice = 0;
             _prologueStarted = Time.unscaledTime;
-            if (phase == Prologue.Birth && _prologueBabyCry) PlayRetailClip(_prologueBabyCry, 0.85f);
+            if (phase == Prologue.Wake) StartFirstFloorPreload();
+            if (phase == Prologue.Birth)
+            {
+                if (!_prologueBabyCry) _prologueBabyCry = AssetMode.Load<AudioClip>("Sfx/Prologue/BabyCry");
+                if (_prologueBabyCry) PlayRetailClip(_prologueBabyCry, 0.85f);
+            }
             if (phase is Prologue.Rain or Prologue.ReturnInRain)
             {
                 PresentRainCast();
@@ -209,6 +229,9 @@ namespace AzureDreamsReimagined
             if (_playingMusicCue == AngelMusicCue) ReleaseAreaMusic();
             if (_prologueClouds) Destroy(_prologueClouds);
             _prologueClouds = null;
+            if (_prologueSky) Destroy(_prologueSky);
+            _prologueSky = null;
+            ReleasePrologueAngelAura();
         }
 
         private IEnumerator PlayPrologueFilm(int index, Prologue next)
@@ -289,6 +312,7 @@ namespace AzureDreamsReimagined
 
         private bool HandlePrologueInput()
         {
+            UpdatePrologueAudio();
             if (_prologue == Prologue.Off) return _prologueBlack > 0f;
             // The prologue uses the same hold-to-skip control as dialogue:
             // Cancel (Q by default), rather than the map button.
@@ -345,7 +369,7 @@ namespace AzureDreamsReimagined
 
         private void AdvancePrologue()
         {
-            if (_prologueHold > 0f || _prologueBlack > 0f) return;
+            if (_prologueHold > 0f || _prologueBlack > 0f || _prologueActing) return;
             _dialogueTextScroll = Vector2.zero;
             if (EditingPrologueName)
                 _prologueName = string.IsNullOrWhiteSpace(_prologueName) ? DefaultHeroName : _prologueName.Trim();
@@ -366,6 +390,9 @@ namespace AzureDreamsReimagined
             if (_prologueLine + 1 < lineCount)
             {
                 _prologueLine++;
+                if (_prologue == Prologue.Birth && _prologueLine == BirthDefaultNameSuggestion &&
+                    string.Equals(_prologueName?.Trim(), DefaultHeroName, System.StringComparison.OrdinalIgnoreCase))
+                    _prologueLine = BirthChosenNameSuggestion;
                 if (blessing)
                 {
                     if (CurrentBlessingCue == BlessingCue.Impact) StartCoroutine(PlayJordaImpact());
@@ -375,8 +402,15 @@ namespace AzureDreamsReimagined
                 _prologueChoice = 0;
                 if (_prologue is Prologue.Rain or Prologue.ReturnInRain)
                     PresentRainCast();
+                if (_prologue == Prologue.Childhood && _prologueLine == ChildhoodGuyAnswers)
+                    BeginPrologueAct(PrologueGuyAnswersNico());
+                if (_prologue == Prologue.Childhood && _prologueLine == ChildhoodGuyScolds)
+                    BeginPrologueAct(PrologueGuyConfrontsKoh());
                 if (_prologue == Prologue.Wake && _prologueLine == 1)
                     BeginPrologueTransition(WakeFromPrologueBed(true, continueWakeDialogue: true), fade: false);
+                // Koh jumps out of bed right after Nico's "Get up and greet him" line (Weedy's "Yup!" follows).
+                if (_prologue == Prologue.Wake && _prologueLine == WakeLines.Length - 1 && _wakingInBed)
+                    BeginPrologueTransition(WakeFromPrologueBed(true, resumeLine: _prologueLine), fade: false);
                 return;
             }
 
@@ -429,6 +463,8 @@ namespace AzureDreamsReimagined
 
         private IEnumerator EnterPrologueHome()
         {
+            if (!_prologueBabyCry) _prologueBabyCry = AssetMode.Load<AudioClip>("Sfx/Prologue/BabyCry");
+            if (_prologueBabyCry) _prologueBabyCry.LoadAudioData();
             StreamPortrait(WreathBirthPortrait);
             StreamMediaSprite("Title/WreathResting", 96f);
             StreamMediaSprite("Title/Newborn", 96f);
@@ -438,7 +474,8 @@ namespace AzureDreamsReimagined
             yield return LoadPrologueBedroom();
             float deadline = Time.unscaledTime + 3f;
             while (_prologueHomeLoaded && Time.unscaledTime < deadline &&
-                   (!StreamMediaSprite("Title/WreathResting", 96f) || !StreamMediaSprite("Title/Newborn", 96f)))
+                   (!StreamMediaSprite("Title/WreathResting", 96f) || !StreamMediaSprite("Title/Newborn", 96f) ||
+                    (_prologueBabyCry && _prologueBabyCry.loadState == AudioDataLoadState.Loading)))
                 yield return null;
             if (_prologueHomeLoaded)
             {
@@ -449,7 +486,8 @@ namespace AzureDreamsReimagined
                 ClearPrologueCast();
                 Vector3 bed = CellPosition(HomeLayoutCell(HouseIndex, WakeUpBeds[HouseIndex]));
                 _player.transform.position = bed;
-                PlacePrologueActor("guy", bed + Vector3.left * 0.85f + Vector3.back * 0.25f);
+                var birthGuy = PlacePrologueActor("guy", bed + Vector3.left * 0.85f + Vector3.back * 0.25f + PrologueScreenRight());
+                birthGuy?.GetComponent<ActorLocomotionView>()?.Present(-PrologueScreenRight(), 0f, false);
                 Vector3 mattress = bed + Vector3.up * MattressHeight;
                 PlaceBirthSprite("WreathResting", mattress + Vector3.forward * 0.18f);
                 PlaceBirthSprite("Newborn", mattress + Vector3.right * 0.34f + Vector3.back * 0.24f);
@@ -471,6 +509,23 @@ namespace AzureDreamsReimagined
             var renderer = pose.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
             pose.transform.position += Vector3.up * sprite.bounds.extents.y;
+            if (name == "WreathResting") PlaceBirthBlanket(pose.transform, renderer);
+        }
+
+        private static void PlaceBirthBlanket(Transform mother, SpriteRenderer motherRenderer)
+        {
+            var quilt = AssetMode.Load<Sprite>("Town/Prologue/BirthBlanket");
+            if (!quilt) return;
+            var cover = new GameObject("Original bed blanket");
+            cover.transform.SetParent(mother, false);
+            // Same billboard as Wreath: cover the chest-to-feet pixels, leaving her face visible.
+            cover.transform.localPosition = new Vector3(16f / 96f, -1f / 96f, -.01f);
+            cover.transform.localScale = new Vector3(1.4f, 1f, 1f);
+            var renderer = cover.AddComponent<SpriteRenderer>();
+            renderer.sprite = quilt;
+            renderer.sharedMaterial = motherRenderer.sharedMaterial;
+            renderer.sortingLayerID = motherRenderer.sortingLayerID;
+            renderer.sortingOrder = motherRenderer.sortingOrder + 1;
         }
 
         private void ClearPrologueCast()
@@ -493,9 +548,14 @@ namespace AzureDreamsReimagined
             var prefab = id == "jorda" && _prologuePriest ? _prologuePriest : FindStoryResidentPrefab(id);
             if (!prefab) return null;
             var actor = Instantiate(prefab, new Vector3(point.x, TownTerrainHeight(point), point.z), Quaternion.identity, _prologueCast.transform);
+            // Jorda's dedicated prologue prefab bypasses the normal town bank route.
+            // HD bank yoda retains F_act_yoda's native tables (TOWN.BIN0x47ea8).
+            if ((id == "jorda" || id == "nico") && AssetMode.IsReimagined) RetailResidentBanks.Apply(actor, id);
             foreach (var collider in actor.GetComponentsInChildren<Collider>()) collider.enabled = false;
             if (id == "guy")
             {
+                var retail = actor.GetComponent<RetailTownResidentSpriteView>();
+                retail?.Present(Camera.main ? Camera.main.transform.right : Vector3.right, false);
                 var facing = actor.GetComponentInChildren<Rendering.CameraFacingSprite>(true);
                 if (facing) facing.FaceMonster(Camera.main ? Camera.main.transform.right : Vector3.right);
             }
@@ -503,8 +563,10 @@ namespace AzureDreamsReimagined
             {
                 var adult = _player ? _player.GetComponentInChildren<SpriteRenderer>(true) : null;
                 var child = actor.GetComponentInChildren<SpriteRenderer>();
-                if (adult && adult.sprite && child && child.sprite && child.bounds.size.y > 0f)
-                    actor.transform.localScale *= adult.bounds.size.y * 0.5f / child.bounds.size.y;
+                var retailChild = actor.GetComponent<RetailTownResidentSpriteView>();
+                float childHeight = retailChild ? retailChild.VisibleBodyHeight() : child ? child.bounds.size.y : 0f;
+                if (adult && adult.sprite && child && child.sprite && childHeight > 0f)
+                    actor.transform.localScale *= adult.bounds.size.y * 0.5f / childHeight;
                 else actor.transform.localScale *= 0.5f;
             }
             return actor;
@@ -518,55 +580,14 @@ namespace AzureDreamsReimagined
             Vector3 home = HomeReturnPosition();
             _player.transform.position = home;
             _player.SetActive(false);
-            var youngKoh = PlacePrologueActor("youngkoh", home + Vector3.right * 2f);
-            var youngNico = PlacePrologueActor("youngnico", home + Vector3.right * 0.9f + Vector3.forward * 0.75f);
-            // Establish their original facing cels before the childhood dialogue.
-            youngKoh?.GetComponent<ActorLocomotionView>()?.Present(Vector3.left, 0f, false);
-            youngNico?.GetComponent<ActorLocomotionView>()?.Present(Vector3.back, 0f, false);
-            PlacePrologueActor("guy", home);
-            StreamPortrait(GuyKneelingPortrait);
-            UpdateCameraFollow(snap: true);
+            StageChildhoodCast(home);
+            GuyDialoguePortrait(GuyKneelingPortrait);
             SetPrologue(Prologue.Childhood);
-            StartCoroutine(PlayPrologueChildrenEntrance(youngKoh, youngNico));
+            UpdateCameraFollow(snap: true);
+            BeginPrologueAct(PrologueChildrenArrive());
         }
 
-        private IEnumerator PlayPrologueChildrenEntrance(GameObject youngKoh, GameObject youngNico)
-        {
-            const float duration = 0.42f;
-            if (!youngKoh || !youngNico) yield break;
-
-            Vector3 kohEnd = youngKoh.transform.position;
-            Vector3 nicoEnd = youngNico.transform.position;
-            Vector3 kohStart = kohEnd + Vector3.right * 0.42f;
-            Vector3 nicoStart = nicoEnd + Vector3.forward * 0.46f;
-            youngKoh.transform.position = kohStart;
-            youngNico.transform.position = nicoStart;
-            var kohMotion = youngKoh.GetComponent<ActorLocomotionView>();
-            var nicoMotion = youngNico.GetComponent<ActorLocomotionView>();
-            Vector3 kohDirection = kohEnd - kohStart;
-            Vector3 nicoDirection = nicoEnd - nicoStart;
-
-            for (float elapsed = 0f; elapsed < duration && _prologue == Prologue.Childhood; elapsed += Time.unscaledDeltaTime)
-            {
-                float progress = Mathf.Clamp01(elapsed / duration);
-                if (youngKoh) youngKoh.transform.position = Vector3.Lerp(kohStart, kohEnd, progress);
-                if (youngNico) youngNico.transform.position = Vector3.Lerp(nicoStart, nicoEnd, progress);
-                kohMotion?.Present(kohDirection, elapsed * 7f, true);
-                nicoMotion?.Present(nicoDirection, elapsed * 7f, true);
-                yield return null;
-            }
-
-            if (youngKoh)
-            {
-                youngKoh.transform.position = kohEnd;
-                kohMotion?.Present(kohDirection, 0f, false);
-            }
-            if (youngNico)
-            {
-                youngNico.transform.position = nicoEnd;
-                nicoMotion?.Present(nicoDirection, 0f, false);
-            }
-        }
+        private Vector3 PrologueScreenRight() => Quaternion.Euler(0f, CameraYaw(), 0f) * Vector3.right;
 
         private IEnumerator LoadPrologueBedroom()
         {
@@ -608,7 +629,7 @@ namespace AzureDreamsReimagined
 
         private Vector3 FrameRainPrologue(Vector3 target) =>
             _prologueHomeLoaded && (_prologue is Prologue.Rain or Prologue.ReturnInRain)
-                ? RainCastPosition(18.8f, 12f)
+                ? RainCastPosition(18.8f, _rainCameraZ)
                 : target;
 
         private void PresentRainCast()
@@ -635,7 +656,7 @@ namespace AzureDreamsReimagined
                 page < RainDoorReaction ? "Side" : "Front";
             SetRainPose(ref _prologueGrandpa, "Grandpa", grandpaPose, RainCastPosition(20.75f, 12.8f),
                 1.25f, flipX: page == 0);
-            if (page == RainFamiliarArrival) StageGuysFamiliar();
+            if (page == RainFamiliarArrival) BeginPrologueAct(PrologueFamiliarEntrance());
         }
 
         // Directional cels isolated from the PS1 prologue capture at 05:55–07:50.
@@ -658,13 +679,6 @@ namespace AzureDreamsReimagined
             actor.transform.localScale = Vector3.one * (height / sprite.bounds.size.y);
         }
 
-        private void StageGuysFamiliar()
-        {
-            if (!_prologueHomeLoaded || !_kewnePrefab) return;
-            var familiar = Instantiate(_kewnePrefab, RainCastPosition(18.35f, 14.2f), Quaternion.identity, _prologueCast.transform);
-            foreach (var collider in familiar.GetComponentsInChildren<Collider>()) collider.enabled = false;
-        }
-
         private void StagePrologueWake()
         {
             ClearPrologueCast();
@@ -683,18 +697,25 @@ namespace AzureDreamsReimagined
                     _kohSprite.SetFacing(_townFacing);
                     _kohSprite.PresentSleep(true, alreadyLying: true);
                 }
-                PlacePrologueActor("nico", _player.transform.position + Vector3.right);
+                // Nico arrives from the screen-right side of the bed, on the floor beside the mattress.
+                var nicoSpot = CellPosition(bed) + PrologueScreenRight() * 2.2f + Vector3.back * 0.25f;
+                var wakeNico = PlacePrologueActor("nico", nicoSpot);
+                var nicoFacing = wakeNico ? wakeNico.GetComponentInChildren<Rendering.CameraFacingSprite>(true) : null;
+                if (nicoFacing) nicoFacing.FaceMonster(-PrologueScreenRight());
+                wakeNico?.GetComponent<RetailTownResidentSpriteView>()?.Present(-PrologueScreenRight(), false);
                 UpdateCameraFollow(snap: true);
             }
             SetPrologue(Prologue.Wake);
         }
 
-        private IEnumerator WakeFromPrologueBed(bool animate, bool continueWakeDialogue = false)
+        private IEnumerator WakeFromPrologueBed(bool animate, bool continueWakeDialogue = false, int resumeLine = -1)
         {
             yield return LoadPrologueBedroom();
             if (_prologueHomeLoaded)
             {
-                if (animate && !continueWakeDialogue)
+                // Wake scene order: Nico hits Koh (continueWakeDialogue) and he stays lying in bed through the
+                // birthday lines; he only jumps up after her last "Get up and greet him" line.
+                if (animate && !continueWakeDialogue && !_wakingInBed)
                 {
                     StagePrologueBlessing();
                     yield break;
@@ -705,25 +726,56 @@ namespace AzureDreamsReimagined
                 var exit = FindWakeUpCell(bed, MattressHeight);
                 var start = _player.transform.position;
                 var end = exit.x >= 0 ? RetailTownActorPosition(CellPosition(exit), TownActorFootOffset) : _prologueStanding;
-                var nico = animate && _prologueCast && _prologueCast.transform.childCount > 0
+                var nico = animate && continueWakeDialogue && _prologueCast && _prologueCast.transform.childCount > 0
                     ? _prologueCast.transform.GetChild(0) : null;
                 Vector3 nicoOrigin = nico ? nico.position : Vector3.zero;
                 Vector3 strike = nicoOrigin;
                 if (nico)
                 {
-                    strike = Vector3.Lerp(nicoOrigin, start, 0.7f);
+                    // Nico's two-handed blow from her bank: action_07 raises both fists over her head and brings
+                    // them down (4-tick frames); the impact lands on the last frames, then action_08 recovers.
+                    var nicoView = nico.GetComponent<RetailTownResidentSpriteView>();
+                    strike = Vector3.Lerp(nicoOrigin, start, 0.45f);
                     strike.y = nicoOrigin.y;
-                    const float strikeDuration = 0.14f;
-                    for (float t = 0f; t < strikeDuration; t += Time.unscaledDeltaTime)
+                    if (nicoView) nicoView.PlayClip("action_07");
+                    const float windUp = 0.40f; // action_07 = 7 frames x 4 ticks; the fists land on the last frame
+                    for (float t = 0f; t < windUp; t += Time.unscaledDeltaTime)
                     {
-                        nico.position = Vector3.Lerp(nicoOrigin, strike, t / strikeDuration);
+                        nico.position = Vector3.Lerp(nicoOrigin, strike, t / windUp);
                         yield return null;
                     }
                     nico.position = strike;
                 }
-                if (animate)
+                if (animate && continueWakeDialogue)
                 {
-                    PlayRetailSound(RetailSfx.Hit);
+                    PlayRetailSound(RetailSfx.Punch);
+                    ShakeCamera(0.1f, 0.25f);
+                    if (nico)
+                    {
+                        // Koh stays in bed while the blow lands and Nico pulls back; he only jumps up afterwards.
+                        yield return new WaitForSecondsRealtime(0.2f);
+                        var recover = nico ? nico.GetComponent<RetailTownResidentSpriteView>() : null;
+                        if (recover) recover.PlayClip("action_08");
+                        yield return new WaitForSecondsRealtime(0.3f);
+                    }
+                }
+                if (continueWakeDialogue)
+                {
+                    // Blow landed: Nico steps back, Koh stays in bed while the dialogue continues.
+                    if (nico)
+                    {
+                        const float backDuration = 0.25f;
+                        for (float t = 0f; t < backDuration; t += Time.unscaledDeltaTime)
+                        {
+                            nico.position = Vector3.Lerp(strike, nicoOrigin, t / backDuration);
+                            yield return null;
+                        }
+                        nico.position = nicoOrigin;
+                    }
+                    PlayAreaMusic("Town");
+                    SetPrologue(Prologue.Wake);
+                    _prologueLine = 1;
+                    yield break;
                 }
                 _wakingInBed = false;
                 if (_kohSprite) _kohSprite.PresentSleep(false);
@@ -744,10 +796,10 @@ namespace AzureDreamsReimagined
                 UpdateCameraFollow(snap: true);
             }
             PlayAreaMusic("Town");
-            if (continueWakeDialogue)
+            if (continueWakeDialogue || resumeLine >= 0)
             {
                 SetPrologue(Prologue.Wake);
-                _prologueLine = 1;
+                _prologueLine = continueWakeDialogue ? 1 : resumeLine;
             }
             else StagePrologueBlessing();
         }
@@ -759,12 +811,22 @@ namespace AzureDreamsReimagined
                 _player.transform.position = _prologueStanding;
                 _playerCell = new Vector2Int(Mathf.RoundToInt(_prologueStanding.x), Mathf.RoundToInt(_prologueStanding.z));
                 ClearPrologueCast();
-                PlacePrologueActor("jorda", _prologueStanding + Vector3.forward * 2f);
-                PlacePrologueActor("nico", _prologueStanding + Vector3.forward * 2f + Vector3.right);
+                var jordaSpot = _prologueStanding - PrologueScreenRight() * 1.3f;
+                var jorda = PlacePrologueActor("jorda", jordaSpot);
+                if (jorda)
+                {
+                    // Jorda stands beside Koh (screen left) and looks at him.
+                    var toKoh = (_prologueStanding - jorda.transform.position).normalized;
+                    jorda.GetComponent<RetailTownResidentSpriteView>()?.Present(toKoh, false);
+                    jorda.GetComponent<ActorLocomotionView>()?.Present(toKoh, 0f, false);
+                    var jordaFacing = jorda.GetComponentInChildren<Rendering.CameraFacingSprite>(true);
+                    if (jordaFacing) jordaFacing.FaceMonster(toKoh);
+                }
+                PlacePrologueActor("nico", jordaSpot - PrologueScreenRight() * 1.1f);
                 var wreath = _townPeople.Find(person => person && person.npcId == "wreath");
                 var weedy = _townPeople.Find(person => person && person.npcId == "weedy");
-                if (wreath) wreath.transform.position = RetailTownActorPosition(_prologueStanding + Vector3.left, 0f);
-                if (weedy) weedy.transform.position = RetailTownActorPosition(_prologueStanding + Vector3.forward + Vector3.left, 0f);
+                if (wreath) wreath.transform.position = RetailTownActorPosition(_prologueStanding + PrologueScreenRight(), 0f);
+                if (weedy) weedy.transform.position = RetailTownActorPosition(_prologueStanding + Vector3.forward + PrologueScreenRight(), 0f);
                 UpdateCameraFollow(snap: true);
             }
             SetPrologue(Prologue.Blessing);
@@ -820,10 +882,7 @@ namespace AzureDreamsReimagined
             var screen = new Rect(0f, 0f, width, height);
             if (IsAngelPhase(_prologue))
             {
-                DrawHudFill(screen, new Color(0.10f, 0.35f, 0.66f));
-                for (int i = 0; Event.current.type == EventType.Repaint && i < 36; i++)
-                    DrawHudFill(new Rect(0f, height * i / 36f, width, height / 36f + 1f),
-                        Color.Lerp(new Color(0.11f, 0.34f, 0.67f), new Color(0.45f, 0.83f, 0.94f), i / 35f));
+                DrawPrologueSky(screen);
                 DrawPrologueClouds(screen);
                 DrawPrologueAngel(screen);
             }
@@ -847,16 +906,18 @@ namespace AzureDreamsReimagined
             }
 
             var line = _prologue == Prologue.Blessing ? CurrentBlessingDialogue() : PrologueLines?[_prologueLine];
+            if (_prologueActing) line = null; // the actors move first, then the window opens
             bool editingName = EditingPrologueName;
+            float nameRowHeight = editingName ? PrologueNameRowHeight() : 0f;
             var choices = PrologueChoices();
             string name = _prologue <= Prologue.Farewell ? _prologueName : HeroName;
             string body = line.HasValue ? T(line.Value.En, line.Value.Pt).Replace("{name}", name) :
                 editingName ? T("Have you decided on a name?", "Já escolheu um nome?") :
                 T($"So you will be {_prologueName}. Is that okay?", $"Então seu nome será {_prologueName}. Tudo bem?");
-            float controlsHeight = editingName ? 36f : choices.First != null ?
+            float controlsHeight = editingName ? nameRowHeight + 10f : choices.First != null ?
                 2f * DialogueChoiceRowHeight + 5f : DialogueChoiceRowHeight + 4f;
             float boxWidth = width * 0.87f;
-            float textHeight = _dialogueTextStyle.CalcHeight(new GUIContent(body), boxWidth - 26f);
+            float textHeight = CachedTextHeight(_dialogueTextStyle, body, boxWidth - 26f);
             float boxHeight = Mathf.Clamp(textHeight + controlsHeight + 18f + WindowDesignSystem.Footer, height * 0.23f, height * 0.65f);
             var box = new Rect(width * 0.065f, height * 0.95f - boxHeight, boxWidth, boxHeight);
             if (line.HasValue)
@@ -864,6 +925,7 @@ namespace AzureDreamsReimagined
                 string speaker = line.Value.Speaker;
                 var portrait = speaker switch
                 {
+                    "Aunt" when AssetMode.IsReimagined => StreamPortrait("Dialogue/Aunt_variant2_frame0"),
                     "Nico" when _prologue == Prologue.Childhood => PrologueNicoPortrait(NicoChild),
                     "Nico" when _prologue == Prologue.Wake && _prologueLine == WakeTomboyReply =>
                         PrologueNicoPortrait(NicoPlayful),
@@ -881,9 +943,9 @@ namespace AzureDreamsReimagined
                     _ => FindDialoguePortrait(speaker)
                 };
                 float portraitScale = speaker == "Wreath" && _prologue == Prologue.Birth ? 72f / 128f : 1f;
-                DrawPrologueLine(box, speaker, body, portrait, controlsHeight, portraitScale);
-                if (_prologue == Prologue.Childhood && _prologueLine == ChildhoodLines.Length - 1)
-                    DrawDialoguePortrait(StreamPortrait("Dialogue/YoungKoh"), box, rightAligned: true, scale: 0.25f);
+                int cryShown = WreathCryVisibleCharacters(body);
+                DrawPrologueLine(box, speaker, cryShown >= 0 ? body.Substring(0, cryShown) : body, portrait, controlsHeight,
+                    portraitScale, body);
                 if (!editingName && choices.First == null) DrawContinuePrompt(box, AdvancePrologue);
             }
             else if (_prologue == Prologue.Name || _prologue == Prologue.Confirm)
@@ -892,15 +954,20 @@ namespace AzureDreamsReimagined
             }
             if (editingName)
             {
-                float y = box.yMax - 37f - WindowDesignSystem.Footer;
+                float y = box.yMax - nameRowHeight - 10f - WindowDesignSystem.Footer;
+                _prologueConfirmContent.text = T("Confirm", "Confirmar");
+                float buttonWidth = Mathf.Min(box.width * .45f,
+                    Mathf.Max(140f, _prologueNameConfirmStyle.CalcSize(_prologueConfirmContent).x + 16f));
+                var confirm = new Rect(box.xMax - 14f - buttonWidth, y, buttonWidth, nameRowHeight);
+                var input = new Rect(box.x + 14f, y, Mathf.Min(260f, confirm.x - box.x - 36f), nameRowHeight);
                 GUI.SetNextControlName(HeroNameControl);
-                _prologueName = GUI.TextField(new Rect(box.x + 14f, y, 180f, 27f), _prologueName, 12);
+                _prologueName = GUI.TextField(input, _prologueName, 12, _prologueNameInputStyle);
                 if (_focusPrologueName && Event.current.type == EventType.Repaint)
                 {
                     GUI.FocusControl(HeroNameControl);
                     _focusPrologueName = false;
                 }
-                if (GUI.Button(new Rect(box.xMax - 104f, y, 90f, 27f), T("Confirm", "Confirmar")))
+                if (CrispButton(confirm, _prologueConfirmContent, _prologueNameConfirmStyle))
                     AdvancePrologue();
             }
             if (!editingName && choices.First != null)
@@ -915,6 +982,39 @@ namespace AzureDreamsReimagined
             }
             if (_prologue is not (Prologue.Off or Prologue.Transition)) DrawDialogueSkipPrompt(width, _prologueHold / KewneSkipHoldSeconds);
             if (_prologueBlack > 0f) DrawHudFill(screen, new Color(0f, 0f, 0f, _prologueBlack));
+        }
+
+        private float PrologueNameRowHeight()
+        {
+            _prologueNameInputStyle ??= new GUIStyle(GUI.skin.textField)
+            {
+                fontSize = 15, alignment = TextAnchor.MiddleLeft,
+                padding = new RectOffset(8, 8, 5, 5), fixedHeight = 0f
+            };
+            _prologueNameConfirmStyle ??= new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false,
+                padding = new RectOffset(12, 12, 5, 5), fixedHeight = 0f
+            };
+            return Mathf.Max(42f, Mathf.Max(_prologueNameInputStyle.lineHeight + _prologueNameInputStyle.padding.vertical + 8f,
+                _prologueNameConfirmStyle.lineHeight + _prologueNameConfirmStyle.padding.vertical + 8f));
+        }
+
+        private void DrawPrologueSky(Rect screen)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            if (!_prologueSky)
+            {
+                const int size = 512;
+                _prologueSky = new Texture2D(1, size, TextureFormat.RGBA32, false)
+                { name = "Prologue sky gradient", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                var pixels = new Color32[size];
+                for (int y = 0; y < size; y++)
+                    pixels[y] = Color.Lerp(new Color(.45f, .83f, .94f), new Color(.11f, .34f, .67f), y / (size - 1f));
+                _prologueSky.SetPixels32(pixels);
+                _prologueSky.Apply(false, true);
+            }
+            GUI.DrawTexture(screen, _prologueSky, ScaleMode.StretchToFill, alphaBlend: false);
         }
 
         private static void DrawPrologueFilm(Rect screen, Texture texture)
@@ -940,28 +1040,55 @@ namespace AzureDreamsReimagined
             float age = Time.unscaledTime - _prologueAngelStarted;
             float aspect = screen.width / screen.height;
             Color previousColor = GUI.color;
-            GUI.color = new Color(0.62f, 0.81f, 1f, 0.56f * previousColor.a);
-            GUI.DrawTextureWithTexCoords(screen, _prologueClouds,
-                new Rect(0.22f, Mathf.Repeat(0.31f - age * 0.026f, 1f), aspect * 0.86f, 1.18f));
-            GUI.color = new Color(0.84f, 0.96f, 1f, 0.72f * previousColor.a);
-            GUI.DrawTextureWithTexCoords(screen, _prologueClouds,
-                new Rect(0.61f, Mathf.Repeat(0.74f - age * 0.041f, 1f), aspect * 0.59f, 0.91f));
+            // Tres alturas: a de tras e menor, mais apagada e lenta; a da frente e grande e rapida.
+            DrawPrologueCloudLayer(screen, new Color(0.66f, 0.84f, 1f, 0.42f * previousColor.a),
+                new Vector2(0.47f, 0.12f), age * 0.015f, new Vector2(aspect * 1.15f, 1.55f));
+            DrawPrologueCloudLayer(screen, new Color(0.74f, 0.89f, 1f, 0.55f * previousColor.a),
+                new Vector2(0.22f, 0.31f), age * 0.026f, new Vector2(aspect * 0.72f, 1f));
+            DrawPrologueCloudLayer(screen, new Color(0.94f, 0.98f, 1f, 0.62f * previousColor.a),
+                new Vector2(0.61f, 0.74f), age * 0.043f, new Vector2(aspect * 0.43f, 0.66f));
             GUI.color = previousColor;
         }
 
+        private void DrawPrologueCloudLayer(Rect screen, Color tint, Vector2 origin, float rise, Vector2 size)
+        {
+            GUI.color = tint;
+            GUI.DrawTextureWithTexCoords(screen, _prologueClouds,
+                new Rect(origin.x, Mathf.Repeat(origin.y - rise, 1f), size.x, size.y));
+        }
+
+        // Nuvens do remake: ruido de gradiente repetivel, distorcido para nao deixar a grade aparecer,
+        // com bordas largas e um sombreado azulado na parte de baixo de cada massa.
         private static Texture2D CreatePrologueCloudTexture()
         {
-            const int size = 128;
-            var pixels = new Color32[size * size];
+            const int size = 512;
+            const int shadeOffset = 18;
+            var density = new float[size * size];
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
                 float u = (x + 0.5f) / size;
                 float v = (y + 0.5f) / size;
-                float noise = TiledCloudNoise(u, v, 4f) * 0.66f +
-                    TiledCloudNoise(u, v, 9f) * 0.25f + TiledCloudNoise(u, v, 18f) * 0.09f;
-                float opacity = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.41f, 0.68f, noise));
-                pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(opacity * 255f));
+                float warpedU = u + 0.11f * PrologueCloudNoise(u, v, 3, 4, 11);
+                float warpedV = v + 0.08f * PrologueCloudNoise(u, v, 4, 3, 29);
+                float noise = 0f, amplitude = 0.62f;
+                // Mais frequencia na vertical: as massas ficam esticadas na horizontal.
+                for (int octave = 0, periodX = 3, periodY = 5; octave < 5;
+                     octave++, periodX *= 2, periodY *= 2, amplitude *= 0.5f)
+                    noise += amplitude * PrologueCloudNoise(warpedU, warpedV, periodX, periodY, 47 + octave * 13);
+                density[y * size + x] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.07f, 0.34f, noise));
+            }
+
+            var shadow = new Color(0.72f, 0.84f, 0.97f);
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float here = density[y * size + x];
+                float above = density[(y + shadeOffset) % size * size + x];
+                Color color = Color.Lerp(shadow, Color.white, 0.62f + (here - above) * 1.1f);
+                color.a = here;
+                pixels[y * size + x] = color;
             }
 
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
@@ -975,15 +1102,48 @@ namespace AzureDreamsReimagined
             return texture;
         }
 
-        private static float TiledCloudNoise(float u, float v, float scale)
+        // Ruido de gradiente que repete a cada periodX/periodY celulas (a textura emenda sem costura).
+        private static float PrologueCloudNoise(float u, float v, int periodX, int periodY, int seed)
         {
-            float x = 23f + u * scale;
-            float y = 39f + v * scale;
-            float blendX = Mathf.SmoothStep(0f, 1f, u);
-            float blendY = Mathf.SmoothStep(0f, 1f, v);
-            float bottom = Mathf.Lerp(Mathf.PerlinNoise(x, y), Mathf.PerlinNoise(x - scale, y), blendX);
-            float top = Mathf.Lerp(Mathf.PerlinNoise(x, y - scale), Mathf.PerlinNoise(x - scale, y - scale), blendX);
+            float x = u * periodX, y = v * periodY;
+            int cellX = Mathf.FloorToInt(x), cellY = Mathf.FloorToInt(y);
+            float fx = x - cellX, fy = y - cellY;
+            int x0 = (cellX % periodX + periodX) % periodX, x1 = (x0 + 1) % periodX;
+            int y0 = (cellY % periodY + periodY) % periodY, y1 = (y0 + 1) % periodY;
+            float blendX = fx * fx * fx * (fx * (fx * 6f - 15f) + 10f);
+            float blendY = fy * fy * fy * (fy * (fy * 6f - 15f) + 10f);
+            float bottom = Mathf.Lerp(PrologueCloudGradient(x0, y0, seed, fx, fy),
+                PrologueCloudGradient(x1, y0, seed, fx - 1f, fy), blendX);
+            float top = Mathf.Lerp(PrologueCloudGradient(x0, y1, seed, fx, fy - 1f),
+                PrologueCloudGradient(x1, y1, seed, fx - 1f, fy - 1f), blendX);
             return Mathf.Lerp(bottom, top, blendY);
+        }
+
+        // Dezesseis direcoes prontas: sao milhoes de consultas ao montar a textura.
+        private static readonly Vector2[] PrologueCloudGradients = BuildPrologueCloudGradients();
+
+        private static Vector2[] BuildPrologueCloudGradients()
+        {
+            var gradients = new Vector2[16];
+            for (int i = 0; i < gradients.Length; i++)
+            {
+                float angle = i * (Mathf.PI / 8f);
+                gradients[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            }
+            return gradients;
+        }
+
+        private static float PrologueCloudGradient(int x, int y, int seed, float dx, float dy)
+        {
+            uint hash;
+            unchecked
+            {
+                hash = (uint)x * 374761393u + (uint)y * 668265263u + (uint)seed * 1274126177u;
+                hash = (hash ^ (hash >> 13)) * 1103515245u;
+                hash ^= hash >> 16;
+            }
+            Vector2 gradient = PrologueCloudGradients[hash & 15u];
+            return gradient.x * dx + gradient.y * dy;
         }
 
         private void DrawPrologueAngel(Rect screen)
@@ -993,6 +1153,7 @@ namespace AzureDreamsReimagined
             if (!_prologueAngel) _prologueAngel = StreamMediaTexture("Title/AngelOpeningFrames", FilterMode.Point, TextureWrapMode.Clamp);
             if (!_prologueAngel) return;
             if (angelWasMissing) _prologueAngelStarted = Time.unscaledTime; // reinicia o timer so quando a textura chega (streaming assincrono)
+            var angelTexture = PrologueAngelPresentationTexture();
 
             const int frameCount = 10;
             const float flapFramesPerSecond = 9f;
@@ -1006,20 +1167,64 @@ namespace AzureDreamsReimagined
             float hover = Mathf.Sin(age * (2f * Mathf.PI / hoverPeriod)) * screen.height * 0.012f;
             var bounds = new Rect(screen.center.x - width * 0.5f,
                 screen.height * 0.37f - height * 0.5f + hover, width, height);
+            bounds.x += PrologueAngelFrameOffset(frame) * width / (_prologueAngel.width * frameUvWidth);
             Color previousColor = GUI.color;
             GUI.color = Color.white;
-            GUI.DrawTextureWithTexCoords(bounds, _prologueAngel,
+            GUI.DrawTextureWithTexCoords(bounds, angelTexture,
                 new Rect(frame * frameUvWidth, 0f, frameUvWidth, 1f), alphaBlend: true);
             GUI.color = previousColor;
         }
 
-        private void DrawPrologueLine(Rect box, string speaker, string line, Texture2D portrait, float controlsHeight, float portraitScale = 1f)
+        private float PrologueAngelFrameOffset(int frame)
+        {
+            if (!AssetMode.IsReimagined) return 0f;
+            if (!_prologueAngelAlignmentLoaded)
+            {
+                _prologueAngelAlignmentLoaded = true;
+                var data = AssetMode.Load<TextAsset>("Title/AngelOpeningAlignment");
+                if (data) _prologueAngelAlignment = JsonUtility.FromJson<OpeningAngelAlignment>(data.text);
+            }
+            var alignment = _prologueAngelAlignment;
+            return alignment != null && _prologueAngel && alignment.atlasWidth == _prologueAngel.width &&
+                alignment.atlasHeight == _prologueAngel.height && alignment.xOffsets != null &&
+                frame >= 0 && frame < alignment.xOffsets.Length ? alignment.xOffsets[frame] : 0f;
+        }
+
+        private Texture PrologueAngelPresentationTexture()
+        {
+            if (!AssetMode.IsReimagined) return _prologueAngel;
+            if (_prologueAngelSoftAuraSource == _prologueAngel && _prologueAngelSoftAura && _prologueAngelSoftAura.IsCreated())
+                return _prologueAngelSoftAura;
+            ReleasePrologueAngelAura();
+            var shader = AssetMode.Load<Shader>("Shaders/OpeningAngelAura");
+            if (!shader) return _prologueAngel;
+            _prologueAngelAuraMaterial = new Material(shader) { name = "Opening angel soft aura" };
+            _prologueAngelSoftAura = new RenderTexture(_prologueAngel.width, _prologueAngel.height, 0, RenderTextureFormat.ARGB32)
+            { name = "Opening angel feathered frames", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var previousTarget = RenderTexture.active;
+            try { Graphics.Blit(_prologueAngel, _prologueAngelSoftAura, _prologueAngelAuraMaterial); }
+            finally { RenderTexture.active = previousTarget; }
+            _prologueAngelSoftAuraSource = _prologueAngel;
+            return _prologueAngelSoftAura;
+        }
+
+        private void ReleasePrologueAngelAura()
+        {
+            if (_prologueAngelSoftAura) { _prologueAngelSoftAura.Release(); Destroy(_prologueAngelSoftAura); }
+            if (_prologueAngelAuraMaterial) Destroy(_prologueAngelAuraMaterial);
+            _prologueAngelSoftAura = null;
+            _prologueAngelSoftAuraSource = null;
+            _prologueAngelAuraMaterial = null;
+        }
+
+        private void DrawPrologueLine(Rect box, string speaker, string line, Texture2D portrait, float controlsHeight, float portraitScale = 1f,
+            string fullLine = null)
         {
             DrawDialoguePortrait(portrait, box, scale: portraitScale);
             if (speaker == "Jorda") DrawJordaBlink(portrait, box, _prologueStarted);
             DrawDialogueFrame(box, dialoguePole: true);
             DrawSpeakerWindow(box, T(speaker, speaker switch { "Angel" => "Anjo", "Aunt" => "Tia", "Grandpa" => "Vovô", _ => speaker }));
-            DrawDialogueText(new Rect(box.x + 13f, box.y + 8f, box.width - 26f, box.height - 16f - controlsHeight - WindowDesignSystem.Footer), line, line);
+            DrawDialogueText(new Rect(box.x + 13f, box.y + 8f, box.width - 26f, box.height - 16f - controlsHeight - WindowDesignSystem.Footer), line, fullLine ?? line);
         }
     }
 }

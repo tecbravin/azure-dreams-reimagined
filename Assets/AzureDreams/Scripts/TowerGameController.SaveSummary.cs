@@ -11,6 +11,36 @@ namespace AzureDreamsReimagined
             { "Nico", "Selfi", "Fur", "Vivian", "Cherrl", "Patty", "Mia", "Beldo" };
 
         [SerializeField] private Texture2D[] _saveSlotIcons;
+        private Texture2D[] _saveSlotIconsHD;
+
+        private bool _saveIconsPreloading;
+        private System.Collections.IEnumerator PreloadSaveSlotIcons()
+        {
+            _saveIconsPreloading = true;
+            yield return null;
+            for (int i = 0; i <= SaveIconNames.Length; i++)
+            {
+                SaveSlotIcon(i);
+                yield return null;
+            }
+        }
+
+        private Texture2D SaveSlotIcon(int index)
+        {
+            var original = _saveSlotIcons != null && index >= 0 && index < _saveSlotIcons.Length
+                ? _saveSlotIcons[index] : null;
+            if (!AssetMode.IsReimagined || index < 0 || index > SaveIconNames.Length) return original;
+            if (_saveSlotIconsHD == null)
+            {
+                _saveSlotIconsHD = new Texture2D[SaveIconNames.Length + 1];
+                for (int i = 0; i < _saveSlotIconsHD.Length; i++)
+                {
+                    string name = i == 0 ? "question_mark" : SaveIconNames[i - 1].ToLowerInvariant();
+                    _saveSlotIconsHD[i] = AssetMode.Load<Texture2D>("UI/SaveIcons/" + name + "_save_icon");
+                }
+            }
+            return _saveSlotIconsHD[index] ? _saveSlotIconsHD[index] : original;
+        }
 
         private readonly SaveSystem.Checkpoint[] _checkpointSlots = new SaveSystem.Checkpoint[SaveSystem.SlotCount];
         private float _unsavedPlaySeconds;
@@ -61,7 +91,6 @@ namespace AzureDreamsReimagined
 
             var viewport = new Rect(panel.x + 9f, panel.y + 30f, panel.width - 18f, panel.height - 59f);
             float contentHeight = count * SaveSlotPitch;
-            float rowWidth = viewport.width - (contentHeight > viewport.height ? 18f : 1f);
             int selectedRow = selection + (automatic != null ? 1 : 0);
             if (_lastVisibleSaveSelection != selectedRow)
             {
@@ -72,18 +101,20 @@ namespace AzureDreamsReimagined
             }
 
             int clicked = int.MinValue;
-            _saveListScroll = GUI.BeginScrollView(viewport, _saveListScroll, new Rect(0f, 0f, rowWidth, contentHeight));
+            // Own row list instead of GUI.BeginScrollView, so the card text stays crisp (HudForm.cs).
+            BeginHudForm(viewport, _saveListScroll.y, contentHeight);
             for (int row = 0; row < count; row++)
             {
+                if (!HudFormRow(SaveSlotPitch, out var rect, gap: 0f)) continue;
+                rect.height -= 4f;
                 int index = row - (automatic != null ? 1 : 0);
                 var data = index < 0 ? automatic : slots[index];
-                var rect = new Rect(0f, row * SaveSlotPitch, rowWidth, SaveSlotPitch - 4f);
                 string label = index < 0 ? T("Automatic progress", "Progresso automático") :
                     T($"Slot {index + 1}", $"Espaço {index + 1}");
                 DrawSaveSlotCard(rect, label, data, selection == index);
-                if ((!loading || data != null) && GUI.Button(rect, GUIContent.none, GUIStyle.none)) clicked = index;
+                if ((!loading || data != null) && CrispButton(rect, GUIContent.none, GUIStyle.none)) clicked = index;
             }
-            GUI.EndScrollView();
+            _saveListScroll.y = EndHudForm(out _, SaveSlotPitch);
 
             if (clicked != int.MinValue) select(clicked);
             else if (DrawInventoryButton(new Rect(panel.x + 10f, panel.yMax - 25f, panel.width - 20f, 20f),
@@ -156,7 +187,7 @@ namespace AzureDreamsReimagined
             {
                 bool unlocked = (milestones & (1 << i)) != 0;
                 int textureIndex = unlocked ? i + 1 : 0;
-                var texture = _saveSlotIcons != null && textureIndex < _saveSlotIcons.Length ? _saveSlotIcons[textureIndex] : null;
+                var texture = SaveSlotIcon(textureIndex);
                 var rect = new Rect(card.x + 10f + i * (size + 2f), card.y + 39f, size, size);
                 if (texture) GUI.DrawTexture(rect, texture, ScaleMode.ScaleToFit);
                 else DrawHudText(rect, unlocked ? SaveIconNames[i].Substring(0, 1) : "?",

@@ -10,17 +10,16 @@ namespace AzureDreamsReimagined
         private const string PoolMiaPortrait = MiaPortraitPrefix + "6_frame0";
         private const string PoolChangingRoomObjectId = "pool_changing_room";
         private static readonly Vector3 PoolChangingRoomPosition = new(20f, 0f, 13.5f);
+        private const float PoolWomenChangingRoomX = 22f;
         // Swimming follows the captured water triangles, including the shaped
         // corners and slide inlet, instead of treating the whole bounding box as water.
         private bool _poolKohWearingSwimsuit;
         private bool _poolKohSwimming;
         private bool _poolExitContact;
+        private Vector3? _poolWaterContactOffset;
         private NPCController _poolChangingRoomSpeaker;
 
-        private bool InRestoredPool => _area == Area.Town && PoolRestored && StoryRoom == PoolOpenRoom && _player;
-
-        private bool IsPoolWater(Vector3 position) => InRestoredPool &&
-            _interior.TryGetPoolWaterHeight(position, out _);
+        private bool InRestoredPool => _area == Area.Town && StoryRoom == PoolOpenRoom && _player && PoolRestored;
 
         private bool BlockPoolExitInSwimwear()
         {
@@ -30,8 +29,32 @@ namespace AzureDreamsReimagined
             return true;
         }
 
-        private bool PoolWaterRequiresSwimsuit(Vector3 position) =>
-            IsPoolWater(position) && !_poolKohWearingSwimsuit;
+        private bool BlockPoolWaterWithoutSwimsuit(Vector3 before, Vector3 destination)
+        {
+            if (_poolKohWearingSwimsuit || !InRestoredPool)
+            {
+                _poolWaterContactOffset = null;
+                return false;
+            }
+
+            if (_interior.TryGetPoolWaterHeight(destination, out _))
+            {
+                if (!_poolWaterContactOffset.HasValue)
+                {
+                    _poolWaterContactOffset = destination - before;
+                    _message = T("Use the changing room before going into the pool.",
+                        "Use o vestiário antes de entrar na piscina.");
+                }
+                return true;
+            }
+
+            // Rejected movement leaves Koh on dry ground. Use the rejected step
+            // to check whether walking along the edge still touches the water.
+            if (_poolWaterContactOffset is Vector3 contactOffset && destination != before &&
+                !_interior.TryGetPoolWaterHeight(destination + contactOffset, out _))
+                _poolWaterContactOffset = null;
+            return false;
+        }
 
         private void UpdateKohPoolSwimming(Vector3 position)
         {
@@ -54,6 +77,7 @@ namespace AzureDreamsReimagined
             _poolKohWearingSwimsuit = false;
             _poolKohSwimming = false;
             _poolExitContact = false;
+            _poolWaterContactOffset = null;
             _poolChangingRoomSpeaker = null;
             _poolSceneAnimating = false;
             _poolEntrySceneChecked = false;

@@ -7,6 +7,22 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private bool _poolSceneAnimating, _poolEntrySceneChecked, _poolHecklersStarted;
+        private float _poolEntryStarted;
+
+        private void PlaceVivianBesideKoh(NPCController vivian)
+        {
+            if (!_player || !vivian) return;
+            var feet = _player.transform.position - Vector3.up * TownActorFootOffset;
+            if (Vector3.Distance(vivian.transform.position, feet) < 2.5f) return;
+            foreach (var offset in new[] { Vector3.right, Vector3.left, Vector3.back, Vector3.forward })
+            {
+                var spot = RetailTownActorPosition(feet + offset, 0f);
+                if (!TownPositionOpen(spot, spot.y)) continue;
+                vivian.transform.position = spot;
+                vivian.GetComponent<ActorLocomotionView>()?.Present(feet - spot, 0f, false);
+                return;
+            }
+        }
         private const int VivianPoolEventFlag = 0x1200;
         private const int MiaPoolEventFlag = 0x1201;
         private const int PoolOpenFlag = 4604; // Fp_pool_open
@@ -34,6 +50,7 @@ namespace AzureDreamsReimagined
         private void ConfigureRestoredPoolEventState()
         {
             _poolEntrySceneChecked = _poolHecklersStarted = false;
+            _poolEntryStarted = Time.unscaledTime;
             var flags = TownRetailScriptFlags.CreatePersistent();
             if (TownSaveVariables.GetInt(VivianPoolDateKey) is 1 or 2) flags.SetBit(VivianPoolEventFlag);
             if (MiaStage() == MiaPoolDate) flags.SetBit(MiaPoolEventFlag);
@@ -44,10 +61,24 @@ namespace AzureDreamsReimagined
             if (!InRestoredPool || _storySpeaker || _poolSceneAnimating || _inventoryOpen || _settingsOpen) return false;
             if (!_poolEntrySceneChecked)
             {
+                if (MiaStage() == MiaPoolDate && FindStoryActor("mia") is { } mia)
+                {
+                    _poolEntrySceneChecked = true;
+                    return MiaPoolConversation(mia);
+                }
+                if (TownSaveVariables.GetInt(VivianPoolDateKey) == 1)
+                {
+                    // Vivian may be spawned a frame after the room: keep looking for a moment instead of
+                    // giving up on the first frame (the date then never started).
+                    if (FindStoryActor("vivian") is { } vivian)
+                    {
+                        _poolEntrySceneChecked = true;
+                        PlaceVivianBesideKoh(vivian); // she arrives with him (event 0x533602 at the entrance)
+                        return VivianPoolStory(vivian);
+                    }
+                    if (Time.unscaledTime - _poolEntryStarted < 3f) return false;
+                }
                 _poolEntrySceneChecked = true;
-                if (MiaStage() == MiaPoolDate && FindStoryActor("mia") is { } mia) return MiaPoolConversation(mia);
-                if (TownSaveVariables.GetInt(VivianPoolDateKey) == 1 && FindStoryActor("vivian") is { } vivian)
-                    return VivianPoolStory(vivian);
             }
             if (!_poolHecklersStarted && !TownSaveVariables.GetBool(VivianPoolHecklersSeenKey) &&
                 TownSaveVariables.GetInt(VivianPoolDateKey) == 2 && FindStoryActor("vivian") is { } date &&
@@ -61,10 +92,10 @@ namespace AzureDreamsReimagined
             return false;
         }
 
-        private void ChangePoolOutfit(NPCController npc, Action next)
+        private void ChangePoolOutfit(NPCController npc, Action next, Vector3? returnTo = null)
         {
             if (_poolSceneAnimating || !npc) return;
-            StartCoroutine(PlayPoolOutfitChange(npc, next));
+            StartCoroutine(PlayPoolOutfitChange(npc, next, returnTo));
         }
 
         private IEnumerator PoolDeckWalk(NPCController npc, Vector3 destination)
@@ -79,11 +110,14 @@ namespace AzureDreamsReimagined
             if (npc) yield return PlayStoryWalk(npc, destination, Mathf.Max(.15f, Vector3.Distance(npc.transform.position, destination) / 3.5f));
         }
 
-        private IEnumerator PlayPoolOutfitChange(NPCController npc, Action next)
+        private IEnumerator PlayPoolOutfitChange(NPCController npc, Action next, Vector3? returnTo = null)
         {
             _poolSceneAnimating = true;
-            var home = npc.transform.position;
-            var changing = new Vector3(PoolChangingRoomPosition.x, home.y, PoolChangingRoomPosition.z);
+            var home = returnTo ?? npc.transform.position;
+            // The changing house has two doors (mesh: door recesses X19.5-22.5 at Z13, a sign over
+            // each at X20 and X22). Koh uses the X20 one; the women go through the other door.
+            bool male = npc.npcId.Contains("ghosh") || npc.npcId == "wookie";
+            var changing = new Vector3(male ? PoolChangingRoomPosition.x : PoolWomenChangingRoomX, home.y, PoolChangingRoomPosition.z);
             try
             {
                 yield return PoolDeckWalk(npc, changing);
@@ -103,6 +137,52 @@ namespace AzureDreamsReimagined
                 _poolSceneAnimating = false;
             }
             if (npc && InRestoredPool) next?.Invoke();
+        }
+
+        // Mia's pool date (TOWN.BIN 0x536A0A–0x536E39): the command blocks between the lines are not decoded. After
+        // changing she walks over to Koh (MiaPoolConversation) and, after "I'm so excited.", both walk together to
+        // screen-left (+X) along the north deck (Z 15), where Ghosh then shows up (user description).
+        private Vector3 MiaBesideKoh() => _player ? _player.transform.position + Vector3.right : Vector3.zero;
+
+        private IEnumerator PlayMiaPoolWalkTogether(NPCController mia)
+        {
+            if (!mia || !_player) yield break;
+            _poolSceneAnimating = true;
+            try
+            {
+                var kohStart = _player.transform.position;
+                var legs = new[] { new Vector3(kohStart.x, 0f, 15f), new Vector3(Mathf.Max(kohStart.x, 22.5f), 0f, 15f) };
+                foreach (var leg in legs)
+                {
+                    var kohFrom = _player.transform.position;
+                    var kohTo = RetailTownActorPosition(leg, TownActorFootOffset);
+                    float duration = Mathf.Max(.2f, Vector3.Distance(new Vector3(kohFrom.x, 0f, kohFrom.z), leg) / 2.2f);
+                    var miaTo = RetailTownActorPosition(leg + Vector3.right, 0f);
+                    if (mia) StartCoroutine(PlayStoryWalk(mia, miaTo, duration));
+                    var direction = kohTo - kohFrom; direction.y = 0f;
+                    for (float t = 0f; t < duration && _player; t += Time.unscaledDeltaTime)
+                    {
+                        _player.transform.position = Vector3.Lerp(kohFrom, kohTo, t / duration);
+                        _playerLocomotion?.Present(direction, t * 4f, true);
+                        UpdateCameraFollow(snap: false);
+                        yield return null;
+                    }
+                    if (!_player) yield break;
+                    _player.transform.position = kohTo;
+                    _playerCell = new Vector2Int(Mathf.RoundToInt(kohTo.x), Mathf.RoundToInt(kohTo.z));
+                }
+                _playerLocomotion?.Present(Vector3.right, 0f, false);
+                _townFacing = new Vector2(1f, 0f);
+                _kohSprite?.SetFacing(_townFacing);
+                yield return new WaitForSecondsRealtime(.25f);
+            }
+            finally { _poolSceneAnimating = false; }
+        }
+
+        private IEnumerator MiaPoolWalkThenGhosh(NPCController mia)
+        {
+            yield return PlayMiaPoolWalkTogether(mia);
+            if (mia && InRestoredPool) MiaPoolGhoshEntrance(mia);
         }
 
         private void MiaPoolGhoshEntrance(NPCController mia)
@@ -166,7 +246,8 @@ namespace AzureDreamsReimagined
 
         private void FinishVivianPoolTrip(NPCController vivian)
         {
-            StartCoroutine(PlayVivianPoolReturn(vivian));
+            // Original ending: Wotta's "Come again!" and back to town (TowerGameController.VivianPoolDate.cs).
+            StartCoroutine(PlayVivianPoolDateEnding(vivian));
         }
 
         private IEnumerator PlayVivianPoolReturn(NPCController vivian)

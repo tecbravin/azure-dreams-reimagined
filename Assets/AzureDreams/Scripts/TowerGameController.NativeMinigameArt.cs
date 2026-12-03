@@ -8,6 +8,9 @@ namespace AzureDreamsReimagined
         {
             var npc = FindStoryActor(id);
             if (!npc) return;
+            // F_act_kimani/kimotouto (slots41/42) share the native Kim gym clips.
+            // The two aliases contain identical Classic Kim data and distinct HD art.
+            if (asset == "Kim") asset = id == "gym_kim_big" ? "KimBig" : id == "gym_kim_little" ? "KimLittle" : asset;
             var atlas = AssetMode.Load<Texture2D>("Town/Residents/" + asset);
             var animations = AssetMode.Load<TextAsset>("Town/Residents/" + asset);
             if (!atlas || !animations) throw new InvalidOperationException("Missing original resident: " + asset);
@@ -26,11 +29,10 @@ namespace AzureDreamsReimagined
             var root = new GameObject("Original casino coin " + denomination);
             root.transform.SetParent(transform, false);
             root.transform.position = position;
-            var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f,.5f), 16f);
-            root.AddComponent<SpriteRenderer>().sprite = sprite;
+            var renderer = root.AddComponent<SpriteRenderer>();
+            root.AddComponent<MinigameTextureBinding>().Configure(renderer,"Town/Minigames/Coin"+denomination);
             root.AddComponent<AzureDreamsReimagined.Rendering.CameraFacingSprite>();
             root.transform.localScale = Vector3.one * .42f;
-            _constructionGeometry.Add(sprite);
             _generated.Add(root);
             return root;
         }
@@ -56,7 +58,8 @@ namespace AzureDreamsReimagined
                 if (!texture) throw new InvalidOperationException("Missing original minigame texture: " + section.texture);
                 var material = new Material(Shader.Find("AzureDreams/TownCaptured")) { mainTexture = texture };
                 part.AddComponent<MeshFilter>().sharedMesh = mesh;
-                part.AddComponent<MeshRenderer>().sharedMaterial = material;
+                var renderer = part.AddComponent<MeshRenderer>();renderer.sharedMaterial = material;
+                part.AddComponent<MinigameTextureBinding>().Configure(renderer,"Town/Minigames/"+section.texture);
                 _constructionGeometry.Add(mesh); _constructionGeometry.Add(material);
             }
             _generated.Add(root);

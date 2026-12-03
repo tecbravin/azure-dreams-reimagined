@@ -8,9 +8,11 @@ from PIL import Image
 PROJECT = Path(__file__).resolve().parents[1]
 SOURCE = PROJECT.parent / "community" / "monster_animations"
 OUTPUT = PROJECT / "Assets/AzureDreams/Resources/Monsters/Community"
+RETAIL_ACTION_OUTPUT = PROJECT / "Assets/AzureDreams/Resources/Monsters/RetailActions"
 STREAMING_OUTPUT = PROJECT / "Assets/StreamingAssets/Monsters/Community"
 PALETTES = json.loads((PROJECT.parent / "monsterPalettes.json").read_text())["monsters"]
 FALLBACK = json.loads((PROJECT / "Assets/AzureDreams/Sprites/Monsters/Community/fullmonsters.json").read_text())["monsters"]
+RETAIL_SHEETS = PROJECT / "Assets/AzureDreams/Sprites/Monsters/Community"
 CHANNELS = (0, 23, 47, 63, 79, 95, 103, 111, 119, 127, 135, 143, 151, 159, 167, 175,
             183, 191, 199, 207, 211, 215, 219, 223, 227, 231, 235, 239, 243, 247, 251, 255)
 CELL = 96
@@ -37,6 +39,12 @@ ACTION_FALLBACKS = {
 # Cyclone's community dump contains only partial directional data. Its captured
 # retail atlas is authoritative and must not be replaced by guessed fallbacks.
 RETAIL_ACTION_ONLY = {29}
+# U-Boat's community walk bank is a separate propeller layer. Its baked
+# indexed sheet also has the complete attack, cast and sleep poses.
+RETAIL_BANKS = {
+    24: ("UBoatIndexedActions.png", {"walk": (2, 5), "attack": (7, 5),
+                                    "magic": (12, 6), "sleep": (18, 2)}),
+}
 
 def palette_lookup(species):
     rows = PALETTES.get(str(species), FALLBACK[str(species)])
@@ -65,6 +73,20 @@ def indexed(image, lookup, palette_colors):
 
 def source_frames(species, animation):
     return sorted(SOURCE.glob(f"monster_{species:02x}_animation_{animation:02d}_frame_*.png"))
+
+
+def retail_banks(species):
+    if species not in RETAIL_BANKS:
+        return {}
+    filename, banks = RETAIL_BANKS[species]
+    path = RETAIL_SHEETS / filename
+    with Image.open(path) as source:
+        if source.size != (20 * CELL, 5 * CELL):
+            raise ValueError(f"Unexpected indexed sheet dimensions for {path}")
+        return {
+            action: (source.crop((start * CELL, 0, (start + count) * CELL, 5 * CELL)), path)
+            for action, (start, count) in banks.items()
+        }
 
 
 def closest_direction(sequences, direction):
@@ -114,7 +136,20 @@ def build_streaming_actions(species):
     available_actions = [action for action, _ in ACTION_GROUPS if any(extracted[action])]
     action_names = available_actions + [action for action in RUNTIME_ACTIONS if action not in available_actions]
     actions = []
+    replacements = retail_banks(species)
     for action in action_names:
+        filename = f"monster_{species:02x}_{action}.png"
+        if action in replacements:
+            atlas, path = replacements[action]
+            columns = atlas.width // CELL
+            atlas.save(STREAMING_OUTPUT / filename, optimize=True)
+            actions.append({
+                "name": action, "file": filename, "columns": columns,
+                "frame_counts": [columns] * 5,
+                "indexed_source": path.name,
+                "indexed_source_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            })
+            continue
         sequences = [action_sequence(action, direction, extracted) for direction in range(5)]
         columns = max((len(sequence) for sequence in sequences), default=0)
         if columns == 0:
@@ -125,7 +160,6 @@ def build_streaming_actions(species):
                 image = indexed(Image.open(path).convert("RGBA"), lookup, palette_colors)
                 atlas.alpha_composite(image, (column * CELL + (CELL - image.width) // 2,
                                               direction * CELL + CELL - image.height))
-        filename = f"monster_{species:02x}_{action}.png"
         atlas.save(STREAMING_OUTPUT / filename, optimize=True)
         actions.append({
             "name": action,
@@ -147,10 +181,17 @@ def build(species):
         for action, first_animation in ACTION_GROUPS
     }
     atlas = Image.new("RGBA", (21 * CELL, 5 * CELL))
+    replacements = retail_banks(species)
+    groups = (("idle", 0, 2), ("walk", 2, 5), ("attack", 7, 5),
+              ("magic", 12, 6), ("sleep", 18, 2))
+    for action, start, _ in groups:
+        if action in replacements:
+            atlas.paste(replacements[action][0], (start * CELL, 0))
     for direction in range(5):
         # The extracted sequences are grouped in five camera-facing directions.
-        for group, start, count in ((0, 0, 2), (1, 2, 5), (2, 7, 5), (3, 12, 6), (4, 18, 2)):
-            action = ("idle", "walk", "attack", "magic", "sleep")[group]
+        for action, start, count in groups:
+            if action in replacements:
+                continue
             files = action_sequence(action, direction, extracted)
             if not files:
                 continue
@@ -191,7 +232,12 @@ if __name__ == "__main__":
         raise SystemExit(0)
     manifest = {"schema": "azure-community-monster-actions-v2", "monsters": []}
     for species in range(max(1, args.start), min(45, args.end) + 1):
-        if not args.skip_fallback: build(species)
+        # The original static Resources fallback is only needed where no full
+        # captured retail action atlas exists. Streaming community action sheets
+        # below remain generated for their own runtime consumer.
+        retail_atlas = RETAIL_ACTION_OUTPUT / f"monster_{species:02x}.png"
+        if not args.skip_fallback and not retail_atlas.exists():
+            build(species)
         if species not in RETAIL_ACTION_ONLY:
             manifest["monsters"].append(build_streaming_actions(species))
     args.manifest.parent.mkdir(parents=True, exist_ok=True)

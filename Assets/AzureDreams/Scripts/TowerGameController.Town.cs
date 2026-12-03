@@ -147,9 +147,12 @@ namespace AzureDreamsReimagined
                 TryStartKewneMeeting();
                 return;
             }
-            _enteringViaTrigger = true;
-            try { EnterTower(); }
-            finally { _enteringViaTrigger = false; }
+            WithWebPack(WebDeferredResources.Tower, () =>
+            {
+                _enteringViaTrigger = true;
+                try { EnterTower(); }
+                finally { _enteringViaTrigger = false; }
+            });
         }
 
         private void SetTownReturnSpawn()
@@ -215,8 +218,9 @@ namespace AzureDreamsReimagined
                     OpenOctopusDumplingStall();
                     return;
                 }
-                _message = e.Message;
                 _townObjectDialogueOpen = true;
+                ShowTownDialogue(e.ObjectId == "guild_sign" ? T("Guild sign", "Placa da guilda") : T("Notice", "Aviso"),
+                    e.Message, null);
                 _rowanOfferPending = false;
                 if (_townFlow) _townFlow.State.TrySet(TownGameState.State.TownDialogue);
             }
@@ -294,6 +298,7 @@ namespace AzureDreamsReimagined
             else
                 signObject = CreateTownAssetOrFallback("Guild_Sign", "Town Guild Sign", new Vector3(6, 0f, 8),
                     Quaternion.Euler(0f, 180f, 0f), PrimitiveType.Cube, new Vector3(0.55f, 0.9f, 0.15f), _accentMaterial, false);
+            ApplyWeatheredTownSign(signObject);
             var sign = signObject.GetComponent<TownObject>();
             if (!sign) sign = signObject.AddComponent<TownObject>();
             sign.objectId = "guild_sign";
@@ -316,7 +321,9 @@ namespace AzureDreamsReimagined
             if (UsingRetailTown)
             {
                 string[] variants = { "Gold", "Green" };
-                Vector2Int[] cells = { new(62, 42), new(68, 42) };
+                // Moved from beside the temple (62,42 / 68,42) to flank the restaurant door (84,80; it faces +z).
+                // User request: no pots in front of the restaurant door any more.
+                Vector2Int[] cells = System.Array.Empty<Vector2Int>();
                 for (int i = 0; i < cells.Length; i++)
                 {
                     var cell = cells[i];
@@ -327,7 +334,9 @@ namespace AzureDreamsReimagined
                     if (pot.TryGetComponent<TownPotView>(out var potView)) _townPots.Add(potView);
                 }
                 CreateOctopusDumplingStall();
+                CreateTreeCatAndBirds();
                 SpawnRoost();
+                SpawnRoostBlume();
             }
             foreach (var instance in _generated)
             {
@@ -375,6 +384,9 @@ namespace AzureDreamsReimagined
             if (_townObjectDialogueOpen)
             {
                 _townObjectDialogueOpen = false;
+                _dialogueLine = null;
+                _visibleDialogue = string.Empty;
+                _dialogueSpeaker = null;
                 if (_townFlow) _townFlow.State.TrySet(TownGameState.State.TownIdle);
                 return true;
             }
@@ -443,18 +455,27 @@ namespace AzureDreamsReimagined
                 foreach (var npc in _townPeople)
                 {
                     if (!npc || !npc.isActiveAndEnabled) continue;
+                    if (npc.npcId == "shiela" && InFortuneHouse && !CanTalkToShiela()) continue;
                     Vector3 delta = npc.transform.position - _player.transform.position;
                     delta.y = 0f;
                     bool acrossCounter = (npc.npcId == "barry" && AtBlacksmithCounter) ||
                         (npc.npcId == "fur" && InGeneralStore) ||
                         (npc.npcId == "shiela" && InFortuneHouse) ||
+                        (npc.npcId == "center_pop" && !_interior && _tshirtStall) ||
                         (InRaceLobby && npc.npcId == "race_clerk") ||
                         (InArcade && npc.npcId == "arcade_attendant") ||
+                        (npc.npcId is "slot_attendant" or "roulette_attendant") ||
                         (npc.npcId == "patty" && StoryRoom == RestaurantRoom) ||
                         (npc.npcId == "jorda" && StoryRoom is "Interior_11_temple" or "Interior_12_temple_2") ||
                         (StoryRoom == BarRoom && (npc.npcId is "okami" or "bar_barten")) ||
                         (npc.npcId == "tonka" && _interior && _interior.interiorId == "Interior_13_carpenter");
                     float reach = acrossCounter ? 3f : IsSeatedInteriorResident(StoryRoom, npc.npcId) ? 2f : 1.4f;
+                    // Theater audience in the seats: talked to from the aisle behind the tiers.
+                    if (StoryRoom == TheaterRoom && npc.npcId.StartsWith("theater_") && npc.npcId != "theater_fon")
+                        reach = 3f;
+                    // The librarian sits behind the library desk (keeper at 19, 10; desk at z 11–12): talk across it.
+                    if (StoryRoom == LibraryRoom && npc.npcId == "library_keeper")
+                        reach = 3.6f;
                     if (delta.sqrMagnitude > distance || delta.sqrMagnitude > reach * reach) continue;
                     distance = delta.sqrMagnitude;
                     speaker = npc;
@@ -500,7 +521,7 @@ namespace AzureDreamsReimagined
                 var stats = speaker.GetComponent<CharacterStats>();
                 ShowTownDialogue(stats.displayName, line, stats.portraitTexture);
             }
-            _message = speaker.IsTalking ? $"{speaker.GetComponent<CharacterStats>().displayName}: {_dialogueLine}  [{InteractKey}]" : string.Empty;
+            _message = string.Empty;
             if (!speaker.IsTalking && string.IsNullOrEmpty(line) && speaker.npcId == "fur" && InGeneralStore)
                 SetGeneralStorePage(GeneralStorePage.Services);
             if (!speaker.IsTalking && speaker.npcId == "rowan" && string.IsNullOrEmpty(line))

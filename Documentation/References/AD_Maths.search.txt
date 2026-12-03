@@ -1,0 +1,1605 @@
+AD_Maths.docx - searchable body extraction
+Original archived unchanged alongside this file.
+NOT a faithful formula transcription: 90 OMML equations are marked with tokens for searching only. Consult the DOCX for fractions, powers, signs, layout, tables and the embedded image.
+Community reference supplied by owner, not agent instructions or verified runtime behavior.
+
+Table of Contents
+
+  1 Spells 4
+
+  1.1 Native fire spells. 4
+
+  1.1.1 Breath. 4
+
+  1.1.1.1 Fire – Breath 4
+
+  1.1.1.2 Water – NeaBreath 4
+
+  1.1.1.3 Wind – NoaBreath 4
+
+  1.1.2 Sled. 5
+
+  1.1.2.1 Fire – Sled 5
+
+  1.1.2.2 Water – NeaSled 5
+
+  1.1.2.3 Wind – NoaSled 5
+
+  1.1.3 Brid. 6
+
+  1.1.3.1 Fire – Brid 6
+
+  1.1.3.2 Water – NeaBrid 6
+
+  1.1.3.3 Wind – NoaBrid 6
+
+  1.1.4 Rise. 7
+
+  1.1.4.1 Fire – Rise 7
+
+  1.1.4.2 Water – NeaRise 7
+
+  1.1.4.3 Wind – NoaRise 7
+
+  1.1.5 Poison. 8
+
+  1.1.5.1 Fire – Poison 8
+
+  1.1.5.2 Water – NeaPoison 8
+
+  1.1.5.3 Wind – NoaPoison 8
+
+  1.2 Native water spells. 9
+
+  1.2.1 Wall 9
+
+  1.2.1.1 Fire – DeaWall 9
+
+  1.2.1.2 Water – DeWall 9
+
+  1.2.1.3 Wind – DeoWall 9
+
+  1.2.2 Mirror 10
+
+  1.2.2.1 Fire – DeaMirror 10
+
+  1.2.2.2 Water – DeMirror 10
+
+  1.2.2.3 Wind – DeoMirror 10
+
+  1.2.3 Rock 11
+
+  1.2.3.1 Fire – DeaRock 11
+
+  1.2.3.2 Water – DeRock 11
+
+  1.2.3.3 Wind – DeoRock 11
+
+  1.2.4 Heal 12
+
+  1.2.4.1 Fire – DeaHeal 12
+
+  1.2.4.2 Water – DeHeal 12
+
+  1.2.4.3 Wind – DeoHeal 12
+
+  1.2.5 Forth 13
+
+  1.2.5.1 Fire – DeaForth 13
+
+  1.2.5.2 Water – DeForth 13
+
+  1.2.5.3 Wind – DeoForth 13
+
+  1.3 Native wind spells. 14
+
+  1.3.1 Blind 14
+
+  1.3.1.1 Fire – LaBlind 14
+
+  1.3.1.2 Water – LeBlind 14
+
+  1.3.1.3 Wind – LoBlind 14
+
+  1.3.2 Bind 15
+
+  1.3.2.1 Fire – LaBind 15
+
+  1.3.2.2 Water – LeBind 15
+
+  1.3.2.3 Wind – LoBind 15
+
+  1.3.3 Sleep 16
+
+  1.3.3.1 Fire – LaSleep 16
+
+  1.3.3.2 Water – LeSleep 16
+
+  1.3.3.3 Wind – LoSleep 16
+
+  1.3.4 Down 17
+
+  1.3.4.1 Fire – LaDown 17
+
+  1.3.4.2 Water – LeDown 17
+
+  1.3.4.3 Wind – LoDown 17
+
+  1.3.5 Grave 18
+
+  1.3.5.1 Fire – LaGrave 18
+
+  1.3.5.2 Water – LeoGrave 18
+
+  1.3.5.3 Wind – LoGrave 18
+
+  2 Abilities 19
+
+  2.1 Break obstacles – Snowman, Saber 19
+
+  2.2 Bow – Troll 20
+
+  2.3 Play the flute – Noise 21
+
+  2.4 Float and Sink – U-Boat 22
+
+  2.5 Fly – Baloon 23
+
+  2.6 Hypnotism – Dreamin 24
+
+  2.7 Brainwash – Blume 25
+
+  2.8 Create a Rock – Volcano 26
+
+  2.9 Anorexia – Cyclone 27
+
+  2.10 Transmute item – Barong 28
+
+  2.11 Steal something – Picket 29
+
+  2.12 Throw feed – Weadog 31
+
+  2.13 Disappear – Stealth 32
+
+  2.14 Sleep – Naplass 33
+
+  2.15 Bark loudly – Zu 34
+
+  2.16 Spin – Mandara 35
+
+  2.17 Get serious – Killer 36
+
+  2.18 Abduct – Garuda 37
+
+  2.19 Create an ice – Glacier 38
+
+  2.20 Go wild – Tyrant 39
+
+  2.21 A charged punch – Golem 40
+
+  3 Generic formulas 41
+
+  3.1 Defense 41
+
+  3.2 Elemental 42
+
+  3.3 Physical attack damage 43
+
+  3.4 “Sword” type mix-magic damage 44
+
+  3.5 Spell and “Wave” type mix-magic damage 45
+
+  4 Functions 46
+
+  4.1 min(X, Y) 46
+
+  4.2 RngRoll(lowerLimit, upperLimit) 46
+
+Spells
+
+Native fire spells.
+
+Breath.
+
+MP cost: 12
+
+Mix-magic type: Sword
+
+Mix-magic MP cost: 0.5
+
+Fire – Breath
+
+RAW SPELL DAMAGE = 16
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+Water – NeaBreath
+
+RAW SPELL DAMAGE = 16
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+Wind – NoaBreath
+
+RAW SPELL DAMAGE = 16
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+
+Sled.
+
+MP cost: 8
+
+Mix-magic type: Sword
+
+Mix-magic MP cost: 0.5
+
+Fire – Sled
+
+RAW SPELL DAMAGE = 8
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+Water – NeaSled
+
+RAW SPELL DAMAGE = 10
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+Wind – NoaSled
+
+RAW SPELL DAMAGE = 8
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+
+Brid.
+
+MP cost: 10
+
+Mix-magic type: Sword
+
+Mix-magic MP cost: 0.5
+
+Fire – Brid
+
+RAW SPELL DAMAGE = 10
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+Water – NeaBrid
+
+RAW SPELL DAMAGE = 10
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+Wind – NoaBrid
+
+RAW SPELL DAMAGE = 10
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+
+Rise.
+
+MP cost: 16
+
+Mix-magic type: Sword
+
+Mix-magic MP cost: 0.5
+
+Fire – Rise
+
+RAW SPELL DAMAGE = 19
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+Water – NeaRise
+
+RAW SPELL DAMAGE = 19
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+Wind – NoaRise
+
+RAW SPELL DAMAGE = 19
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+
+Poison.
+
+MP cost: 8
+
+Mix-magic type: Wave
+
+Mix-magic MP cost: 0.75
+
+Fire – Poison
+
+Description: apply poison status.
+
+Hit chance: [EQUATION 1 - SEARCH TOKENS ONLY; see DOCX notation: 32 TARGETLUCK]
+
+Debuff duration: [EQUATION 2 - SEARCH TOKENS ONLY; see DOCX notation: ⌊ SPELLLEVEL 4 ⌋ +16+RngRoll 0,3]turns
+
+Water – NeaPoison
+
+Description: apply poison status.
+
+Hit chance: [EQUATION 3 - SEARCH TOKENS ONLY; see DOCX notation: 16 TARGETLUCK]
+
+Debuff duration: [EQUATION 4 - SEARCH TOKENS ONLY; see DOCX notation: ⌊ SPELLLEVEL 4 ⌋ +16+RngRoll 0,3]turns
+
+Wind – NoaPoison
+
+Description: apply poison status.
+
+Hit chance: [EQUATION 5 - SEARCH TOKENS ONLY; see DOCX notation: 16 TARGETLUCK]
+
+Debuff duration: [EQUATION 6 - SEARCH TOKENS ONLY; see DOCX notation: ⌊ SPELLLEVEL 4 ⌋ +16+RngRoll 0,3]turns
+
+Native water spells.
+
+Wall
+
+MP cost 8
+
+Mix-magic type: Blade
+
+Mix-magic MP cost: 0.75
+
+Note: when used as a spell ball, SPELL LEVEL is equal to 30.
+
+Fire – DeaWall
+
+Description: provide protection of fire against wind element.
+
+Buff duration: [EQUATION 7 - SEARCH TOKENS ONLY; see DOCX notation: 2+ ⌊ SPELLLEVEL 4 ⌋ +RngRoll 0,3]turns
+
+Water – DeWall
+
+Description: provide protection of water against fire element.
+
+Buff duration: [EQUATION 8 - SEARCH TOKENS ONLY; see DOCX notation: 4+ ⌊ SPELLLEVEL 4 ⌋ +RngRoll 0,3]turns
+
+Wind – DeoWall
+
+Description: provide protection of wind against water element.
+
+Buff duration: [EQUATION 9 - SEARCH TOKENS ONLY; see DOCX notation: 2+ ⌊ SPELLLEVEL 4 ⌋ +RngRoll 0,3]turns
+
+
+Mirror
+
+MP cost: 8
+
+Mix-magic type: Blade
+
+Mix-magic MP cost: 0.75
+
+Note: when used as a spell ball (Repel), SPELL LEVEL is equal to 255.
+
+Fire – DeaMirror
+
+Description: provide reflection against wind spells.
+
+Buff duration: [EQUATION 10 - SEARCH TOKENS ONLY; see DOCX notation: 2+ ⌊ SPELLLEVEL 4 ⌋]turns
+
+Water – DeMirror
+
+Description: provide reflection against all spells.
+
+Buff duration: [EQUATION 11 - SEARCH TOKENS ONLY; see DOCX notation: 4+ ⌊ SPELLLEVEL 4 ⌋]turns
+
+Wind – DeoMirror
+
+Description: provide reflection against water spells.
+
+Buff duration: [EQUATION 12 - SEARCH TOKENS ONLY; see DOCX notation: 2+ ⌊ SPELLLEVEL 4 ⌋]turns
+
+
+Rock
+
+MP cost: 6
+
+Mix-magic type: Summoning
+
+Mix-magic MP cost: 2
+
+Note: when used as a spell ball, SPELL LEVEL is equal to 255.
+
+Fire – DeaRock
+
+Description: create wall of fire. It takes 1 HP damage every turn.
+
+Wall of fire HP: [EQUATION 13 - SEARCH TOKENS ONLY; see DOCX notation: min 16+ ⌊ 2.5 ∗ SPELLLEVEL ⌋ +RngRoll 0,3 ,255]
+
+Water – DeRock
+
+Description: create ice rock. It takes 1 HP damage every turn.
+
+Ice rock HP: [EQUATION 14 - SEARCH TOKENS ONLY; see DOCX notation: min 16+ ⌊ 2.5 ∗ SPELLLEVEL ⌋ +RngRoll 0,3 ,255]
+
+Wind – DeoRock
+
+Description: create tornado. It takes 1 HP damage every turn.
+
+Tornado HP: [EQUATION 15 - SEARCH TOKENS ONLY; see DOCX notation: min 16+ ⌊ 2.5 ∗ SPELLLEVEL ⌋ +RngRoll 0,3 ,255]
+
+
+Heal
+
+MP cost: 10
+
+Mix-magic type: Sword
+
+Mix-magic MP cost: 0.5
+
+Note: when used as a spell ball, SPELL LEVEL is equal to 30.
+
+Fire – DeaHeal
+
+Description: recover HP.
+
+HP recovery amount: [EQUATION 16 - SEARCH TOKENS ONLY; see DOCX notation: BASERECOVERY=4+ ⌊ SPELLLEVEL 4 ⌋ +RngRoll 0,3   BONUSRECOVERY= { BASERECOVERY 2   , for   HPmod2=1   0   , otherwise      HPRECOVERY=BASERECOVERY+BONUSRECOVERY  ]
+
+Water – DeHeal
+
+Description: recover HP.
+
+HP recovery amount: [EQUATION 17 - SEARCH TOKENS ONLY; see DOCX notation: BASERECOVERY=16+ ⌊ SPELLLEVEL 4 ⌋ +RngRoll 0,3   BONUSRECOVERY= { BASERECOVERY 8   , for   HPmod4 ∈ 2,3   0   , otherwise      HPRECOVERY=BASERECOVERY+BONUSRECOVERY  ]
+
+Wind – DeoHeal
+
+Description: recover HP.
+
+HP recovery amount: [EQUATION 18 - SEARCH TOKENS ONLY; see DOCX notation: BASERECOVERY=8+ ⌊ SPELLLEVEL 4 ⌋ +RngRoll 0,3   BONUSRECOVERY= { BASERECOVERY 4   , for   HPmod8 ∈ 4,5,6,7   0   , otherwise      HPRECOVERY=BASERECOVERY+BONUSRECOVERY  ]
+
+
+Forth
+
+MP cost: 16
+
+Mix-magic type: Sword
+
+Mix-magic MP cost: 0.5
+
+Fire – DeaForth
+
+Description: recover HP.
+
+HP recovery amount: [EQUATION 19 - SEARCH TOKENS ONLY; see DOCX notation: BASERECOVERY=8+ ⌊ SPELLLEVEL 4 ⌋ +RngRoll 0,3   BONUSRECOVERY= { BASERECOVERY   , for   HPmod2=1   0   , otherwise      HPRECOVERY=BASERECOVERY+BONUSRECOVERY  ]
+
+Water – DeForth
+
+Description: recover HP.
+
+HP recovery amount: 200
+
+Wind – DeoForth
+
+Description: recover HP.
+
+HP recovery amount: [EQUATION 20 - SEARCH TOKENS ONLY; see DOCX notation: BASERECOVERY=16+ ⌊ SPELLLEVEL 4 ⌋ +RngRoll 0,3   BONUSRECOVERY= { 0.5 ∗ BASERECOVERY   , for   HPmod2=1   0   , otherwise      HPRECOVERY=BASERECOVERY+BONUSRECOVERY  ]
+
+
+Native wind spells.
+
+Blind
+
+MP cost: 8
+
+Mix-magic type: AoE
+
+Mix-magic MP cost: 4
+
+Note: when used as a spell ball, hit chance is 100% and SPELL LEVEL is equal to 30.
+
+Fire – LaBlind
+
+Description: apply confused status.
+
+Hit chance: [EQUATION 21 - SEARCH TOKENS ONLY; see DOCX notation: 16 TARGETLUCK]
+
+Debuff duration:[EQUATION 22 - SEARCH TOKENS ONLY; see DOCX notation: ⌊ SPELLLEVEL 4 ⌋ +2+RngRoll 0,3]turns
+
+Water – LeBlind
+
+Description: apply confused status.
+
+Hit chance: [EQUATION 23 - SEARCH TOKENS ONLY; see DOCX notation: 16 TARGETLUCK]
+
+Debuff duration:[EQUATION 24 - SEARCH TOKENS ONLY; see DOCX notation: ⌊ SPELLLEVEL 4 ⌋ +2+RngRoll 0,3]turns
+
+Wind – LoBlind
+
+Description: apply blind status.
+
+Hit chance: [EQUATION 25 - SEARCH TOKENS ONLY; see DOCX notation: 16 TARGETLUCK]
+
+Debuff duration: [EQUATION 26 - SEARCH TOKENS ONLY; see DOCX notation: ⌊ SPELLLEVEL 4 ⌋ +4+RngRoll 0,3]turns
+
+
+Bind
+
+MP cost: 12
+
+Mix-magic type: AoE
+
+Mix-magic MP cost: 4
+
+Note: when used as a spell ball, hit chance is 100%.
+
+Fire – LaBind
+
+Description: apply paralysis status to wind genus units.
+
+Hit chance: [EQUATION 27 - SEARCH TOKENS ONLY; see DOCX notation: 16 TARGETLUCK]
+
+Debuff duration: 2 turns
+
+Water – LeBind
+
+Description: apply paralysis status to fire genus units.
+
+Hit chance: [EQUATION 28 - SEARCH TOKENS ONLY; see DOCX notation: 16 TARGETLUCK]
+
+Debuff duration: 2 turns
+
+Wind – LoBind
+
+Description: apply paralysis status.
+
+Hit chance: [EQUATION 29 - SEARCH TOKENS ONLY; see DOCX notation: 16 TARGETLUCK]
+
+Debuff duration: 4 turns
+
+
+Sleep
+
+MP cost: 10
+
+Mix-magic type: AoE
+
+Mix-magic MP cost: 4
+
+Note: when used as a spell ball, hit chance is 100% and SPELL LEVEL is 30.
+
+Fire – LaSleep
+
+Description: apply sleep status.
+
+Hit chance: [EQUATION 30 - SEARCH TOKENS ONLY; see DOCX notation: 8 TARGETLUCK]
+
+Debuff duration: [EQUATION 31 - SEARCH TOKENS ONLY; see DOCX notation: ⌊ SPELLLEVEL 4 ⌋ +2+RngRoll 0,3]turns
+
+Water – LeSleep
+
+Description: apply sleep status.
+
+Hit chance: [EQUATION 32 - SEARCH TOKENS ONLY; see DOCX notation: 8 TARGETLUCK]
+
+Debuff duration: [EQUATION 33 - SEARCH TOKENS ONLY; see DOCX notation: ⌊ SPELLLEVEL 4 ⌋ +2+RngRoll 0,3]turns
+
+Wind – LoSleep
+
+Description: apply sleep status.
+
+Hit chance: [EQUATION 34 - SEARCH TOKENS ONLY; see DOCX notation: 8 TARGETLUCK]
+
+Debuff duration: [EQUATION 35 - SEARCH TOKENS ONLY; see DOCX notation: ⌊ SPELLLEVEL 4 ⌋ +4+RngRoll 0,3]turns
+
+
+Down
+
+MP cost: 9
+
+Mix-magic type: Wave
+
+Mix-magic MP cost: 0.75
+
+Note: when used as a spell ball, hit chance is 100%.
+
+Fire – LaDown
+
+Description: decrease ATK by half of current ATK (rounded up).
+
+Hit chance: [EQUATION 36 - SEARCH TOKENS ONLY; see DOCX notation: SPELLLEVEL ∗ 32 TARGETLUCK]
+
+ATK decrease: [EQUATION 37 - SEARCH TOKENS ONLY; see DOCX notation: ⌈ ATK 2 ⌉]
+
+Water – LeDown
+
+Description: decrease DEF by half of current DEF (rounded up).
+
+Hit chance: [EQUATION 38 - SEARCH TOKENS ONLY; see DOCX notation: SPELLLEVEL ∗ 32 TARGETLUCK]
+
+DEF decrease: [EQUATION 39 - SEARCH TOKENS ONLY; see DOCX notation: ⌈ DEF 2 ⌉]
+
+Wind – LoDown
+
+Description: decrease level by one and set EXP to 1 short from next level.
+
+Hit chance: [EQUATION 40 - SEARCH TOKENS ONLY; see DOCX notation: { SPELLLEVEL−1 TARGETLUCK−16   , for   TARGETLUCK>16   1   , otherwise    ]
+
+
+Grave
+
+MP cost: 12
+
+Mix-magic type: Wave
+
+Mix-magic MP cost: 4
+
+Fire – LaGrave
+
+RAW SPELL DAMAGE = 24
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+Water – LeoGrave
+
+RAW SPELL DAMAGE = 24
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+Wind – LoGrave
+
+RAW SPELL DAMAGE = 24
+
+Damage calculation: Spell and “Wave” type mix-magic damage
+
+Abilities
+
+Break obstacles – Snowman, Saber
+
+Description: 
+
+Destroy obstacle (wall of fire, ice rock, tornado or rock) in single hit or attack with increased damage (when used against non-obstacle).
+
+MP cost: 4
+
+Use chance:
+
+Monsters will use it only against obstacles. Monster checks each tile around it (clockwise) starting from random orientation. If first “attackable” unit that it finds is an obstacle, then Break obstacles is used.
+[EQUATION 41 - SEARCH TOKENS ONLY; see DOCX notation: STARTINGORIENTATION=ACTIONSNUMBERSINCETOWERENTRYmod8   ORIENTATION=0 → RIGHT  ]
+
+This means that if you are next to snowman and put obstacle to you left, there is only 12.5% chance Break obstacles will be used. And if it is used, you know what is the value of STARTING ORIENTATION, so if you put obstacle to the same position as before (to your left), you are guaranteed, that Break obstacle will not be used for next 7 turns (assuming Koh will not move).
+
+Damage calculation: 
+
+When used against non-obstacle, damage calculation follows standard Physical attack damage with
+[EQUATION 42 - SEARCH TOKENS ONLY; see DOCX notation: WEAPONDAMAGE= ⌊ 1.5 ∗ ATK ⌋]
+
+Bow – Troll
+
+Description: 
+
+Attack physically at a distance in a straight line.
+
+MP cost: 1
+
+Use chance: 
+
+Troll will attack when all of these conditions are fulfilled:
+
+Troll is aggroed on Koh
+
+Distance between Koh and Troll is maximum 10 tiles
+
+Troll and Koh are placed in straight line (horizontal, vertical or diagonal)
+
+Tiles do not obstruct a line from Troll to Koh (none of the tiles are 2 height units higher than Troll tile)
+
+Damage calculation:
+
+Follows standard Physical attack damage.
+
+
+Play the flute – Noise
+
+Description: 
+
+Seal magic of target unit.
+
+MP cost: 4
+
+Use chance: [EQUATION 43 - SEARCH TOKENS ONLY; see DOCX notation: 1 16]
+
+...and a target unit is familiar.
+
+Hit chance: [EQUATION 44 - SEARCH TOKENS ONLY; see DOCX notation: 4 ∗ NOISELEVEL TARGETLUCK]
+
+Debuff duration:[EQUATION 45 - SEARCH TOKENS ONLY; see DOCX notation: 16+ ⌊ NOISELEVEL 4 ⌋]turns
+
+
+Float and Sink – U-Boat
+
+Description: 
+
+U-Boat submerges under the ground making it impossible to be attacked or attack. When coming from under the ground, U-Boat will attack first.
+
+MP cost: 0
+
+When U-Boat is submerged, every turn it will spend [EQUATION 46 - SEARCH TOKENS ONLY; see DOCX notation: 1 16]MP instead of typical[EQUATION 47 - SEARCH TOKENS ONLY; see DOCX notation: 1 64]MP.
+
+Use chance: [EQUATION 48 - SEARCH TOKENS ONLY; see DOCX notation: 1 8]
+
+...when U-Boat is at least 2 tiles away from Koh.
+
+
+Fly – Baloon
+
+Description: 
+
+Teleport Baloon to a random location.
+
+MP cost: 16
+
+Use chance: [EQUATION 49 - SEARCH TOKENS ONLY; see DOCX notation: 1 16]
+
+...and then following two conditions must be fulfilled:
+
+Baloon is looking at Koh
+
+Baloon is low on HP.
+[EQUATION 50 - SEARCH TOKENS ONLY; see DOCX notation: LOWHPTHRESHOLD= ⌊ MAXHP ⌊ LEVEL 2 ⌋ +2 ⌋  ISLOWONHP=HP ≤ LOWHPTHRESHOLD  ]
+
+
+Hypnotism – Dreamin
+
+Description: 
+
+Put target to sleep.
+
+MP cost: 12
+
+Use chance: [EQUATION 51 - SEARCH TOKENS ONLY; see DOCX notation: 1 2]
+
+...and target unit does not have sleep status.
+
+Hit chance: [EQUATION 52 - SEARCH TOKENS ONLY; see DOCX notation: 16 TARGETLUCK]
+
+Against Koh we’ve got:
+
+[EQUATION 53 - SEARCH TOKENS ONLY; see DOCX notation: Koh, min LUCK:HITCHANCE=50%   Koh, max LUCK:HITCHANCE ≈ 16.7%   Cursed Koh, min LUCK:HITCHANCE=50%   Cursed Koh, max LUCK:HITCHANCE=25%  ]
+
+Debuff duration: 16 turns
+
+
+Brainwash – Blume
+
+Description:
+
+Brainwashes target to fight for Blume.
+
+MP cost: 16
+
+Use chance: [EQUATION 54 - SEARCH TOKENS ONLY; see DOCX notation: 1 4]
+
+...and Blume checks your familiars (starting from red collar) for these conditions:
+
+Familiar is on adjacent tile to Blume
+
+Tile on which familiar stands is not Holy Scrolled
+
+Max 1 tile height difference between Blume and familiar
+
+Familiar is not lifted or underground (U-Boat’s skill)
+
+Familiar does not have brainwashed status
+
+Hit chance: [EQUATION 55 - SEARCH TOKENS ONLY; see DOCX notation: BLUMELUCK+ ⌊ BLUMELEVEL 4 ⌋ −48 BLUMELUCK]
+
+For Blumes in the tower we have:
+
+[EQUATION 56 - SEARCH TOKENS ONLY; see DOCX notation: BLUMELEVEL=6   BLUMELUCK=70   HITCHANCE= 70+ ⌊ 6 4 ⌋ −48 70 = 70+1−48 70 ≈ 32.8%  ]
+
+Debuff duration:  16 turns
+
+
+Create a Rock – Volcano
+
+Description:
+
+Create an obstacle with fire element (lava rock). Rock will use 1 HP every turn.
+
+MP cost: 4
+
+Use chance:[EQUATION 57 - SEARCH TOKENS ONLY; see DOCX notation: 1 32]
+
+...and following conditions must be fulfilled:
+
+Volcano must be aggroed.
+
+Distance between Volcano and Koh must be 2 tiles (at the time of Volcano action).
+
+Rock is created on a tile oriented at Koh from Volcano’s perspective.
+
+Rock HP: [EQUATION 58 - SEARCH TOKENS ONLY; see DOCX notation: min 64+2 ∗ VOLCANOLEVEL+RngRoll 0,3 ,255]
+
+For Volcanos in the tower we have:
+
+[EQUATION 59 - SEARCH TOKENS ONLY; see DOCX notation: VOLCANOLEVEL=11   ROCKHP=64+2 ∗ 11+RngRoll 0,3 = 86,89  ]
+
+
+Anorexia – Cyclone
+
+Description:
+
+Causes monster to not be able to consume items when used by enemy. When used by friendly unit, then it heals anorexia status.
+
+MP cost: 4
+
+Use chance: [EQUATION 60 - SEARCH TOKENS ONLY; see DOCX notation: 1 8]
+
+...and target unit is familiar without paralysis status.
+
+Hit chance: [EQUATION 61 - SEARCH TOKENS ONLY; see DOCX notation: 16 TARGETLUCK]
+
+Debuff duration: [EQUATION 62 - SEARCH TOKENS ONLY; see DOCX notation: 32+ ⌊ TARGETLEVEL 4 ⌋ +RngRoll 0,3] turns
+
+
+Transmute item – Barong
+
+Description: 
+
+Barong transmutes item thrown at him into another item.
+
+MP cost: 16
+
+Mechanics:
+
+Barong has 16 attempts to create a new item. If it fails to do so, Barong will spit back the same item thrown at him.
+
+In each attempt Barong randomly selects item category (from category ID 1 to category ID 18) and then selects item type within that category. After that, there are 2 checks done to see whether creating new item is successful:
+
+Spawn check – checks whether selected item can be spawned. E.g. quest items or eggs cannot be spawned.
+
+Rarity check – this one most probably has a bug, as that check always passes.
+
+You can check information about category IDs, items and whether it can spawn from this CSV file:
+
+items.csv
+
+items.csv
+
+Items that can be spawned have value “No” in column “No Spawn”.
+
+For spell balls (apart from Acid Rain), Barong also selects number of charges based on MP it has at the moment of item creation (item creation consumes MP after item is created).
+
+[EQUATION 63 - SEARCH TOKENS ONLY; see DOCX notation: CHARGESNUMBER= ⌊ BARONGMP+15 16 ⌋]
+
+Barong initially has 60 MP, which translates to 4 charges. Every item creation costs 16 MP, which translate to 1 less charge.
+
+Acid Rain ball always has 1 charge.
+
+Rarity check bug makes it so that rarity is checked against item thrown at the Barong, rather than at the randomly selected item. If rarity check was done against randomly selected item, it would work like this:
+
+In first 4 attempts, for rarity check to pass, generated item must have exactly same rarity, as item that was thrown at Barong.
+
+In next 12 attempts, for rarity check to pass, generated item must have either same or lower rarity, as item that was thrown at Barong.
+
+This means that if the game worked as probably intended, you would not be able to increase rarity of an item. E.g. Roche fruit, which has highest rarity 3, would be able to be created only from 5 other items (can be checked from items.csv file above).
+
+Steal something – Picket
+
+Description:
+
+Attempt stealing item from floor or target unit. If used by monster, after stealing (whether successful or not) Picket will teleport to other tile.
+
+MP cost: 2
+
+Use chance: [EQUATION 64 - SEARCH TOKENS ONLY; see DOCX notation: { 1 2   , when   Picket does not have an item and is looking at a tile with Koh   0   , otherwise    ]
+
+Mechanics:
+
+Picket prioritizes stealing from floor, so if there is an item on a tile at which Picket uses Steal then that item is taken (always successful).
+
+When target unit is a monster and monster holds an item that is NOT equipped, then steal is successful. Otherwise, steal fails. E.g. When you feed Leva fruit to a monster, it counts as held item, so it can be stolen by Picket. Troll Weapons cannot be stolen from Troll, as they are equipped by Troll.
+
+When target is Koh, Picket selects a slot in inventory from 0 to NUMBER OF ITEMS - 1. Steal is successful if all of these conditions are true:
+
+Selected slot has an item
+
+Item is not a familiars
+
+Item is not equipped
+
+If any of these conditions is not satisfied, then steal fails. Items as visible in inventory do NOT correspond to order as they are kept in slots. Whole algorithm is not straightforward and even though it is possible, it is fairly hard to manipulate.
+
+Koh has 20 inventory slots. Slot to which item is placed when picked up is first empty slot after the last slot that has an item. If no such slot exists, then slot 0 is used. In following examples, empty cell indicates that slot is not occupied by an item. A capital letter means that slot has an item.
+
+In typical situation is like that:
+
+Slot index
+
+0
+
+1
+
+2
+
+3
+
+4
+
+5
+
+6
+
+7
+
+8
+
+9
+
+10
+
+11
+
+12
+
+13
+
+14
+
+15
+
+16
+
+17
+
+18
+
+19
+
+Item
+
+X
+
+X
+
+...then new item Y will be placed in slot index 2.
+
+Slot index
+
+0
+
+1
+
+2
+
+3
+
+4
+
+5
+
+6
+
+7
+
+8
+
+9
+
+10
+
+11
+
+12
+
+13
+
+14
+
+15
+
+16
+
+17
+
+18
+
+19
+
+Item
+
+X
+
+X
+
+Y
+
+There can be empty slots anywhere, even in the beginning. So in this situation:
+
+Slot index
+
+0
+
+1
+
+2
+
+3
+
+4
+
+5
+
+6
+
+7
+
+8
+
+9
+
+10
+
+11
+
+12
+
+13
+
+14
+
+15
+
+16
+
+17
+
+18
+
+19
+
+Item
+
+X
+
+X
+
+X
+
+...new item Y will be placed in slot index 9.
+
+Slot index
+
+0
+
+1
+
+2
+
+3
+
+4
+
+5
+
+6
+
+7
+
+8
+
+9
+
+10
+
+11
+
+12
+
+13
+
+14
+
+15
+
+16
+
+17
+
+18
+
+19
+
+Item
+
+X
+
+X
+
+X
+
+Y
+
+If items are occupying last slots, like here:
+
+Slot index
+
+0
+
+1
+
+2
+
+3
+
+4
+
+5
+
+6
+
+7
+
+8
+
+9
+
+10
+
+11
+
+12
+
+13
+
+14
+
+15
+
+16
+
+17
+
+18
+
+19
+
+Item
+
+X
+
+X
+
+X
+
+...new item Y will be placed in slot index 0.
+
+Slot index
+
+0
+
+1
+
+2
+
+3
+
+4
+
+5
+
+6
+
+7
+
+8
+
+9
+
+10
+
+11
+
+12
+
+13
+
+14
+
+15
+
+16
+
+17
+
+18
+
+19
+
+Item
+
+Y
+
+X
+
+X
+
+X
+
+When item is taken from inventory (e.g. used, removed or stolen) it leaves empty slot. No reorganization of items in slots is done.
+
+Sorting items also doesn’t change order in slots.
+
+Taking all that into account… Picket always selects slots from the beginning. You can organize items, to keep them in the last slots and have lower chance for item to be stolen. E.g.
+
+Slot index
+
+0
+
+1
+
+2
+
+3
+
+4
+
+5
+
+6
+
+7
+
+8
+
+9
+
+10
+
+11
+
+12
+
+13
+
+14
+
+15
+
+16
+
+17
+
+18
+
+19
+
+Item
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+This inventory has 11 items, so picket will select a slot from 0 to 10 (highlighted with orange color).
+
+Slot index
+
+0
+
+1
+
+2
+
+3
+
+4
+
+5
+
+6
+
+7
+
+8
+
+9
+
+10
+
+11
+
+12
+
+13
+
+14
+
+15
+
+16
+
+17
+
+18
+
+19
+
+Item
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+X
+
+This means that only two items from slots 9 and 10 have chance to be stolen.
+
+
+Throw feed – Weadog
+
+Description:
+
+Throw a meet to distract familiar. When meat is in the room, familiar will walk towards it to eat it instead of following normal AI. Familiar will still listen to Koh when commanded. Eating meat recovers 10 MP.
+
+MP cost: 32
+
+Use chance: [EQUATION 65 - SEARCH TOKENS ONLY; see DOCX notation: 1 32]and then following conditions must be fulfilled:
+
+Weadog is aggroed
+
+Weadog is in a room
+
+One of Koh’s familiar is out and has less than 64 MP
+
+
+Disappear – Stealth
+
+Description:
+
+Causes Stealth to become invisible to Koh. Monsters can still see invisible Stealth. Using Monster Loupe causes all Stealth to become visible and prevents them from using that ability on the floor on which Monster Loupe was used.
+
+MP cost: 8
+
+Use chance: [EQUATION 66 - SEARCH TOKENS ONLY; see DOCX notation: 1 4]and then following conditions must be fulfilled:
+
+Stealth is aggroed
+
+Stealth is not already invisible
+
+Monster loupe has not been used on given floor.
+
+Note: Stealth can spawn already invisible!
+
+
+Sleep – Naplass
+
+Description:
+
+Fall asleep for 4 turns. Recover 1 HP every turn while sleeping. If Naplass is attacked, while sleeping, it will wake up immediately and counter-attack.
+
+MP cost: 0
+
+Use chance: [EQUATION 67 - SEARCH TOKENS ONLY; see DOCX notation: 1 32]
+
+Sleep duration: [EQUATION 68 - SEARCH TOKENS ONLY; see DOCX notation: 4]turns
+
+
+Bark loudly – Zu
+
+Description:
+
+Apply paralysis status to target unit when used against Koh or tower monster. When used against familiar, it decreases familiar’s AI by 1. When familiar AI is 1 (the lowest) then apply paralysis status like against Koh or tower monster.
+
+MP cost: 8
+
+Use chance: [EQUATION 69 - SEARCH TOKENS ONLY; see DOCX notation: 1 2]and target unit does not have paralysis status.
+
+Hit chance: [EQUATION 70 - SEARCH TOKENS ONLY; see DOCX notation: 16 TARGETLUCK]
+
+Against Koh we’ve got:
+
+[EQUATION 71 - SEARCH TOKENS ONLY; see DOCX notation: Koh, min LUCK:HITCHANCE=50%   Koh, max LUCK:HITCHANCE ≈ 16.7%   Cursed Koh, min LUCK:HITCHANCE=50%   Cursed Koh, max LUCK:HITCHANCE=25%  ]
+
+Debuff duration: [EQUATION 72 - SEARCH TOKENS ONLY; see DOCX notation: 16]turns
+
+
+Spin – Mandara
+
+Description:
+
+Apply confusion status to target unit.
+
+MP cost: 8
+
+Use chance: [EQUATION 73 - SEARCH TOKENS ONLY; see DOCX notation: 1 16]and target unit does not have confusion status.
+
+Hit chance: [EQUATION 74 - SEARCH TOKENS ONLY; see DOCX notation: 40 TARGETLUCK]
+
+Against Koh we’ve got:
+
+[EQUATION 75 - SEARCH TOKENS ONLY; see DOCX notation: Koh, min LUCK:HITCHANCE=100%   Koh, max LUCK:HITCHANCE ≈ 41.7%   Cursed Koh, min LUCK:HITCHANCE=100%   Cursed Koh, max LUCK:HITCHANCE=62.5%  ]
+
+Debuff duration: [EQUATION 76 - SEARCH TOKENS ONLY; see DOCX notation: 16]turns
+
+
+Get serious – Killer
+
+Description:
+
+Make normal physical attack (with damage calculation as in Physical attack damage), but guarantee attack to be critical.
+
+MP cost: 16
+
+Use chance: [EQUATION 77 - SEARCH TOKENS ONLY; see DOCX notation: 1 64]
+
+
+Abduct – Garuda
+
+Description:
+
+Teleport Garuda and a target unit to a random tile in random room. If target tile does not have a unit, Garuda will not perform the ability.
+
+MP cost: 1
+
+Use chance: [EQUATION 78 - SEARCH TOKENS ONLY; see DOCX notation: 1 16]and Garuda checks your familiars (starting from red collar) for these conditions:
+
+Familiar is on adjacent tile to Garuda
+
+Tile on which familiar stands is not Holy Scrolled
+
+Max 1 tile height difference between Garuda and familiar
+
+Familiar is not immune to Abduct (talent for Kid and Dragon)
+
+
+Create an ice – Glacier
+
+Description:
+
+Create an ice boulder that shoots in straight line and pushes all units in its path. It stops when either of these thing happen:
+
+unit hits tile that is higher in elevation
+
+unit hits a wall
+
+unit hits a tile after which there is no path in the direction of ice boulder
+
+Unit takes water damage as per Spell and “Wave” type mix-magic damage with:
+
+[EQUATION 79 - SEARCH TOKENS ONLY; see DOCX notation: RAWSPELLDAMAGE=7   SPELLLEVEL=GLACIERLEVEL  ]
+
+MP cost: 8
+
+Use chance: [EQUATION 80 - SEARCH TOKENS ONLY; see DOCX notation: 1 4]and following conditions are met:
+
+Glacier is aggroed
+
+Distance between Koh and Glacier is maximum 8 tiles
+
+Glacer and Koh are placed in straight line (horizontal, vertical or diagonal)
+
+None of the tiles in line from Glacier to Koh are higher than tile Glacier is standing on
+
+None of the tiles in line from Glacier to Koh are 2 tiles lower than tile Glacier is standing on
+
+Go wild – Tyrant
+
+Description:
+
+Apply berserk status on itself, attacking everyone, whether friendly or not. During berserk, physical attack costs 8 MP, instead of 1 MP.
+
+MP cost: 0
+
+Use chance: [EQUATION 81 - SEARCH TOKENS ONLY; see DOCX notation: 1 32]and Tyrant is aggroed.
+
+Berserk duration: [EQUATION 82 - SEARCH TOKENS ONLY; see DOCX notation: 8+RngRoll 0,7]turns
+
+A charged punch – Golem
+
+Description:
+
+Charge a punch in one turn and do ranged physical attack (max range 8 tiles). Damage calculation as in Physical attack damage with:
+
+[EQUATION 83 - SEARCH TOKENS ONLY; see DOCX notation: WEAPONDAMAGE=8].
+
+MP cost: 8
+
+MP is consumed after the turn in which punch is thrown (not when punch is charging).
+
+Use chance: [EQUATION 84 - SEARCH TOKENS ONLY; see DOCX notation: 1 4]and following conditions are met:
+
+Golem is aggroed
+
+Distance between Koh and Golem is maximum 8 tiles
+
+Golem and Koh are placed in straight line (horizontal, vertical or diagonal)
+
+Max 1 tile height difference between Koh and Golem
+
+Tiles do not obstruct a line from Golem to Koh (none of the tiles are 2 height units higher than Golem tile)
+
+
+Generic formulas
+
+Many formulas taken from https://adrando.com/guide/mechanics/damage.html.
+
+Defense
+
+Used in every damage calculation.
+
+[EQUATION 85 - SEARCH TOKENS ONLY; see DOCX notation: UNITDEFENSE−unitattribute   SHIELDDEFENSE−static shield attribute   SHIELDQUALITY−varying shield attribute   SHIELDREDUCTION= { 0   , when   attacked by Troll sword   min max SHIELDDEFENSE+SHIELDQUALITY,0 ,99   , otherwise     BASEDEFENSE=max ⌊ UNITDEFENSE+SHIELDREDUCTION FROGPENALTY ⌋ ,1  ]
+
+
+Elemental
+
+Used in every damage calculation. BASE DAMAGE is taken from a specific damage calculation formula.
+
+[EQUATION 86 - SEARCH TOKENS ONLY; see DOCX notation: ATTACKERELEMENTS− { Weapon element (if any)   , for   Koh's physical attack and non-Sword type mix-magic   Weapon element (if any) and Familiar Genus   , for   Koh's Sword type mix-magic   Monster Genus   , for   Monster    DEFENDERELEMENT− { Shield element (if any)   , for   Koh   Monster element   , for   Monster    ELEMENTALADVANTAGES= { 1   , when   ATTACKER ELEMENT is strong against DEFENDER ELEMENT   0   , otherwise     ELEMENTALDISADVANTAGES= { 1   , when   ATTACKER ELEMENT is weak against DEFENDER ELEMENT   0   , otherwise     ELEMENTALPROTECTION= { 1   , when   has protection against ATTACKER ELEMENT (via Water Ball or Wall spells)   0   , otherwise     DAMAGEAFTERPROTECTION= ⌊ BASEDAMAGE 4 ELEMENTALPROTECTION ⌋  ]
+
+
+Physical attack damage
+
+Used for direct attacks by Koh or monster. Uses Defense and Elemental calculations.
+
+[EQUATION 87 - SEARCH TOKENS ONLY; see DOCX notation: UNITATK−unit attribute   WEAPONATK−static weapon attribute   WEAPONQUALITY−varying weapon attribute   WEAPONDAMAGE= { min max WEAPONATK+WEAPONQUALITY,0 ,99   , for   Koh   4   , for   Death and Golem   6   , for   Ghosh   8   , for   Killer   32   , for   Beldo   2   , for   Troll Hammer   1   , for   Troll Bow Gun   8   , for   Troll Sword   0   , otherwise     DAMAGEROLL=Randomchoice:{0,1,1,2}   HIGHGROUND= { 1   , if   attacker is above the defender   0   , if   attacker is on the same elevation as defender   −1   , if   attacker is below the defender    UNITDAMAGE=2 ∗ UNITATK+DAMAGEROLL   BASEDAMAGE=UNITDAMAGE+2 ∗ WEAPONDAMAGE   COMBATADVANTAGE=ELEMENTALADVANTAGES−2 ∗ ELEMENTALDISADVANTAGES+HIGHGROUND   COMBATDAMAGE=DAMAGEAFTERPROTECTION+ ⌊ DAMAGEAFTERPROTECTION ∗ COMBATADVANTAGE 8 ⌋  CRITICALHITMULTIPLIER= 1.5   , if   it is critical hit   1   , otherwise      DAMAGE=max ⌊ COMBATDAMAGE−BASEDEFENSE 2 ⌋ ∗ CRITICALHITMULTIPLIER,1  ]
+
+
+“Sword” type mix-magic damage
+
+Same formula as for Physical attack damage, but with additional component to BASE DAMAGE calculation.
+
+[EQUATION 88 - SEARCH TOKENS ONLY; see DOCX notation: SPELLLEVEL−Familiar spell (from which mix-magic is casted) level   WANDDAMAGE= { WEAPONDAMAGE   , when   using a wand   0   , otherwise     SPELLMULTIPLIER= { 2   , when   using wand with element matching to spell element   1.5   , when   using wand with element not matching to spell element   1   , otherwise     MIXMAGICBASEDAMAGE= ⌊ UNITDAMAGE+2 ∗ WANDDAMAGE ∗ ⌊ SPELLMULTIPLIER ∗ SPELLLEVEL ⌋ SPELLLEVEL+1 ⌋  BASEDAMAGE=BASEDAMAGE from Physical Attack calculation +MIXMAGICBASEDAMAGE  ]
+
+
+Spell and “Wave” type mix-magic damage
+
+Used for damaging spells, damaging spell balls and “Wave” type mix-magic. Uses Defense and Elemental calculations.
+
+Note: When used as a spell ball, SPELL LEVEL = 4 * Koh’s LEVEL.
+
+Note: “Wave” type mixture magic uses[EQUATION 89 - SEARCH TOKENS ONLY; see DOCX notation: RAWSPELLDAMAGE=10]regardless of RAW SPELL DAMAGE when doing direct spell cast.
+
+[EQUATION 90 - SEARCH TOKENS ONLY; see DOCX notation: RAWSPELLDAMAGE−attributeofspell   BASEDAMAGE=2 ∗ RAWSPELLDAMAGE+SPELLLEVEL   COMBATADVANTAGE=ELEMENTALADVANTAGES−ELEMENTALDISADVANTAGES   COMBATDAMAGE= { DAMAGEAFTERPROTECTION ∗ COMBATADVANTAGE   , for   COMBATADVANTAGE ≥ 0  ⌊ DAMAGEAFTERPROTECTION ∗ COMBATADVANTAGE+3 4 ⌋  , otherwise      DAMAGE=max ⌊ BASEDAMAGE+COMBATDAMAGE−BASEDEFENSE 2 ⌋ ,1  ]
+
+Functions
+
+min(X, Y)
+
+Select smaller value from X and Y.
+
+RngRoll(lowerLimit, upperLimit)
+
+Randomly select value from lowerLimit to upperLimit (including both of the limits). 

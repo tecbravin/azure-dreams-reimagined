@@ -5,6 +5,7 @@ Shader "AzureDreams/RetailTowerTranslucent"
     Properties
     {
         _MainTex ("Texture", 2D) = "white" {}
+        [HideInInspector] _IsWater ("Water surface", Float) = 0
     }
     // URP (HLSL). The Built-in SubShader below stays as the fallback.
     SubShader
@@ -22,9 +23,12 @@ Shader "AzureDreams/RetailTowerTranslucent"
             #pragma fragment frag
             #include "Assets/AzureDreams/Shaders/AzureURP.hlsl"
             #include "Assets/AzureDreams/Shaders/KohWallFade.cginc"
+            #include "Assets/AzureDreams/Shaders/AzureWater.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
             float4 _MainTex_ST;
+            float4 _MainTex_TexelSize;
+            float _IsWater;
             CBUFFER_END
             struct AzVertex { float4 vertex : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; };
             struct AzPixel { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; float w : TEXCOORD1; float3 world : TEXCOORD2; };
@@ -42,11 +46,16 @@ Shader "AzureDreams/RetailTowerTranslucent"
             half4 frag(AzPixel i) : SV_Target
             {
                 float2 uv = i.uv / AzureAffineFactor(i.w, _PSXAffineWarpStrength);
+                bool water = _IsWater > 0.5;
+                // Water strips: ripple distortion of the scrolling texture (both styles).
+                if (water) uv += AzureWaterRipple(i.world.xz, _Time.y) * 0.8 * _MainTex_TexelSize.xy;
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
                 clip(color.a - 0.5);
                 color.rgb *= i.color.rgb;
                 color.a = 0.5;
                 ClipKohWall(i.world, i.pos.xy);
+                // Foam (both styles) and refraction (Reimagined) - AzureWater.hlsl. Glass stays as it was.
+                if (water) color = AzureWater(color, i.world.xz, i.pos);
                 return color;
             }
             ENDHLSL

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace AzureDreamsReimagined
 {
@@ -18,20 +19,18 @@ namespace AzureDreamsReimagined
 
         private void PlanMonsterDen()
         {
-if (InTowerTutorial || _beldoVision || !TowerFloorRules.AllowsRandomMonsters(_floor)) return;
-
-            // Give the rare room feature its own stream so it doesn't shift ordinary loot or encounters.
-            var random = new System.Random(_towerFloorLayout.Seed ^ 0xD3A13);
-            var dungeon = _towerFloorLayout.Dungeon;
-            for (int i = 0; i < dungeon.RoomCount; i++)
+            if (InTowerTutorial || _beldoVision || !TowerFloorRules.AllowsRandomMonsters(_floor)) return;
+            var retail = _towerFloorLayout.Retail;
+            if (retail == null) return;
+            // generate.c choose_random_region_feature: roll1/256 with the shared1/2/4 lock.
+            // initialize_random_room_slot stores the trigger and the inclusive spawn counter.
+            foreach (var den in retail.Dens)
             {
-                if (random.Next(256) != 1) continue;
-                var candidates = MonsterDenCells(i);
-                if (candidates.Count == 0) continue;
-                var room = dungeon.Rooms[i];
-                _monsterDenRoom = i;
-                _monsterDenTrigger = candidates[random.Next(candidates.Count)];
-                _monsterDenAttempts = MonsterDenAttempts(room.Width * room.Height, random.Next(8));
+                int room = BellRoomAt(den.Cell);
+                if (room < 0 || !InsideMap(den.Cell) || _walls.Contains(den.Cell)) continue;
+                _monsterDenRoom = room;
+                _monsterDenTrigger = den.Cell;
+                _monsterDenAttempts = den.Size + 1;
                 return;
             }
         }
@@ -58,14 +57,50 @@ if (InTowerTutorial || _beldoVision || !TowerFloorRules.AllowsRandomMonsters(_fl
             if (_monsterDenTrigger != _playerCell || !EnteredTowerCell(_playerFrom, _playerCell)) return;
             _monsterDenTrigger = null;
 
-            var candidates = MonsterDenCells(_monsterDenRoom);
-            int count = Mathf.Min(_monsterDenAttempts, candidates.Count);
-            for (int i = 0; i < count; i++)
+            StartMonsterDen(_monsterDenRoom, _monsterDenAttempts);
+        }
+
+        private bool TrySpawnDebugMonsterDen()
+        {
+            if (Keyboard.current?.numpad3Key.wasPressedThisFrame != true ||
+                _area != Area.Tower || !_player || _turnBusy || MonsterDenPlaying ||
+                _inventoryOpen || _inventoryMenu != InventoryMenu.Closed ||
+                _towerRun?.CurrentState != TowerRunManager.State.InTower ||
+                InTowerTutorial || _beldoVision || !TowerFloorRules.AllowsRandomMonsters(_floor)) return false;
+
+            int roomIndex = BellRoomAt(_playerCell);
+            if (roomIndex < 0)
             {
-                int index = RollSpawnRange(candidates.Count);
-                var cell = candidates[index];
-                candidates.RemoveAt(index);
+                _message = T("Enter a room to spawn a Monster Den.", "Entre em uma sala para gerar um covil de monstros.");
+                return true;
+            }
+
+            var room = _towerFloorLayout.Dungeon.Rooms[roomIndex];
+            StartMonsterDen(roomIndex, MonsterDenAttempts(room.Width * room.Height, RollSpawnRange(8)));
+            if (!MonsterDenPlaying)
+                _message = T("No space for a Monster Den in this room.", "Não há espaço para um covil de monstros nesta sala.");
+            return true;
+        }
+
+        private void StartMonsterDen(int roomIndex, int attempts)
+        {
+            var room = _towerFloorLayout.Dungeon.Rooms[roomIndex];
+            // trap.c advance_monster_den_sequence: counter down through zero,16 random
+            // coordinate attempts per monster. Failed placement loses that monster.
+            for (int i = 0; i < attempts; i++)
+            {
                 var species = RollTowerSpecies();
+                Vector2Int cell = default;
+                bool found = false;
+                for (int retry = 0; retry < 16; retry++)
+                {
+                    cell = new Vector2Int(room.X + RollSpawnRange(room.Width), room.Y + RollSpawnRange(room.Height));
+                    if (!InsideMap(cell) || _walls.Contains(cell) || _npcCells.Contains(cell) ||
+                        cell == _playerCell || (_familiar && cell == _familiarCell) || CreatureAt(cell) >= 0 || IsSacredTile(cell)) continue;
+                    found = true;
+                    break;
+                }
+                if (!found) continue;
                 var view = SpawnManagedCreature(cell, species, allowSpawnSleep: false);
                 var ground = view.transform.position;
                 view.transform.position = ground + Vector3.up * 3.5f;

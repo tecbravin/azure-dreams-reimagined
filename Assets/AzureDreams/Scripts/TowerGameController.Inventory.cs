@@ -20,6 +20,7 @@ namespace AzureDreamsReimagined
         private int _inventoryPage;
         private int _inventoryOffset;
         private Vector2 _inventoryFamiliarScroll;
+        private int _lastVisibleFamiliarRow = int.MinValue;
         private int OccupiedInventoryPageCount => Mathf.Clamp(
             (VisibleItemCount - FamiliarInventoryCount + InventoryRowsPerPage - 1) / InventoryRowsPerPage, 0, InventoryPageCount);
         private int FirstItemRowOnPage => FamiliarInventoryCount + _inventoryPage * InventoryRowsPerPage;
@@ -115,14 +116,14 @@ namespace AzureDreamsReimagined
             };
             DrawInventoryText(new Rect(panel.x + 10f, panel.y + 6f, panel.width - 20f, 24f), title, _bodyStyle);
             var viewport = new Rect(panel.x + 10f, panel.y + 31f, panel.width - 20f, ItemTargetListHeight);
-            float rowWidth = viewport.width - 17f;
-            _itemTargetScroll = GUI.BeginScrollView(viewport, _itemTargetScroll,
-                new Rect(0f, 0f, rowWidth, _itemTargets.Count * ItemTargetRowHeight));
+            // Own row list instead of GUI.BeginScrollView, so the labels stay crisp (HudForm.cs).
+            BeginHudForm(viewport, _itemTargetScroll.y, _itemTargets.Count * ItemTargetRowHeight);
             int clicked = -1;
             for (int i = 0; i < _itemTargets.Count; i++)
             {
+                if (!HudFormRow(ItemTargetRowHeight, out var row, gap: 0f)) continue;
+                row.height -= 2f;
                 var item = _itemTargets[i].Item;
-                var row = new Rect(0f, i * ItemTargetRowHeight, rowWidth, ItemTargetRowHeight - 2f);
                 bool focused = i == _itemTargetSelection;
                 if (focused) DrawInventoryFocusBand(row);
                 string label = mode == ItemTargetMode.Restore
@@ -139,9 +140,9 @@ namespace AzureDreamsReimagined
                 var text = row;
                 text.xMin += 28f;
                 DrawInventoryText(text, label, InventoryNameStyle(item));
-                if (GUI.Button(row, GUIContent.none, GUIStyle.none)) clicked = i;
+                if (CrispButton(row, GUIContent.none, GUIStyle.none)) clicked = i;
             }
-            GUI.EndScrollView();
+            _itemTargetScroll.y = EndHudForm(out _, ItemTargetRowHeight);
             if (DrawInventoryButton(new Rect(viewport.x, viewport.yMax + 5f, viewport.width, 25f), T("Cancel", "Cancelar")))
                 _itemTargetSource = null;
             else if (clicked >= 0) ConfirmItemTarget(clicked);
@@ -180,6 +181,7 @@ namespace AzureDreamsReimagined
             if (_area == Area.Town && (_activeTownNpc || _townObjectDialogueOpen ||
                 (_townFlow && _townFlow.State.Current != TownGameState.State.TownIdle))) return false;
             var keyboard = Keyboard.current;
+            if (_inventoryOpen && HandleFamiliarReplacement()) return true;
             if (_inventoryOpen && HandleFamiliarInventoryPrompt()) return true;
             bool switchingWindows = keyboard != null && (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed);
             if (HandleInventoryRoot(keyboard, switchingWindows)) return true;
@@ -291,6 +293,11 @@ namespace AzureDreamsReimagined
             }
             if (DrawInventoryRoot(width, height)) return;
             if (!_inventoryOpen) return;
+            if (_familiarReplacement != null)
+            {
+                DrawFamiliarReplacement(width, height);
+                return;
+            }
             if (_familiarPrompt.HasValue)
             {
                 DrawFamiliarInventoryPrompt(width, height);
@@ -370,7 +377,7 @@ namespace AzureDreamsReimagined
                 row.xMin = Mathf.Max(row.xMin, hitArea.x + 27f);
                 if (familiarRow) DrawFamiliarInventoryName(row, label, labelStyle, reserve);
                 else DrawInventoryFittedText(row, label, labelStyle);
-                if (_itemCommandIndex < 0 && GUI.Button(hitArea, GUIContent.none, GUIStyle.none))
+                if (_itemCommandIndex < 0 && CrispButton(hitArea, GUIContent.none, GUIStyle.none))
                 { _inventoryOffset = i; OpenItemCommands(); }
             }
             float descriptionY = layout.Description.y;
@@ -439,24 +446,31 @@ namespace AzureDreamsReimagined
             DrawDialogueFrame(panel);
             DrawInventoryText(new Rect(panel.x + 9f, panel.y + 3f, panel.width - 18f, 20f), T("Familiars", "Familiares"), _bodyStyle);
             var list = new Rect(panel.x + 9f, panel.y + 22f, panel.width - 18f - WindowDesignSystem.Footer, panel.height - 25f);
-            float rowWidth = list.width - (count > 1 ? 16f : 0f);
-            _inventoryFamiliarScroll = GUI.BeginScrollView(list, _inventoryFamiliarScroll,
-                new Rect(0f, 0f, rowWidth, count * rowHeight));
+            // Own row list instead of GUI.BeginScrollView (its clip kept the names blurry); the
+            // focused familiar is kept in view when the selection moves.
+            if (_inventoryOffset != _lastVisibleFamiliarRow)
+            {
+                if (_inventoryOffset >= 0 && _inventoryOffset < count)
+                    _inventoryFamiliarScroll.y = Mathf.Clamp(_inventoryFamiliarScroll.y,
+                        (_inventoryOffset + 1) * rowHeight - list.height, _inventoryOffset * rowHeight);
+                _lastVisibleFamiliarRow = _inventoryOffset;
+            }
+            BeginHudForm(list, _inventoryFamiliarScroll.y, count * rowHeight);
             int clicked = -1;
             for (int i = 0; i < count; i++)
             {
+                if (!HudFormRow(rowHeight, out var row, gap: 0f)) continue;
                 int raw = _inventoryOrder[i];
                 var reserve = ReserveForRow(raw);
-                var row = new Rect(0f, i * rowHeight, rowWidth, rowHeight);
                 if (i == _inventoryOffset) DrawInventoryFocusBand(row);
                 if (Event.current.type == EventType.Repaint && _hatchedEggInventoryIcon)
-                    GUI.DrawTexture(new Rect(2f, row.y + 1f, 20f, 20f), _hatchedEggInventoryIcon, ScaleMode.ScaleToFit);
+                    GUI.DrawTexture(new Rect(row.x + 2f, row.y + 1f, 20f, 20f), _hatchedEggInventoryIcon, ScaleMode.ScaleToFit);
                 var label = row;
                 label.xMin += 26f;
                 DrawFamiliarInventoryName(label, reserve?.Name ?? FamiliarDisplayName, _bodyStyle, reserve);
-                if (_itemCommandIndex < 0 && GUI.Button(row, GUIContent.none, GUIStyle.none)) clicked = i;
+                if (_itemCommandIndex < 0 && CrispButton(row, GUIContent.none, GUIStyle.none)) clicked = i;
             }
-            GUI.EndScrollView();
+            _inventoryFamiliarScroll.y = EndHudForm(out _, rowHeight);
             if (clicked >= 0)
             {
                 _inventoryOffset = clicked;
@@ -508,9 +522,9 @@ namespace AzureDreamsReimagined
                 if (icon) DrawItemSprite(badge, icon);
             }
             row.xMax = badge.x - 4f;
-            GUI.BeginGroup(row);
-            DrawInventoryFittedText(new Rect(Vector2.zero, row.size), label, InventoryEmphasisStyle(style));
-            GUI.EndGroup();
+            // No clip group: the fitted style already clips to the row, and a group would force
+            // the text back to the stretched (non-crisp) path.
+            DrawInventoryFittedText(row, label, InventoryEmphasisStyle(style));
         }
 
         private void DrawInventoryText(Rect rect, string value, GUIStyle style) =>
@@ -526,7 +540,7 @@ namespace AzureDreamsReimagined
                 DrawHudFill(new Rect(rect.x, rect.y, rect.width, 1f), gold);
                 DrawHudFill(new Rect(rect.x, rect.yMax - 1f, rect.width, 1f), gold);
             }
-            bool clicked = GUI.Button(rect, GUIContent.none, GUIStyle.none);
+            bool clicked = CrispButton(rect, GUIContent.none, GUIStyle.none);
             var text = new Rect(rect.x + 5f, rect.y, rect.width - 10f, rect.height);
             DrawInventoryText(text, value, InventoryFittedStyle(text, value, textStyle ?? _bodyStyle));
             return clicked;
@@ -621,12 +635,12 @@ namespace AzureDreamsReimagined
                     var frogPortrait = FamiliarStatusTexture("Tower/portrait_koh_frog");
                     if (frogPortrait) GUI.DrawTexture(portrait, frogPortrait, ScaleMode.ScaleToFit);
                 }
-                else if (_kohStatusFaces)
+                else if (KohStatusFacesTexture() is { } kohFaces)
                 {
                     int face = KohStatusFace();
                     int x = face % 5 * 32;
                     int y = face / 5 * 32;
-                    GUI.DrawTextureWithTexCoords(portrait, _kohStatusFaces,
+                    GUI.DrawTextureWithTexCoords(portrait, kohFaces,
                         new Rect(x / 160f, 1f - (y + 32f) / 64f, 32f / 160f, 0.5f));
                 }
             }
@@ -644,7 +658,14 @@ namespace AzureDreamsReimagined
             DrawGear(new Rect(left + 50f, top + (large ? 84f : 67f), 14f, 14f), false);
             DrawGear(new Rect(shieldX, top + (large ? 84f : 67f), 14f, 14f), true);
             DrawStatusAttributes(left, top, width, actor, attack, defense, large);
-
+            // Equipment Set bonus: shown under EXP, where a familiar's spell slot would be.
+            string setName = EquipmentSetLabel(ActiveEquipmentSet());
+            if (!string.IsNullOrEmpty(setName))
+            {
+                float setHeight = large ? 26f : 17f;
+                float setY = Mathf.Min(top + (large ? 196f : 137f), stats.yMax - setHeight - 2f);
+                DrawInventoryFittedText(new Rect(left, setY, width, setHeight), setName, large ? InventoryEmphasisStyle(_messageStyle) : _messageStyle);
+            }
 
             void DrawGear(Rect iconRect, bool shield)
             {
@@ -669,6 +690,12 @@ namespace AzureDreamsReimagined
             return texture;
         }
 
+        private Texture2D KohStatusFacesTexture()
+        {
+            if (AssetMode.IsClassic) return _kohStatusFaces;
+            return FamiliarStatusTexture("Tower/KohStatusFaces") ?? _kohStatusFaces;
+        }
+
         private void DrawFamiliarStatus(Rect panel, string name, ActorRecord actor, int health, int maxHp, int attack, int defense)
         {
             bool large = _drawingInventoryStats || panel.height >= 260f;
@@ -685,10 +712,8 @@ namespace AzureDreamsReimagined
                 GUI.color = color;
             }
             DrawFamiliarStatusIcon(new Rect(left + 53f, top + 2f, 17f, 17f), FamiliarGenusIcon(genus));
-            GUI.BeginGroup(new Rect(left + 74f, top, width - 74f, large ? 30f : 20f));
             string displayName = (actor.Flags14 & LevaFusionProtection) != 0 ? name + " [Leva]" : name;
-            DrawInventoryFittedText(new Rect(0f, 0f, width - 74f, large ? 30f : 20f), displayName, large ? InventoryEmphasisStyle(_bodyStyle) : _bodyStyle);
-            GUI.EndGroup();
+            DrawInventoryFittedText(new Rect(left + 74f, top, width - 74f, large ? 30f : 20f), displayName, large ? InventoryEmphasisStyle(_bodyStyle) : _bodyStyle);
             DrawInventoryFittedText(new Rect(left + 53f, top + (large ? 28f : 23f), width - 105f, large ? 24f : 20f), species.ToUpperInvariant(), _messageStyle);
             DrawInventoryFittedText(new Rect(left + width - 48f, top + (large ? 28f : 23f), 48f, large ? 24f : 20f),
                 T("LV ", "NÍV ") + Mathf.Max(1, actor.Level), _messageStyle);
@@ -746,7 +771,7 @@ namespace AzureDreamsReimagined
         private Texture2D MonsterStatusPortrait(ActorRecord actor)
         {
             if (!_monsterStatusPortraits)
-                _monsterStatusPortraits = Resources.Load<MonsterStatusPortraitCatalog>("Tower/MonsterStatusPortraits");
+                _monsterStatusPortraits = AssetMode.Load<MonsterStatusPortraitCatalog>("Tower/MonsterStatusPortraits");
             int column = UnitElement(actor) switch { Element.Water => 1, Element.Wind => 2, _ => 0 };
             return _monsterStatusPortraits ? _monsterStatusPortraits.Get(
                 IsFrog(actor) ? (byte)MonsterSpecies.FROG : actor.Species, column) : null;

@@ -23,7 +23,9 @@ namespace AzureDreamsReimagined
             }
             if (!_auraBikeAudio)
             {
-                var clip=AssetMode.Load<AudioClip>("Sfx/Retail/60A");
+                // Town player initialize_effect_and_adjust_value_g01140: SD_Call(0x60A).
+                // Town bank record 2 differs from the dungeon bank used by monsters.
+                var clip=AssetMode.Load<AudioClip>("Sfx/Retail/Town60A");
                 if (!clip) return;
                 _auraBikeAudio=_auraBike.AddComponent<AudioSource>();
                 _auraBikeAudio.playOnAwake=false;_auraBikeAudio.spatialBlend=0f;
@@ -266,6 +268,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < steps; i++)
             {
                 Vector3 next = position + new Vector3(move.x, 0f, move.y) / steps;
+                if(!recoiling) SmashTownPotsUnderBike(next,clearance);
                 if(!AuraBikeStepOpen(next,position,clearance,airborne))
                 {
                     if(recoiling){_auraBikeRecoil=Vector2.zero;_auraBikeSpeed=0f;}
@@ -298,7 +301,8 @@ namespace AzureDreamsReimagined
             _townFacing = _auraBikeHeading;
             if (_kohSprite) _kohSprite.SetFacing(_townFacing);
             if (_playerLocomotion) _playerLocomotion.Present(Vector3.zero, 0f, false, false);
-            _auraBike.transform.position = position - Vector3.up * (TownActorFootOffset - .04f);
+            float bikeShake = _kohSprite && KohSpriteView.BikeShakeOdd ? _kohSprite.BikeShakeBikeUnits : 0f;
+            _auraBike.transform.position = position - Vector3.up * (TownActorFootOffset - .04f + bikeShake);
             _auraBikeView.Present(_auraBikeHeading, Mathf.Abs(_auraBikeSpeed) > .1f || _auraBikeRecoil.sqrMagnitude>.01f);
             float distance=new Vector2(position.x-before.x,position.z-before.z).magnitude;
             // Retail update_actor_movement_and_actions: SD_Call(0x60A), 2..9 ticks

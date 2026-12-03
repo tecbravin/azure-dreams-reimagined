@@ -15,7 +15,6 @@ namespace AzureDreamsReimagined
         private bool AtBlacksmithCounter => _interior && _interior.interiorId == BlacksmithInterior && _player &&
             Rect.MinMaxRect(13f, 12.25f, 18f, 13.5f).Contains(new Vector2(_player.transform.position.x, _player.transform.position.z));
         private bool _changingInterior, _interiorMenu;
-        private Vector2 _interiorScroll;
         private Vector3 _outsidePosition;
         private Vector2 _outsideFacing;
         private bool _spawnAboveInteriorExitMarker;
@@ -43,9 +42,8 @@ namespace AzureDreamsReimagined
         {
             if (!_interiorMenu) return;
             GetInteriorCatalog();
-            BeginHudMenu(new Rect(100, 60, 440, 350));
-            GUILayout.Label(T("Interior preview travel (F2) - exterior door locations pending", "Visitar interiores (F2)"));
-            _interiorScroll = GUILayout.BeginScrollView(_interiorScroll);
+            BeginHudPanelMenu("interiors", new Rect(100, 60, 440, 350));
+            HudMenuLabel(T("Interior preview travel (F2) - exterior door locations pending", "Visitar interiores (F2)"), wrap: true);
             string selectedPath = null;
             for (int index = 0; index < SceneManager.sceneCountInBuildSettings; index++)
             {
@@ -54,10 +52,9 @@ namespace AzureDreamsReimagined
                 var entries = _interiorCatalog?.entries;
                 var entry = entries == null ? null : Array.Find(entries, candidate => candidate.id == id);
                 string label = entry == null ? id : T(entry.label, entry.labelPtBr);
-                if (GUILayout.Button(label)) { selectedPath = path; break; }
+                if (HudMenuButton(label, height: 28f)) { selectedPath = path; break; }
             }
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
+            EndHudPanelMenu();
             if (selectedPath == null) return;
             _interiorMenu = false;
             if (_area == Area.Town && selectedPath.StartsWith("Assets/AzureDreams/Scenes/Interiors/", StringComparison.Ordinal))
@@ -74,6 +71,8 @@ namespace AzureDreamsReimagined
             string path = "Assets/AzureDreams/Scenes/Interiors/" + id + ".unity";
             if (!Application.CanStreamedLevelBeLoaded(path))
             { _message = T("Interior scene is not in the build: " + id, $"O interior {id} nao esta disponivel nesta versao."); yield break; }
+            // Decided before the screen state is reset below: a scene that is already black keeps its timing.
+            bool doorFade = !returnedFromTower.HasValue && id != RaceCourse && UsesDoorFade();
             _changingInterior = true;
             // Every entrance from the town places Koh inside the doorway, beyond
             // the blue return marker. Interior-to-interior travel and the wake-up
@@ -88,18 +87,35 @@ namespace AzureDreamsReimagined
                 _outsideFacing = facadeExit.HasValue ? Vector2.up : _townFacing;
             }
             var previous = _interior ? _interior.gameObject.scene : default;
-            // Start loading immediately. The old fixed two-second fade delayed
+            // Start loading immediately, while the screen darkens. The old fixed two-second fade delayed
             // every doorway transition before Unity even began loading the room.
-            yield return SceneManager.LoadSceneAsync(path, LoadSceneMode.Additive);
+            if (doorFade) BeginDoorFadeOut();
+            var load = SceneManager.LoadSceneAsync(path, LoadSceneMode.Additive);
+            // Only the room being entered may warm its art during the transition.
+            if (AssetMode.IsReimagined)
+                StreamedTextures.PrefetchFolder("Town/InteriorObjects/" + id + "/");
+            if (doorFade)
+            {
+                load.allowSceneActivation = false;
+                while (DoorStillDarkening) yield return null;
+                load.allowSceneActivation = true;
+            }
+            yield return load;
             var loaded = SceneManager.GetSceneByPath(path);
             TownInteriorScene room = null;
             foreach (var root in loaded.GetRootGameObjects())
                 if (root.TryGetComponent(out TownInteriorScene candidate)) { room = candidate; break; }
-            if (room) AdoptInterior(room);
+            if (room)
+            {
+                // Restore default framing before the home is adopted and the wake-up scene starts.
+                if (returnedFromTower.HasValue) _cameraZoom = 1f;
+                AdoptInterior(room);
+            }
             else { _message = T("Interior metadata missing.", "Dados do interior ausentes."); yield return SceneManager.UnloadSceneAsync(loaded); }
             if (room && previous.IsValid() && previous != loaded) yield return SceneManager.UnloadSceneAsync(previous);
             if (room && returnedFromTower.HasValue && HouseIndex >= 0)
                 yield return PlayWakeUp(returnedFromTower.Value, returnMessage);
+            RevealAfterDoor();
             _changingInterior = false;
         }
         private static byte[] ReadInteriorHeights(TownInteriorScene room)
@@ -160,6 +176,8 @@ namespace AzureDreamsReimagined
                 });
             _townHeights = interiorHeights;
             _townBuildings.AddRange(room.CollisionFootprints());
+            AddRestaurantEntranceWallCollision(room);
+            AddInteriorColliders(room);
             Vector3 entry = InMonsterShop ? CellPosition(MonsterShopExit) : HomeEntry(room);
             int house = HouseIndex;
             // The hut's exit marker is the door square itself. Arriving on that
@@ -185,14 +203,15 @@ namespace AzureDreamsReimagined
             SpawnInteriorResidents(room);
             SpawnInteriorStoryResidents(room.interiorId);
             SpawnAmbientInteriorResidents(room.interiorId);
+            SetupRestaurantPatronMeals();
+            PlaceBarTablePots(room.interiorId);
+            SetupDrHalClutter(room.interiorId);
             SetupRestoredPoolInterior();
-            CreatePrimitive(PrimitiveType.Cylinder, "Interior return marker (provisional)",
-                new Vector3(entry.x, RetailTownHeight(entry) + 0.03f, entry.z),
-                new Vector3(0.8f, 0.03f, 0.8f), _accentMaterial, false);
             CacheHomeFloorPlan();
             SetupKohHomeInterior();
             SetupMonsterShop();
             SetupCasino();
+            SetupTempleCollision();
             SetupRacetrack();
             SetupInteriorDisplayMonsters();
             SetupBowling();
@@ -242,6 +261,23 @@ namespace AzureDreamsReimagined
                 var position = RetailTownActorPosition(CellPosition(cell), 0f);
                 if (room.residentOffsets != null && i < room.residentOffsets.Length)
                     position += room.residentOffsets[i];
+                // Okami and Barten stand a little closer to the bar counter (screen down = +Z).
+                bool barCounterNpc = room.interiorId == BarRoom && placedId is "okami" or "bar_barten";
+                if (barCounterNpc)
+                    position += Vector3.forward * .8f;
+                // Tonka stands closer to the carpenter counter (x12-17, z11-12).
+                bool tonkaAtCounter = (room.interiorId == "Interior_13_carpenter" && placedId == "tonka") ||
+                    (room.interiorId == "Interior_15_blacksmith" && placedId == "barry") ||
+                    (room.interiorId == "Interior_14_monster_shop" && placedId == "master") ||
+                    (room.interiorId == "Interior_16_general_store" && placedId == "fur");
+                if (tonkaAtCounter) position += Vector3.forward * .4f;
+                // Vivian stands 4 tiles further down the screen in the theater (by request). Interiors use
+                // the town camera turned 180 degrees, so "down" on screen is +Z.
+                if (room.interiorId == TheaterRoom && placedId == "vivian" && cell.x >= 0)
+                {
+                    cell += new Vector2Int(0, 4);
+                    position = RetailTownActorPosition(position + Vector3.forward * 4f, 0f);
+                }
                 bool templeJorda = placedId == "jorda" && room.interiorId is "Interior_11_temple" or "Interior_12_temple_2";
                 if (templeJorda)
                 {
@@ -252,7 +288,7 @@ namespace AzureDreamsReimagined
                     position = RetailTownActorPosition(position,6f/RetailTownResidentSpriteView.TownPixelsPerUnit);
                 }
                 bool useAuthoredCell = cell.x >= 0 && cell != _playerCell &&
-                    (seated || templeJorda || TownPositionOpen(position, feetHeight: position.y));
+                    (seated || templeJorda || barCounterNpc || tonkaAtCounter || TownPositionOpen(position, feetHeight: position.y));
                 if (!useAuthoredCell)
                 {
                     cell = FindInteriorResidentCell();
@@ -396,12 +432,27 @@ namespace AzureDreamsReimagined
                 return true;
             }
 
+            if (house >= 0 && _homeBathRank < 0)
+            {
+                bool onMat = NearHomePoint(BathDoorPosition(house), HomeBathTouchRadius);
+                if (!onMat) _homeBathMatContact = false;
+                else if (!_homeBathMatContact)
+                {
+                    _homeBathMatContact = true;
+                    BeginHomeBath(house);
+                    return true;
+                }
+            }
+
             if (TryArcadePassage() || TryCasinoPassage()) return true;
             if (ArcadeBatting) return false;
+            if (InRaceCourse) return false; // see the return-marker note in AdoptInterior
             if (_interior.interiorId == CasinoRouletteRoom) return false;
             Vector3 delta = _player.transform.position - (InMonsterShop ? CellPosition(MonsterShopExit) : HomeEntry(_interior)); delta.y = 0f;
             float exitRadius = house == 0 ? 0.58f : 1.2f;
             if (delta.sqrMagnitude > exitRadius * exitRadius) { _poolExitContact = false; return false; }
+            // Wotta at the pool exit (original lines, TowerGameController.VivianPoolDate.cs).
+            if (PoolExitDialogue()) return true;
             if (BlockPoolExitInSwimwear()) return true;
 
             // The Monster Hut is an extension of Koh's home, not a town building.
@@ -412,18 +463,20 @@ namespace AzureDreamsReimagined
                 StartCoroutine(LoadInterior(CurrentHomeScene()));
                 return true;
             }
-            if (InRaceCourse)
-            {
-                StartCoroutine(LoadInterior(RaceLobby));
-                return true;
-            }
             StartCoroutine(LeaveInterior()); return true;
         }
         private IEnumerator LeaveInterior()
         {
             if (_changingInterior || !_interior || _carriedItem != null) yield break;
             if (BlockPoolExitInSwimwear()) yield break;
+            bool doorFade = UsesDoorFade();
             _changingInterior = true;
+            if (doorFade)
+            {
+                BeginDoorFadeOut();
+                while (DoorStillDarkening) yield return null;
+                if (!_interior) { RevealAfterDoor(); _changingInterior = false; yield break; }
+            }
             var scene = _interior.gameObject.scene;
             _interior = null;
             _homePanel = 0;
@@ -437,6 +490,7 @@ namespace AzureDreamsReimagined
                 UpdateCameraFollow(snap: true);
             }
             yield return SceneManager.UnloadSceneAsync(scene);
+            RevealAfterDoor();
             _changingInterior = false;
         }
     }

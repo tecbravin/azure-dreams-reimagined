@@ -1,0 +1,97 @@
+{
+  "cellSize": 324,
+  "columns": 4,
+  "frameCount": 3,
+  "pivotX": 0.5,
+  "pivotY": 0.2638888888888889,
+  "ticksPerSecond": 60,
+  "clips": [
+    {
+      "key": "idle",
+      "directions": [
+        {
+          "frames": [
+            0
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            1
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            0
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        }
+      ]
+    },
+    {
+      "key": "walk",
+      "directions": [
+        {
+          "frames": [
+            0
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            1
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            0
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        }
+      ]
+    }
+  ],
+  "source": {
+    "generated": "Tools/generate_roost_sprite.py (not an original character)"
+  },
+  "groundingPixels": 0.0,
+  "pixelsPerUnitScale": 4.5
+}

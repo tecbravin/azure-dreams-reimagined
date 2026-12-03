@@ -29,7 +29,8 @@ namespace AzureDreamsReimagined
 
         private void SpawnSilverTownNyuels()
         {
-            if (_interior) return;
+            // Once the racetrack exists the Nyuels live there (user request): none in the town anymore.
+            if (_interior || StoryBuilding("circuit")) return;
             Vector3 origin = CellPosition(new Vector2Int(21, 45));
             for (int i = 0; i < 2; i++)
             {
@@ -38,7 +39,8 @@ namespace AzureDreamsReimagined
                 {
                     float angle = (candidate * 45f + (i == 0 ? 180f : 0f)) * Mathf.Deg2Rad;
                     Vector3 position = origin + new Vector3(Mathf.Cos(angle) * 2f, 0f, Mathf.Sin(angle) * 2f);
-                    position = RetailTownActorPosition(position, 0f);
+                    // Same ground Koh walks on (terrain, not just the raw height grid), so the Nyuel does not float.
+                    position.y = TownTerrainHeight(position);
                     if (!TownPositionOpen(position, feetHeight: position.y, radius: 0.9f)) continue;
                     bool occupied = false;
                     foreach (var generated in _generated)
@@ -47,14 +49,16 @@ namespace AzureDreamsReimagined
                         { occupied = true; break; }
                     if (occupied) continue;
                     SpawnInteriorDisplayMonster("town_silver_nyuel_" + i, MonsterSpecies.NYUEL,
-                        position, new Vector2(0.12f, 0.15f), i == 0 ? 0.2f : 1.1f);
+                        position, new Vector2(0.12f, 0.15f), i == 0 ? 0.2f : 1.1f, outdoors: true);
+                    // They are solid: Koh cannot walk through them (they only shuffle a few centimetres).
+                    _townBuildings.Add(new Rect(position.x - 0.5f, position.z - 0.4f, 1f, 0.8f));
                     break;
                 }
             }
         }
 
         private void SpawnInteriorDisplayMonster(string placementId, MonsterSpecies species,
-            Vector3 floorPosition, Vector2 halfExtents, float delay)
+            Vector3 floorPosition, Vector2 halfExtents, float delay, bool outdoors = false)
         {
             foreach (var generated in _generated)
                 if (generated && generated.TryGetComponent<TownDisplayMonster>(out var existing) &&
@@ -66,8 +70,9 @@ namespace AzureDreamsReimagined
             if (species == MonsterSpecies.NYUEL) ConfigureRacetrackNyuel(monster);
             foreach (var collider in monster.GetComponentsInChildren<Collider>()) collider.enabled = false;
             // SpawnActor and the sprite view share this foot offset. Do not sample the cage roof.
-            monster.AddComponent<TownDisplayMonster>().Configure(placementId,
-                floorPosition + Vector3.up * TownActorFootOffset, halfExtents, delay);
+            var display = monster.AddComponent<TownDisplayMonster>();
+            display.Configure(placementId, floorPosition + Vector3.up * TownActorFootOffset, halfExtents, delay);
+            if (outdoors) { display.GroundHeight = TownTerrainHeight; display.FootOffset = TownActorFootOffset; }
         }
     }
 }

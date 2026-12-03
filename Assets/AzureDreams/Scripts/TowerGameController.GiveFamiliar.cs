@@ -60,10 +60,16 @@ namespace AzureDreamsReimagined
             var panel=new Rect((width-360f)*.5f,(height-230f)*.5f,360f,230f);
             DrawDialogueFrame(panel);
             DrawInventoryFittedText(new Rect(panel.x+10,panel.y+6,340,28),T("Choose a familiar","Escolha um familiar"),_bodyStyle);
-            _giveRecipientScroll=GUI.BeginScrollView(new Rect(panel.x+10,panel.y+40,340,160),_giveRecipientScroll,new Rect(0,0,320,_giveRecipients.Count*32));
+            // Own row list instead of GUI.BeginScrollView, so the names stay crisp (HudForm.cs).
+            BeginHudForm(new Rect(panel.x+10,panel.y+40,340,160),_giveRecipientScroll.y,_giveRecipients.Count*32f);
             int clicked=-1;
-            for(int i=0;i<_giveRecipients.Count;i++) if(DrawInventoryFittedButton(new Rect(0,i*32,320,30),_giveRecipients[i].Name,i==_giveRecipientIndex)) clicked=i;
-            GUI.EndScrollView();
+            for(int i=0;i<_giveRecipients.Count;i++)
+            {
+                if(!HudFormRow(32f,out var row,gap:0f)) continue;
+                row.height-=2f;
+                if(DrawInventoryFittedButton(row,_giveRecipients[i].Name,i==_giveRecipientIndex)) clicked=i;
+            }
+            _giveRecipientScroll.y=EndHudForm(out _,32f);
             if(DrawInventoryFittedButton(new Rect(panel.x+10,panel.y+202,340,24),WithCancelHint("Back","Voltar"))) _giveRecipientAction=null;
             if(clicked>=0) ConfirmGiveRecipient(clicked);
         }

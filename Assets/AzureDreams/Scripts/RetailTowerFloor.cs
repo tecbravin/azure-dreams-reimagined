@@ -625,8 +625,11 @@ namespace AzureDreamsReimagined
                     OffsetKind(room.X + x - 1, room.Y + y, 0, out int flags);
                     if ((flags & 0x8820) != 0) continue;
                     int kind = special == 0 ? 7 : (Next() & 0xFFFF) % 19 + 1;
+                    // SLUS_006.14 trap table0x80072CD0,12bytes/row: IDs6/19 have rarity3.
+                    if (special != 0 && (kind == 6 || kind == 19)) continue;
                     _f.RoomTraps.Add((new Vector2Int(room.X + x, room.Y + y), kind));
-                    F[I(room.X + x, room.Y + y)] |= 0x0002;
+                    // generate.c cycle_map_cell_flags(TILE_HAS_OBJECT), tile_flags.h0x20.
+                    F[I(room.X + x, room.Y + y)] |= 0x0020;
                 }
             }
 
@@ -956,11 +959,13 @@ namespace AzureDreamsReimagined
                 }
             }
 
+            // clear_region_grid_rectangle: the room and its one-cell wall border. Its base pointer
+            // (generation_border_cell_base_alias, 0x800E9FFA) is one cell left of generation_cells.
             private void ClearRegion(Room room)
             {
                 room.Active = 0;
                 for (int y = room.Y - 1; y < room.Y - 1 + room.H + 2; y++)
-                for (int x = room.X; x < room.X + room.W + 2; x++)
+                for (int x = room.X - 1; x < room.X - 1 + room.W + 2; x++)
                 {
                     int i = I(x, y);
                     K[i] = 0; V[i] = 0; F[i] = 0;

@@ -40,6 +40,10 @@ namespace AzureDreamsReimagined
         /// <summary>Raised after the style changes, so caches can be dropped and music reloaded.</summary>
         public static event Action Changed;
 
+        /// <summary>Raised after the style changes and whenever streamed resident art finished downloading, so views re-read their atlas.</summary>
+        public static event Action ArtChanged;
+        public static void RaiseArtChanged() => ArtChanged?.Invoke();
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetState()
         {
@@ -47,6 +51,7 @@ namespace AzureDreamsReimagined
             _mediaOverlay = null;
             _reimaginedOnlyMedia = null;
             Changed = null;
+            ArtChanged = null;
         }
 
         public static ArtStyle Current =>
@@ -66,27 +71,93 @@ namespace AzureDreamsReimagined
                 PlayerPrefs.SetInt(Preference, (int)style);
                 PlayerPrefs.Save();
             }
-            if (changed) Changed?.Invoke();
+            if (changed) { Changed?.Invoke(); ArtChanged?.Invoke(); }
         }
 
         public static void Toggle() => Select(IsReimagined ? ArtStyle.Classic : ArtStyle.Reimagined);
+
+        // For known embedded assets. Streamed assets use StreamedTextures so their
+        // normal Get can reuse an in-flight or prefetched blob.
+        internal static AsyncOperation PreloadEmbedded<T>(string path, bool hasOverlay = false) where T : Object
+        {
+            string resourcePath = hasOverlay && IsReimagined ? OverlayFolder + "/" + path : path;
+            AsyncOperation request = WebDeferredResources.LoadAsync<T>(resourcePath) ?? (AsyncOperation)Resources.LoadAsync<T>(resourcePath);
+            request.priority = -1;
+            return request;
+        }
 
         /// <summary>Resources.Load that prefers Resources/Reimagined/&lt;path&gt; in Reimagined mode.</summary>
         public static T Load<T>(string path) where T : Object
         {
             if (IsReimagined && !string.IsNullOrEmpty(path))
             {
-                var overlay = Resources.Load<T>(OverlayFolder + "/" + path);
+                // Big HD textures are streamed (StreamedTextures); until one has downloaded the caller
+                // gets the Classic asset (usually none) and is told through StreamedTextures.Ready.
+                if (typeof(T) == typeof(Texture2D) && StreamedTextures.Handles(path))
+                {
+                    var streamed = StreamedTextures.Get(path) as T;
+                    if (streamed) return streamed;
+                    var classicFallback = LoadLocal<T>(path);
+                    if (classicFallback) return classicFallback;
+                    string fallbackAlias = ResolveArchivedTextureAlias(path);
+                    return fallbackAlias == null ? null : LoadLocal<T>(fallbackAlias);
+                }
+                // The layout JSON must match the atlas actually returned: while a resident's HD atlas is still downloading
+                // the Classic atlas is used, so it needs the Classic JSON too (ArtChanged swaps both once it has arrived).
+                if (typeof(T) == typeof(TextAsset) && StreamedTextures.IsArtRefreshPath(path))
+                {
+                    string atlasKey = path.EndsWith("/Animations", System.StringComparison.Ordinal)
+                        ? path.Substring(0, path.Length - "/Animations".Length) + "/Sprites" : path;
+                    if (StreamedTextures.Handles(atlasKey) && StreamedTextures.Get(atlasKey) == null) return LoadLocal<T>(path);
+                }
+                var overlay = LoadLocal<T>(OverlayFolder + "/" + path);
                 if (overlay) return overlay;
             }
-            return Resources.Load<T>(path);
+            var original = LoadLocal<T>(path);
+            if (original || typeof(T) != typeof(Texture2D)) return original;
+
+            // Keep logical resource keys stable while exact texture copies are
+            // archived. TextAsset lookups deliberately retain their own keys.
+            string alias = ResolveArchivedTextureAlias(path);
+            if (alias == null) return null;
+            if (IsReimagined)
+            {
+                var overlayAlias = LoadLocal<T>(OverlayFolder + "/" + alias);
+                if (overlayAlias) return overlayAlias;
+            }
+            return LoadLocal<T>(alias);
         }
+
+        internal static T LoadLocal<T>(string path) where T : Object =>
+            Resources.Load<T>(path) ?? WebDeferredResources.Load<T>(path);
+
+        private static string ResolveArchivedTextureAlias(string path) => path switch
+        {
+            "Tower/KohWeaponsHD/Sword12" => "Tower/KohWeaponsHD/Sword11",
+            "Tower/KohWeaponsHD/WandMotion06" => "Tower/KohWeaponsHD/WandMotion03",
+            "Tower/KohWeaponsHD/WandStatic06" => "Tower/KohWeaponsHD/WandStatic03",
+            "Tower/Retail/water_tiles_v23_73c0" => "Tower/Retail/water_tiles_v01_73c0",
+            "Tower/Retail/water_tiles_v06_73c0" or "Tower/Retail/water_tiles_v08_73c0" or
+            "Tower/Retail/water_tiles_v09_73c0" or "Tower/Retail/water_tiles_v10_73c0" or
+            "Tower/Retail/water_tiles_v11_73c0" or "Tower/Retail/water_tiles_v12_73c0" or
+            "Tower/Retail/water_tiles_v14_73c0" or "Tower/Retail/water_tiles_v15_73c0" or
+            "Tower/Retail/water_tiles_v17_73c0" or "Tower/Retail/water_tiles_v18_73c0" or
+            "Tower/Retail/water_tiles_v19_73c0" => "Tower/Retail/water_tiles_v03_73c0",
+            _ => null
+        };
 
         /// <summary>True when Media/Reimagined/&lt;relativePath&gt; exists.</summary>
         public static bool HasMediaOverlay(string relativePath)
         {
             EnsureMediaOverlay();
             return _mediaOverlay.Contains(Normalize(relativePath));
+        }
+
+        internal static IEnumerable<string> MediaOverlayFiles(string folder)
+        {
+            EnsureMediaOverlay();
+            foreach (string path in _mediaOverlay)
+                if (path.StartsWith(folder, StringComparison.Ordinal)) yield return path;
         }
 
         /// <summary>True when the file exists only as a redesigned asset (no original to fall back to).</summary>
@@ -123,7 +194,17 @@ namespace AzureDreamsReimagined
             string speaker = file[..marker];
             if (speaker is not ("Nico" or "Selfi" or "Patty" or "Miya" or "Vivian" or "Cherrl" or "Fur")) return null;
             if (HasMediaOverlay(path)) return path;
-            string alias = folder + file.Replace("Retail_variant", "_variant");
+            // Cherrl variants 4 (holding the needle) and 5 (holding the trinket) were never redrawn in HD; they are
+            // the same pose as variant 3, so until supplied they use that HD portrait instead of the PSX pixel art.
+            string aliasFile = file;
+            if (speaker == "Cherrl")
+            {
+                int digit = marker + "Retail_variant".Length;
+                if (digit < file.Length && (file[digit] == '4' || file[digit] == '5') &&
+                    !HasMediaOverlay(folder + "Cherrl_variant" + file[digit] + "_frame0.png"))
+                    aliasFile = "Cherrl_variant3_frame0.png";
+            }
+            string alias = folder + aliasFile.Replace("Retail_variant", "_variant");
             if (HasMediaOverlay(alias)) return alias;
             // A supplied still illustration must not flash back to PSX artwork on
             // a missing blink cel. Classic continues to use every original cel.

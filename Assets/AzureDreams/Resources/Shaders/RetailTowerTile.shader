@@ -24,9 +24,15 @@ Shader "AzureDreams/RetailTowerTile"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
             float4 _MainTex_ST;
+            float4 _MainTex_TexelSize;
             CBUFFER_END
-            struct AzVertex { float4 vertex : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; };
-            struct AzPixel { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; float w : TEXCOORD1; float3 world : TEXCOORD2; };
+            #include "Assets/AzureDreams/Shaders/TowerTileRelief.hlsl"
+            #include "Assets/AzureDreams/Shaders/AzureSharpSample.hlsl"
+            #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
+            // TEXCOORD1: the face's texel rectangle in the atlas; TEXCOORD2: face-local u, v and edge mask.
+            struct AzVertex { float4 vertex : POSITION; float2 uv : TEXCOORD0; float4 rect : TEXCOORD1; float4 local : TEXCOORD2; half4 color : COLOR; };
+            struct AzPixel { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; float w : TEXCOORD1; float3 world : TEXCOORD2;
+                float4 rect : TEXCOORD3; float4 local : TEXCOORD4; };
             AzPixel vert(AzVertex v)
             {
                 AzPixel o;
@@ -36,6 +42,8 @@ Shader "AzureDreams/RetailTowerTile"
                 o.world = TransformObjectToWorld(v.vertex.xyz);
                 o.uv = TRANSFORM_TEX(v.uv, _MainTex) * AzureAffineFactor(clipPos.w, _PSXAffineWarpStrength);
                 o.color = v.color;
+                o.rect = v.rect;
+                o.local = v.local;
                 return o;
             }
             half4 frag(AzPixel i) : SV_Target
@@ -43,7 +51,10 @@ Shader "AzureDreams/RetailTowerTile"
                 float2 uv = i.uv / AzureAffineFactor(i.w, _PSXAffineWarpStrength);
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
                 clip(color.a - 0.5);
+                color.rgb = AzureSharpColor(TEXTURE2D_ARGS(_MainTex, sampler_MainTex), uv, _MainTex_TexelSize, i.rect, color.rgb);
+                color.rgb = AzureTileRelief(TEXTURE2D_ARGS(_MainTex, sampler_MainTex), _MainTex_TexelSize, uv, i.rect, i.local, color.rgb);
                 color.rgb *= i.color.rgb;
+                color.rgb = AzureApplyLightPools(color.rgb, i.world);
                 color.a = 1;
                 ClipKohWall(i.world, i.pos.xy);
                 return color;

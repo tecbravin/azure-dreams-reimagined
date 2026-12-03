@@ -7,6 +7,7 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private const string NicoDonationTotalKey = StoryPrefix + "nico.donation_total";
+        private const string NicoGhoshLadyKey = StoryPrefix + "nico.ghosh_lady"; // retail flag 3411
         private const string NicoLibrarySeenKey = StoryPrefix + "nico.library_seen";
         private const string NicoTowerReportSeenKey = StoryPrefix + "nico.tower_report_seen";
         private const int NicoFountainGoal = 3000;
@@ -83,6 +84,8 @@ namespace AzureDreamsReimagined
             if (StoryRoom.Length == 0)
             {
                 bool squareNico = npc.npcId is "nico" or "nico_fountain";
+                if (squareNico && stage == NicoAfterSelfiEgg && SelfiGaveKohEgg && StoryNewDay(route))
+                    return NicoSelfiEggConversation(npc, () => AdvanceTownStory(route, NicoCultureTalkFirst));
                 if (squareNico && (stage is NicoFirstDonation or NicoSecondDonation))
                     return NicoDonationOffer(npc, stage);
                 if (squareNico && stage == NicoFountainTalk)
@@ -112,29 +115,49 @@ namespace AzureDreamsReimagined
                         });
                 if (stage == NicoGhoshConfrontation && (npc.npcId is "nico_ghosh" or "nico_fountain" or "chero"))
                 {
+                    // An interrupted visit removes Ghosh: bring the scene's cast back.
+                    SpawnNicoFountainCast();
                     var ghosh = FindStoryActor("nico_ghosh");
                     return ghosh && NicoGhoshFountainConversation(ghosh);
                 }
-                if (npc.npcId == "chero" && stage == NicoCheroOpinion)
+                if ((npc.npcId is "chero" or "nico_fountain") && stage == NicoCheroOpinion)
                 {
                     SpawnNicoFountainCast();
                     var nico = FindStoryActor("nico_fountain");
-                    return nico && NicoAfterCheroPerformance(npc, nico);
+                    var chero = FindStoryActor("chero");
+                    return nico && chero && NicoAfterCheroPerformance(chero, nico);
                 }
                 if (npc.npcId == "chero" && stage == StoryComplete)
                     return CheroConcertOffer(npc);
-                if (npc.npcId == "nico_door_ghosh" && stage == NicoHouseGuard)
+                // He stays at the door until the town reloads: the same scene repeats, never a placeholder.
+                if (npc.npcId == "nico_door_ghosh")
                     return GhoshAtNicoDoor(npc);
             }
 
+            // TOWN.BIN 0x2D3817: Chero's repeat after the introduction/confrontation.
+            if (npc.npcId == "chero" && stage == NicoCheroIntroduction)
+                return StoryTalk(npc, "I’m a travelling cellist. Please listen to my song.",
+                    "Sou um violoncelista viajante. Por favor, ouça minha música.");
+            if (npc.npcId == "chero")
+                return StoryTalk(npc, "Thank you so much.", "Muito obrigado.");
+            // The alias survives this visit after the reconciliation. Keep the scene's
+            // closing line (TOWN.BIN 0x2D372C), rather than a later romance/house conversation.
+            if (npc.npcId == "nico_fountain")
+                return NicoTalk(npc, NicoNeutral,
+                    "OK! From now on, {name} and I are back to where we were before, alright?",
+                    "Pronto! A partir de agora, eu e você voltamos a ser como antes, certo, {name}?");
+            // TOWN.BIN 0x2D330D: Ghosh's closing line, if the fountain visit was cut short.
+            if (npc.npcId == "nico_ghosh") return GhoshIrritatedTalk(npc, "Grr... Fools!", "Grr... Idiotas!");
             if (npc.npcId != "nico") return false;
             if (StoryRoom != NicoHouse)
                 return NicoTalk(npc, NicoNeutral, "Hey, {name}. Didn’t realize you were here.",
                     "Ei, {name}. Não tinha percebido que você estava aqui.");
-            if (stage == NicoAfterSelfiEgg && StoryDay >= 7 && StoryNewDay(route) &&
-                (TownSaveVariables.GetBool(SelfiEggGrantedKey) ||
-                 TownRetailScriptFlags.CreatePersistent().IsFlagSet(SelfiGotEggFlag)))
-                return NicoSelfiEggConversation(npc, () => AdvanceTownStory(route, NicoCultureTalkFirst));
+            // The egg talk needs Selfi's egg (F_selfy_get_tamago). Without it the route must not stall at this stage:
+            // go straight to the first culture talk. (The old "StoryDay >= 7" gate had no source and was removed.)
+            if (stage == NicoAfterSelfiEgg && StoryNewDay(route))
+                return SelfiGaveKohEgg
+                    ? NicoSelfiEggConversation(npc, () => AdvanceTownStory(route, NicoCultureTalkFirst))
+                    : NicoCultureTalk(npc, NicoCultureTalkFirst, () => AdvanceTownStory(route, NicoCultureTalkFirst + 1));
             if (stage is >= NicoCultureTalkFirst and <= NicoCultureTalkLast && StoryNewDay(route))
                 return NicoCultureTalk(npc, stage, () => AdvanceTownStory(route, stage + 1));
             if ((stage is NicoHouseTalkFirst or NicoHouseTalkSecond) && StoryNewDay(route))
@@ -221,8 +244,9 @@ namespace AzureDreamsReimagined
 
         private void NicoChooseDonation(NPCController nico, int stage)
         {
-            string request = stage == NicoFirstDonation ? "Yeah, we’ve done it. {name} is the first donor." : "Are you going to donate?";
-            string localized = stage == NicoFirstDonation ? "Conseguimos! {name} é o primeiro doador." : "Você vai fazer uma doação?";
+            // TOWN.BIN 0x2CF92D: the "first donor" page line is skipped after the first donation.
+            string request = stage == NicoFirstDonation ? "Yeah, we’ve done it.\n{name} is the first donor." : "Yeah, we’ve done it.";
+            string localized = stage == NicoFirstDonation ? "Conseguimos!\n{name} é o primeiro doador." : "Conseguimos!";
             NicoAsk(nico, NicoCollecting, request, localized,
                 (T("0 G...", "0 G..."), () => DonateToNicoFountain(nico, stage, 0)),
                 (T("1 G...", "1 G..."), () => DonateToNicoFountain(nico, stage, 1)),
@@ -233,16 +257,11 @@ namespace AzureDreamsReimagined
         private void DonateToNicoFountain(NPCController nico, int stage, int amount)
         {
             if (!nico || amount is not (0 or 1 or 100 or 1000)) return;
-            if (amount == 0)
+            // TOWN.BIN 0x2CFA6B: the same answer for 0 G and for more money than Koh carries.
+            if (amount == 0 || _gold < amount)
             {
-                NicoTalk(nico, NicoCollecting, "....... It was stupid of me that I expected you to do better.",
+                NicoTalk(nico, NicoFlustered, "....... It was stupid of me that I expected you to do better.",
                     "....... Fui boba de esperar mais de você.");
-                return;
-            }
-            if (_gold < amount)
-            {
-                NicoTalk(nico, NicoCollecting, "Not enough gold.", "Ouro insuficiente.",
-                    () => NicoChooseDonation(nico, stage));
                 return;
             }
 
@@ -255,13 +274,33 @@ namespace AzureDreamsReimagined
             else AdvanceTownStory("nico", NicoSecondDonation);
 
             NicoTalk(nico, NicoCollecting, "Thank you, {name}!", "Obrigada, {name}!", () =>
-                GhoshMatchesFountainDonation(nico, amount, () => NicoAsk(nico, NicoCollecting,
-                    "Ghosh seems to be so cultured.", "O Ghosh parece tão culto.",
-                    (T("That confused guy?", "Aquele sujeito confuso?"), () => NicoTalk(nico, NicoCollecting,
-                        "A barbarian like {name} wouldn’t understand it.", "Um bárbaro como você não entenderia, {name}.")),
-                    (T("I think he’s just stingy.", "Acho que ele só é pão-duro."), () => NicoPages(nico, NicoCollecting, null,
-                        ("That Guy was just like him.", "O Guy era igual a ele."),
-                        ("You should be a little more cultured.", "Você devia ser um pouco mais culto."))))));
+                GhoshMatchesFountainDonation(nico, amount, () => NicoAfterGhoshDonation(nico)));
+        }
+
+        // TOWN.BIN 0x2CFD82–0x2D0053. Retail flag 3411 alternates the two reactions, "Lady" first.
+        private void NicoAfterGhoshDonation(NPCController nico)
+        {
+            bool cultured = TownSaveVariables.GetBool(NicoGhoshLadyKey);
+            TownSaveVariables.SetBool(NicoGhoshLadyKey, !cultured);
+            TownSaveVariables.Save();
+            if (!nico) return;
+            if (!cultured)
+            {
+                NicoAsk(nico, NicoCollecting, "H H he, he called me Lady...", "E-e-ele me chamou de milady...",
+                    (T("Where’s the lady?", "Cadê a dama?"), () => NicoTalk(nico, NicoFlustered,
+                        "Huh, stupid {name}.", "Hunf, {name} idiota.")),
+                    (T("He probably meant doodley.", "Ele deve ter querido dizer \"boboca\"."), () =>
+                        NicoPages(nico, NicoFlustered, null,
+                            ("You should be a little nicer to her.", "Você devia ser um pouco mais gentil com ela."),
+                            ("It’s hard to find another one as cute as this one.",
+                                "É difícil achar outra tão bonita quanto esta."))));
+                return;
+            }
+            NicoAsk(nico, NicoCollecting, "Ghosh seems to be so cultured.", "O Ghosh parece tão culto.",
+                (T("That confused guy?", "Aquele sujeito confuso?"), () => NicoTalk(nico, NicoCollecting,
+                    "A barbarian like {name} wouldn’t understand it.", "Um bárbaro como você não entenderia, {name}.")),
+                (T("I think he’s just stingy.", "Acho que ele só é pão-duro."), () => NicoTalk(nico, NicoCollecting,
+                    "That Guy was just like him.", "O Guy era igual a ele.")));
         }
 
         private static bool RecordNicoFountainDonation(int stage, int amount)
@@ -304,22 +343,30 @@ namespace AzureDreamsReimagined
                     "Isso deixou a cidade muito mais agradável, não deixou? Estou emocionada."));
 
         // TOWN.BIN 0x2D257D–0x2D2A15.
+        private bool SelfiGaveKohEgg => TownSaveVariables.GetBool(SelfiEggGrantedKey) ||
+            TownRetailScriptFlags.CreatePersistent().IsFlagSet(SelfiGotEggFlag);
+
         private bool NicoSelfiEggConversation(NPCController nico, Action done)
         {
+            // "Is that right?" -> two pages; "Just a joke" / "Heh heh" -> the "But still, ..." pages (original).
             void Reply() => NicoPages(nico, NicoWorried, done,
                 ("I always thought she’s a girl who wouldn’t do anything if she couldn’t get something in return.",
                     "Eu sempre achei que ela não faria nada sem esperar algo em troca."),
                 ("She does make a cute face in front of all the boys. But she always looks down on {name}.",
-                    "Ela faz cara de boazinha na frente de todos os rapazes. Mas sempre olha você de cima, {name}."),
-                (".......", "......."));
+                    "Ela faz cara de boazinha na frente de todos os rapazes. Mas sempre olha você de cima, {name}."));
+            void ReplyButStill() => NicoPages(nico, NicoWorried, done,
+                ("But still, I thought she’s a girl who wouldn’t do anything if she couldn’t get something in return.",
+                    "Mesmo assim, eu achava que ela não faria nada sem esperar algo em troca."),
+                ("She does make a cute face in front of all the boys. But she always looks down on {name}.",
+                    "Ela faz cara de boazinha na frente de todos os rapazes. Mas sempre olha você de cima, {name}."));
             return NicoAsk(nico, NicoWorried, "..... I’ve never seen Selfi give something so precious to anyone.",
                 "..... Nunca vi a Selfi dar algo tão precioso para ninguém.",
                 (T("Is that right?", "É mesmo?"), Reply),
                 (T("Maybe it’s because of me.", "Talvez seja por minha causa."), () => NicoAsk(nico, NicoWorried,
                     "Hmmm, is that right?", "Hmmm, é mesmo?",
-                    (T("Just a joke.", "Foi só brincadeira."), () => NicoTalk(nico, NicoNeutral, "Oh, I see.....", "Ah, entendi.....", Reply)),
+                    (T("Just a joke.", "Foi só brincadeira."), () => NicoTalk(nico, NicoNeutral, "Oh, I see.....", "Ah, entendi.....", ReplyButStill)),
                     (T("Heh heh.", "He, he."), () => NicoTalk(nico, NicoWorried,
-                        "(Disgusting laugh.)", "(Risada nojenta.)", Reply)))));
+                        "(Disgusting laugh.)", "(Risada nojenta.)", ReplyButStill)))));
         }
 
         private bool NicoCultureTalk(NPCController nico, int stage, Action done)
@@ -357,7 +404,7 @@ namespace AzureDreamsReimagined
         private bool NicoGhoshFountainConversation(NPCController ghosh)
         {
             if (!ghosh) return false;
-            BeginNicoGhoshArrival(ghosh, () => NicoGhoshFountainDialogue(ghosh));
+            BeginNicoGhoshArrival(ghosh, () => NicoGhoshFountainDialogue(ghosh), themeOnEntrance: false);
             return true;
         }
 
@@ -408,7 +455,11 @@ namespace AzureDreamsReimagined
 
         private void NicoPraiseCheroMusic(NPCController chero, NPCController nico)
         {
-            void ThankKoh() => FinishNicoGhoshVisit(() => StoryTalk(chero, "Thank you so much.", "Muito obrigado.", () => NicoCheroApology(nico)));
+            // TOWN.BIN 0x2D33B9–0x2D348A: both pages precede Nico's apology.
+            void ThankKoh() => FinishNicoGhoshVisit(() => StoryTalk(chero, "Thank you so much.", "Muito obrigado.", () =>
+                StoryTalk(chero, "I was so glad that you rescued me, but I was even happier when you said my music was beautiful.",
+                    "Fiquei muito feliz por você me defender, mas fiquei ainda mais feliz quando disse que minha música era bonita.",
+                    () => NicoCheroApology(nico))));
             NicoPages(nico, NicoNeutral, () =>
                 {
                     var ghosh = FindStoryActor("nico_ghosh");

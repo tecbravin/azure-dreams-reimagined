@@ -1,0 +1,1087 @@
+{
+  "cellSize": 324,
+  "columns": 8,
+  "frameCount": 8,
+  "pivotX": 0.5,
+  "pivotY": 0.35185185185185186,
+  "ticksPerSecond": 60,
+  "clips": [
+    {
+      "key": "idle",
+      "directions": [
+        {
+          "frames": [
+            7
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            7
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            7
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            7
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        }
+      ]
+    },
+    {
+      "key": "walk",
+      "directions": [
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        }
+      ]
+    },
+    {
+      "key": "action_00",
+      "directions": [
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        }
+      ]
+    },
+    {
+      "key": "action_01",
+      "directions": [
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        }
+      ]
+    },
+    {
+      "key": "action_02",
+      "directions": [
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        }
+      ]
+    },
+    {
+      "key": "action_03",
+      "directions": [
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        }
+      ]
+    },
+    {
+      "key": "action_04",
+      "directions": [
+        {
+          "frames": [
+            2,
+            5,
+            6,
+            7
+          ],
+          "ticks": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2,
+            5,
+            6,
+            7
+          ],
+          "ticks": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2,
+            5,
+            6,
+            7
+          ],
+          "ticks": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2,
+            5,
+            6,
+            7
+          ],
+          "ticks": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "loop": false
+        }
+      ]
+    },
+    {
+      "key": "action_05",
+      "directions": [
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            2
+          ],
+          "loop": false
+        }
+      ]
+    },
+    {
+      "key": "action_06",
+      "directions": [
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        }
+      ]
+    },
+    {
+      "key": "action_07",
+      "directions": [
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        }
+      ]
+    },
+    {
+      "key": "action_08",
+      "directions": [
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        }
+      ]
+    },
+    {
+      "key": "action_09",
+      "directions": [
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1,
+            0,
+            1,
+            2,
+            3,
+            4,
+            3,
+            2
+          ],
+          "ticks": [
+            4,
+            6,
+            4,
+            2,
+            4,
+            6,
+            4,
+            2
+          ],
+          "loop": true
+        }
+      ]
+    }
+  ],
+  "source": {
+    "town_sha256": "907725012d8d9e1deab18c28b62f4d304057e86a6415df605b9ffb87cfb2fe18",
+    "executable_sha256": "ae19d8d4bdd2db9a933b1e44d70dd61be670781e441d7cb37da85250a7aed31f",
+    "slot": 1,
+    "registration_call_file_offset": "0x4f134",
+    "state_tables": [
+      "0x800d6e90",
+      "0x800d6e98"
+    ],
+    "packages": [
+      {
+        "resource_id": 6,
+        "descriptor_va": 2148011680,
+        "packed_word": 251658240,
+        "lba": 6752,
+        "sectors": 30,
+        "sha256": "2e9af2afa99b8968bba1eb79d98d271b99eb27eb04a3cdfed705dc41211460d8"
+      },
+      {
+        "resource_id": 3,
+        "descriptor_va": 2148011712,
+        "packed_word": 117440512,
+        "lba": 7557,
+        "sectors": 14,
+        "sha256": "026e1c878f4d6facefbb99b05110b60ac2a21e6fd4aa9b9bb642e321f3c08d5d"
+      }
+    ],
+    "frames": [
+      {
+        "index": 0,
+        "address": "0x800f4938",
+        "parts": [
+          {
+            "flags": 192,
+            "x": -12,
+            "y": -36,
+            "tpage": 26,
+            "clut": 31169,
+            "u": 96,
+            "v": 128,
+            "width": 32,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "address": "0x800f4944",
+        "parts": [
+          {
+            "flags": 192,
+            "x": -12,
+            "y": -36,
+            "tpage": 26,
+            "clut": 31169,
+            "u": 0,
+            "v": 168,
+            "width": 32,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "address": "0x800f4950",
+        "parts": [
+          {
+            "flags": 192,
+            "x": -12,
+            "y": -36,
+            "tpage": 26,
+            "clut": 31169,
+            "u": 32,
+            "v": 168,
+            "width": 32,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "address": "0x800f495c",
+        "parts": [
+          {
+            "flags": 192,
+            "x": -12,
+            "y": -36,
+            "tpage": 26,
+            "clut": 31169,
+            "u": 64,
+            "v": 168,
+            "width": 32,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "index": 4,
+        "address": "0x800f4968",
+        "parts": [
+          {
+            "flags": 192,
+            "x": -12,
+            "y": -36,
+            "tpage": 26,
+            "clut": 31169,
+            "u": 96,
+            "v": 168,
+            "width": 32,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "index": 5,
+        "address": "0x800f4974",
+        "parts": [
+          {
+            "flags": 192,
+            "x": -12,
+            "y": -36,
+            "tpage": 26,
+            "clut": 31169,
+            "u": 0,
+            "v": 128,
+            "width": 32,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "index": 6,
+        "address": "0x800f4980",
+        "parts": [
+          {
+            "flags": 192,
+            "x": -12,
+            "y": -36,
+            "tpage": 26,
+            "clut": 31169,
+            "u": 32,
+            "v": 128,
+            "width": 32,
+            "height": 40
+          }
+        ]
+      },
+      {
+        "index": 7,
+        "address": "0x800f498c",
+        "parts": [
+          {
+            "flags": 192,
+            "x": -12,
+            "y": -36,
+            "tpage": 26,
+            "clut": 31169,
+            "u": 64,
+            "v": 128,
+            "width": 32,
+            "height": 40
+          }
+        ]
+      }
+    ],
+    "note": "Native side-view child clips retain their repeated direction pointers. No invented front/back frames."
+  },
+  "groundingPixels": 12.0,
+  "pixelsPerUnitScale": 3.0
+}

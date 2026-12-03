@@ -1,0 +1,6 @@
+# Ifrit HD — Redesigned
+
+Species5,bank0x13b6000,source../extracted_assets/rom_monster_sprites/05_Ifrit.png/.json,96pxcells/origin48,59. Nativebaker idle0/walk5/sleep10/attack15+20/magic45. HD75cels/7states8directions,3840x3072/80rects/288PPU. Nativeidle/walk/sleep/magicweights retained;partialattack/fullbodyreconstructionis authoredHD,notextractedoriginal. OriginalRetailActions/monster_05,Prefab/AI/combat/SFX/collider/16tickfade preserved. GenericHDlookup5onlyReimagined. RGBmask separatesredbody10..15andgold8,9,10,4 withfixedneutralarmor/cloth;overlapping10isartisticmaterialapproximation. LUTendpointsblack/whitepreservevolumeoutsideoriginalbrightnessrange. Tools/install_ifrit_hd.py/check_ifrit_hd.py;ArtExperiments/IfritHD/FullSheet-v1;Validation/IfritHD.
+
+
+Validation2026-11-29:import3840x3072/12mips;896weighted/56actions/8LateUpdate/4modes/4palettes/status-species-frog guards/nativeanchor/6GPU/16tickfade passed outsidePlay. Classic-HD bounds within1px. Offline75alpha/80rects/259entries/nativeweights/sourceSHA/ZIPCRC passed;compile/currentConsole0errors0warnings. Alpha0background confirmed by compositing; RGBoftransparentpixelsmaycontainbrownbutisnotrendered. Finalgamevisualreviewbyowner.

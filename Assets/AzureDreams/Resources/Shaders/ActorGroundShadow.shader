@@ -1,0 +1,96 @@
+Shader "AzureDreams/ActorGroundShadow"
+{
+ // Ground shadow of an actor (ActorGroundShadow.cs): a sprite lying flat on the floor that only
+ // darkens what is under it. Used for the round blob (Classic, like the retail tower shadow quad)
+ // and for the sprite silhouette + contact blob (Reimagined).
+ // No stencil: a soft shape would mask the next one (the silhouette was cut by the contact disc).
+ // Overlaps multiply, which reads as a darker contact shadow at the feet.
+ Properties
+ {
+  [PerRendererData] _MainTex ("Sprite",2D)="white" {}
+  _Strength ("Strength",Range(0,1))=0.5
+  [PerRendererData] _ColorKey ("Original Koh color key",Float)=0
+ }
+ SubShader
+ {
+  Tags { "Queue"="Transparent-10" "RenderType"="Transparent" "IgnoreProjector"="True" "RenderPipeline"="UniversalPipeline" }
+  Cull Off ZWrite Off ZTest LEqual
+  Blend Zero OneMinusSrcAlpha
+  Pass
+  {
+   Tags { "LightMode"="UniversalForward" }
+   HLSLPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include "Assets/AzureDreams/Shaders/AzureURP.hlsl"
+   CBUFFER_START(UnityPerMaterial)
+   float _Strength;
+   float _ColorKey;
+   CBUFFER_END
+   TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+   struct AzVertex { float4 vertex:POSITION; float4 color:COLOR; float2 texcoord:TEXCOORD0; };
+   struct AzPixel { float4 vertex:SV_POSITION; half4 color:COLOR; float2 texcoord:TEXCOORD0; };
+   AzPixel vert(AzVertex input)
+   {
+    AzPixel output;
+    output.vertex=TransformObjectToHClip(AzureFlipSprite(input.vertex.xyz));
+    output.texcoord=input.texcoord;
+    output.color=input.color*unity_SpriteColor;
+    return output;
+   }
+   half4 frag(AzPixel input):SV_Target
+   {
+    half4 color=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,input.texcoord);
+    half alpha=color.a;
+    if(_ColorKey>.5)
+    {
+     // Same rule as ActorSpriteDepth: the original Koh sheets key out their corner colour.
+     half3 key=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,float2(.0005,.0005)).rgb;
+     alpha*=step(.002,distance(color.rgb,key));
+    }
+    alpha*=input.color.a*_Strength;
+    clip(alpha-.004); // skip fully transparent texels
+    return half4(0,0,0,alpha);
+   }
+   ENDHLSL
+  }
+ }
+ // Built-in fallback.
+ SubShader
+ {
+  Tags { "Queue"="Transparent-10" "RenderType"="Transparent" "IgnoreProjector"="True" }
+  Cull Off ZWrite Off ZTest LEqual Lighting Off
+  Blend Zero OneMinusSrcAlpha
+  Pass
+  {
+   CGPROGRAM
+   #pragma vertex vert
+   #pragma fragment frag
+   #include "UnityCG.cginc"
+   sampler2D _MainTex;
+   float _Strength;
+   float _ColorKey;
+   struct appdata { float4 vertex:POSITION; float4 color:COLOR; float2 texcoord:TEXCOORD0; };
+   struct v2f { float4 vertex:SV_POSITION; fixed4 color:COLOR; float2 texcoord:TEXCOORD0; };
+   v2f vert(appdata v)
+   {
+    v2f o;
+    o.vertex=UnityObjectToClipPos(v.vertex);
+    o.texcoord=v.texcoord;
+    o.color=v.color;
+    return o;
+   }
+   fixed4 frag(v2f i):SV_Target
+   {
+    fixed4 color=tex2D(_MainTex,i.texcoord);
+    fixed alpha=color.a;
+    if(_ColorKey>.5) alpha*=step(.002,distance(color.rgb,tex2D(_MainTex,float2(.0005,.0005)).rgb));
+    alpha*=i.color.a*_Strength;
+    clip(alpha-.004);
+    return fixed4(0,0,0,alpha);
+   }
+   ENDCG
+  }
+ }
+ Fallback Off
+}

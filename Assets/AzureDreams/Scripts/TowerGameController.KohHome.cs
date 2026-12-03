@@ -32,7 +32,8 @@ namespace AzureDreamsReimagined
         // every step near the door.  The captured geometry marks a separate
         // floor tile at (12.5, 8.5), a few steps back from the doorway on
         // the same wall, which is the mat this passage should use instead.
-        private static readonly Vector3[] HutLinks = { new(12.5f, 0f, 8.5f), new(32.5f, 0f, 8.75f), new(68f, 0f, 10f) };
+        // House 3 captured geometry: doorway mat spans x67..68, z9..10.
+        private static readonly Vector3[] HutLinks = { new(12.5f, 0f, 8.5f), new(32.5f, 0f, 8.75f), new(67.5f, 0f, 9.5f) };
         private static int CurrentHutRank => Mathf.Clamp(TownSaveVariables.GetInt(HutRankKey), 0, HutScenes.Length - 1);
         private static Vector2Int[] HutPads => HutPadLayouts[CurrentHutRank];
         private static readonly Vector2Int[] BedroomDoors = { new(16, 12), new(22, 15), new(22, 16) };
@@ -216,17 +217,14 @@ namespace AzureDreamsReimagined
             after.z < before.z && Mathf.Abs(after.x - threshold.x) <= 0.55f &&
             after.z >= threshold.z - 0.15f && after.z <= threshold.z + 0.85f;
 
-        private void PlaceHomeMarker(string label, Vector3 position, Material material)
-        {
-            position = UsingRetailTown ? RetailTownActorPosition(position, 0.035f) : new Vector3(position.x, 0.035f, position.z);
-            CreatePrimitive(PrimitiveType.Cylinder, label, position, new Vector3(0.68f, 0.035f, 0.68f), material, false);
-        }
-
         private Vector3 HomeEntry(TownInteriorScene room)
         {
             int index = Array.IndexOf(HomeScenes, room.interiorId);
             if (index == 0) return HomeLayoutPoint(index, InitialHouseDoor);
             int hut = Array.IndexOf(HutScenes, room.interiorId);
+            // Hut 3 (4x4) captured doorway floor spans x26..27, z9..10.
+            // Keep fractional precision for both the marker and touch trigger.
+            if (hut == 2) return new Vector3(26.5f, 0f, 9.5f);
             return hut > 0 ? CellPosition(HutDoor) : RetailInteriorDoor(room);
         }
 
@@ -252,7 +250,7 @@ namespace AzureDreamsReimagined
             ["Interior_11_temple"] = (new Vector3(16.75f, 0f, 19.5f), Vector3.back),
             ["Interior_12_temple_2"] = (new Vector3(22.75f, 0f, 29.5f), Vector3.back),
             ["Interior_13_carpenter"] = (new Vector3(14.5f, 0f, 16.5f), Vector3.back),
-            ["Interior_15_blacksmith"] = (new Vector3(14.5f, 0f, 17.5f), Vector3.back),
+            ["Interior_15_blacksmith"] = (new Vector3(15.5f, 0f, 17.5f), Vector3.back),
             ["Interior_16_general_store"] = (new Vector3(13.5f, 0f, 16.5f), Vector3.back),
             ["Interior_17_fortune_house"] = (new Vector3(16f, 0f, 16.5f), Vector3.back),
             ["Interior_18_cherrl_house"] = (new Vector3(15.5f, 0f, 17.5f), Vector3.back),
@@ -288,13 +286,11 @@ namespace AzureDreamsReimagined
         {
             _homePanel = 0;
             _homeEntranceDoor = null;
+            _homeBathMatContact = false;
             int index = HouseIndex;
             if (index >= 0)
             {
-                PlaceHomeMarker("Bath passage", BathDoorPosition(index), _accentMaterial);
-                PlaceHomeMarker("Monster hut passage", HomeHutMarker(index), _accentMaterial);
                 ApplyPurchasedHomeItems();
-                SetupHomeBathScene(index);
                 _message = string.Empty;
             }
             else if (InHomeHut)
@@ -343,6 +339,7 @@ namespace AzureDreamsReimagined
                 BeginHomeBath(house);
                 return true;
             }
+            if (TryExamineHomeGoods()) return true;
             if (house >= 0 && NearHomeCell(HomeLayoutCell(house, Beds[house]), 1.4f))
             {
                 _health = _playerDefinition ? _playerDefinition.MaxHealth : 20;
@@ -408,6 +405,7 @@ namespace AzureDreamsReimagined
 
         private int _hutSlot;
         private Vector2 _hutEggScroll;
+        private float _hutFormHeight;
         private string _hutStatusEntry;
         private ActorRecord _hutStatusActor;
 
@@ -480,20 +478,29 @@ namespace AzureDreamsReimagined
                 DrawHutFamiliarStatus(roster, slot, storedFamiliar);
                 return;
             }
-            BeginHudMenu(new Rect(128, 72, 384, 336));
-            GUILayout.Label(T("Monster hut", "Alojamento de monstros") + T(" - slot ", " - vaga ") + $"{_hutSlot + 1}/{HutPads.Length}");
-            GUILayout.Label(_familiarDefinition ? T("Traveling with Koh: ", "Viajando com Koh: ") + _familiarDefinition.DisplayName : T("No traveling familiar", "Sem acompanhante"));
+            // HUD form in place of a GUILayout area + scroll view (their clip kept the text blurry).
+            // The whole panel scrolls as one list; rows outside the viewport are skipped.
+            var hutPanel = new Rect(128, 72, 384, 336);
+            DrawDialogueFrame(hutPanel);
+            BeginHudForm(WindowDesignSystem.Content(hutPanel, footer: true), _hutEggScroll.y, _hutFormHeight);
+            void Line(string text, GUIStyle style, float rightInset = 0f)
+            {
+                if (HudFormRow(26f, out var row)) DrawInventoryText(new Rect(row.x, row.y, row.width - rightInset, row.height), text, style);
+            }
+            bool Button(string label) => HudFormRow(30f, out var row) && HudFormButton(row, label, confirmSound: false);
+            Line(T("Monster hut", "Alojamento de monstros") + T(" - slot ", " - vaga ") + $"{_hutSlot + 1}/{HutPads.Length}", _bodyStyle, 30f);
+            Line(_familiarDefinition ? T("Traveling with Koh: ", "Viajando com Koh: ") + _familiarDefinition.DisplayName : T("No traveling familiar", "Sem acompanhante"), _messageStyle);
             bool changed = false;
             if (TryReadHutEgg(slot, out var egg))
             {
-                GUILayout.Label(DescribeEgg(egg));
-                if (FindEggSpecies(egg.Subtype) != null && GUILayout.Button(T("Hatch", "Chocar")))
+                Line(DescribeEgg(egg), _messageStyle);
+                if (FindEggSpecies(egg.Subtype) != null && Button(T("Hatch", "Chocar")))
                 {
                     roster[_hutSlot] = HatchedPrefix + egg.Subtype;
                     _message = FindEggSpecies(egg.Subtype).name + T(" hatched at level 1!", " nasceu no nível 1!");
                     changed = true;
                 }
-                else if (_townInventory.HasSpace() && GUILayout.Button(T("Take egg back", "Retirar ovo")))
+                else if (_townInventory.HasSpace() && Button(T("Take egg back", "Retirar ovo")))
                 {
                     _townInventory.AddDungeonItem(MonsterEgg.Identify(egg));
                     roster[_hutSlot] = EmptyHutSlot;
@@ -504,7 +511,7 @@ namespace AzureDreamsReimagined
             {
                 string active = !_familiarDefinition ? null : _hatchedSpecies > 0 ? HatchedPrefix + _hatchedSpecies :
                     _familiarDefinition == _kewneDefinition ? "kewne" : _familiarDefinition == _creatureDefinition ? "recruited" : null;
-                if (active != null && GUILayout.Button(T("Store traveling familiar", "Guardar acompanhante")))
+                if (active != null && Button(T("Store traveling familiar", "Guardar acompanhante")))
                 {
                     roster[_hutSlot] = EncodeTravelingFamiliar();
                     TownSaveVariables.SetString(FamiliarNicknameKey, "");
@@ -516,27 +523,25 @@ namespace AzureDreamsReimagined
                 for (int i = 0; !changed && i < _bagFamiliars.Count; i++)
                 {
                     var reserve = _bagFamiliars[i];
-                    if (!GUILayout.Button(T("Store ", "Guardar ") + reserve.Name)) continue;
+                    if (!Button(T("Store ", "Guardar ") + reserve.Name)) continue;
                     roster[_hutSlot] = EncodeFamiliar(reserve.Definition, reserve.Species, reserve.Actor, reserve.Nickname);
                     _bagFamiliars.RemoveAt(i);
                     changed = true;
                 }
-                _hutEggScroll = GUILayout.BeginScrollView(_hutEggScroll, GUILayout.MaxHeight(204));
                 var carried = _townInventory.DungeonItems;
                 for (int i = 0; !changed && i < carried.Count; i++)
                 {
                     var item = carried[i];
-                    if (item.Kind != MonsterEgg.Kind || !GUILayout.Button(T("Place ", "Colocar ") + DescribeEgg(item))) continue;
+                    if (item.Kind != MonsterEgg.Kind || !Button(T("Place ", "Colocar ") + DescribeEgg(item))) continue;
                     if (_townInventory.ConsumeDungeonItem(i, MonsterEgg.Kind))
                     {
                         roster[_hutSlot] = EncodeHutEgg(MonsterEgg.Identify(item));
                         changed = true;
                     }
                 }
-                GUILayout.EndScrollView();
             }
-            GUILayout.EndArea();
-            DrawHutCloseButton(new Rect(128, 72, 384, 336));
+            _hutEggScroll.y = EndHudForm(out _hutFormHeight);
+            DrawHutCloseButton(hutPanel);
             if (changed) SaveHutRoster(roster);
         }
 
@@ -607,17 +612,17 @@ namespace AzureDreamsReimagined
                 DrawInventoryParagraph(list, T("There are no other familiars in the hut.", "Não há outro familiar no alojamento."));
             else
             {
-                float rowWidth = list.width - 18f;
-                _hutFusionScroll = GUI.BeginScrollView(list, _hutFusionScroll,
-                    new Rect(0f, 0f, rowWidth, _hutFusionCandidates.Count * HutFusionRowHeight));
+                // Own row list instead of GUI.BeginScrollView, so the names stay crisp (HudForm.cs).
+                BeginHudForm(list, _hutFusionScroll.y, _hutFusionCandidates.Count * HutFusionRowHeight);
                 for (int i = 0; i < _hutFusionCandidates.Count; i++)
                 {
+                    if (!HudFormRow(HutFusionRowHeight, out var row, gap: 0f)) continue;
+                    row.height -= 2f;
                     var (slot, familiar) = _hutFusionCandidates[i];
-                    if (DrawInventoryFittedButton(new Rect(0f, i * HutFusionRowHeight, rowWidth, HutFusionRowHeight - 2f),
-                        $"{slot + 1}. {familiar.Name}", i == _hutFusionTarget))
+                    if (DrawInventoryFittedButton(row, $"{slot + 1}. {familiar.Name}", i == _hutFusionTarget))
                         SelectHutFusionTarget(i);
                 }
-                GUI.EndScrollView();
+                _hutFusionScroll.y = EndHudForm(out _, HutFusionRowHeight);
             }
 
             var preview = _hutFusionPreview;
@@ -679,7 +684,7 @@ namespace AzureDreamsReimagined
             if (DrawInventoryFittedButton(new Rect(panel.x + 115f, panel.yMax - 32f, 80f, 24f), T("Fuse", "Fundir")))
                 OpenHutFusion(roster);
 
-            if (GUI.Button(new Rect(panel.x + 10f, panel.yMax - 32f, 100f, 24f), T("Take", "Retirar")))
+            if (CrispButton(new Rect(panel.x + 10f, panel.yMax - 32f, 100f, 24f), T("Take", "Retirar")))
             {
                 var familiar = new BagFamiliar { Definition = definition, Species = hatchedSpecies,
                     Actor = stored, Nickname = nickname };
@@ -696,7 +701,7 @@ namespace AzureDreamsReimagined
 
         private void DrawHutCloseButton(Rect panel)
         {
-            if (GUI.Button(new Rect(panel.xMax - 27f, panel.y + 5f, 22f, 22f),
+            if (CrispButton(new Rect(panel.xMax - 27f, panel.y + 5f, 22f, 22f),
                 new GUIContent("X", WithCancelHint("Close", "Fechar"))))
             {
                 PlayRetailSound(RetailSfx.Cancel);
@@ -716,7 +721,7 @@ namespace AzureDreamsReimagined
             if (Event.current.type != EventType.Repaint || _townHeights == null) return;
             var bounds = new Rect(108, 80, 424, 310);
             DrawHudPanel(bounds);
-            GUI.Label(new Rect(125, 91, 390, 25), T("Monster hut - floor plan", "Planta do alojamento"));
+            CrispLabel(new Rect(125, 91, 390, 25), T("Monster hut - floor plan", "Planta do alojamento"));
             var mapBounds = _homeMapBounds;
             float scale = Mathf.Min(386f / mapBounds.width, 200f / mapBounds.height);
             Vector2 origin = new(320f - mapBounds.width * scale * 0.5f, 226f - mapBounds.height * scale * 0.5f);
@@ -726,7 +731,7 @@ namespace AzureDreamsReimagined
             foreach (var pad in HutPadLayouts[HutIndex]) DrawHudFill(Tile(pad, 0f), Color.magenta);
             DrawHudFill(Tile(HomeExitMapCell(), 0f), Color.yellow);
             DrawHudFill(Tile(_playerCell, scale * 0.19f), Color.red);
-            GUI.Label(new Rect(125, 352, 400, 24), T("Red: Koh  Yellow: exit  Purple: storage slot", "Vermelho: Koh  Amarelo: saída  Roxo: vaga"));
+            CrispLabel(new Rect(125, 352, 400, 24), T("Red: Koh  Yellow: exit  Purple: storage slot", "Vermelho: Koh  Amarelo: saída  Roxo: vaga"));
         }
 
         private Vector2Int HomeExitMapCell() => HomeMapCell(HomeEntry(_interior));

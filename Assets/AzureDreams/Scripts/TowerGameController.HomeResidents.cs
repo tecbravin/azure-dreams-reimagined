@@ -33,9 +33,12 @@ namespace AzureDreamsReimagined
         private NPCController _weedyDialogueSpeaker;
         private MonsterBook _weedyBook;
         private bool _weedyReading;
+        private bool _weedyBookIndexOpen;
         private int _weedyPage;
+        private readonly int[] _weedyPageByNumber = new int[51];
         private Vector2 _weedyDescriptionScroll;
         private GUIStyle _weedyDescriptionStyle;
+        private GUIStyle _weedyIndexHeadingStyle, _weedyIndexEntryStyle;
 
         // Reimagined addition: with the level 3 house (CurrentHomeRank 2) Weedy hands Koh one random
         // fruit the first time they talk after each tower run. EnterTower clears the key.
@@ -95,10 +98,36 @@ namespace AzureDreamsReimagined
             StoryTalk(weedy, english, portuguese, WeedyPortrait, next);
         }
 
-        private void WeedyWakeUpStory(NPCController npc) =>
-            // TOWN.BIN 0x41C47A–0x41C4E3: the broken-up wake-up call and name token.
-            StoryTalk(npc, "Get up! Yup! Up! Pp! p! !", "Levanta! Isso! Vanta! Ta! a! !", WeedyPortrait,
+        // TOWN.BIN 0x41C47A–0x41C4E3: every word sits on its own line of the same window ("Get up!" / "Yup!" /
+        // "Up!" / "Pp!" / "p!" / "!"), each one preceded by Weedy's motion 0x1D (the arms-up hop, bank action_04)
+        // and a wait; then a new page with the name token: "{name}! Yup!".
+        private const string NL = "\n";
+        private void WeedyWakeUpStory(NPCController npc)
+        {
+            StartCoroutine(WeedyWakeUpHops(npc, 6));
+            StoryTalk(npc, "Get up!\nYup!\nUp!\nPp!\np!\n!", "Levanta!\nIsso!\nVanta!\nTa!\na!\n!", WeedyPortrait,
                 () => StoryTalk(npc, "{name}! Yup!", "{name}! Isso!", WeedyPortrait));
+        }
+
+        private System.Collections.IEnumerator WeedyWakeUpHops(NPCController npc, int hops)
+        {
+            if (!npc) yield break;
+            var view = npc.GetComponent<RetailTownResidentSpriteView>();
+            Vector3 ground = npc.transform.position;
+            for (int hop = 0; hop < hops && npc; hop++)
+            {
+                if (view) view.PlayClip("action_04");
+                const float air = 0.3f;
+                for (float t = 0f; t < air && npc; t += Time.unscaledDeltaTime)
+                {
+                    npc.transform.position = ground + Vector3.up * (0.28f * Mathf.Sin(t / air * Mathf.PI));
+                    yield return null;
+                }
+                if (npc) npc.transform.position = ground;
+                yield return new WaitForSecondsRealtime(0.12f);
+            }
+            if (view) view.ResumeLocomotion();
+        }
 
         private int WeedyBookBlinkFrame()
         {
@@ -108,17 +137,20 @@ namespace AzureDreamsReimagined
 
         private Texture2D WeedyBookDialoguePortrait()
         {
+            int frame = WeedyBookBlinkFrame();
+            if (AssetMode.IsReimagined) return StreamPortraitFrame(WeedyBookOfferPortrait, frame == 3 ? 1 : frame);
             var open = StreamPortrait(WeedyBookOfferPortrait);
             var closed = StreamPortrait(WeedyBookEyesClosed);
             // The existing HD closed-eye artwork matches retail frame 2.
-            return WeedyBookBlinkFrame() == 2
+            return frame == 2
                 ? closed ?? open ?? StreamPortrait(WeedyBookEyesClosedRetail)
                 : open;
         }
 
         private void DrawWeedyBookBlink(Texture2D portrait, Rect box)
         {
-            if (_storyPortraitPath != WeedyBookOfferPortrait || Event.current.type != EventType.Repaint) return;
+            if (AssetMode.IsReimagined || _storyPortraitPath != WeedyBookOfferPortrait ||
+                Event.current.type != EventType.Repaint) return;
             var halfClosed = StreamPortrait(WeedyBookEyesHalfClosed);
             if (!portrait || !halfClosed || WeedyBookBlinkFrame() is not (1 or 3)) return;
 
@@ -322,7 +354,7 @@ namespace AzureDreamsReimagined
             if (!survived)
             {
                 // TOWN.BIN 0x41C137–0x41C402.
-                WreathSequence(npc, () => WeedyHomeReply("Get up! Yup! Up! Pp! p! !", "Levanta! Isso! Ta! Ta! A! !",
+                WreathSequence(npc, () => WeedyHomeReply("Get up!" + NL + "Yup!" + NL + "Up!" + NL + "Pp!" + NL + "p!" + NL + "!", "Levanta!" + NL + "Isso!" + NL + "Vanta!" + NL + "Ta!" + NL + "a!" + NL + "!",
                         () => WeedyHomeReply("{name}! Yup!", "{name}! Isso!")),
                     ("Oh, you’re up. You don’t need to feel you should get up yet.",
                         "Ah, você acordou. Não precisa se levantar ainda."),
@@ -449,9 +481,22 @@ namespace AzureDreamsReimagined
         private bool HandleWeedyBookInput()
         {
             if (!_weedyReading) return false;
-            if (_cancel?.WasPressedThisFrame() == true) ResetWeedyBook();
-            else if (MenuDirectionPressed(3)) SelectWeedyPage(_weedyPage - 1);
-            else if (MenuDirectionPressed(4)) SelectWeedyPage(_weedyPage + 1);
+            if (_cancel?.WasPressedThisFrame() == true)
+            {
+                PlayRetailSound(RetailSfx.Cancel);
+                if (_weedyBookIndexOpen) ResetWeedyBook();
+                else _weedyBookIndexOpen = true;
+            }
+            else if (_weedyBookIndexOpen)
+            {
+                if (_interact?.WasPressedThisFrame() == true) OpenWeedyBookEntry(_weedyPage);
+                else if (MenuDirectionPressed(1)) MoveWeedyIndexCursor(0, -1);
+                else if (MenuDirectionPressed(2)) MoveWeedyIndexCursor(0, 1);
+                else if (MenuDirectionPressed(3)) MoveWeedyIndexCursor(-1, 0);
+                else if (MenuDirectionPressed(4)) MoveWeedyIndexCursor(1, 0);
+            }
+            else if (MenuDirectionPressed(3)) TurnWeedyPage(-1);
+            else if (MenuDirectionPressed(4)) TurnWeedyPage(1);
             return true;
         }
 
@@ -464,8 +509,16 @@ namespace AzureDreamsReimagined
             }
             if (_weedyBook?.pages == null || _weedyBook.pages.Length == 0)
             { _message = T("Weedy's book is unavailable.", "O livro da Weedy está indisponível."); return; }
+            Array.Fill(_weedyPageByNumber, -1);
+            for (int index = 0; index < _weedyBook.pages.Length; index++)
+            {
+                int number = _weedyBook.pages[index].number;
+                if (number > 0 && number < _weedyPageByNumber.Length)
+                    _weedyPageByNumber[number] = index;
+            }
             _weedyReading = true;
-            SelectWeedyPage(0);
+            _weedyBookIndexOpen = true;
+            SelectWeedyPage(Array.FindIndex(_weedyBook.pages, page => page.number is >= 1 and <= 50));
         }
 
         private void SelectWeedyPage(int index)
@@ -474,27 +527,141 @@ namespace AzureDreamsReimagined
             _weedyDescriptionScroll = Vector2.zero;
         }
 
-        private void DrawWeedyBook()
+        private void TurnWeedyPage(int direction)
+        {
+            int previous = _weedyPage;
+            SelectWeedyPage(_weedyPage + direction);
+            if (_weedyPage != previous) PlayRetailSound(RetailSfx.Cursor);
+        }
+
+        private void OpenWeedyBookEntry(int pageIndex)
+        {
+            SelectWeedyPage(pageIndex);
+            _weedyBookIndexOpen = false;
+            PlayRetailSound(RetailSfx.Confirm);
+        }
+
+        private void MoveWeedyIndexCursor(int horizontal, int vertical)
+        {
+            int number = _weedyBook.pages[_weedyPage].number;
+            int column = number < 49 ? (number - 1) / 8 : (number - 49) * 2;
+            int row = number < 49 ? (number - 1) % 8 : 8;
+            // The last row has two entries, each spanning its genus group's columns.
+            column += row == 8 ? 2 * horizontal : horizontal;
+            row += vertical;
+            if (column is < 0 or >= 6 || row is < 0 or > 8 || (row == 8 && column >= 4)) return;
+            int destination = row == 8 ? 49 + column / 2 : 1 + column * 8 + row;
+            int index = _weedyPageByNumber[destination];
+            if (index < 0 || index == _weedyPage) return;
+            SelectWeedyPage(index);
+            PlayRetailSound(RetailSfx.Cursor);
+        }
+
+        private string WeedyBookEntryName(MonsterBookPage page) => page.number switch
+        {
+            9 => "Balloon",
+            49 => "HiKewne",
+            50 => "LazyFrog",
+            _ => T(page.name, page.namePtBr)
+        };
+
+        private string WeedyIndexEntryLabel(MonsterBookPage page)
+        {
+            // Only the page number and the monster name (the evolution page number in
+            // parentheses after Dragon, Ifrit, Grineut... was removed on request).
+            return $"{page.number:00} {WeedyBookEntryName(page)}";
+        }
+
+        private void DrawWeedyBookIndex(Rect panel, string title, string back)
+        {
+            _weedyIndexHeadingStyle ??= new GUIStyle(_bodyStyle) { alignment = TextAnchor.MiddleCenter };
+            _weedyIndexEntryStyle ??= new GUIStyle(_bodyStyle) { fontSize = 12, alignment = TextAnchor.MiddleLeft };
+            DrawInventoryText(new Rect(panel.x + 12f, panel.y + 10f, panel.width - 24f, 26f),
+                title, _weedyIndexHeadingStyle);
+            const float groupWidth = 192f, groupStride = 200f, columnWidth = 94f;
+            const float cellHeight = 23f, rowStride = 26f;
+            float left = panel.x + 14f;
+            float top = panel.y + 66f;
+            for (int group = 0; group < 3; group++)
+            {
+                float x = left + group * groupStride;
+                string heading = group switch
+                {
+                    0 => T("Fire", "Fogo"),
+                    1 => T("Water", "Água"),
+                    _ => T("Wind", "Vento")
+                };
+                DrawInventoryText(new Rect(x, top - 28f, groupWidth, 24f), heading, _weedyIndexHeadingStyle);
+                for (int column = 0; column < 2; column++)
+                    for (int row = 0; row < 8; row++)
+                        DrawWeedyIndexEntry(new Rect(x + column * (columnWidth + 4f),
+                            top + row * rowStride, columnWidth, cellHeight), 1 + group * 16 + column * 8 + row);
+            }
+            float specialY = top + 8 * rowStride;
+            DrawInventoryText(new Rect(left, specialY, groupWidth, 24f),
+                T("All", "Todos"), _weedyIndexHeadingStyle);
+            DrawInventoryText(new Rect(left + groupStride, specialY, groupWidth, 24f),
+                T("Water", "Água"), _weedyIndexHeadingStyle);
+            DrawWeedyIndexEntry(new Rect(left, specialY + 25f, groupWidth, cellHeight), 49);
+            DrawWeedyIndexEntry(new Rect(left + groupStride, specialY + 25f, groupWidth, cellHeight), 50);
+            if (DrawInventoryButton(new Rect(panel.center.x - 76f, panel.yMax - 37f, 152f, 27f),
+                T("Close", "Fechar") + $" [{back}]"))
+            {
+                PlayRetailSound(RetailSfx.Cancel);
+                ResetWeedyBook();
+            }
+        }
+
+        private void DrawWeedyIndexEntry(Rect rect, int number)
+        {
+            int index = _weedyPageByNumber[number];
+            if (index >= 0 && DrawInventoryButton(rect, WeedyIndexEntryLabel(_weedyBook.pages[index]),
+                index == _weedyPage, _weedyIndexEntryStyle))
+                OpenWeedyBookEntry(index);
+        }
+
+        private GUIStyle _weedyCounterStyle;
+
+        private void DrawWeedyBook(float width, float height)
         {
             if (!_weedyReading) return;
+            string title = T("Weedy's Monster Book", "Livro dos monstros da Weedy");
+            string back = _cancel?.GetBindingDisplayString() ?? "Q";
+            if (_weedyBookIndexOpen)
+            {
+                var panel = new Rect((width - 620f) * 0.5f, (height - 376f) * 0.5f, 620f, 376f);
+                DrawHudPanel(panel);
+                DrawWeedyBookIndex(panel, title, back);
+                return;
+            }
             var page = _weedyBook.pages[_weedyPage];
             var portrait = StreamPortrait("Book/" + page.portrait);
-            DrawHudPanel(new Rect(66, 58, 508, 324));
-            GUI.Label(new Rect(90, 75, 450, 26), T("Weedy's Monster Book", "Livro dos monstros da Weedy") + $"   {page.number} / {_weedyBook.pages.Length}");
-            if (portrait) GUI.DrawTexture(new Rect(98, 121, 156, 156), portrait, ScaleMode.ScaleToFit);
-            GUI.Label(new Rect(275, 121, 260, 26), T(page.name, page.namePtBr));
-            _weedyDescriptionStyle ??= new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.UpperLeft };
-            var description = new GUIContent(T(page.description, page.descriptionPtBr));
-            var viewport = new Rect(275, 156, 273, 148);
-            float width = viewport.width - 17f;
-            float height = _weedyDescriptionStyle.CalcHeight(description, width);
-            _weedyDescriptionScroll = GUI.BeginScrollView(viewport, _weedyDescriptionScroll, new Rect(0f, 0f, width, height));
-            GUI.Label(new Rect(0f, 0f, width, height), description, _weedyDescriptionStyle);
-            GUI.EndScrollView();
-            if (GUI.Button(new Rect(100, 319, 125, 32), T("Previous", "Anterior"))) SelectWeedyPage(_weedyPage - 1);
-            string back = _cancel?.GetBindingDisplayString() ?? "Q";
-            if (GUI.Button(new Rect(250, 319, 140, 32), T("Close", "Fechar") + $" [{back}]")) ResetWeedyBook();
-            if (_weedyReading && GUI.Button(new Rect(415, 319, 125, 32), T("Next", "Próxima"))) SelectWeedyPage(_weedyPage + 1);
+            var detail = new Rect((width - 508f) * 0.5f, (height - 324f) * 0.5f, 508f, 324f);
+            DrawHudPanel(detail);
+            // Title and page counter in separate boxes (one long string had to shrink to the edge).
+            _weedyCounterStyle ??= new GUIStyle(_bodyStyle) { alignment = TextAnchor.MiddleRight };
+            DrawInventoryText(new Rect(detail.x + 24f, detail.y + 17f, 360f, 26f), title, _bodyStyle);
+            DrawInventoryText(new Rect(detail.x + 392f, detail.y + 17f, 92f, 26f),
+                $"{page.number:00} / {_weedyBook.pages.Length}", _weedyCounterStyle);
+            if (portrait) GUI.DrawTexture(new Rect(detail.x + 32f, detail.y + 63f, 156f, 156f), portrait, ScaleMode.ScaleToFit);
+            DrawInventoryText(new Rect(detail.x + 209f, detail.y + 63f, 260f, 26f), WeedyBookEntryName(page), _bodyStyle);
+            // Line by line without a GUI scroll view (its clip kept the description blurry). Same
+            // font size as before (skin label), no padding between lines.
+            _weedyDescriptionStyle ??= new GUIStyle(GUI.skin.label)
+                { wordWrap = false, alignment = TextAnchor.UpperLeft, padding = new RectOffset(0, 0, 0, 0), clipping = TextClipping.Clip };
+            var viewport = new Rect(detail.x + 209f, detail.y + 98f, 273f, 148f);
+            _weedyDescriptionScroll.y = DrawScrollingParagraph("weedy", viewport, T(page.description, page.descriptionPtBr),
+                _weedyDescriptionStyle, _weedyDescriptionScroll.y);
+            float buttonsY = detail.y + 261f;
+            if (DrawInventoryButton(new Rect(detail.x + 34f, buttonsY, 125f, 32f), T("Previous", "Anterior")))
+                TurnWeedyPage(-1);
+            if (DrawInventoryButton(new Rect(detail.x + 184f, buttonsY, 140f, 32f), T("Index", "Índice") + $" [{back}]"))
+            {
+                PlayRetailSound(RetailSfx.Cancel);
+                _weedyBookIndexOpen = true;
+            }
+            if (DrawInventoryButton(new Rect(detail.x + 349f, buttonsY, 125f, 32f), T("Next", "Próxima")))
+                TurnWeedyPage(1);
         }
     }
 }

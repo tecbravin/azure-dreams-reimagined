@@ -1,0 +1,441 @@
+CLAY HALO’S AZURE DREAMS TRAITS & ABILITIES GUIDE
+
+--------------------------------------------------------------------------------
+
+
+CONTENTS
+
+1.0 Abilities
+1.1 Ability Basics
+1.2 Ability List
+1.3 Item Duplication Exploit & ‘Cure Anorexia’ 
+
+2.1 Special Diets
+
+3.0 Traits
+3.1 Trait Basics
+3.2 Trait List
+
+4.0 Inheritance
+4.1 Inheritance Rules
+4.2 Combinations
+4.2 Final Thoughts
+
+
+--------------------------------------------------------------------------------
+
+
+1.0 Abilities
+
+1.1 Ability Basics
+
+There are some monsters in Azure Dreams that have at least one unique ability,
+which is usable from the moment they’re hatched. Each ability is different, but
+are used the same way: they are activated from the command menu inside a
+dungeon. They also generally incur an MP cost on activation. 
+
+
+1.2 Ability List
+
+Here’s a list of all these abilities and their effects: 
+
++-----------------+------------------------------------------------------+
+| Monster         | Effect                                               |
++-----------------+------------------------------------------------------+
+| Balloon         | Fly (Flies up to the next floor)                     |
++-----------------+------------------------------------------------------+
+| Blume           | Brainwash Enemy                                      |
++-----------------+------------------------------------------------------+
+| Cyclone         | Cure Anorexia?                                       |
++-----------------+------------------------------------------------------+
+| Dreamin         | Hypnotize (Puts an Enemy to Sleep)                   |
++-----------------+------------------------------------------------------+
+| Garuda          | Abduct (Takes an enemy to a random location)         |
++-----------------+------------------------------------------------------+
+| Glacier         | Create Obstacle                                      |
++-----------------+------------------------------------------------------+
+| Golem           | A Charged Punch                                      |
++-----------------+------------------------------------------------------+
+| Killer          | Temporarily Raises Crit Chance                       |
++-----------------+------------------------------------------------------+
+| Mandara         | Spin (Confuses Enemies)                              |
++-----------------+------------------------------------------------------+
+| Manoeva         | Transform into Anything                              |
++-----------------+------------------------------------------------------+
+| Naplass         | Sleep & Recover HP                                   |
++-----------------+------------------------------------------------------+
+| Noise           | Play Flute (Seals Enemy Magic)                       |
++-----------------+------------------------------------------------------+
+| Picket          | Steal / Regurgitate Item                             |
++-----------------+------------------------------------------------------+
+| Saber / Snowman | Break Obstacle                                       |
++-----------------+------------------------------------------------------+
+| Stealth         | Become Invisible                                     |
++-----------------+------------------------------------------------------+
+| Tyrant          | Goes Berserk                                         |
++-----------------+------------------------------------------------------+
+| U-Boat          | Submerge & Recon (Can Hide Under Floor & Reveal Map) |
++-----------------+------------------------------------------------------+
+| Volcano         | Create Obstacle                                      |
++-----------------+------------------------------------------------------+
+| Weadog          | Throw Meat (Baits Enemies)                           |
++-----------------+------------------------------------------------------+
+| Zu              | Roar (Paralyse Enemy)                                |
++-----------------+------------------------------------------------------+
+
+
+A couple things to mention here. 
+
+While most abilities are nice to have but only situationally useful at best,
+some are pretty strong, like Killer’s ability, which synergises with his trait
+(which we’ll get into shortly) to great effect. Or Balloon’s, which can be used
+defensively to let you escape a tricky situation in the tower.
+
+Both Glacier and Volcano can create obstacles. Glaciers is made of ice, similar
+to the effect of the spell 'DeRock'. Volcano's (confusingly) is more like an
+actual rock. Though they look different, they are functionally the same, and are
+best used to tactically block 1-grid wide areas to avoid/escape mobs. 
+
+
+1.3 Item Duplication Exploit & ‘Cure Anorexia’ 
+
+
+You can also use two monsters’ command abilities in combination to duplicate
+items. This is almost certainly unintended and can completely break the balance
+of the game; so though the method will now follow, I would advise skipping over
+it unless you’re absolutely sure you want to know it (go to -method over-):
+
+
+
+-Item Duplication Method-
+
+You need a Manoeva and a Picket. Enter the tower and collar them both. Drop the
+item you want to duplicate on the ground. Command the Manoeva to transform into
+the Picket and have it steal the item. Command the Manoeva to undo its
+transformation. Command the Manoeva to transform into the Picket again, and
+regurgitate the item. One copy of the item will be regurgitated, while Manoeva
+will keep another in its possession, which can be regurgitated again after
+undoing and re-doing the transformation. Repeat the transform – regurgitate –
+undo transformation loop as many times as desired, though it will consume
+Manoeva’s MP. 
+
+-Method Over-
+
+
+
+Oh, and finally, I have no idea what Cyclone’s ‘Cure Anorexia’ does, if
+anything. In the past I’ve read every guide I could find on abilities and no one
+else seems to know either. Over the course of many years, I’ve played the game
+for hundreds of hours and I still don’t know. As far as I’m aware, ‘Anorexia’ is
+not a condition in the game like poisoned, asleep, paralysed etc. I did think it
+might refer to the sleep-like state monsters will enter when MP deprived but
+when I tested it nothing happened. 
+
+Cyclone’s monster book entry mentions this ability, so this may just be a
+lore-related thing or mistranslated joke that I don’t get. If you know, or find
+out, please let me know as I’m really curious about it (and I’ll then update
+this guide and give credit to the discoverer).
+
+
+--------------------------------------------------------------------------------
+
+
+2.1 Special Diets
+
+Before moving on to traits/talents, there’s one more aspect of a few monsters
+that are similar to abilities, and can be very consequential to a build. I’m
+talking about special diets. 
+
+While almost all monsters recover just 3MP by eating any herb, and can only
+recover a significant amount of MP from eating Pita Fruit, the monsters below
+have special diets, allowing a greater potential for MP recovery while in the
+tower (type of food and MP it recovers shown): 
+
+
+Kid/Dragon
+
+Pita - 3 MP
+Eggs - 50 MP
+Plants - 3 MP
+Metal (e.g. swords) - 100 MP
+Other - 3 MP
+
+
+Nyuel/Battnel
+
+Pita - 50 MP
+Eggs - 50 MP
+Plants - 50 MP
+
+
+Picket
+
+Anything - 50 MP
+
+
+Viper
+
+Pita - 50 MP
+Eggs - 100 MP
+Plants- 3 MP
+
+
+It’s hard to understate how useful particularly Dragon’s, Picket’s, and
+Battlenel’s diet are for a magic casting builds. In my opinion, these special
+diets immediately propel these monsters into the top tier overall. 
+
+Obviously, these are like abilities, in as much as they are exclusive to that
+mon in question and cannot be passed on. Credit to Skrybezero’s mechanics guide
+for confirming these details – there’s some interesting stuff in there so I’ll
+link it here: 
+
+https://gamefaqs.gamespot.com/ps/196675-azure-dreams/faqs/74925
+Okay, now let’s look at Traits.
+
+
+--------------------------------------------------------------------------------
+
+
+3.0 Traits
+
+3.1 Trait Basics
+
+Like with abilities, there are some specific monsters in the game that have
+traits. Unlike abilities though, which are used actively from the menu, traits
+are always passive effects which never require activation or have an MP cost. 
+
+They are sometimes called ‘talents’, though I find that term a little confusing
+and ambiguous, but it is the term the game uses when they are passed on by
+fusion, which we’ll get to later. For whatever reason, ‘traits’ was the word
+generally used during the time and for many years after the release of Azure
+Dreams (as I remember), and so this is the term I’ve always used. So, I refer to
+them as traits, and I’ll be calling them traits for the rest of the guide. 
+
+Now some traits are nice little buffs but are pretty mild on the whole, while
+some are very strong – strong enough to base entire build around, in fact. So
+traits, and particularly trait combinations, which we’ll get into later, can
+drastically change an assessment of how good or bad a monster is. 
+
+
+3.2 Trait List
+
+Here are lists of every monster that has a trait and what the trait does, some
+are named in-game when inherited, while some are unnamed and cannot be
+inherited, and so are effectively ‘hidden’, and unique to one monster:
+ 
++---------------------------------------------------------------------+
+| Named Traits                                                        |
++-------------------+--------------------+----------------------------+
+| Monster           | Trait              | Effect                     |
++-------------------+--------------------+----------------------------+
+| Arache / Ashura   | Strength Increased | Doubles ATK                |
++-------------------+--------------------+----------------------------+
+| Barong            | Growth Promoted    | Doubles XP                 |
++-------------------+--------------------+----------------------------+
+| Block / Metal     | Hard               | Doubles DEF                |
++-------------------+--------------------+----------------------------+
+| Clown / Death     | Magic Increased    | Doubles Base Spell Levels  |
++-------------------+--------------------+----------------------------+
+| Cyclone           | MP Conservation    | MP Costs Halved            |
++-------------------+--------------------+----------------------------+
+| Dreamin           | Sleep-Proof        | Immunity to Sleep          |
++-------------------+--------------------+----------------------------+
+| Kewne             | Unbrainwashable    | Immunity to Brainwash      |
++-------------------+--------------------+----------------------------+
+| Killer            | Atrocious          | Increased Crit Rate        |
++-------------------+--------------------+----------------------------+
+| Kraken            | Electric Body      | Damages Enemy When Hit     |
++-------------------+--------------------+----------------------------+
+| Naplass           | HP Increased       | Doubles HP                 |
++-------------------+--------------------+----------------------------+
+| Noise             | Sound-Proof        | Immunity to Enemy Spells   |
++-------------------+--------------------+----------------------------+
+| Nyuel / Battlenel | Poison-Proof       | Immunity to Poison         |
++-------------------+--------------------+----------------------------+
+| Picket            | Quick (Haste)      | Takes Two Actions Per Turn |
++-------------------+--------------------+----------------------------+
+| Stealth           | Rust-Proof         | Immunity to Rust           |
++-------------------+--------------------+----------------------------+
+| Unicorn / Univern | Blind-Proof        | Immunity to Blind          |
++-------------------+--------------------+----------------------------+
+| Viper             | Lowering Attack    | Sometimes Lowers Enemy ATK |
++-------------------+--------------------+----------------------------+
+| Zu                | Paralysis-Proof    | Immunity to Paralysis      |
++-------------------+--------------------+----------------------------+
+
++------------------------------------------------------------------------+
+| Hidden Traits                                                          |
++-----------------+---------------+--------------------------------------+
+| Monster         | Trait         | Effect                               |
++-----------------+---------------+--------------------------------------+
+| Barong          | Trader        | Exchange Items by Feeding            |
++-----------------+---------------+--------------------------------------+
+| Flame/Ifrit     | Roar-Proof    | Immunity to Zu's roar.               |
++-----------------+---------------+--------------------------------------+
+| Griffon/Grineut | Steal-Proof   | Immunity to Picket's steal ability.  |
++-----------------+---------------+--------------------------------------+
+| HiKewne         | Loses Form    | Never Returned in Fusion             |
++-----------------+---------------+--------------------------------------+
+| Kewne           | Retains Form  | Always Returned in Fusion            |
++-----------------+---------------+--------------------------------------+
+| Kid/Dragon      | Abduct-Proof  | Immunity to Garuda's abduct ability. |
++-----------------+---------------+--------------------------------------+
+| Killer          | Damage Buff   | Gets a bonus to physical damage.     |
++-----------------+---------------+--------------------------------------+
+| Maximum & Golem | MP Profligate | Uses MP at double the normal rate.   |
++-----------------+---------------+--------------------------------------+
+| Troll           | Intelligent   | Can Equip Troll Weapons              |
++-----------------+---------------+--------------------------------------+
+
+
+As you can see, some are nice to have but won’t blow your mind like Dreamin’s
+Sleep-Proof, while some lift up the monsters that have them hugely. How useful
+you consider a lot of these traits depends a lot on play-style, but for me, I
+think Cyclone’s, Arachne’s, Block’s and Killer’s traits are so good that they
+can propel otherwise okay monsters into some of the best in the game,
+particularly when used in fusions, which we’ll go onto shortly.
+
+Also, you can see some monsters have two traits. Also, not all hidden traits are
+good – as is the case with Golem and Maximum’s double MP consumption. These bad
+traits help balance the game.
+
+Viper’s trait works when it attacks an enemy, but it also makes it less likely
+for ITS ATK to be lowered by that trait, interestingly (and perhaps
+unintentionally?).
+
+Barong’s hidden ‘Trader’ trait makes him a highly useful monster. If you don’t
+know - you can throw items at a Barong, and it’ll automatically give you one
+back in return, albeit at a heavy MP cost. It’s possible for Barong to give some
+of the best items and equipment in the game, such as the Trained Wand, Bowgun
+and Holy Sword. This also works on the wild Barongs that sometimes appear on
+floors 16 and 26 of the tower.
+
+But, I just need to burst your bubble over Barong’s other trait. The Double XP
+gain only relates to exp earned from enemies that the Barong itself kills. So
+not that great on Barong, but potentially useful on mons with physical attack
+builds.
+
+In fact, every trait essentially works like that – they give the monster the
+effect only; it doesn’t carry over to the MC. So, for instance, only the Unicorn
+will be immune to blind, not the MC. Only Killer’s crit rate is increased, not
+the MC’s, and so on. That even includes Rust-Proof, which might make you scratch
+your head until you realise it can be passed onto a Troll (who can use weapons –
+yes niche and weird, just as I’m sure you’ve come to expect from this game).
+
+One last little thing – there are some other traits, revealed in the game’s
+data, which are in the game but do not apply to any monster you can use. These
+are reserved for obstacles and certain enemies, so I’ve left them out to avoid
+confusion. 
+
+Okay, let’s move on to trait inheritance. 
+
+
+--------------------------------------------------------------------------------
+
+
+4.0 Inheritance
+
+4.1 Inheritance Rules
+
+Abilities cannot be passed on via fusion; they will only ever be available to
+the monster species that innately possesses them. The same applies to the
+unnamed ‘hidden’ traits. Named traits however, can be passed on by fusing, but
+the rules for doing so are rather strict.
+
+Like we did with spells in the spell guide, we can use the notion of ‘slots’ to
+better understand how it works. Okay. Imagine that every monster has two trait
+slots. Now, the first slot can only be filled that monster species’ innate
+trait. For example, a Noise will always have ‘Spell-Proof’ in the top slot. And,
+for most mons, this slot will be empty, as most monsters don’t have innate
+traits. This slot can never be filled by fusion as it will only ever contain
+innate traits. 
+
+The second slot can be filled by fusing, however. Whenever a monster; let’s say
+‘Monster A’, is fused with another monster ‘Monster B’ who possesses an innate,
+‘slot 1’ trait, and retains its own form in the fusion, the result will be a
+Monster A which possesses Monster B’s trait in its second slot. 
+
+If Monster A happened to have an innate trait of its’ own, then it’ll now
+possess two traits. Only ‘slot 1’ traits can be passed on via fusion; slot 2
+traits are always lost. For example:
+
+
+‘Monster A’ (a Block which last fused with Cyclone)
+
+Trait 1: Hard
+Trait 2: MP Conservation 
+
+
+‘Monster B’ (A fresh Griffon)
+
+Trait 1: Sleep-Proof
+Trait 2: Empty
+
+
+Result if Block returns:
+
+Trait 1: Hard
+Trait 2: Sleep-Proof
+
+
+Result if Griffon Returns:
+
+Trait 1: Sleep-Proof
+Trait 2: Hard
+
+
+So, a monster can have a maximum of two traits, and will only have that many if
+it has an innate trait itself, and then fuses with a monster which also has an
+innate trait. 
+
+So, one more example, if I fuse a Clown with a Cyclone, and get a Cyclone back.
+That Cyclone has its innate trait to halve MP costs in slot 1 and Magic Attack
+Increased in slot 2; obviously a good combination. But if I fuse that Cyclone
+with, let’s say, a Dreamin, and get a Dreamin back. Then that Dreamin will have
+just Sleep-Proof in slot 1 and Cyclone’s trait in slot 2 – Magic Attack
+Increased will have vanished.
+
+
+4.2 Combinations
+
+Now we know all this, we can think about what combinations of traits are
+possible and might be most useful. For a physical build: 
+
+Arachne + Block (either returned)
+Killer + Arachne (Killer returned)
+Killer + Block (Killer returned)
+Block + Naplass (either returned)
+Block + Kraken (either returned)
+Killer + Picket (Killer returned)
+Arachne + Picket (Arachne returned)
+Block + Viper (either returned)
+
+All seem mighty fine, with some favouring nigh-impenetrable defences (Block +
+Naplass), some rewarding aggression (Killer + Picket) and some striking a
+balance (Arachne + Block).
+
+For magic and mix magic builds, only really Cyclone’s trait stands out. Clown’s
+is potent in the early game, but tapers off in usefulness once you can achieve
+max spell levels via daisy-chaining (see my fusion guide for details). For the
+long term, I would recommend instead a second trait which increases the
+survivability of your magic monster, like Cyclone + Naplass or Cyclone + Noise. 
+
+But even better than this for a magic build, is using a special diet monster who
+can regenerate large amounts of MP in the tower – this alone is far more
+powerful for magic and mix magic. So, once you’ve found the right eggs, a Kid or
+Nyuel + Cyclone (Kid or Nyuel returned) would be the top tier pick, in my
+opinion.      
+
+
+4.3 Final Thoughts
+
+As you can imagine, abilities, traits and diets on top of spells help define the
+build of a monster and greatly influence how useful they can be in the tower. A
+big part of the fun in Azure Dreams is cultivating bespoke monsters from the
+egg; building them up the way you want, considering the spells, abilities and
+traits they have access to. It’s like building a perfect party member and
+bodyguard to protect you in the tower like building Talos to guard Europa. 
+
+Anyway, I hope that sheds some light on abilities and traits in Azure Dreams. I
+have more guides on GameFaqs, and video versions on my second Youtube Channel if
+you’d like to know more about the game:

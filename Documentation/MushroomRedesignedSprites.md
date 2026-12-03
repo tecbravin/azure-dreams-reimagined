@@ -1,0 +1,7 @@
+# Mushroom (Mushrom) HD and bowling pins
+
+Source: extracted TOWN.BIN bowling chains (idle0x800F29B4,settle0x800F2A34/2A5C,hit0x800F2AC4,reactions0x800F2B04/2B2C), captured alley VRAM; original manifest retained. Built-in imagegen generated29poses from original-reference.png; transparent artifacts prompted second background cleanup. Technical alpha threshold and connected-component crop,8xoriginal bounds/anchors. Atlas4096x2048/512cells/192PPU and six native clips installed at Resources/Reimagined/Town/Minigames/BowlingPins.
+
+TowerGameController.Bowling replaces primitive pin models with ArcadeOriginalSpriteView for16pins/2lanes at0.55scale; Classic extracted atlas and RedesignedHD chosen byAssetMode.Load. Idle reset on rack and hit on knock; scoring, collision trajectories and patterns retained. Native non-loop clip behavior is retained. Original sprite/JSON hashes unchanged. No tower-monster catalog entry was added: this is the bowling creature.
+
+Validation/MushroomHD/Validate.cs passed46weighted selections/6clips/29frames/4style switches,RGBA32+mips import andactualSetupBowling16sprites/noPrimitiveParts. Offline29alpha/bounds/nativeclips/hash passed. Initial validation generated EditMode Destroy errors from generic CreatePrimitive; corrected helper toDestroyImmediate onlyoutsidePlay and rerun had0newConsoleerrors,compile0errors0warnings. NoPlay/saves; user leftPlaybeforetests. ArtExperiments/MushroomHD contains raw,prepared,atlas,individuals,GIFs,prompts,validation.

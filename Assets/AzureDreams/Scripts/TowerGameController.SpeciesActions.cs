@@ -9,7 +9,6 @@ namespace AzureDreamsReimagined
     {
         private const byte RockSpecies = 0x36;
         private const int RockMpCost = 4 * 256;
-        private const int GlacierWallMpCost = 8 * 256;
         private const int IceWallSpecies = 52;
         private const int SpeciesSpawnLimit = 32;
         private readonly Dictionary<ActorRecord, bool> _speciesAiRolls = new();
@@ -21,25 +20,30 @@ namespace AzureDreamsReimagined
         private readonly Dictionary<ActorRecord, AzureDreams.Core.DungeonItemEntry> _viperCarriedEgg = new();
         private string _speciesActionMessages;
 
+        // Narcolepsia do Naplass e Abduct do Garuda sao involuntarias/hostis e nunca aparecem
+        // como comando no menu da coleira.
         private static bool HasSpeciesCommand(ActorRecord actor) =>
-            actor != null && (IsSpeciesObstacleCaster(actor) || actor.Species == (byte)MonsterSpecies.U_BOAT ||
-                actor.Species == (byte)MonsterSpecies.MANOEVA);
-
-        // Narcolepsia do Naplass e Abduct do Garuda sao involuntarias/hostis - nunca devem
-        // aparecer como comando manual no menu da coleira, por isso ficam fora de
-        // HasSpeciesCommand (que tambem controla essa UI) e tem seu proprio gate aqui.
-        private static bool HasInvoluntarySpeciesAction(ActorRecord actor) =>
-            actor != null && (actor.Species == (byte)MonsterSpecies.NAPLASS || actor.Species == (byte)MonsterSpecies.GARUDA);
-
-        private static bool IsSpeciesObstacleCaster(ActorRecord actor) =>
-            actor != null && (MonsterSpecies)actor.Species is MonsterSpecies.VOLCANO or MonsterSpecies.GLACIER;
+            actor != null && (IsDirectionalSpecies(actor) || (MonsterSpecies)actor.Species is
+                MonsterSpecies.U_BOAT or MonsterSpecies.MANOEVA or MonsterSpecies.BALOON or MonsterSpecies.STEALTH);
 
         private string SpeciesCommandLabel(ActorRecord actor) => (MonsterSpecies)actor.Species switch
         {
             MonsterSpecies.U_BOAT => IsSubmerged(actor) ? T("Surface", "Emergir") : T("Dive", "Mergulhar"),
             MonsterSpecies.VOLCANO => T("Create Rock", "Criar pedra"),
-            MonsterSpecies.GLACIER => T("Create Ice Wall", "Criar parede de gelo"),
+            MonsterSpecies.GLACIER => T("Ice Boulder", "Bloco de gelo"),
+            MonsterSpecies.DREAMIN => T("Hypnosis", "Hipnose"),
+            MonsterSpecies.ZU => T("Bark", "Latir"),
+            MonsterSpecies.MANDARA => T("Spin", "Girar alvo"),
+            MonsterSpecies.NOISE => T("Seal Magic", "Selar magia"),
+            MonsterSpecies.CYCLONE => T("Cure Appetite", "Curar apetite"),
+            MonsterSpecies.SABER or MonsterSpecies.SNOWMAN => T("Heavy Strike", "Golpe forte"),
+            MonsterSpecies.WEADOG => T("Throw Meat", "Jogar carne"),
+            MonsterSpecies.BALOON => T("Fly", "Voar"),
             MonsterSpecies.MANOEVA => T("Revert Form", "Forma Original"),
+            MonsterSpecies.GOLEM => T("Rocket Punch", "Soco à distância"),
+            MonsterSpecies.TYRANT => T("Berserk", "Fúria"),
+            MonsterSpecies.KILLER => T("Psych Up", "Golpe poderoso"),
+            MonsterSpecies.STEALTH => IsInvisible(actor) ? T("Appear", "Aparecer") : T("Vanish", "Sumir"),
             _ => string.Empty
         };
 
@@ -57,37 +61,47 @@ namespace AzureDreamsReimagined
             return enabled;
         }
 
-        private bool TryEnemySpeciesAction(CreatureState creature, bool canAct, bool aware)
+        // Chances roll_actor_flag_once por turno. VOLCANO e GLACIER exigem que o monstro tenha
+        // percebido Koh (aware); U_BOAT, NAPLASS e GARUDA nao.
+        private bool TryEnemySpeciesAction(CreatureState creature, bool canAct, bool aware, Vector2Int kohCell)
         {
             var actor = creature.Actor;
-            int distance = SpeciesDistance(creature.Cell, _playerCell);
+            var from = creature.Cell;
+            int distance = SpeciesDistance(from, kohCell);
             if (IsSubmerged(actor))
             {
                 if (IsFrog(actor) || MonsterExhausted(actor) || (canAct && distance <= 1))
                 {
-                    Surface(actor, creature.Cell);
+                    Surface(actor, from);
                     return true;
                 }
                 return false;
             }
-            if (!canAct || !aware) return false;
+            if (!canAct) return false;
+            var toKoh = HeadingStep(RoundedHeading(from, kohCell).Heading);
             switch ((MonsterSpecies)actor.Species)
             {
-                case MonsterSpecies.U_BOAT when distance >= 2 && RollSpeciesAiOnce(actor, 8):
-                    Dive(actor, creature.View, creature.Cell);
+                case MonsterSpecies.U_BOAT when distance >= 2 && RollSpawnRange(8) == 0:
+                    Dive(actor, creature.View, from);
                     return true;
-                case MonsterSpecies.VOLCANO when distance == 2 && RollSpeciesAiOnce(actor, 32):
-                case MonsterSpecies.GLACIER when distance == 2 && RollSpeciesAiOnce(actor, 32):
-                    var delta = _playerCell - creature.Cell;
-                    var direction = new Vector2Int(Math.Sign(delta.x), Math.Sign(delta.y));
-                    return TryQueueSpeciesObstacle(actor, creature.View, creature.Cell, direction);
-                case MonsterSpecies.NAPLASS when RollSpeciesAiOnce(actor, 32):
-                    NaplassNarcolepsy(actor, creature.Cell);
+                // Reimagined: 1 in 6 per eligible turn instead of retail's 1 in 32, so the rock is actually seen in play.
+                case MonsterSpecies.VOLCANO when aware && distance == 2 && RollSpawnRange(6) == 0:
+                    return TryQueueSpeciesObstacle(actor, creature.View, from, toKoh);
+                case MonsterSpecies.GLACIER when aware && distance is >= 2 and <= 8 && IsAligned(from, kohCell) &&
+                    !IsSacredTile(kohCell) && IceBoulderPathClear(from, kohCell) && RollSpawnRange(4) == 0:
+                    return QueueIceBoulder(actor, creature.View, from, toKoh);
+                case MonsterSpecies.STEALTH when aware && !IsInvisible(actor) && RollSpawnRange(4) == 0:
+                    return TryVanish(actor, creature.View, toKoh);
+                case MonsterSpecies.GOLEM when aware && distance is >= 2 and <= GolemPunchRange && IsAligned(from, kohCell) &&
+                    !IsSacredTile(kohCell) && GolemPunchPathClear(from, kohCell) && RollSpawnRange(4) == 0:
+                    return QueueGolemPunch(actor, creature.View, from, toKoh);
+                case MonsterSpecies.NAPLASS when RollSpawnRange(32) == 0:
+                    NaplassNarcolepsy(actor, from);
                     return true;
-                case MonsterSpecies.GARUDA when RollSpeciesAiOnce(actor, 16) && TryGarudaAbduct(actor, creature.Cell):
+                case MonsterSpecies.GARUDA when RollSpawnRange(16) == 0 && TryGarudaAbduct(actor, from):
                     return true;
                 case MonsterSpecies.MANOEVA when ManoevaCanDisguise && !_manoevaDisguised.ContainsKey(actor) &&
-                    RollSpeciesAiOnce(actor, 16) && TryManoevaDisguise(actor, creature.Cell):
+                    FamiliarHasSight(from, kohCell) && RollSpeciesAiOnce(actor, 16) && TryManoevaDisguise(actor, from):
                     return true;
                 default:
                     return false;
@@ -113,7 +127,8 @@ namespace AzureDreamsReimagined
                 target = _blueCollarAlly.Actor;
                 targetCell = _blueCollarAlly.Cell;
             }
-            if (target == null) return false;
+            // Clay Halo 3.2, Kid/Dragon Abduct-proof; native talent bit in unit_progression.
+            if (target == null || HasTalent(target, 0x00020000)) return false;
             var name = TowerCombatName(actor);
             var familiarName = TowerCombatName(target);
             AddSpeciesMessage(T($"{name} carries {familiarName} away!", $"{name} levou {familiarName} pelos ares!"));
@@ -241,6 +256,8 @@ namespace AzureDreamsReimagined
             var renderers = Array.FindAll(view.GetComponentsInChildren<Renderer>(), renderer => renderer.enabled);
             foreach (var renderer in renderers) renderer.enabled = false;
             _submergedActors[actor] = (view, renderers);
+            // Reimagined: a black puddle with the periscope up marks where it is (added after the renderer list so it stays visible).
+            UBoatPuddleView.Create(view.transform, CellPosition(cell) - Vector3.up * 0.55f);
             SpawnFx(_fxMagic, CellPosition(cell));
             var name = TowerCombatName(actor);
             AddSpeciesMessage(T($"{name} dives underground.", $"{name} mergulhou no chão."));
@@ -251,6 +268,7 @@ namespace AzureDreamsReimagined
             if (!_submergedActors.Remove(actor, out var dive)) return;
             foreach (var renderer in dive.Renderers)
                 if (renderer) renderer.enabled = true;
+            if (dive.View) UBoatPuddleView.Remove(dive.View.transform);
             SpawnFx(_fxMagic, CellPosition(cell));
             var name = TowerCombatName(actor);
             AddSpeciesMessage(T($"{name} surfaces.", $"{name} emergiu."));
@@ -264,18 +282,17 @@ namespace AzureDreamsReimagined
         private bool CanCreateRockAt(Vector2Int from, Vector2Int direction) =>
             direction != Vector2Int.zero && HasThrowPassage(from, direction) && IsOpenSpeciesTile(from + direction);
 
-        private static int SpeciesObstacleCost(ActorRecord actor) =>
-            actor.Species == (byte)MonsterSpecies.GLACIER ? GlacierWallMpCost : RockMpCost;
-
+        // Pedra do Volcano (monstro 0x36), 4 MP.
         private bool TryQueueSpeciesObstacle(ActorRecord actor, GameObject view, Vector2Int from, Vector2Int direction)
         {
             var cell = from + direction;
-            int cost = SpeciesObstacleCost(actor) * (_doubleMpCost.ContainsKey(actor) ? 2 : 1);
+            int cost = ConservedMpCost(actor, RockMpCost) * (_doubleMpCost.ContainsKey(actor) ? 2 : 1);
             if (!CanCreateRockAt(from, direction) ||
-                (!_mpProtection.ContainsKey(actor) && actor.MpRaw < cost) ||
+                // Retail never compares MP with the cost (spend_actor_mp only needs MP left); only a player-ordered familiar must afford it.
+                (!_mpProtection.ContainsKey(actor) && (CreatureIndexOf(actor) >= 0 ? actor.MpRaw == 0 : actor.MpRaw < cost)) ||
                 _pendingRocks.Exists(pending => pending.Cell == cell)) return false;
             _pendingRocks.Add((actor, cell));
-            QueueMonsterSpriteAction(view, direction, casting: true);
+            QueueMonsterSpriteAction(view, direction, casting: true, sound: (RetailSfx)0x80C);
             return true;
         }
 
@@ -284,47 +301,44 @@ namespace AzureDreamsReimagined
             foreach (var (caster, cell) in _pendingRocks)
             {
                 if (!IsOpenSpeciesTile(cell)) continue;
-                bool ice = caster.Species == (byte)MonsterSpecies.GLACIER;
-                if ((!ice && _creatures.Count + _thrownEggs.Count >= SpeciesSpawnLimit) ||
-                    !SpendMonsterMp(caster, SpeciesObstacleCost(caster))) continue;
+                if (_creatures.Count + _thrownEggs.Count >= SpeciesSpawnLimit ||
+                    !SpendMonsterMp(caster, RockMpCost)) continue;
                 var name = TowerCombatName(caster);
-                if (ice)
-                {
-                    CreateIceWall(cell);
-                    SpawnFx(AssetMode.Load<GameObject>("FX/FX_Water"), CellPosition(cell) + Vector3.up * 0.5f);
-                    AddSpeciesMessage(T($"{name} created a wall of ice.", $"{name} criou uma parede de gelo."));
-                    continue;
-                }
                 var actor = CreateTowerEnemy((MonsterSpecies)RockSpecies, 1, allowSpawnSleep: false);
                 actor.MaxHp = actor.Hp = StatByte(actor.MaxHp + caster.Level * 2 + RollSpawnRange(4));
                 SetActorCell(actor, cell);
                 var view = CreateMarker(cell, "Volcano Rock", _wallMaterial, PrimitiveType.Sphere, 0.78f, 0.39f);
+                view.AddComponent<TowerObstacleArtView>().Initialize(false);
                 _creatures.Add(new CreatureState { Actor = actor, Cell = cell, Health = actor.Hp, View = view });
-                SpawnFx(_fxMagic, CellPosition(cell));
+                SpawnFx(AssetMode.Load<GameObject>("FX/FX_Smoke"), CellPosition(cell) + Vector3.up * 0.4f);
                 AddSpeciesMessage(T($"{name} created a rock.", $"{name} criou uma pedra."));
             }
             _pendingRocks.Clear();
+            ResolveSpeciesEffects();
         }
 
-        private void CreateIceWall(Vector2Int cell)
+        private GameObject CreateIceView(Vector2Int cell, string objectName, out float lift)
         {
+            lift = 0.5f;
             var prefab = RegisteredMonsterPrefab(IceWallSpecies);
-            GameObject view;
-            if (prefab) view = Spawn(prefab, cell, "Wall of Ice");
-            else
+            if (prefab)
             {
-                // The retail sprite is not decoded yet. Keep the ice distinct from the rock and floor.
-                var position = CellPosition(cell) + Vector3.up * 0.45f;
-                view = CreatePrimitive(PrimitiveType.Cube, "Wall of Ice", position,
-                    new Vector3(0.82f, 0.90f, 0.76f), null, false);
-                var tint = new MaterialPropertyBlock();
-                var iceColor = new Color(0.43f, 0.76f, 0.96f);
-                tint.SetColor("_BaseColor", iceColor);
-                tint.SetColor("_Color", iceColor);
-                view.GetComponent<Renderer>().SetPropertyBlock(tint);
+                var registered = Spawn(prefab, cell, objectName);
+                registered.AddComponent<GlacierIceArtView>().Configure();
+                return registered;
             }
-            _walls.Add(cell);
-            _iceBlocks.Add((cell, view, 8));
+            // The retail sprite is not decoded yet. Keep the ice distinct from the rock and floor.
+            var position = CellPosition(cell) + Vector3.up * 0.45f;
+            var view = CreatePrimitive(PrimitiveType.Cube, objectName, position,
+                new Vector3(0.82f, 0.90f, 0.76f), null, false);
+            var tint = new MaterialPropertyBlock();
+            var iceColor = new Color(0.43f, 0.76f, 0.96f);
+            tint.SetColor("_BaseColor", iceColor);
+            tint.SetColor("_Color", iceColor);
+            view.GetComponent<Renderer>().SetPropertyBlock(tint);
+            // CellPosition includes Koh's .55 foot offset; ground the HD mesh only.
+            view.AddComponent<TowerObstacleArtView>().Initialize(true, -0.55f);
+            return view;
         }
 
         private void RevealStarGlassesTargets()
@@ -337,7 +351,7 @@ namespace AzureDreamsReimagined
         private bool TryScoutTowerFloor(ActorRecord actor, GameObject view, Vector2Int direction)
         {
             const int cost = 16 * 256;
-            int effectiveCost = _doubleMpCost.ContainsKey(actor) ? cost * 2 : cost;
+            int effectiveCost = ConservedMpCost(actor, cost) * (_doubleMpCost.ContainsKey(actor) ? 2 : 1);
             if ((!_mpProtection.ContainsKey(actor) && actor.MpRaw < effectiveCost) ||
                 !SpendMonsterMp(actor, cost)) return false;
             QueueMonsterSpriteAction(view, direction, casting: true);
@@ -353,7 +367,7 @@ namespace AzureDreamsReimagined
                 target.MpRaw == 0 || IsFrog(target)) return false;
 
             // Recycle is triggered by the impact even with less than 5 MP remaining.
-            Leveling.SpendActorMpRaw(target, 5 * 256);
+            Leveling.SpendActorMpRaw(target, ConservedMpCost(target, 5 * 256));
             var item = RollBarongItem();
             if (DropTowerReward(impact, item))
             {
@@ -416,13 +430,19 @@ namespace AzureDreamsReimagined
 
         private void ResetSpeciesActions()
         {
+            _actorMinds.Clear();
             _submergedActors.Clear();
             _speciesAiRolls.Clear();
             _pendingRocks.Clear();
+            _pendingSpeciesEffects.Clear();
+            _pendingIceBoulders.Clear();
             _manoevaDisguised.Clear();
+            _invisibleActors.Clear();
             _viperCarriedEgg.Clear();
             _enemyStolenItems.Clear();
             _pendingEnemyThefts.Clear();
+            _thiefFollowUps.Clear();
+            _thiefMidCells.Clear();
             _speciesActionMessages = null;
         }
     }

@@ -16,6 +16,7 @@ Shader "AzureDreams/KohForegroundWall"
    #pragma fragment frag
    #include "Assets/AzureDreams/Shaders/AzureURP.hlsl"
    #include "Assets/AzureDreams/Shaders/KohWallFade.cginc"
+   #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    CBUFFER_START(UnityPerMaterial)
    float4 _MainTex_ST; half4 _Color;
@@ -28,6 +29,7 @@ Shader "AzureDreams/KohForegroundWall"
     half4 c=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,input.uv)*_Color;
     clip(c.a-0.01);
     ClipKohWall(input.world,input.position.xy);
+    c.rgb = AzureApplyLightPools(c.rgb, input.world);
     return c;
    }
    ENDHLSL

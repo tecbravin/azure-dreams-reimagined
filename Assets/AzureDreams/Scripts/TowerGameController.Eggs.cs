@@ -53,8 +53,14 @@ namespace AzureDreamsReimagined
             _inventoryOpen = false;
             _groundItemPrompt = null;
             if (!ground.HasValue && _runInventory != null && index >= 0 && index < _runInventory.DungeonItems.Count)
-                _warmingEggView = CreateEggView(_playerCell, _runInventory.DungeonItems[index],
-                    _player ? _player.transform.position.y - 0.53f : 0.02f);
+            {
+                // The egg is its own pivot: sit its base on the tile floor instead of deriving the height from Koh's
+                // root (which put the egg's centre at floor level, so it sank into the ground).
+                float floor = TowerGroundY(_playerCell);
+                _warmingEggView = CreateEggView(_playerCell, _runInventory.DungeonItems[index], floor + WorldItemHeight);
+                if (_warmingEggView && _warmingEggView.TryGetComponent<SpriteRenderer>(out var eggRenderer) && eggRenderer.sprite)
+                    _warmingEggView.transform.position += Vector3.up * (floor - eggRenderer.bounds.min.y);
+            }
             _kohSprite?.PresentWarming(true);
         }
 
@@ -115,6 +121,7 @@ namespace AzureDreamsReimagined
                 new Vector3(cell.x, height, cell.y), Quaternion.identity);
             if (!instance) return null;
             instance.GetComponent<MonsterEgg>().Bind(_area == Area.Town ? MonsterEgg.Identify(egg) : egg);
+            if (!instance.TryGetComponent<Rendering.ActorGroundShadow>(out _)) instance.AddComponent<Rendering.ActorGroundShadow>();
             var sprite = instance.GetComponent<SpriteRenderer>().sprite;
             if (sprite) instance.transform.localScale = Vector3.one *
                 (0.35f * WorldItemScale / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y));

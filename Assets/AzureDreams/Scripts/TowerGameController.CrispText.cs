@@ -1,0 +1,277 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AzureDreamsReimagined
+{
+    /// <summary>
+    /// Sharp HUD text. The whole IMGUI is laid out on a 640x480 virtual screen and enlarged with
+    /// GUI.matrix, so text used to be rasterized at 13-17 px and then stretched (2.25x on 1080p),
+    /// which made it soft. CrispLabel keeps the virtual layout but, when painting, undoes the
+    /// matrix scale and draws the same text at fontSize x scale in the same screen rectangle, so
+    /// glyphs are rasterized at the real screen size.
+    /// Falls back to a plain GUI.Label whenever that is not provably safe: non-Repaint events,
+    /// rotated/non-uniform matrices (minimap), or inside a scroll view / group (clip offset).
+    /// </summary>
+    public sealed partial class TowerGameController
+    {
+        private static readonly Dictionary<(GUIStyle Source, int Size), GUIStyle> CrispStyles = new();
+        private static readonly GUIContent CrispContent = new();
+
+        private static void CrispLabel(Rect rect, string text) => CrispLabel(rect, text, GUI.skin.label);
+
+        private static void CrispLabel(Rect rect, string text, GUIStyle style)
+        {
+            CrispContent.text = text;
+            CrispContent.image = null;
+            CrispContent.tooltip = null;
+            CrispLabel(rect, CrispContent, style);
+        }
+
+        private static void CrispLabel(Rect rect, GUIContent content, GUIStyle style)
+        {
+            // A label only paints (its tooltip is also resolved while painting): Layout and input
+            // events have nothing to do, so skip them instead of running the label code 2-4x a frame.
+            if (Event.current.type != EventType.Repaint || content == null) return;
+            if (GUI.color.a * GUI.contentColor.a <= 0.002f) return; // fully faded out: nothing to draw
+            style ??= GUI.skin.label;
+            if (!TryCrispScale(out float scale))
+            {
+                GUI.Label(rect, content, style);
+                return;
+            }
+            var matrix = GUI.matrix;
+            var screenRect = CrispScreenRect(rect, matrix, scale);
+            var crisp = CrispFittedStyle(style, content.text, rect, screenRect, scale);
+            GUI.matrix = matrix * Matrix4x4.Scale(new Vector3(1f / scale, 1f / scale, 1f));
+            try { GUI.Label(screenRect, content, crisp); }
+            finally { GUI.matrix = matrix; }
+        }
+
+        /// <summary>
+        /// HUD text with its drop shadow in one pass: the fitted style is resolved once for both
+        /// copies, and the shadow offset is a whole number of screen pixels (about one virtual
+        /// pixel) in both axes. It used to be (1, 2) virtual pixels scaled by the GUI matrix -
+        /// 2 x 4.5 screen pixels on 1080p - which read as a smeared double image under the text.
+        /// </summary>
+        private static void CrispShadowLabel(Rect rect, string text, GUIStyle style, Color shadow)
+        {
+            if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
+            if (GUI.color.a * GUI.contentColor.a <= 0.002f) return; // fully faded out: nothing to draw
+            style ??= GUI.skin.label;
+            CrispContent.text = text;
+            CrispContent.image = null;
+            CrispContent.tooltip = null;
+            Color previous = GUI.contentColor;
+            try
+            {
+                if (!TryCrispScale(out float scale))
+                {
+                    GUI.contentColor = shadow;
+                    GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), CrispContent, style);
+                    GUI.contentColor = previous;
+                    GUI.Label(rect, CrispContent, style);
+                    return;
+                }
+                var matrix = GUI.matrix;
+                var screenRect = CrispScreenRect(rect, matrix, scale);
+                var crisp = CrispFittedStyle(style, text, rect, screenRect, scale);
+                float offset = Mathf.Max(1f, Mathf.Round(scale));
+                GUI.matrix = matrix * Matrix4x4.Scale(new Vector3(1f / scale, 1f / scale, 1f));
+                try
+                {
+                    GUI.contentColor = shadow;
+                    GUI.Label(new Rect(screenRect.x + offset, screenRect.y + offset, screenRect.width, screenRect.height),
+                        CrispContent, crisp);
+                    GUI.contentColor = previous;
+                    GUI.Label(screenRect, CrispContent, crisp);
+                }
+                finally { GUI.matrix = matrix; }
+            }
+            finally { GUI.contentColor = previous; }
+        }
+
+        // The virtual rectangle in screen pixels, snapped to whole pixels in final screen space
+        // (matrix translation included), so glyph quads start on pixel boundaries.
+        private static Rect CrispScreenRect(Rect rect, Matrix4x4 matrix, float scale) => new(
+            Mathf.Round(matrix.m03 + rect.x * scale) - matrix.m03,
+            Mathf.Round(matrix.m13 + rect.y * scale) - matrix.m13,
+            Mathf.Round(rect.width * scale), Mathf.Round(rect.height * scale));
+
+        // ------------------------------------------------------------------ buttons
+        // GUI.Button(rect, "text") rasterizes its label stretched like any other text. CrispButton
+        // lets the button draw only its background (same look, same input handling) and paints
+        // the label on top with CrispLabel. Where crisp drawing is not safe it is a plain GUI.Button.
+        private static readonly GUIContent CrispButtonText = new();
+        private static readonly GUIContent CrispButtonChrome = new();
+        private static readonly Dictionary<GUIStyle, GUIStyle> CrispButtonTextStyles = new();
+
+        private static bool CrispButton(Rect rect, string text) => CrispButton(rect, text, GUI.skin.button);
+
+        private static bool CrispButton(Rect rect, GUIContent content) => CrispButton(rect, content, GUI.skin.button);
+
+        private static bool CrispButton(Rect rect, string text, GUIStyle style)
+        {
+            CrispButtonText.text = text;
+            CrispButtonText.image = null;
+            CrispButtonText.tooltip = null;
+            return CrispButton(rect, CrispButtonText, style);
+        }
+
+        private static bool CrispButton(Rect rect, GUIContent content, GUIStyle style)
+        {
+            style ??= GUI.skin.button;
+            if (content == null || string.IsNullOrEmpty(content.text) || content.image || !TryCrispScale(out _))
+                return GUI.Button(rect, content ?? GUIContent.none, style);
+            // Background and input from the real button; the tooltip stays on it.
+            CrispButtonChrome.text = string.Empty;
+            CrispButtonChrome.image = null;
+            CrispButtonChrome.tooltip = content.tooltip;
+            string text = content.text; // content may be CrispButtonText, reused by CrispLabel below.
+            bool clicked = GUI.Button(rect, CrispButtonChrome, style);
+            if (Event.current.type == EventType.Repaint)
+                CrispLabel(rect, text, CrispButtonTextStyle(style));
+            return clicked;
+        }
+
+        private static GUIStyle CrispButtonTextStyle(GUIStyle button)
+        {
+            if (!CrispButtonTextStyles.TryGetValue(button, out var text))
+            {
+                text = new GUIStyle(button);
+                text.normal.background = text.hover.background = text.active.background = text.focused.background = null;
+                text.onNormal.background = text.onHover.background = text.onActive.background = text.onFocused.background = null;
+                CrispButtonTextStyles[button] = text;
+            }
+            // Follow runtime changes to the button style (all skin text colours are white).
+            text.font = button.font;
+            text.fontSize = button.fontSize;
+            text.fontStyle = button.fontStyle;
+            text.alignment = button.alignment;
+            text.wordWrap = button.wordWrap;
+            text.richText = button.richText;
+            text.normal.textColor = button.normal.textColor;
+            return text;
+        }
+
+        private static bool TryCrispScale(out float scale)
+        {
+            var m = GUI.matrix;
+            scale = m.m00;
+            if (scale < 1.05f) return false; // Nothing to gain at (or below) 1:1.
+            if (Mathf.Abs(m.m01) > 0.0001f || Mathf.Abs(m.m10) > 0.0001f || Mathf.Abs(m.m11 - scale) > 0.0001f)
+                return false; // Rotated (minimap) or non-uniform.
+            // Inside a scroll view / group the clip adds an offset; keep the plain path there.
+            Vector2 origin = GUIUtility.GUIToScreenPoint(Vector2.zero);
+            return Mathf.Abs(origin.x - m.m03) < 0.5f && Mathf.Abs(origin.y - m.m13) < 0.5f;
+        }
+
+        // Glyph advances are rounded to whole pixels at every font size, so text measured to fit
+        // exactly at the virtual size (layouts shrink labels until they just fit) can come out a
+        // little wider/taller when rasterized at the real size, and its end got clipped. Re-measure
+        // at the real size and step the font down until it fits again (cached per text and box).
+        private static readonly Dictionary<(GUIStyle Style, string Text, int Width, int Height, int Size), int> CrispFitSizes = new();
+        private static readonly GUIContent CrispMeasure = new();
+        private const int MaxCrispFitEntries = 4096;
+
+        private static GUIStyle CrispFittedStyle(GUIStyle source, string text, Rect virtualRect, Rect screenRect, float scale)
+        {
+            var style = CrispStyle(source, scale);
+            if (string.IsNullOrEmpty(text)) return style;
+            int width = Mathf.RoundToInt(screenRect.width), height = Mathf.RoundToInt(screenRect.height);
+            var key = (source, text, width, height, style.fontSize);
+            if (!CrispFitSizes.TryGetValue(key, out int size))
+            {
+                size = style.fontSize;
+                CrispMeasure.text = text;
+                // Only enforce what the virtual layout itself satisfied: text that was already
+                // meant to overflow/clip there (e.g. long log lines) keeps behaving the same.
+                bool wrap = source.wordWrap;
+                Vector2 virtualSize = wrap ? Vector2.zero : source.CalcSize(CrispMeasure);
+                bool fitWidth = !wrap && virtualSize.x <= virtualRect.width + 0.5f;
+                bool fitHeight = wrap
+                    ? source.CalcHeight(CrispMeasure, virtualRect.width) <= virtualRect.height + 0.5f
+                    : virtualSize.y <= virtualRect.height + 0.5f;
+                int minimum = Mathf.Max(1, Mathf.FloorToInt(style.fontSize * 0.7f));
+                while (size > minimum && (fitWidth || fitHeight))
+                {
+                    var candidate = CrispStyle(source, scale, size);
+                    bool overflows;
+                    if (wrap) overflows = fitHeight && candidate.CalcHeight(CrispMeasure, width) > height + 0.5f;
+                    else
+                    {
+                        var measured = candidate.CalcSize(CrispMeasure);
+                        overflows = (fitWidth && measured.x > width + 0.5f) || (fitHeight && measured.y > height + 0.5f);
+                    }
+                    if (!overflows) break;
+                    size--;
+                }
+                if (CrispFitSizes.Count >= MaxCrispFitEntries) CrispFitSizes.Clear();
+                CrispFitSizes[key] = size;
+            }
+            return size == style.fontSize ? style : CrispStyle(source, scale, size);
+        }
+
+        private static GUIStyle CrispStyle(GUIStyle source, float scale, int sizeOverride = 0)
+        {
+            int baseSize = source.fontSize > 0 ? source.fontSize
+                : source.font ? source.font.fontSize : GUI.skin.font ? GUI.skin.font.fontSize : 13;
+            if (baseSize <= 0) baseSize = 13;
+            // Floor: never wider than what the layout measured at the virtual size.
+            int size = sizeOverride > 0 ? sizeOverride : Mathf.Max(1, Mathf.FloorToInt(baseSize * scale));
+            if (!CrispStyles.TryGetValue((source, size), out var style))
+            {
+                style = new GUIStyle(source)
+                {
+                    // Geometry rarely changes: scale it once per (style, size).
+                    padding = ScaledOffset(source.padding, scale),
+                    contentOffset = source.contentOffset * scale,
+                    fixedWidth = source.fixedWidth * scale,
+                    fixedHeight = source.fixedHeight * scale,
+                };
+                CrispStyles[(source, size)] = style;
+            }
+            // Refresh what callers may change on their style between frames.
+            (style.font, style.fontStyle) = CrispFace(source.font, source.fontStyle);
+            style.fontSize = size;
+            style.alignment = source.alignment;
+            style.wordWrap = source.wordWrap;
+            style.richText = source.richText;
+            style.clipping = source.clipping;
+            style.normal.textColor = source.normal.textColor;
+            style.normal.background = source.normal.background;
+            return style;
+        }
+
+        // OpenDyslexic ships real Bold / Italic / Bold Italic files (Resources/UI). Without them
+        // the text engine synthesizes bold by thickening the regular outlines, which smears the
+        // counters (e, a, o) at HUD sizes. Crisp text swaps in the real face.
+        private static Font _faceBold, _faceItalic, _faceBoldItalic;
+        private static bool _facesLoaded;
+        private const string RegularFaceName = "OpenDyslexic-Regular";
+
+        private static (Font Font, FontStyle Style) CrispFace(Font font, FontStyle fontStyle)
+        {
+            if (fontStyle == FontStyle.Normal) return (font, fontStyle);
+            var regular = font ? font : GUI.skin.font;
+            if (!regular || regular.name != RegularFaceName) return (font, fontStyle);
+            if (!_facesLoaded)
+            {
+                _facesLoaded = true;
+                _faceBold = Resources.Load<Font>("UI/OpenDyslexic-Bold");
+                _faceItalic = Resources.Load<Font>("UI/OpenDyslexic-Italic");
+                _faceBoldItalic = Resources.Load<Font>("UI/OpenDyslexic-BoldItalic");
+            }
+            var face = fontStyle switch
+            {
+                FontStyle.Bold => _faceBold,
+                FontStyle.Italic => _faceItalic,
+                _ => _faceBoldItalic,
+            };
+            return face ? (face, FontStyle.Normal) : (font, fontStyle);
+        }
+
+        private static RectOffset ScaledOffset(RectOffset offset, float scale) => new(
+            Mathf.RoundToInt(offset.left * scale), Mathf.RoundToInt(offset.right * scale),
+            Mathf.RoundToInt(offset.top * scale), Mathf.RoundToInt(offset.bottom * scale));
+    }
+}

@@ -124,8 +124,11 @@ namespace AzureDreamsReimagined
                 element = other;
             result.Flags14 = (result.Flags14 & ~7) | element;
             result.Flags1C = (result.Flags1C & ~7) | element;
+            // Clay Halo, Traits & Abilities 4.1: only the donor's innate named
+            // talent transfers. Hidden species traits and fusion-form markers do not.
+            const int speciesOnlyTraits = 0x00020000 | 0x00040000 | 0x00080000 | 0x00400000 | 0x00800000;
             int talents = (survivor.StatusFlags & (UnitProfile(survivor.Species)?.talentIds ?? 0)) |
-                (donor.StatusFlags & (UnitProfile(donor.Species)?.talentIds ?? 0));
+                (donor.StatusFlags & (UnitProfile(donor.Species)?.talentIds ?? 0) & ~speciesOnlyTraits);
             ApplyFusionTalents(result, talents);
             int mp = unchecked((ushort)(survivor.MpRaw + donor.MpRaw)) >> 9;
             result.MpRaw = (ushort)((Mathf.Min(result.MaxMp, mp) << 8) | 0xff);
@@ -270,7 +273,6 @@ namespace AzureDreamsReimagined
             _pendingFamiliarCommands.Remove(preview.Red);
             _pendingFamiliarCommands.Remove(preview.Blue);
             _familiarOrders.Remove(donor);
-            if (_familiarOrders.TryGetValue(winner, out var orders)) orders.Target = null;
             // Keep the living record so status timers and order references remain valid.
             winner.Flags14 = (winner.Flags14 & ~(LevaFusionProtection | 7)) | (preview.Result.Flags14 & 7);
             donor.Flags14 &= ~LevaFusionProtection;

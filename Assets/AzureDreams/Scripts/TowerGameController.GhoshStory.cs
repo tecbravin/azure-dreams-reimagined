@@ -7,7 +7,8 @@ namespace AzureDreamsReimagined
     {
         private const string GhoshPortrait = "Dialogue/Ghosh_variant0_frame0";
         private const string GhoshIrritatedPortrait = "Dialogue/Ghosh_variant1_frame0";
-        private const string GhoshSwimsuitPortrait = "Dialogue/GhoshSwimsuitHD";
+        // No HD swimsuit painting exists (it only produced a 404 before falling back), so use the retail portrait directly.
+        private const string GhoshSwimsuitPortrait = "Dialogue/Ghosh_variant2_frame0";
         private const string GhoshSwimsuitRetail = "Dialogue/Ghosh_variant2_frame0";
         private const string GhoshPoolVisitKey = StoryPrefix + "ghosh.pool_visited";
         private static readonly int[] GhoshIrritatedFrames = { 2, 2, 2, 2 };
@@ -28,6 +29,10 @@ namespace AzureDreamsReimagined
 
         private Texture2D GhoshDialoguePortrait(string path, float started)
         {
+            if (path == GhoshIrritatedPortrait && AssetMode.IsReimagined)
+                // The accepted HD expression has two poses; the retail animation has four.
+                // Never fall through to nonexistent HD frames 2/3 (and then to Classic).
+                return StreamPortraitFrame(path, GhoshIrritatedFrame(started) % 2);
             var image = StreamPortrait(path);
             if (path == GhoshSwimsuitPortrait) return image ?? StreamPortrait(GhoshSwimsuitRetail);
             if (path != GhoshIrritatedPortrait || image) return image;
@@ -63,7 +68,11 @@ namespace AzureDreamsReimagined
                     GhoshIrritatedTalk(ghosh, "Go away!", "Vá embora!", () =>
                         GhoshIrritatedTalk(ghosh, "Whaaaaa... Oh no. Why would you let a stupid guy like Mr. {name} in and not ME?",
                             "O quêêê... Ah, não. Por que deixa um idiota como o Sr. {name} entrar e não EU?",
-                            () => AdvanceTownStory("nico", NicoHouseTalkFirst))));
+                            () =>
+                            {
+                                // A repeat of the scene must not restart the route's day.
+                                if (StoryStage("nico") == NicoHouseGuard) AdvanceTownStory("nico", NicoHouseTalkFirst);
+                            })));
 
         // TOWN.BIN 0x2CFB8A–0x2CFD0B.
         private void GhoshMatchesFountainDonation(NPCController nico, int amount, Action done)
@@ -105,7 +114,7 @@ namespace AzureDreamsReimagined
 
             void Finish()
             {
-                FinishNicoGhoshVisit(() => AdvanceTownStory("nico", NicoAfterSelfiEgg));
+                FinishNicoGhoshVisit(() => AdvanceTownStory("nico", NicoAfterSelfiEgg), companion: nico);
             }
 
             void Invite() => GhoshTalk(ghosh, "Nico,let’s talk about culture and love.",

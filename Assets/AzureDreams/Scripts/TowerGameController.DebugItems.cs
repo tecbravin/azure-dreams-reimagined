@@ -18,6 +18,141 @@ namespace AzureDreamsReimagined
         private bool _debugTrapPickerOpen, _debugTrapPlacementFailed;
         private int _debugTrapSelection;
         private Vector2 _debugTrapScroll;
+        private readonly List<(MonsterSpecies species, string label)> _debugMonsters = new();
+        private bool _debugMonsterPickerOpen;
+        private int _debugMonsterSelection;
+        private Vector2 _debugMonsterScroll;
+        private string _debugMonsterLevel = "1", _debugMonsterFeedback;
+
+        private bool TryOpenDebugMonsterPicker()
+        {
+            if (Keyboard.current?.numpad4Key.wasPressedThisFrame != true || _area != Area.Tower ||
+                !_player || _turnBusy || _inventoryOpen || _inventoryMenu != InventoryMenu.Closed ||
+                _towerRun?.CurrentState != TowerRunManager.State.InTower) return false;
+            _debugMonsters.Clear();
+            var species = GetEggCatalog()?.species;
+            if (species != null)
+                foreach (var entry in species)
+                    _debugMonsters.Add(((MonsterSpecies)entry.id, entry.name));
+            if (!_debugMonsters.Exists(entry => entry.species == BeldoBossSpecies))
+                _debugMonsters.Add((BeldoBossSpecies, "Beldo"));
+            _debugMonsters.Sort((a, b) => string.Compare(a.label, b.label, System.StringComparison.OrdinalIgnoreCase));
+            _debugMonsterSelection = 0;
+            _debugMonsterScroll = Vector2.zero;
+            _debugMonsterLevel = "1";
+            _debugMonsterFeedback = null;
+            _debugMonsterPickerOpen = true;
+            return true;
+        }
+
+        private void HandleDebugMonsterPickerInput()
+        {
+            var keyboard = Keyboard.current;
+            // Num 4 also enters a digit in the level field; close with Cancel or the button.
+            if (_area != Area.Tower || _cancel?.WasPressedThisFrame() == true)
+            {
+                _debugMonsterPickerOpen = false;
+                return;
+            }
+            int step = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
+            if (step != 0)
+            {
+                _debugMonsterSelection = Mathf.Clamp(_debugMonsterSelection + step, 0, _debugMonsters.Count - 1);
+                float top = _debugMonsterSelection * DebugItemRowHeight;
+                _debugMonsterScroll.y = Mathf.Clamp(_debugMonsterScroll.y,
+                    top - DebugMonsterListHeight + DebugItemRowHeight, top);
+            }
+            if (keyboard?.enterKey.wasPressedThisFrame == true || keyboard?.numpadEnterKey.wasPressedThisFrame == true)
+                SpawnDebugMonster();
+        }
+
+        private static float DebugMonsterListHeight => Mathf.Max(78f, DebugItemViewportHeight - 64f);
+
+        private void DrawDebugMonsterPicker(float width, float height)
+        {
+            float listHeight = DebugMonsterListHeight;
+            var panel = new Rect((width - 424f) * .5f, (height - listHeight - 128f) * .5f, 424f, listHeight + 128f);
+            DrawHudPanel(panel);
+            CrispLabel(new Rect(panel.x + 12f, panel.y + 6f, 310f, 24f), T("Spawn monster [Num 4]", "Gerar monstro [Num 4]"));
+            if (CrispButton(new Rect(panel.xMax - 90f, panel.y + 6f, 78f, 24f), T("Close", "Fechar")))
+                _debugMonsterPickerOpen = false;
+            var viewport = new Rect(panel.x + 12f, panel.y + 34f, panel.width - 24f, listHeight);
+            BeginHudForm(viewport, _debugMonsterScroll.y, _debugMonsters.Count * DebugItemRowHeight);
+            for (int i = 0; i < _debugMonsters.Count; i++)
+            {
+                if (!HudFormRow(DebugItemRowHeight, out var row, gap: 0f)) continue;
+                row.height -= 2f;
+                if (CrispButton(row, (i == _debugMonsterSelection ? "> " : "") + _debugMonsters[i].label))
+                    _debugMonsterSelection = i;
+            }
+            _debugMonsterScroll.y = EndHudForm(out _, DebugItemRowHeight);
+            float y = viewport.yMax + 6f;
+            CrispLabel(new Rect(panel.x + 12f, y, 140f, 26f), T("Level (1–99):", "Nível (1–99):"));
+            string draft = GUI.TextField(new Rect(panel.x + 154f, y, 60f, 26f), _debugMonsterLevel, 2);
+            // Reject non-digits while allowing an empty field during editing.
+            if (draft != _debugMonsterLevel && (draft.Length == 0 ||
+                (draft[0] >= '0' && draft[0] <= '9' && (draft.Length == 1 || (draft[1] >= '0' && draft[1] <= '9')))))
+            {
+                _debugMonsterLevel = draft;
+                _debugMonsterFeedback = null;
+            }
+            if (CrispButton(new Rect(panel.x + 226f, y, 186f, 26f), T("Spawn / Enter", "Gerar / Enter"))) SpawnDebugMonster();
+            CrispLabel(new Rect(panel.x + 12f, y + 30f, panel.width - 24f, 48f), _debugMonsterFeedback ??
+                T("Choose a monster and type its level.", "Escolha o monstro e digite o nível."));
+        }
+
+        private bool DebugMonsterCellOpen(Vector2Int cell) => InsideMap(cell) && !_walls.Contains(cell) &&
+            !_npcCells.Contains(cell) && (_towerFloorLayout == null || _towerFloorLayout.IsWalkable(cell.x, cell.y)) &&
+            !BellCellOccupied(cell) && (!_beldoVision || cell != _beldoVisionCell);
+
+        private bool TryFindDebugMonsterCell(out Vector2Int destination)
+        {
+            var visited = new HashSet<Vector2Int> { _playerCell };
+            var queue = new Queue<Vector2Int>();
+            queue.Enqueue(_playerCell);
+            while (queue.Count > 0)
+            {
+                var origin = queue.Dequeue();
+                for (int y = -1; y <= 1; y++)
+                for (int x = -1; x <= 1; x++)
+                {
+                    if (x == 0 && y == 0) continue;
+                    var cell = origin + new Vector2Int(x, y);
+                    if (visited.Contains(cell) || !DebugMonsterCellOpen(cell)) continue;
+                    if (x != 0 && y != 0 && (!DebugMonsterCellOpen(origin + new Vector2Int(x, 0)) ||
+                        !DebugMonsterCellOpen(origin + new Vector2Int(0, y)))) continue;
+                    visited.Add(cell);
+                    if (cell != _stairCell && (_towerFloorLayout == null || cell != _towerFloorLayout.StairsDownCell) &&
+                        !_itemMarkers.ContainsKey(cell) && _towerItemTraps?.GetItemAt(cell) == null &&
+                        TrapAt(cell) == null && !IsSacredTile(cell))
+                    {
+                        destination = cell;
+                        return true;
+                    }
+                    queue.Enqueue(cell);
+                }
+            }
+            destination = default;
+            return false;
+        }
+
+        private void SpawnDebugMonster()
+        {
+            if (_area != Area.Tower || !_player || (uint)_debugMonsterSelection >= (uint)_debugMonsters.Count) return;
+            if (!int.TryParse(_debugMonsterLevel, out int level) || level < 1 || level > MaximumActorLevel)
+            {
+                _debugMonsterFeedback = T("Enter a level from 1 to 99.", "Digite um nível de 1 a 99.");
+                return;
+            }
+            if (!TryFindDebugMonsterCell(out var cell))
+            {
+                _debugMonsterFeedback = T("No reachable empty tile is available.", "Não há um espaço vazio acessível disponível.");
+                return;
+            }
+            SpawnManagedCreature(cell, _debugMonsters[_debugMonsterSelection].species, levelOverride: level, allowSpawnSleep: false);
+            _debugMonsterPickerOpen = false;
+            UpdateMinimap();
+        }
 
         private bool TryOpenDebugTrapPicker()
         {
@@ -58,20 +193,22 @@ namespace AzureDreamsReimagined
             float listHeight = DebugItemViewportHeight;
             var panel = new Rect((width - panelWidth) * .5f, (height - listHeight - 72f) * .5f, panelWidth, listHeight + 72f);
             DrawHudPanel(panel);
-            GUI.Label(new Rect(panel.x + 12f, panel.y + 6f, panel.width - 106f, 24f),
+            CrispLabel(new Rect(panel.x + 12f, panel.y + 6f, panel.width - 106f, 24f),
                 T("Spawn inactive trap [Num 2]", "Gerar armadilha desativada [Num 2]"));
-            if (GUI.Button(new Rect(panel.xMax - 90f, panel.y + 6f, 78f, 24f), T("Close", "Fechar")))
+            if (CrispButton(new Rect(panel.xMax - 90f, panel.y + 6f, 78f, 24f), T("Close", "Fechar")))
                 _debugTrapPickerOpen = false;
             var viewport = new Rect(panel.x + 12f, panel.y + 34f, panel.width - 24f, listHeight);
-            float rowWidth = viewport.width - 17f;
-            _debugTrapScroll = GUI.BeginScrollView(viewport, _debugTrapScroll,
-                new Rect(0f, 0f, rowWidth, DebugTrapEffects.Length * DebugItemRowHeight));
+            // Own row list instead of GUI.BeginScrollView, so the labels stay crisp (HudForm.cs).
+            BeginHudForm(viewport, _debugTrapScroll.y, DebugTrapEffects.Length * DebugItemRowHeight);
             int clicked = -1;
             for (int i = 0; i < DebugTrapEffects.Length; i++)
-                if (GUI.Button(new Rect(0f, i * DebugItemRowHeight, rowWidth, DebugItemRowHeight - 2f),
-                    (i == _debugTrapSelection ? "> " : "") + DebugTrapEffects[i])) clicked = i;
-            GUI.EndScrollView();
-            GUI.Label(new Rect(panel.x + 12f, viewport.yMax + 4f, panel.width - 24f, 26f),
+            {
+                if (!HudFormRow(DebugItemRowHeight, out var row, gap: 0f)) continue;
+                row.height -= 2f;
+                if (CrispButton(row, (i == _debugTrapSelection ? "> " : "") + DebugTrapEffects[i])) clicked = i;
+            }
+            _debugTrapScroll.y = EndHudForm(out _, DebugItemRowHeight);
+            CrispLabel(new Rect(panel.x + 12f, viewport.yMax + 4f, panel.width - 24f, 26f),
                 _debugTrapPlacementFailed ? T("Cannot place a trap here.", "Não é possível colocar uma armadilha aqui.") :
                 T("Click a trap or use the arrows and Enter.", "Clique em uma armadilha ou use as setas e Enter."));
             if (clicked >= 0) SpawnDebugTrap(clicked);
@@ -173,27 +310,30 @@ namespace AzureDreamsReimagined
             float panelHeight = listHeight + 72f;
             var panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f, panelWidth, panelHeight);
             DrawHudPanel(panel);
-            GUI.Label(new Rect(panel.x + 12f, panel.y + 6f, panel.width - 106f, 24f),
+            CrispLabel(new Rect(panel.x + 12f, panel.y + 6f, panel.width - 106f, 24f),
                 T("Spawn item [Numpad 0]", "Gerar item [Num 0]"));
-            if (GUI.Button(new Rect(panel.xMax - 90f, panel.y + 6f, 78f, 24f), T("Close", "Fechar")))
+            if (CrispButton(new Rect(panel.xMax - 90f, panel.y + 6f, 78f, 24f), T("Close", "Fechar")))
                 _debugItemPickerOpen = false;
             var viewport = new Rect(panel.x + 12f, panel.y + 34f, panel.width - 24f, listHeight);
-            float rowWidth = viewport.width - 17f;
-            _debugItemScroll = GUI.BeginScrollView(viewport, _debugItemScroll,
-                new Rect(0f, 0f, rowWidth, _debugItems.Count * DebugItemRowHeight));
+            // Own row list instead of GUI.BeginScrollView, so the labels stay crisp (HudForm.cs).
+            // Only the rows around the viewport are visited; the rest are skipped in one step.
+            BeginHudForm(viewport, _debugItemScroll.y, _debugItems.Count * DebugItemRowHeight);
             int clicked = -1;
-            int first = Mathf.Max(0, Mathf.FloorToInt(_debugItemScroll.y / DebugItemRowHeight));
+            int first = Mathf.Clamp(Mathf.FloorToInt(_debugItemScroll.y / DebugItemRowHeight), 0, _debugItems.Count);
             int last = Mathf.Min(_debugItems.Count, first + Mathf.CeilToInt(listHeight / DebugItemRowHeight) + 1);
+            HudFormSkip(first * DebugItemRowHeight);
             for (int i = first; i < last; i++)
             {
+                if (!HudFormRow(DebugItemRowHeight, out var row, gap: 0f)) continue;
+                row.height -= 2f;
                 var item = _debugItems[i];
                 string prefix = i == _debugItemSelection ? "> " : "";
-                if (GUI.Button(new Rect(0f, i * DebugItemRowHeight, rowWidth, DebugItemRowHeight - 2f),
-                    $"{prefix}{item.label}  [{item.kind:X2}:{item.id:X2}]")) clicked = i;
+                if (CrispButton(row, $"{prefix}{item.label}  [{item.kind:X2}:{item.id:X2}]")) clicked = i;
             }
-            GUI.EndScrollView();
+            HudFormSkip((_debugItems.Count - last) * DebugItemRowHeight);
+            _debugItemScroll.y = EndHudForm(out _, DebugItemRowHeight);
 
-            GUI.Label(new Rect(panel.x + 12f, viewport.yMax + 4f, panel.width - 24f, 26f),
+            CrispLabel(new Rect(panel.x + 12f, viewport.yMax + 4f, panel.width - 24f, 26f),
                 _debugItemPlacementFailed
                     ? T("No reachable free tile is available for this item.", "Não há um piso livre acessível para este item.")
                     : T("Click an item or use the arrow keys and Enter.", "Clique em um item ou use as setas e Enter."));

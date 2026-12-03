@@ -24,13 +24,23 @@ namespace AzureDreamsReimagined
             };
         }
 
+        // get_item_sell_money = calc_item_value(item, 1): record value1 x multiplier (1 for every category), then the
+        // category callback. Balls, swords, wands and shields (categories 4, 15, 16, 17) use SLUS 0x8004A4E4:
+        // value + (value / 10) * param (charges / +N), x5 when flag bit 0x40 is set, at least 1. Only balls matter
+        // for gifts (the other three are not in the priced type list 0x800D1074, so they always take column 3).
         private int GiftSellPrice(AzureDreams.Core.DungeonItemEntry item)
         {
-            if (Inventory.IsGear(item)) return BarryResalePrice(item);
             _nativeResaleValues ??= Resources.Load<TextAsset>("Town/Retail/item_resale")?.bytes;
             int offset = (item.Kind * 256 + item.Subtype) * 2;
-            return _nativeResaleValues != null && offset + 1 < _nativeResaleValues.Length
+            int value = _nativeResaleValues != null && offset + 1 < _nativeResaleValues.Length
                 ? _nativeResaleValues[offset] | _nativeResaleValues[offset + 1] << 8 : 0;
+            if (item.Kind is 4 or 15 or 16 or 17)
+            {
+                value += value / 10 * item.Param;
+                if ((item.Flags & 0x40) != 0) value *= 5;
+                if (value <= 0) value = 1;
+            }
+            return value;
         }
 
         private bool TryHeldHeroineGift(NPCController npc)
@@ -77,11 +87,12 @@ namespace AzureDreamsReimagined
                 }
                 Page(0);
             }
-            // Original shared offer: SLUS_006.14 0x8006C894.
+            // Original shared offer: SLUS_006.14 0x8006C894, a window of speaker 01 (Koh himself: no heroine portrait)
+            // with only the two choices.
             return StoryAsk(npc, firstDumplings
                     ? "Welcome. What is it? I smell something delicious. You've got octopus dumplings, don't you?" : "",
                 firstDumplings ? "Boas-vindas. O que é? Estou sentindo um cheiro delicioso. Você está com bolinhos de polvo, não está?" : "",
-                portrait,
+                firstDumplings ? portrait : null,
                 (T("[This is for you.]", "[Isto é para você.]"), Give),
                 (T("[Well... Nothing.]", "[Bem... Nada.]"), null));
         }

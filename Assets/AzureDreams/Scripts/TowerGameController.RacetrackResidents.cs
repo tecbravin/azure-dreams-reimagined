@@ -58,17 +58,21 @@ namespace AzureDreamsReimagined
                     "I see. Well, if you need me for anything, let me know.",
                     "Entendo. Bem, se precisar de alguma coisa, me avise.")));
 
+        // TOWN.BIN 0x4E29A6–0x4E2BD6, with the keys bound to circle, cross and triangle.
         private void ShowNyuelInstructions(NPCController npc)
         {
-            string run = _runAction?.GetBindingDisplayString() ?? "Shift";
+            string forward = InteractKey, back = CancelKey;
             string jump = _wait?.GetBindingDisplayString() ?? "Space";
+            string left = _move?.GetBindingDisplayString(3) ?? "A";
+            string right = _move?.GetBindingDisplayString(4) ?? "D";
             TownDialogueSequence(npc, null, () => RaceAttendantMenu(npc),
-                ($"Press {run} to move forward, and down to move backwards.",
-                    $"Aperte {run} para avançar e para baixo para recuar."),
-                ($"If you keep pressing the button, the horse will trot slowly, and if you quickly push the button several times, the horse will trot faster.",
+                ($"Press {forward} button to move forward, and {back} button to move backwards.",
+                    $"Aperte {forward} para avançar e {back} para recuar."),
+                ("If you keep pressing the button, the horse will trot slowly, and if you quickly push the button several times, the horse will trot faster.",
                     "Se mantiver o botão apertado, o cavalo trota devagar. Se apertar várias vezes rapidamente, ele trota mais depressa."),
-                ($"Press {jump} for the horse to jump. To move left or right, press left or right on the Directional button.",
-                    $"Aperte {jump} para o cavalo pular. Para ir à esquerda ou à direita, aperte a direção correspondente."));
+                ($"Press {jump} button for the horse jump.", $"Aperte {jump} para o cavalo pular."),
+                ($"To move left or right, press {left} or {right}.",
+                    $"Para ir à esquerda ou à direita, aperte {left} ou {right}."));
         }
 
         // TOWN.BIN 0x4E1814–0x4E1F15. Bet reacts to Koh's latest race.

@@ -52,16 +52,16 @@ namespace AzureDreamsReimagined
 
         private void DrawBarryTemper()
         {
-            GUI.Label(new Rect(103,132,432,52),_barryFeedback ?? (_barryOffers.Count==0 ?
+            ShopLabel(new Rect(103,132,432,52),_barryFeedback ?? (_barryOffers.Count==0 ?
                 T("No swords, shields or Trained Wands below +99.","Nenhuma espada, escudo ou Varinha Treinada abaixo de +99.") :
                 T("Temper: +1, up to +99. Cost: resulting level × 100 G.","Temperar: +1, até +99. Preço: nível resultante × 100 G.")));
             if(_barryConfirm)
             {
                 var offer=_barryOffers[_barrySelection];
-                GUI.Label(new Rect(103,185,432,50),T($"Temper {InventoryItemName(offer.Item)} to {offer.Item.Param+1:+0;-0;+0} for {offer.Price} G?",
+                ShopLabel(new Rect(103,185,432,50),T($"Temper {InventoryItemName(offer.Item)} to {offer.Item.Param+1:+0;-0;+0} for {offer.Price} G?",
                     $"Temperar {InventoryItemName(offer.Item)} para {offer.Item.Param+1:+0;-0;+0} por {offer.Price} G?"));
-                if(GUI.Button(new Rect(103,244,215,26),WithInteractHint("Temper","Temperar")))TradeWithBarry();
-                if(GUI.Button(new Rect(320,244,215,26),T("Back","Voltar")))BackFromBarryShop();
+                if(ShopButton(new Rect(103,244,215,26), WithInteractHint("Temper","Temperar")))TradeWithBarry();
+                if(ShopBackButton(new Rect(320,244,215,26)))BackFromBarryShop();
                 return;
             }
             int first=(_barrySelection/BarryRowsPerPage)*BarryRowsPerPage;
@@ -69,11 +69,11 @@ namespace AzureDreamsReimagined
             {
                 var offer=_barryOffers[i];
                 string label=$"{InventoryItemName(offer.Item)} → +{offer.Item.Param+1}   {offer.Price} G";
-                if(GUI.Button(new Rect(103,195+(i-first)*26,432,24),(_barrySelection==i ? "> " : "")+label)){ChooseBarryOption(i);break;}
+                if(ShopButton(new Rect(103,195+(i-first)*26,432,24),(_barrySelection==i ? "> " : "")+label)){ChooseBarryOption(i);break;}
             }
-            if(first>0 && GUI.Button(new Rect(103,350,110,26),T("Previous","Anterior")))_barrySelection=first-1;
-            if(first+BarryRowsPerPage<_barryOffers.Count && GUI.Button(new Rect(218,350,110,26),T("Next","Próxima")))_barrySelection=first+BarryRowsPerPage;
-            if(GUI.Button(new Rect(416,350,119,26),T("Back","Voltar")))BackFromBarryShop();
+            if(first>0 && ShopArrowButton(new Rect(103,350,110,26), true))_barrySelection=first-1;
+            if(first+BarryRowsPerPage<_barryOffers.Count && ShopArrowButton(new Rect(218,350,110,26), false))_barrySelection=first+BarryRowsPerPage;
+            if(ShopBackButton(new Rect(416,350,119,26)))BackFromBarryShop();
         }
     }
 }

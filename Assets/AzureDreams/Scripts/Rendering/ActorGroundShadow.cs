@@ -1,0 +1,321 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AzureDreamsReimagined.Rendering
+{
+    /// <summary>
+    /// Ground shadow for an actor (added by ActorSpriteDepth and NPCController, so every actor, resident
+    /// and familiar has one).
+    /// Classic: the retail round shadow. render_active_sprite_parts_and_shadows draws a flat quad
+    /// under each dungeon sprite and shrinks it as the sprite rises above the ground:
+    /// scale = 1 + (height difference x 32) / 4096, i.e. gone two world units up. The retail code only
+    /// does this in the dungeon, so Classic shows it in the tower only (<see cref="ClassicShadowsAllowed"/>).
+    /// Reimagined: a soft contact shadow at the feet plus the silhouette of the current sprite frame laid
+    /// flat on the floor, so it follows the animation.
+    /// Shadows come from a fixed light in the world (<see cref="LightCast"/>): they do not turn with the camera.
+    /// Actors drawn with a mesh quad instead of a SpriteRenderer (Wreath, Weedy, the hunters) and seated
+    /// actors get the round/contact shadow only.
+    /// The shadow objects are siblings of the actor (not children) so ActorSpriteDepth's child scan and
+    /// depth anchor never see them; they are destroyed with the actor.
+    /// </summary>
+    [DefaultExecutionOrder(10010), DisallowMultipleComponent]
+    public sealed class ActorGroundShadow : MonoBehaviour
+    {
+        /// <summary>Optional terrain height at a world position (tower tiles, town ground); null = use the feet.</summary>
+        public static Func<Vector3, float?> GroundSampler;
+
+        /// <summary>The retail game draws actor shadows in the dungeon only (set by the game controller).</summary>
+        public static Func<bool> ClassicShadowsAllowed;
+
+        /// <summary>
+        /// Horizontal direction the shadows fall in (world space, fixed light). With the default camera
+        /// (looking along +Z) it falls back and to the right of the actor, never in front of it.
+        /// </summary>
+        public static readonly Vector3 LightCast = new Vector3(0.78f, 0f, 0.62f).normalized;
+
+        private const float ClassicStrength = 0.5f;
+        private const float ContactStrength = 0.38f;
+        private const float SilhouetteStrength = 0.3f;
+        private const float SilhouetteLength = 0.55f; // shadow length / sprite height (light elevation)
+        private const int RescanInterval = 20;
+        private const int StableRescanInterval = 90;
+
+        private static Material s_material;
+        private static Sprite s_hardBlob, s_softBlob;
+        private static readonly int ColorKeyId = Shader.PropertyToID("_ColorKey");
+
+        private readonly List<SpriteRenderer> _spriteCandidates = new();
+        private readonly List<MeshRenderer> _meshCandidates = new();
+        private SpriteRenderer _sprite;  // SpriteRenderer source (silhouette possible)
+        private Renderer _source;        // the visible body: _sprite or a mesh quad
+        private SpriteRenderer _blob, _silhouette;
+        private MaterialPropertyBlock _properties;
+        private ActorSpriteDepth _depth;
+        private int _rescan;
+        private Vector3 _sampledRoot;
+        private float? _sampledGround;
+        private int _groundAge;
+        // Last values written to the shadow renderers: most actors stand still, so almost every frame
+        // would otherwise re-set identical transforms, colours, sprites and property blocks.
+        private Vector3 _blobPos = new(float.NaN, 0f, 0f), _blobScale, _silPos = new(float.NaN, 0f, 0f), _silScale;
+        private Color _blobColor = new(float.NaN, 0f, 0f, 0f), _silColor = new(float.NaN, 0f, 0f, 0f);
+        private Texture _silTexture;
+        private float _silColorKey = float.NaN;
+        private bool _silFlipX, _silFlipY;
+        internal bool ContactOverride { get; set; }
+        internal bool SoftContactOnly { get; set; }
+
+        private void OnDisable()
+        {
+            _groundAge = 0;
+            SetVisible(false, false);
+        }
+
+        private void OnDestroy()
+        {
+            if (_blob) Destroy(_blob.gameObject);
+            if (_silhouette) Destroy(_silhouette.gameObject);
+        }
+
+        private bool SourceVisible => _source && _source.enabled && _source.gameObject.activeInHierarchy &&
+            (!_sprite || _sprite.sprite);
+
+        private void LateUpdate()
+        {
+            if (ContactOverride) { SetVisible(false, false); return; }
+            if (--_rescan <= 0 || !SourceVisible) FindSource();
+            bool reimagined = AssetMode.IsReimagined;
+            if (!SourceVisible || (_depth && _depth.OnFacade) || (!reimagined && !(ClassicShadowsAllowed?.Invoke() ?? true)))
+            {
+                SetVisible(false, false);
+                return;
+            }
+            EnsureObjects();
+
+            var root = transform.position;
+            // Feet: a SpriteRenderer's pivot (the Koh/resident banks put it on the lowest foot pixel; the
+            // frame's bounding box also holds the transparent margin under the feet). A mesh quad has its
+            // feet on the bottom edge.
+            // Sprites with a centred pivot (some monster sheets) use the bottom of the frame instead.
+            bool footPivot = _sprite && (SoftContactOnly || _sprite.sprite.pivot.y <= _sprite.sprite.rect.height * 0.3f);
+            float feet = footPivot ? _sprite.transform.position.y : _source.bounds.min.y;
+            // Ground: the terrain under the actor (works for both spawn conventions: Koh/familiars stand
+            // 0.55 above their root, residents have the root on the ground, and it stays on the floor while
+            // jumping). Only when the terrain is clearly above the actor (walking under a bridge) the feet win.
+            float ground = feet;
+            // The floor under an actor that has not moved is asked again only every few frames: most
+            // townspeople stand still, and the lookup walks the collision surfaces.
+            if (--_groundAge <= 0 || root != _sampledRoot)
+            {
+                _sampledRoot = root;
+                _sampledGround = GroundSampler?.Invoke(root);
+                _groundAge = RescanInterval;
+            }
+            if (_sampledGround is float sampled && sampled <= feet + 0.6f) ground = sampled;
+            float elevation = Mathf.Max(0f, feet - ground);
+            float rise = Mathf.Clamp01(1f - elevation * 0.5f); // retail: (dz * 32 + 4096) / 4096
+            float fade = _sprite ? _sprite.color.a : 1f;
+            float width = Mathf.Clamp(_source.bounds.size.x, 0.4f, 1.6f);
+            var floor = new Vector3(root.x, ground + 0.015f, root.z);
+            // Fixed light: nothing depends on the camera. Blobs are world-space circles; the camera pitch
+            // already draws them as the flat retail ellipse on screen.
+            var flat = Quaternion.LookRotation(Vector3.down, LightCast);
+
+            if (!reimagined)
+            {
+                float size = width * 0.85f * rise;
+                if (_blob.sprite != s_hardBlob) _blob.sprite = s_hardBlob;
+                PlaceBlob(floor, flat, new Vector3(size, size, 1f));
+                SetBlobColor(new Color(0f, 0f, 0f, ClassicStrength * fade));
+                SetVisible(rise > 0.01f, false);
+                return;
+            }
+
+            // Contact shadow: slightly stretched along the light and nudged towards it.
+            float contact = width * 0.6f * rise;
+            if (_blob.sprite != s_softBlob) _blob.sprite = s_softBlob;
+            PlaceBlob(floor + LightCast * (contact * 0.12f), flat, new Vector3(contact, contact * 1.15f, 1f));
+            SetBlobColor(new Color(0f, 0f, 0f, ContactStrength * fade * rise));
+
+            bool seated = _depth && _depth.IsSeated;
+            bool silhouette = _sprite && !seated && !SoftContactOnly && SupportsSilhouette(_sprite);
+            if (silhouette)
+            {
+                var scale = _sprite.transform.lossyScale;
+                float sx = Mathf.Abs(scale.x), sy = Mathf.Abs(scale.y) * SilhouetteLength;
+                // The sprite pivot is on the feet, so the flat copy is anchored at the same point.
+                var silPos = floor + Vector3.up * 0.002f;
+                var silScale = new Vector3(sx, sy, 1f);
+                if (silPos != _silPos || silScale != _silScale)
+                {
+                    _silhouette.transform.SetPositionAndRotation(silPos, flat);
+                    _silhouette.transform.localScale = silScale;
+                    _silPos = silPos; _silScale = silScale;
+                }
+                if (_silhouette.sprite != _sprite.sprite) _silhouette.sprite = _sprite.sprite;
+                bool flipX = _sprite.flipX ^ (scale.x < 0f);
+                if (_silhouette.flipX != flipX) _silhouette.flipX = flipX;
+                if (_silhouette.flipY != _sprite.flipY) _silhouette.flipY = _sprite.flipY;
+                // The silhouette thins out as the actor leaves the ground.
+                var silColor = new Color(0f, 0f, 0f, SilhouetteStrength * fade * rise);
+                if (silColor != _silColor) { _silhouette.color = silColor; _silColor = silColor; }
+                var sourceMaterial = _sprite.sharedMaterial;
+                float colorKey = sourceMaterial && sourceMaterial.HasProperty(ColorKeyId) ? sourceMaterial.GetFloat(ColorKeyId) : 0f;
+                Texture silTexture = _sprite.sprite.texture;
+                // The property block only changes with the sprite's atlas or colour key, not every frame.
+                if (silTexture != _silTexture || colorKey != _silColorKey)
+                {
+                    _properties ??= new MaterialPropertyBlock();
+                    _silhouette.GetPropertyBlock(_properties);
+                    _properties.SetFloat(ColorKeyId, colorKey);
+                    _silhouette.SetPropertyBlock(_properties);
+                    _silTexture = silTexture; _silColorKey = colorKey;
+                }
+            }
+            SetVisible(rise > 0.01f, silhouette && rise > 0.01f);
+        }
+
+        // Indexed-palette sprites (PsxIndexed) keep transparency in the palette, not in the texture
+        // alpha, so their silhouette would be a solid rectangle: those get the contact shadow only.
+        // Cached per shader: Object.name allocates a new string on every read, and this runs per actor, per frame.
+        private static readonly Dictionary<Shader, bool> SilhouetteShaders = new();
+
+        private static bool SupportsSilhouette(SpriteRenderer source)
+        {
+            var material = source.sharedMaterial;
+            var shader = material ? material.shader : null;
+            if (!shader) return true;
+            if (!SilhouetteShaders.TryGetValue(shader, out bool supported))
+                SilhouetteShaders[shader] = supported = shader.name.IndexOf("Indexed", StringComparison.OrdinalIgnoreCase) < 0;
+            return supported;
+        }
+
+        private void PlaceBlob(Vector3 position, Quaternion rotation, Vector3 scale)
+        {
+            if (position == _blobPos && scale == _blobScale) return;
+            _blob.transform.SetPositionAndRotation(position, rotation);
+            _blob.transform.localScale = scale;
+            _blobPos = position; _blobScale = scale;
+        }
+
+        private void SetBlobColor(Color color)
+        {
+            if (color == _blobColor) return;
+            _blob.color = color;
+            _blobColor = color;
+        }
+
+        private void FindSource()
+        {
+            ScanSource();
+            // With a valid body the children rarely change (a lost or hidden source forces an immediate rescan
+            // in LateUpdate), so look again much less often than while the actor has no visible sprite yet.
+            _rescan = _source ? StableRescanInterval : RescanInterval;
+        }
+
+        private void ScanSource()
+        {
+            _rescan = RescanInterval;
+            if (!_depth) TryGetComponent(out _depth); // may be added after this component (NPCController first)
+            _sprite = null;
+            _source = null;
+            float best = 0f;
+            GetComponentsInChildren(false, _spriteCandidates);
+            foreach (var candidate in _spriteCandidates)
+            {
+                if (!candidate.enabled || !candidate.sprite) continue;
+                var size = candidate.bounds.size;
+                float area = size.x * size.y;
+                if (area > best) { best = area; _sprite = candidate; }
+            }
+            if (_sprite) { _source = _sprite; return; }
+            // Mesh-quad actors (prefab billboards driven by PsxSpriteRenderer/TownCharacterSpriteView).
+            GetComponentsInChildren(false, _meshCandidates);
+            foreach (var candidate in _meshCandidates)
+            {
+                if (!candidate.enabled) continue;
+                var size = candidate.bounds.size;
+                float area = size.x * size.y;
+                if (area > best) { best = area; _source = candidate; }
+            }
+        }
+
+        private void EnsureObjects()
+        {
+            EnsureShared();
+            if (!_blob)
+            {
+                _blob = CreateRenderer("Ground Shadow", -2);
+                _blobPos = new Vector3(float.NaN, 0f, 0f); _blobColor = new Color(float.NaN, 0f, 0f, 0f);
+            }
+            if (!_silhouette)
+            {
+                _silhouette = CreateRenderer("Ground Shadow Silhouette", -1);
+                _silPos = new Vector3(float.NaN, 0f, 0f); _silColor = new Color(float.NaN, 0f, 0f, 0f);
+                _silTexture = null; _silColorKey = float.NaN;
+            }
+        }
+
+        private SpriteRenderer CreateRenderer(string objectName, int order)
+        {
+            var go = new GameObject(objectName + " (" + name + ")");
+            go.layer = gameObject.layer;
+            go.transform.SetParent(transform.parent, false);
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sharedMaterial = s_material;
+            renderer.sortingOrder = order;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            go.SetActive(false);
+            return renderer;
+        }
+
+        private void SetVisible(bool blob, bool silhouette)
+        {
+            if (_blob && _blob.gameObject.activeSelf != blob) _blob.gameObject.SetActive(blob);
+            if (_silhouette && _silhouette.gameObject.activeSelf != silhouette) _silhouette.gameObject.SetActive(silhouette);
+        }
+
+        private static void EnsureShared()
+        {
+            if (!s_material)
+            {
+                var shader = Resources.Load<Shader>("Shaders/ActorGroundShadow");
+                if (!shader) shader = Shader.Find("AzureDreams/ActorGroundShadow");
+                s_material = new Material(shader) { name = "Actor Ground Shadow", hideFlags = HideFlags.HideAndDontSave };
+                s_material.SetFloat("_Strength", 1f);
+            }
+            s_hardBlob ??= CreateBlob(32, hard: true);
+            s_softBlob ??= CreateBlob(64, hard: false);
+        }
+
+        // One world unit wide disc. Hard: flat with a one-texel edge (point filtered, like the
+        // retail shadow texture). Soft: smooth radial falloff for the Reimagined contact shadow.
+        private static Sprite CreateBlob(int size, bool hard)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = hard ? "Shadow Blob (hard)" : "Shadow Blob (soft)",
+                filterMode = hard ? FilterMode.Point : FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
+            var pixels = new Color32[size * size];
+            float radius = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (x + 0.5f - radius) / radius, dy = (y + 0.5f - radius) / radius;
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float a = hard ? Mathf.Clamp01((1f - d) * radius) : Mathf.Pow(Mathf.Clamp01(1f - d), 1.6f);
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+            sprite.hideFlags = HideFlags.HideAndDontSave;
+            return sprite;
+        }
+    }
+}

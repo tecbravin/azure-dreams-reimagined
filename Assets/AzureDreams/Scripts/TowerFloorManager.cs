@@ -113,7 +113,7 @@ namespace AzureDreamsReimagined
             }
             else if (floorNumber == TowerFloorRules.BeldoFloor)
             {
-                // Layout 1 with the 0x2A arena tileset; Beldo stands at (32, 24).
+                // Layout 1 with the 0x2A arena tileset; see TowerGameController.BeldoArena.cs for the staging.
                 retail = RetailTowerFloor.CreateFixed(1, true);
                 entrance = new Vector2Int(32, 49);
                 exit = new Vector2Int(32, 26);
@@ -135,6 +135,8 @@ namespace AzureDreamsReimagined
                 retail = RetailTowerFloor.CreateRandom(floorNumber, seed, floorNumber == 31, largerFloor);
                 entrance = exit = default;
                 if (retail != null && !PickRetailStairs(retail, seed, out entrance, out exit)) retail = null;
+                // place_random_floor_elevators: the elevator cell sits one height step (0x20) below the floor.
+                if (retail != null) retail.Value[retail.Index(exit.x, exit.y)] -= 0x20;
             }
             if (retail == null) return false;
             BuildFromRetail(retail, floorNumber, seed, entrance, exit);
@@ -404,6 +406,14 @@ namespace AzureDreamsReimagined
 
         /// <summary>Is the cell a wall/empty (blocked)?</summary>
         public bool IsBlocked(int x, int y) => !IsWalkable(x, y);
+
+        /// <summary>Closes a built cell to movement without changing how it is drawn.</summary>
+        internal void CloseCell(Vector2Int cell)
+        {
+            if (Dungeon == null || cell.x < 0 || cell.y < 0 || cell.x >= SideLength || cell.y >= SideLength) return;
+            Dungeon.Grid[cell.y, cell.x] = CoreDungeon.TileType.Wall;
+            _openCells.Remove(cell);
+        }
 
         /// <summary>Ground height at a cell (flat = 0).</summary>
         public int GroundHeight(int x, int y)

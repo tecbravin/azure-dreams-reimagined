@@ -43,6 +43,10 @@ namespace AzureDreamsReimagined
         [Tooltip("Jumpable furniture footprints and their top Y coordinates.")]
         public FurnitureSurface[] furnitureSurfaces;
         private readonly List<FurnitureSurface> _capturedFurniture=new();
+        // Non-allocating views for per-frame callers (ActorSpriteDepth): iterate both,
+        // instead of the yield-based FurnitureSurfaces(), which allocates every call.
+        internal FurnitureSurface[] AuthoredFurnitureSurfaces => furnitureSurfaces;
+        internal List<FurnitureSurface> CapturedFurnitureSurfaces => _capturedFurniture;
         internal IEnumerable<FurnitureSurface> FurnitureSurfaces()
         {
             if(furnitureSurfaces!=null) foreach(var surface in furnitureSurfaces) yield return surface;
@@ -83,6 +87,39 @@ namespace AzureDreamsReimagined
         }
 
         private Mesh _mesh;
+        private int _fortuneGlowSurface = -1, _fortuneGlowSource = -1;
+
+        private void SeparateFortuneLampGlow(Geometry data)
+        {
+            _fortuneGlowSurface = _fortuneGlowSource = -1;
+            if (interiorId != "Interior_17_fortune_house") return;
+            for (int s = 0; s < data.surfaces.Length; s++)
+            {
+                if (materials == null || s >= materials.Length || !materials[s] || materials[s].name != "page_181_clut_28800") continue;
+                var glow = new List<int>();
+                var opaque = new List<int>();
+                var triangles = data.surfaces[s].triangles;
+                for (int t = 0; t < triangles.Length; t += 3)
+                {
+                    bool isGlow = true;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var uv = data.uv[triangles[t + k]];
+                        isGlow &= uv.x >= 32f / 256f && uv.x <= 64f / 256f &&
+                            uv.y >= 97f / 256f && uv.y <= 128f / 256f;
+                    }
+                    var target = isGlow ? glow : opaque;
+                    target.Add(triangles[t]); target.Add(triangles[t + 1]); target.Add(triangles[t + 2]);
+                }
+                if (glow.Count == 0) return;
+                data.surfaces[s].triangles = opaque.ToArray();
+                _fortuneGlowSource = s;
+                _fortuneGlowSurface = data.surfaces.Length;
+                var surfaces = new List<Surface>(data.surfaces) { new Surface { triangles = glow.ToArray() } };
+                data.surfaces = surfaces.ToArray();
+                return;
+            }
+        }
         private Material[] _runtimeMaterials;
 
         internal bool UsesMirroredCoordinateFrame => interiorId == KohHouseLevelOneId;
@@ -145,28 +182,78 @@ namespace AzureDreamsReimagined
         }
 
         /// <summary>
-        /// Applies the currently selected General Store wallpaper without replacing
-        /// the captured PS1 texture pages.  The captured room materials are runtime
-        /// instances, so the tint is local to this loaded interior and is rebuilt
-        /// cleanly on the next visit.
+        /// General Store wallpapers. Like the original (scene_load_variant_texture_set) they swap the wall
+        /// palettes of the first and third house; the original loads a single texture set for the second
+        /// house, so its walls never change. Textures: Tools/extract_koh_home_goods.py.
         /// </summary>
         internal void ApplyHomeWallpaper(string wallpaperId)
         {
             if (_runtimeMaterials == null) return;
-            Color tint = wallpaperId switch
+            _activeHomeWallpaperId = wallpaperId;
+            string house = interiorId switch
             {
-                "wallpaper_1" => new Color(1f, 0.93f, 0.74f, 1f),
-                "wallpaper_2" => new Color(0.79f, 0.91f, 1f, 1f),
-                "wallpaper_3" => new Color(0.98f, 0.79f, 0.88f, 1f),
-                _ => Color.white
+                KohHouseLevelOneId => "h1",
+                "Interior_03_koh_house_3" => "h3",
+                _ => null
             };
-            foreach (var material in _runtimeMaterials)
+            if (house == null) return;
+            int paper = wallpaperId switch { "wallpaper_1" => 1, "wallpaper_2" => 2, "wallpaper_3" => 3, _ => 0 };
+            for (int i = 0; i < _runtimeMaterials.Length; i++)
             {
-                if (!material) continue;
-                if (material.HasProperty("_Color")) material.SetColor("_Color", tint);
-                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", tint);
+                var material = _runtimeMaterials[i];
+                var source = materials != null && i < materials.Length ? materials[i] : null;
+                if (!material || !source) continue;
+                Texture texture = paper > 0 ? AssetMode.Load<Texture2D>($"Town/Home/Wallpaper/{house}_wp{paper}/{source.name}") : null;
+                if (texture)
+                {
+                    SetInteriorObjectNativeShader(i);
+                    if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
+                    else if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+                }
+                else ApplyInteriorObjectSurface(i);
             }
         }
+
+        internal void RefreshActiveHomeWallpaper()
+        {
+            if (!string.IsNullOrEmpty(_activeHomeWallpaperId)) ApplyHomeWallpaper(_activeHomeWallpaperId);
+        }
+
+        private int[][] _capturedTriangles;
+
+        /// <summary>
+        /// Hides room cells that a purchase replaces (beds and Carpet 3 are map cells in the original):
+        /// every captured triangle whose three vertices belong to one of the groups.
+        /// </summary>
+        internal void HideCapturedVertices(List<int[]> groups)
+        {
+            if (!_mesh) return;
+            if (_capturedTriangles == null)
+            {
+                _capturedTriangles = new int[_mesh.subMeshCount][];
+                for (int s = 0; s < _capturedTriangles.Length; s++) _capturedTriangles[s] = _mesh.GetTriangles(s);
+            }
+            var hidden = new List<HashSet<int>>();
+            foreach (var group in groups)
+                if (group != null) hidden.Add(new HashSet<int>(group));
+            for (int s = 0; s < _capturedTriangles.Length; s++)
+            {
+                var source = _capturedTriangles[s];
+                var kept = new List<int>(source.Length);
+                for (int t = 0; t + 2 < source.Length; t += 3)
+                {
+                    bool replaced = false;
+                    foreach (var set in hidden)
+                        if (set.Contains(source[t]) && set.Contains(source[t + 1]) && set.Contains(source[t + 2]))
+                        { replaced = true; break; }
+                    if (replaced) continue;
+                    kept.Add(source[t]); kept.Add(source[t + 1]); kept.Add(source[t + 2]);
+                }
+                _mesh.SetTriangles(kept, s, false);
+            }
+        }
+
+        private const HideFlags GeneratedGeometryFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
 
         private void OnEnable()
         {
@@ -177,23 +264,44 @@ namespace AzureDreamsReimagined
                 for (int i = 0; i < data.vertices.Length; i++)
                     data.vertices[i] = MapLayoutPosition(data.vertices[i]);
             PreparePoolGeometry(data);
-            _mesh = new Mesh { name = displayName, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            SeparateFortuneLampGlow(data);
+            _mesh = new Mesh
+            {
+                name = displayName,
+                indexFormat = UnityEngine.Rendering.IndexFormat.UInt32,
+                hideFlags = GeneratedGeometryFlags
+            };
             _mesh.vertices = data.vertices; _mesh.uv = data.uv;
             _mesh.subMeshCount = data.surfaces.Length;
             for (int i = 0; i < data.surfaces.Length; i++) _mesh.SetTriangles(data.surfaces[i].triangles, i);
             _mesh.RecalculateBounds(); _mesh.RecalculateNormals();
-            if (!TryGetComponent<MeshFilter>(out var filter)) filter = gameObject.AddComponent<MeshFilter>();
-            if (!TryGetComponent<MeshRenderer>(out var renderer)) renderer = gameObject.AddComponent<MeshRenderer>();
+            if (!TryGetComponent<MeshFilter>(out var filter))
+            {
+                filter = gameObject.AddComponent<MeshFilter>();
+                filter.hideFlags = GeneratedGeometryFlags;
+            }
+            if (!TryGetComponent<MeshRenderer>(out var renderer))
+            {
+                renderer = gameObject.AddComponent<MeshRenderer>();
+                renderer.hideFlags = GeneratedGeometryFlags;
+            }
             filter.sharedMesh = _mesh;
             var assigned = new Material[_mesh.subMeshCount];
             _runtimeMaterials = new Material[assigned.Length];
+            _interiorObjectBaseTextures = new Texture2D[assigned.Length];
+            _interiorObjectBaseShaders = new Shader[assigned.Length];
+            _interiorObjectBaseTexturePropertyNames = new string[assigned.Length][];
+            _interiorObjectBaseTexturePropertyValues = new Texture[assigned.Length][];
             for (int i = 0; i < assigned.Length; i++)
             {
-                var source = materials != null && i < materials.Length ? materials[i] : null;
+                int sourceIndex = i == _fortuneGlowSurface ? _fortuneGlowSource : i;
+                var source = materials != null && sourceIndex < materials.Length ? materials[sourceIndex] : null;
                 // Use an opaque unlit shader for the captured mesh. These
                 // surface textures are already individual crops; alpha testing
                 // can make them disappear on platforms that import no alpha.
                 var shader = FindCapturedFallbackShader(surfaceShader);
+                // Retail glow cards use additive black, not an opaque black backdrop.
+                if (i == _fortuneGlowSurface) shader = Resources.Load<Shader>("Shaders/FusionGlow");
                 if (!shader && source && source.shader && source.shader.isSupported) shader = source.shader;
                 if (!shader && surfaceShader && surfaceShader.isSupported) shader = surfaceShader;
                 if (IsPoolWaterSurface(i) && Shader.Find("AzureDreams/TownWater") is { } waterShader) shader = waterShader;
@@ -202,10 +310,12 @@ namespace AzureDreamsReimagined
                 var useSourceMaterial = source && source.shader == shader && source.shader.isSupported;
                 var material = useSourceMaterial ? new Material(source) : new Material(shader);
                 material.name = $"{displayName} surface {i}";
-                var texture = surfaceTextures != null && i < surfaceTextures.Length
-                    ? surfaceTextures[i]
+                material.hideFlags = GeneratedGeometryFlags;
+                var texture = surfaceTextures != null && sourceIndex < surfaceTextures.Length
+                    ? surfaceTextures[sourceIndex]
                     : null;
                 if (!texture && source) texture = source.mainTexture as Texture2D;
+                _interiorObjectBaseTextures[i] = texture;
                 if (texture && material.HasProperty("_MainTex"))
                     material.SetTexture("_MainTex", texture);
                 else if (texture && material.HasProperty("_BaseMap"))
@@ -218,13 +328,20 @@ namespace AzureDreamsReimagined
                     material.SetFloat("_SurfaceDepthBias", -2f);
                     material.SetFloat("_SmoothFlow", 1f);
                     material.SetVector("_Flow", new Vector4(0f, 6f, 0f, 0f));
+                    // Same living ripples as the town fountain (refraction, glints, splash rings), Reimagined only.
+                    if (AssetMode.IsReimagined && material.HasProperty("_Crystal")) material.SetFloat("_Crystal", .6f);
                 }
                 assigned[i] = material;
                 _runtimeMaterials[i] = material;
+                _interiorObjectBaseShaders[i] = material.shader;
+                CacheInteriorObjectTextureProperties(i, material);
             }
             renderer.sharedMaterials = assigned;
             renderer.enabled = true;
             BuildPoolBasin(data);
+            AssetMode.Changed += RefreshInteriorObjectStyle;
+            StreamedTextures.Ready += OnStreamedTextureReady;
+            RefreshInteriorObjectStyle();
         }
         private void Start()
         {
@@ -234,8 +351,11 @@ namespace AzureDreamsReimagined
         }
         private void OnDisable()
         {
+            AssetMode.Changed -= RefreshInteriorObjectStyle;
+            StreamedTextures.Ready -= OnStreamedTextureReady;
             ClearPoolBasin();
             _capturedFurniture.Clear();
+            _activeHomeWallpaperId = null;
             if (_runtimeMaterials != null)
                 foreach (var material in _runtimeMaterials)
                     if (material)
@@ -243,6 +363,11 @@ namespace AzureDreamsReimagined
                         if (Application.isPlaying) Destroy(material); else DestroyImmediate(material);
                     }
             _runtimeMaterials = null;
+            _interiorObjectBaseTextures = null;
+            _interiorObjectBaseShaders = null;
+            _interiorObjectBaseTexturePropertyNames = null;
+            _interiorObjectBaseTexturePropertyValues = null;
+            _capturedTriangles = null;
             if (!_mesh) return;
             if (Application.isPlaying) Destroy(_mesh); else DestroyImmediate(_mesh);
             _mesh = null;

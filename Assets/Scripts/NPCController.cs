@@ -51,6 +51,11 @@ namespace AzureDreamsReimagined
         private bool _walking;
         private TownGameState _conversationState;
         private bool _conversationLastLine;
+        private bool _circularPatrol;
+        private Vector2 _circularCenter;
+        private float _circularRadius, _circularStartAngle, _circularAngularSpeed, _circularElapsed;
+        private System.Func<Vector3, Vector3> _circularSurface;
+        private readonly List<Rect> _circularBuildings = new List<Rect>();
         public bool IsTalking { get; private set; }
         public bool HasDialogueContinuation => IsTalking && !_conversationLastLine;
 
@@ -87,6 +92,10 @@ namespace AzureDreamsReimagined
         private void Awake()
         {
             CacheDependencies();
+            // Every resident gets a ground shadow, also those created outside the controller's Spawn
+            // (which attaches ActorSpriteDepth, and through it the shadow). Sprite-less dialogue
+            // speakers simply never show one.
+            if (!TryGetComponent<ActorGroundShadow>(out _)) gameObject.AddComponent<ActorGroundShadow>();
         }
 
         // Scene wiring can configure an inactive prefab before Unity calls Awake.
@@ -129,6 +138,11 @@ namespace AzureDreamsReimagined
 
         public void TickPatrol(float deltaTime)
         {
+            if (_circularPatrol)
+            {
+                TickCircularPatrol(deltaTime);
+                return;
+            }
             int count = _townRoute != null && _townRoute.Length > 0 ? _townRoute.Length : (patrolWaypoints?.Length ?? 0);
             if (_stats == null || !_stats.isActive || count == 0 ||
                 (_conversationState != null && _conversationState.Current != TownGameState.State.TownIdle))
@@ -182,11 +196,102 @@ namespace AzureDreamsReimagined
             if (Vector3.Distance(transform.position, next) < 0.01f && _pathIndex < _path.Length - 1) _pathIndex++;
         }
 
-        private void PresentPatrol(Vector3 delta)
+        /// <summary>Run a fixed shared-phase circle, preserving the normal wall/building collision and presentation path.</summary>
+        public void ConfigureCircularPatrol(Vector2 center, float radius, float startAngle, float angularSpeed,
+            HashSet<Vector2Int> walls, int mapSize, IEnumerable<Rect> buildings, System.Func<Vector3, Vector3> surfaceProjector)
+        {
+            CacheDependencies();
+            _circularPatrol = true;
+            _circularCenter = center;
+            _circularRadius = Mathf.Max(0.5f, radius);
+            _circularStartAngle = startAngle;
+            _circularAngularSpeed = Mathf.Abs(angularSpeed);
+            _circularElapsed = 0f;
+            _circularSurface = surfaceProjector;
+            _mapSize = Mathf.Max(3, mapSize);
+            _navigationWalls.Clear();
+            if (walls != null) _navigationWalls.UnionWith(walls);
+            _movement.SetWalls(_navigationWalls);
+            _circularBuildings.Clear();
+            if (buildings != null) _circularBuildings.AddRange(buildings);
+            _movement.SetBuildings(_circularBuildings);
+            // Keep the route outside the fountain basin while shrinking only as far as 6.5m
+            // when nearby authored walls/building footprints obstruct the plaza rim.
+            float clearRadius = _circularRadius;
+            for (; clearRadius >= 6.49f; clearRadius -= .25f)
+                if (CircularOrbitIsOpen(center, clearRadius)) break;
+            if (clearRadius >= 6.49f)
+            {
+                _circularRadius = clearRadius;
+                var initial = new Vector3(center.x + Mathf.Cos(startAngle) * clearRadius, transform.position.y,
+                                          center.y + Mathf.Sin(startAngle) * clearRadius);
+                if (_circularSurface != null) initial = _circularSurface(initial);
+                transform.position = initial;
+            }
+            if (clearRadius < 6.49f) _circularPatrol = false;
+            _townRoute = null;
+            patrolWaypoints = null;
+            _path = null;
+            _currentWaypointIndex = -1;
+            _waitTimer = 0f;
+        }
+
+        private bool CircularOrbitIsOpen(Vector2 center, float radius)
+        {
+            const float wallClearance = .95f;
+            for (int i = 0; i < 128; i++)
+            {
+                float angle = i * (Mathf.PI * 2f / 128f);
+                float x = center.x + Mathf.Cos(angle) * radius;
+                float z = center.y + Mathf.Sin(angle) * radius;
+                if (x < .5f || z < .5f || x > _mapSize - 1.5f || z > _mapSize - 1.5f) return false;
+                foreach (var wall in _navigationWalls)
+                {
+                    float dx = x - wall.x, dz = z - wall.y;
+                    if (dx * dx + dz * dz < wallClearance * wallClearance) return false;
+                }
+                var point = new Vector2(x, z);
+                foreach (var building in _circularBuildings)
+                    if (building.Contains(point)) return false;
+            }
+            return true;
+        }
+
+        private void TickCircularPatrol(float deltaTime)
+        {
+            if (_stats == null || !_stats.isActive || IsTalking ||
+                (_conversationState != null && _conversationState.Current != TownGameState.State.TownIdle))
+            {
+                PresentPatrol(Vector3.zero);
+                return;
+            }
+            if (deltaTime <= 0f || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime)) return;
+
+            float nextElapsed = _circularElapsed + Mathf.Min(deltaTime, .1f);
+            float angle = _circularStartAngle + _circularAngularSpeed * nextElapsed;
+            var ground = new Vector3(_circularCenter.x + Mathf.Cos(angle) * _circularRadius, transform.position.y,
+                                     _circularCenter.y + Mathf.Sin(angle) * _circularRadius);
+            if (_circularSurface != null) ground = _circularSurface(ground);
+            Vector3 before = transform.position;
+            Vector2 delta = new Vector2(ground.x - before.x, ground.z - before.z);
+            if (delta.sqrMagnitude > 0.000001f)
+            {
+                float maxStep = _circularRadius * _circularAngularSpeed * Mathf.Min(deltaTime, .1f);
+                _movement.Speed = Mathf.Min(delta.magnitude, maxStep) / deltaTime;
+                var moved = _movement.Move(before, delta.normalized, deltaTime, _mapSize);
+                moved.y = ground.y;
+                transform.position = moved;
+                if (new Vector2(moved.x-ground.x,moved.z-ground.z).sqrMagnitude < .000001f)
+                    _circularElapsed = nextElapsed;
+            }
+            PresentPatrol(transform.position - before, running: true);
+        }
+
+        private void PresentPatrol(Vector3 delta, bool running = false)
         {
             bool moving = delta.sqrMagnitude > 0.000001f;
             _walkCycle += delta.magnitude;
-            if (_view) _view.Present(delta, _walkCycle, moving);
+            if (_view) _view.Present(delta, _walkCycle, moving, moving && running);
             else if (moving) transform.rotation = Quaternion.LookRotation(delta);
             if (_sprite && moving != _walking) { if (moving) _sprite.Play(); else _sprite.Stop(); }
             _walking = moving;

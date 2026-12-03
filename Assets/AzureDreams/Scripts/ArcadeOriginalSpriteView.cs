@@ -1,0 +1,123 @@
+using System;
+using UnityEngine;
+
+namespace AzureDreamsReimagined
+{
+    /// <summary>Native arcade sprite chains with the disc's frame timing.</summary>
+    internal sealed class ArcadeOriginalSpriteView : MonoBehaviour
+    {
+        [Serializable] private sealed class Clip { public string name; public int[] frames,ticks; public bool loop; }
+        [Serializable] private sealed class Bank { public int cellSize,columns,frameCount,originX,originY,ticksPerSecond; public float pixelsPerUnit; public Clip[] clips; }
+        private Bank _bank;
+        private Clip _clip;
+        private Sprite[] _frames;
+        private SpriteRenderer _renderer;
+        private Camera _camera;
+        private float _ticks;
+        private string _resource;
+        private float _ink;
+        private bool _soilclaw;
+        private int _soilclawSlot;
+        private Material _soilclawMaterial;
+        internal void SetSoilclawSlot(int slot) { _soilclawSlot=slot; PresentFrame(); }
+        private Clip _soilclawFront, _soilclawBack;
+
+        private void OnEnable() { AssetMode.ArtChanged += RefreshMode; RefreshMode(); }
+        private void OnDisable() => AssetMode.ArtChanged -= RefreshMode;
+        private void RefreshMode() { if (!string.IsNullOrEmpty(_resource)) ReloadAssets(); }
+
+        internal bool Configure(string resource)
+        {
+            _resource=resource;
+            _soilclaw=resource.EndsWith("/SoilclawOriginal",StringComparison.Ordinal);
+            return ReloadAssets();
+        }
+
+        private Texture2D _loadedAtlas;private TextAsset _loadedData;
+        private bool ReloadAssets()
+        {
+            string resource=_resource;
+            var atlas=AssetMode.Load<Texture2D>(resource+"/Sprites");
+            var data=AssetMode.Load<TextAsset>(resource+"/Animations");
+            if(!atlas || !data)return false;
+            if(_frames!=null && atlas==_loadedAtlas && data==_loadedData)return true; // ArtChanged also fires for unrelated downloads
+            _loadedAtlas=atlas;_loadedData=data;
+            var bank=JsonUtility.FromJson<Bank>(data.text);
+            if(bank?.clips==null || bank.clips.Length==0 || bank.frameCount<=0 || bank.columns<=0 || bank.cellSize<=0 ||
+                bank.columns*bank.cellSize>atlas.width || ((bank.frameCount+bank.columns-1)/bank.columns)*bank.cellSize>atlas.height)return false;
+            string clipName=_clip?.name;
+            ReleaseFrames();
+            _bank=bank;
+            _soilclawFront=_soilclawBack=null;
+            if(_soilclaw)foreach(var clip in bank.clips)
+            {
+                // Native TOWN.BIN chains: idle0x800f7dfc front, emerge0x800f7dd4 back;
+                // reaction0x800f7d64 raises the head after the hammer strike.
+                if(clip.name=="idle")_soilclawFront=clip;
+                else if(clip.name=="emerge")_soilclawBack=clip;
+            }
+            _frames=new Sprite[_bank.frameCount];
+            for(int i=0;i<_frames.Length;i++)
+                _frames[i]=Sprite.Create(atlas,new Rect(i%_bank.columns*_bank.cellSize,
+                    atlas.height-(i/_bank.columns+1)*_bank.cellSize,_bank.cellSize,_bank.cellSize),
+                    new Vector2((float)_bank.originX/_bank.cellSize,1f-(float)_bank.originY/_bank.cellSize),
+                    _bank.pixelsPerUnit>0f?_bank.pixelsPerUnit:24f);
+            if(!_renderer){var visual=new GameObject("Original arcade sprite");visual.transform.SetParent(transform,false);_renderer=visual.AddComponent<SpriteRenderer>();}
+            if(_soilclaw && !_soilclawMaterial)
+                _soilclawMaterial=new Material(AssetMode.Load<Shader>("Town/Arcade/SoilclawSprite"));
+            if(_soilclawMaterial)_renderer.sharedMaterial=_soilclawMaterial;
+            _camera=Camera.main;_clip=_bank.clips[0];
+            foreach(var clip in _bank.clips)if(clip.name==clipName){_clip=clip;break;}
+            SetInk(_ink);
+            PresentFrame();
+            return true;
+        }
+
+        internal void Play(string name)
+        {
+            foreach(var clip in _bank.clips)if(clip.name==name){_clip=clip;_ticks=0;PresentFrame();return;}
+        }
+        internal void SetInk(float amount) {_ink=Mathf.Clamp01(amount);if(_renderer)_renderer.color=Color.Lerp(Color.white,new Color(.035f,.025f,.045f),_ink);}
+        private void LateUpdate()
+        {
+            if(!_renderer || _clip==null)return;
+            if(_camera)_renderer.transform.rotation=_camera.transform.rotation;
+            _ticks+=Time.unscaledDeltaTime*_bank.ticksPerSecond;
+            PresentFrame();
+        }
+        private void PresentFrame()
+        {
+            if(!_renderer || _clip==null)return;
+            var presented=_clip;
+            if(_soilclaw)
+            {
+                // User-requested presentation: blue (0) and pink (2) match yellow (3).
+                // In the fixed arcade camera these are top-right, bottom-left and top-left.
+                // Keep green (1) mirrored as before; reaction frames still look upward.
+                if(_clip.name is "idle" or "emerge")
+                    presented=_soilclawFront;
+                _renderer.flipX=_soilclawSlot==1;
+            }
+            if(presented==null)return;
+            int total=0;foreach(int duration in presented.ticks)total+=duration;
+            if(total<=0)return;
+            if(!presented.loop && _ticks>=total){_clip=_bank.clips[0];_ticks=0;PresentFrame();return;}
+            float tick=_ticks%total;
+            int frame=presented.frames[0];
+            for(int i=0;i<presented.frames.Length;i++){frame=presented.frames[i];tick-=presented.ticks[i];if(tick<0)break;}
+            if((uint)frame<(uint)_frames.Length)_renderer.sprite=_frames[frame];
+        }
+        private void OnDestroy()
+        {
+            AssetMode.ArtChanged -= RefreshMode;
+            ReleaseFrames();
+            if(_soilclawMaterial){if(Application.isPlaying)Destroy(_soilclawMaterial);else DestroyImmediate(_soilclawMaterial);}
+        }
+        private void ReleaseFrames()
+        {
+            if(_frames==null)return;
+            foreach(var frame in _frames)if(frame){if(Application.isPlaying)Destroy(frame);else DestroyImmediate(frame);}
+            _frames=null;
+        }
+    }
+}

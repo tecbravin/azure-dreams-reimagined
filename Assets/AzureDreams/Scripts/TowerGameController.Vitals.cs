@@ -28,6 +28,8 @@ namespace AzureDreamsReimagined
         {
             if (actor == null || actor.MpRaw == 0) return false;
             if (_mpProtection.ContainsKey(actor)) return true;
+            // Callers pass the base cost; MP Conservation applies here, once, to every spend.
+            rawCost = ConservedMpCost(actor, rawCost);
             if (_doubleMpCost.ContainsKey(actor)) rawCost *= 2;
             if (!IsFrog(actor) && (MonsterSpecies)actor.Species is (MonsterSpecies.GOLEM or MonsterSpecies.MAXIMUM))
                 rawCost *= 2;
@@ -44,7 +46,7 @@ namespace AzureDreamsReimagined
 
             if (_health > 0)
             {
-                if (recover) _health = Mathf.Min(KohMaxHealth, _health + 1);
+                if (recover) _health = Mathf.Min(KohMaxHealth, _health + (KohHasSet(EquipmentSet.Lifeline) ? 3 : 1));
                 if (drain) SpendMonsterMp(_playerActor, 256);
                 _playerActor.Hp = StatByte(_health);
                 _towerRun?.SetHealth(_health);
@@ -148,15 +150,45 @@ namespace AzureDreamsReimagined
             bool sleeping = exhausted || (!carried && actor != null && Combat.HasStatus(actor, StatusId.SLEEP));
             bool paralyzed = actor != null && Combat.HasStatus(actor, StatusId.PARALYSIS);
             var sprite = _frogViews.TryGetValue(view, out var form)
-                ? form.Sprite : view.GetComponentInChildren<MonsterTurnSpriteView>();
+                ? form.Sprite : StatusSpriteView(view);
             if (sprite?.PresentStatus(sleeping, exhausted, paralyzed) == true ||
-                view.GetComponent<KewneSpriteView>()?.PresentStatus(sleeping, exhausted, paralyzed) == true)
+                StatusKewneView(view)?.PresentStatus(sleeping, exhausted, paralyzed) == true)
             {
                 if (_exhaustedViews.TryGetValue(view, out var fallback)) fallback.Present(false, false, false);
                 return;
             }
 
             PresentFallbackMonsterStatus(view, sleeping, exhausted, paralyzed);
+        }
+
+        // PresentMonsterExhaustion runs every frame for every creature; cache the component
+        // lookups per view. Only found components are cached (a missing one is looked up again),
+        // and a destroyed or deactivated one falls back to a fresh lookup, matching
+        // GetComponentInChildren, which skips inactive objects. Cleared with the floor.
+        private readonly Dictionary<GameObject, MonsterTurnSpriteView> _statusSpriteViews = new();
+        private readonly Dictionary<GameObject, KewneSpriteView> _statusKewneViews = new();
+
+        private MonsterTurnSpriteView StatusSpriteView(GameObject view)
+        {
+            if (_statusSpriteViews.TryGetValue(view, out var cached) && cached && cached.gameObject.activeInHierarchy)
+                return cached;
+            var found = view.GetComponentInChildren<MonsterTurnSpriteView>();
+            if (found) _statusSpriteViews[view] = found; else _statusSpriteViews.Remove(view);
+            return found;
+        }
+
+        private KewneSpriteView StatusKewneView(GameObject view)
+        {
+            if (_statusKewneViews.TryGetValue(view, out var cached) && cached) return cached;
+            var found = view.GetComponent<KewneSpriteView>();
+            if (found) _statusKewneViews[view] = found; else _statusKewneViews.Remove(view);
+            return found;
+        }
+
+        private void ClearStatusViewCache()
+        {
+            _statusSpriteViews.Clear();
+            _statusKewneViews.Clear();
         }
 
         private void PresentFallbackMonsterStatus(GameObject view, bool sleeping, bool exhausted, bool paralyzed)

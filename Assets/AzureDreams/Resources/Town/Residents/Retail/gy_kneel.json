@@ -1,0 +1,89 @@
+{
+ "cellSize": 96,
+ "columns": 1,
+ "frameCount": 1,
+ "pivotX": 0.5,
+ "pivotY": 0.3333333333333333,
+ "ticksPerSecond": 60,
+ "source": "Remake pose, not retail: composed from gy cel 43 for the prologue kneel (the retail bank has no kneeling cel).",
+ "groundingPixels": 4.0,
+ "clips": [
+  {
+   "key": "idle",
+   "directions": [
+    {
+     "frames": [
+      0
+     ],
+     "ticks": [
+      8
+     ],
+     "loop": true
+    },
+    {
+     "frames": [
+      0
+     ],
+     "ticks": [
+      8
+     ],
+     "loop": true
+    },
+    {
+     "frames": [
+      0
+     ],
+     "ticks": [
+      8
+     ],
+     "loop": true
+    },
+    {
+     "frames": [
+      0
+     ],
+     "ticks": [
+      8
+     ],
+     "loop": true
+    },
+    {
+     "frames": [
+      0
+     ],
+     "ticks": [
+      8
+     ],
+     "loop": true
+    },
+    {
+     "frames": [
+      0
+     ],
+     "ticks": [
+      8
+     ],
+     "loop": true
+    },
+    {
+     "frames": [
+      0
+     ],
+     "ticks": [
+      8
+     ],
+     "loop": true
+    },
+    {
+     "frames": [
+      0
+     ],
+     "ticks": [
+      8
+     ],
+     "loop": true
+    }
+   ]
+  }
+ ]
+}

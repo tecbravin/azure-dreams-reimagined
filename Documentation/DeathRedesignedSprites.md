@@ -1,0 +1,11 @@
+# Death HD — Redesigned
+
+Species15 (0x0F). Authority: extracted `15_Death.png/.json`,112pxsourcecells,bank21549056; retail definition `Tools/build_retail_monster_actions.py` ActionSet Death0/0/(20,25)/40/10. Original capture omits416shared parts. HD uses75complete bodyposes (80runtime rectangles including5unusedpadding),8directions from5views+3mirrors,7actions. Idle retains native weightedticks. Locomotion,scythe attack,casting,sleep,recoil are authored reconstructions guided by the complete original idle silhouette; they are not newly extracted complete native frames. Original retail walk reuses idle; HD uses two restrained leg poses. Durations recorded in source-map.json.
+
+Imagegen rawbatches grouped views incolumns; packer transposes them explicitly. Batch0rear-left erroneously faced forward; correctly oriented windup/recovery frombatch1 replace its idle/walk cels. Narrow redarmored figure,curvedhelmet,goldenorbs,silvercrescent scythe retained. Body width calibrated+3%, horizontal-.2nativepixel to match rendered Classic silhouette.
+
+Reimagined-only atlas3840x3072/384cells/288PPU under `Resources/Reimagined/Monsters/HD/Death`, selected via species15lookup in `MonsterTurnSpriteView.Reimagined.cs`. Three palette regions: redCLUT2..6, bronze7..10,gold23..26; neutralsilver stays. Enemy/fire/water/wind LUTs use extracted palette data. Classic assets/prefab/collider/AI/gameplay remain unchanged. Default16tickfade preserved.
+
+Tools: `prepare_death_hd.py`, `install_death_hd.py`, `check_death_hd.py`. Rawart/reference/prompts/75individuals/GIF/atlasJSON/ZIP in `ArtExperiments/DeathHD/FullSheet-v1`. Runtime/GPU/fade evidence in `Validation/DeathHD`. Editor-only; noPlay or persistent setting changes. Owner visualreview during gameplay remains.
+
+Validation completed:75alpha/bounds,80rectangles,144sequence entries,896weighted/56action-directions/8LateUpdate/4modes/4palettes/frog-species guards,16fade ticks,6GPUrenders passed. Final Classic/HD bounds [93,65,164,224]/[93,66,164,224], within1pixel. Final calibration width+3%,height+1%,x-.2nativepixel,baseline+.4nativepixel. Compile0errors/warnings; noPlay. Codeindex andGraphify updated29324nodes/86407edges; six preexistingJSON extraction failures retained.

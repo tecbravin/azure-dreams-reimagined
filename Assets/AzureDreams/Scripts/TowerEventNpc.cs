@@ -13,6 +13,15 @@ namespace AzureDreamsReimagined
         private RetailTownResidentSpriteView _retail;
         private Rendering.CameraFacingSprite _billboard;
 
+        // Selfi shook badly while stepping in the floor-2 argument: smaller steps and almost no hop.
+        private const float CalmDistanceScale = 0.35f, CalmHopScale = 0.15f;
+        private bool _calm;
+        internal void SetCalm(bool calm)
+        {
+            _calm = calm;
+            if (_sprite) _sprite.HopScale = calm ? CalmHopScale : 1f;
+        }
+
         private void Awake()
         {
             _retail=GetComponent<RetailTownResidentSpriteView>();
@@ -31,8 +40,9 @@ namespace AzureDreamsReimagined
             Vector3 direction = playerPosition - _anchor;
             direction.y = 0f;
             direction.Normalize();
-            _approach = _anchor + direction * 0.25f;
-            _depart = _anchor - direction * 0.40f;
+            float distanceScale = _calm ? CalmDistanceScale : 1f;
+            _approach = _anchor + direction * (0.25f * distanceScale);
+            _depart = _anchor - direction * (0.40f * distanceScale);
             Face(playerPosition);
         }
 
@@ -53,7 +63,7 @@ namespace AzureDreamsReimagined
         private void Move(Vector3 from, Vector3 to, float progress)
         {
             float smooth = Mathf.SmoothStep(0f, 1f, progress);
-            transform.position = Vector3.Lerp(from, to, smooth) + Vector3.up * (0.10f * Mathf.Sin(progress * Mathf.PI));
+            transform.position = Vector3.Lerp(from, to, smooth) + Vector3.up * (0.10f * (_calm ? CalmHopScale : 1f) * Mathf.Sin(progress * Mathf.PI));
             var direction = to - from;
             direction.y = 0f;
             bool walking = progress < 1f;

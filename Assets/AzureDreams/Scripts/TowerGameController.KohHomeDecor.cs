@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace AzureDreamsReimagined
 {
@@ -55,6 +55,9 @@ namespace AzureDreamsReimagined
             if (house < 0 || !_interior) return;
 
             _interior.ApplyHomeWallpaper(TownSaveVariables.GetString(HomeWallpaperKey));
+            // Original cells, graphics and examine texts (TowerGameController.HomeGoods.cs); the old
+            // free-floor slots and stand-ins below are only a fallback when the extracted data is missing.
+            if (ApplyOriginalHomeGoods(house)) return;
             int slot = 0;
             var positions = HomeDecorationSlots[Mathf.Clamp(house, 0, HomeDecorationSlots.Length - 1)];
             for (int itemIndex = 0; itemIndex < GeneralStock.Length && slot < positions.Length; itemIndex++)
@@ -74,7 +77,9 @@ namespace AzureDreamsReimagined
 
         private static int HomeDecorationCopies(string itemId, int owned)
         {
-            if (itemId is "music_box" or "aura_bike" or "booster") return 0;
+            // Goods types 24-27 (vest, jacket, trousers, shoes), 28 and 29 fall into the default branch of
+            // town_map_mod_yorozu_item (decomp) and are never placed in the house.
+            if (itemId is "music_box" or "aura_bike" or "booster" or "vest" or "jacket" or "trousers" or "shoes") return 0;
             if (owned <= 0) return 0;
             // The original shop permits multiples for furnishings, while special
             // purchases are single installations.  Limit visible duplicates so a

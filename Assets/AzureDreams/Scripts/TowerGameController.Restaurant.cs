@@ -20,6 +20,9 @@ namespace AzureDreamsReimagined
         private bool _restaurantMealActive;
         private bool _restaurantMealAnimating;
         private Coroutine _restaurantMealRoutine;
+        private bool _pattyCheapMealGhoshSeen;
+        private NPCController _pattyCheapMealGhosh;
+        private bool _restaurantGhoshMusic;
         private Vector3 _restaurantMealOrigin;
         private Vector2 _restaurantMealFacing;
         private GameObject _servedDish;
@@ -73,11 +76,26 @@ namespace AzureDreamsReimagined
 
         private void ServeRestaurantDish(int dish)
         {
-            if ((uint)dish >= RestaurantMeals.Length) return;
-            _servedDish = new GameObject(RestaurantMeals[dish].English);
-            _servedDish.transform.SetParent(transform, false);
-            _servedDish.transform.position = new Vector3(19.55f, .78f, 13.5f);
-            _generated.Add(_servedDish);
+            _servedDish = CreateRestaurantDish(dish, new Vector3(19.55f, .78f, 13.5f));
+            if (!_servedDish) return;
+            // Remake addition: a little steam over Koh's plate while it is on the table.
+            SteamPlume.Create("Meal steam", _servedDish.transform, _servedDish.transform.position + Vector3.up * .2f,
+                new SteamPlume.Settings
+                {
+                    Puffs = 9, Spread = new Vector3(.14f, .02f, .08f), Rise = .6f, Life = 2.4f,
+                    StartSize = .16f, EndSize = .42f, Opacity = .45f, Sway = .07f
+                });
+        }
+
+        private GameObject CreateRestaurantDish(int dish, Vector3 position)
+        {
+            if ((uint)dish >= RestaurantMeals.Length) return null;
+            var artwork = CreateRestaurantDishArt(dish, position);
+            if (artwork) return artwork;
+            var plate = new GameObject(RestaurantMeals[dish].English);
+            plate.transform.SetParent(transform, false);
+            plate.transform.position = position;
+            _generated.Add(plate);
 
             var porcelain = new Color(.92f, .91f, .80f);
             var rice = new Color(.93f, .86f, .67f);
@@ -85,7 +103,7 @@ namespace AzureDreamsReimagined
             var green = new Color(.31f, .52f, .22f);
             var orange = new Color(.87f, .47f, .20f);
             void Food(PrimitiveType shape, Vector3 position, Vector3 size, Color color) =>
-                HomePart(_servedDish, shape, "food", position, size, color);
+                HomePart(plate, shape, "food", position, size, color);
 
             Food(PrimitiveType.Cylinder, Vector3.zero, new Vector3(.56f,.025f,.44f), porcelain);
             switch (dish)
@@ -120,6 +138,7 @@ namespace AzureDreamsReimagined
                     }
                     break;
             }
+            return plate;
         }
 
         private IEnumerator WalkToRestaurantSeat(Vector3 target)
@@ -177,6 +196,7 @@ namespace AzureDreamsReimagined
         private void FinishRestaurantMeal()
         {
             if (!_restaurantMealActive || _restaurantMealAnimating) return;
+            DismissPattyCheapMealGhosh();
             _restaurantMealAnimating = true;
             _restaurantMealRoutine = StartCoroutine(LeaveRestaurantSeat());
         }
@@ -199,15 +219,66 @@ namespace AzureDreamsReimagined
             ResetRestaurantMeal();
         }
 
-        private void ResetRestaurantMeal()
+        private void DismissPattyCheapMealGhosh()
         {
+            if (_pattyCheapMealGhosh) _pattyCheapMealGhosh.gameObject.SetActive(false);
+            _pattyCheapMealGhosh = null;
+        }
+
+        private void BeginRestaurantGhoshMusic()
+        {
+            _restaurantGhoshMusic = true;
+            PlayAreaMusic("GhoshTheme.mp3");
+        }
+
+        private void EndRestaurantGhoshMusic()
+        {
+            if (!_restaurantGhoshMusic) return;
+            _restaurantGhoshMusic = false;
+            if (StoryRoom == RestaurantRoom) PlayAreaMusic("PattyTheme.mp3");
+        }
+
+        private IEnumerator SeatRestaurantGhosh(NPCController ghosh)
+        {
+            // The empty middle chair of the left table, between Dar and Bet.
+            // Koh keeps the left chair of the right table at (19.5, 12.6).
+            yield return WalkPattyGhosh(ghosh, new Vector3(18f, 0f, 11f));
+            yield return WalkPattyGhosh(ghosh, new Vector3(13.5f, 0f, 11f));
+            yield return WalkPattyGhosh(ghosh, new Vector3(13.5f, 0f, 12.6f));
+            if (ghosh && StoryRoom == RestaurantRoom)
+            {
+                _pattyCheapMealGhoshSeen = true;
+                ghosh.enabled = false;
+                ghosh.transform.position = new Vector3(13.5f, 0f, 12.6f);
+                ghosh.GetComponent<ActorLocomotionView>()?.Present(Vector3.forward, 0f, false);
+                ghosh.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+                if (ghosh.TryGetComponent<RetailTownResidentSpriteView>(out var sprite))
+                {
+                    sprite.PlayClip("idle");
+                    sprite.SetSeated(true);
+                }
+                if (ghosh.TryGetComponent<TownHumanoidView>(out var humanoid)) humanoid.SetSeated(.5f);
+                if (!ghosh.TryGetComponent<AzureDreamsReimagined.Rendering.ActorSpriteDepth>(out var depth))
+                    depth = ghosh.gameObject.AddComponent<AzureDreamsReimagined.Rendering.ActorSpriteDepth>();
+                depth.SetSeated(true, new Vector3(0f, 0f, .22f));
+            }
+            _restaurantMealRoutine = null;
+            _restaurantMealAnimating = false;
+        }
+
+        private void ResetRestaurantMeal(bool endingVisit = false)
+        {
+            EndRestaurantGhoshMusic();
+            if (endingVisit) _pattyCheapMealGhoshSeen = false;
+            DismissPattyCheapMealGhosh();
             if (_servedDish) RemoveGenerated(_servedDish);
             _servedDish = null;
             if (_diningDepth) _diningDepth.SetSeated(false, Vector3.zero);
             _diningDepth = null;
-            if (!_restaurantMealActive) return;
             if (_restaurantMealRoutine != null) StopCoroutine(_restaurantMealRoutine);
             _restaurantMealRoutine = null;
+            _restaurantMealAnimating = false;
+            if (!_restaurantMealActive) return;
             _restaurantMealActive = _restaurantMealAnimating = false;
             _kohSprite?.PresentDining(false);
             _townFacing = _restaurantMealFacing;

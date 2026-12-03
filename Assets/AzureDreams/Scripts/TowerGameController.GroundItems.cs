@@ -320,7 +320,7 @@ namespace AzureDreamsReimagined
             DrawHudText(title, InventoryItemName(item), InventoryNameStyle(item));
             if (!_groundItemActionsOpen)
             {
-                if (GUI.Button(new Rect(panel.x + 10f, panel.y + 31f, panel.width - 20f, 24f), WithInteractHint("Actions", "Ações")))
+                if (CrispButton(new Rect(panel.x + 10f, panel.y + 31f, panel.width - 20f, 24f), WithInteractHint("Actions", "Ações")))
                     _groundItemActionsOpen = true;
                 return;
             }
@@ -335,7 +335,7 @@ namespace AzureDreamsReimagined
         private void DrawGroundItemAction(Rect panel, GroundItemAction action, string label)
         {
             if (!_groundItemPrompt.HasValue) return;
-            if (GUI.Button(new Rect(panel.x + 10f, panel.y + 32f + (int)action * 32f, panel.width - 20f, 28f),
+            if (CrispButton(new Rect(panel.x + 10f, panel.y + 32f + (int)action * 32f, panel.width - 20f, 28f),
                 (_groundItemSelection == action ? "> " : "") + label))
                 ExecuteGroundItemAction(action);
         }

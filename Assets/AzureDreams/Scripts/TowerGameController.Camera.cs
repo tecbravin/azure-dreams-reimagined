@@ -18,20 +18,34 @@ namespace AzureDreamsReimagined
         private GameObject _cameraFollowPlayer;
         private Vector3 _cameraFocus;
         private float _cameraFollowYaw;
+        private Vector3 _cameraFocusVelocity;
+        // Tower follow: critically damped, so the pulse of chained tile steps (and their one-frame gaps) is filtered out.
+        private const float TowerCameraSmoothTime = 0.11f;
+        private const float TowerCameraRunSmoothTime = 0.075f;
+        private float _cameraYawVelocity, _cameraDistanceVelocity;
+        private const float CameraTurnSmoothTime = 0.22f;
+        private const float CameraZoomSmoothTime = 0.18f;
         private float _cameraFollowDistance;
         private const float InteriorCameraDistance = 7f;
+        private const float RaceCameraDistance = 10f; // sees far enough ahead to steer at a gallop
         private const float CameraFollowRate = 16f;
-        private const float CameraOrbitRate = 13f;
+        private const float CameraRunFollowRate = 24f; // keeps Koh framed at dash speed
         // Retail camera_default_rotation_xy is 0xFD80: a signed PSX angle of
         // -640/4096 turns, equivalent to the tower's 56.25 degree downward pitch.
         private float GameplayCameraPitch => _interior ? 55f : _area == Area.Tower ? 56.25f : 35f;
 
-        private void ReadCameraControls()
+        // Scroll zoom on its own so minigames that consume input (bowling) can still zoom.
+        private void ReadCameraZoom()
         {
             var mouse = Mouse.current;
             float scroll = mouse == null ? 0f : mouse.scroll.ReadValue().y;
             if (Mathf.Abs(scroll) > 0.01f)
                 _cameraZoom = Mathf.Clamp(_cameraZoom * Mathf.Pow(0.88f, Mathf.Sign(scroll)), 0.55f, 1.8f);
+        }
+
+        private void ReadCameraControls()
+        {
+            ReadCameraZoom();
             if (_rotateLeftAction?.WasPressedThisFrame() == true) _cameraYawOffset -= 45f;
             if (_rotateRightAction?.WasPressedThisFrame() == true) _cameraYawOffset += 45f;
             _cameraYawOffset = Mathf.Repeat(_cameraYawOffset, 360f);
@@ -96,14 +110,23 @@ namespace AzureDreamsReimagined
 
         private void LateUpdate()
         {
+            TickDoorFade();
+            HaltKohWalkDuringDialogue();
+            TickFxPool();
             UpdateTowerBackdropRotation();
             AnimateTowerElevator();
             AnimateSecondTowerElevator();
             // Update the camera first so the lift uses this frame's screen axes.
             UpdateCameraFollow();
-            Shader.SetGlobalVector("_KohWallFadeTarget", _player && _player.activeInHierarchy && _gameCamera
-                ? new Vector4(_player.transform.position.x, _player.transform.position.y - TownActorFootOffset,
-                    _player.transform.position.z, 1f) : Vector4.zero);
+            UpdateAtmosphere(); // area fog + colour mood (TowerGameController.Atmosphere.cs)
+            UpdateKohWallFade(); // walls between the camera and Koh (TowerGameController.WallFade.cs)
+            UpdateLightPools();  // scene lights as pools on the unlit scenery (TowerGameController.LightPools.cs)
+            UpdateDustMotes();   // Reimagined interiors only (TowerGameController.DustMotes.cs)
+            UpdateWaterRipples(); // Reimagined pool (TowerGameController.WaterRipples.cs)
+            UpdateTowerAmbience(); // Reimagined tower mist and dust (TowerGameController.TowerAmbience.cs)
+            UpdateStreamWading();  // Koh knee-deep in the town stream (TowerGameController.StreamWading.cs)
+            // Water (AzureWater.hlsl): refraction in Reimagined, ripples and foam in both styles.
+            PostProcessingController.WaterQuality = AssetMode.IsReimagined ? 2 : 1;
             UpdateMinimapTerrain();
             DiscoverMinimapItems();
             OrientVisibleTrapMarkers();
@@ -111,6 +134,7 @@ namespace AzureDreamsReimagined
             UpdateTownKewne();
             PresentFamiliarEquipment();
             if (_kohSprite) _kohSprite.PresentLift(_heldTownPot || _carriedView || _pickupView || HoldingBowlingBall || _cherrlWalkCarrying);
+            PresentBowlingBallInHand();
             UpdateCherrlWalkCarry();
             PresentGroundPickup();
             if (_area == Area.Tower && _carriedView)
@@ -126,9 +150,12 @@ namespace AzureDreamsReimagined
                 _kohSprite.PresentStatusTint(paralyzed, greenFlash);
                 _kohSprite.PresentParalysis(paralyzed);
                 _kohSprite.PresentReversal(_area == Area.Tower && _trapReversalUntil > _completedTowerTurns);
-                _kohSprite.PresentSleep(_wakingInBed || _kohCollapsePlaying || (_area == Area.Tower && KohIsAsleep));
+                // Every billboard (Koh, monsters, familiars, items, flames) follows the reversed view.
+                Rendering.CameraFacingSprite.ScreenRoll = _area == Area.Tower && _trapReversalUntil > _completedTowerTurns ? 180f : 0f;
+                _kohSprite.PresentSleep(_wakingInBed || _kohCollapsePlaying ||
+                    (_beldoScene == BeldoScene.Rescue && _beldoKohDown) || (_area == Area.Tower && KohIsAsleep));
                 var visibleEquipment = _area == Area.Tower && !IsFrog(_playerActor) ? _runInventory : null;
-                var weapon = visibleEquipment?.EquippedItem(PlayerEquipped, false);
+                var weapon = KohHasRescueSword ? BeldoRescueSword : visibleEquipment?.EquippedItem(PlayerEquipped, false);
                 var shield = visibleEquipment?.EquippedItem(PlayerEquipped, true);
                 // Barry's Rusty Sword has no separate equipped sprite in the retail bank.
                 const byte copperSwordSubtype = 2;
@@ -197,7 +224,7 @@ namespace AzureDreamsReimagined
 
         private void UpdateTownKewne()
         {
-            bool hasKewne = _area == Area.Town && !_changingInterior && !_wakingInBed && !_cherrlWalkActive &&
+            bool hasKewne = _area == Area.Town && _homeBathRank < 0 && !HomecomingPlaying && !DoorSwapping && !_wakingInBed && !_cherrlWalkActive &&
                 _theaterAct is not (TheaterAct.Comedy or TheaterAct.Results) &&
                 !_wakeUpVisitor && !_wakeUpVisitorArriving && !_wakeUpVisitorLeaving &&
                 !InRaceCourse && _arcadePhase == ArcadePhase.Closed && _player && _kewnePrefab && _familiarDefinition &&
@@ -237,9 +264,14 @@ namespace AzureDreamsReimagined
 
             var target = _player.transform.position;
             target.y -= TownActorFootOffset + (_area == Area.Town ? _townJumpHeight : 0f);
+            target.y -= _trapKohLift; // Go Up / Go Down trap: the camera stays on the floor
+            // The camera follows the ground, not the arc of a hop between tower blocks.
+            if (_area == Area.Tower && _turnBusy) target.y -= TowerHopHeight(_playerFrom, _playerCell, _player.transform.position);
             target = FrameTheaterCamera(FrameBowlingCamera(FrameVisitorEvent(target)));
             target = FrameRacetrackCamera(target);
-            target = FrameRainPrologue(target);
+            target = FrameBeldoScene(target);
+            target = FrameChildhoodPrologue(FrameRainPrologue(target));
+            if (HomecomingPlaying) target = _homecomingFocus;
 
             UpdateTowerCameraBackdrop();
             if (_quakeAscending)
@@ -248,23 +280,48 @@ namespace AzureDreamsReimagined
             bool tower = _area == Area.Tower;
             float pitch = GameplayCameraPitch;
             float distance = (_interior ? InteriorCameraDistance : tower ? _towerCameraDistance : _townCameraDistance) * _cameraZoom;
+            if (HomecomingPlaying) distance = _interior ? 13f : 17f;
             float yaw = CameraYaw();
+            bool raceChase = RacetrackChaseCamera(out float raceYaw);
+            if (raceChase)
+            {
+                yaw = raceYaw;
+                distance = RaceCameraDistance * _cameraZoom;
+            }
 
             // A new room or floor replaces Koh's view. Frame the new map immediately.
-            if (snap || _cameraFollowPlayer != _player)
+            // The race camera carries its own retail lag, so no extra smoothing on top of it.
+            if (snap || raceChase || _cameraFollowPlayer != _player)
             {
                 _cameraFollowPlayer = _player;
                 _cameraFocus = target;
                 _cameraFollowYaw = yaw;
                 _cameraFollowDistance = distance;
+                _cameraYawVelocity = _cameraDistanceVelocity = 0f;
+                _cameraFocusVelocity = Vector3.zero;
             }
             else
             {
-                float followBlend = 1f - Mathf.Exp(-CameraFollowRate * Time.deltaTime);
-                float orbitBlend = 1f - Mathf.Exp(-CameraOrbitRate * Time.deltaTime);
-                _cameraFocus = Vector3.Lerp(_cameraFocus, target, followBlend);
-                _cameraFollowYaw = Mathf.LerpAngle(_cameraFollowYaw, yaw, orbitBlend);
-                _cameraFollowDistance = Mathf.Lerp(_cameraFollowDistance, distance, orbitBlend);
+                if (tower && !_interior)
+                {
+                    _cameraFocus = Vector3.SmoothDamp(_cameraFocus, target, ref _cameraFocusVelocity,
+                        _towerRunningStep ? TowerCameraRunSmoothTime : TowerCameraSmoothTime, Mathf.Infinity, Mathf.Max(Time.deltaTime, 1e-4f));
+                }
+                else
+                {
+                    _cameraFocusVelocity = Vector3.zero;
+                    float followRate = tower && _towerRunningStep ? CameraRunFollowRate : CameraFollowRate;
+                    float followBlend = 1f - Mathf.Exp(-followRate * Time.deltaTime);
+                    _cameraFocus = Vector3.Lerp(_cameraFocus, target, followBlend);
+                }
+                // Turning and zooming use a critically damped spring: the camera eases in AND out of a
+                // 45-degree step or a scroll notch, instead of jumping to full speed and braking (the old
+                // exponential blend), and consecutive presses blend into one continuous motion.
+                float delta = Mathf.Max(Time.unscaledDeltaTime, 1e-4f);
+                _cameraFollowYaw = Mathf.SmoothDampAngle(_cameraFollowYaw, yaw, ref _cameraYawVelocity, CameraTurnSmoothTime,
+                    Mathf.Infinity, delta);
+                _cameraFollowDistance = Mathf.SmoothDamp(_cameraFollowDistance, distance, ref _cameraDistanceVelocity,
+                    CameraZoomSmoothTime, Mathf.Infinity, delta);
             }
 
             var rotation = Quaternion.Euler(pitch, _cameraFollowYaw, _trapReversalUntil > _completedTowerTurns ? 180f : 0f);
@@ -275,7 +332,8 @@ namespace AzureDreamsReimagined
             // view. 45 degrees is the closest practical Unity projection match for
             // the retail framing at the existing 8-unit camera distance.
             _gameCamera.fieldOfView = tower ? 45f : 40f;
-            _gameCamera.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * _cameraFollowDistance + TowerQuakeShake(), rotation);
+            var cameraPosition = focus - rotation * Vector3.forward * _cameraFollowDistance + TowerQuakeShake();
+            _gameCamera.transform.SetPositionAndRotation(ConstrainCasinoCamera(focus, cameraPosition), rotation);
             // Nearby foreground walls now fade in the shader, keeping their
             // geometry and collision intact instead of shortening the wall mesh.
         }

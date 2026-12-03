@@ -37,6 +37,8 @@ namespace AzureDreamsReimagined
                 if (doorMaterial)
                 {
                     cached = new Material(doorMaterial);
+                    var doorTexture = AssetMode.Load<Texture2D>(EntranceResources + "Door");
+                    if (doorTexture) cached.mainTexture = doorTexture;
                     return cached;
                 }
             }
@@ -61,6 +63,13 @@ namespace AzureDreamsReimagined
         {
             _townDoorOpening = true;
             _message = string.Empty;
+            yield return WebDeferredResources.LoadPack(WebDeferredResources.Tower);
+            if (!WebDeferredResources.Ready(WebDeferredResources.Tower))
+            {
+                _townDoorOpening = false;
+                _message = T("Tower resources could not load. Try again.", "Os recursos da torre não carregaram. Tente novamente.");
+                yield break;
+            }
             ResetPush();
             var actor = _player;
             var start = actor.transform.position;
@@ -331,7 +340,7 @@ namespace AzureDreamsReimagined
             {
                 var texture = AssetMode.Load<Texture2D>(EntranceResources + "IconGlow");
                 if (texture) _entranceGlow = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
-                    Vector2.one * 0.5f, 64f);
+                    Vector2.one * 0.5f, 64f * texture.width / 256f);
             }
             var icons = new Transform[EntranceIconKinds.Length];
             for (int i = 0; i < icons.Length; i++)

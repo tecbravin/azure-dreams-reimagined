@@ -38,42 +38,28 @@ namespace AzureDreamsReimagined
             root.transform.position = center;
             _generated.Add(root);
 
-            GameObject Part(string label, Vector3 offset, Vector3 size, Material material)
+            // Reconstructed from the supplied retail screenshot: a low storefront,
+            // a projecting counter and three trays, instead of the former awning.
+            var art = new GameObject("Shin kiosk art");
+            art.transform.SetParent(root.transform, false);
+            // Turned around: the counter and Shin face +z (the street side), the kiosk body sits behind them at -z.
+            art.transform.localPosition = new Vector3(0f, 0f, -.9f);
+            art.transform.localRotation = Quaternion.identity;
+            art.AddComponent<TownOctopusStallView>().Configure();
+            // Shin (person slot 34, F_act_sinn, bank "sinn") behind the counter: a real resident, so he
+            // has his name, can be talked to and speaks the original lines (ShinStall).
+            if (!FindStoryActor("shin"))
             {
-                var part = CreatePrimitive(PrimitiveType.Cube, label, center + offset, size, material, false);
-                part.transform.SetParent(root.transform, true);
-                return part;
+                var spot = center + new Vector3(0f, 0.025f, -.9f);
+                SpawnStoryResident("dar", "shin", "Shin", new Vector2Int(Mathf.RoundToInt(spot.x), Mathf.RoundToInt(spot.z)), spot);
+                if (FindStoryActor("shin") is { } shin)
+                {
+                    shin.transform.position = spot;
+                    shin.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+                    shin.enabled = false; // stays behind the counter
+                    if (shin.TryGetComponent<RetailTownResidentSpriteView>(out var view)) view.ShowFrontPose = true;
+                }
             }
-
-            // Open counter with a projecting worktop and a front fascia.
-            Part("Octopus stall counter", new Vector3(0f, 0.34f, 0.12f), new Vector3(1.75f, 0.68f, 0.55f), _wallMaterial);
-            Part("Octopus stall worktop", new Vector3(0f, 0.71f, 0.12f), new Vector3(1.94f, 0.10f, 0.74f), _wallMaterial);
-            Part("Octopus stall fascia", new Vector3(0f, 1.49f, -0.52f), new Vector3(2.18f, 0.15f, 0.10f), _accentMaterial);
-            Part("Octopus stall awning", new Vector3(0f, 1.62f, 0.05f), new Vector3(2.18f, 0.16f, 1.14f), _accentMaterial);
-            Part("Octopus stall post left", new Vector3(-0.88f, 0.92f, 0.05f), new Vector3(0.12f, 1.46f, 0.12f), _wallMaterial);
-            Part("Octopus stall post right", new Vector3(0.88f, 0.92f, 0.05f), new Vector3(0.12f, 1.46f, 0.12f), _wallMaterial);
-
-            var icon = ItemDisplaySprite(CreateOctopusDumplings());
-            if (icon)
-            {
-                var sign = new GameObject("Octopus dumpling sign");
-                sign.transform.SetParent(root.transform, false);
-                sign.transform.localPosition = new Vector3(0f, 1.49f, -0.59f);
-                sign.transform.localScale = Vector3.one * 0.72f;
-                var renderer = sign.AddComponent<SpriteRenderer>();
-                renderer.sprite = icon;
-                renderer.sortingOrder = 3;
-                sign.AddComponent<CameraFacingSprite>();
-            }
-
-            var vendor=new GameObject("Shin - original animated vendor");
-            vendor.transform.SetParent(root.transform,false);
-            vendor.transform.localPosition=new Vector3(0f,0.025f,.55f);
-            vendor.transform.rotation=Quaternion.LookRotation(Vector3.back);
-            if (RetailResidentBanks.Apply(vendor, "shin") && vendor.TryGetComponent<RetailTownResidentSpriteView>(out var view))
-                view.ShowFrontPose = true;
-            vendor.AddComponent<ActorLocomotionView>();
-            vendor.AddComponent<ActorSpriteDepth>();
 
             var interaction = root.AddComponent<TownObject>();
             interaction.objectId = OctopusDumplingStandId;
@@ -81,11 +67,77 @@ namespace AzureDreamsReimagined
             interaction.interactionRadius = 1.65f;
             interaction.persistInteraction = false;
             _townObjects.Add(interaction);
-            _townBuildings.Add(new Rect(center.x - 1.08f, center.z - 0.62f, 2.16f, 1.24f));
+            // One solid block from the counter front to the back wall: nobody can step behind the counter,
+            // while the stand interaction (radius from the root) still reaches Shin across it.
+            _townBuildings.Add(new Rect(center.x - 2.05f, center.z - 3.1f, 4.1f, 3.3f));
+        }
+
+        private const int TakoyakiGiftFlag = 4811; // F_takoyaki_morau
+
+        /// <summary>
+        /// Shin's lines (TOWN.BIN 0x2DC76A-0x2DCA96, speaker 0x22 = slot 34). First visit after the opening:
+        /// a free order for the celebration (sets F_takoyaki_morau). Then the purchase question; without the
+        /// money he gives it anyway ("you thief!"). The price is a variable in the script (shown as 100G).
+        /// "(...can't wait any longer)" is used when the bag is full (the branch for it was not decoded).
+        /// </summary>
+        private bool ShinStall(NPCController shin)
+        {
+            if (!shin) return false;
+            var flags = TownRetailScriptFlags.CreatePersistent();
+            bool GiveDumplings()
+            {
+                if (!_townInventory.HasSpace()) return false;
+                _townInventory.AddDungeonItem(CreateOctopusDumplings());
+                PlayRetailSound(RetailSfx.Confirm);
+                PersistTownProgress();
+                return true;
+            }
+            void Full() => StoryTalk(shin, "(...can't wait any longer)", "(...não aguento mais esperar)");
+            if (!flags.IsFlagSet(TakoyakiGiftFlag))
+                return TownDialogueSequence(shin, null, () =>
+                    {
+                        if (!GiveDumplings()) { Full(); return; }
+                        flags.SetBit(TakoyakiGiftFlag);
+                        PersistTownProgress();
+                        StoryTalk(shin, "(got octopus ball.)", "(ganhou bolinhos de polvo.)");
+                    },
+                    ("I started an octopus ball\nrestaurant, thanks to you.", "Abri uma barraca de bolinhos\nde polvo, graças a você."),
+                    ("Take some for today's opening\ncelebration.", "Leve alguns para comemorar\na inauguração."));
+            return StoryAsk(shin, $"Hey, {{name}}. Octopus balls are\n{OctopusDumplingPrice}G, do you want to buy some?",
+                $"Ei, {{name}}. Os bolinhos de polvo custam\n{OctopusDumplingPrice}G, quer comprar?",
+                (T("OK, I'll buy some.", "Tá, vou comprar."), () =>
+                {
+                    if (!_townInventory.HasSpace()) { Full(); return; }
+                    if (_gold >= OctopusDumplingPrice)
+                    {
+                        _gold -= OctopusDumplingPrice;
+                        GiveDumplings();
+                        TownEventBus.Publish(TownEventBus.EventId.ShopPurchased, "octopus_dumplings");
+                        StoryTalk(shin, "Here you go. One order ready\nto go.\n(got octopus ball.)",
+                            "Aqui está. Uma porção\npara viagem.\n(ganhou bolinhos de polvo.)");
+                        return;
+                    }
+                    GiveDumplings();
+                    StoryTalk(shin, "Don't you have any money?\nWell it's alright, take it,\nyou thief!",
+                        "Você não tem dinheiro?\nTudo bem, pode levar,\nseu ladrãozinho!",
+                        () => StoryTalk(shin, "(got octopus ball.)", "(ganhou bolinhos de polvo.)"));
+                }),
+                (T("No thank you.", "Não, obrigado."), () =>
+                    StoryTalk(shin, "Is that right?\nWell, next time maybe.", "É mesmo?\nFica pra próxima, então.")));
         }
 
         private void OpenOctopusDumplingStall()
         {
+            // Original flow: Shin's dialogue (the old custom shop window is no longer opened).
+            _townObjectDialogueOpen = false;
+            _rowanOfferPending = false;
+            if (FindStoryActor("shin") is { } shin && ShinStall(shin))
+            {
+                // The object interaction put the town flow in TownDialogue; the story prompt never releases it
+                // (only the old shop window and the notice path did), which froze Koh after buying or cancelling.
+                StartCoroutine(ReleaseTownFlowAfterShin());
+                return;
+            }
             _townObjectDialogueOpen = false;
             _rowanOfferPending = false;
             _octopusDumplingStallOpen = true;
@@ -93,6 +145,14 @@ namespace AzureDreamsReimagined
             _octopusDumplingFeedback = null;
             if (_townFlow) _townFlow.State.TrySet(TownGameState.State.TownDialogue);
             PlayRetailSound(RetailSfx.Confirm);
+        }
+
+        private System.Collections.IEnumerator ReleaseTownFlowAfterShin()
+        {
+            yield return null;
+            while (_storySpeaker || _activeTownNpc) yield return null;
+            if (_townFlow && _townFlow.State.Current == TownGameState.State.TownDialogue && !_townObjectDialogueOpen)
+                _townFlow.State.TrySet(TownGameState.State.TownIdle);
         }
 
         private void CloseOctopusDumplingStall()
@@ -162,13 +222,13 @@ namespace AzureDreamsReimagined
         {
             if (!_octopusDumplingStallOpen) return;
             DrawHudPanel(new Rect(85, 120, 470, 235));
-            GUI.Label(new Rect(103, 136, 320, 24), T("Shin's Octopus Dumplings", "Bolinhos de polvo do Shin"));
+            CrispLabel(new Rect(103, 136, 320, 24), T("Shin's Octopus Dumplings", "Bolinhos de polvo do Shin"));
             if (_octopusDumplingConfirm)
             {
-                GUI.Label(new Rect(103, 180, 432, 46), _octopusDumplingFeedback ??
+                CrispLabel(new Rect(103, 180, 432, 46), _octopusDumplingFeedback ??
                     T("Buy Dumplings for 100G?", "Comprar bolinhos por 100G?"));
-                if (GUI.Button(new Rect(103, 252, 215, 26), WithInteractHint("Confirm", "Confirmar"))) BuyOctopusDumplings();
-                if (GUI.Button(new Rect(320, 252, 215, 26), WithCancelHint("Back", "Voltar")))
+                if (CrispButton(new Rect(103, 252, 215, 26), WithInteractHint("Confirm", "Confirmar"))) BuyOctopusDumplings();
+                if (ShopBackButton(new Rect(320, 252, 215, 26)))
                 {
                     _octopusDumplingConfirm = false;
                     _octopusDumplingFeedback = null;
@@ -176,16 +236,16 @@ namespace AzureDreamsReimagined
                 return;
             }
 
-            GUI.Label(new Rect(103, 180, 432, 42), _octopusDumplingFeedback ??
+            CrispLabel(new Rect(103, 180, 432, 42), _octopusDumplingFeedback ??
                 T("Delicious Octopus Dumplings. They restore HP and MP in the Tower.",
                     "Deliciosos bolinhos de polvo. Eles recuperam PV e PM na Torre."));
-            if (GUI.Button(new Rect(103, 244, 432, 26), T("Dumplings   100G", "Bolinhos de polvo   100G")))
+            if (CrispButton(new Rect(103, 244, 432, 26), T("Dumplings   100G", "Bolinhos de polvo   100G")))
             {
                 _octopusDumplingConfirm = true;
                 _octopusDumplingFeedback = null;
                 PlayRetailSound(RetailSfx.Confirm);
             }
-            if (GUI.Button(new Rect(416, 306, 119, 26), WithCancelHint("Back", "Voltar"))) CloseOctopusDumplingStall();
+            if (ShopBackButton(new Rect(416, 306, 119, 26))) CloseOctopusDumplingStall();
         }
     }
 }

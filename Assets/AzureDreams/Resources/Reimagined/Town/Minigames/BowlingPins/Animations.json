@@ -1,0 +1,902 @@
+{
+  "name": "BowlingPins",
+  "cellSize": 512,
+  "columns": 8,
+  "frameCount": 29,
+  "originX": 256,
+  "originY": 384,
+  "ticksPerSecond": 60,
+  "source": "TOWN/TOWN.BIN",
+  "townSha256": "907725012d8d9e1deab18c28b62f4d304057e86a6415df605b9ffb87cfb2fe18",
+  "vramSource": "extracted_assets\\azure_dreams_3d_models\\ad_model_building_0c_alley\\vram.bin",
+  "vramSha256": "f57b40716a09b94df128248e890d12072af400ff02305f65076b71d5a86bf5e6",
+  "clips": [
+    {
+      "name": "idle",
+      "address": "0x800f29b4",
+      "frames": [
+        0,
+        1,
+        3,
+        4,
+        3,
+        2,
+        1,
+        0,
+        5,
+        6,
+        7,
+        8,
+        7,
+        6,
+        5
+      ],
+      "ticks": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "loop": true
+    },
+    {
+      "name": "settle_a",
+      "address": "0x800f2a34",
+      "frames": [
+        18,
+        19,
+        20,
+        21
+      ],
+      "ticks": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "loop": false
+    },
+    {
+      "name": "settle_b",
+      "address": "0x800f2a5c",
+      "frames": [
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        0,
+        18,
+        19,
+        20,
+        21
+      ],
+      "ticks": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "loop": false
+    },
+    {
+      "name": "hit",
+      "address": "0x800f2ac4",
+      "frames": [
+        9,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "ticks": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "loop": false
+    },
+    {
+      "name": "reaction_a",
+      "address": "0x800f2b04",
+      "frames": [
+        14,
+        15,
+        12,
+        13
+      ],
+      "ticks": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "loop": true
+    },
+    {
+      "name": "reaction_b",
+      "address": "0x800f2b2c",
+      "frames": [
+        9,
+        10,
+        11,
+        10
+      ],
+      "ticks": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "loop": true
+    }
+  ],
+  "frames": [
+    {
+      "frame": 0,
+      "address": "0x800f284c",
+      "bounds": [
+        23,
+        22,
+        40,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f284c",
+          "flags": 192,
+          "mode": 44,
+          "x": -12,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 0,
+          "v": 128,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 1,
+      "address": "0x800f2858",
+      "bounds": [
+        23,
+        22,
+        41,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f2858",
+          "flags": 192,
+          "mode": 44,
+          "x": -12,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 0,
+          "v": 160,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 2,
+      "address": "0x800f2864",
+      "bounds": [
+        22,
+        22,
+        41,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f2864",
+          "flags": 192,
+          "mode": 44,
+          "x": -12,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 0,
+          "v": 192,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 3,
+      "address": "0x800f2870",
+      "bounds": [
+        21,
+        22,
+        40,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f2870",
+          "flags": 192,
+          "mode": 44,
+          "x": -12,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 24,
+          "v": 128,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 4,
+      "address": "0x800f287c",
+      "bounds": [
+        21,
+        23,
+        41,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f287c",
+          "flags": 192,
+          "mode": 44,
+          "x": -12,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 24,
+          "v": 160,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 5,
+      "address": "0x800f2888",
+      "bounds": [
+        22,
+        22,
+        40,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f2888",
+          "flags": 193,
+          "mode": 44,
+          "x": -11,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 0,
+          "v": 160,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 6,
+      "address": "0x800f2894",
+      "bounds": [
+        22,
+        22,
+        41,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f2894",
+          "flags": 193,
+          "mode": 44,
+          "x": -11,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 0,
+          "v": 192,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 7,
+      "address": "0x800f28a0",
+      "bounds": [
+        23,
+        22,
+        42,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f28a0",
+          "flags": 193,
+          "mode": 44,
+          "x": -11,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 24,
+          "v": 128,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 8,
+      "address": "0x800f28ac",
+      "bounds": [
+        22,
+        23,
+        42,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f28ac",
+          "flags": 193,
+          "mode": 44,
+          "x": -11,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 24,
+          "v": 160,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 9,
+      "address": "0x800f28b8",
+      "bounds": [
+        24,
+        22,
+        41,
+        50
+      ],
+      "parts": [
+        {
+          "address": "0x800f28b8",
+          "flags": 192,
+          "mode": 44,
+          "x": -9,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 24,
+          "v": 192,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 10,
+      "address": "0x800f28c4",
+      "bounds": [
+        24,
+        22,
+        43,
+        50
+      ],
+      "parts": [
+        {
+          "address": "0x800f28c4",
+          "flags": 192,
+          "mode": 44,
+          "x": -9,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 72,
+          "v": 192,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 11,
+      "address": "0x800f28d0",
+      "bounds": [
+        22,
+        22,
+        44,
+        48
+      ],
+      "parts": [
+        {
+          "address": "0x800f28d0",
+          "flags": 192,
+          "mode": 44,
+          "x": -11,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 80,
+          "v": 224,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 12,
+      "address": "0x800f28dc",
+      "bounds": [
+        20,
+        24,
+        43,
+        50
+      ],
+      "parts": [
+        {
+          "address": "0x800f28dc",
+          "flags": 192,
+          "mode": 44,
+          "x": -12,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 48,
+          "v": 192,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 13,
+      "address": "0x800f28e8",
+      "bounds": [
+        20,
+        24,
+        45,
+        50
+      ],
+      "parts": [
+        {
+          "address": "0x800f28e8",
+          "flags": 64,
+          "mode": 44,
+          "x": -9,
+          "y": -11,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 0,
+          "v": 240,
+          "width": 24,
+          "height": 16
+        },
+        {
+          "address": "0x800f28f4",
+          "flags": 192,
+          "mode": 44,
+          "x": -14,
+          "y": -26,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 0,
+          "v": 224,
+          "width": 24,
+          "height": 16
+        }
+      ]
+    },
+    {
+      "frame": 14,
+      "address": "0x800f2900",
+      "bounds": [
+        20,
+        24,
+        45,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f2900",
+          "flags": 192,
+          "mode": 44,
+          "x": -15,
+          "y": -27,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 48,
+          "v": 224,
+          "width": 32,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 15,
+      "address": "0x800f290c",
+      "bounds": [
+        20,
+        24,
+        41,
+        50
+      ],
+      "parts": [
+        {
+          "address": "0x800f290c",
+          "flags": 192,
+          "mode": 44,
+          "x": -13,
+          "y": -27,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 24,
+          "v": 224,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 16,
+      "address": "0x800f2918",
+      "bounds": [
+        24,
+        21,
+        43,
+        49
+      ],
+      "parts": [
+        {
+          "address": "0x800f2918",
+          "flags": 192,
+          "mode": 44,
+          "x": -9,
+          "y": -29,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 72,
+          "v": 192,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 17,
+      "address": "0x800f2924",
+      "bounds": [
+        22,
+        20,
+        44,
+        46
+      ],
+      "parts": [
+        {
+          "address": "0x800f2924",
+          "flags": 192,
+          "mode": 44,
+          "x": -11,
+          "y": -30,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 80,
+          "v": 224,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 18,
+      "address": "0x800f2930",
+      "bounds": [
+        24,
+        19,
+        42,
+        47
+      ],
+      "parts": [
+        {
+          "address": "0x800f2930",
+          "flags": 192,
+          "mode": 44,
+          "x": -10,
+          "y": -31,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 96,
+          "v": 128,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 19,
+      "address": "0x800f293c",
+      "bounds": [
+        24,
+        18,
+        42,
+        46
+      ],
+      "parts": [
+        {
+          "address": "0x800f293c",
+          "flags": 192,
+          "mode": 44,
+          "x": -10,
+          "y": -32,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 96,
+          "v": 128,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 20,
+      "address": "0x800f2948",
+      "bounds": [
+        22,
+        24,
+        42,
+        48
+      ],
+      "parts": [
+        {
+          "address": "0x800f2948",
+          "flags": 192,
+          "mode": 44,
+          "x": -13,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 96,
+          "v": 184,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 21,
+      "address": "0x800f2954",
+      "bounds": [
+        19,
+        31,
+        41,
+        48
+      ],
+      "parts": [
+        {
+          "address": "0x800f2954",
+          "flags": 192,
+          "mode": 44,
+          "x": -14,
+          "y": -21,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 96,
+          "v": 160,
+          "width": 24,
+          "height": 24
+        }
+      ]
+    },
+    {
+      "frame": 22,
+      "address": "0x800f2960",
+      "bounds": [
+        22,
+        21,
+        41,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f2960",
+          "flags": 192,
+          "mode": 44,
+          "x": -12,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 48,
+          "v": 128,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 23,
+      "address": "0x800f296c",
+      "bounds": [
+        23,
+        22,
+        38,
+        50
+      ],
+      "parts": [
+        {
+          "address": "0x800f296c",
+          "flags": 192,
+          "mode": 44,
+          "x": -15,
+          "y": -27,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 72,
+          "v": 160,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 24,
+      "address": "0x800f2978",
+      "bounds": [
+        23,
+        23,
+        38,
+        49
+      ],
+      "parts": [
+        {
+          "address": "0x800f2978",
+          "flags": 192,
+          "mode": 44,
+          "x": -12,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 72,
+          "v": 128,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 25,
+      "address": "0x800f2984",
+      "bounds": [
+        20,
+        23,
+        43,
+        49
+      ],
+      "parts": [
+        {
+          "address": "0x800f2984",
+          "flags": 192,
+          "mode": 44,
+          "x": -12,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 48,
+          "v": 160,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 26,
+      "address": "0x800f2990",
+      "bounds": [
+        20,
+        23,
+        43,
+        49
+      ],
+      "parts": [
+        {
+          "address": "0x800f2990",
+          "flags": 193,
+          "mode": 44,
+          "x": -11,
+          "y": -29,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 48,
+          "v": 192,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 27,
+      "address": "0x800f299c",
+      "bounds": [
+        25,
+        22,
+        40,
+        50
+      ],
+      "parts": [
+        {
+          "address": "0x800f299c",
+          "flags": 193,
+          "mode": 44,
+          "x": -14,
+          "y": -27,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 72,
+          "v": 160,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    },
+    {
+      "frame": 28,
+      "address": "0x800f29a8",
+      "bounds": [
+        22,
+        21,
+        41,
+        51
+      ],
+      "parts": [
+        {
+          "address": "0x800f29a8",
+          "flags": 193,
+          "mode": 44,
+          "x": -11,
+          "y": -28,
+          "tpage": 6,
+          "clut": 29312,
+          "u": 48,
+          "v": 128,
+          "width": 24,
+          "height": 32
+        }
+      ]
+    }
+  ],
+  "pixelsPerUnit": 192
+}

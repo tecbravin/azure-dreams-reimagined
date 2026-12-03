@@ -422,27 +422,6 @@ MonoBehaviour:
   _baloonPrefab: {fileID: 7337363319255634565, guid: f125b533477ed2f4088921e03f0ff288, type: 3}
   _flamePrefab: {fileID: 7390358207830176130, guid: 9cca45a3c9e55cc4ea49c97daa96f04c, type: 3}
   _cyclonePrefab: {fileID: 4155001973848949505, guid: 5bb17bf9c1be9554290fc6d8d5436f49, type: 3}
-  _thirdFloorTiles: {fileID: 2100000, guid: 2dbf0843e497ea547ba1ffcfd2b8a571, type: 2}
-  _fourthFifthFloorTiles: {fileID: 2100000, guid: 90a9b0181d759eb44a8e00d13672674f, type: 2}
-  _sixthSeventhFloorTiles: {fileID: 2100000, guid: 47c1106d55de24142a14d6dd1993a021, type: 2}
-  _eighthNinthFloorTiles: {fileID: 2100000, guid: 21f4ae749680a944a866a4928f4c7834, type: 2}
-  _tenthEleventhFloorTiles: {fileID: 2100000, guid: 95cce22b7aa5d7e4f921b7cd5fa7ce2a, type: 2}
-  _upperTowerTiles:
-  - {fileID: 2100000, guid: 6815e5cc63161da4da07959ddc52a244, type: 2}
-  - {fileID: 2100000, guid: 5e677b1d37b73f449a52417ccbb5582d, type: 2}
-  - {fileID: 2100000, guid: 935b4082b614d134da0b0f451d4f78b4, type: 2}
-  - {fileID: 2100000, guid: 8b7aeec5b9d9881458cd4bd705a5a57b, type: 2}
-  - {fileID: 2100000, guid: 1e20106d3d4f6b945be28c9b90073567, type: 2}
-  - {fileID: 2100000, guid: 5faa764cc45a74743ac989f4a85e841e, type: 2}
-  - {fileID: 2100000, guid: b2be71c0ede0a554da629c2c09f5277c, type: 2}
-  - {fileID: 2100000, guid: 6ff2232926d0ea4488f0c0ce408eaf12, type: 2}
-  - {fileID: 2100000, guid: f8f012e85af42c940b36efc7185885be, type: 2}
-  - {fileID: 2100000, guid: 18a393aef7f52e6489e5737f45da601f, type: 2}
-  - {fileID: 2100000, guid: b4a7b7994569ca446ae5e5d24bc20d9a, type: 2}
-  - {fileID: 2100000, guid: 83e4915738a6792449f9461b9556b619, type: 2}
-  - {fileID: 2100000, guid: 16a60fe6075c3ab45a9e4c95fa0d61ef, type: 2}
-  - {fileID: 2100000, guid: 7c6e7a9484372b54da91f93f8e7fd0b7, type: 2}
-  _earlyTowerTiles: {fileID: 2100000, guid: 29fb3683ca7b5fd46a38a814845f6a25, type: 2}
   _pulunpaPrefab: {fileID: 4568946833577924119, guid: 86511d5c583edf246aba75719c7e9a9c, type: 3}
   _noisePrefab: {fileID: 8893508510969713504, guid: 694a755867b96b1489b80aca59014a22, type: 3}
   _trollPrefab: {fileID: 2890241951688912479, guid: fdd3eeddedf0fd640b0703701954616b, type: 3}

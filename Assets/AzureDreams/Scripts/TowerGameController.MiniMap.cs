@@ -27,6 +27,9 @@ namespace AzureDreamsReimagined
             // The entrance camera orbits the whole first floor. Wait for gameplay framing
             // before permanently recording which items Koh has actually seen.
             if (_area != Area.Tower || KohIsBlind || _towerArrivalPlaying || (!_seeAllItems && !_gameCamera)) return;
+            // Frustum tests for every unseen item: every 3rd frame is plenty for the minimap
+            // (a ~0.05 s delay), and avoids GetComponentInChildren per item per frame.
+            if (Time.frameCount % 3 != 0) return;
             if (!_seeAllItems) GeometryUtility.CalculateFrustumPlanes(_gameCamera, _itemVisibilityPlanes);
             foreach (var pair in _itemMarkers)
                 DiscoverItem(pair.Key, pair.Value);
@@ -54,6 +57,20 @@ namespace AzureDreamsReimagined
 
             bool IsKnown(Vector2Int cell, GameObject view) => view && view.activeInHierarchy &&
                 (_seeAllItems || (_revealedMapItems.TryGetValue(cell, out var known) && known == view));
+        }
+
+        private readonly Plane[] _monsterVisibilityPlanes = new Plane[6];
+
+        private bool IsEnemyKnownOnMinimap(CreatureState enemy)
+        {
+            if (enemy.Health <= 0 || !enemy.View || !enemy.View.activeInHierarchy) return false;
+            // Monster Loupe reveals live enemies throughout this floor, including off-screen rooms.
+            if (_seeMonsters) return true;
+            if (!_gameCamera || _towerArrivalPlaying || IsInvisible(enemy.Actor)) return false;
+            if (!FamiliarHasSight(_playerCell, enemy.Cell)) return false;
+            // Use a cell-sized body volume: no renderer searches or allocations while drawing UI.
+            var body = new Bounds(enemy.View.transform.position + Vector3.up * .5f, Vector3.one);
+            return GeometryUtility.TestPlanesAABB(_monsterVisibilityPlanes, body);
         }
 
         private MapView _mapView;
@@ -143,11 +160,14 @@ namespace AzureDreamsReimagined
                     trap.Reveal();
             if (fullFloor) return;
 
-            if (roomIndex >= 0 && _revealedMapRooms.Add(roomIndex))
+            if (roomIndex >= 0)
             {
+                _revealedMapRooms.Add(roomIndex);
                 var room = _towerFloorLayout.Dungeon.Rooms[roomIndex];
-                for (int y = room.Y; y < room.Y + room.Height; y++)
-                    for (int x = room.X; x < room.X + room.Width; x++)
+                // Reveal the whole room and its doorway edge immediately on entry.
+                // Repeat when Koh moves so terrain changes cannot leave holes in a known room.
+                for (int y = Mathf.Max(0, room.Y - 1); y < Mathf.Min(size, room.Y + room.Height + 1); y++)
+                    for (int x = Mathf.Max(0, room.X - 1); x < Mathf.Min(size, room.X + room.Width + 1); x++)
                         if (IsMinimapWalkable(new Vector2Int(x, y)))
                             _mapPixels[y * size + x] = MapFloorColor;
             }
@@ -241,14 +261,19 @@ namespace AzureDreamsReimagined
             foreach (var cell in _trapMarkers.Keys)
                 if (TrapAt(cell) is { IsRevealedOnMinimap: true } trap)
                     DrawMinimapMarker(map, cell, new Color(0.7f, 0.25f, 1f, opacity * (trap.IsActive ? 0.5f : 1f)));
-            if (_seeMonsters)
-                foreach (var enemy in _creatures) DrawMinimapMarker(map, enemy.Cell, new Color(0.9f, 0.2f, 0.7f, opacity));
+            if (!_seeMonsters && _gameCamera)
+                GeometryUtility.CalculateFrustumPlanes(_gameCamera, _monsterVisibilityPlanes);
+            foreach (var enemy in _creatures)
+                if (IsEnemyKnownOnMinimap(enemy))
+                    DrawMinimapMarker(map, enemy.Cell, new Color(1f, 0.12f, 0.1f, opacity));
             var elevatorColor = new Color(1f, 0.9f, 0.15f, opacity * markerPulse);
             if (_floor == 2 || IsElevatorKnownOnMinimap())
                 DrawMinimapMarker(map, _stairCell, elevatorColor);
-            if (HasSecondTowerElevator)
+            // Both fixed floor-2 elevators are known from entry, including the
+            // sealed second-tower lift, independent of its active scene object.
+            if (_floor == 2)
                 DrawMinimapMarker(map, SecondTowerElevatorCell, elevatorColor);
-            DrawMinimapMarker(map, _playerCell, new Color(1f, 0.18f, 0.16f, opacity));
+            DrawMinimapMarker(map, _playerCell, new Color(0.1f, 1f, 0.25f, opacity));
             GUI.matrix = previousMatrix;
             GUI.color = previousColor;
         }

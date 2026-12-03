@@ -20,6 +20,26 @@ def meta(p,texture=False):
   s=re.sub(r'textureCompression: \d+','textureCompression: 0',s)
  else:s=f'fileFormatVersion: 2\nguid: {guid}\nTextScriptImporter:\n  externalObjects: {{}}\n'
  m.write_text(s)
+
+def close_roulette_rim(groups):
+ """Close the absent side panel between native vertices 159 and 153.
+
+ The source face list ends with only eleven outer walls. The rim above
+ this opening and its cone sector are present, so reuse their exact corners
+ and the matching purple wall palette/UVs instead of changing the wheel.
+ """
+ section=groups['RouletteWheel_p21_c28739']
+ top=[dict(x=-166/64,y=1.,z=96/64),dict(x=-96/64,y=1.,z=166/64)]
+ # Keep extraction idempotent if a corrected native face list is supplied.
+ for i in range(0,len(section['vertices']),4):
+  face=section['vertices'][i:i+4]
+  if all(point in face for point in top) and any(v['y']==0 for v in face):return
+ template=next(i for i in range(0,len(section['vertices']),4)
+               if {v['y'] for v in section['vertices'][i:i+4]}=={0.,1.})
+ base=len(section['vertices'])
+ section['vertices'].extend(top+[dict(v,y=0.) for v in top])
+ section['uv'].extend(dict(v) for v in section['uv'][template:template+4])
+ section['triangles'].extend([base,base+1,base+2,base+2,base+1,base+3])
 def main():
  OUT.mkdir(parents=True,exist_ok=True);report=[]
  for name,(typ,idx,scene) in JOBS.items():
@@ -51,6 +71,7 @@ def main():
    # Preserve every face in this model, including back-facing branches.
    if attr>>31:break
    pos+=24
+  if name=='RouletteWheel':close_roulette_rim(groups)
   path=OUT/(name+'.json');path.write_text(json.dumps(dict(sections=list(groups.values())),separators=(',',':')));meta(path)
   report.append(dict(name=name,geometryType=typ,faceList=idx,faces=count,textures=list(groups),source=m['chunks']))
  # The thrown barbell is a native sprite chain, not one of the decorative meshes.

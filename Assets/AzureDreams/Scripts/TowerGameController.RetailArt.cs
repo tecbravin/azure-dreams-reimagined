@@ -34,41 +34,69 @@ namespace AzureDreamsReimagined
 
         private Sprite ItemDisplaySprite(CoreItem item) => ItemDisplaySprite(item.Kind, item.Subtype);
 
-        private Sprite ItemDisplaySprite(int kind, int subtype)
+        private Sprite ItemDisplaySprite(int kind, int subtype) => ResolveItemDisplaySprite(kind, subtype, true);
+
+        private Sprite ResolveItemDisplaySprite(int kind, int subtype, bool allowRedesigned)
         {
             if (kind == QuestItemKind && subtype == OctopusDumplingId)
             {
-                var redesigned=ReimaginedItemSprite("dumplings");
-                if(redesigned) return redesigned;
+                var redesigned = allowRedesigned ? ReimaginedItemSprite("dumplings") : null;
+                if (redesigned) return redesigned;
                 if (!_dumplingsInventorySprite && AssetMode.Load<Texture2D>("Tower/Dumplings") is { } dumplings)
-                    _dumplingsInventorySprite = Sprite.Create(dumplings, new Rect(0, 0, dumplings.width, dumplings.height), new Vector2(0.5f, 0.5f), 16f, 0, SpriteMeshType.FullRect);
+                    _dumplingsInventorySprite = CreateInventoryIconSprite(dumplings, "Tower/Dumplings");
                 if (_dumplingsInventorySprite) return _dumplingsInventorySprite;
             }
             if (kind == 13 && subtype == 4)
             {
                 if (!_musicBoxInventorySprite && AssetMode.Load<Texture2D>("Tower/MusicBox") is { } box)
-                    _musicBoxInventorySprite = Sprite.Create(box, new Rect(0, 0, box.width, box.height), new Vector2(0.5f, 0.5f), 16f, 0, SpriteMeshType.FullRect);
+                    _musicBoxInventorySprite = CreateInventoryIconSprite(box, "Tower/MusicBox");
                 if (_musicBoxInventorySprite) return _musicBoxInventorySprite;
             }
             if (kind == Items.Kind.Herb && subtype == ShopMedicinalHerbSubtype) subtype = 1;
             int slot = GroundIconSlot(kind, subtype);
+            string name = ItemIconName(kind, subtype, slot);
+            var supplied = name == null ? null : allowRedesigned ? SuppliedItemSprite(name) : OriginalSuppliedItemSprite(name);
+            return supplied ? supplied : RetailGroundItemSprite(slot);
+        }
+
+        private static Sprite CreateInventoryIconSprite(Texture2D texture, string resourcePath)
+        {
+            if (!texture) return null;
+            var native = AssetMode.LoadLocal<Texture2D>(resourcePath);
+            float scale = native ? texture.width / (float)native.width : 1f;
+            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f),
+                16f * scale, 0, SpriteMeshType.FullRect);
+        }
+
+        private void ReleaseMusicBoxInventorySprite() => ReleaseInventorySprite(ref _musicBoxInventorySprite);
+        private void ReleaseDumplingsInventorySprite() => ReleaseInventorySprite(ref _dumplingsInventorySprite);
+        private static void ReleaseInventorySprite(ref Sprite sprite)
+        {
+            if (!sprite) return;
+            if (Application.isPlaying) Destroy(sprite);
+            else DestroyImmediate(sprite);
+            sprite = null;
+        }
+
+        private static string ItemIconName(int kind, int subtype, int slot)
+        {
             string name = kind switch
             {
                 Items.Kind.Egg => "egg",
                 Items.Kind.Trap => "trap",
                 _ => InventoryText.IconName(kind, subtype)
             };
-            if (string.IsNullOrEmpty(name) && slot < GroundIconNames.Length)
-                name = GroundIconNames[slot];
-            var supplied = name == null ? null : SuppliedItemSprite(name);
-            return supplied ? supplied : RetailGroundItemSprite(slot);
+            return string.IsNullOrEmpty(name) && slot < GroundIconNames.Length ? GroundIconNames[slot] : name;
         }
 
         private Sprite SuppliedItemSprite(string name)
         {
-            // Reimagined: redesigned icon when one exists; Classic: original 16px icons only.
             var redesigned = ReimaginedItemSprite(name);
-            if (redesigned) return redesigned;
+            return redesigned ? redesigned : OriginalSuppliedItemSprite(name);
+        }
+
+        private Sprite OriginalSuppliedItemSprite(string name)
+        {
             if (_itemSpritesByName == null)
             {
                 _itemSpritesByName = new Dictionary<string, Sprite>();
@@ -110,24 +138,48 @@ namespace AzureDreamsReimagined
                 cellWidth, 0, SpriteMeshType.FullRect);
         }
 
+        /// <summary>Eggs, quest items (kind 0x0D) and the five rare drops of RollRareFloorItem get a glow (Reimagined).</summary>
+        private static bool HasGroundItemHalo(CoreItem item) =>
+            item.Kind == MonsterEgg.Kind || item.Kind == QuestItemKind ||
+            (item.Kind == Items.Kind.Sword && item.Subtype is 15 or DarkSword or 10) ||
+            (item.Kind == Items.Kind.Shield && item.Subtype == DarkShield) ||
+            (item.Kind == Items.Kind.Wand && item.Subtype == 2) ||
+            (item.Kind == Items.Kind.Fruit && item.Subtype == 7);
+
         private GameObject CreateGroundItemView(Vector2Int cell, CoreItem item)
+        {
+            var view = CreateGroundItemViewCore(cell, item);
+            if (view && AssetMode.IsReimagined && HasGroundItemHalo(item))
+            {
+                bool egg = item.Kind == MonsterEgg.Kind;
+                GlowHalo.Attach(view.transform, egg ? new Color(1f, .93f, .62f, .6f) : new Color(1f, .8f, .35f, .6f), egg ? 1.1f : .9f,
+                    bright: true);
+            }
+            return view;
+        }
+
+        private GameObject CreateGroundItemViewCore(Vector2Int cell, CoreItem item)
         {
             const float groundEggScale = 1.5f;
             float sizeMultiplier = item.Kind == MonsterEgg.Kind ? groundEggScale : 1f;
+            int subtype = item.Kind == Items.Kind.Herb && item.Subtype == ShopMedicinalHerbSubtype ? 1 : item.Subtype;
+            string iconName = ItemIconName(item.Kind, subtype, GroundIconSlot(item.Kind, subtype));
             if (item.Kind == MonsterEgg.Kind)
             {
                 var egg = CreateEggView(cell, item, WorldItemHeight + TowerGroundY(cell));
                 if (egg)
                 {
                     egg.transform.localScale *= sizeMultiplier;
+                    BindGroundItemIcon(egg, iconName);
                     return egg;
                 }
             }
-            var sprite = ItemDisplaySprite(item);
+            var sprite = ResolveItemDisplaySprite(item.Kind, subtype, false);
             if (!sprite)
             {
                 var marker = CreateItemMarker(cell, "Tower Item", PrimitiveType.Sphere);
                 marker.transform.localScale *= sizeMultiplier;
+                BindGroundItemIcon(marker, iconName, 0.32f * WorldItemScale * sizeMultiplier);
                 return marker;
             }
 
@@ -138,6 +190,7 @@ namespace AzureDreamsReimagined
             view.transform.localScale = Vector3.one * (0.32f * WorldItemScale * sizeMultiplier / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y));
             view.AddComponent<CameraFacingSprite>();
             _generated.Add(view);
+            BindGroundItemIcon(view, iconName);
             return view;
         }
 

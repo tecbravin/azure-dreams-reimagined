@@ -1,0 +1,11 @@
+# Project AGENTS.md: never read or index Unity caches, outputs or logs.
+Library/
+Temp/
+Obj/
+Builds/
+Logs/
+**/Library/**
+**/Temp/**
+**/Obj/**
+**/Builds/**
+**/Logs/**

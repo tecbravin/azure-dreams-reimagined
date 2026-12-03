@@ -9,7 +9,7 @@ namespace AzureDreamsReimagined
 {
     [DefaultExecutionOrder(10)]
     [RequireComponent(typeof(SpriteRenderer))]
-    public sealed class MonsterTurnSpriteView : MonoBehaviour
+    public sealed partial class MonsterTurnSpriteView : MonoBehaviour
     {
         internal float PlaybackSpeed { get; set; } = 1f;
         internal bool GroundedIdle { get; set; }
@@ -34,19 +34,30 @@ namespace AzureDreamsReimagined
         private Sprite[] _frames;
         private readonly Dictionary<string, Sprite[][]> _communityFrames = new(StringComparer.Ordinal);
         private bool _communityLoadStarted;
+        private MonsterPaletteVariant _paletteVariant;
         private int _columns;
-        private bool UsesRetailLayout => _atlas &&
-            (_atlas.width == IndexedHitColumn * IndexedCellSize || _atlas.width == (IndexedHitColumn + 1) * IndexedCellSize);
-        private int FrameSize => UsesRetailLayout ? IndexedCellSize : CellSize;
+        private bool UsesRetailLayout => _atlas && IsRetailAtlas(_atlas);
+        private static bool IsRetailAtlas(Texture2D atlas) => atlas &&
+            (atlas.height == Rows * IndexedCellSize || atlas.height == Rows * 128) &&
+            (atlas.width == IndexedHitColumn * (atlas.height / Rows) ||
+             atlas.width == (IndexedHitColumn + 1) * (atlas.height / Rows));
+        private int FrameSize => UsesRetailLayout ? _atlas.height / Rows : CellSize;
         private int SleepColumn => UsesRetailLayout ? IndexedSleepStart : SleepStart;
         private Vector2 _direction = Vector2.down;
         private bool _walking;
+        private bool _running;
+        private bool _frogAtlas;
         private float _walkProgress;
+        private float _baseLocalY;
         private bool _casting;
         private float _progress = 1f;
         private Vector3 _previousLunge;
         private bool _sleeping, _exhausted, _tinted, _defeated;
         private Color _awakeColor;
+        private float _ghost = 1f;
+        private bool _ghostApplied;
+        // Stealth invisibility: translucent instead of hidden (retail fades the colour, +0xA6 flag).
+        public void SetGhost(float alpha) => _ghost = Mathf.Clamp01(alpha);
         private float _sleepStartedAt;
         private float _defeatStartedAt;
 
@@ -77,7 +88,8 @@ namespace AzureDreamsReimagined
 
         private void Awake()
         {
-            int communitySpecies = _indexedSpecies != 0 ? _indexedSpecies : SpeciesFromName(transform.root.name);
+            _frogAtlas = _atlas && string.Equals(_atlas.name, "FrogActions", StringComparison.Ordinal);
+            int communitySpecies = _frogAtlas ? 0 : _indexedSpecies != 0 ? _indexedSpecies : SpeciesFromName(transform.root.name);
             if (communitySpecies == 22 && AssetMode.Load<Texture2D>("Tower/TrollUnarmedActions") is { } unarmed)
             {
                 UseEquipmentAtlas(unarmed);
@@ -87,7 +99,15 @@ namespace AzureDreamsReimagined
             // authoritative. The community dumps for them are incomplete (Cyclone's
             // body only; Noise drops its flute in most walk/attack cels), so never
             // replace those sheets with the generic fallback atlas.
-            bool keepRetailCycloneAtlas = KeepsAuthoredAtlas(communitySpecies) && _atlas;
+            var retailAtlas = !_frogAtlas && communitySpecies > 0
+                ? AssetMode.Load<Texture2D>($"Monsters/RetailActions/monster_{communitySpecies:x2}") : null;
+            if (retailAtlas)
+            {
+                _atlas = retailAtlas;
+                _indexedSpecies = communitySpecies;
+                _usingCommunityAtlas = false;
+            }
+            bool keepRetailCycloneAtlas = retailAtlas || (KeepsAuthoredAtlas(communitySpecies) && _atlas);
             if (communitySpecies > 0 && !keepRetailCycloneAtlas)
             {
                 var communityAtlas = AssetMode.Load<Texture2D>($"Monsters/Community/monster_{communitySpecies:x2}");
@@ -105,6 +125,7 @@ namespace AzureDreamsReimagined
             var position = transform.localPosition;
             position.y = -0.55f;
             transform.localPosition = position;
+            _baseLocalY = position.y;
         }
 
         private const int CycloneSpecies = 29;
@@ -135,6 +156,7 @@ namespace AzureDreamsReimagined
 
         private void Start()
         {
+            if (IsCyclone && _renderer) PrepareCycloneWhirls();
             // SpawnActor can assign the indexed fallback before Start runs. Do
             // not let that temporary sheet prevent the full source sequences
             // from being loaded.
@@ -143,7 +165,7 @@ namespace AzureDreamsReimagined
             if (_frames != null) return;
             if (_indexedSpecies != 0)
             {
-                SetPalette(_indexedSpecies, MonsterPaletteVariant.Enemy);
+                SetPalette(_indexedSpecies, _paletteVariant);
             }
             else BuildFrames(_atlas);
         }
@@ -168,24 +190,36 @@ namespace AzureDreamsReimagined
             _columns = 16;
             _renderer = GetComponent<SpriteRenderer>();
             BuildFrames(atlas);
+            RefreshReimaginedPresentation(22);
         }
 
         internal void UseRetailAtlas(int species, Texture2D atlas)
         {
-            if (!atlas || atlas.width != 20 * IndexedCellSize || atlas.height != Rows * IndexedCellSize) return;
+            if (!IsRetailAtlas(atlas)) return;
             StopAllCoroutines();
             ClearCommunityFrames();
             _communitySourceActions.Clear();
             _usingCommunityAtlas = false;
             _atlas = atlas;
             _indexedSpecies = species;
-            _columns = atlas.width / IndexedCellSize;
+            _columns = atlas.width / FrameSize;
             _renderer = GetComponent<SpriteRenderer>();
+            var position = transform.localPosition;
+            position.y = -0.55f;
+            transform.localPosition = position;
+            _baseLocalY = position.y;
             SetPalette(species, MonsterPaletteVariant.Enemy);
         }
 
         internal void UseCommunityAtlas(int species, Texture2D atlas)
         {
+            // Full ROM action banks take precedence over incomplete community exports.
+            var retail = AssetMode.Load<Texture2D>($"Monsters/RetailActions/monster_{species:x2}");
+            if (retail)
+            {
+                UseRetailAtlas(species, retail);
+                return;
+            }
             // Do not overwrite Cyclone's extracted retail action atlas. It is
             // deliberately separate from the partial community frame export.
             if (KeepsAuthoredAtlas(species) && _atlas &&
@@ -205,11 +239,14 @@ namespace AzureDreamsReimagined
             position.y = -0.55f;
             transform.localPosition = position;
             BuildFrames(MonsterPalettes.Recolor(atlas, species, MonsterPaletteVariant.Enemy, indexed: true));
+            RefreshReimaginedPresentation(species);
             if (isActiveAndEnabled && !_communityLoadStarted) StartCommunityActionLoad();
         }
 
         internal void SetPalette(int species, MonsterPaletteVariant variant)
         {
+            _paletteVariant = variant;
+            RefreshReimaginedPresentation(species);
             if (_communityFrames.Count > 0)
             {
                 BuildCommunityFrames(variant);
@@ -278,7 +315,7 @@ namespace AzureDreamsReimagined
             if (loaded.Count == 0) yield break;
             _communitySourceActions.Clear();
             foreach (var entry in loaded) _communitySourceActions[entry.action.name] = (entry.action, entry.texture);
-            BuildCommunityFrames(MonsterPaletteVariant.Enemy);
+            BuildCommunityFrames(_paletteVariant);
         }
 
         private readonly Dictionary<string, (CommunityAction action, Texture2D texture)> _communitySourceActions = new(StringComparer.Ordinal);
@@ -338,7 +375,7 @@ namespace AzureDreamsReimagined
             int size = FrameSize;
             // The indexed monster frames have opaque feet at the bottom edge.
             // A 12-pixel pivot buried them below the tower tile after actor scaling.
-            int pivotPixels = UsesRetailLayout ? 0 : 4;
+            int pivotPixels = UsesRetailLayout ? (size - IndexedCellSize) / 2 : 4;
             if (GroundedIdle && _atlas.isReadable) pivotPixels = GroundedIdlePivot(size, pivotPixels);
             float pivotY = (float)pivotPixels / size;
             _frames = new Sprite[Rows * _columns];
@@ -354,22 +391,32 @@ namespace AzureDreamsReimagined
         {
             // Read the source alpha, which is shared by all genus palettes.
             // One pivot for all idle poses preserves their relative bobbing.
-            for (int y = 0; y < pivotPixels; y++)
+            // The retail Nyuel frames carry 6-8 px of empty rows under the hooves (pivot 0 left them
+            // floating about 0.2 units at actor scale), so its scan is not capped by the default pivot.
+            int limit = _indexedSpecies == 14 && UsesRetailLayout ? size / 4 : pivotPixels;
+            for (int y = 0; y < limit; y++)
                 for (int row = 0; row < Rows; row++)
                     for (int x = 0; x < 2 * size; x++)
                         if (_atlas.GetPixel(x, row * size + y).a > 0f) return y;
             return pivotPixels;
         }
 
-        internal void PresentMovement(Vector3 direction, float progress, bool walking)
+        internal void PresentMovement(Vector3 direction, float progress, bool walking, bool running = false)
         {
             _walking = walking;
+            _running = walking && running;
             _walkProgress = progress;
             if (walking && _progress >= 1f && direction.sqrMagnitude > 0.0001f)
                 _direction = new Vector2(direction.x, direction.z);
         }
 
         internal void Face(Vector2Int direction) => _direction = direction;
+
+        /// <summary>Turns in place to any heading (race horses, which also stand still while turning).</summary>
+        internal void FaceDirection(Vector2 direction)
+        {
+            if (direction.sqrMagnitude > 0.0001f) _direction = direction;
+        }
 
         internal void BeginAction(Vector2Int direction, bool casting)
         {
@@ -382,6 +429,8 @@ namespace AzureDreamsReimagined
         internal void PresentAction(float progress) => _progress = progress;
 
         internal Vector2 Facing => _direction;
+        /// <summary>Scales the walking hop (1 = original; the tower event NPCs use a calmer value).</summary>
+        internal float HopScale = 1f;
         internal int DefeatSpecies
         {
             get
@@ -395,6 +444,7 @@ namespace AzureDreamsReimagined
         /// <summary>Plays the extracted defeat sequence before this view is retired.</summary>
         internal float BeginDefeat()
         {
+            if (TryBeginReimaginedDefeat(out float duration)) return duration;
             if (!_communityFrames.TryGetValue("defeated", out var frames)) return 0f;
             int longest = 0;
             foreach (var row in frames)
@@ -414,7 +464,7 @@ namespace AzureDreamsReimagined
         internal bool PresentStatus(bool sleeping, bool exhausted, bool paralyzed)
         {
             bool hasCommunitySleep = _communityFrames.TryGetValue("sleep", out _);
-            bool canPresent = (_frames != null && (!sleeping || _columns > SleepColumn + 1)) ||
+            bool canPresent = _beldoSprites != null || (_frames != null && (!sleeping || _columns > SleepColumn + 1)) ||
                               (_communityFrames.Count > 0 && (!sleeping || hasCommunitySleep));
             _paralyzed = canPresent && paralyzed;
             if (!canPresent) return false;
@@ -429,7 +479,7 @@ namespace AzureDreamsReimagined
 
         private void LateUpdate()
         {
-            if (!_renderer || (_frames == null && _communityFrames.Count == 0)) return;
+            if (!_renderer || (_frames == null && _communityFrames.Count == 0 && _beldoSprites == null)) return;
             var camera = Camera.main;
             float angle = Mathf.Atan2(_direction.x, _direction.y) * Mathf.Rad2Deg;
             if (camera) angle -= camera.transform.eulerAngles.y;
@@ -454,9 +504,29 @@ namespace AzureDreamsReimagined
                 _renderer.color = _awakeColor;
                 _tinted = false;
             }
+            if (_renderer && (_ghost < 1f || _ghostApplied))
+            {
+                var ghostColor = _renderer.color; ghostColor.a = _ghost; _renderer.color = ghostColor;
+                _awakeColor.a = _ghost; _ghostApplied = _ghost < 1f;
+            }
+            if (_beldoSprites != null)
+            {
+                if (!_locomotion) _locomotion = GetComponentInParent<ActorLocomotionView>();
+                PresentRetailBeldo(octant);
+                return;
+            }
+            if (_frogAtlas)
+            {
+                var localPosition = transform.localPosition;
+                float hop = _walking && !_running ? Mathf.Sin(Mathf.Clamp01(_walkProgress) * Mathf.PI) * 0.16f * HopScale : 0f;
+                localPosition.y = _baseLocalY + hop;
+                transform.localPosition = localPosition;
+            }
             if (!_locomotion) _locomotion = GetComponentInParent<ActorLocomotionView>();
             bool hit = _locomotion && _locomotion.HitProgress < 1f;
-            if (_communityFrames.Count > 0)
+            int presentationOctant = CycloneAttacking ? (octant + Mathf.FloorToInt(_progress * 16f)) & 7 : octant;
+            bool reimagined = PresentReimaginedFrame(presentationOctant, hit, sleepTime);
+            if (!reimagined && _communityFrames.Count > 0)
             {
                 string action = _defeated ? "defeated" : hit ? "hit" : _sleeping ? "sleep" :
                     _progress < 1f ? (_casting ? "magic" : "attack") : _walking ? "walk" : "idle";
@@ -464,7 +534,7 @@ namespace AzureDreamsReimagined
                 if (frames is { Length: > 0 })
                     _renderer.sprite = frames[CommunityFrameIndex(action, frames.Length, sleepTime)];
             }
-            else
+            else if (!reimagined)
             {
                 int column = Mathf.FloorToInt(AnimationTime * 4f) & 1;
                 if (hit && UsesRetailLayout && _columns > IndexedHitColumn)
@@ -497,7 +567,8 @@ namespace AzureDreamsReimagined
                     }
                     frame = 0;
                 }
-                _renderer.sprite = _frames[frame];
+                // An empty frame table (atlas not loaded yet / failed) would still throw on frame 0.
+                if (_frames.Length > 0) _renderer.sprite = _frames[frame];
             }
             PresentCycloneWhirl();
 
@@ -558,6 +629,32 @@ namespace AzureDreamsReimagined
                 if (_whirls != null) foreach (var whirl in _whirls) if (whirl) whirl.enabled = false;
                 return;
             }
+            if (_whirls == null) return;
+            var source = _renderer.sprite;
+            float t = (_progress - 0.3f) / 0.7f;
+            float centre = source ? source.bounds.center.y : 0.3f;
+            for (int i = 0; i < _whirls.Length; i++)
+            {
+                var whirl = _whirls[i];
+                whirl.enabled = true;
+                whirl.sprite = source;
+                whirl.flipX = _renderer.flipX;
+                int step = (Mathf.FloorToInt(t * 8f) + i * 3) & 7;
+                Color tint = step % 2 == 0 ? new Color(0.85f, 1f, 0.9f) : new Color(0.45f, 0.9f, 0.6f);
+                tint.a = (t < 0.75f ? 0.55f : 0.55f * (1f - (t - 0.75f) / 0.25f)) * (i == 0 ? 1f : 0.7f);
+                whirl.color = tint;
+                float scale = 1.05f + 0.25f * t + 0.12f * i;
+                whirl.transform.localScale = Vector3.one * scale;
+                var rotation = Quaternion.Euler(0f, 0f, (i == 0 ? -1f : 1f) * t * 1080f + i * 45f);
+                var bodyCentre = source ? source.bounds.center : Vector3.zero;
+                if (whirl.flipX) bodyCentre.x = -bodyCentre.x;
+                whirl.transform.localPosition = new Vector3(0f, centre, -0.01f * (i + 1)) - rotation * (bodyCentre * scale);
+                whirl.transform.localRotation = rotation;
+            }
+        }
+
+        private void PrepareCycloneWhirls()
+        {
             if (_whirls == null)
             {
                 _whirls = new SpriteRenderer[2];
@@ -566,36 +663,13 @@ namespace AzureDreamsReimagined
                     var child = new GameObject("Cyclone whirl " + (i + 1));
                     child.transform.SetParent(transform, false);
                     _whirls[i] = child.AddComponent<SpriteRenderer>();
+                    _whirls[i].enabled = false;
                     _whirls[i].sharedMaterial = _renderer.sharedMaterial;
                     _whirls[i].sortingOrder = _renderer.sortingOrder + 1;
                 }
             }
-            var source = _renderer.sprite;
-            if (source && source != _whirlSource)
-            {
-                if (_whirlSprite) Destroy(_whirlSprite);
-                _whirlSource = source;
-                _whirlSprite = Sprite.Create(source.texture, source.rect, new Vector2(0.5f, 0.5f),
-                    source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-            }
-            float t = (_progress - 0.3f) / 0.7f;
-            float centre = source ? (0.5f - source.pivot.y / source.rect.height) * source.rect.height / source.pixelsPerUnit : 0.3f;
-            for (int i = 0; i < _whirls.Length; i++)
-            {
-                var whirl = _whirls[i];
-                whirl.enabled = true;
-                whirl.sprite = _whirlSprite;
-                whirl.flipX = _renderer.flipX;
-                // Eight palette steps of the retail effect: alternate pale wind and green tints.
-                int step = (Mathf.FloorToInt(t * 8f) + i * 3) & 7;
-                Color tint = step % 2 == 0 ? new Color(0.85f, 1f, 0.9f) : new Color(0.45f, 0.9f, 0.6f);
-                tint.a = (t < 0.75f ? 0.55f : 0.55f * (1f - (t - 0.75f) / 0.25f)) * (i == 0 ? 1f : 0.7f);
-                whirl.color = tint;
-                float scale = 1.05f + 0.25f * t + 0.12f * i;
-                whirl.transform.localScale = Vector3.one * scale;
-                whirl.transform.localPosition = new Vector3(0f, centre, -0.01f * (i + 1));
-                whirl.transform.localRotation = Quaternion.Euler(0f, 0f, (i == 0 ? -1f : 1f) * t * 1080f + i * 45f);
-            }
+            /* No per-frame sprite creation: whirls share the selected source
+               sprite and compensate its pivot with their local transform. */
         }
 
         private int CastColumn()
@@ -630,7 +704,10 @@ namespace AzureDreamsReimagined
 
         private void OnDestroy()
         {
-            if (_whirlSprite) Destroy(_whirlSprite);
+            AssetMode.Changed -= RefreshReimaginedPresentation;
+            ReleaseReimaginedFrames();
+            ReleaseRetailBeldo();
+            if (_whirlSprite) ReleaseSprite(_whirlSprite);
             ClearFrames();
             ClearCommunityFrames();
         }
@@ -638,7 +715,7 @@ namespace AzureDreamsReimagined
         private void ClearFrames()
         {
             if (_frames == null) return;
-            foreach (var sprite in _frames) Destroy(sprite);
+            foreach (var sprite in _frames) ReleaseSprite(sprite);
             _frames = null;
             _frameAtlas = null;
         }
@@ -649,8 +726,14 @@ namespace AzureDreamsReimagined
                 foreach (var row in action)
                     if (row != null)
                         foreach (var sprite in row)
-                            if (sprite) Destroy(sprite);
+                            if (sprite) ReleaseSprite(sprite);
             _communityFrames.Clear();
+        }
+
+        private static void ReleaseSprite(Sprite sprite)
+        {
+            if (!sprite) return;
+            if (Application.isPlaying) Destroy(sprite); else DestroyImmediate(sprite);
         }
     }
 }

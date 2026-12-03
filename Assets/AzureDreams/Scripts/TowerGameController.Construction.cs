@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -375,15 +376,17 @@ namespace AzureDreamsReimagined
 
         private Texture2D JordaDialoguePortrait(float started)
         {
+            int frame = JordaBlinkFrame(started);
+            if (AssetMode.IsReimagined) return StreamPortraitFrame(JordaPortrait, frame == 3 ? 1 : frame);
             var open = StreamPortrait(JordaPortrait);
             var closed = StreamPortrait(JordaEyesClosed);
             // The existing HD closed-eye artwork matches retail frame 2.
-            return JordaBlinkFrame(started) == 2 ? closed ?? open ?? StreamPortrait(JordaEyesClosedRetail) : open;
+            return frame == 2 ? closed ?? open ?? StreamPortrait(JordaEyesClosedRetail) : open;
         }
 
         private void DrawJordaBlink(Texture2D portrait, Rect box, float started)
         {
-            if (Event.current.type != EventType.Repaint) return;
+            if (AssetMode.IsReimagined || Event.current.type != EventType.Repaint) return;
             var halfClosed = StreamPortrait(JordaEyesHalfClosed);
             if (!portrait || !halfClosed || JordaBlinkFrame(started) is not (1 or 3)) return;
             // The original uses the same transitional pose in frames 1 and 3.
@@ -741,6 +744,14 @@ namespace AzureDreamsReimagined
         }
 
         // TOWN.BIN 0x2D6809–0x2D697F.
+        // TOWN.BIN 0x2D6800: the door scene is a one-day event ("We will finish the preparation soon").
+        // Fon used to stay on the cell in front of the door forever, so the theater could never be
+        // entered. He now stands there until the day after he thanked Koh (or until he does), then the
+        // theater is open and he is inside (theater_fon).
+        private const string FonTheaterDoorDayKey = StoryPrefix + "fon.theaterDoorDay";
+        private bool FonGuardsTheaterDoor => !TownSaveVariables.GetBool(StoryPrefix + "fon.theaterDoorThanked") ||
+            StoryDay <= TownSaveVariables.GetInt(FonTheaterDoorDayKey, -1);
+
         private bool FonTheaterDoorStory(NPCController npc)
         {
             if (TownSaveVariables.GetBool(StoryPrefix + "fon.theaterDoorThanked"))
@@ -749,6 +760,7 @@ namespace AzureDreamsReimagined
             return FonTalkSequence(npc, () =>
                 {
                     TownSaveVariables.SetBool(StoryPrefix + "fon.theaterDoorThanked", true);
+                    TownSaveVariables.SetInt(FonTheaterDoorDayKey, StoryDay);
                     PersistTownProgress();
                 },
                 new FonStoryLine("Hey, {name}! Hey, {name}!\nThank you ! I just love it!",
@@ -759,42 +771,69 @@ namespace AzureDreamsReimagined
                     "Não leve tudo tão a sério.\nFarei de Monsbaiya o melhor lugar para entretenimento."));
         }
 
+        // Pen (speaker 0x0E, carpenter's apprentice), TOWN.BIN 0x5EB002–0x5EBCA0. Every page is its own script entry;
+        // the native selector that picks one was not decoded, so the order follows the construction progress
+        // (ConstructionUpgradeScore) and the request stage: an inference. In the original Pen takes the money himself
+        // and asks where to build ("Where did you want to build it?", flag 0x12C9 F_playland_build); here the plan is
+        // unlocked and Tonka's lot/payment screen opens, which plays the same choice.
         private bool PenConstructionStory(NPCController npc, bool arcadePlanned)
         {
             int score = ConstructionUpgradeScore;
             int stage = TownSaveVariables.GetInt(ArcadeRequestStageKey);
             if (arcadePlanned)
-                return StoryTalk(npc, "The amusement-center plans are with Tonka. Once you have 3,000 G, he can begin.",
-                    "Os planos do centro de diversão estão com o Tonka. Quando você tiver 3.000 G, ele poderá começar.");
+                return TownDialogueSequence(npc, null, null,
+                    ("Hi, {name}.\nDid you bring some work again?", "Oi, {name}.\nTrouxe mais trabalho?"));
             if (score < 1)
-                return StoryTalk(npc, "A town needs to grow before it can play. Finish your first building improvement, then come back.",
-                    "Uma cidade precisa crescer antes de poder brincar. Faça sua primeira melhoria e depois volte.");
+                return TownDialogueSequence(npc, null, null,
+                    ("Hi {name}, fancy seeing you\nhere.", "Oi, {name}, que surpresa ver você\npor aqui."),
+                    ("The Boss will still not\nrecognize me as being\ncompetent.", "O Chefe ainda não me reconhece\ncomo alguém\ncompetente."),
+                    ("I just hope that he’ll give me\nsome work soon.", "Só espero que ele me dê algum\ntrabalho logo."),
+                    ("Just watch me, {name},\nI’m not going to remain a kid\nfor much longer.", "Pode esperar, {name},\nnão vou ser criança\npor muito tempo."));
             if (score < 2)
-                return StoryTalk(npc, "That is one improvement! Keep building—Monsbaiya is beginning to feel alive.",
-                    "Essa é uma melhoria! Continue construindo — Monsbaiya está começando a ganhar vida.");
+                return TownDialogueSequence(npc, null, null,
+                    ("Hi, {name}.\nDid you bring some work again?", "Oi, {name}.\nTrouxe mais trabalho?"));
             if (score < 3)
-                return StoryTalk(npc, "Two improvements already. One more and I will tell you my biggest dream.",
-                    "Duas melhorias já. Mais uma e vou contar meu maior sonho.");
+                return TownDialogueSequence(npc, null, null,
+                    ("{name}, listen to me.", "{name}, me escute."),
+                    ("The other day, I was finally\ngiven work that I’m in charge\nof.", "Outro dia, finalmente me deram\num trabalho pelo qual eu sou\nresponsável."),
+                    ("Whattaya say,\nLuck is starting to roll in my\nway.", "Que tal, hein?\nA sorte está começando a vir\npara o meu lado."));
             if (stage < 1)
-                return StoryTalk(npc, "My dream is an amusement center: games, lights, and a place where people can forget the Tower for a while.",
-                    "Meu sonho é um centro de diversão: jogos, luzes e um lugar onde as pessoas esqueçam a Torre por um tempo.", () =>
+                return TownDialogueSequence(npc, null, () =>
                     {
                         TownSaveVariables.SetInt(ArcadeRequestStageKey, 1);
                         PersistTownProgress();
-                    });
-            if (stage < 2)
-                return StoryAsk(npc, "Do you want me to ask Tonka for a 3,000 G amusement-center project?",
-                    "Quer que eu peça ao Tonka um projeto de centro de diversão de 3.000 G?",
-                    (T("Do you want me to pay for it?", "Quer que eu pague por isso?"), () =>
-                    {
-                        TownSaveVariables.SetInt(ArcadeRequestStageKey, 2);
-                        PersistTownProgress();
-                    }),
-                    (T("Not yet", "Ainda não"), null));
-            return StoryAsk(npc, "Will you hand Tonka the money and make the amusement center real?",
-                "Você vai entregar o dinheiro ao Tonka e tornar o centro de diversão realidade?",
-                (T("I'll hand you that money", "Vou entregar esse dinheiro"), () => UnlockConstructionPlan(ArcadePlanFlag)),
-                (T("Later", "Depois"), null));
+                    },
+                    ("Hi, {name}.", "Oi, {name}."),
+                    ("You’ve been bringing us a lot\nof work lately.\nDoes the tower pay well?", "Você tem trazido muito trabalho\npara nós ultimamente.\nA torre paga bem?"),
+                    ("I have a dream.\nI’m still a long long way from\nreaching the level of the Boss.", "Eu tenho um sonho.\nAinda estou muito, muito longe\ndo nível do Chefe."),
+                    ("But when it comes to detail,\nI’m very confident in my\nskills.", "Mas, quando o assunto é detalhe,\nconfio muito nas minhas\nhabilidades."),
+                    ("I’d like to take advantage of\nthis by building an amusement\ncenter someday filled with\nitems that take advantage of\nthese skills.", "Quero aproveitar isso e um dia\nconstruir um centro de diversão\ncheio de coisas que mostrem\nessas habilidades."));
+            int price = BuildingProjects.FirstOrDefault(project => project.Id == "arcade")?.Price ?? 3000;
+            void TooGood() => StoryTalk(npc, "I thought so.  It was too good\nto be true.", "Foi o que pensei. Era bom demais\npara ser verdade.");
+            return TownDialogueSequence(npc, null, () => StoryAsk(npc, "", "", null,
+                    (T("Do you want me to pay for it?", "Quer que eu pague?"), () => StoryAsk(npc, $"But it’ll cost {price}G.",
+                        $"Mas vai custar {price}G.", null,
+                        (T("I’ll hand you that money.", "Eu te dou esse dinheiro."), () =>
+                        {
+                            if (_gold < price) { TooGood(); return; }
+                            TownDialogueSequence(npc, null, () =>
+                                {
+                                    UnlockConstructionPlan(ArcadePlanFlag);
+                                    StoryTalk(npc, "All right.\nWatch closely, Pen the\nCarpenter’s at work!",
+                                        "Muito bem.\nPreste atenção: Pen, o\nCarpinteiro, está trabalhando!", OpenCarpenter);
+                                },
+                                ("...\nYou’re such a nice guy!", "...\nVocê é muito legal!"),
+                                ("I knew all along that some day\nyou’d become an influential\nfigure.", "Eu sempre soube que um dia\nvocê seria alguém\nimportante."),
+                                ("Where did you want to build it?", "Onde você quer que eu construa?"));
+                        }),
+                        (T("I don’t have enough money.", "Não tenho dinheiro suficiente."), TooGood))),
+                    (T("You’re right.", "Tem razão."), null)),
+                ("Hi, {name}.", "Oi, {name}."),
+                ("Before you know it, you’re\ndeveloping that warrior look\non your face.", "Quando se vê, você já está com\ncara de guerreiro."),
+                ("I talked to you about my dream,\ndidn’t I, {name}?", "Eu já te contei do meu sonho,\nnão contei, {name}?"),
+                ($"It’s going to cost {price}G,\nthough.", $"Mas vai custar {price}G."),
+                ("If you happen to meet someone\nwith lots of money, could you\nmention to that person about\nthe amusement center?", "Se encontrar alguém com muito\ndinheiro, pode falar para essa\npessoa do centro de diversão?"),
+                ("But I guess there’s no one in\nthis city that would seriously\nthink about an amusement\ncenter.", "Mas acho que ninguém nesta\ncidade pensaria a sério num\ncentro de diversão."));
         }
 
         // TOWN.BIN 0x66D823–0x66E546.
@@ -1001,6 +1040,10 @@ namespace AzureDreamsReimagined
                     return JordaTempleShop(npc, "Look at how beautiful this place is!", "Veja como este lugar está bonito!");
                 case "construction_fon" or "carpenter_fon" when !StoryBuilding("theater"):
                     return FonConstructionStory(npc, flags.IsFlagSet(TheaterPlanFlag));
+                case "construction_fon" or "carpenter_fon" when StoryBuilding("theater"):
+                    return FonOutsideComedyInvitation(npc);
+                case "shin" when OctopusDumplingStallAvailable:
+                    return ShinStall(npc);
                 case "theater_door_fon" when StoryBuilding("theater"):
                     return FonTheaterDoorStory(npc);
                 case "silver" when !StoryBuilding("circuit"):
@@ -1008,7 +1051,9 @@ namespace AzureDreamsReimagined
                 case "silver":
                     return SilverTalk(npc, "How are the Nyuels doing out at the track?",
                         "Como estão os Nyuels lá na pista?");
-                case "construction_pen" when !StoryBuilding("arcade"):
+                // Pen stays in the carpentry after the amusement center is built (his script has no line for leaving);
+                // once the plan is paid he keeps the original "Did you bring some work again?" line.
+                case "construction_pen":
                     return PenConstructionStory(npc, flags.IsFlagSet(ArcadePlanFlag));
             }
             return false;
@@ -1016,7 +1061,7 @@ namespace AzureDreamsReimagined
 
         private void SpawnConstructionResidents()
         {
-            if (StoryBuilding("theater"))
+            if (StoryBuilding("theater") && FonGuardsTheaterDoor)
             {
                 // Use the placed lot, rather than the theater's default coordinates:
                 // a player may choose a different construction lot for the building.
@@ -1228,45 +1273,45 @@ namespace AzureDreamsReimagined
         {
             if (!_constructionOpen || !InCarpenterShop) return;
             DrawHudPanel(new Rect(85, 86, 470, 301));
-            GUI.Label(new Rect(103, 101, 310, 24), T("Carpenter · Tonka", "Carpintaria · Tonka"));
+            ShopTitle(new Rect(103, 101, 432, 24), T("Carpenter · Tonka", "Carpintaria · Tonka"));
             if (_constructionConfirm)
             {
                 var project = _availableConstructionProjects[_constructionRow];
-                GUI.Label(new Rect(103, 140, 432, 50), _constructionMessage ??
+                CrispLabel(new Rect(103, 140, 432, 50), _constructionMessage ??
                     T($"For that, you’d be looking at about {project.Price}G.", $"Para isso, ficaria em cerca de {project.Price}G."));
-                if (GUI.Button(new Rect(103, 212, 215, 26), T("I’m buying.", "Vou pagar."))) ConfirmConstruction();
-                if (GUI.Button(new Rect(320, 212, 215, 26), T("Naw, forget it.", "Não, esqueça."))) BackFromCarpenter();
+                if (CrispButton(new Rect(103, 212, 215, 26), T("I’m buying.", "Vou pagar."))) ConfirmConstruction();
+                if (CrispButton(new Rect(320, 212, 215, 26), T("Naw, forget it.", "Não, esqueça."))) BackFromCarpenter();
                 return;
             }
             if (_constructionChoosingLot)
             {
-                GUI.Label(new Rect(103, 139, 432, 38), _constructionMessage ??
+                CrispLabel(new Rect(103, 139, 432, 38), _constructionMessage ??
                     T("Where in the city do you want it built?", "Onde na cidade você quer que eu construa?"));
                 for (int i = 0; i < _availableConstructionLots.Count; i++)
                 {
                     var lot = _availableConstructionLots[i];
-                    if (GUI.Button(new Rect(103, 195 + i * 28, 432, 25),
+                    if (CrispButton(new Rect(103, 195 + i * 28, 432, 25),
                         (i == _constructionLotRow ? "› " : "") + lot.Name))
                     { SelectConstructionLot(i); break; }
                 }
-                if (GUI.Button(new Rect(416, 350, 119, 26), WithCancelHint("Back", "Voltar"))) BackFromCarpenter();
+                if (ShopBackButton(new Rect(416, 350, 119, 26))) BackFromCarpenter();
                 return;
             }
             string prompt = _availableConstructionProjects.Count > 0 ? T("So what do you want me to build?", "Então, o que você quer que eu construa?") :
                 T("No projects are available.", "Nenhuma obra disponível.");
-            GUI.Label(new Rect(103, 139, 432, 38), _constructionMessage ?? prompt);
+            CrispLabel(new Rect(103, 139, 432, 38), _constructionMessage ?? prompt);
             int first = _constructionRow / ConstructionRows * ConstructionRows;
             for (int i = first; i < Mathf.Min(first + ConstructionRows, _availableConstructionProjects.Count); i++)
             {
                 var project = _availableConstructionProjects[i];
-                if (GUI.Button(new Rect(103, 195 + (i - first) * 28, 432, 25),
+                if (CrispButton(new Rect(103, 195 + (i - first) * 28, 432, 25),
                     (i == _constructionRow ? "› " : "") + project.Name + $"   {project.Price} G"))
                 { ChooseConstruction(i); break; }
             }
-            if (first > 0 && GUI.Button(new Rect(103, 350, 110, 26), T("Previous", "Anterior"))) _constructionRow = first - ConstructionRows;
+            if (first > 0 && ShopArrowButton(new Rect(103, 350, 110, 26), true)) _constructionRow = first - ConstructionRows;
             if (first + ConstructionRows < _availableConstructionProjects.Count &&
-                GUI.Button(new Rect(218, 350, 110, 26), T("Next", "Próxima"))) _constructionRow = first + ConstructionRows;
-            if (GUI.Button(new Rect(416, 350, 119, 26), WithCancelHint("Back", "Voltar"))) BackFromCarpenter();
+                ShopArrowButton(new Rect(218, 350, 110, 26), false)) _constructionRow = first + ConstructionRows;
+            if (ShopBackButton(new Rect(416, 350, 119, 26))) BackFromCarpenter();
         }
 
         private void ResetConstructionView()
@@ -1367,10 +1412,24 @@ namespace AzureDreamsReimagined
                 int count = reader.ReadInt32();
                 var texture = AssetMode.Load<Texture2D>(ConstructionResources + "Textures/" + textureName);
                 var material = new Material(shader) { mainTexture = texture };
+                ConfigureTownFlowerMaterial(material, textureName);
+                if (AssetMode.IsReimagined && IsTownTerrainAtlas(textureName))
+                    material.SetFloat(TownGroundDetailId, 1f);
                 if ((project.Id == "fountain" || project.Id == "home_2") && textureName is "page_44_clut_32390" or "page_44_clut_32448")
                 {
                     var water = Shader.Find("AzureDreams/TownWater");
                     if (water) material.shader = water;
+                    // The fountain: crystal-clear, faster water with splashes (Reimagined; the pool and the
+                    // house pond keep the normal style and assets).
+                    if (water && project.Id == "fountain")
+                    {
+                        // page_44_clut_32390 = basin (y 1.25), 32448 = the jet column (y 1.25..3.38) centred
+                        // on (63.5, 71.5) in the fountain mesh (world coordinates).
+                        bool jet = textureName == "page_44_clut_32448";
+                        material.SetFloat("_Crystal", jet ? 2f : 1f);
+                        material.SetVector("_FountainCenter", new Vector4(63.5f, 71.5f, 1.25f, 3.38f));
+                        if (jet) material.SetVector("_Flow", material.GetVector("_Flow") * 4f);
+                    }
                 }
                 materials[sub] = material;
                 _constructionGeometry.Add(material);
@@ -1418,8 +1477,12 @@ namespace AzureDreamsReimagined
             return outside;
         }
 
+        private readonly System.Collections.Generic.Dictionary<string, TownHouseDoor> _constructionDoors = new();
+
         private void EnterConstruction(BuildingProject project)
         {
+            // The door swings open as Koh goes in (open_door_to_target, then the map change).
+            if (_constructionDoors.TryGetValue(project.Id, out var door) && door && !door.IsOpeningOrOpen) door.Toggle();
             StartCoroutine(LoadInterior(ConstructionInterior(project), ConstructionReturnPosition(project), spawnAboveExitMarker: true));
         }
 

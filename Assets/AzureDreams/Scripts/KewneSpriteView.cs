@@ -3,7 +3,7 @@ using UnityEngine;
 namespace AzureDreamsReimagined
 {
     [DefaultExecutionOrder(10)]
-    public sealed class KewneSpriteView : MonoBehaviour
+    public sealed partial class KewneSpriteView : MonoBehaviour
     {
         internal float PlaybackSpeed { get; set; } = 1f;
         private float AnimationTime => Time.time * PlaybackSpeed;
@@ -38,6 +38,9 @@ namespace AzureDreamsReimagined
         private bool _townFlight;
 
         internal void SetTownFlight() => _townFlight = true;
+        // Lying on the floor: no hover bob while he sleeps there.
+        private bool _downed;
+        internal void SetDowned(bool downed) => _downed = downed;
         private SpriteRenderer _renderer;
         private ActorLocomotionView _locomotion;
         private Vector3 _facing = Vector3.back;
@@ -79,12 +82,16 @@ namespace AzureDreamsReimagined
 
         private void Start()
         {
+            _locomotion = GetComponent<ActorLocomotionView>();
+            _viewCamera = Camera.main;
             if (_frames == null) SetPalette(2, MonsterPaletteVariant.Enemy);
         }
 
         internal void SetPalette(int species, MonsterPaletteVariant variant)
         {
             BuildFrames(MonsterPalettes.Recolor(_atlas, species, variant), MonsterPalettes.Recolor(_actionsAtlas, species, variant));
+            _hdSpecies = species;
+            RefreshReimaginedPresentation();
             if (!_renderer || !_retailActionsAtlas || _retailActionsAtlas.width != 1920 || _retailActionsAtlas.height != 480) return;
             var atlas = MonsterPalettes.Recolor(_retailActionsAtlas, species, variant, indexed: true);
             if (_retailFrameAtlas == atlas) return;
@@ -126,7 +133,6 @@ namespace AzureDreamsReimagined
         private void LateUpdate()
         {
             if (!_renderer || _frames == null || _frames.Length == 0) return;
-            if (!_locomotion) _locomotion = GetComponent<ActorLocomotionView>();
             Vector3 delta = transform.position - _previousPosition;
             _previousPosition = transform.position;
             delta.y = 0f;
@@ -137,17 +143,17 @@ namespace AzureDreamsReimagined
             _stationarySeconds = canIdle ? _stationarySeconds + Time.deltaTime : 0f;
             bool landingIdle = _stationarySeconds >= 30f;
             bool groundedIdle = _stationarySeconds >= 31f;
-            var camera = Camera.main;
+            var camera = _viewCamera;
             float angle = Mathf.Atan2(_facing.x, _facing.z) * Mathf.Rad2Deg;
             if (camera)
             {
-                _renderer.transform.rotation = camera.transform.rotation;
+                _renderer.transform.rotation = Rendering.CameraFacingSprite.Billboard(camera);
                 angle -= camera.transform.eulerAngles.y;
             }
             int octant = Mathf.RoundToInt(angle / 45f) & 7;
             _renderer.flipX = octant >= 1 && octant <= 3;
             float lunge = !_carried && _attackProgress >= 0f ? Mathf.Sin(_attackProgress * Mathf.PI) : 0f;
-            float idleBob = !landingIdle && !moving && !_carried && _attackProgress < 0f
+            float idleBob = !_downed && !landingIdle && !moving && !_carried && _attackProgress < 0f
                 ? (1f - Mathf.Cos(AnimationTime * 4f)) * 0.022f : 0f;
             // Retail switches uphill at +32 and downhill below -16.
             int heightAttackColumn = _attackHeightOffset >= 32 ? 0 : _attackHeightOffset < -16 ? 6 : -1;
@@ -164,6 +170,7 @@ namespace AzureDreamsReimagined
                 ? Color.Lerp(Color.white, new Color(0.28f, 0.55f, 1f), 0.48f + 0.45f * Mathf.Sin(AnimationTime * 12f))
                 : Color.white;
             float hit = _locomotion ? _locomotion.HitProgress : 1f;
+            if (PresentReimaginedFrame(octant, moving, landingIdle, groundedIdle, hit)) return;
             if (!_carried && hit < 1f && _actions != null)
             {
                 _renderer.sprite = _actions[row * 9 + 6 + Mathf.Min(2, (int)(hit * 3f))];
@@ -205,6 +212,7 @@ namespace AzureDreamsReimagined
 
         private void OnDestroy()
         {
+            ReleaseReimaginedFrames();
             ClearFrames();
             ClearRetailFrames();
         }
@@ -212,18 +220,24 @@ namespace AzureDreamsReimagined
         private void ClearRetailFrames()
         {
             if (_retailActions == null) return;
-            foreach (var sprite in _retailActions) Destroy(sprite);
+            foreach (var sprite in _retailActions) ReleaseSprite(sprite);
             _retailActions = null;
         }
 
         private void ClearFrames()
         {
             if (_actions != null)
-                foreach (var sprite in _actions) if (sprite) Destroy(sprite);
+                foreach (var sprite in _actions) ReleaseSprite(sprite);
             _actions = null;
             if (_frames == null) return;
-            foreach (var sprite in _frames) if (sprite) Destroy(sprite);
+            foreach (var sprite in _frames) ReleaseSprite(sprite);
             _frames = null;
+        }
+
+        private static void ReleaseSprite(Sprite sprite)
+        {
+            if (!sprite) return;
+            if (Application.isPlaying) Destroy(sprite); else DestroyImmediate(sprite);
         }
     }
 }

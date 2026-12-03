@@ -29,16 +29,16 @@ namespace AzureDreamsReimagined
             2 => 10, // Brid
             3 => 19, // Rise
             14 => 24, // LoGrave and its elemental variants
-            15 => 24, 16 => 32, _ => 0
+            16 => 32, _ => 0
         };
 
         // NTSC spell_mp_costs at 0x800DD880. One MP is 256 internal units.
         private static readonly byte[] SpellMpByFamily = { 12, 8, 10, 16, 8, 8, 8, 6, 10, 16, 8, 12, 10, 9, 12, 20, 32 };
-        private static int NativeSpellCost(ActorRecord caster, int spell)
+        private static int NativeSpellCost(int spell)
         {
             int family = SpellFamily(spell);
             if (family < 0) return 0;
-            return SpellMpByFamily[family] * (HasTalent(caster, 256) ? 128 : 256);
+            return SpellMpByFamily[family] * 256; // base cost, see ConservedMpCost
         }
 
         private static int BallSpellLevel(int charges) => Mathf.Clamp(charges / 10, 0, 99);
@@ -64,12 +64,16 @@ namespace AzureDreamsReimagined
             public Vector3? MixSource;
             public Vector2Int MixDirection;
             public int MixPalette;
+            public int Element = -1;   // caster element, for the Reimagined particles (SpellVfx.cs)
+            public bool Mix, MixSword;  // Koh's mix magic, and whether he holds a sword (else a wand)
         }
 
         private readonly List<SpellCue> _spellCues = new();
         private Action _spellImpactAction;
         private Sprite _spellOrbSprite;
         private Texture2D _spellOrbTexture;
+        private Sprite _softOrbSprite;
+        private Texture2D _softOrbTexture;
         private bool _spellPresentationStarted;
         private float _spellElapsed;
         private string _messageBeforeSpellResolution;
@@ -77,8 +81,12 @@ namespace AzureDreamsReimagined
         private Texture2D _swordMixtureAtlas;
         private Sprite[,] _swordMixtureFrames;
 
-        private enum Mixture { None, Sword, Wave, Blade, Summon, Area }
+        private enum Mixture { None, Sword, Wave, Blade, Summon, Area, DarkWave }
 
+        // Owner-supplied FenLupis chart: Documentation/References/SpellMixtureReference.png.
+        // Dark Wave is absent from that chart; its cost comes from the native alternate_spell_mp_costs table
+        // (DUNGEON.BIN foff 1016148, spells 46-48 = 32, shifted by 6 = 2048 raw = 8 MP). The chart's Wall/Mirror 0.5 MP
+        // differs from the native 3<<6 = 0.75 MP; the chart value is kept pending the owner's decision.
         private static (Mixture Type, int Cost) MixtureFor(int spell) => SpellFamily(spell) switch
         {
             0 or 1 or 2 or 3 or 8 or 9 => (Mixture.Sword, 128),
@@ -87,6 +95,7 @@ namespace AzureDreamsReimagined
             5 or 6 => (Mixture.Blade, 128),
             7 => (Mixture.Summon, 512),
             10 or 11 or 12 => (Mixture.Area, 1024),
+            15 => (Mixture.DarkWave, 2048),
             _ => (Mixture.None, 0)
         };
 
@@ -97,7 +106,8 @@ namespace AzureDreamsReimagined
             Mixture.Sword => armed ? "Flame Sword" : "Flay Finger",
             Mixture.Wave => element == Element.Water ? "Snow Wave" : element == Element.Wind ? "Thunder Wave" : "Heat Wave",
             Mixture.Blade => element == Element.Water ? "Aqua Blade" : element == Element.Wind ? "Thunder Blade" : "Burning Blade",
-            Mixture.Summon => element == Element.Water ? "Snow Shoot" : element == Element.Wind ? "Gaia Shoot" : "Fire Shoot",
+            Mixture.Summon => element == Element.Water ? "Snow Shot" : element == Element.Wind ? "Gaia Shoot" : "Fire Shot",
+            Mixture.DarkWave => "Dark Wave",
             _ => element == Element.Water ? "Aqua Wheel" : element == Element.Wind ? "Earth Shaker" : "Mt. Burn"
         };
 
@@ -105,25 +115,56 @@ namespace AzureDreamsReimagined
         private int FamiliarMixSpell(ActorRecord actor)
         {
             if (actor == null) return 0;
-            for (int slot = 0; slot < MaxFamiliarSpells; slot++)
-            {
-                int spell = actor.U8(SpellSlotOffset(slot));
-                if (spell > 0 && MixtureFor(spell).Type != Mixture.None) return spell;
-            }
-            int native = UnitProfile(actor.Species)?.nativeSpellId ?? 0;
-            return native > 0 && MixtureFor(native).Type != Mixture.None ? native : 0;
+            FillFamiliarSpellList(actor, _familiarAiSpells);
+            foreach (var known in _familiarAiSpells)
+                if (MixtureFor(known.Spell).Type != Mixture.None) return known.Spell;
+            return 0;
         }
 
-        private void TryManualMixMagic(ActorRecord actor, GameObject view, Vector2Int from, Vector2Int origin, int spell)
+        private ActorRecord CastFamiliarMixForAttack()
         {
-            if (FamiliarMixSpell(actor) == 0 || !CanCastMagic(actor) || IsFamiliarLost(actor) || Distance(from, origin) > 2 || KohSkipsAction || IsFrog(_playerActor) || _carriedView ||
-                !FamiliarHasSight(from, origin)) return;
-            var (type, cost) = MixtureFor(spell);
-            if (type == Mixture.None) return;
-            if (HasTalent(actor, 256)) cost /= 2;
-            if ((actor.MpRaw < cost && !_mpProtection.ContainsKey(actor)) || !SpendMonsterMp(actor, cost)) return;
+            var blue = _blueCollarAlly;
+            // One mixture replaces Koh's strike. Try explicit orders before automatic Mix Magic, red then blue.
+            return TryFamiliarMixForAttack(_familiarActor, _familiar, _familiarCell, manual: true) ??
+                TryFamiliarMixForAttack(blue?.Actor, blue?.View, blue?.Cell ?? default, manual: true) ??
+                TryFamiliarMixForAttack(_familiarActor, _familiar, _familiarCell, manual: false) ??
+                TryFamiliarMixForAttack(blue?.Actor, blue?.View, blue?.Cell ?? default, manual: false);
+        }
 
-            int level = actor.U8(8) == spell ? Mathf.Max(1, actor.U8(9)) : actor.Level;
+        private ActorRecord TryFamiliarMixForAttack(ActorRecord actor, GameObject view, Vector2Int from, bool manual)
+        {
+            if (!view || actor == null) return null;
+            bool hasOrder = _pendingFamiliarCommands.TryGetValue(actor, out var order);
+            bool wantsMix = manual ? hasOrder && order.Order == ManualOrder.Assist :
+                !hasOrder && (actor != _familiarActor || !_familiarWaiting) &&
+                _familiarOrders.TryGetValue(actor, out var orders) &&
+                // Retail "back up with magic" joins Koh's strike with a mixture too.
+                orders.Ai is FamiliarAi.MixMagic or FamiliarAi.Support;
+            return wantsMix && TryCastSelectedMixMagic(actor, view, from, manual ? OrderedFamiliarSpell(actor) : RandomFamiliarMixSpell(actor)) ? actor : null;
+        }
+
+        private bool TryCastMixMagic(ActorRecord actor, GameObject view, Vector2Int from) =>
+            TryCastSelectedMixMagic(actor, view, from, FamiliarMixSpell(actor));
+
+        private bool TryCastSelectedMixMagic(ActorRecord actor, GameObject view, Vector2Int from, int spell)
+        {
+            var origin = _playerCell;
+            if (_kohMixingThisTurn || spell == 0 || actor.Hp == 0 || !CanCastMagic(actor) || IsSubmerged(actor) ||
+                SlowBlocksAction(actor) || Combat.HasStatus(actor, StatusId.CONFUSION) ||
+                (actor == _familiarActor && _landingFamiliar) || IsFamiliarLost(actor) || Distance(from, origin) > 2 ||
+                KohSkipsAction || IsFrog(_playerActor) || _carriedView || !FamiliarHasSight(from, origin)) return false;
+            var (type, cost) = MixtureFor(spell);
+            if ((actor.MpRaw < ConservedMpCost(actor, cost) && !_mpProtection.ContainsKey(actor)) ||
+                !SpendMonsterMp(actor, cost)) return false;
+
+            int level = actor.Level;
+            for (int slot = 0; slot < MaxFamiliarSpells; slot++)
+            {
+                int offset = SpellSlotOffset(slot);
+                if (actor.U8(offset) != spell) continue;
+                level = Mathf.Max(1, actor.U8(offset + 1));
+                break;
+            }
             if (actor.Spells != null)
                 foreach (var known in actor.Spells)
                 {
@@ -132,7 +173,7 @@ namespace AzureDreamsReimagined
                     break;
                 }
             level = EffectiveSpellLevel(actor, level);
-            int element = UnitElement(actor);
+            int element = MixSpellElement(spell, actor);
             var direction = _towerFacing;
             var front = origin + direction;
             bool canHitFront = FamiliarHasSight(origin, front);
@@ -144,9 +185,25 @@ namespace AzureDreamsReimagined
             string name = MixtureName(type, element, weapon != null);
             _message = T($"Koh uses {name}.", $"Koh usa {name}.");
             QueueMonsterSpriteAction(view, origin - from, casting: true);
+            RevertManoevaDisguise(actor);
+
+            // Clay Halo: Dark Wave mixture defeats enemies in the 3x3 block ahead.
+            if (type == Mixture.DarkWave)
+            {
+                var center = origin + direction * 2;
+                for (int i = 0; i < _creatures.Count; i++)
+                {
+                    var creature = _creatures[i];
+                    if (Mathf.Abs(creature.Cell.x - center.x) > 1 || Mathf.Abs(creature.Cell.y - center.y) > 1 ||
+                        creature.Health <= 0 || IsSacredTile(creature.Cell)) continue;
+                    QueueCreatureDamage(_playerActor, i, creature.Health, element: element);
+                }
+                QueueElementalMixtureCue(element, origin, front);
+                return true;
+            }
 
             if (type is Mixture.Sword or Mixture.Blade ||
-                (type == Mixture.Wave && element != Element.Wind && adjacent >= 0))
+                (type == Mixture.Wave && adjacent >= 0))
             {
                 QueueSwordMixtureCue(element, from, origin, canHitFront ? front : origin, direction);
                 int damage = 0;
@@ -155,7 +212,7 @@ namespace AzureDreamsReimagined
                     var target = _creatures[adjacent].Actor;
                     damage = WithItemCombatEffects(_playerActor, PlayerWeaponDamage(), target, origin, front, element,
                         type == Mixture.Sword ? level : 0);
-                    QueueCreatureDamage(_playerActor, adjacent, damage, wand, element);
+                    QueueCreatureDamage(_playerActor, adjacent, damage, wand, element, contact: type == Mixture.Sword);
                     if (type == Mixture.Blade && damage > 0 && element != Element.Water)
                     {
                         sbyte status = element == Element.Wind ? StatusId.PARALYSIS : StatusId.BLIND;
@@ -165,9 +222,18 @@ namespace AzureDreamsReimagined
                 if (type == Mixture.Blade && element == Element.Water && adjacent >= 0)
                 {
                     QueueElementalMixtureCue(element, front, front, delay: 0.44f);
-                    HitMixtureTarget(adjacent, origin, 10, level, element);
+                    HitMixtureTarget(adjacent, origin, 8, level, element);
                 }
-                if (type is Mixture.Sword or Mixture.Blade) return;
+                if (type is Mixture.Sword or Mixture.Blade) return true;
+            }
+
+            if (type == Mixture.Summon && element == Element.Water)
+            {
+                int room = BellRoomAt(origin);
+                if (room >= 0) HitMixtureArea(origin, origin, 0, room, 12, level, element);
+                else if (adjacent >= 0) HitMixtureTarget(adjacent, origin, 12, level, element);
+                QueueElementalMixtureCue(element, origin, origin);
+                return true;
             }
 
             if (type is Mixture.Wave or Mixture.Summon)
@@ -184,20 +250,18 @@ namespace AzureDreamsReimagined
                     end = next;
                     target = CreatureAt(end);
                     if (stopOnEnemy && target >= 0) break;
-                    if (!stopOnEnemy && target >= 0) HitMixtureTarget(target, origin, 16, level, element);
+                    if (!stopOnEnemy && target >= 0) HitMixtureTarget(target, origin, 12, level, element);
                 }
-                float delay = type == Mixture.Wave && adjacent >= 0 && element != Element.Wind ? 0.44f : 0f;
+                float delay = type == Mixture.Wave && adjacent >= 0 ? 0.44f : 0f;
                 QueueElementalMixtureCue(element, origin, end, delay);
                 if (type == Mixture.Wave && target >= 0)
-                    HitMixtureTarget(target, origin, SpellFamily(spell) == 14 ? 24 : 12, level, element);
-                if (type == Mixture.Summon && element == Element.Water)
-                    HitMixtureArea(origin, end, 2, BellRoomAt(end), 16, level, element);
-                return;
+                    HitMixtureTarget(target, origin, 10, level, element);
+                return true;
             }
 
             if (element == Element.Fire)
             {
-                var center = origin + direction * 4;
+                var center = origin;
                 HitMixtureArea(origin, center, 3, -1, 16, level, element);
                 QueueElementalMixtureCue(element, origin, canHitFront ? front : origin);
             }
@@ -208,6 +272,7 @@ namespace AzureDreamsReimagined
                 else if (adjacent >= 0) HitMixtureTarget(adjacent, origin, 16, level, element);
                 QueueElementalMixtureCue(element, origin, room < 0 && canHitFront ? front : origin);
             }
+            return true;
         }
 
         private void HitMixtureArea(Vector2Int origin, Vector2Int center, int radius, int room,
@@ -246,7 +311,8 @@ namespace AzureDreamsReimagined
             {
                 From = CellPosition(origin) + Vector3.up * 0.36f,
                 To = CellPosition(end) + Vector3.up * 0.36f,
-                Color = color, Impact = impact, Delay = delay,
+                Color = color, Impact = impact, Delay = delay, Element = element, Mix = true,
+                MixSword = CombatGear(_playerActor, false)?.Kind == ItemSystem.Kind.Sword,
                 Travel = Mathf.Clamp(0.23f + Distance(origin, end) * 0.08f, 0.23f, 1.05f)
             });
         }
@@ -262,6 +328,8 @@ namespace AzureDreamsReimagined
                 MixSource = CellPosition(familiar) + Vector3.up * 0.40f,
                 MixDirection = direction,
                 MixPalette = palette,
+                Element = element, Mix = true,
+                MixSword = CombatGear(_playerActor, false)?.Kind == ItemSystem.Kind.Sword,
                 Color = color,
                 Impact = impact,
                 Travel = 0.28f
@@ -312,7 +380,7 @@ namespace AzureDreamsReimagined
             float distance = Vector3.Distance(from, reflection ?? to) + (reflection.HasValue ? Vector3.Distance(reflection.Value, to) : 0f);
             _spellCues.Add(new SpellCue
             {
-                From = from, To = to, ReflectFrom = reflection, Family = family, Color = color, Impact = impact,
+                From = from, To = to, ReflectFrom = reflection, Family = family, Color = color, Impact = impact, Element = element,
                 FireWall = spell == FireWallSpell, CycloneSmoke = cycloneSmoke,
                 Travel = Mathf.Clamp(0.30f + distance * 0.08f, 0.30f, 1.05f)
             });
@@ -354,7 +422,7 @@ namespace AzureDreamsReimagined
                     }
                     continue;
                 }
-                if (!cue.Orb) cue.Orb = CreateSpellOrb(cue.Color);
+                if (!cue.Orb) { cue.Orb = CreateSpellOrb(cue.Color); AttachSpellTrail(cue.Orb, cue.Family, cue.Element, cue.Color); }
                 float t = Mathf.Clamp01((elapsed - charge) / cue.Travel);
                 Vector3 position = Vector3.Lerp(cue.From, cue.To, t);
                 if (cue.ReflectFrom is Vector3 mirror)
@@ -385,6 +453,7 @@ namespace AzureDreamsReimagined
                 if (t >= 1f && !cue.HitShown)
                 {
                     cue.HitShown = true;
+                    SpellImpactVfx(cue.To, cue.Family, cue.Element, cue.Color, cue.Mix, cue.MixSword);
                     if (cue.FireWall) PresentFireWall(cue.To);
                     else if (cue.Impact != null) SpawnFx(AssetMode.Load<GameObject>("FX/" + cue.Impact), cue.To);
                 }
@@ -425,7 +494,7 @@ namespace AzureDreamsReimagined
                 cue.Orb = null;
                 return false;
             }
-            if (!cue.Orb) cue.Orb = CreateSpellOrb(cue.Color);
+            if (!cue.Orb) { cue.Orb = CreateSpellOrb(cue.Color); AttachSpellTrail(cue.Orb, cue.Family, cue.Element, cue.Color); }
             if (_spellElapsed < linkDuration)
             {
                 float link = Mathf.Clamp01(_spellElapsed / linkDuration);
@@ -449,6 +518,7 @@ namespace AzureDreamsReimagined
             {
                 cue.HitShown = true;
                 SpawnFx(AssetMode.Load<GameObject>("FX/" + cue.Impact), cue.To);
+                SpellImpactVfx(cue.To, 0, cue.Element, cue.Color, mix: true, sword: cue.MixSword);
             }
             return true;
         }
@@ -570,12 +640,36 @@ namespace AzureDreamsReimagined
             var view = new GameObject("Spell projectile");
             view.transform.SetParent(transform, false);
             var sprite = view.AddComponent<SpriteRenderer>();
-            sprite.sprite = _spellOrbSprite;
+            sprite.sprite = AssetMode.IsReimagined ? SoftOrbSprite() : _spellOrbSprite;
             sprite.color = color;
             sprite.sortingOrder = 3;
             view.AddComponent<CameraFacingSprite>();
             _generated.Add(view);
             return sprite;
+        }
+
+        /// <summary>Remake orb for projectiles and hit puffs: a smooth core and halo instead of 9x9 pixels.</summary>
+        private Sprite SoftOrbSprite()
+        {
+            if (_softOrbSprite) return _softOrbSprite;
+            const int size = 64;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (x + 0.5f) / size * 2f - 1f, dy = (y + 0.5f) / size * 2f - 1f;
+                float radius = Mathf.Sqrt(dx * dx + dy * dy);
+                float core = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.28f, 0.72f, radius));
+                float edge = Mathf.Clamp01(1f - radius);
+                pixels[y * size + x] = new Color32(255, 255, 255,
+                    (byte)Mathf.RoundToInt(Mathf.Clamp01(core + edge * edge * 0.45f) * 255f));
+            }
+            _softOrbTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            { name = "Soft spell orb", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            _softOrbTexture.SetPixels32(pixels);
+            _softOrbTexture.Apply(false, true);
+            _softOrbSprite = Sprite.Create(_softOrbTexture, new Rect(0, 0, size, size), Vector2.one * 0.5f, size);
+            return _softOrbSprite;
         }
 
         private void ClearSpellPresentation()

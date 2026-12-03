@@ -14,6 +14,7 @@ namespace AzureDreamsReimagined
         // Use the ordinary NPC interaction, portrait and collision path for story actors.
         private void SpawnStoryResident(string prefabId, string id, string name, Vector2Int cell, Vector3? placedPosition = null)
         {
+            if (id == "mia" && MiaGoneToday) return;
             var prefab = FindStoryResidentPrefab(prefabId);
             if (!prefab) return;
             if (_interior)
@@ -72,6 +73,14 @@ namespace AzureDreamsReimagined
                 (id == "mia" && (MiaStage() > MiaPoolDate ||
                     TownRetailScriptFlags.CreatePersistent().IsFlagSet(MiaPoolPresentFlag)))))
                 ApplyPoolPresentation(npc);
+            // Every other pool resident with a retail body (grandpa, bathers, Barry and the Kims...)
+            // also swims when standing in the water, instead of floating on top of it.
+            else if (StoryRoom == PoolOpenRoom && InRestoredPool && retailSprite)
+            {
+                var swimmer = npc.GetComponent<PoolSwimmerView>();
+                if (!swimmer) swimmer = npc.gameObject.AddComponent<PoolSwimmerView>();
+                swimmer.Configure(_interior);
+            }
             if (prefabId == id)
             {
                 if (!instance.TryGetComponent<TownDialogueProgress>(out var progress))
@@ -135,7 +144,8 @@ namespace AzureDreamsReimagined
                 break;
             }
             int nicoStage = StoryStage("nico");
-            if (nicoStage is NicoFirstDonation or NicoSecondDonation or NicoFountainTalk)
+            if (nicoStage is NicoFirstDonation or NicoSecondDonation or NicoFountainTalk ||
+                (nicoStage == NicoAfterSelfiEgg && SelfiGaveKohEgg && StoryNewDay("nico")))
                 SpawnStoryResident("nico", "nico", "Nico", TownResidentPlacementCatalog.GetTownCells("nico")[0]);
             if ((nicoStage == NicoCheroIntroduction && StoryNewDay("nico")) ||
                 nicoStage is NicoGhoshConfrontation or NicoCheroOpinion or StoryComplete)
@@ -157,7 +167,7 @@ namespace AzureDreamsReimagined
                 foreach (var (door, interior) in _facadeInteriors)
                 {
                     if (!door || interior != CherrlHouse) continue;
-                    Vector3 atWindow = door.Threshold + new Vector3(1.5f, 0f, 1.25f);
+                    Vector3 atWindow = door.Threshold + new Vector3(-1.5f, 0f, 1.25f);
                     SpawnStoryResident("cherrl", "cherrl", "Cherrl",
                         new Vector2Int(Mathf.RoundToInt(atWindow.x), Mathf.RoundToInt(atWindow.z)));
                     break;
@@ -169,6 +179,7 @@ namespace AzureDreamsReimagined
         {
             if (room == BarRoom && OkamiBarClosed) return npc.npcId == "okami";
             if (npc.npcId == "selfi" && room == RhodesHouse) return false;
+            if (npc.npcId == "mia" && MiaGoneToday) return false;
             if (room == RestaurantRoom && npc.npcId != "patty" && PattyAloneInRestaurant) return false;
             if (npc.npcId == "cherrl" && room == CherrlHouse)
                 return StoryStage("cherrl") is < CherrlHerbDelivered or CherrlNurseChoice or >= CherrlHomeRecovery;
@@ -238,7 +249,7 @@ namespace AzureDreamsReimagined
                     }
                     break;
                 case CarpenterInterior:
-                    if (!StoryBuilding("arcade") && !FindStoryActor("construction_pen"))
+                    if (!FindStoryActor("construction_pen"))
                     {
                         string penPrefab = FindStoryResidentPrefab("pen") ? "pen" : "dar";
                         SpawnStoryResident(penPrefab, "construction_pen", "Pen", default);
@@ -254,10 +265,8 @@ namespace AzureDreamsReimagined
                     break;
                 case TheaterRoom:
                     SpawnStoryResident("dar", "theater_fon", "Fon", default);
-                    SpawnStoryResident("monster_shop_hunter", "theater_audience", T("Spectator", "Espectador"), default);
                     SpawnStoryResident("nico", "nico_theater", "Nico", default);
-                    SetRoomDialogue("theater_audience", T("The dancing is great, but I can't wait to hear the stand-up comedy.",
-                        "A dança é ótima, mas mal posso esperar pelo número de comédia."));
+                    SpawnTheaterAudience();
                     break;
                 case PoolClosedRoom:
                     SpawnStoryResident("monster_shop_hunter", "wookie", "Wotta", default);
@@ -307,7 +316,12 @@ namespace AzureDreamsReimagined
         {
             if (_townPeople.Exists(candidate => candidate && candidate.npcId == "nico_ghosh")) return;
             int priorCount = _townPeople.Count;
-            SpawnStoryResident("ghosh", "nico_ghosh", "Ghosh", TownResidentPlacementCatalog.GetTownCells("nico_ghosh")[0]);
+            Vector2Int cell = TownResidentPlacementCatalog.GetTownCells("nico_ghosh")[0];
+            SpawnStoryResident("ghosh", "nico_ghosh", "Ghosh", cell);
+            // He is a scripted guest: he must show up even when every nearby cell counts as occupied.
+            if (_townPeople.Count == priorCount)
+                SpawnStoryResident("ghosh", "nico_ghosh", "Ghosh", cell,
+                    RetailTownActorPosition(CellPosition(cell), 0f));
             if (_townPeople.Count > priorCount)
             {
                 var ghosh = _townPeople[_townPeople.Count - 1];
@@ -413,6 +427,10 @@ namespace AzureDreamsReimagined
             },
             new VisitorLine[]
             {
+                // DUNGEON.BIN 0x7D2600–0x7D2A40; the actions between lines are in TowerGameController.SelfiUBoatChase.cs.
+                new(VisitorSpeaker.Koh, "?", "?"),
+                new(VisitorSpeaker.Koh, "!!", "!!"),
+                new(VisitorSpeaker.Koh, "!!!!!!", "!!!!!!"),
                 new(VisitorSpeaker.Koh, "Woahhhhh...!", "Uauuuuu...!"),
                 new(VisitorSpeaker.Koh, "Oh!", "Oh!"),
                 new(VisitorSpeaker.Koh, "Selfi!?", "Selfi!?"),

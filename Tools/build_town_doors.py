@@ -122,6 +122,9 @@ for index in range(len(doorway_faces)):
                 style=shop_styles.get(center, "Residence"))
     if center in interiors:
         door["interior"] = interiors[center]
+        # Per-building doors drawn from each exterior's palette (Tools/build_building_doors.py).
+        door["style"] = {"Interior_0e_restaurant": "Restaurant", "Interior_21_rhodes_house": "Rhodes",
+                         "Interior_0f_hospital": "Hospital", "Interior_11_temple": "Temple"}.get(door["interior"], door["style"])
     doors.append(door)
 
 # The pool has a rounded, bespoke facade rather than the 22-vertex

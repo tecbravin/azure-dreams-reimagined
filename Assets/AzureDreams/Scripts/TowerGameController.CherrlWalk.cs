@@ -142,14 +142,18 @@ namespace AzureDreamsReimagined
             _fadeToBlack=1f;
             cherrl.enabled=false;
             _cherrlWalkCarrying=true;
-            _player.transform.position=RetailTownActorPosition(CherrlWalkClinicApproach,TownActorFootOffset);
+            // Walk to the hospital's own door (it used to be a fixed point by the casino).
+            var hospital=_builtTownLots.Find(project=>project.Id=="hospital");
+            Vector3 clinicDoor=hospital!=null ? new Vector3(hospital.Entrance.x,0f,hospital.Entrance.y+.35f) : CherrlWalkClinicDoor;
+            Vector3 clinicApproach=clinicDoor+Vector3.forward*3.75f;
+            _player.transform.position=RetailTownActorPosition(clinicApproach,TownActorFootOffset);
             _townFacing=Vector2.down;
             _kohSprite?.PresentLift(true);
             UpdateCherrlWalkCarry();
             UpdateCameraFollow(snap:true);
             _fadeToBlack=0f;
             var from=_player.transform.position;
-            var destination=RetailTownActorPosition(CherrlWalkClinicDoor,TownActorFootOffset);
+            var destination=RetailTownActorPosition(clinicDoor,TownActorFootOffset);
             for(float t=0;t<1.1f;t+=Time.unscaledDeltaTime)
             {
                 if(version!=_cherrlWalkVersion || !_player || !cherrl)yield break;
@@ -167,8 +171,47 @@ namespace AzureDreamsReimagined
             TownSaveVariables.SetBool(CherrlWalkCompletedKey,true);
             PersistTownProgress();
             ResetCherrlWalk();
+            CherrlHospitalBedScene();
+        }
+
+        // Inside the hospital: Cherrl in a bed, her mother worried at her side (original lines, TOWN.BIN
+        // 0x661361-0x66157E: Cherrl 0x0D, mother 0x1A). Bed: the cot at X12-14 / Z12-16 of the captured
+        // hospital mesh. Then Hush's assessment as before.
+        private void CherrlHospitalBedScene()
+        {
+            var bed=RetailTownActorPosition(new Vector3(13f,0f,14f),0f);
+            var cherrl=FindStoryActor("cherrl");
+            if(!cherrl){ SpawnStoryResident("cherrl","cherrl","Cherrl",default,bed); cherrl=FindStoryActor("cherrl"); }
+            if(cherrl)
+            {
+                cherrl.transform.position=bed+Vector3.up*.5f;
+                RetailResidentBanks.ApplyBank(cherrl.gameObject,"cheril_bed");
+                cherrl.enabled=false;
+            }
+            var nadia=FindStoryActor("nadia");
+            var side=RetailTownActorPosition(new Vector3(15.2f,0f,14.3f),0f);
+            if(!nadia){ SpawnStoryResident("dar","nadia","Nadia",default,side); nadia=FindStoryActor("nadia"); }
+            if(nadia)
+            {
+                nadia.transform.position=side;
+                nadia.transform.rotation=Quaternion.LookRotation(Vector3.left);
+                nadia.enabled=false;
+            }
+            RefreshTownNpcCells();
             var hush=FindStoryActor("hush");
-            if(hush)CherrlWalkAssessment(hush);
+            void Assessment(){ if(hush)CherrlWalkAssessment(hush); else AdvanceTownStory("cherrl",CherrlHerbAvailable); }
+            if(!cherrl){ Assessment(); return; }
+            CherrlTalkSequence(cherrl,()=>StoryAsk(cherrl,"Phew...\nI think I'm getting tired.","Ufa...\nAcho que estou ficando cansada.",
+                    (T("Get some sleep.","Durma um pouco."),Goodnight),(T("All right, see you later.","Tudo bem, até mais tarde."),Goodnight)),
+                new CherrlStoryLine(0,"I'm really sorry, {name}.\nI'm always causing trouble for\nyou.","Sinto muito, {name}.\nEstou sempre dando trabalho\npara você."),
+                new CherrlStoryLine(0,"But I'm still very happy.\n... even if it was for a short\nwhile, my dream did come true.",
+                    "Mas estou muito feliz.\n... mesmo que tenha sido por pouco\ntempo, meu sonho se realizou."));
+            void Goodnight()=>StoryTalk(cherrl,"Okay.\nSee you again, {name}.","Está bem.\nAté a próxima, {name}.",()=>
+            {
+                if(nadia) StoryTalk(nadia,"It is not unusual for Cherrl to\nfaint.\nDo not feel guilty about it.",
+                    "Não é raro a Cherrl\ndesmaiar.\nNão se sinta culpado.",()=>{ TownSaveVariables.SetBool(CherrlWalkApologyKey,true); PersistTownProgress(); Assessment(); });
+                else Assessment();
+            });
         }
 
         private bool CherrlWalkAssessment(NPCController hush) =>

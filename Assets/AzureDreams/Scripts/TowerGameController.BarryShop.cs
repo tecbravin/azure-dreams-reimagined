@@ -27,7 +27,6 @@ namespace AzureDreamsReimagined
         private static readonly (byte Kind, byte Subtype, int Price, int Floor)[] BarryStock =
         {
             (ItemKind.Sword, 3, 200, 0),
-            (ItemKind.Wand, FireStaffSubtype, 300, 0),
             (ItemKind.Herb, ShopMedicinalHerbSubtype, ShopMedicinalHerbPrice, 0),
             (ItemKind.Wand, 1, 20, 0),       // Wooden Wand
             (ItemKind.Shield, 1, 100, 0),    // Wood Shield
@@ -81,7 +80,7 @@ namespace AzureDreamsReimagined
         // Base resale values indexed by retail subtype. Zero denotes a weapon Barry will not buy.
         private static readonly int[] BarrySwordValues = { 0, 1000, 50, 100, 150, 400, 400, 400, 800, 10000, 10000, 0, 0, 1000, 1000, 4000, 50 };
         private static readonly int[] BarryWandValues = { 0, 10, 5000, 1000, 100, 1000, 150, 150, 150, 500, 150 };
-        private static readonly int[] BarryShieldValues = { 0, 50, 30, 1000, 100, 150, 300, 1500, 600, 600, 600, 600 };
+        private static readonly int[] BarryShieldValues = { 0, 50, 30, 1000, 100, 150, 300, 1500, 600, 600, 600, 600, 0, 1000, 2000 };
 
         private readonly List<(int Index, DungeonItemEntry Item, int Price)> _barryOffers = new();
         private BarryShopPage _barryPage;
@@ -129,6 +128,7 @@ namespace AzureDreamsReimagined
         private static int BarryResalePrice(DungeonItemEntry item)
         {
             if (IsSword(item, DarkSword) && Inventory.IsCursedEquipment(item)) return 50000;
+            if (item.Kind == ItemKind.Shield && item.Subtype == DarkShield) return Inventory.IsCursedEquipment(item) ? 50000 : 10000;
             int[] values = item.Kind switch
             {
                 ItemKind.Sword => BarrySwordValues,
@@ -261,13 +261,13 @@ namespace AzureDreamsReimagined
         {
             if (_barryPage == BarryShopPage.Closed) return;
             DrawHudPanel(new Rect(85, 86, 470, 301));
-            GUI.Label(new Rect(103, 101, 310, 24), _wreathItemSale ? T("Wreath - Sell Items", "Wreath - Vender Itens") : _hospitalHerbShop ? T("Hospital - Hush", "Hospital - Hush") : T("Blacksmith - Barry", "Ferraria - Barry"));
+            ShopTitle(new Rect(103, 101, 432, 24), _wreathItemSale ? T("Wreath - Sell Items", "Wreath - Vender Itens") : _hospitalHerbShop ? T("Hospital - Hush", "Hospital - Hush") : T("Blacksmith - Barry", "Ferraria - Barry"));
             if (_barryPage == BarryShopPage.Temper) { DrawBarryTemper(); return; }
 
             if (_barryPage == BarryShopPage.Farewell)
             {
-                DrawHudText(new Rect(103, 139, 432, 50), T("Then good-bye.", "Então, até logo."), _messageStyle, dialogue: true);
-                if (GUI.Button(new Rect(103, 212, 432, 26), WithInteractHint("Continue", "Continuar"))) ChooseBarryOption(0);
+                ShopDialogue(new Rect(103, 139, 432, 50), T("Then good-bye.", "Então, até logo."), _messageStyle);
+                if (ShopButton(new Rect(103, 212, 432, 26), WithInteractHint("Continue", "Continuar"))) ChooseBarryOption(0);
                 return;
             }
 
@@ -281,12 +281,12 @@ namespace AzureDreamsReimagined
                 if (_barryFeedback == null) confirmation = DrawEquipmentCurseIcon(confirmation, item);
                 string offer = _hospitalHerbShop ? $"{action} {InventoryItemName(item)} ({price}G)?" :
                     buying ? T($"That’ll be {price}G.", $"São {price}G.") : T($"How about {price}G?", $"Que tal {price}G?");
-                GUI.Label(confirmation, _barryFeedback ?? offer);
+                ShopLabel(confirmation, _barryFeedback ?? offer);
                 string accept = _hospitalHerbShop ? WithInteractHint("Confirm", "Confirmar") :
                     buying ? T("I’ll buy.", "Vou comprar.") : T("I’ll sell.", "Vou vender.");
                 string decline = _hospitalHerbShop ? T("Back", "Voltar") : T("My mistake.", "Foi engano meu.");
-                if (GUI.Button(new Rect(103, 212, 215, 26), accept)) TradeWithBarry();
-                if (GUI.Button(new Rect(320, 212, 215, 26), decline)) BackFromBarryShop();
+                if (ShopButton(new Rect(103, 212, 215, 26), accept)) TradeWithBarry();
+                if (ShopButton(new Rect(320, 212, 215, 26), decline)) BackFromBarryShop();
                 return;
             }
 
@@ -306,7 +306,7 @@ namespace AzureDreamsReimagined
                 : _barryOffers.Count > 0 ? T("Thanks to the tower, I’ve got many buyers.  I’m very thankful that you’ll sell.\nWhat are you willing to sell?",
                     "Graças à torre, tenho muitos compradores. Fico muito grato por você querer vender.\nO que você está disposto a vender?")
                 : T("You have no unequipped gear I can buy.", "Você não tem equipamento desequipado que eu possa comprar.");
-            DrawHudText(new Rect(103, 139, 432, 70), _barryFeedback ?? prompt, _messageStyle, dialogue: true);
+            ShopDialogue(new Rect(103, 128, 432, 82), _barryFeedback ?? prompt, _messageStyle);
             int first = _barrySelection / BarryRowsPerPage * BarryRowsPerPage;
             for (int i = first; i < Mathf.Min(first + BarryRowsPerPage, BarryOptionCount); i++)
             {
@@ -315,13 +315,13 @@ namespace AzureDreamsReimagined
                     : $"{InventoryItemName(_barryOffers[i].Item)}   {_barryOffers[i].Price}G";
                 var row = new Rect(103, 212 + (i - first) * 26, 432, 24);
                 if (services == null && !buying) row = DrawEquipmentCurseIcon(row, _barryOffers[i].Item);
-                if (GUI.Button(row, i == _barrySelection ? "> " + label : label))
+                if (ShopButton(row, i == _barrySelection ? "> " + label : label))
                 { ChooseBarryOption(i); break; }
             }
             if (_barryConfirm || _barryPage == BarryShopPage.Closed) return;
-            if (first > 0 && GUI.Button(new Rect(103, 350, 110, 26), T("Previous", "Anterior"))) _barrySelection = first - BarryRowsPerPage;
-            if (first + BarryRowsPerPage < BarryOptionCount && GUI.Button(new Rect(218, 350, 110, 26), T("Next", "Próxima"))) _barrySelection = first + BarryRowsPerPage;
-            if (GUI.Button(new Rect(416, 350, 119, 26), WithCancelHint("Back", "Voltar"))) BackFromBarryShop();
+            if (first > 0 && ShopArrowButton(new Rect(103, 350, 110, 26), true)) _barrySelection = first - BarryRowsPerPage;
+            if (first + BarryRowsPerPage < BarryOptionCount && ShopArrowButton(new Rect(218, 350, 110, 26), false)) _barrySelection = first + BarryRowsPerPage;
+            if (ShopBackButton(new Rect(416, 350, 119, 26))) BackFromBarryShop();
         }
     }
 }

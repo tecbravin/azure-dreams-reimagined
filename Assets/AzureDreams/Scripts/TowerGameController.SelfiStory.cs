@@ -163,7 +163,7 @@ namespace AzureDreamsReimagined
             if (stage == SelfiSecondQuestion && StoryNewDay(route))
                 return AskSelfiSecondQuestion(npc);
             if (stage == SelfiMisunderstanding && StoryNewDay(route))
-                return SelfiTalk(npc, 0, "{name} doesn’t understand my\nfeelings. I wonder why. I feel\nsad. More mystery here.",
+                return SelfiTalk(npc, 2, "{name} doesn’t understand my\nfeelings. I wonder why. I feel\nsad. More mystery here.",
                     "{name} não entende meus\nsentimentos. Por quê? Isso me\ndeixa triste. Mais um mistério.",
                     () => AdvanceTownStory(route, SelfiVisitQuestion));
             if (stage == SelfiVisitQuestion && StoryNewDay(route))
@@ -352,22 +352,22 @@ namespace AzureDreamsReimagined
             _selfiEggGuest = null;
         }
 
+        // TOWN.BIN 0x2DE0A1–0x2DE7xx: both question scenes open with face 2 (`1C 07 02`); the confession uses face 4.
         private bool SelfiQuestionAboutRescue(NPCController npc, params (string Label, System.Action Apply)[] choices) =>
-            SelfiTalkSequence(npc, () => SelfiAsk(npc, 0, "Why is that, I wonder?", "Por que será?", choices),
-                new SelfiStoryLine(0, "Puffy lips..... I don’t understand. Why did I jeopardize my own life to",
+            SelfiTalkSequence(npc, () => SelfiAsk(npc, 2, "Why is that, I wonder?", "Por que será?", choices),
+                new SelfiStoryLine(2, "Puffy lips..... I don’t understand. Why did I jeopardize my own life to",
                     "Bocão..... Eu não entendo. Por que arrisquei minha própria vida para"),
-                new SelfiStoryLine(0, "rescue someone like {name}?\nIsn’t this the biggest mystery of the century?",
+                new SelfiStoryLine(2, "rescue someone like {name}?\nIsn’t this the biggest mystery of the century?",
                     "resgatar alguém como {name}?\nNão é o maior mistério do século?"));
 
         private bool AskSelfiFirstQuestion(NPCController npc)
         {
             return SelfiQuestionAboutRescue(npc,
                 (T("You love me. Don't you?", "Você me ama. Não ama?"), () =>
+                    // Original: this branch ends on the laugh (no "I knew I shouldn't have asked you").
                     SelfiTalkSequence(npc, () => AdvanceTownStory("selfi", SelfiSecondQuestion),
-                        new SelfiStoryLine(0, "Ha ha ha ha. You must be\nkidding. Who me?\nHa ha ha ha.",
-                            "Ha ha ha ha. Você só pode\nestar brincando. Eu?\nHa ha ha ha."),
-                        new SelfiStoryLine(0, "I knew I shouldn’t have asked\nyou.",
-                            "Eu sabia que não devia ter\nperguntado."))),
+                        new SelfiStoryLine(2, "Ha ha ha ha. You must be\nkidding. Who me?\nHa ha ha ha.",
+                            "Ha ha ha ha. Você só pode\nestar brincando. Eu?\nHa ha ha ha."))),
                 (T("I have no idea.", "Não faço ideia."), () =>
                     SelfiTalkSequence(npc, () => AdvanceTownStory("selfi", SelfiSecondQuestion),
                         new SelfiStoryLine(0, "That’s right. If I don’t\nunderstand, how could anyone\nlike {name} understand?",
@@ -381,24 +381,24 @@ namespace AzureDreamsReimagined
             return SelfiQuestionAboutRescue(npc,
                 (T("You love me. Don't you?", "Você me ama. Não ama?"), () =>
                     SelfiTalkSequence(npc, () => AskSelfiConfessionAnswer(npc),
-                        new SelfiStoryLine(0, "I fell in love with {name}?\nI love {name}?!\nI love {name}!",
+                        new SelfiStoryLine(2, "I fell in love with {name}?\nI love {name}?!\nI love {name}!",
                             "Eu me apaixonei por {name}?\nEu amo {name}?!\nEu amo {name}!"),
-                        new SelfiStoryLine(0, "I must be in love with {name}!\nAhhhhhh! Mr. {name}!",
+                        new SelfiStoryLine(4, "I must be in love with {name}!\nAhhhhhh! Mr. {name}!",
                             "Eu devo estar apaixonada por {name}!\nAhhhhhh! Sr. {name}!"),
-                        new SelfiStoryLine(0, "It’s natural to be surprised.\nI’m a cute woman who is noble,\nsmart and beautiful.",
+                        new SelfiStoryLine(4, "It’s natural to be surprised.\nI’m a cute woman who is noble,\nsmart and beautiful.",
                             "É natural se surpreender. Sou\numa mulher fofa, nobre,\ninteligente e bonita."),
-                        new SelfiStoryLine(0, "And this woman is attracted to\nyou. No, you don’t have to\nsay anything, Mr. {name}.",
+                        new SelfiStoryLine(4, "And this woman is attracted to\nyou. No, you don’t have to\nsay anything, Mr. {name}.",
                             "E essa mulher sente atração por\nvocê. Não, não precisa dizer\nnada, Sr. {name}."))),
                 (T("I have no idea.", "Não faço ideia."), () =>
-                    SelfiTalkSequence(npc, () => AdvanceTownStory("selfi", SelfiMisunderstanding),
-                        new SelfiStoryLine(0, "That’s right. If I don’t\nunderstand, how could anyone\nlike {name} understand?",
-                            "É isso. Se eu não entendo,\ncomo alguém como {name}\npoderia entender?"),
-                        new SelfiStoryLine(0, "I knew I shouldn’t have asked\nyou.",
-                            "Eu sabia que não devia ter\nperguntado."))));
+                    // Original (choice target 0x8001F5AD): straight to the sad line in the same conversation; the next visit
+                    // is "You came to see me, right?". It used to take one more day (SelfiMisunderstanding).
+                    SelfiTalkSequence(npc, () => AdvanceTownStory("selfi", SelfiVisitQuestion),
+                        new SelfiStoryLine(2, "{name} doesn’t understand my\nfeelings. I wonder why. I feel\nsad. More mystery here.",
+                            "{name} não entende meus\nsentimentos. Por quê? Isso me\ndeixa triste. Mais um mistério."))));
         }
 
         private bool AskSelfiConfessionAnswer(NPCController npc) =>
-            SelfiAsk(npc, 0, "Mr. {name} rescued me.\nDoes it mean Mr. {name} loves\nme too!?",
+            SelfiAsk(npc, 4, "Mr. {name} rescued me.\nDoes it mean Mr. {name} loves\nme too!?",
                 "O Sr. {name} me salvou. Isso\nsignifica que o Sr. {name}\ntambém me ama!?",
                 (T("That's not true.", "Não é verdade."), () => FinishSelfiConfession(npc)),
                 (T("That's right.", "É verdade."), () => FinishSelfiConfession(npc)));
@@ -406,9 +406,9 @@ namespace AzureDreamsReimagined
         private void FinishSelfiConfession(NPCController npc)
         {
             SelfiTalkSequence(npc, CompleteSelfiStory,
-                new SelfiStoryLine(0, "No, no, you don’t have to say\nanything, I understand\neverything.",
+                new SelfiStoryLine(4, "No, no, you don’t have to say\nanything, I understand\neverything.",
                     "Não, não precisa dizer nada.\nEu entendo tudo."),
-                new SelfiStoryLine(0, "And... which means... oh my,\nMr. {name}...\nI’m so embarrassed.",
+                new SelfiStoryLine(4, "And... which means... oh my,\nMr. {name}...\nI’m so embarrassed.",
                     "E... isso quer dizer... ai meu,\nSr. {name}...\nEstou tão envergonhada."));
         }
 

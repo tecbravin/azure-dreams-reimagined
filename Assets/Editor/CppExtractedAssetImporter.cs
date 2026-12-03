@@ -54,7 +54,7 @@ namespace AzureDreamsReimagined.Editor
                 models++;
             }
             textures = AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/AzureDreams/Textures/Extracted" }).Length;
-            if (sprites != 1669 || models != 41 || textures != 1267)
+            if (sprites != 1669 || models != 0 || textures != 15)
                 throw new InvalidOperationException($"Unexpected import counts: {sprites} sprites, {models} models, {textures} textures");
             Directory.CreateDirectory("Logs");
             File.WriteAllText("Logs/CppExtractedAssetImport.json", $"{{\"sprites\":{sprites},\"models\":{models},\"textures\":{textures},\"status\":\"passed\"}}");

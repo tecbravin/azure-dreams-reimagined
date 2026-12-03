@@ -6,7 +6,7 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         [SerializeField] private Texture2D _summoningSheet;
-        private Sprite[] _summoningFrames;
+        private Sprite[] _summoningFrames, _summoningFramesHd;
         private Sprite[] _pullBagFrames;
         private Sprite[] _closeBagFrames;
         private bool _pullingFamiliarFromBag;
@@ -26,6 +26,23 @@ namespace AzureDreamsReimagined
 
         private Sprite[] FamiliarLightFrames()
         {
+            // Reimagined: HD blue beam over the retail bag (Tools/build_bag_light_hd.py), 4 growth stages of
+            // 256x712 (8x the native frame). Never used by the Monster Hut light (StoredFamiliarBeamSprite).
+            bool hd = AssetMode.IsReimagined;
+            var hdSheet = hd ? AssetMode.Load<Texture2D>("Tower/SummoningLightHD") : null;
+            if (hdSheet && hdSheet.width == 1024 && hdSheet.height == 712)
+            {
+                if (_summoningFramesHd?.Length == 4 && _summoningFramesHd[0] && _summoningFramesHd[0].texture == hdSheet)
+                    return _summoningFramesHd;
+                hdSheet.wrapMode = TextureWrapMode.Clamp;
+                var hdFrames = new Sprite[4];
+                for (int i = 0; i < hdFrames.Length; i++)
+                    hdFrames[i] = Sprite.Create(hdSheet, new Rect(i * 256, 0, 256, 712),
+                        new Vector2(27f / 64f, 6f / 178f), 384f, 0, SpriteMeshType.FullRect);
+                _summoningFramesHd = hdFrames;
+                return _summoningFramesHd;
+            }
+
             float scale = SummoningSheetScale;
             if (scale <= 0f) return null;
             if (_summoningFrames?.Length == 4) return _summoningFrames;
@@ -67,10 +84,17 @@ namespace AzureDreamsReimagined
             beam.transform.SetParent(target.transform, false);
             float parentScale = target.transform.localScale.x;
             if (parentScale != 0f) beam.transform.localScale = Vector3.one / parentScale;
-            var sprite = beam.AddComponent<SpriteRenderer>();
+            var classic = new GameObject("Classic light");
+            classic.transform.SetParent(beam.transform, false);
+            var sprite = classic.AddComponent<SpriteRenderer>();
             sprite.sprite = beamSprite;
             sprite.sortingOrder = -2;
-            beam.AddComponent<AzureDreamsReimagined.Rendering.CameraFacingSprite>();
+            classic.AddComponent<AzureDreamsReimagined.Rendering.CameraFacingSprite>();
+            var aura = beam.AddComponent<StoredFamiliarAura>();
+            aura.Configure(sprite);
+            var floorPosition = target.transform.position;
+            floorPosition.y = RetailTownHeight(floorPosition) + .015f;
+            aura.AnchorAt(floorPosition);
         }
 
         private IEnumerator PresentFamiliarSummoning(GameObject familiar, bool pullFromBag)
@@ -111,7 +135,8 @@ namespace AzureDreamsReimagined
                     flip = Vector3.Dot(right, familiar.transform.position - koh.transform.position) > 0f;
                     for (float elapsed = 0f; elapsed < 0.56f && koh && familiar; elapsed += TowerAnimationDelta)
                     {
-                        koh.SetBagPose(_pullBagFrames[Mathf.Min((int)(elapsed / 0.07f), 7)], flip);
+                        int frame = Mathf.Min((int)(elapsed / 0.07f), 7);
+                        koh.SetBagPose(_pullBagFrames[frame], flip, frame);
                         yield return null;
                     }
                 }
@@ -127,7 +152,8 @@ namespace AzureDreamsReimagined
                 if (koh)
                     for (float elapsed = 0f; elapsed < 0.48f && koh && familiar; elapsed += TowerAnimationDelta)
                     {
-                        koh.SetBagPose(_closeBagFrames[Mathf.Min((int)(elapsed / 0.06f), 7)], flip);
+                        int frame = Mathf.Min((int)(elapsed / 0.06f), 7);
+                        koh.SetBagPose(_closeBagFrames[frame], flip, 8 + frame);
                         yield return null;
                     }
             }

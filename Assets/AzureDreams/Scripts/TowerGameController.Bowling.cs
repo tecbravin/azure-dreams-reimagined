@@ -28,6 +28,7 @@ namespace AzureDreamsReimagined
         private sealed class BowlingPin
         {
             public GameObject View;
+            public ArcadeOriginalSpriteView SpriteView;
             public Vector2 Position, Velocity;
             public float Fall;
             public bool Down;
@@ -78,6 +79,8 @@ namespace AzureDreamsReimagined
                         stats.displayName = attendant ? T("Attendant", "Atendente") : T("Gambler", "Apostador");
                         stats.portraitTexture = null;
                     }
+                    // The bowling gambler is Bet: her field sprite here, her HD portrait in FindDialoguePortrait.
+                    if (gambler) RetailResidentBanks.ApplyBank(npc.gameObject, "bet");
                 }
                 npc.dialogueLines = attendant ? new[]
                 {
@@ -107,6 +110,7 @@ namespace AzureDreamsReimagined
                 lane.Ball.transform.position = ballOrigin;
                 var body = BowlingPart(PrimitiveType.Sphere, "Ball body", ballOrigin, Vector3.one * 0.48f, new Color(0.23f, 0.42f, 0.3f));
                 body.transform.SetParent(lane.Ball.transform, true);
+                body.AddComponent<BowlingBallHdView>().Configure(body.GetComponent<Renderer>());
                 for (int eye = -1; eye <= 1; eye += 2)
                 {
                     var view = BowlingPart(PrimitiveType.Sphere, "Ball eye",
@@ -122,20 +126,11 @@ namespace AzureDreamsReimagined
                     var pinRoot = new GameObject("Mushrom pin " + (pin + 1));
                     pinRoot.transform.SetParent(_interior.transform, false);
                     pinRoot.transform.position = origin;
-                    var stem = BowlingPart(PrimitiveType.Capsule, "Mushrom stem", origin + Vector3.up * 0.20f,
-                        new Vector3(0.23f, 0.22f, 0.23f), new Color(0.83f, 0.75f, 0.52f));
-                    stem.transform.SetParent(pinRoot.transform, true);
-                    var cap = BowlingPart(PrimitiveType.Sphere, "Mushrom cap", origin + Vector3.up * 0.43f,
-                        new Vector3(0.36f, 0.23f, 0.36f), new Color(0.60f, 0.37f, 0.22f));
-                    cap.transform.SetParent(pinRoot.transform, true);
-                    for (int eye = -1; eye <= 1; eye += 2)
-                    {
-                        var glare = BowlingPart(PrimitiveType.Sphere, "Mushrom eye",
-                            origin + new Vector3(eye * 0.06f, 0.28f, 0.108f),
-                            new Vector3(0.048f, 0.063f, 0.04f), new Color(0.25f, 0.17f, 0.10f));
-                        glare.transform.SetParent(pinRoot.transform, true);
-                    }
-                    lane.Pins[pin] = new BowlingPin { View = pinRoot };
+                    pinRoot.transform.localScale = Vector3.one * 0.55f;
+                    var sprite = pinRoot.AddComponent<ArcadeOriginalSpriteView>();
+                    if (!sprite.Configure("Town/Minigames/BowlingPins"))
+                        throw new System.InvalidOperationException("Missing original BowlingPins sprite bank.");
+                    lane.Pins[pin] = new BowlingPin { View = pinRoot, SpriteView = sprite };
                 }
                 _bowlingLanes[i] = lane;
                 PlaceBowlingPins(i, 0);
@@ -178,6 +173,7 @@ namespace AzureDreamsReimagined
                     pin.Fall = 0f;
                     pin.Down = false;
                     pin.View.transform.SetPositionAndRotation(BowlingWorld(pin.Position, 0.02f), Quaternion.identity);
+                    pin.SpriteView?.Play("idle");
                 }
         }
 
@@ -249,6 +245,7 @@ namespace AzureDreamsReimagined
         {
             if (_bowlingPhase == BowlingPhase.Closed) return false;
             if (!InBowlingAlley) { ResetBowling(); return false; }
+            ReadCameraZoom();
             if (_bowlingPhase == BowlingPhase.Rolling)
             {
                 _bowlingAccumulator += Mathf.Min(Time.unscaledDeltaTime, 0.10f);
@@ -339,6 +336,14 @@ namespace AzureDreamsReimagined
             ActiveBowlingLane.Ball.transform.position = BowlingWorld(point, _bowlingPhase == BowlingPhase.Pickup ? 0.25f : 0.66f);
         }
 
+        // While Koh holds the ball (position/aim/spin) it rides in his raised hand.
+        private void PresentBowlingBallInHand()
+        {
+            if (!HoldingBowlingBall || !_kohSprite || !_player || ActiveBowlingLane?.Ball == null) return;
+            Vector3 hand = _kohSprite.LiftHandPosition(_gameCamera, _townFacing);
+            ActiveBowlingLane.Ball.transform.position = hand + Vector3.up * 0.24f;
+        }
+
         private void PresentBowlingAim()
         {
             Vector3 direction = new(Mathf.Sin(_bowlingAim), 0f, -Mathf.Cos(_bowlingAim));
@@ -361,6 +366,8 @@ namespace AzureDreamsReimagined
         private void TickBowlingBall(float dt)
         {
             var lane = ActiveBowlingLane;
+            // The lane objects are destroyed when the alley unloads (or the lane was reset) mid-roll.
+            if (lane == null || !lane.Ball || lane.Pins == null) { ResetBowling(); return; }
             if (!_bowlingBallStopped)
             {
                 _bowlingBallVelocity.x += _bowlingSpin * 1.65f * dt;
@@ -403,7 +410,7 @@ namespace AzureDreamsReimagined
 
                 var axis = new Vector3(pin.Velocity.y, 0f, -pin.Velocity.x);
                 pin.View.transform.position = BowlingWorld(pin.Position, 0.025f);
-                if (axis.sqrMagnitude > 0.0001f)
+                if (axis.sqrMagnitude > 0.0001f && !pin.SpriteView)
                     pin.View.transform.rotation = Quaternion.AngleAxis(pin.Fall * 89f, axis.normalized);
                 pin.Velocity *= Mathf.Exp(-2.1f * dt);
             }
@@ -421,6 +428,7 @@ namespace AzureDreamsReimagined
             if (_bowlingKnocked++ == 0) PlayRetailSound(RetailSfx.Hit);
             pin.Down = true;
             pin.Velocity = velocity;
+            pin.SpriteView?.Play("hit");
         }
 
         private Vector3 FrameBowlingCamera(Vector3 original)
@@ -435,25 +443,26 @@ namespace AzureDreamsReimagined
             if (_bowlingPhase == BowlingPhase.Closed) return false;
             if (_bowlingPhase is BowlingPhase.Menu or BowlingPhase.Rules)
             {
-                var panel = new Rect(width * 0.5f - 205f, height * 0.5f - 93f, 410f, 186f);
-                DrawDialogueFrame(panel);
-                GUILayout.BeginArea(WindowDesignSystem.Content(panel, footer: true));
-                GUILayout.Label(T("Bowling Center", "Salão de boliche"), _bodyStyle);
+                // The rules page is a long paragraph: taller panel so it fits with its button.
+                float panelHeight = _bowlingPhase == BowlingPhase.Rules ? Mathf.Min(height - 24f, 270f) : 230f;
+                var panel = new Rect(width * 0.5f - 205f, (height - panelHeight) * 0.5f, 410f, panelHeight);
+                BeginHudPanelMenu("bowling", panel);
+                HudMenuLabel(T("Bowling Center", "Salão de boliche"), _bodyStyle);
                 if (_bowlingPhase == BowlingPhase.Menu)
                 {
-                    GUILayout.Label(T("Welcome to the bowling center. Do you want to try Bowling?",
-                        "Bem-vindo ao salão de boliche. Quer jogar?"), _messageStyle);
+                    HudMenuLabel(T("Welcome to the bowling center. Do you want to try Bowling?",
+                        "Bem-vindo ao salão de boliche. Quer jogar?"), wrap: true);
                     DrawBowlingChoice(0, T("Yes, let me try.", "Sim, quero jogar."));
                     DrawBowlingChoice(1, T("Explain the game.", "Explique as regras."));
                     DrawBowlingChoice(2, T("No, not today.", "Não, hoje não."));
                 }
                 else
                 {
-                    GUILayout.Label(T("Pick up the living ball. Move left or right to choose where to bowl. Confirm when the black line points where you want the ball to go, then confirm again to set the spin. Each of the eight layouts gives you one roll.",
-                        "Pegue a bola viva. Mova-se para a esquerda ou direita para escolher de onde jogar. Confirme quando a linha preta apontar para onde quer lançar. Confirme de novo para definir o efeito. Você tem um lançamento em cada uma das oito formações."), _messageStyle);
-                    if (GUILayout.Button(WithInteractHint("Back", "Voltar"))) AdvanceBowling();
+                    HudMenuLabel(T("Pick up the living ball. Move left or right to choose where to bowl. Confirm when the black line points where you want the ball to go, then confirm again to set the spin. Each of the eight layouts gives you one roll.",
+                        "Pegue a bola viva. Mova-se para a esquerda ou direita para escolher de onde jogar. Confirme quando a linha preta apontar para onde quer lançar. Confirme de novo para definir o efeito. Você tem um lançamento em cada uma das oito formações."), wrap: true);
+                    if (HudMenuButton(WithInteractHint("Back", "Voltar"))) AdvanceBowling();
                 }
-                GUILayout.EndArea();
+                EndHudPanelMenu();
                 return true;
             }
 
@@ -482,14 +491,14 @@ namespace AzureDreamsReimagined
             }
             if (_bowlingPhase == BowlingPhase.Rolling)
                 DrawHudText(new Rect(hud.x + 11f, hud.y + 54f, hud.width - 22f, 26f), prompt, _messageStyle);
-            else if (GUI.Button(new Rect(hud.x + 11f, hud.y + 55f, hud.width - 22f, 27f), $"{prompt} [{InteractKey}]"))
+            else if (CrispButton(new Rect(hud.x + 11f, hud.y + 55f, hud.width - 22f, 27f), $"{prompt} [{InteractKey}]"))
                 AdvanceBowling();
             return true;
         }
 
         private void DrawBowlingChoice(int index, string label)
         {
-            if (!GUILayout.Button((_bowlingMenuChoice == index ? "› " : "") + label)) return;
+            if (!HudMenuButton((_bowlingMenuChoice == index ? "› " : "") + label, _bowlingMenuChoice == index, 28f)) return;
             _bowlingMenuChoice = index;
             AdvanceBowling();
         }

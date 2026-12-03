@@ -38,19 +38,62 @@ namespace AzureDreamsReimagined
             return result;
         }
 
+        // OnGUI runs at least twice per frame (Layout + Repaint) and every label used to
+        // re-measure its text with CalcSize in a shrinking loop. The fitted style only depends
+        // on (style, text, box size), so remember it. Bounded: cleared when it grows too big.
+        private const int MaxFittedStyleCacheEntries=4096;
+        private readonly Dictionary<(GUIStyle Source,string Value,int Width,int Height),GUIStyle> _inventoryFittedStyles=new();
+        private readonly GUIContent _fitMeasureContent=new();
+
+        // Cached text measurements for OnGUI code that measured the same string on every
+        // event (Layout + Repaint + input, i.e. several times per frame): dialogue/log height,
+        // speaker window, story choices... Keyed by style, text and quarter-pixel width.
+        private readonly Dictionary<(GUIStyle Style,string Text,int Width),float> _textHeightCache=new();
+        private readonly Dictionary<(GUIStyle Style,string Text),Vector2> _textSizeCache=new();
+
+        private float CachedTextHeight(GUIStyle style,string text,float width)
+        {
+            text??=string.Empty;
+            var key=(style,text,Mathf.RoundToInt(width*4f));
+            if(_textHeightCache.TryGetValue(key,out float height)) return height;
+            _fitMeasureContent.text=text;
+            height=style.CalcHeight(_fitMeasureContent,width);
+            if(_textHeightCache.Count>=MaxFittedStyleCacheEntries) _textHeightCache.Clear();
+            _textHeightCache[key]=height;
+            return height;
+        }
+
+        private Vector2 CachedTextSize(GUIStyle style,string text)
+        {
+            text??=string.Empty;
+            var key=(style,text);
+            if(_textSizeCache.TryGetValue(key,out var size)) return size;
+            _fitMeasureContent.text=text;
+            size=style.CalcSize(_fitMeasureContent);
+            if(_textSizeCache.Count>=MaxFittedStyleCacheEntries) _textSizeCache.Clear();
+            _textSizeCache[key]=size;
+            return size;
+        }
+
         private GUIStyle InventoryFittedStyle(Rect rect,string value,GUIStyle source)
         {
             value ??= string.Empty;
+            // Quarter-pixel keys: rect sizes come from float layout math.
+            var key=(source,value,Mathf.RoundToInt(rect.width*4f),Mathf.RoundToInt(rect.height*4f));
+            if(_inventoryFittedStyles.TryGetValue(key,out var cached)) return cached;
             int size=source.fontSize>0 ? source.fontSize : 13;
             GUIStyle fitted;
+            _fitMeasureContent.text=value;
             do
             {
                 fitted=InventoryFitStyle(source,size,false);
                 if(size<=7)break;
-                var measured=fitted.CalcSize(new GUIContent(value));
+                var measured=fitted.CalcSize(_fitMeasureContent);
                 if(measured.x<=rect.width && measured.y<=rect.height)break;
                 size--;
             }while(true);
+            if(_inventoryFittedStyles.Count>=MaxFittedStyleCacheEntries) _inventoryFittedStyles.Clear();
+            _inventoryFittedStyles[key]=fitted;
             return fitted;
         }
 
@@ -71,7 +114,8 @@ namespace AzureDreamsReimagined
             {
                 fitted=InventoryFitStyle(_messageStyle,size,true);
                 float limit=Mathf.Min(rect.height,Mathf.Max(1f,fitted.lineHeight)*maxLines+fitted.padding.vertical);
-                if(size<=8 || fitted.CalcHeight(new GUIContent(value),rect.width)<=limit+.1f)break;
+                // Cached: this shrink loop used to re-measure the description on every OnGUI event.
+                if(size<=8 || CachedTextHeight(fitted,value,rect.width)<=limit+.1f)break;
                 size--;
             }while(true);
             rect.height=Mathf.Min(rect.height,Mathf.Max(1f,fitted.lineHeight)*maxLines+fitted.padding.vertical);

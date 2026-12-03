@@ -25,7 +25,7 @@ English text was decoded from the local NTSC-U `TOWN/TOWN.BIN`:
 Portuguese text is translated. Control instructions substitute the player's
 configured actions. Resident placement and result-dependent branch conditions
 are reconstructed rather than a confirmed port of the original scene scripts.
-The attendant/Bet/visitor reuse existing Aunt, Bet and NicoDad visuals. The
+The attendant is the original speaker 0x2B (person slot 43, retail bank `setumeiin`); Bet uses its retail bank; the visitor reuses an existing visual. Door mats: mole room left door (15.5, 16.5), batting room return (9.5, 20.5). The
 children reuse the original young Koh/Nico directional sheets under separate
 arcade NPC IDs; they are generic visitors, not additional story appearances.
 Runtime copies retain the sheets' native dimensions and remove the magenta

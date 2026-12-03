@@ -87,7 +87,10 @@ def main():
                 assert tile.width <= 32 and tile.height <= 32 and tile.getbbox()
                 x = -part['x'] - tile.width if part['flags'] & 1 else part['x']
                 # Center of the 32px cell relative to Koh's retail feet origin.
-                offsets.append(dict(x=x + 16, y=-part['y'] - 16))
+                # Draw order: the PS1 adds the chain's later parts first, so the weapon drawn behind
+                # the body is the last part of the chain.
+                behind = 1 if parts.index(part) == len(parts) - 1 else 0
+                offsets.append(dict(x=x + 16, y=-part['y'] - 16, behind=behind))
                 row = (subtype - 1) * 5 + direction
                 motion.alpha_composite(tile, (pose * 32, row * 32))
     folder = workspace / 'Azure Dreams Reimagined/Assets/AzureDreams/Resources/Tower'

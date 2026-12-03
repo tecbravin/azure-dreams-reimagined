@@ -16,14 +16,25 @@ namespace AzureDreamsReimagined
             internal Vector3 Head, Feet;
             internal float Started, Side;
             internal GUIContent Label;
+            internal Color Color = new(1f, .12f, .12f);
+            internal float Scale = 1f;
         }
         private readonly List<DamageNumber> _damageNumbers = new();
         private readonly List<SpriteRenderer> _damageNumberSprites = new();
         private GUIStyle _damageNumberStyle;
 
-        private void ShowDamageNumber(GameObject unit, int damage)
+        private void ShowDamageNumber(GameObject unit, int damage, bool critical = false)
         {
-            if (!unit || damage <= 0 || !_gameCamera) return;
+            if (damage <= 0) return;
+            // The original pops the same red number for a critical; Reimagined makes it larger and golden.
+            bool loud = critical && AssetMode.IsReimagined;
+            ShowCombatPopup(unit, damage.ToString(), loud ? new Color(1f, .82f, .2f) : new Color(1f, .12f, .12f), loud ? 1.45f : 1f);
+        }
+
+        /// <summary>Text popup over a unit with the damage-number motion (numbers, the original "MISS!!").</summary>
+        private void ShowCombatPopup(GameObject unit, string text, Color color, float scale)
+        {
+            if (!unit || !_gameCamera) return;
             var feet = unit.transform.position - Vector3.up * TownActorFootOffset;
             var projectedFeet = _gameCamera.WorldToScreenPoint(feet);
             if (projectedFeet.z <= 0f) return;
@@ -56,7 +67,7 @@ namespace AzureDreamsReimagined
             {
                 Head = head, Feet = feet, Started = Time.unscaledTime,
                 Side = simultaneous == 0 ? 0f : (simultaneous % 2 == 0 ? -1f : 1f) * .25f,
-                Label = new GUIContent(damage.ToString())
+                Label = new GUIContent(text), Color = color, Scale = scale
             });
         }
 
@@ -83,6 +94,7 @@ namespace AzureDreamsReimagined
             float now = Time.unscaledTime;
             for (int i = _damageNumbers.Count - 1; i >= 0; i--)
                 if (now - _damageNumbers[i].Started >= DamageNumberSeconds) _damageNumbers.RemoveAt(i);
+            DrawCriticalFlash();
             if (_area != Area.Tower || !_gameCamera || _damageNumbers.Count == 0) return;
             // Do not inherit the window label's background or draw a black outline.
             _damageNumberStyle ??= new GUIStyle
@@ -92,7 +104,11 @@ namespace AzureDreamsReimagined
                 wordWrap = false, richText = false, clipping = TextClipping.Overflow,
                 padding = new RectOffset(2, 2, 2, 2)
             };
-            _damageNumberStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * .032f), 18, 38);
+            // Drawn at 1:1 screen scale (no GUI matrix), so CrispLabel paints it as is: use the
+            // real OpenDyslexic Bold face instead of synthesized bold.
+            if (_damageNumberStyle.fontStyle == FontStyle.Bold)
+                (_damageNumberStyle.font, _damageNumberStyle.fontStyle) = CrispFace(_damageNumberStyle.font, FontStyle.Bold);
+            int baseFontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * .032f), 18, 38);
             var previousColor = GUI.color;
             GUI.color = Color.white;
             foreach (var number in _damageNumbers)
@@ -104,10 +120,12 @@ namespace AzureDreamsReimagined
                 if (screen.z <= 0f) continue;
                 float elapsed = now - number.Started;
                 float alpha = 1f - Mathf.InverseLerp(DamageNumberSeconds - DamageNumberFadeSeconds, DamageNumberSeconds, elapsed);
+                _damageNumberStyle.fontSize = Mathf.RoundToInt(baseFontSize * number.Scale);
                 var size = _damageNumberStyle.CalcSize(number.Label);
-                var rect = new Rect(screen.x - size.x * .5f, Screen.height - screen.y - size.y * .5f, size.x, size.y);
-                _damageNumberStyle.normal.textColor = new Color(1f, .12f, .12f, alpha);
-                GUI.Label(rect, number.Label, _damageNumberStyle);
+                // Whole screen pixels: a fractional origin puts every glyph between two pixels.
+                var rect = new Rect(Mathf.Round(screen.x - size.x * .5f), Mathf.Round(Screen.height - screen.y - size.y * .5f), size.x, size.y);
+                _damageNumberStyle.normal.textColor = new Color(number.Color.r, number.Color.g, number.Color.b, alpha);
+                CrispLabel(rect, number.Label, _damageNumberStyle);
             }
             GUI.color = previousColor;
         }

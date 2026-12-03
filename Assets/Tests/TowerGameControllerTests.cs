@@ -1,5 +1,8 @@
+using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using AzureDreamsReimagined;
 
 public class TowerGameControllerTests
@@ -71,6 +74,92 @@ public class TowerGameControllerTests
         var areaField = typeof(TowerGameController).GetField("_area", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         var area = (int)areaField.GetValue(_ctrl);
         Assert.AreEqual(0, area); // Area.Town = 0
+    }
+
+    [UnityTest]
+    public IEnumerator RedesignedPortraitLoadsOnDemandAndSharesTheGalleryTexture()
+    {
+        _ctrl.enabled = false;
+        var previous = AssetMode.Current;
+        var controllerType = typeof(TowerGameController);
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var streamImage = controllerType.GetMethod("StreamImage", flags);
+        var requests = (IDictionary)controllerType.GetField("_portraitRequests", flags).GetValue(_ctrl);
+        var textures = (IDictionary)controllerType.GetField("_streamedPortraits", flags).GetValue(_ctrl);
+        const string dialoguePath = "Portraits/Dialogue/CherrlRetail_variant0_frame0.png";
+        const string galleryPath = "Reimagined/Portraits/Dialogue/Cherrl_variant0_frame0.png";
+        Texture2D Load(string path, bool exact) => (Texture2D)streamImage.Invoke(_ctrl, new object[] { path, exact });
+        try
+        {
+            AssetMode.Select(ArtStyle.Reimagined, save: false);
+            Assert.That(textures.Count, Is.Zero);
+            Assert.That(requests.Count, Is.Zero);
+            Assert.That(Load(dialoguePath, false), Is.Null);
+            Assert.That(Load(galleryPath, true), Is.Null);
+            Assert.That(requests.Count, Is.EqualTo(1));
+
+            Texture2D portrait = null;
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (!(portrait = Load(dialoguePath, false)) && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(portrait, Is.Not.Null);
+            Assert.That(portrait.width, Is.GreaterThan(512));
+            Assert.That(Load(galleryPath, true), Is.SameAs(portrait));
+            Assert.That(textures.Count, Is.EqualTo(1));
+        }
+        finally
+        {
+            AssetMode.Select(previous, save: false);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator GroundItemsStreamRedesignedIconAfterSpawnAndRestoreOriginalInClassic()
+    {
+        _ctrl.enabled = false;
+        var previous = AssetMode.Current;
+        var type = typeof(TowerGameController);
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var icons = (IDictionary)type.GetField("_groundItemIcons", flags).GetValue(_ctrl);
+        var request = type.GetField("_groundItemIconRequest", flags);
+        var createView = type.GetMethod("CreateGroundItemView", flags);
+        var refreshStyle = type.GetMethod("RefreshGroundItemIconStyle", flags);
+        var herb = new AzureDreams.Core.DungeonItemEntry(1, AzureDreams.Core.ItemSystem.Kind.Herb, 0, 0);
+        SpriteRenderer Spawn(Vector2Int cell) =>
+            ((GameObject)createView.Invoke(_ctrl, new object[] { cell, herb })).GetComponent<SpriteRenderer>();
+        try
+        {
+            AssetMode.Select(ArtStyle.Classic, save: false);
+            Assert.That(icons.Count, Is.Zero);
+            var first = Spawn(Vector2Int.zero);
+            var original = first.sprite;
+            Assert.That(original, Is.Not.Null);
+            Assert.That(request.GetValue(_ctrl), Is.Null);
+            float originalWidth = first.bounds.size.x;
+
+            AssetMode.Select(ArtStyle.Reimagined, save: false);
+            refreshStyle.Invoke(_ctrl, null);
+            var second = Spawn(Vector2Int.right);
+            Assert.That(icons.Count, Is.EqualTo(1));
+            Assert.That(first.sprite, Is.SameAs(original));
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (first.sprite == original && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(first.sprite, Is.Not.SameAs(original));
+            Assert.That(first.sprite.texture.width, Is.EqualTo(1254));
+            Assert.That(second.sprite, Is.SameAs(first.sprite));
+            Assert.That(first.bounds.size.x, Is.EqualTo(originalWidth).Within(0.01f));
+
+            AssetMode.Select(ArtStyle.Classic, save: false);
+            refreshStyle.Invoke(_ctrl, null);
+            Assert.That(first.sprite, Is.SameAs(original));
+            Assert.That(second.sprite, Is.SameAs(original));
+            Assert.That(request.GetValue(_ctrl), Is.Null);
+        }
+        finally
+        {
+            AssetMode.Select(previous, save: false);
+        }
     }
 
     [Test]

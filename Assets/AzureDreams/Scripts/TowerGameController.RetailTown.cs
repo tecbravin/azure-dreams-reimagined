@@ -25,6 +25,7 @@ namespace AzureDreamsReimagined
         private TownWallSurface[] _townWallSurfaces;
         private TownWallSurface[] _townStepSurfaces;
         private TownWallSurface[] _townBridgeSurfaces;
+        private TownSurfaceIndex _townWallIndex, _townStepIndex, _townBridgeIndex;
         private TownRoundObstacle[] _townRoundObstacles;
 
         [Serializable] private struct TownRoundObstacle
@@ -54,6 +55,7 @@ namespace AzureDreamsReimagined
             public Vector2 a, b, c;
             public float top, heightB, heightC;
             private Rect _bounds;
+            public Rect Bounds => _bounds;
 
             public void PrepareBounds()
             {
@@ -93,6 +95,45 @@ namespace AzureDreamsReimagined
                 return (point - start - edge * fraction).sqrMagnitude;
             }
         }
+        // Collision triangles bucketed on a coarse map grid. Koh's movement and every actor's ground
+        // shadow ask for the surfaces under a point many times per frame; testing only the ones near it
+        // gives the same answer as walking the whole town (lists keep the original triangle order).
+        private sealed class TownSurfaceIndex
+        {
+            private const int CellSize = 2, Cells = RetailTownSize / CellSize;
+            // Widest query radius the buckets cover; anything larger falls back to every triangle.
+            private const float Margin = 1.5f;
+            private static readonly int[] None = Array.Empty<int>();
+            private readonly int[][] _cells = new int[Cells * Cells][];
+            private readonly int[] _all;
+
+            public TownSurfaceIndex(TownWallSurface[] surfaces)
+            {
+                var buckets = new List<int>[Cells * Cells];
+                _all = new int[surfaces.Length];
+                for (int i = 0; i < surfaces.Length; i++)
+                {
+                    _all[i] = i;
+                    var bounds = surfaces[i].Bounds;
+                    int xMin = Cell(bounds.xMin - Margin), xMax = Cell(bounds.xMax + Margin);
+                    int zMin = Cell(bounds.yMin - Margin), zMax = Cell(bounds.yMax + Margin);
+                    for (int z = zMin; z <= zMax; z++)
+                        for (int x = xMin; x <= xMax; x++)
+                            (buckets[z * Cells + x] ??= new List<int>()).Add(i);
+                }
+                for (int i = 0; i < buckets.Length; i++) _cells[i] = buckets[i]?.ToArray() ?? None;
+            }
+
+            private static int Cell(float value) => Mathf.Clamp(Mathf.FloorToInt(value / CellSize), 0, Cells - 1);
+
+            public int[] Near(Vector2 point, float radius)
+            {
+                if (radius > Margin || !(point.x >= 0f && point.y >= 0f &&
+                    point.x < RetailTownSize && point.y < RetailTownSize)) return _all;
+                return _cells[Cell(point.y) * Cells + Cell(point.x)];
+            }
+        }
+
         private bool UsingRetailTown => _townHeights != null;
 
         private void BuildTownMap()
@@ -131,8 +172,134 @@ namespace AzureDreamsReimagined
             }
             _generated.Add(town);
             ApplyTownConstruction(town);
+            RepairCherrlWindowFacade(town);
+            RemoveHalWell(town);
+            ApplyTownGroundDetail(town);
+            ApplyTownFlowers(town);
+            BuildNaturalTownVegetation(town);
+            BuildTownWindmillBlades();
+            BuildRestaurantPigSign();
+            PlaceGeneralStorePots();
             PlaceRetailFacadeDoors();
+            town.AddComponent<TownExteriorArtView>().Configure(gameObject);
             _gateCell = new Vector2Int(64, 25);
+        }
+
+        private static readonly int TownGroundDetailId = Shader.PropertyToID("_TownGroundDetail");
+        private static readonly int TownFlowerAtlasId = Shader.PropertyToID("_TownFlowerAtlas");
+        private static readonly int TownFlowerVariantId = Shader.PropertyToID("_TownFlowerVariant");
+        private Texture2D _townFlowerAtlas;
+        private static readonly int TownWhiteFlowerTextureId = Shader.PropertyToID("_TownWhiteFlowerTexture");
+        private Texture2D _townWhiteFlowerTexture;
+        private static readonly int TownPlantTextureId = Shader.PropertyToID("_TownPlantTexture");
+        private static readonly int TownPlantVariantId = Shader.PropertyToID("_TownPlantVariant");
+        private Texture2D _townRosetteTexture;
+
+        private static int TownPlantVariant(string textureName) => textureName switch
+        {
+            "page_8_clut_29577" => 1,
+            "page_8_clut_29711" => 2,
+            _ => 0
+        };
+
+        private Texture2D RedesignedTownRosette()
+        {
+            if (!_townRosetteTexture) _townRosetteTexture = AssetMode.Load<Texture2D>("Town/Vegetation/Rosette");
+            return _townRosetteTexture;
+        }
+
+        private static int TownFlowerVariant(string textureName) => textureName switch
+        {
+            "page_8_clut_29708" => 1,
+            "page_8_clut_29709" => 2,
+            "page_8_clut_29710" => 3,
+            _ => 0
+        };
+
+        private Texture2D RedesignedTownFlowers()
+        {
+            if (!_townFlowerAtlas) _townFlowerAtlas = AssetMode.Load<Texture2D>("Town/Flowers/TownFlowers");
+            return _townFlowerAtlas;
+        }
+
+        private Texture2D RedesignedTownWhiteFlowers()
+        {
+            if (!_townWhiteFlowerTexture) _townWhiteFlowerTexture = AssetMode.Load<Texture2D>("Town/Flowers/WhiteFlower");
+            return _townWhiteFlowerTexture;
+        }
+
+        private void ApplyTownFlowers(GameObject town)
+        {
+            if (!AssetMode.IsReimagined) return;
+            var atlas = RedesignedTownFlowers();
+            if (!atlas) return;
+            var properties = new MaterialPropertyBlock();
+            foreach (var renderer in town.GetComponentsInChildren<MeshRenderer>())
+            {
+                var materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var material = materials[i];
+                    if (!material || !material.mainTexture || !material.HasProperty(TownFlowerVariantId)) continue;
+                    int variant = TownFlowerVariant(material.mainTexture.name);
+                    int plantVariant = TownPlantVariant(material.mainTexture.name);
+                    if (variant == 0 && plantVariant == 0) continue;
+                    if (variant == 3 && !RedesignedTownWhiteFlowers()) continue;
+                    properties.Clear();
+                    renderer.GetPropertyBlock(properties, i);
+                    properties.SetTexture(TownFlowerAtlasId, atlas);
+                    properties.SetFloat(TownFlowerVariantId, variant);
+                    if (variant == 3) properties.SetTexture(TownWhiteFlowerTextureId, _townWhiteFlowerTexture);
+                    if (plantVariant > 0 && RedesignedTownRosette() is { } plant)
+                    {
+                        properties.SetTexture(TownPlantTextureId, plant);
+                        properties.SetFloat(TownPlantVariantId, plantVariant);
+                    }
+                    renderer.SetPropertyBlock(properties, i);
+                }
+            }
+        }
+
+        private void ConfigureTownFlowerMaterial(Material material, string textureName)
+        {
+            if (!AssetMode.IsReimagined) return;
+            int variant = TownFlowerVariant(textureName);
+            int plantVariant = TownPlantVariant(textureName);
+            if (variant == 0 && plantVariant == 0) return;
+            if (variant == 3 && !RedesignedTownWhiteFlowers()) return;
+            var atlas = RedesignedTownFlowers();
+            if (!atlas) return;
+            material.SetTexture(TownFlowerAtlasId, atlas);
+            material.SetFloat(TownFlowerVariantId, variant);
+            if (variant == 3) material.SetTexture(TownWhiteFlowerTextureId, _townWhiteFlowerTexture);
+            if (plantVariant > 0 && RedesignedTownRosette() is { } plant)
+            {
+                material.SetTexture(TownPlantTextureId, plant);
+                material.SetFloat(TownPlantVariantId, plantVariant);
+            }
+        }
+
+        private static bool IsTownTerrainAtlas(string textureName) =>
+            textureName.StartsWith("page_13_clut_", StringComparison.Ordinal);
+
+        private static void ApplyTownGroundDetail(GameObject town)
+        {
+            if (!AssetMode.IsReimagined) return;
+            var properties = new MaterialPropertyBlock();
+            foreach (var renderer in town.GetComponentsInChildren<MeshRenderer>())
+            {
+                var materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var material = materials[i];
+                    if (!material || !material.HasProperty(TownGroundDetailId) ||
+                        !material.mainTexture || !IsTownTerrainAtlas(material.mainTexture.name)) continue;
+                    properties.Clear();
+                    renderer.GetPropertyBlock(properties, i);
+                    properties.SetFloat(TownGroundDetailId, 1f);
+                    renderer.SetPropertyBlock(properties, i);
+                }
+            }
         }
 
         private void PlaceRetailFacadeDoors()
@@ -152,7 +319,8 @@ namespace AzureDreamsReimagined
             {
                 var placement = authoredPlacement;
                 var upgradedFacade = placement.interior == "KohHome" ? BuiltKohHome() :
-                    placement.interior == "Interior_0f_hospital" ? _builtTownLots.Find(project => project.Id == "hospital") : null;
+                    placement.interior == "Interior_0f_hospital" ? _builtTownLots.Find(project => project.Id == "hospital") :
+                    placement.interior == "Interior_11_temple" ? _builtTownLots.Find(project => project.Id == "temple") : null;
                 // Construction replaces static town geometry, but the opening door
                 // is a separate actor. Keep it at the upgraded facade's opening
                 // and route the clinic to its renovated interior.
@@ -174,13 +342,52 @@ namespace AzureDreamsReimagined
                 var door = TownHouseDoor.CreateFacadeLeaf(transform, position, placement.style + " door",
                     placement.width > 0f ? placement.width : 1f,
                     placement.height > 0f ? placement.height : 1.75f, material, texture);
+                door.BindFacadeArt(FacadeDoorResources + placement.style);
                 _generated.Add(door.gameObject);
                 _townFacadeDoors.Add(door);
                 if (!string.IsNullOrEmpty(placement.interior))
                     _facadeInteriors.Add(door, placement.interior);
+                // The renovated temple has no door leaf (by request): keep its entrance trigger in the same
+                // place, with the leaf hidden and always open so it neither shows nor blocks.
+                if (upgradedFacade != null && upgradedFacade.Id == "temple")
+                {
+                    door.OpenImmediately();
+                    foreach (var leafRenderer in door.GetComponentsInChildren<Renderer>(true)) leafRenderer.enabled = false;
+                }
                 // Unlocking Cherrl's house permits interaction; it does not leave
                 // the door physically open whenever the town is rebuilt.
             }
+            // Every built lot with an interior also gets its door. In the original each building's object
+            // table (town RAM 0x8001C480: u16 flags, u16, u8 kind 3, u8 destination, u16, u32 script,
+            // u16 object type 0x50, u16 building|0xC000, u16 x, u16 z) places the same door object (type
+            // 0x50, a 32x32 POLY_FT4 sprite) at the building's doorway. Homes, the hospital and the temple
+            // are handled above. The leaf opens when Koh walks in (EnterConstruction).
+            _constructionDoors.Clear();
+            if (!textures.TryGetValue("Residence", out var residence))
+            {
+                residence = AssetMode.Load<Texture2D>(FacadeDoorResources + "Residence");
+                textures["Residence"] = residence;
+            }
+            if (residence)
+                foreach (var project in _builtTownLots)
+                {
+                    // The theater entrance stays open; its interior transition does not require a door leaf.
+                    if (project.Interior == null || project.Interior == "KohHome" || project.Id is "hospital" or "temple" or "theater") continue;
+                    var position = new Vector3(project.Entrance.x, 0f, project.Entrance.y + 0.035f);
+                    // Library, casino, arcade and the renovated hospital have a door drawn from their own exterior palette.
+                    string styled = project.Id switch { "library" => "Library", "casino" => "Casino", "arcade" => "Arcade", "hospital" => "Hospital", _ => null };
+                    Texture2D own = null;
+                    if (styled != null && !textures.TryGetValue(styled, out own))
+                    {
+                        own = AssetMode.Load<Texture2D>(FacadeDoorResources + styled);
+                        textures[styled] = own;
+                    }
+                    var leaf = TownHouseDoor.CreateFacadeLeaf(transform, position, project.Id + " door", 1f, 1.75f, material, own ? own : residence);
+                    leaf.BindFacadeArt(FacadeDoorResources + (own ? styled : "Residence"));
+                    _generated.Add(leaf.gameObject);
+                    _townFacadeDoors.Add(leaf);
+                    _constructionDoors[project.Id] = leaf;
+                }
         }
 
         private void LoadTownWallSurfaces()
@@ -199,6 +406,9 @@ namespace AzureDreamsReimagined
             if (_townBridgeSurfaces != null)
                 for (int i = 0; i < _townBridgeSurfaces.Length; i++) _townBridgeSurfaces[i].PrepareBounds();
             foreach (var sample in walls.ground) _groundUnderTownWalls.Add(sample.index, sample.height);
+            _townWallIndex = new TownSurfaceIndex(_townWallSurfaces);
+            if (_townStepSurfaces != null) _townStepIndex = new TownSurfaceIndex(_townStepSurfaces);
+            if (_townBridgeSurfaces != null) _townBridgeIndex = new TownSurfaceIndex(_townBridgeSurfaces);
         }
 
         private float TownWallTop(Vector3 position, float radius)
@@ -207,8 +417,11 @@ namespace AzureDreamsReimagined
             float top = float.NegativeInfinity;
             var point = new Vector2(position.x, position.z);
             if (IsBuiltLot(point)) return top;
-            foreach (var wall in _townWallSurfaces)
+            foreach (int index in _townWallIndex.Near(point, radius))
+            {
+                ref var wall = ref _townWallSurfaces[index];
                 if (wall.top > top && wall.Touches(point, radius)) top = wall.top;
+            }
             return top;
         }
 
@@ -229,6 +442,7 @@ namespace AzureDreamsReimagined
 
         private bool RetailTownGroundOpen(Vector3 position, float radius)
         {
+            if (InTempleTwo) return TempleGround(position) > -127f;
             if (TryCasinoRampHeight(position,out _,out _)) return true;
             if (!float.IsNegativeInfinity(HomeRoofGround(position))) return true;
             if (InFortuneHouse) return FortuneGround(position) > -0.75f && !FortuneBlocks(position, radius);
@@ -239,7 +453,7 @@ namespace AzureDreamsReimagined
             if (!_interior && TownBridgeTop(position) > float.NegativeInfinity) return true;
             float height = RetailTownGround(position);
             float maxGroundHeight = _interior && _interior.interiorId == FortuneHouseInterior ? 2f :
-                _interior && (_interior.interiorId==PoolOpenRoom || _interior.interiorId==PoolClosedRoom) ? 1.01f : .65f;
+                _interior && (_interior.interiorId==PoolOpenRoom || _interior.interiorId==PoolClosedRoom) ? 1.51f : .65f; // pool: deck 1.0, curb 1.25, deck chairs 1.5
             if (height < -0.75f || height > maxGroundHeight) return false;
             if (_interior) return true;
             // The same radius used for props also keeps Koh's sides clear of
@@ -256,8 +470,9 @@ namespace AzureDreamsReimagined
             var point = new Vector2(position.x, position.z);
             if (IsBuiltLot(point)) return float.NegativeInfinity;
             float top = float.NegativeInfinity;
-            foreach (var surface in _townBridgeSurfaces)
+            foreach (int index in _townBridgeIndex.Near(point, 0f))
             {
+                ref var surface = ref _townBridgeSurfaces[index];
                 if (!surface.Touches(point, 0f)) continue;
                 // Bridge meshes contain overlapping triangles for the deck and
                 // their side faces. Use the upper walkable face independent of
@@ -272,13 +487,17 @@ namespace AzureDreamsReimagined
             if (!UsingRetailTown || _interior || _townStepSurfaces == null) return float.NegativeInfinity;
             var point = new Vector2(position.x, position.z);
             if (IsBuiltLot(point)) return float.NegativeInfinity;
-            foreach (var surface in _townStepSurfaces)
+            foreach (int index in _townStepIndex.Near(point, TownActorRadius * 0.4f))
+            {
+                ref var surface = ref _townStepSurfaces[index];
                 if (surface.Touches(point, TownActorRadius * 0.4f)) return surface.top;
+            }
             return float.NegativeInfinity;
         }
 
         private float RetailTownGround(Vector3 position)
         {
+            if (InTempleTwo) return TempleGround(position);
             if (TryCasinoRampHeight(position,out float casinoRamp,out _)) return casinoRamp;
             float homeRoof = HomeRoofGround(position);
             if (!float.IsNegativeInfinity(homeRoof)) return homeRoof;
@@ -318,6 +537,8 @@ namespace AzureDreamsReimagined
             if (!_interior && _constructionGround.TryGetValue(z * RetailTownSize + x, out float builtGround))
                 return builtGround;
             int index = (z * RetailTownSize + x) * 2;
+            // Between areas (tower, title, scene loads) the height map can be unloaded.
+            if (_townHeights == null || index + 1 >= _townHeights.Length) return -128f;
             return unchecked((short)(_townHeights[index] | _townHeights[index + 1] << 8)) / 256f;
         }
 

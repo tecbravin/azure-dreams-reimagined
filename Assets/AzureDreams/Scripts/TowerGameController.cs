@@ -85,11 +85,10 @@ namespace AzureDreamsReimagined
             {
                 if (string.IsNullOrEmpty(value))
                 {
-                    _messageRevision++;
-                    _messageStack.Clear();
-                    _messageScroll = 0;
+                    ClearMessageLog();
                     return;
                 }
+                if (IsDialogueWindowActive) return;
                 _messageRevision++;
                 _messageStack.Add(value);
                 _messageStackActivity = Time.unscaledTime;
@@ -98,11 +97,34 @@ namespace AzureDreamsReimagined
             }
         }
 
+        private bool IsDialogueWindowActive =>
+            ((IsShowingVisitorDialogue || (_area == Area.Town && (_activeTownNpc || _storySpeaker ||
+                KewneMeetingSpeaking || _townObjectDialogueOpen))) && (!string.IsNullOrEmpty(_dialogueLine) ||
+                // Koh's own choice windows have no spoken line but must still be drawn.
+                (_storySpeaker && _storyChoices is { Length: > 0 })));
+
         private bool HasVisibleMessage =>
-            (IsShowingVisitorDialogue && !string.IsNullOrEmpty(_dialogueLine)) ||
+            IsDialogueWindowActive ||
             (_messageStack.Count > 0 &&
              (_activeTownNpc || _storySpeaker || KewneMeetingSpeaking || _townObjectDialogueOpen || _rowanOfferPending ||
               Time.unscaledTime - _messageStackActivity < MessageIdleSeconds));
+
+        private void ClearMessageLog()
+        {
+            _messageRevision++;
+            _messageStack.Clear();
+            _messageScroll = 0;
+            _messageLineScroll = int.MaxValue;
+            _messageStackActivity = 0f;
+        }
+
+        private void ExpireIdleMessageLog()
+        {
+            if (_messageStack.Count == 0 || _activeTownNpc || _storySpeaker || KewneMeetingSpeaking ||
+                _townObjectDialogueOpen || _rowanOfferPending || Time.unscaledTime - _messageStackActivity < MessageIdleSeconds)
+                return;
+            ClearMessageLog();
+        }
         private bool _showControls;
         private bool _testInvulnerable;
         public bool IsTestInvulnerable => _testInvulnerable;
@@ -114,6 +136,7 @@ namespace AzureDreamsReimagined
 
         private void ShowTownDialogue(string speaker, string line, Texture2D portraitOverride)
         {
+            ClearMessageLog();
             _dialogueSpeaker = speaker;
             _dialogueLine = ResolveHeroName(line);
             _visibleDialogue = string.Empty;
@@ -125,6 +148,10 @@ namespace AzureDreamsReimagined
 
         private Texture2D FindDialoguePortrait(string speaker)
         {
+            // The bowling gambler keeps the name "Gambler" but is drawn as Bet (no Classic portrait exists).
+            if (_activeTownNpc && _activeTownNpc.npcId == "bowling_gambler" && AssetMode.IsReimagined)
+                return StreamPortrait("Dialogue/Bet_variant0_frame0");
+            if (speaker == "Kewne") return KewneDialoguePortrait(KewneNeutralPortrait, _dialogueStarted);
             if (speaker == "Fon") return FonDialoguePortrait(_storyPortraitStarted);
             if (speaker == "Selfi") return StreamPortrait(SelfiPortrait(0));
             if (speaker == "Patty") return StreamPortrait(PattyPortrait(0));
@@ -136,6 +163,12 @@ namespace AzureDreamsReimagined
             if (speaker == "Wreath") return StreamPortrait(WreathPortrait);
             if (speaker == "Weedy") return StreamPortrait(WeedyPortrait);
             if (speaker == "Guy") return GuyDialoguePortrait(GuyPortrait);
+            if (speaker == "Aunt" && AssetMode.IsReimagined)
+            {
+                float started = _prologue == Prologue.Off ? _dialogueStarted : _prologueStarted;
+                int frame = (Time.unscaledTime - started) % 3.6f >= 3.45f ? 1 : 0;
+                return StreamPortraitFrame("Dialogue/Aunt_variant0_frame0", frame);
+            }
             string name = speaker switch
             {
                 // Silver uses the original elderly/Grandpa portrait rather
@@ -206,13 +239,12 @@ namespace AzureDreamsReimagined
                 _ => null
             };
             if (prefab) return prefab;
-            return RegisteredMonsterPrefab((int)species) ?? _creaturePrefab;
+            // Unity null check, not `??`: a stale prefab reference is a destroyed-looking object that `??` would keep.
+            var registered = RegisteredMonsterPrefab((int)species);
+            return registered ? registered : _creaturePrefab;
         }
 
         private bool _familiarWaiting;
-        // Retail familiar control is lost once the familiar is more than six tiles away.
-        // Keep this shared threshold in one place because both collars use the same rule.
-        private const int FamiliarLostDistance = 6;
         private InputAction _familiarCommand;
         private GameObject SpawnFamiliar(bool pullFromBag = false, bool showSummoningEffect = true)
         {
@@ -240,8 +272,9 @@ namespace AzureDreamsReimagined
 
         private bool IsFamiliarDistant()
         {
+            // Retail contact: kept in a shared room, lost from six tiles away outside of it.
             if (!_familiar) return false;
-            return Distance(_playerCell, _familiarCell) > FamiliarLostDistance;
+            return !UpdateAwareness(_familiarActor, _familiarCell, _playerCell);
         }
         private Vector2Int _familiarCell;
         private ItemDefinition _potionItem;
@@ -296,15 +329,18 @@ namespace AzureDreamsReimagined
             InitializeSettings();
             SubscribeTownEvents();
             SubscribeAssetMode();
+            RefreshGroundItemIconStyle();
         }
 
         private void OnDisable()
         {
+            ResetBeldoHomecoming();
             Shader.SetGlobalVector("_KohWallFadeTarget", Vector4.zero);
             ResetArcade(restorePlayer: true);
             ResetRacetrack();
-            ResetRestaurantMeal();
+            ResetRestaurantMeal(endingVisit: true);
             EndHomeBath();
+            ReleaseReturnMagic();
             ReleaseAngelPresentation();
             ResetLevelUpCelebration();
             StopLevelUpMusic(resumeBackground: true);
@@ -320,6 +356,7 @@ namespace AzureDreamsReimagined
             UnsubscribeTownEvents();
             UnsubscribeAssetMode();
             ReleaseReimaginedItemSprites();
+            ReleaseGroundItemIcons(keepViews: true);
             StopTowerEntrance();
             ResetElevatorAscent();
             if (_entranceAudio) _entranceAudio.Stop();
@@ -346,6 +383,14 @@ namespace AzureDreamsReimagined
 
         private void Start()
         {
+            // The HUD uses no GUILayout (HudForm/CrispText lay out on plain rects), so skip the
+            // IMGUI Layout event: OnGUI no longer runs the whole HUD one extra time per frame.
+            // Do not reintroduce GUILayout calls in OnGUI code while this is off.
+            useGUILayout = false;
+            InstallGroundShadows();
+            LoadTileRelief();
+            ApplyFramePacing();
+            StartCoroutine(WarmUpRendering());
             PrepareLevelUpMusic();
             PreloadCommonSounds();
             _message = T("Welcome to Monsbaiya. Find the gate to enter the Tower.", "Boas-vindas a Monsbaiya. Encontre o portão para entrar na torre.");
@@ -355,19 +400,27 @@ namespace AzureDreamsReimagined
             if (!_fxAttack) _fxAttack = AssetMode.Load<GameObject>("FX/FX_Lightning");
             if (!_fxMagic) _fxMagic = AssetMode.Load<GameObject>("FX/FX_Magic");
             if (!_fxDust) _fxDust = AssetMode.Load<GameObject>("FX/FX_Dust");
-            // PS1-style fog
-            AzureDreamsReimagined.Rendering.PsxFogSetup.ApplyLinearFog(
-                new Color(0.05f, 0.05f, 0.12f), 8f, 30f);
+            // Fog is applied by the post-process composite from the depth texture, per area and art style
+            // (TowerGameController.Atmosphere.cs): the game's shaders never used Unity fog, and leaving it
+            // on would only tint the URP particle FX (the one thing that does read it).
+            AzureDreamsReimagined.Rendering.PsxFogSetup.DisableFog();
             // Low-res render
             InstallCameraEffects();
             if (_gameCamera != null && _gameCamera.GetComponent<AzureDreamsReimagined.Rendering.PsxLowResRender>() == null)
                 _gameCamera.gameObject.AddComponent<AzureDreamsReimagined.Rendering.PsxLowResRender>();
-            if (_showTitleOnStart && gameObject.scene == UnityEngine.SceneManagement.SceneManager.GetActiveScene()) ShowTitle();
-            else StartPlayableGame();
+            ApplyInternalResolution();
+            if (_returnToTitleOnSceneLoad)
+            {
+                _returnToTitleOnSceneLoad = false;
+                ShowTitle(skipOpening: true);
+            }
+            else if (_showTitleOnStart && gameObject.scene == UnityEngine.SceneManagement.SceneManager.GetActiveScene()) ShowTitle();
+            else WithWebPack(WebDeferredResources.Shared, StartPlayableGame);
         }
 
         private void StartPlayableGame()
         {
+            PrepareLevelUpMusic();
             // Restore persisted progress. SaveSystem is the canonical save;
             // TownSaveVariables also receives live town events and acts as a
             // recovery source if the main save has not yet been written.
@@ -425,7 +478,8 @@ namespace AzureDreamsReimagined
             EnterTown();
             var openedInterior = FindAnyObjectByType<TownInteriorScene>();
             if (openedInterior) AdoptInterior(openedInterior);
-            else if (_startInTower) EnterTower();
+            if (BeldoHomecomingPending) StartBeldoHomecoming();
+            else if (!openedInterior && _startInTower) WithWebPack(WebDeferredResources.Tower, EnterTower);
         }
 
         private bool _applicationUnfocused;
@@ -479,6 +533,8 @@ namespace AzureDreamsReimagined
 
         private void Update()
         {
+            if (_waitingForWebPack) return;
+            ExpireIdleMessageLog();
             TickLevelUpMusic();
             UpdateOutdoorSelfiMusic();
             if (_applicationUnfocused && Application.isFocused) OnApplicationFocus(true);
@@ -488,10 +544,10 @@ namespace AzureDreamsReimagined
                 if (_familiarDefinition) RestoreTownFamiliarVitals(_familiarActor);
                 foreach (var familiar in _bagFamiliars) RestoreTownFamiliarVitals(familiar.Actor);
             }
-            if (HandleTitleInput() || HandlePrologueInput() || _changingInterior || _wakeUpVisitorArriving || _wakeUpVisitorLeaving || _kewneSkipTransition || _goUpTransition || _goDownTransition || _kohCollapsePlaying) return;
+            if (HandleTitleInput() || HandlePrologueInput() || HandleBeldoHomecoming() || _changingInterior || _wakeUpVisitorArriving || _wakeUpVisitorLeaving || _kewneSkipTransition || _goUpTransition || _goDownTransition || _kohCollapsePlaying || _returnMagicPlaying) return;
             if (_player) _unsavedPlaySeconds += Time.unscaledDeltaTime;
-            if (TickHomeBath(Time.unscaledDeltaTime) || _restaurantMealAnimating || _poolSceneAnimating || _cherrlWalkAnimating || _cherrlWindowAnimating || _nicoFountainAnimating) return;
-            if (HandleBeldoVision() || HandleBeldoEncounter()) return;
+            if (TickHomeBath(Time.unscaledDeltaTime) || _restaurantMealAnimating || _poolSceneAnimating || _cherrlWalkAnimating || _vivianWalkAnimating || _cherrlWindowAnimating || _nicoFountainAnimating) return;
+            if (HandleBeldoVision() || HandleBeldoEncounter() || HandleFallenKewne()) return;
             if (_elevatorAscending)
             {
                 TickElevatorAscent(TowerAnimationDelta);
@@ -508,6 +564,7 @@ namespace AzureDreamsReimagined
             if (_debugTrapPickerOpen) { HandleDebugTrapPickerInput(); return; }
             if (_debugItemPickerOpen) { HandleDebugItemPickerInput(); return; }
             if (_debugQuestPickerOpen) { HandleDebugQuestPickerInput(); return; }
+            if (_debugMonsterPickerOpen) { HandleDebugMonsterPickerInput(); return; }
             if (HandleTheaterAct() || HandleArcadeInput() || HandleGymInput() || HandleBowlingInput() || HandleRacetrackInput() || HandleCasinoInput() || HandleSettingsInput()) return;
             if (Keyboard.current != null && Keyboard.current.numpad7Key.wasPressedThisFrame)
             {
@@ -559,9 +616,14 @@ namespace AzureDreamsReimagined
                     !KohSkipsAction && !_groundItemPrompt.HasValue && _checkpointMenu == CheckpointMenu.Closed &&
                     !_inventoryOpen && _inventoryMenu == InventoryMenu.Closed && _faceAction?.IsPressed() != true && _interact?.IsPressed() != true &&
                     _interact?.WasReleasedThisFrame() != true &&
-                    ((runHeld && TowerRoomsClearForRunning(_playerCell, _playerCell)) ||
+                    ((runHeld && TowerClearForRunning(_playerCell, _playerCell)) ||
                      !AnyCreatureWithin(_playerCell, CombatMovementRadius)))
+                {
+                    float carry = _turnCarry;
                     MoveInTower(ReadMovementDirection());
+                    // No frame time is lost between held steps, so the pace stays even.
+                    if (_turnBusy) TickTurnPresentation(carry);
+                }
                 return;
             }
             if (TryPassStatusBlockedTurn()) return;
@@ -573,7 +635,7 @@ namespace AzureDreamsReimagined
                 TryTowerAction(Vector2Int.zero);
                 return;
             }
-            if (TryOpenDebugTrapPicker() || TryOpenDebugQuestPicker() || TryOpenDebugItemPicker()) return;
+            if (TryOpenDebugTrapPicker() || TryOpenDebugQuestPicker() || TryOpenDebugItemPicker() || TryOpenDebugMonsterPicker() || TrySpawnDebugMonsterDen()) return;
             if (_area==Area.Town && Keyboard.current?.tKey.wasPressedThisFrame==true && SummonAuraBike()) return;
             ReadCameraControls();
             Vector2 direction = ReadMovementDirection();
@@ -870,6 +932,8 @@ namespace AzureDreamsReimagined
             }
             BeginManagedTowerRun();
             BuildTowerFloor();
+            _firstFloorPreloadedAssets?.Clear();
+            PrewarmTowerPresentation();
             if (!_enteringViaTrigger) TownEventBus.Publish(TownEventBus.EventId.PlayerEnteredTower);
             if (!_kewneSkipTransition) StartCoroutine(PlayTowerArrival());
             else
@@ -881,9 +945,12 @@ namespace AzureDreamsReimagined
                 // BuildTowerFloor above still creates that door closed either way, so without
                 // this it stayed shut and impassable (both to Koh and monsters) for the rest
                 // of the run whenever the intro was skipped. Finish it instantly instead.
+                // Koh is already inside: the metal door stays shut behind him, like at the end of the
+                // normal walk-in, and the reference is dropped so it never blocks movement.
                 if (_innerTowerDoor)
                 {
-                    _innerTowerDoor.SetOpen(1f);
+                    _innerTowerDoor.SetOpen(0f);
+                    if (_useGeneratedTowerFloors && _towerEntranceWidth == 0) RemoveGenerated(_innerTowerDoor.gameObject);
                     _innerTowerDoor = null;
                 }
             }
@@ -892,11 +959,18 @@ namespace AzureDreamsReimagined
         private void ReturnToTown(bool survived)
         {
             if (!FinishManagedTowerRun(survived)) return;
+            // Reset before any return event/transition, including the Beldo route
+            // which bypasses LoadInterior's wake-up reset. Drop the previous
+            // follow target so the default distance snaps without residual zoom.
+            _cameraZoom = 1f;
+            _cameraDistanceVelocity = 0f;
+            _cameraFollowPlayer = null;
             TownEventBus.Publish(TownEventBus.EventId.PlayerReturnedFromTower, survived);
             _returnTownAtGate = true;
             string returnMessage = _message;
             EnterTown();
-            StartCoroutine(LoadInterior(CurrentHomeScene(), HomeReturnPosition(), survived, returnMessage));
+            if (BeldoHomecomingPending) StartBeldoHomecoming(returnMessage);
+            else StartCoroutine(LoadInterior(CurrentHomeScene(), HomeReturnPosition(), survived, returnMessage));
         }
 
 
@@ -945,7 +1019,7 @@ namespace AzureDreamsReimagined
             if (_familiarDefinition != null && !_familiarDefeated && !_familiarInBag)
             {
                 _familiarCell = FindArrivalFamiliarCell(false);
-                _familiar = SpawnFamiliar();
+                _familiar = SpawnFamiliar(showSummoningEffect: false);
                 _familiarHealth = _floor == 1 ? FamiliarMaxHealth : Mathf.Min(_familiarHealth, FamiliarMaxHealth);
                 _familiarActor.Hp = StatByte(_familiarHealth);
             }
@@ -983,6 +1057,7 @@ namespace AzureDreamsReimagined
                         species: (int)species, actionAtlas: EnemyTrollActionAtlas(actor)),
                 };
                 _creatures.Add(cs);
+                MaybeSpawnInvisible(cs);
             }
             if (_floor == 2) SpawnTowerEventNpc();
             _lootCell = FindOpenCell(new Vector2Int(4, 7), _stairCell, _playerCell);
@@ -1142,8 +1217,13 @@ namespace AzureDreamsReimagined
                 ConfigureLocomotion(actor).EnableMonsterFacing();
             if (!koh && species is >= 1 and <= 45 && !actor.TryGetComponent<KewneSpriteView>(out _))
             {
-                var communityAtlas = AssetMode.Load<Texture2D>($"Monsters/Community/monster_{species:x2}");
-                if (communityAtlas)
+                // Prefer the captured retail atlas, but create/configure the
+                // sprite view whenever either runtime atlas exists. Community
+                // fallback textures are not required for species that have a
+                // RetailActions atlas.
+                var retailAtlas = AssetMode.Load<Texture2D>($"Monsters/RetailActions/monster_{species:x2}");
+                var communityAtlas = retailAtlas ? null : AssetMode.Load<Texture2D>($"Monsters/Community/monster_{species:x2}");
+                if (retailAtlas || communityAtlas)
                 {
                     var monsterView = actor.GetComponentInChildren<MonsterTurnSpriteView>();
                     if (!monsterView)
@@ -1156,7 +1236,8 @@ namespace AzureDreamsReimagined
                         monsterView = visual.AddComponent<MonsterTurnSpriteView>();
                         ConfigureLocomotion(actor).EnableMonsterFacing();
                     }
-                    monsterView.UseCommunityAtlas(species, communityAtlas);
+                    if (retailAtlas) monsterView.UseRetailAtlas(species, retailAtlas);
+                    else monsterView.UseCommunityAtlas(species, communityAtlas);
                 }
             }
             if (_area == Area.Tower)
@@ -1175,6 +1256,10 @@ namespace AzureDreamsReimagined
                 if (actionAtlas) sprite.SetActionAtlas(actionAtlas);
             }
             if (prefab && species > 0) MonsterPalettes.Apply(actor, species, palette);
+            // Beldo's final-event bank0x904800 is RGB and has no genus palette
+            // entry, so MonsterPalettes.Apply returns before initializing his HD view.
+            if (prefab && species == 56)
+                actor.GetComponentInChildren<MonsterTurnSpriteView>(true)?.InitializeReimaginedPresentation(species);
             return actor;
         }
 
@@ -1217,7 +1302,10 @@ namespace AzureDreamsReimagined
             if (renderer && material)
                 renderer.sharedMaterial = material;
             if (!collider && instance.TryGetComponent<Collider>(out Collider hitbox))
-                Destroy(hitbox);
+            {
+                if (Application.isPlaying) Destroy(hitbox);
+                else DestroyImmediate(hitbox);
+            }
             _generated.Add(instance);
             return instance;
         }
@@ -1286,31 +1374,31 @@ namespace AzureDreamsReimagined
         private void SpawnFx(GameObject prefab, Vector3 position, float? animationSpeed = null)
         {
             if (!prefab) return;
-            var instance = Instantiate(prefab, position, Quaternion.identity);
-            instance.transform.SetParent(transform, true);
-            var ps = instance.GetComponentInChildren<ParticleSystem>();
-            float lifetime = 2f;
-            if (ps != null)
-            {
-                var main = ps.main;
-                if (main.loop) main.loop = false;
-                main.simulationSpeed *= animationSpeed ?? (_area == Area.Tower ? TowerAnimationSpeed : 1f);
-                lifetime = (main.duration + main.startLifetime.constantMax) / Mathf.Max(0.01f, main.simulationSpeed) + 0.5f;
-            }
-            Destroy(instance, lifetime);
+            // Pooled (TowerGameController.FramePacing.cs): no Instantiate/Destroy per hit.
+            SpawnPooledFx(prefab, position, animationSpeed);
         }
 
         private void ClearGenerated()
         {
+            TrimAssetMemory();
+            ResetTempleSlide();
+            ClearStatusViewCache();
+            ReleaseGroundItemIcons();
             ReleaseFractalBackdrop();
+            // Destroy() below only takes effect at the end of the frame, and the next floor's backdrop is
+            // built in this same frame: a stale reference made it reuse (and activate) the doomed
+            // full-screen fractal, so every floor after the first in a run showed no fractal.
+            _fractalScreen = null;
+            _retailBackdropRenderer = null;
             ResetCherrlWalk();
             ResetHomeSlide();
             _familiarEvolutionVersion++;
             _familiarEvolutionsPlaying = 0;
             _damageNumbers.Clear();
             ResetArcade();
-            ResetRestaurantMeal();
+            ResetRestaurantMeal(endingVisit: true);
             EndHomeBath();
+            ReleaseReturnMagic();
             ResetPoolPresentation();
             ResetLevelUpCelebration();
             ResetBowling();
@@ -1319,6 +1407,7 @@ namespace AzureDreamsReimagined
             EndTheaterAct();
             if (_storySpeaker) CloseStoryPrompt();
             ResetBeldoEncounter();
+            ResetFallenKewne();
             ResetConstructionView();
             RestoreBlindnessView();
             StopTowerEntrance();
@@ -1338,6 +1427,7 @@ namespace AzureDreamsReimagined
             ResetInventoryCommands();
             _debugItemPickerOpen = false;
             _debugTrapPickerOpen = false;
+            _debugMonsterPickerOpen = false;
             _debugQuestPickerOpen = false;
             _heldTownPot = null;
             _townPots.Clear();
@@ -1346,6 +1436,7 @@ namespace AzureDreamsReimagined
             _inventoryOpen = false;
             _inventoryEntries = null;
             _inventoryMenu = InventoryMenu.Closed;
+            _redOrderDraft = null;
             _pendingFamiliarCommands.Clear();
             _familiarPrompt = null;
             _finishFamiliarAction = null;
@@ -1365,6 +1456,7 @@ namespace AzureDreamsReimagined
             _cherrlToySprite = null;
             CancelTurn();
             _townBuildings.Clear();
+            _townLowColliders.Clear();
             _townFacadeDoors.Clear();
             _facadeInteriors.Clear();
             _townPickups.Clear();
@@ -1414,6 +1506,8 @@ namespace AzureDreamsReimagined
 
         private void OnGUI()
         {
+            if (_waitingForWebPack || _webPackFailed) DrawWebPackStatus();
+            if (_waitingForWebPack) return;
             var previousSkin = GUI.skin;
             var previousMatrix = GUI.matrix;
             if (!_windowSkin) InitialiseWindowSkin(previousSkin);
@@ -1422,6 +1516,7 @@ namespace AzureDreamsReimagined
             {
                 DrawDamageNumbers();
                 DrawGameGui(previousMatrix);
+                DrawDoorFade(previousMatrix);
             }
             finally
             {
@@ -1439,7 +1534,8 @@ namespace AzureDreamsReimagined
                 // This overload uses its explicit tint instead of GUI.color.  Keep the
                 // transition genuinely black (including Koh's collapse) rather than
                 // drawing a translucent white screen.
-                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0f, new Color(0f, 0f, 0f, _fadeToBlack), 0f, 0f);
+                if (!DrawScreenDissolve(_fadeToBlack))
+                    GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0f, new Color(0f, 0f, 0f, _fadeToBlack), 0f, 0f);
                 GUI.color = Color.white;
                 if (_fadeToBlack <= 0f) _fadeToBlack = 0f;
             }
@@ -1472,6 +1568,7 @@ namespace AzureDreamsReimagined
             GUI.matrix = previousMatrix * Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float width = Screen.width / scale;
             float height = Screen.height / scale;
+            DrawStreamLoadingIcon(width);
             if (_titlePage != TitlePage.Closed)
             {
                 DrawTitle(width, height);
@@ -1481,6 +1578,12 @@ namespace AzureDreamsReimagined
             if (_prologue != Prologue.Off || _prologueBlack > 0f)
             {
                 DrawPrologue(width, height);
+                GUI.matrix = previousMatrix;
+                return;
+            }
+            if (HomecomingPlaying)
+            {
+                DrawBeldoHomecoming(width, height);
                 GUI.matrix = previousMatrix;
                 return;
             }
@@ -1529,6 +1632,12 @@ namespace AzureDreamsReimagined
                 GUI.matrix = previousMatrix;
                 return;
             }
+            if (_debugMonsterPickerOpen)
+            {
+                DrawDebugMonsterPicker(width, height);
+                GUI.matrix = previousMatrix;
+                return;
+            }
             if (_debugQuestPickerOpen)
             {
                 DrawDebugQuestPicker(width, height);
@@ -1573,7 +1682,7 @@ namespace AzureDreamsReimagined
             DrawTowerInventory(width, height);
             DrawInteriorMenu();
             DrawKohHomePanel(width, height);
-            DrawWeedyBook();
+            DrawWeedyBook(width, height);
             DrawMonsterShop();
             DrawBarryShop();
             DrawGeneralStore();
@@ -1603,18 +1712,19 @@ namespace AzureDreamsReimagined
             // of a magic number, so this keeps working if the font changes again later. "Ag"
             // probes both an ascender and a descender in one go; floor it at the old 21 so
             // nothing shrinks below what already fit.
-            float logLineHeight = Mathf.Max(21f, _logLineStyle.CalcHeight(new GUIContent("Ag"), 1000f));
+            float logLineHeight = Mathf.Max(21f, CachedTextHeight(_logLineStyle, "Ag", 1000f));
             const float inset = 13f;
             const float padding = 9f;
             const float sliderWidth = 14f;
             const float choiceGap = 6f;
             float boxWidth = width * 0.87f;
             float textWidth = boxWidth - inset * 2f;
-            bool speaking = ((_area == Area.Town && (_activeTownNpc || _storySpeaker || KewneMeetingSpeaking)) ||
+            bool speaking = ((_area == Area.Town && (_activeTownNpc || _storySpeaker || KewneMeetingSpeaking || _townObjectDialogueOpen)) ||
                 IsShowingVisitorDialogue) && _dialogueLine != null;
             bool storyChoices = _storySpeaker && _storyChoices is { Length: > 0 };
             bool visitorChoices = _visitorStage is VisitorStage.Choice or VisitorStage.Challenge;
-            int choiceRows = visitorChoices ? 2 : KewneMeetingSpeaking ? (KewneMeetingHasChoices ? 2 : 1) : 0;
+            int choiceRows = visitorChoices ? 2 : KewneMeetingSpeaking ?
+                (KewneMeetingHasChoices && _kewneMeeting != KewneMeeting.Naming ? 2 : 1) : 0;
             float maxHeight = height * 0.65f;
             // A story prompt with a single "Continue"/"Continuar" option has nothing to
             // actually choose - it is just acknowledging a line - so it gets the small
@@ -1627,7 +1737,7 @@ namespace AzureDreamsReimagined
                 ? 0f
                 : storyChoices
                     ? Mathf.Min(MeasureStoryChoices(textWidth), Mathf.Min(VisibleStoryChoices * DialogueChoiceRowHeight, maxHeight * 0.72f))
-                    : choiceRows * DialogueChoiceRowHeight;
+                    : _kewneMeeting == KewneMeeting.Naming ? KewneNamingRowHeight : choiceRows * DialogueChoiceRowHeight;
             float reservedHeight = padding * 2f + WindowDesignSystem.Footer + (choicesHeight > 0f ? choiceGap + choicesHeight : 0f);
 
             if (speaking)
@@ -1635,7 +1745,7 @@ namespace AzureDreamsReimagined
                 // Suppress the inline "›" advance cue for the single-Continue case too -
                 // DrawContinuePrompt below draws its own icon, so showing both would be redundant.
                 string fullLine = _dialogueLine;
-                float fullHeight = Mathf.Max(logLineHeight, _dialogueTextStyle.CalcHeight(new GUIContent(fullLine), textWidth) + 2f);
+                float fullHeight = Mathf.Max(logLineHeight, CachedTextHeight(_dialogueTextStyle, fullLine, textWidth) + 2f);
                 float textHeight = Mathf.Min(fullHeight, Mathf.Max(1f, maxHeight - reservedHeight));
                 float panelHeight = Mathf.Max(height * 0.23f, textHeight + reservedHeight);
                 var panel = new Rect(width * 0.065f, height * 0.96f - panelHeight, boxWidth, panelHeight);
@@ -1658,7 +1768,7 @@ namespace AzureDreamsReimagined
                 // GUI choices execute immediately and can close/replace the dialogue
                 // (the pool changing room clears _dialogueLine). Finish reading this
                 // page's state before invoking any of those callbacks.
-                bool hasNext = (_activeTownNpc && _activeTownNpc.HasDialogueContinuation) ||
+                bool hasNext = _homeBathAwaitingButton || (_activeTownNpc && _activeTownNpc.HasDialogueContinuation) ||
                     (IsShowingVisitorDialogue && _visitorLine + 1 < CurrentVisitorScript.Length);
                 bool showContinuation = WindowDesignSystem.ShowContinuation(hasNext, count == fullLine.Length, storyChoices || visitorChoices);
                 if (storyChoices) DrawStoryChoices(choices);
@@ -1712,18 +1822,78 @@ namespace AzureDreamsReimagined
 
         private void DrawDialogueText(Rect viewport, string line, string fullLine)
         {
-            if (_dialogueTextStyle.CalcHeight(new GUIContent(fullLine), viewport.width) <= viewport.height)
+            if (CachedTextHeight(_dialogueTextStyle, fullLine, viewport.width) <= viewport.height)
             {
                 DrawHudText(viewport, line, _dialogueTextStyle, dialogue: true);
                 return;
             }
 
-            float textWidth = viewport.width - 18f;
-            float contentHeight = _dialogueTextStyle.CalcHeight(new GUIContent(fullLine), textWidth) + 2f;
-            var content = new Rect(0f, 0f, textWidth, contentHeight);
-            _dialogueTextScroll = GUI.BeginScrollView(viewport, _dialogueTextScroll, content);
-            DrawHudText(content, line, _dialogueTextStyle, dialogue: true);
-            GUI.EndScrollView();
+            // Long text: drawn line by line (DrawScrollingParagraph) instead of inside a GUI scroll
+            // view, whose clip kept the text stretched and blurry. The typewriter reveal is applied
+            // per line from the visible character count.
+            _dialogueLineStyle ??= new GUIStyle(_dialogueTextStyle) { wordWrap = false, alignment = TextAnchor.UpperLeft };
+            _dialogueTextScroll.y = DrawScrollingParagraph("dialogue", viewport, fullLine, _dialogueLineStyle,
+                _dialogueTextScroll.y, line.Length);
+        }
+
+        private GUIStyle _dialogueLineStyle;
+
+        // ------------------------------------------------------------------ scrolling paragraphs
+        private sealed class WrappedParagraph
+        {
+            public string Source;
+            public float Width;
+            public GUIStyle Style;
+            public readonly List<string> Lines = new();
+        }
+
+        private readonly Dictionary<string, WrappedParagraph> _wrappedParagraphs = new();
+        private readonly List<string> _wrapSourceList = new(1);
+
+        /// <summary>
+        /// A wrapped paragraph that scrolls without a GUI scroll view: wrapped once per text/width
+        /// into single lines (lineStyle must not wrap) and drawn as HudForm rows, so every line is
+        /// crisp. Lines are wrapped to the full width and re-wrapped narrower only when a
+        /// scrollbar is needed. Returns the new scroll (always on a line boundary).
+        /// </summary>
+        private float DrawScrollingParagraph(string key, Rect viewport, string text, GUIStyle lineStyle, float scroll,
+            int visibleChars = int.MaxValue)
+        {
+            text ??= string.Empty;
+            float lineHeight = Mathf.Max(1f, CachedTextHeight(lineStyle, "Ag", 1000f));
+            if (!_wrappedParagraphs.TryGetValue(key, out var paragraph))
+                _wrappedParagraphs[key] = paragraph = new WrappedParagraph();
+            if (!ReferenceEquals(paragraph.Source, text) || !ReferenceEquals(paragraph.Style, lineStyle) ||
+                !Mathf.Approximately(paragraph.Width, viewport.width))
+            {
+                if (paragraph.Source != text) scroll = 0f;
+                WrapParagraph(paragraph, text, lineStyle, viewport.width);
+                if (paragraph.Lines.Count * lineHeight > viewport.height + 0.5f)
+                    WrapParagraph(paragraph, text, lineStyle, viewport.width - (HudScrollbarWidth + 6f));
+                paragraph.Width = viewport.width;
+            }
+            var lines = paragraph.Lines;
+            BeginHudForm(viewport, scroll, lines.Count * lineHeight);
+            int remaining = visibleChars;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                string line = lines[i];
+                int shown = Mathf.Clamp(remaining, 0, line.Length);
+                remaining = remaining == int.MaxValue ? remaining : remaining - (line.Length + 1); // + the consumed space/break
+                if (!HudFormRow(lineHeight, out var row, gap: 0f) || shown <= 0) continue;
+                DrawHudText(row, shown == line.Length ? line : line.Substring(0, shown), lineStyle, dialogue: true);
+            }
+            return EndHudForm(out _, lineHeight);
+        }
+
+        private void WrapParagraph(WrappedParagraph paragraph, string text, GUIStyle style, float width)
+        {
+            paragraph.Lines.Clear();
+            _wrapSourceList.Clear();
+            _wrapSourceList.Add(text);
+            BuildTowerLogLines(_wrapSourceList, width, style, paragraph.Lines);
+            paragraph.Source = text;
+            paragraph.Style = style;
         }
 
         private int DrawDialogueChoices(Rect area, int selected, string first, string second = null)
@@ -1747,7 +1917,7 @@ namespace AzureDreamsReimagined
             // Clicking anywhere on the box also advances, same as the interact button
             // (handled separately in HandleTownStory for keyboard/controller) - the icon
             // is just the visual cue, not the only way to continue.
-            if (GUI.Button(panel, GUIContent.none, GUIStyle.none))
+            if (CrispButton(panel, GUIContent.none, GUIStyle.none))
             {
                 if (advance != null) advance();
                 else PickStoryChoice(0);
@@ -1795,27 +1965,27 @@ namespace AzureDreamsReimagined
 
         private static void DrawHudPanel(Rect rect) => DrawDialogueFrame(rect);
 
-        private static void BeginHudMenu(Rect rect)
-        {
-            DrawDialogueFrame(rect);
-            GUILayout.BeginArea(WindowDesignSystem.Content(rect, footer: true));
-        }
-
         private static void DrawFlatHudPanel(Rect rect)
         {
             if (Event.current.type != EventType.Repaint) return;
-            var gold = new Color(0.91f, 0.77f, 0.43f);
-            DrawHudFill(new Rect(rect.x, rect.y, rect.width, 2f), gold);
-            DrawHudFill(new Rect(rect.x, rect.yMax - 2f, rect.width, 2f), gold);
-            DrawHudFill(new Rect(rect.x, rect.y + 2f, 2f, rect.height - 4f), gold);
-            DrawHudFill(new Rect(rect.xMax - 2f, rect.y + 2f, 2f, rect.height - 4f), gold);
+            DrawHudBorder(rect, new Color(0.91f, 0.77f, 0.43f), 2f);
             DrawHudFill(new Rect(rect.x + 2f, rect.y + 2f, rect.width - 4f, rect.height - 4f),
                 WindowDesignSystem.Background);
         }
 
+        /// <summary>A rectangular outline in one draw call (was four strip fills).</summary>
+        private static void DrawHudBorder(Rect rect, Color color, float width)
+        {
+            if (Event.current.type != EventType.Repaint || rect.width <= 0f || rect.height <= 0f) return;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, width, 0f);
+        }
+
         private static void DrawHudFill(Rect rect, Color color)
         {
-            if (Event.current.type != EventType.Repaint || rect.width <= 0f) return;
+            // Fades sit at alpha 0 most of the time: a transparent full-screen quad still costs a draw.
+            // (This DrawTexture overload uses `color` instead of GUI.color, so only its alpha matters.)
+            if (Event.current.type != EventType.Repaint || rect.width <= 0f || rect.height <= 0f ||
+                color.a <= 0.002f) return;
             GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, 0f, 0f);
         }
 
@@ -1939,12 +2109,12 @@ namespace AzureDreamsReimagined
 
         private void DrawHudText(Rect rect, string value, GUIStyle style, bool dialogue = false)
         {
+            // Text only paints: skip Layout/input events (OnGUI runs 2-4 times a frame) and empty strings.
+            // `dialogue` used to pick a 1 or 2 px shadow drop; the shadow is now one screen-pixel-snapped
+            // virtual pixel for all HUD text (CrispShadowLabel, CrispText.cs).
+            if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(value)) return;
             if (!style.wordWrap) style = InventoryFittedStyle(rect, value, style);
-            Color previousColor = GUI.contentColor;
-            GUI.contentColor = Color.black;
-            GUI.Label(new Rect(rect.x + 1f, rect.y + (dialogue ? 1f : 2f), rect.width, rect.height), value, style);
-            GUI.contentColor = previousColor;
-            GUI.Label(rect, value, style);
+            CrispShadowLabel(rect, value, style, Color.black);
         }
 
         private IEnumerator FadeToBlackCoroutine()

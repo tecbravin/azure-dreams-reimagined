@@ -17,16 +17,19 @@ namespace AzureDreamsReimagined
             return Mathf.Max(.12f, .3f + .85f * Mathf.Cos(settle * Mathf.PI * 3f) * (1f - settle) * (1f - settle));
         }
 
+        private Material _trapLineMaterial;
+
         private IEnumerator PresentGoUpSpring(Vector2Int cell)
         {
             var root = new GameObject("Go Up trap - compressing spring");
             root.transform.SetParent(transform, false);
             _generated.Add(root);
             var line = root.AddComponent<LineRenderer>();
-            var material = new Material(Shader.Find("Sprites/Default"));
-            line.sharedMaterial = material;
+            // One shared material: a new one per trigger was never destroyed.
+            if (!_trapLineMaterial) _trapLineMaterial = new Material(Shader.Find("Sprites/Default")) { name = "Trap spring line (runtime)" };
+            line.sharedMaterial = _trapLineMaterial;
             line.useWorldSpace = true; line.positionCount = 73;
-            line.startWidth = line.endWidth = .045f;
+            line.startWidth = line.endWidth = .045f * TrapVisualScale;
             line.startColor = new Color(.42f,.34f,.20f); line.endColor = new Color(.95f,.94f,.75f);
             line.numCornerVertices = 2; line.numCapVertices = 2;
             var points = new Vector3[line.positionCount];
@@ -40,7 +43,8 @@ namespace AzureDreamsReimagined
                     for (int i = 0; i < points.Length; i++)
                     {
                         float t = i / (float)(points.Length - 1), angle = t * Mathf.PI * 12f;
-                        points[i] = origin + new Vector3(Mathf.Cos(angle)*.19f, t*height, Mathf.Sin(angle)*.19f);
+                        points[i] = origin + TrapVisualScale *
+                            new Vector3(Mathf.Cos(angle) * .19f, t * height, Mathf.Sin(angle) * .19f);
                     }
                     line.SetPositions(points);
                     yield return null;
@@ -49,7 +53,6 @@ namespace AzureDreamsReimagined
             finally
             {
                 if (root) RemoveGenerated(root);
-                if (material) Destroy(material);
             }
         }
 
@@ -65,6 +68,19 @@ namespace AzureDreamsReimagined
 
         private IEnumerator PresentBlastTrap(Vector2Int center)
         {
+            var fire = AssetMode.IsReimagined ? AssetMode.Load<GameObject>("FX/FX_Fire") : null;
+            if (fire)
+            {
+                // Remake: a particle explosion (fire and smoke) on each tile of the cross, same duration.
+                foreach (var offset in TrapCross)
+                {
+                    var cell = center + offset;
+                    if (InsideMap(cell) && !_walls.Contains(cell)) SpawnFx(fire, CellPosition(cell), TrapAnimationSpeed);
+                }
+                for (float elapsed = 0f; elapsed < .7f; elapsed += Time.deltaTime * TrapAnimationSpeed)
+                    yield return null;
+                yield break;
+            }
             var puffs = new List<(SpriteRenderer View, Vector3 Origin, float Angle)>();
             foreach (var offset in TrapCross)
             {

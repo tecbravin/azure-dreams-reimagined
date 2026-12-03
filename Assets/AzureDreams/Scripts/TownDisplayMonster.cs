@@ -11,11 +11,15 @@ namespace AzureDreamsReimagined
         private int _target;
         private float _wait, _cycle;
         internal string PlacementId { get; private set; }
+        /// <summary>Outdoors the floor is the town terrain: keeps the feet on it while the monster paces (set by the spawner).</summary>
+        internal System.Func<Vector3, float> GroundHeight;
+        internal float FootOffset;
 
         internal void Configure(string placementId, Vector3 center, Vector2 halfExtents, float delay)
         {
             PlacementId = placementId;
             _locomotion = GetComponent<ActorLocomotionView>();
+            if (!TryGetComponent<Rendering.ActorGroundShadow>(out _)) gameObject.AddComponent<Rendering.ActorGroundShadow>();
             _points = new[]
             {
                 center + new Vector3(-halfExtents.x, 0, -halfExtents.y),
@@ -40,6 +44,12 @@ namespace AzureDreamsReimagined
             }
             Vector3 before = transform.position;
             transform.position = Vector3.MoveTowards(before, _points[_target], 0.35f * Time.deltaTime);
+            if (GroundHeight != null)
+            {
+                var grounded = transform.position;
+                grounded.y = GroundHeight(grounded) + FootOffset;
+                transform.position = grounded;
+            }
             Vector3 movement = transform.position - before;
             _cycle += movement.magnitude;
             _locomotion.Present(movement, _cycle, movement.sqrMagnitude > 0.00000001f);

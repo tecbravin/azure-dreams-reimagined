@@ -105,9 +105,12 @@ namespace AzureDreamsReimagined.Tests
 
         private static MethodInfo FindResponseHelper()
         {
+            // Editor-only test that looks up a type by name across all assemblies; TypeCache cannot do that by name.
+#pragma warning disable UAC0005
             Type serverType = AppDomain.CurrentDomain.GetAssemblies()
                 .Select(assembly => assembly.GetType("Unity.Pipeline.BasePipelineServer", false))
                 .FirstOrDefault(type => type != null);
+#pragma warning restore UAC0005
             return serverType?.GetMethod("SendCommandCatalogResponse", BindingFlags.Static | BindingFlags.NonPublic,
                 null, new[] { typeof(HttpListenerResponse), typeof(object) }, null);
         }

@@ -102,7 +102,8 @@ namespace AzureDreamsReimagined
         {
             if (!source || !source.isReadable) return source;
             var key = (source, species, variant, indexed);
-            if (Atlases.TryGetValue(key, out var cached)) return cached;
+            // With domain reload disabled, leaving Play can destroy cached Unity textures.
+            if (Atlases.TryGetValue(key, out var cached) && cached) return cached;
             var entry = Find(species);
             if (entry == null || (!indexed && entry.rgbIndices is not { Length: > 0 })) return source;
             var colors = entry.Colors(variant);
@@ -144,7 +145,7 @@ namespace AzureDreamsReimagined
             };
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
-            Atlases.Add(key, texture);
+            Atlases[key] = texture;
             return texture;
         }
 

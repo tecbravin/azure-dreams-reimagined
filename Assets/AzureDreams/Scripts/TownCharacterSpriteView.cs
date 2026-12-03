@@ -24,6 +24,8 @@ namespace AzureDreamsReimagined
 
         private void Awake()
         {
+            string id = GetComponent<NPCController>()?.npcId;
+            if (TryCreateRetailPrologueChild(id)) return;
             if (!_sheet || _parts == null) return;
             float pixelsPerUnit = Mathf.Max(1f, _pixelsPerUnit);
             var visual = new GameObject("Character Sprite");
@@ -34,7 +36,6 @@ namespace AzureDreamsReimagined
             // their original sheets contain directional walking cels instead of
             // a single assembled town pose.  Keep every other resident on the
             // existing modular path.
-            string id = GetComponent<NPCController>()?.npcId;
             if (TryCreateYoungChildSprites(id, visual.transform, pixelsPerUnit)) return;
 
             _sprites = new Sprite[_parts.Length];
@@ -49,6 +50,21 @@ namespace AzureDreamsReimagined
                 renderer.sprite = _sprites[i];
                 if (_material) renderer.sharedMaterial = _material;
             }
+        }
+
+        private bool TryCreateRetailPrologueChild(string id)
+        {
+            string bank = id switch { "youngnico" => "YoungNico", "youngkoh" => "YoungKoh", _ => null };
+            if (bank == null) return false;
+            string path = "Town/Residents/Prologue/" + bank;
+            var atlas = AssetMode.Load<Texture2D>(path);
+            var animations = AssetMode.Load<TextAsset>(path);
+            if (!atlas || !animations) return false;
+            var view = GetComponent<RetailTownResidentSpriteView>();
+            if (!view) view = gameObject.AddComponent<RetailTownResidentSpriteView>();
+            view.Configure(atlas, animations, Mathf.Max(1f, _pixelsPerUnit));
+            GetComponent<ActorLocomotionView>()?.UseRetailTownSprite(view);
+            return true;
         }
 
         private Sprite CreateSprite(Rect rectangle, float pixelsPerUnit)

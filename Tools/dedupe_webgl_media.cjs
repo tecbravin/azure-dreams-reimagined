@@ -1,0 +1,84 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+
+const mediaFolders = ['Portraits/Dialogue', 'Reimagined/Portraits/Dialogue', 'Reimagined/GroundItems'];
+const aliasFile = 'Media/image-aliases.txt';
+
+function listPng(root, relative) {
+    const folder = path.join(root, relative);
+    if (!fs.existsSync(folder)) return [];
+    return fs.readdirSync(folder, { withFileTypes: true }).flatMap(entry => {
+        const name = relative + '/' + entry.name;
+        if (entry.isDirectory()) return listPng(root, name);
+        return entry.isFile() && entry.name.endsWith('.png') ? [name] : [];
+    });
+}
+
+function deduplicate(source, output, files) {
+    const canonicalByHash = new Map();
+    const aliases = new Map();
+    let saved = 0;
+    for (const file of [...new Set(files)].sort()) {
+        const original = fs.readFileSync(path.join(source, file));
+        const outputPath = path.join(output, file);
+        if (original.length > 0) {
+            const hash = createHash('sha256').update(original).digest('hex');
+            const canonical = canonicalByHash.get(hash);
+            if (canonical && original.equals(fs.readFileSync(path.join(source, canonical)))) {
+                aliases.set(file, canonical);
+                saved += original.length;
+                continue;
+            }
+            canonicalByHash.set(hash, file);
+        }
+        fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+        fs.writeFileSync(outputPath, original);
+    }
+    return { aliases, saved };
+}
+
+function deduplicateMedia(source, output) {
+    source = fs.realpathSync(source);
+    output = fs.realpathSync(output);
+    const outputFromSource = path.relative(source, output);
+    const sourceFromOutput = path.relative(output, source);
+    const separate = relative => path.isAbsolute(relative) || relative.startsWith('..' + path.sep);
+    if (!separate(outputFromSource) || !separate(sourceFromOutput))
+        throw new Error('StreamingAssets source and build output must be separate.');
+
+    const media = deduplicate(source, output, mediaFolders.flatMap(folder => listPng(source, 'Media/' + folder)));
+    const text = '# Media image aliases v1\n' + [...media.aliases].map(([file, canonical]) =>
+        file.slice('Media/'.length) + '\t' + canonical.slice('Media/'.length) + '\n').join('');
+    fs.mkdirSync(path.join(output, 'Media'), { recursive: true });
+    fs.writeFileSync(path.join(output, aliasFile), text);
+
+    const communityFolder = 'Monsters/Community/';
+    const manifestPath = communityFolder + 'manifest.json';
+    const originalManifest = fs.readFileSync(path.join(source, manifestPath), 'utf8');
+    const manifest = JSON.parse(originalManifest);
+    const actions = manifest.monsters.flatMap(monster => monster.actions);
+    for (const action of actions)
+        if (!/^[a-z0-9_]+\.png$/.test(action.file)) throw new Error('Unexpected Community atlas: ' + action.file);
+    const community = deduplicate(source, output, actions.map(action => communityFolder + action.file));
+    for (const action of actions) {
+        const canonical = community.aliases.get(communityFolder + action.file);
+        if (canonical) action.file = canonical.slice(communityFolder.length);
+    }
+    const packedManifest = JSON.stringify(manifest, null, 2) + '\n';
+    fs.writeFileSync(path.join(output, manifestPath), packedManifest);
+    for (const aliases of [media.aliases, community.aliases])
+        for (const file of aliases.keys()) fs.rmSync(path.join(output, file), { force: true });
+
+    return {
+        mediaAliases: media.aliases.size,
+        communityAliases: community.aliases.size,
+        communityActionCount: actions.length,
+        netSavedBytes: media.saved + community.saved - Buffer.byteLength(text)
+            + Buffer.byteLength(originalManifest) - Buffer.byteLength(packedManifest)
+    };
+}
+
+module.exports = deduplicateMedia;
+if (require.main === module) console.log(JSON.stringify(deduplicateMedia(process.argv[2], process.argv[3]), null, 2));
+

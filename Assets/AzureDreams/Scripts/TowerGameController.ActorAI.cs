@@ -1,0 +1,344 @@
+﻿using System;
+using System.Collections.Generic;
+using AzureDreams.Core;
+using UnityEngine;
+using CoreAction = AzureDreams.Core.MonsterAI.ActionType;
+using CoreTurns = AzureDreams.Core.TurnSystem;
+using CoreDungeon = AzureDreams.Core.DungeonGenerator;
+
+namespace AzureDreamsReimagined
+{
+    // Positioning and action decisions of tower actors, ported from the retail dungeon overlay:
+    // update_actor_proximity_flag, get_rounded_facing_and_rounding_flag, choose_and_step_actor_path,
+    // select_actor_route_target, choose_best_eligible_entry and choose_usable_ability_or_attack.
+    public sealed partial class TowerGameController
+    {
+        private const int AwarenessGainDistance = 3; // contact is restored below this distance
+        private const int AwarenessLossDistance = 6; // and lost from this one when no room is shared
+
+        private sealed class ActorMind
+        {
+            internal bool Aware;
+            internal int Heading = -1; // DirStep index
+            internal bool MinusFirst;
+            internal int RouteRoom = -1;
+            internal Vector2Int? RouteExit;
+        }
+
+        private readonly Dictionary<ActorRecord, ActorMind> _actorMinds = new();
+        private readonly List<int> _creatureOrder = new();
+        private readonly List<Vector2Int> _roomExits = new();
+        private readonly List<(int X, int Y, CoreDungeon.TileType Tile)> _openedCorners = new();
+        private bool _planningTurn;
+        // Order in which the retail step loop tries headings, in 45 degree units.
+        private static readonly int[] HeadingTurns = { 0, 1, -1, 2, -2, 3, -3, 4 };
+
+        private ActorMind MindOf(ActorRecord actor)
+        {
+            if (!_actorMinds.TryGetValue(actor, out var mind)) _actorMinds.Add(actor, mind = new ActorMind());
+            return mind;
+        }
+
+        private int RollActorRange(int count) =>
+            _towerRun?.Rng != null ? RollSpawnRange(count) : UnityEngine.Random.Range(0, count);
+
+        // get_tile_chebyshev_distance: a diagonal neighbour is one tile away.
+        private static int TileDistance(Vector2Int from, Vector2Int to) =>
+            Mathf.Max(Mathf.Abs(from.x - to.x), Mathf.Abs(from.y - to.y));
+
+        private static bool IsAligned(Vector2Int from, Vector2Int to)
+        {
+            var delta = to - from;
+            return delta.x == 0 || delta.y == 0 || Mathf.Abs(delta.x) == Mathf.Abs(delta.y);
+        }
+
+        private int ActorRoomAt(Vector2Int cell) => UsesManagedTowerLayout ? BellRoomAt(cell) : -1;
+
+        // Idempotent for unchanged positions, so menus may query it between turns.
+        private bool UpdateAwareness(ActorRecord actor, Vector2Int cell, Vector2Int kohCell)
+        {
+            var mind = MindOf(actor);
+            int distance = TileDistance(cell, kohCell);
+            int room = ActorRoomAt(cell);
+            bool sharesRoom = room >= 0 && room == ActorRoomAt(kohCell);
+            if (mind.Aware)
+            {
+                if (!sharesRoom && distance >= AwarenessLossDistance)
+                {
+                    mind.Aware = false;
+                    mind.RouteExit = null;
+                }
+            }
+            else if (sharesRoom || distance < AwarenessGainDistance) mind.Aware = true;
+            return mind.Aware;
+        }
+
+        // Any of the eight neighbours, less than two blocks of height and no wall beside a diagonal.
+        private bool CanStrike(Vector2Int from, Vector2Int target)
+        {
+            if (TileDistance(from, target) != 1 || !InsideMap(target) ||
+                Mathf.Abs(TowerTileHeight(target) - TowerTileHeight(from)) >= TowerFloorManager.TerrainBlockHeight * 2)
+                return false;
+            var step = target - from;
+            if (step.x == 0 || step.y == 0) return !CrossesClosedTowerDoor(from, step);
+            var horizontal = new Vector2Int(step.x, 0);
+            var vertical = new Vector2Int(0, step.y);
+            return !IsDiagonalSideWall(from + horizontal) && !IsDiagonalSideWall(from + vertical) &&
+                !CrossesClosedTowerDoor(from, horizontal) && !CrossesClosedTowerDoor(from, vertical) &&
+                !CrossesClosedTowerDoor(from + horizontal, vertical) && !CrossesClosedTowerDoor(from + vertical, horizontal);
+        }
+
+        private static Vector2Int HeadingStep(int heading)
+        {
+            var (x, y) = DirStep.Step(heading & 7);
+            return new Vector2Int(x, y);
+        }
+
+        // Nearest of the eight headings, plus the side the exact angle was rounded away from.
+        private static (int Heading, bool MinusFirst) RoundedHeading(Vector2Int from, Vector2Int to)
+        {
+            var delta = to - from;
+            int angle = Mathf.RoundToInt(Mathf.Atan2(delta.y, delta.x) * (2048f / Mathf.PI)) & 0xFFF;
+            return (((angle + 0x100) >> 9) & 7, (angle & 0x1FF) >= 0x100);
+        }
+
+        // Try the wanted heading, then 45, 90, 135 and 180 degrees to either side.
+        private Vector2Int TurnedStep(ActorRecord actor, int heading, Func<Vector2Int, bool> open, bool holdPastRightAngle = false)
+        {
+            var mind = MindOf(actor);
+            mind.Heading = heading & 7;
+            for (int i = 0; i < HeadingTurns.Length; i++)
+            {
+                int trial = (heading + (mind.MinusFirst ? -HeadingTurns[i] : HeadingTurns[i])) & 7;
+                var step = HeadingStep(trial);
+                if (!open(step)) continue;
+                if (i >= 3 && holdPastRightAngle) break;
+                mind.Heading = trial;
+                return step;
+            }
+            return Vector2Int.zero;
+        }
+
+        private Vector2Int ApproachStep(ActorRecord actor, Vector2Int from, Vector2Int goal,
+            Func<Vector2Int, bool> open, bool holdPastRightAngle = false)
+        {
+            if (from == goal) return Vector2Int.zero;
+            var (heading, minusFirst) = RoundedHeading(from, goal);
+            MindOf(actor).MinusFirst = minusFirst;
+            return TurnedStep(actor, heading, open, holdPastRightAngle);
+        }
+
+        private int CurrentHeading(ActorRecord actor)
+        {
+            var mind = MindOf(actor);
+            if (mind.Heading < 0) mind.Heading = RollActorRange(8);
+            return mind.Heading;
+        }
+
+        private bool IsFloorAt(Vector2Int cell) => InsideMap(cell) && !_walls.Contains(cell);
+
+        // Doorways: room tiles with a walkable neighbour outside the room.
+        private void CollectRoomExits(int room)
+        {
+            _roomExits.Clear();
+            var dungeon = _towerFloorLayout?.Dungeon;
+            if (dungeon == null || room < 0 || room >= dungeon.RoomCount) return;
+            var area = dungeon.Rooms[room];
+            for (int y = area.Y; y < area.Y + area.Height; y++)
+                for (int x = area.X; x < area.X + area.Width; x++)
+                {
+                    var cell = new Vector2Int(x, y);
+                    if (!IsFloorAt(cell)) continue;
+                    for (int heading = 0; heading < 8; heading += 2)
+                    {
+                        var next = cell + HeadingStep(heading);
+                        if (!IsFloorAt(next) || ActorRoomAt(next) == room) continue;
+                        _roomExits.Add(cell);
+                        break;
+                    }
+                }
+        }
+
+        private static bool PointsBack(int heading, int forward) => ((heading - forward - 3) & 7) <= 2;
+
+        // Wandering of an actor that lost track of Koh: cross rooms from doorway to doorway and
+        // follow one side of the corridors.
+        private Vector2Int RouteStep(ActorRecord actor, Vector2Int from, Func<Vector2Int, bool> open)
+        {
+            var mind = MindOf(actor);
+            int heading = CurrentHeading(actor);
+            int room = ActorRoomAt(from);
+            if (room < 0)
+            {
+                mind.RouteExit = null;
+                int side = (heading - 1) & 7;
+                if (IsFloorAt(from + HeadingStep(side))) heading = side;
+                return TurnedStep(actor, heading, open);
+            }
+            bool arrived = mind.RouteRoom == room && mind.RouteExit == from;
+            if (mind.RouteExit == null || mind.RouteRoom != room || arrived)
+            {
+                CollectRoomExits(room);
+                mind.RouteRoom = room;
+                // Skip the doorway the actor stands at (the one it came through or just reached).
+                int choices = 0;
+                for (int i = 0; i < _roomExits.Count; i++)
+                    if (TileDistance(_roomExits[i], from) >= 2) _roomExits[choices++] = _roomExits[i];
+                if (choices > 0)
+                {
+                    mind.RouteExit = _roomExits[RollActorRange(choices)];
+                    var (toward, minusFirst) = RoundedHeading(from, mind.RouteExit.Value);
+                    heading = toward;
+                    mind.MinusFirst = minusFirst;
+                }
+                else mind.RouteExit = null;
+            }
+            else
+            {
+                var (toward, minusFirst) = RoundedHeading(from, mind.RouteExit.Value);
+                mind.MinusFirst = minusFirst;
+                for (int i = 0; i < HeadingTurns.Length; i++)
+                {
+                    int trial = (toward + (minusFirst ? -HeadingTurns[i] : HeadingTurns[i])) & 7;
+                    if (PointsBack(trial, heading) || PointsBack(trial, toward) || !IsFloorAt(from + HeadingStep(trial))) continue;
+                    heading = trial;
+                    break;
+                }
+            }
+            return TurnedStep(actor, heading, open);
+        }
+
+        private Vector2Int PlannedCell(ActorRecord actor, Vector2Int current)
+        {
+            if (!_planningTurn) return current;
+            for (int i = 0; i < _turnIntents.Count; i++)
+            {
+                var intent = _turnIntents[i];
+                if (intent.Actor != actor) continue;
+                return intent.Action == CoreAction.Move
+                    ? current + new Vector2Int(intent.DeltaX, intent.DeltaY) : current;
+            }
+            return current;
+        }
+
+        // Taken this turn: planned destinations, plus the tile of every actor still undecided.
+        private bool CreatureClaims(Vector2Int cell, ActorRecord self = null)
+        {
+            for (int i = 0; i < _creatures.Count; i++)
+                if (_creatures[i].Actor != self && PlannedCell(_creatures[i].Actor, _creatures[i].Cell) == cell) return true;
+            return false;
+        }
+
+        private bool CellClaimed(Vector2Int cell, ActorRecord self)
+        {
+            if (CreatureClaims(cell, self)) return true;
+            if (_familiar && self != _familiarActor && PlannedCell(_familiarActor, _familiarCell) == cell) return true;
+            for (int i = 0; i < _thrownEggs.Count; i++)
+            {
+                var ally = _thrownEggs[i];
+                if (ally.View && ally.Actor != self && PlannedCell(ally.Actor, ally.Cell) == cell) return true;
+            }
+            return false;
+        }
+
+        private bool TryChooseEnemyTarget(CreatureState creature, Vector2Int kohCell, bool soloOpponent,
+            out ActorRecord target, out Vector2Int targetCell)
+        {
+            ActorRecord best = null;
+            Vector2Int bestCell = kohCell;
+            int bestScore = int.MaxValue;
+            int room = ActorRoomAt(creature.Cell);
+            void Consider(ActorRecord actor, Vector2Int cell)
+            {
+                if (IsSacredTile(cell)) return;
+                int distance = TileDistance(creature.Cell, cell);
+                bool reachable = CanStrike(creature.Cell, cell);
+                // Whole room, or neighbours only along corridors. A scripted duel never loses Koh.
+                if (!soloOpponent && !reachable && !(room == ActorRoomAt(cell) && (room >= 0 || distance < 2))) return;
+                int score = distance * 2 + (reachable ? 0 : 1);
+                // On a tie the familiar draws the attack three times out of four.
+                if (score > bestScore || (score == bestScore && !(best == _playerActor && RollActorRange(4) != 0))) return;
+                best = actor;
+                bestCell = cell;
+                bestScore = score;
+            }
+            Consider(_playerActor, kohCell);
+            if (!soloOpponent)
+            {
+                if (_familiar && !IsSubmerged(_familiarActor) && !_manoevaDisguised.ContainsKey(_familiarActor))
+                    Consider(_familiarActor, _familiarCell);
+                var blue = _blueCollarAlly;
+                if (blue != null && blue.View && blue.Actor.Hp > 0 && !IsSubmerged(blue.Actor) &&
+                    !_manoevaDisguised.ContainsKey(blue.Actor)) Consider(blue.Actor, blue.Cell);
+            }
+            target = best;
+            targetCell = bestCell;
+            return best != null;
+        }
+
+        private Vector2Int EnemyMoveStep(CreatureState creature, bool hasTarget, Vector2Int targetCell, bool aware,
+            Vector2Int kohCell, Vector2Int? summonCell, Vector2Int? reserved, bool confused, bool blind)
+        {
+            var actor = creature.Actor;
+            var from = creature.Cell;
+            bool Open(Vector2Int step)
+            {
+                var next = from + step;
+                return CanTowerStep(from, step) && next != _stairCell && !IsSacredTile(next) && next != kohCell &&
+                    next != summonCell && next != reserved && !CellClaimed(next, actor);
+            }
+            if (confused)
+            {
+                for (int heading = 0; heading < 8; heading++)
+                {
+                    var neighbour = from + HeadingStep(heading);
+                    if (neighbour == kohCell || CellClaimed(neighbour, actor)) return Vector2Int.zero;
+                }
+                return TurnedStep(actor, RollActorRange(8), Open);
+            }
+            if (blind)
+            {
+                int heading = CurrentHeading(actor);
+                var ahead = from + HeadingStep(heading);
+                return ahead == kohCell || CellClaimed(ahead, actor) ? Vector2Int.zero : TurnedStep(actor, heading, Open);
+            }
+            if (hasTarget) return ApproachStep(actor, from, targetCell, Open);
+            if (aware) return CanStrike(from, kohCell) ? Vector2Int.zero : ApproachStep(actor, from, kohCell, Open);
+            return RouteStep(actor, from, Open);
+        }
+
+        // The prebuilt resolver rejects a diagonal that passes any unwalkable tile (only Koh is exempt).
+        // Retail asks for what CanTowerStep already checks, so open those corners while it resolves.
+        private void ResolveActorTurn()
+        {
+            _planningTurn = false;
+            _openedCorners.Clear();
+            foreach (var intent in _turnIntents)
+            {
+                if (intent.Action != CoreAction.Move || intent.DeltaX == 0 || intent.DeltaY == 0 ||
+                    intent.Actor == _playerActor) continue;
+                var from = new Vector2Int(intent.Actor.TileX, intent.Actor.TileY);
+                if (!CanTowerStep(from, new Vector2Int(intent.DeltaX, intent.DeltaY))) continue;
+                OpenCorner(from.x + intent.DeltaX, from.y);
+                OpenCorner(from.x, from.y + intent.DeltaY);
+            }
+            try { CoreTurns.ResolveTurn(_turnIntents, _turnGrid, _playerActor); }
+            finally
+            {
+                for (int i = _openedCorners.Count - 1; i >= 0; i--)
+                {
+                    var (x, y, tile) = _openedCorners[i];
+                    _turnGrid.Grid[y, x] = tile;
+                }
+            }
+        }
+
+        private void OpenCorner(int x, int y)
+        {
+            var tile = _turnGrid.Grid[y, x];
+            if (tile != CoreDungeon.TileType.Wall) return;
+            _openedCorners.Add((x, y, tile));
+            _turnGrid.Grid[y, x] = CoreDungeon.TileType.Floor;
+        }
+    }
+}

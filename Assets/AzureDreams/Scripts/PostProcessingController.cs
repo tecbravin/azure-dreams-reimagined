@@ -89,6 +89,9 @@ public sealed partial class PostProcessingController : MonoBehaviour
 
     internal bool PreserveBlackBackground { get; set; }
 
+    /// <summary>Platforms where the optional depth-based effects default to off.</summary>
+    public static bool LowEndPlatform => Application.isMobilePlatform || Application.platform == RuntimePlatform.WebGLPlayer;
+
     public bool EffectSupported => _material;
     public bool RetroSupported => _retroMaterial;
 
@@ -122,6 +125,9 @@ public sealed partial class PostProcessingController : MonoBehaviour
             _effectShader = preset._effectShader;
         }
         if (_profile) _profile.ApplyTo(this);
+        // Crease AO needs the camera depth texture and two extra full passes: the costliest optional effect.
+        // It stays on for desktop builds (still toggleable in the graphics menu); web and mobile start without it.
+        if (LowEndPlatform) ambientOcclusion = false;
         if (isActiveAndEnabled)
         {
             RebuildMaterial();
@@ -187,7 +193,8 @@ public sealed partial class PostProcessingController : MonoBehaviour
 
         // Preserve the aspect ratio and shade the final pass on the same grid as the point upscale.
         RetroTargetSize(source.width, source.height, out int width, out int height);
-        var pixels = RenderTexture.GetTemporary(width, height, 0, source.format);
+        // The buffer is quantized to a few bits per channel right after, so 8-bit is enough (the source may be half-float HDR).
+        var pixels = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32);
         try
         {
             pixels.filterMode = FilterMode.Point;

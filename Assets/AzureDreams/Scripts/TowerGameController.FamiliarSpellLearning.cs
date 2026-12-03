@@ -31,7 +31,14 @@ namespace AzureDreamsReimagined
         private List<(int Spell, int Level)> FamiliarSpellList(ActorRecord actor)
         {
             var spells = new List<(int Spell, int Level)>(MaxFamiliarSpells);
-            if (actor == null) return spells;
+            FillFamiliarSpellList(actor, spells);
+            return spells;
+        }
+
+        private void FillFamiliarSpellList(ActorRecord actor, List<(int Spell, int Level)> spells)
+        {
+            spells.Clear();
+            if (actor == null) return;
             for (int slot = 0; slot < MaxFamiliarSpells; slot++)
             {
                 int offset = SpellSlotOffset(slot);
@@ -42,17 +49,9 @@ namespace AzureDreamsReimagined
             {
                 var profile = UnitProfile(actor.Species);
                 int native = profile?.nativeSpellId ?? 0;
-                if (native == 0) native = profile?.hiddenSpellId ?? 0;
-                if (native > 0) spells.Add((native, Mathf.Max(1, (int)actor.Level)));
+                // Hidden spells are unavailable until fusion reveals a slot.
+                if (native > 0) spells.Add((SpellForElement(native, UnitElement(actor)), Mathf.Max(1, (int)actor.Level)));
             }
-            return spells;
-        }
-
-        private int FamiliarSpellLevel(ActorRecord actor, int spell)
-        {
-            foreach (var known in FamiliarSpellList(actor))
-                if (known.Spell == spell) return known.Level;
-            return Mathf.Max(1, (int)actor.Level);
         }
 
         /// <summary>Spell id adapted to the familiar's element, as fusion and seeds already do.</summary>

@@ -1,4 +1,5 @@
 using UnityEngine;
+using AzureDreams.Core;
 
 namespace AzureDreamsReimagined
 {
@@ -13,6 +14,9 @@ namespace AzureDreamsReimagined
         public bool IsPassable => IsOpeningOrOpen && _angle >= 75f;
         public Vector3 Threshold => _hinge ? transform.TransformPoint(_closedCenter) : transform.position;
         private Vector3 _closedCenter;
+        private string _styleResourcePath;
+        private MaterialPropertyBlock _styleProperties;
+        private Renderer _styleRenderer;
 
         internal static TownHouseDoor CreateFacadeLeaf(Transform parent, Vector3 position, string label,
             float width, float height, Material material, Texture2D texture)
@@ -41,6 +45,29 @@ namespace AzureDreamsReimagined
             var properties = new MaterialPropertyBlock();
             properties.SetTexture("_MainTex", texture);
             renderer.SetPropertyBlock(properties);
+        }
+
+        internal void BindFacadeArt(string resourcePath)
+        {
+            _styleResourcePath = resourcePath;
+            if (_styleRenderer == null && _leaf) _leaf.TryGetComponent(out _styleRenderer);
+            ApplyFacadeStyle();
+        }
+
+        private void OnEnable() => AssetMode.Changed += ApplyFacadeStyle;
+        private void OnDisable() => AssetMode.Changed -= ApplyFacadeStyle;
+
+        private void ApplyFacadeStyle()
+        {
+            if (string.IsNullOrEmpty(_styleResourcePath)) return;
+            if (_styleRenderer == null && _leaf) _leaf.TryGetComponent(out _styleRenderer);
+            if (!_styleRenderer) return;
+            var texture = AssetMode.Load<Texture2D>(_styleResourcePath);
+            if (!texture) return;
+            _styleProperties ??= new MaterialPropertyBlock();
+            _styleRenderer.GetPropertyBlock(_styleProperties);
+            _styleProperties.SetTexture("_MainTex", texture);
+            _styleRenderer.SetPropertyBlock(_styleProperties);
         }
 
         internal bool BlocksFacade(Vector3 point, float radius)

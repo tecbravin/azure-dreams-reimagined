@@ -391,7 +391,7 @@ namespace AzureDreamsReimagined
         {
             if (!InMonsterShop || _monsterShopData == null || _monsterShopPage == MonsterShopPage.Closed) return;
             DrawHudPanel(new Rect(85, 86, 470, 301));
-            GUI.Label(new Rect(103, 101, 300, 24), T("Monster Shop - Master", "Loja de Monstros - Master"));
+            ShopTitle(new Rect(103, 101, 432, 24), T("Monster Shop - Master", "Loja de Monstros - Master"));
             string dialogue = _monsterShopPage switch
             {
                 MonsterShopPage.Greeting => MasterShopGreeting(),
@@ -411,7 +411,8 @@ namespace AzureDreamsReimagined
                 _ => ""
             };
             _shopDialogueStyle ??= new GUIStyle(_messageStyle) { wordWrap = true, fontSize = 13 };
-            DrawHudText(new Rect(103, 135, 432, 102), dialogue, _shopDialogueStyle, dialogue: true);
+            bool confirmPage = _monsterShopPage is MonsterShopPage.ConfirmBuy or MonsterShopPage.Confirm;
+            ShopDialogue(new Rect(103, 128, 432, confirmPage ? 112f : 80f), dialogue, _shopDialogueStyle);
             switch (_monsterShopPage)
             {
                 case MonsterShopPage.Greeting:
@@ -437,14 +438,14 @@ namespace AzureDreamsReimagined
                         if (DrawShopOption(i, i - first, egg.name + " Egg   " + PurchasePrice(egg) + "G"))
                         { SelectMonsterShopOption(i); break; }
                     }
-                    if (GUI.Button(new Rect(104, 350, 110, 26), T("Previous", "Anterior"))) _monsterShopSelection = Mathf.Max(0, first - ShopPageSize);
-                    if (GUI.Button(new Rect(218, 350, 110, 26), T("Next", "Próxima"))) _monsterShopSelection = Mathf.Min(
+                    if (ShopArrowButton(new Rect(104, 350, 110, 26), true)) _monsterShopSelection = Mathf.Max(0, first - ShopPageSize);
+                    if (ShopArrowButton(new Rect(218, 350, 110, 26), false)) _monsterShopSelection = Mathf.Min(
                         Mathf.Max(0, _eggsForSale.Count - 1), first + ShopPageSize);
-                    if (GUI.Button(new Rect(416, 350, 119, 26), WithCancelHint("Back", "Voltar"))) SetMonsterShopPage(MonsterShopPage.Services);
+                    if (ShopBackButton(new Rect(416, 350, 119, 26))) SetMonsterShopPage(MonsterShopPage.Services);
                     break;
                 case MonsterShopPage.ConfirmBuy:
-                    if (GUI.Button(new Rect(103, 249, 215, 30), WithInteractHint("Buy", "Comprar"))) BuySelectedEgg();
-                    if (GUI.Button(new Rect(320, 249, 215, 30), WithCancelHint("Cancel", "Cancelar")))
+                    if (ShopButton(new Rect(103, 249, 215, 30), WithInteractHint("Buy", "Comprar"))) BuySelectedEgg();
+                    if (CrispButton(new Rect(320, 249, 215, 30), WithCancelHint("Cancel", "Cancelar")))
                     { _monsterShopPage = MonsterShopPage.Buy; _shopPurchaseMessage = null; }
                     break;
                 case MonsterShopPage.Sell:
@@ -455,11 +456,11 @@ namespace AzureDreamsReimagined
                         if (DrawShopOption(i, i - start, price.name + "   " + price.sell + "G"))
                         { SelectMonsterShopOption(i); break; }
                     }
-                    if (GUI.Button(new Rect(416, 350, 119, 26), WithCancelHint("Back", "Voltar"))) SetMonsterShopPage(MonsterShopPage.Services);
+                    if (ShopBackButton(new Rect(416, 350, 119, 26))) SetMonsterShopPage(MonsterShopPage.Services);
                     break;
                 case MonsterShopPage.Confirm:
-                    if (GUI.Button(new Rect(103, 249, 215, 30), WithInteractHint("I'll sell.", "Aceito."))) SellSelectedEgg();
-                    if (GUI.Button(new Rect(320, 249, 215, 30), WithCancelHint("My mistake.", "Cancelar"))) DeclineEggSale();
+                    if (ShopButton(new Rect(103, 249, 215, 30), WithInteractHint("I'll sell.", "Aceito."))) SellSelectedEgg();
+                    if (CrispButton(new Rect(320, 249, 215, 30), WithCancelHint("My mistake.", "Cancelar"))) DeclineEggSale();
                     break;
             }
         }
@@ -471,7 +472,7 @@ namespace AzureDreamsReimagined
                 if (DrawShopOption(i, i, options[i])) { SelectMonsterShopOption(i); break; }
         }
         private bool DrawShopOption(int index, int row, string label) =>
-            GUI.Button(new Rect(103, 212 + row * 26, 432, 24),
+            ShopButton(new Rect(103, 212 + row * 26, 432, 24),
                 index == _monsterShopSelection ? "> " + label : label);
     }
 }

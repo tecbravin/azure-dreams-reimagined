@@ -21,6 +21,48 @@ namespace AzureDreamsReimagined.Rendering
         public int targetWidth = 320;
         public int targetHeight = 240;
         public FilterMode filterMode = FilterMode.Point;
+        /// <summary>
+        /// URP only: the scene is rendered at targetHeight x this factor and box-filtered down
+        /// (AzureDreams.URP UrpRenderScale + AzurePostProcessFeature). Each low-res pixel becomes
+        /// the average of factor x factor samples, so point-sampled textures and geometry edges
+        /// stop crawling/shimmering when the camera moves or zooms out. 2 = old behaviour.
+        /// The rendered height is capped (UrpRenderScale), so very high factors degrade gracefully.
+        /// </summary>
+        [Range(1, 8)] public int supersampling = 8;
+        /// <summary>
+        /// "Native" internal resolution (graphics menu): no low-res pass; URP supersamples the
+        /// scene against the window instead. Set by TowerGameController.InternalResolution.
+        /// </summary>
+        public bool nativeResolution;
+        /// <summary>Grid width follows the window aspect (square pixels) instead of a stretched 4:3 grid.</summary>
+        public bool squarePixels = true;
+        /// <summary>
+        /// Pick the height as an integer divisor of the window height closest to targetHeight
+        /// (480 -> 540 on 1080p, 480 on 1440p), so every low-res pixel is the same size on screen.
+        /// </summary>
+        public bool integerScale;
+
+        /// <summary>The low-res grid for a window of the given size (URP passes the camera's pixel size).</summary>
+        public void ResolveTarget(int screenWidth, int screenHeight, out int width, out int height)
+        {
+            screenWidth = Mathf.Max(1, screenWidth);
+            screenHeight = Mathf.Max(1, screenHeight);
+            int requested = Mathf.Max(1, targetHeight);
+            if (integerScale)
+            {
+                int factor = Mathf.Max(1, Mathf.RoundToInt((float)screenHeight / requested));
+                height = Mathf.Max(1, screenHeight / factor);
+                width = squarePixels ? Mathf.Max(1, Mathf.RoundToInt((float)screenWidth / factor)) : Mathf.Max(1, targetWidth);
+            }
+            else
+            {
+                height = requested;
+                width = squarePixels ? Mathf.Max(1, Mathf.RoundToInt((float)requested * screenWidth / screenHeight))
+                    : Mathf.Max(1, targetWidth);
+            }
+            width = Mathf.Min(width, SystemInfo.maxTextureSize);
+            height = Mathf.Min(height, SystemInfo.maxTextureSize);
+        }
 
         private Camera _camera;
         private RenderTexture _lowResRT;
@@ -41,6 +83,10 @@ namespace AzureDreamsReimagined.Rendering
             }
 
             _supported = true;
+            // Under a Scriptable Render Pipeline (URP) OnRenderImage never runs: the downsample is
+            // done by AzureDreams.URP (AzurePostProcessFeature, UrpRenderScale) from targetWidth/
+            // targetHeight, so the Built-in render texture would only waste memory.
+            if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline) return;
             CreateRenderTexture();
         }
 
@@ -69,7 +115,7 @@ namespace AzureDreamsReimagined.Rendering
         void OnRenderImage(RenderTexture src, RenderTexture dest)
         {
             // Passthrough if low-res is disabled or the RT is missing (never allocate here).
-            if (!_supported || _lowResRT == null || !_lowResRT.IsCreated())
+            if (!_supported || nativeResolution || _lowResRT == null || !_lowResRT.IsCreated())
             {
                 Graphics.Blit(src, dest);
                 return;

@@ -33,11 +33,9 @@ namespace AzureDreamsReimagined
             foreach (var (door, interior) in _facadeInteriors)
             {
                 if (!door || interior != CherrlHouse) continue;
-                // The captured window is on the same Z plane as the actor's
-                // old anchor. Separate it and keep depth parallel to the wall
-                // so camera rotation cannot make the billboard cross it.
-                var window = door.Threshold + new Vector3(1.5f, 0f, .04f);
-                window.y = TownTerrainHeight(door.Threshold + Vector3.forward) + 1.05f;
+                // Recess backing is at z55.94 and the frame at z56.04.
+                // Keep her depth plane between them, never coplanar with either.
+                var window = CherrlWindowAnchor;
                 npc.transform.position = window;
                 npc.transform.rotation = Quaternion.identity;
                 npc.GetComponent<AzureDreamsReimagined.Rendering.ActorSpriteDepth>()?.SetFacadeNormal(Vector3.forward);
@@ -75,7 +73,7 @@ namespace AzureDreamsReimagined
                 if (_cherrlDroppedToy)
                 {
                     Vector3 target = _cherrlDroppedToy.transform.position;
-                    Vector3 from = npc.transform.position + Vector3.up * .65f;
+                    Vector3 from = CherrlWindowDropOrigin();
                     for (float time = 0; time < .65f; time += Time.unscaledDeltaTime)
                     {
                         if (!npc || !_cherrlDroppedToy) yield break;
@@ -101,11 +99,14 @@ namespace AzureDreamsReimagined
             var texture = AssetMode.Load<Texture2D>("Town/Residents/Retail/Chappy");
             if (!texture) { Debug.LogError("Missing original Chappy sprite."); return; }
             if (!_cherrlToySprite) _cherrlToySprite = Sprite.Create(texture,
-                new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, 0f), RetailTownResidentSpriteView.TownPixelsPerUnit);
+                new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, 0f),
+                RetailTownResidentSpriteView.TownPixelsPerUnit * texture.width / 11f);
             var toy = new GameObject("Cherrl's dropped Chappy");
             toy.transform.SetParent(transform, false);
             toy.transform.position = RetailTownActorPosition(position, .04f);
-            toy.AddComponent<SpriteRenderer>().sprite = _cherrlToySprite;
+            var renderer = toy.AddComponent<SpriteRenderer>();
+            renderer.sprite = _cherrlToySprite;
+            toy.AddComponent<NativeSizedSpriteBinding>().Configure(renderer, "Town/Residents/Retail/Chappy");
             toy.AddComponent<CameraFacingSprite>();
             var pickup = toy.AddComponent<TownObject>();
             pickup.objectId = CherrlToyObjectId;

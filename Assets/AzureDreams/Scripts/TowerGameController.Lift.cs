@@ -31,6 +31,7 @@ namespace AzureDreamsReimagined
 
         public bool TryTowerLift()
         {
+            if (IsFrog(_playerActor)) return false;
             if (!CanUseLift()) return false;
             if (KohSkipsAction) return TryTowerAction(Vector2Int.zero);
             if (_carriedView) return ReleaseCarriedObject(_towerFacing, false);
@@ -52,6 +53,7 @@ namespace AzureDreamsReimagined
                 // Use the run RNG. Awake hostile monsters resist one attempt in four.
                 if (!familiar && !MonsterExhausted(actor) && !Combat.HasStatus(actor, StatusId.SLEEP) && _towerRun.Rng.Next() % 4 == 0)
                 {
+                    PlayRetailSound(RetailSfx.LiftFail);
                     _message = T("The monster resists your lift.", "O monstro resiste.");
                     return TryTowerAction(Vector2Int.zero);
                 }
@@ -78,12 +80,60 @@ namespace AzureDreamsReimagined
                 return false;
             }
 
+            PlayRetailSound(RetailSfx.Lift);
             PresentCarry(0f);
             // Picking up a floor item only changes ownership; monsters and
             // familiars still spend a turn when lifted, as before.
             if (_carriedItem != null) return true;
             return TryTowerAction(Vector2Int.zero);
         }
+
+        private void DropCarriedObjectForFrog()
+        {
+            if (!_carriedView || _area != Area.Tower) return;
+            Vector2Int landing = _playerCell + _towerFacing;
+            bool available = CanDropFrogObjectAt(landing);
+            int side = _towerFloorLayout?.SideLength ?? 64;
+            for (int radius = 1; !available && radius < side; radius++)
+            for (int y = -radius; !available && y <= radius; y++)
+            for (int x = -radius; !available && x <= radius; x++)
+            {
+                if (Mathf.Max(Mathf.Abs(x),Mathf.Abs(y)) != radius) continue;
+                var cell = _playerCell + new Vector2Int(x,y);
+                if (!CanDropFrogObjectAt(cell)) continue;
+                landing = cell; available = true;
+            }
+            // A completely surrounded Koh can still release at his feet rather
+            // than retain a held object in frog form.
+            if (!available) { landing = _playerCell; available = CanDropFrogObjectAt(landing); }
+            if (!available) return;
+            if (_carriedItem != null && _towerItemTraps?.TryPlaceItem(landing,_carriedItem) != true) return;
+            bool monster = _carriedMonster.Actor != null || _carriedFamiliar;
+            var view = _carriedView;
+            if (_carriedFamiliar)
+            {
+                _familiar = view; _familiarCell = landing;
+                SetActorCell(_familiarActor,landing);
+                view.GetComponent<KewneSpriteView>()?.SetCarried(false);
+            }
+            else if (_carriedMonster.Actor != null)
+            {
+                _carriedMonster.Cell = landing;
+                SetActorCell(_carriedMonster.Actor,landing);
+                _creatures.Add(_carriedMonster);
+            }
+            else if (_carriedSalvage) { _lootCell = landing; _hasLoot = true; }
+            else _itemMarkers[landing] = view;
+            view.transform.position = ThrowLandingPosition(landing,monster);
+            if (view.TryGetComponent<BoxCollider>(out var collider)) collider.enabled = true;
+            _carriedView = null; _carriedItem = null; _carriedMonster = default;
+            _carriedFamiliar = _carriedSalvage = false;
+            ResetTowerPushHold();
+        }
+
+        private bool CanDropFrogObjectAt(Vector2Int cell) => CanLandObject(cell) &&
+            _towerFloorLayout?.IsWalkable(cell.x,cell.y) == true &&
+            _towerItemTraps?.GetItemAt(cell) == null;
 
         private bool CanUseLift() => _area == Area.Tower && !_turnBusy && !_elevatorAscending && !MonsterDenPlaying &&
             _player && _mapView != MapView.Full;
@@ -97,6 +147,7 @@ namespace AzureDreamsReimagined
 
         private bool TakeFloorObject(Vector2Int cell)
         {
+            if (IsFrog(_playerActor)) return false;
             if (_hasLoot && cell == _lootCell && _salvageMarker)
             {
                 _hasLoot = false;
@@ -164,6 +215,7 @@ namespace AzureDreamsReimagined
             // Units are resolved by grid occupancy so thrown-item effects use the correct actor.
             return !hit.IsChildOf(_player.transform) && !hit.IsChildOf(_carriedView.transform) &&
                 (!_familiar || !hit.IsChildOf(_familiar.transform)) &&
+                (!_fallenKewne || !hit.IsChildOf(_fallenKewne.transform)) &&
                 !_creatures.Exists(creature => creature.View && hit.IsChildOf(creature.View.transform)) &&
                 !_thrownEggs.Exists(ally => ally.View && hit.IsChildOf(ally.View.transform));
         }
@@ -174,6 +226,7 @@ namespace AzureDreamsReimagined
             if (KohSkipsAction) return TryTowerAction(Vector2Int.zero);
             if (throwing) Physics.SyncTransforms();
             Vector3 releaseOrigin = _carriedView.transform.position;
+            if (throwing && TryThrowAtFallenKewne(direction, releaseOrigin, out bool thrownAtKewne)) return thrownAtKewne;
             bool isMonster = _carriedMonster.Actor != null || _carriedFamiliar;
             var landing = _playerCell;
             bool impact = false;
@@ -260,6 +313,7 @@ namespace AzureDreamsReimagined
             _releaseFrom = releaseOrigin;
             _releaseTo = ThrowLandingPosition(landing, isMonster);
             _releaseThrown = throwing;
+            PlayRetailSound(throwing ? RetailSfx.Throw : RetailSfx.PutDown);
 
             int releasedIndex = -1;
             int familiarImpactDamage = 0;
@@ -326,6 +380,7 @@ namespace AzureDreamsReimagined
             _releaseFrom = view.transform.position;
             _releaseTo = flightEnd;
             _releaseThrown = true;
+            PlayRetailSound(RetailSfx.Throw);
             _carriedItem = null;
             _carriedView = null;
             _pendingItemCommand = () =>
