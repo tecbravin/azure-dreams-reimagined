@@ -3686,3 +3686,53 @@ Música de área já está fora do player Data: `TowerGameController.Music.cs` r
 Vídeos já são externos: `Title/KONAMI.mp4`, `Title/LOP1_WS.mp4` e `Media/Prologue/{JO001_WS,JO002_WS,JO003_WS,LOP2_WS}.mp4`, carregados por VideoPlayer.url nos scripts Title/Prologue; sequência do título segue os nomes em `_openingFiles` da ReimaginedDemo e guarda LOP1_WS para o fundo. Não mover nem renomear esses fluxos. Cena ReimaginedDemo serializa `_prologueAngel` como GUID `9874b9629b3d4ae5990b2085a5dc6074`, portanto a textura do anjo ainda carrega por referência de cena apesar do fallback para StreamingAssets em `StartPrologue`; o outro controller serializa null. Retratos de monstro permanecem em MonsterStatusPortraits.asset por GUID (286 itens, muitos portraits embutidos); são dados vinculados à UI/estados e ficaram intocados nesta tarefa.
 
 Nenhuma alteração de mídia necessária/segura de forma independente. Auditoria baseada nos scripts, scene YAML e BuildReport anterior; Graphify indisponível por falha uv trampoline. Não rodei Unity/build.
+
+
+## 2026-12-03 — Pacotes WebGL, recursos exatos e descarte do prólogo
+
+- Menu Azure Dreams > WebGL > Build Deferred Resource Player: publica os arquivos dos pacotes na pasta local da build. O índice mantém os caminhos lógicos. Monstros, recursos da torre e vinhetas de nível saem do carregamento inicial; música e vídeo já distribuídos como StreamingAssets continuam acessíveis pelos caminhos existentes, inclusive a abertura Konami e LOP1_WS.
+- Recursos idênticos em bytes e configurações de importação: 118 cópias removidas, 2.384.328 bytes de fontes somadas. As referências diretas dos interiores foram redirecionadas aos GUIDs canônicos. AssetMode preserva os caminhos e os tipos originais via DeduplicatedResources.txt. O banco de animação dos moradores depende da chave lógica, inclusive quando dois bancos compartilham uma textura Classic. Backups com .meta e lista em Validation/DeferredWebGL/Dedupe.
+- O anjo é descarregado ao sair de suas páginas. Em Wake, os sprites e áudio exclusivos das cenas anteriores são desalocados, inclusive os bancos de Guy, Nico jovem e Koh jovem. Os quatro filmes liberam o player e a textura de vídeo quando cada filme acaba ou é pulado. FinishPrologue e OnDisable cobrem a saída antecipada e o descarte residual. O navegador pode manter os arquivos no cache HTTP para novas partidas.
+- No Editor foram confirmadas a resolução dos 118 aliases, a recarga do atlas de Nico jovem depois da liberação e a sobrevivência da textura não relacionada TableProp. A build intermediária passou com 0 erros, confirmou a solicitação atrasada de boot_shared e tower e chegou ao primeiro andar no Chrome isolado.
+
+- Com o staging por arquivo + .meta, a build foi concluída e os 762 caminhos foram conferidos no retorno. Nenhum asset das raízes de Torre/Monstros/Música ou MP4 consta como recurso incorporado no BuildReport. Resultado final em Validation/DeferredWebGLFinal: data.br 84.509.183 bytes (antes 149.136.766), ZIP 673.405.023 bytes com CRC validado, 0 erros e 2 avisos. Auditoria de texturas serializadas: 8.815.896 bytes redundantes sob o critério de hash sem nome, ante 23.440.308 na primeira build com pacotes externos.
+- O teste WebGL observou play/ended/emptied em JO001, JO002 e JO003 e play/emptied após pular LOP2. O Editor confirmou que o atlas HD de Guy sai do cache, um atlas não relacionado permanece e uma mudança de estilo mantém a chave de animação própria de um morador deduplicado.
+- A inspeção no navegador encontrou texturas da cidade quebradas após a limpeza em 01fadecd. Monsbaiya.obj declara mtllib catalog.mtl, necessário para os nomes usados na substituição de materiais em BuildTownMap. Restaurei catalog.mtl e seu .meta do commit anterior. O Editor reconheceu 123 materiais nomeados e o mesh no relatório final voltou ao mesmo tamanho serializado da build intermediária visualmente saudável.
+- Validação final no Chrome isolado: saída da casa com fachadas e terreno visíveis, chegada ao 1F com piso/monstros e transferências de boot_shared e tower. Capturas em Validation/WebBuildBudget/Transitions/release-town.png e release-tower.png.
+
+
+## 2026-12-03 — Avisos de compilação em TowerNaturalFoliage
+
+TowerLeafColor em Assets/AzureDreams/Shaders/TowerNaturalFoliage.cginc agora atribui a cor em ambos os ramos e usa um retorno comum. A fórmula de solo e a de folha foram preservadas. ShaderData.Pass.CompileVariant reproduziu o aviso antes e compilou seis variantes sem mensagens depois, cobrindo os dois subshaders em GLES3/WebGL e DX12/Windows. O aviso temporário de data do include durante a primeira importação deixou de aparecer após o refresh síncrono. Validação feita no Editor fora de Play Mode, sem exportar outro player. As mensagens do IL2CPP descrevem a geração de C++ em arquivos separados.
+
+
+## 2026-12-03 — Chamas no Flame HD
+
+Adicionado FlameFireHD.shader e MonsterTurnSpriteView.FlameFire.cs apenas à apresentação Redesigned. O efeito acompanha as 60 poses com pontos no interior da viseira e no vão entre as botas. A máscara do atlas protege o metal e o escudo. Vistas traseiras e posições com a viseira encoberta mostram somente o fogo inferior. Os pontos foram medidos na arte HD a 288 px/unidade independentemente da compactação do atlas para 216 px/unidade. A estrutura de sprites filhos do original foi conferida em spawn_animated_monster no decomp de Flame. A colocação segue a referência do usuário. Validação no Unity fora de Play Mode: três variantes GLES3/DX12 sem mensagens, oito direções com fogo inferior e viseira confirmada na vista frontal, fases animadas diferentes e troca para Classic sem o novo efeito. Prévia em Validation/FlameHD/openings-preview.png.
+
+
+## 2026-12-03 — Hélice do U-Boat HD e diagnóstico da build
+
+O atlas efetivamente carregado já estava sem a hélice estática, confirmado por igualdade do DXT5 descomprimido com a fonte anterior à pintura. UBoat.json recebeu âncoras da hélice para 45 de 80 poses, calculadas com o mesmo ajuste de casco da arte anterior. ActorSpriteDepth e UBoatPropeller.hlsl desenham o cubo fixo e quatro pás a duas rotações por segundo. A projeção acompanha a pose; Classic, frente e diagonais dianteiras ficam sem o efeito HD. A velocidade é uma escolha visual. Unity compilou seis variantes de shader sem mensagens (DX12/GLES3). A prévia no Editor confirmou movimento em cinco direções visíveis, ocultação nas três demais e limpeza ao trocar para Classic. Sem partida em Play. Validation/UBoatTail/Rotation/preview.png.
+
+Removidos bestDistance e distance sem uso em TryFindManagedCreatureCell, preservando o filtro Manhattan por célula. O Console registra Build and Run como Succeeded em 709 s, às 18:49:11, e a falha Token Exchange depois da build. É falha de autenticação do Editor. As linhas do IL2CPP registram a separação de métodos em arquivos C++ durante a geração de código.
+
+### 2026-12-03 — Wreath: retrato HD da gravidez
+
+O Redesigned ganhou Wreath_variant1_frame0 (1024 × 1536, RGBA), criado com ImageGen a partir da pose Classic e do retrato HD aprovado. O PNG mestre está em Validation/PortraitPngs/Reimagined/Portraits/Dialogue. O blob DXT5 com 11 níveis de mip usa o caminho existente da Wreath no prólogo e está registrado em media_overlay.txt e hd_streamed.txt. O retrato Classic continua no caminho original. Editor: índices importados, decodificação DXT5 e transparência verificadas em textura isolada. A cena do prólogo e o download WebGL não foram executados.
+
+### 2026-12-03 — Wreath: DXT5 do PNG aprovado
+
+A variante HD de gravidez agora vem de _Redesigned assets/Portraits/Accepted/Wreath_variant1_frame0.png (SHA-256 3c72ba4687d2e6e293a02a90f5deaebfc3786b94e95899eee133aa866ff7c4c3). O PNG mestre foi atualizado com os bytes aprovados e o blob em StreamingAssets/HdArt/Media/Reimagined/Portraits/Dialogue foi reconstruído em DXT5 com 11 níveis de mip, mantendo GUID e manifestos. Decodificação offline confirmou 1024 × 1536, orientação e transparência. O Unity estava em Play Mode, sem teste visual do novo blob em partida.
+
+### 2026-12-03 — Wreath: variante 2 aprovada em DXT5
+
+O PNG aprovado de Wreath_variant2_frame0 foi copiado integralmente para Validation/PortraitPngs. Seu DXT5 de 1024 × 1536 (11 mips, 482585 bytes) está em StreamingAssets/HdArt/Media/Reimagined/Portraits/Dialogue, registrado nos dois manifestos. Classic preservado. A variante 2 continua como alternativa do retrato WreathBrokenAmulet no prólogo. Decodificação e transparência validadas em textura isolada no Unity, sem testar a cena em partida.
+
+### 2026-12-03 — Flame HD: chamas da referência e correção das pernas
+
+O Redesigned usa chamas animadas no topo do elmo, brilho interno na viseira e um jato em cada bota visível. Os pontos acompanham as 60 poses e o espelhamento do sprite, com recorte pela armadura e pelo escudo. As botas extras dos quadros 52, 53, 55 e 56 foram retocadas no atlas e na máscara DXT5. Os quadros 36, 37 e 39 já tinham duas botas no desenho e receberam novos pontos de emissão para distinguir fogo e arma. O instalador incorpora as quatro correções de arte em ArtExperiments/FlameHD/FullSheet-v1/boot-corrections. Prévia GPU do atlas entregue em Validation/FlameHD/reference-fire-preview.png. Render isolado de 60 cels, variação temporal, espelhamento, shader GLES3/D3D12 e compilação isolada do trecho C# conferidos. Unity estava em Play Mode, sem recarregar a partida ou validar o controller integrado em jogo.
+
+### 2026-12-03 — Weedy: piscada estável no retrato com o livro
+
+No Redesigned, os quadros semi-fechado (1) e fechado (2) da variante do livro são cópias do quadro aberto (0) com retoque do ImageGen limitado aos olhos. PNGs mestres e Accepted sincronizados, blobs DXT5 atualizados nos caminhos existentes. A decodificação isolada no Unity confirmou igualdade exata fora dos blocos dos olhos e igualdade de todo o canal alfa nos três quadros. O Classic, o quadro 0 e a seleção das fases do diálogo foram preservados. Prévia em ArtExperiments/WeedyPortraitHair/StableBookBlink/eyes-preview.png. Diálogo completo não executado em partida.

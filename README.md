@@ -2,14 +2,43 @@
 
 Unity 6.6+ WebGL project reverse-engineered from the PlayStation 1 title *Azure Dreams* (SLUS_006.14).
 
+The game was ported to WebGL on Unity3D using C#. Basis were extracted data from a PSX .iso and the decompiled c++ version from the community.
+The goal was to allow people to play the game on the browser with upscaled graphics add new features.
+
+
+
+
+
+## New features
+Equipment set bonuses;
+New questlines;
+Working Monster Shop;
+Second tower implemented;
+new uses for gold on Blacksmith and Fortune Teller;
+streamable assets;
+Gallery mode with download function;
+Giving items and fusing familiars in town;
+New models and portraits for all characters, and portraits for some that didn't have one;
+working slider for the pool;
+QoL improvements;
+Sound test;
+Manual of the game embedded;
+
+skip function for videos and dialogues;
+
+## To be added
+Mobile version with touch input;
+More quests;
+Monsters from the GBC version;
+Basement from GBC;
+Bosses;
+
+
+
 ## What's inside
 
 - **Real extracted assets** from `Azure Dreams (1793334431308).bin`
-  - Town VRAM portraits (12 textures) extracted via the ad_resources_dumper format port
-  - ISO9660 raw extraction with pycdlib
-- **Editable prefabs** for the three actor kinds
-- **ScriptableObject-driven stats** (`ActorDefinition`) so health, attack, move delay, tint, and albedo texture are all Inspector-editable
-- **WebGL player settings** pre-configured (960×600, WASM 2023, memory growth mode)
+ - **Editable prefabs** for the three actor kinds
 
 ## How the extraction was done
 
@@ -51,8 +80,8 @@ The file does **not** contain a conventional file-index or central directory. It
 
 - **WASD / arrow keys**: move on the grid; each movement advances the tower creature.
 - **E**: interact with a nearby town object/person; face the tower gate and press E to enter.
-- **Escape**: cancel a pending town shop purchase.
-- **Space**: wait one turn in the tower.
+- **Q**: cancel a pending town shop purchase.
+- **T**: wait one turn in the tower.
 - **R**: return to town from a tower floor, banking the salvage.
 - Walk onto the azure gate in town to start a run; walk onto the stairs to climb.
 
@@ -83,13 +112,6 @@ The supplied 284.7 MB file is a raw PlayStation CD image with 2,352-byte sectors
 
 Unity web documentation verified the 6.3 LTS manual family; the Unity Editor available on the machine for project generation was 6000.6.7f1.
 
-## Missing pieces (not invented, still blocked on extraction)
-
-- **TMD 3D models** — dungeon actors are TMD; no working TMD importer yet
-- **KONAMI.STR video** — no MPEG sync found; format unknown
-- **Full dungeon generation** — needs TMD + TIM + collision data from DUNGEON.BIN
-- **Audio** — VAG streams on the ISO; no extractor written yet
-- **RE.bin.gzf container** — the 384 MB deflate stream is a RE/decompilation dump (Ghidra 12.2 + IDA metadata) rather than a simple file archive; it embeds PS2-era assets (TIM2/TMD2/VAG) without a conventional file index, so extraction needs either the original indexing metadata or new per-format parsers
 
 ## Tools used
 
@@ -98,8 +120,12 @@ Unity web documentation verified the 6.3 LTS manual family; the Unity Editor ava
 - `psxprev` (rickomax) — built but could not run (missing .NET Framework 4.5.1)
 - `ad_resources_dumper` (czajowaty) — reference for MemoryLoadInfo / ResourceType1Header / ResourceType2Header formats
 - `azure-decomp` (forestbelton) / `azure-decomp2` (thingstuffs) — address references
+- Claude and GPT with imagegen
+- Suno
+- TinyPNG
+- Upscayl
 
-## Scripts
+## Main Scripts
 
 - `extract_azure.py` — standalone town VRAM extraction tool
 - `Assets/Scripts/CharacterStats.cs` — base stats component
@@ -112,9 +138,5 @@ Unity web documentation verified the 6.3 LTS manual family; the Unity Editor ava
 - `Assets/AzureDreams/Scripts/ActorView.cs` — material property block applier
 - `Assets/AzureDreams/Scripts/TowerGameController.cs` — main game loop, map generation, spawner
 
-## Next steps
 
-1. Reverse-engineer DUNGEON.BIN TSDB/KDT archive layout
-2. Write a TIM texture importer for dungeon walls/floors
-3. Write a TMD model importer for dungeon creatures
-4. Hook up dungeon spawner in `TowerGameController`
+
