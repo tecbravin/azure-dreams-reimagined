@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+#if !UNITY_WEBGL || UNITY_EDITOR
 using System.IO.Compression;
+#endif
 using UnityEngine;
 using UnityEngine.Networking;
 using Object = UnityEngine.Object;
@@ -19,7 +21,7 @@ namespace AzureDreamsReimagined
     /// int "ad_stream_async" = 1) a miss returns null and starts a background download; the caller keeps
     /// its Classic/native art until <see cref="Ready"/> fires. Elsewhere the blob is read from disk
     /// synchronously. <see cref="Prefetch(string)"/> downloads blobs ahead of time and keeps the
-    /// compressed bytes, so a later Get only decodes (no wait).
+    /// compressed bytes, so a later Get can decode without another download.
     ///
     /// Textures are never unloaded while the budget holds. Past it, <see cref="BeginGeneration"/>
     /// (called when an area is torn down) destroys textures that were not requested in the previous
@@ -214,7 +216,9 @@ namespace AzureDreamsReimagined
             if (Prefetched.TryGetValue(key, out blob))
             {
                 DropPrefetched(key);
+#if !UNITY_WEBGL || UNITY_EDITOR
                 if (!NeedsWorker(blob)) return DecodeTexture(key, blob);
+#endif
                 AddWaiter(key, path);
                 EnqueueDecode(key, blob);
                 return null;
@@ -268,6 +272,15 @@ namespace AzureDreamsReimagined
             EnsureManifest();
             foreach (string path in _manifest.Keys)
                 if (path.StartsWith(prefix, StringComparison.Ordinal)) Prefetch(path);
+        }
+
+        /// <summary>Appends every streamed path that starts with the prefix (for throttled background prefetching).</summary>
+        public static void CollectPaths(string prefix, List<string> into)
+        {
+            if (!Async || !Supported) return;
+            EnsureManifest();
+            foreach (string path in _manifest.Keys)
+                if (path.StartsWith(prefix, StringComparison.Ordinal)) into.Add(path);
         }
 
         /// <summary>Called when an area is torn down; frees textures not used in the area that just ended.</summary>
@@ -533,8 +546,10 @@ namespace AzureDreamsReimagined
             Inflight[key] = request;
         }
 
+#if !UNITY_WEBGL || UNITY_EDITOR
         private static bool NeedsWorker(byte[] blob) =>
             blob.Length > 4 && blob[0] == 'A' && blob[1] == 'D' && ((blob[2] == 'B' && blob[3] == 'R') || (blob[2] == 'D' && blob[3] == 'X'));
+#endif
 
         private static void EnqueueDecode(string path, byte[] blob)
         {
@@ -557,11 +572,12 @@ namespace AzureDreamsReimagined
                 {
                     var raw = new byte[_manifest[finished].rawBytes];
                     if (AzureHdBrotliTake(raw, raw.Length) == 1) texture = DecodeTexture(finished, raw, isRaw: true);
+                    else DecodeFailed(finished, "HD texture worker returned an unexpected result");
                 }
                 else
                 {
                     AzureHdBrotliCancel();
-                    DecodeFailed(finished, "Brotli worker failed or timed out");
+                    DecodeFailed(finished, "HD texture worker failed or timed out");
                 }
                 FinishDecode(finished, texture);
                 return;
@@ -570,15 +586,14 @@ namespace AzureDreamsReimagined
             if (DecodeQueue.Count == 0) return;
             var (path, blob) = DecodeQueue.Dequeue();
 #if UNITY_WEBGL && !UNITY_EDITOR
-            if (NeedsWorker(blob))
-            {
-                _brotliPath = path;
-                _brotliDeadline = Time.unscaledTime + 30f;
-                AzureHdBrotliStart(Url("brotli-worker.js"), blob, blob.Length, (int)_manifest[path].rawBytes);
-                return;
-            }
-#endif
+            // The browser worker handles both gzip and the newer encodings. IL2CPP's native
+            // GZipStream can trap when a gzip blob reaches it in a release WebGL player.
+            _brotliPath = path;
+            _brotliDeadline = Time.unscaledTime + 30f;
+            AzureHdBrotliStart(Url("brotli-worker.js"), blob, blob.Length, (int)_manifest[path].rawBytes);
+#else
             FinishDecode(path, DecodeTexture(path, blob));
+#endif
         }
 
         private static void FinishDecode(string path, Texture2D texture)
@@ -608,6 +623,10 @@ namespace AzureDreamsReimagined
                 var raw = blob;
                 if (!isRaw)
                 {
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    DecodeFailed(path, "Compressed texture data must be decoded by the browser worker");
+                    return null;
+#else
                     raw = new byte[info.rawBytes];
                     using var gzip = new GZipStream(new MemoryStream(blob), CompressionMode.Decompress);
                     int offset = 0;
@@ -618,6 +637,7 @@ namespace AzureDreamsReimagined
                         offset += read;
                     }
                     if (offset != raw.Length) throw new InvalidDataException($"expected {raw.Length} bytes, got {offset}");
+#endif
                 }
                 if (raw.Length != info.rawBytes) throw new InvalidDataException($"expected {info.rawBytes} bytes, got {raw.Length}");
                 var texture = new Texture2D(info.width, info.height, info.dxt1 ? TextureFormat.DXT1 : TextureFormat.DXT5, info.mips, info.linear)

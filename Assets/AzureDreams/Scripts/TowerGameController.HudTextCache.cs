@@ -9,7 +9,7 @@ namespace AzureDreamsReimagined
         private string _hudLevelText;
         private int _hudHpValue = int.MinValue, _hudMaxHpValue = int.MinValue;
         private bool _hudHpPortuguese;
-        private string _hudHpText, _hudMaxHpText;
+        private string _hudHpText;
         private int _hudLootValue = int.MinValue;
         private string _hudLootText;
         private int _hudFloorValue = int.MinValue;
@@ -34,16 +34,9 @@ namespace AzureDreamsReimagined
             _hudHpValue = currentHp;
             _hudMaxHpValue = maxHp;
             _hudHpPortuguese = portuguese;
-            if (portuguese)
-            {
-                _hudHpText = $"{currentHp:000} / {maxHp:000} M\u00c1X";
-                _hudMaxHpText = null;
-            }
-            else
-            {
-                _hudHpText = $"{currentHp:000} /";
-                _hudMaxHpText = $"MAX {maxHp:000}";
-            }
+            _hudHpText = portuguese
+                ? $"{currentHp:000} / {maxHp:000} M\u00c1X"
+                : $"{currentHp:000} / MAX {maxHp:000}";
         }
 
         private int _hudGoldValue = int.MinValue;

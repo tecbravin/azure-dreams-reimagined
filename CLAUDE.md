@@ -3736,3 +3736,24 @@ O Redesigned usa chamas animadas no topo do elmo, brilho interno na viseira e um
 ### 2026-12-03 — Weedy: piscada estável no retrato com o livro
 
 No Redesigned, os quadros semi-fechado (1) e fechado (2) da variante do livro são cópias do quadro aberto (0) com retoque do ImageGen limitado aos olhos. PNGs mestres e Accepted sincronizados, blobs DXT5 atualizados nos caminhos existentes. A decodificação isolada no Unity confirmou igualdade exata fora dos blocos dos olhos e igualdade de todo o canal alfa nos três quadros. O Classic, o quadro 0 e a seleção das fases do diálogo foram preservados. Prévia em ArtExperiments/WeedyPortraitHair/StableBookBlink/eyes-preview.png. Diálogo completo não executado em partida.
+
+### 2026-12-03 — Menu de título: corte na primeira linha
+
+As opções do menu de título em TowerGameController.Title.cs agora pintam o rótulo e o contorno em uma área com folga vertical e sem recorte local. A área de clique e a posição dos cristais usam a linha original. Unity recompilado sem erros; Console sem erros/avisos ativos. A fonte OpenDyslexic e o estilo Crisp foram verificados para cinco rótulos em sete tamanhos de tela, incluindo o descendente de j e g em Novo jogo. Sem captura visual da tela de título após a mudança.
+
+### 2026-12-03 — Travamento WebGL ao entrar na cena do nascimento
+
+O WASM do Unity Play e a release local anterior ao ajuste chegaram a `DeflateStreamNative.CreateZStream` via `GZipStream` no carregador de texturas HD. A release local reproduziu o trap ao carregar a arte de interior da casa do Koh. `StreamedTextures.cs` agora usa o worker WebGL de HD para gzip, Brotli e deltas, tanto para downloads novos quanto para dados de prefetch. A descompressão gzip nativa continua no Editor e nas plataformas locais. Os formatos dos blobs, aliases e a seleção de arte de fallback foram preservados.
+
+Evidências em `Validation/UnityPlayCrashDiagnostic` (`stack-mapping.txt`, `ReleaseBefore/events.json`, `worker-results.json`). O teste isolado do worker comparou bytes de gzip, Brotli e deltas e verificou a rejeição de entradas inválidas. O Unity Play publicado ainda precisa receber o novo build.
+A release WebGL corrigida (ExplicitlyThrownExceptionsOnly) compilou com 0 erros e 4 avisos de tamanho de método IL2CPP. Em perfil limpo do Chrome, Novo jogo exibiu o vídeo do nascimento, a fala de Guy e a cena seguinte com a jovem Nico. Nenhuma exceção fatal nem falha HTTP. Capturas em Validation/UnityPlayCrashDiagnostic/ReleaseAfter e build em Validation/UnityPlayCrashDiagnostic/FixedRelease.
+
+### 2026-12-03 — Guy HD no quarto do prólogo
+
+O banco de campo gy entra no prefetch da abertura e é solicitado para decodificação durante o filme do nascimento. Ao entrar no quarto, inclusive com o filme pulado, a cena usa a espera de até três segundos já existente para dar tempo ao sprite HD no Redesigned. A seleção do Classic segue o banco original. Release WebGL compilou com 0 erros e 4 avisos IL2CPP. O Chrome confirmou Guy HD durante o choro e a primeira fala dele, sem exceções ou falhas HTTP. Capturas GuyHdBaseline e GuyHdBrowser e build GuyHdRelease em Validation/UnityPlayCrashDiagnostic. Publicação no Unity Play pendente.
+
+### 2026-12-04 — Elenco do prólogo pré-carregado e indicador de vida legível no WebGL
+
+ProloguePreload.cs coloca os sprites de Univern (atlas e máscara), Nico (jovem e adulta) e Jorda e os retratos HD usados no prólogo antes da fila de cenário. Reaproveita as requisições especulativas de baixa prioridade. O Chrome registrou os downloads ainda na abertura do Anjo.
+
+RetailArt.cs e HudTextCache.cs usam um único rótulo ajustado à largura e à altura da placa de vida, com a ordem do texto de cada idioma. O WebGL anterior reproduziu a perda dos dígitos do máximo em inglês. A release atual mostra 016 / MAX 016 nas duas resoluções capturadas. O teste entrou no piso por uma chamada de teste no navegador, sem usar os saves do Editor. Nenhum erro HTTP ou exceção no Chrome. Build WebGL com 0 erros e 4 avisos IL2CPP. Evidências CastHudBaseline e CastHudBrowser e saída CastHudRelease em Validation/UnityPlayCrashDiagnostic.

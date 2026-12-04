@@ -21,7 +21,7 @@ namespace AzureDreamsReimagined
         private Sprite _musicBoxInventorySprite;
         private Sprite _dumplingsInventorySprite;
         private static Texture2D _retailHudFrames;
-        private GUIStyle _portugueseHpStyle;
+        private GUIStyle _hpStyle;
         private static readonly Sprite[] GroundIcons = new Sprite[GroundIconColumns * GroundIconRows];
         // Slots in GroundItemMap, ordered by the NTSC icon descriptors.
         private static readonly string[] GroundIconNames =
@@ -279,22 +279,13 @@ namespace AzureDreamsReimagined
             DrawHudText(new Rect(levelDial.x + 48f, levelDial.y - 6f, 30f, 23f), T("LV", "NÍV"), _messageStyle);
             int currentHp = Mathf.Max(0, _health);
             RefreshHudHpText(currentHp, maxHp);
-            if (GameLanguage.Portuguese)
+            _hpStyle ??= new GUIStyle(_bodyStyle)
             {
-                _portugueseHpStyle ??= new GUIStyle(_bodyStyle)
-                {
-                    fontSize = 12,
-                    alignment = TextAnchor.MiddleCenter,
-                    wordWrap = false
-                };
-                DrawHudText(new Rect(hp.x + 10f, hp.y, hp.width - 20f, hp.height),
-                    _hudHpText, _portugueseHpStyle);
-            }
-            else
-            {
-                DrawHudText(new Rect(hp.x + 16f, hp.y, 57f, hp.height), _hudHpText, _bodyStyle);
-                DrawHudText(new Rect(hp.x + 78f, hp.y + 2f, 67f, 16f), _hudMaxHpText, _bodyStyle);
-            }
+                fontSize = 12,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = false
+            };
+            DrawHudText(new Rect(hp.x + 10f, hp.y, hp.width - 20f, hp.height), _hudHpText, _hpStyle);
             DrawHudText(new Rect(gold.x + 11f, gold.y, gold.width - 20f, gold.height), HudLootText(), _bodyStyle);
         }
 

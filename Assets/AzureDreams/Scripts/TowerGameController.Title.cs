@@ -474,6 +474,8 @@ namespace AzureDreamsReimagined
             _titleOptionStyle ??= new GUIStyle(GUI.skin.label)
             {
                 alignment = TextAnchor.MiddleCenter,
+                clipping = TextClipping.Overflow,
+                wordWrap = false,
                 normal = { textColor = Color.white }
             };
 
@@ -525,11 +527,14 @@ namespace AzureDreamsReimagined
             // Outline from the four diagonal copies (was all eight neighbours: 9 label draws per
             // row, 36 for the menu). The diagonals already cover the sides of every stroke.
             const float outline = 1.15f;
+            // Give descenders and the outline more paint space without moving the row or its hitbox.
+            float textOverhang = row.height * 0.12f + outline;
+            var textRect = new Rect(row.x, row.y - textOverhang, row.width, row.height + 2f * textOverhang);
             for (int i = 0; i < 4; i++)
-                CrispLabel(new Rect(row.x + ((i & 1) == 0 ? -outline : outline), row.y + (i < 2 ? -outline : outline),
-                    row.width, row.height), label, _titleOptionStyle);
+                CrispLabel(new Rect(textRect.x + ((i & 1) == 0 ? -outline : outline), textRect.y + (i < 2 ? -outline : outline),
+                    textRect.width, textRect.height), label, _titleOptionStyle);
             GUI.contentColor = new Color(1f, 1f, 1f, opacity);
-            CrispLabel(row, label, _titleOptionStyle);
+            CrispLabel(textRect, label, _titleOptionStyle);
             GUI.contentColor = previousColor;
         }
 

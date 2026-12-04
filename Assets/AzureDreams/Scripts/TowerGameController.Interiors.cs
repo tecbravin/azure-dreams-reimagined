@@ -24,7 +24,7 @@ namespace AzureDreamsReimagined
         private bool HandleInteriorInput()
         {
             if (_changingInterior) return true;
-            if (Keyboard.current != null && Keyboard.current.f2Key.wasPressedThisFrame && !_activeTownNpc && !_heldTownPot)
+            if (DebugKeyboard != null && DebugKeyboard.numpad5Key.wasPressedThisFrame && !_activeTownNpc && !_heldTownPot)
                 _interiorMenu = !_interiorMenu;
             return _interiorMenu;
         }
@@ -43,7 +43,7 @@ namespace AzureDreamsReimagined
             if (!_interiorMenu) return;
             GetInteriorCatalog();
             BeginHudPanelMenu("interiors", new Rect(100, 60, 440, 350));
-            HudMenuLabel(T("Interior preview travel (F2) - exterior door locations pending", "Visitar interiores (F2)"), wrap: true);
+            HudMenuLabel(T("Interior preview travel (debug, Numpad 5) - exterior door locations pending", "Visitar interiores (debug, Numpad 5)"), wrap: true);
             string selectedPath = null;
             for (int index = 0; index < SceneManager.sceneCountInBuildSettings; index++)
             {

@@ -57,6 +57,15 @@ namespace AzureDreamsReimagined
         // The visitor already stands at the foot of the bed while Koh sleeps; the talk starts once he is up.
         private bool _wakeUpKohUp;
 
+        private void SetKohInBed(bool lying)
+        {
+            _wakingInBed = lying;
+            // Keep the camera-facing art, but test its depth just above the mattress.
+            // An upright depth plane lets the front edge of the bed cover the lower limbs.
+            _player.GetComponent<Rendering.ActorSpriteDepth>()?.SetLyingSurface(lying ? MattressHeight + 0.02f : null);
+            if (_kohSprite) _kohSprite.PresentSleep(lying, alreadyLying: lying);
+        }
+
         private Vector3 HomeReturnPosition()
         {
             var mansion = BuiltKohHome();
@@ -88,15 +97,9 @@ namespace AzureDreamsReimagined
             _message = string.Empty;
             _player.transform.position = bedPosition;
             _playerCell = bed;
-            _wakingInBed = true;
             _townFacing = new Vector2(exit.x - bed.x, exit.y - bed.y);
-            if (_kohSprite)
-            {
-                _kohSprite.SetFacing(_townFacing);
-                // The retail sleep sheet ends on the prone pose.  Start the wake-up
-                // scene there instead of replaying the fall while Koh is already in bed.
-                _kohSprite.PresentSleep(true, alreadyLying: true);
-            }
+            if (_kohSprite) _kohSprite.SetFacing(_townFacing);
+            SetKohInBed(true);
             UpdateCameraFollow(snap: true);
             // Place the morning visitor at the foot of the bed before Koh gets up (no walk in from the door).
             _wakeUpKohUp = false;
@@ -111,7 +114,7 @@ namespace AzureDreamsReimagined
             }
             _nicoPowHoldKoh = false;
 
-            _wakingInBed = false;
+            SetKohInBed(false);
             const float duration = 0.35f;
             for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
             {

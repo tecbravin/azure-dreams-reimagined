@@ -222,6 +222,7 @@ namespace AzureDreamsReimagined
             _prologueAngelStarted = Time.unscaledTime;
             SetPrologue(Prologue.Angel);
             PlayAreaMusic(AngelMusicCue);
+            StartProloguePreload();
         }
 
         private void ReleaseAngelPresentation()
@@ -436,6 +437,8 @@ namespace AzureDreamsReimagined
         private void StartPrologueFilm(Prologue phase, int index, Prologue next)
         {
             if (_prologueRoutine != null || _prologue == phase) return;
+            if (phase == Prologue.BirthFilm && AssetMode.IsReimagined && StreamedTextures.Async)
+                StreamedTextures.Get(PrologueGuyArt);
             SetPrologue(phase);
             _prologueRoutine = StartCoroutine(PlayPrologueFilm(index, next));
         }
@@ -467,6 +470,9 @@ namespace AzureDreamsReimagined
 
         private IEnumerator EnterPrologueHome()
         {
+            // Also request the field sprite when the first film was skipped.
+            bool waitForGuyArt = AssetMode.IsReimagined && StreamedTextures.Async && StreamedTextures.Handles(PrologueGuyArt);
+            if (waitForGuyArt) StreamedTextures.Get(PrologueGuyArt);
             if (!_prologueBabyCry) _prologueBabyCry = AssetMode.Load<AudioClip>("Sfx/Prologue/BabyCry");
             if (_prologueBabyCry) _prologueBabyCry.LoadAudioData();
             StreamPortrait(WreathBirthPortrait);
@@ -479,7 +485,8 @@ namespace AzureDreamsReimagined
             float deadline = Time.unscaledTime + 3f;
             while (_prologueHomeLoaded && Time.unscaledTime < deadline &&
                    (!StreamMediaSprite("Title/WreathResting", 96f) || !StreamMediaSprite("Title/Newborn", 96f) ||
-                    (_prologueBabyCry && _prologueBabyCry.loadState == AudioDataLoadState.Loading)))
+                    (_prologueBabyCry && _prologueBabyCry.loadState == AudioDataLoadState.Loading) ||
+                    (waitForGuyArt && !StreamedTextures.IsLoaded(PrologueGuyArt))))
                 yield return null;
             if (_prologueHomeLoaded)
             {
@@ -703,13 +710,9 @@ namespace AzureDreamsReimagined
                 _player.SetActive(true);
                 SetPrologueResidentVisible("wreath", true);
                 SetPrologueResidentVisible("weedy", true);
-                _wakingInBed = true;
                 _townFacing = Vector2.right;
-                if (_kohSprite)
-                {
-                    _kohSprite.SetFacing(_townFacing);
-                    _kohSprite.PresentSleep(true, alreadyLying: true);
-                }
+                if (_kohSprite) _kohSprite.SetFacing(_townFacing);
+                SetKohInBed(true);
                 // Nico arrives from the screen-right side of the bed, on the floor beside the mattress.
                 var nicoSpot = CellPosition(bed) + PrologueScreenRight() * 2.2f + Vector3.back * 0.25f;
                 var wakeNico = PlacePrologueActor("nico", nicoSpot);
@@ -790,8 +793,7 @@ namespace AzureDreamsReimagined
                     _prologueLine = 1;
                     yield break;
                 }
-                _wakingInBed = false;
-                if (_kohSprite) _kohSprite.PresentSleep(false);
+                SetKohInBed(false);
                 if (animate)
                 {
                     const float riseDuration = 0.35f;
@@ -880,7 +882,7 @@ namespace AzureDreamsReimagined
             ReleaseStreamedTextureFolder("Title/RainCast/");
             ReleasePrologueAudio();
             AssetMode.ReleasePrologueResources();
-            foreach (string path in new[] { "Town/Residents/Retail/gy", "Town/Residents/Retail/gy_kneel",
+            foreach (string path in new[] { PrologueGuyArt, "Town/Residents/Retail/gy_kneel",
                 "Town/Residents/Prologue/YoungNico", "Town/Residents/Prologue/YoungKoh" })
                 StreamedTextures.ReleaseExclusive(path);
         }

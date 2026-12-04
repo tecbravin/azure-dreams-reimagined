@@ -1069,9 +1069,17 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 - [needs test] 2026-12-03: erro d3d12 'bind a NULL or empty texture' na cidade: 25 PNGs de Assets/AzureDreams/SpritersResource (movidos em 2026-12-02) ainda eram referenciados por GUID (Resources/Town/Pot_*.prefab _sheet, Resources/Tower/FloorTiles/TowerFloor_*.mat _MainTex, Scenes Monsbaiya/MonsterTower/ReimaginedDemo, NPC_YoungKoh). Restaurados (copia, com .meta/GUID originais) em Assets/AzureDreams/SpritersResource; o resto continua em Old Files. Auditoria de GUIDs soltos dos demais movimentos: 0 referencias pendentes.
 - [needs test] 2026-12-03: aviso 'First video frame not zero: 2' nos MP4 re-encodados (x264 com B-frames gerava dts negativo). Re-encode refeito a partir dos originais (Validation/VideoReencode/Before) com -bf 0 (Tools/reencode_streaming_videos.py); dts/pts iniciam em 0 nos 7 arquivos. CRFs: JO001=30 JO002=24 JO003=22 LOP2=22 KONAMI=30 LOP1=27 Credits=24. Conferir no Play que os videos tocam sem o aviso e sem dessincronia.
 
-<!-- workflow:5df2d1270aaecad56e4b -->
-- [complete] Estabilizar os retratos da Weedy com livro (2026-12-03T21:23:34-03:00)
-  - Onde parou: Frames 1 e 2 construidos sobre frame 0, retoque local dos olhos instalado em PNG Accepted/mestre e DXT5. Unidade Unity confirmou os 3 frames em 1024x1536, alpha integral e pixels fora dos olhos identicos. Frame 0 e Classic preservados.
-  - Próximo passo: Nenhuma etapa pendente para o asset. Conferir piscada ao ver o dialogo em partida.
-<!-- /workflow:5df2d1270aaecad56e4b -->
 - [needs test] 2026-12-03: retrato da Wreath gravida (Wreath_variant1_frame0) agora tem versao Redesigned (dxt5z em HdArt/Media/Reimagined/Portraits/Dialogue + placeholder PNG/.meta); nao cai mais no classico. Pendencia encerrada. Fonte: _Redesigned assets/Portraits/Accepted/Wreath_variant1_frame0.png.
+- [needs test] 2026-12-03: preload do prologo durante a cena do Anjo (TowerGameController.ProloguePreload.cs, chamado em StartPrologue; so quando StreamedTextures.Async, i.e. WebGL): espera a folha do Anjo terminar, aquece PNGs de Title (WreathResting, Newborn, RainCast Aunt/Grandpa), depois blobs streamed da casa do Koh nv1 (Town/InteriorObjects/Interior_01_koh_house_1/) e do elenco (retratos Wreath/Guy/Aunt/Grandpa/Jorda/Weedy/Nico0, Town/Residents/Prologue) um por vez via TryPrefetchInBackground (so quando nada em primeiro plano esta ocupado) e, no WebGL, GET em segundo plano dos 4 filmes para aquecer o cache HTTP. Novo StreamedTextures.CollectPaths. Medir no build web: tempo da transicao Farewell->filme->quarto e se o filme ainda faz buffering; o cache HTTP dos MP4 depende dos headers do host. Nao compilado.
+
+- [needs test] DIAGNOSTICO WebGL (2026-12-03): ProjectSettings webGLExceptionSupport 1->3 (Full With Stacktrace) e webGLDebugSymbols 0->2 (Embedded) para capturar a excecao C# do crash "RuntimeError: unreachable". Reverter antes do build final (backup: ProjectSettings/ProjectSettings.asset.before-diag).
+
+- [needs test] Menu de Editor "Azure Dreams/Simular streaming WebGL (ad_stream_async)" (Assets/Editor/StreamAsyncToggle.cs): liga/desliga PlayerPrefs ad_stream_async para reproduzir o streaming da web no Editor. Obs: o download de filmes do preload do prologo so roda em WebGL real.
+
+- [needs test] Teleporte de interiores (menu) movido de F2 para debug no Numpad 5, so no Editor (DebugKeyboard); Numpad5 adicionado as teclas reservadas do remap; titulo do menu atualizado.
+
+<!-- workflow:5df2d1270aaecad56e4b -->
+- [in-progress] Corrigir perna do Koh deitado atravessando a cama (2026-12-04T00:38:28-03:00)
+  - Onde parou: Pose do prólogo usa o banco sleep e shader de profundidade de ator em pé. O shader já implementa planos de profundidade explícitos; é possível corrigir apenas a pose sobre a cama.
+  - Próximo passo: Reproduzir pose no navegador isolado, aplicar plano horizontal de profundidade e conferir transição e render.
+<!-- /workflow:5df2d1270aaecad56e4b -->

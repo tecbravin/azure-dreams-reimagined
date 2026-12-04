@@ -54,6 +54,7 @@ namespace AzureDreamsReimagined.Rendering
         private MaterialPropertyBlock _properties;
         private TownInteriorScene _interior;
         private Vector3 _facadeNormal;
+        private float? _lyingSurfaceHeight;
         private bool _seated;
         private Vector3 _seatDepthOffset;
         internal void SetSeated(bool seated,Vector3 depthOffset) { _seated=seated;_seatDepthOffset=depthOffset; }
@@ -61,6 +62,7 @@ namespace AzureDreamsReimagined.Rendering
         // Window actors belong to the facade plane, even while their artwork
         // faces the camera. Ordinary actors keep their usual upright depth.
         internal void SetFacadeNormal(Vector3 normal) => _facadeNormal=normal.normalized;
+        internal void SetLyingSurface(float? height) => _lyingSurfaceHeight = height;
         internal bool IsSeated => _seated;
         internal bool OnFacade => _facadeNormal!=Vector3.zero;
 
@@ -153,6 +155,12 @@ namespace AzureDreamsReimagined.Rendering
                 if(part && part.enabled && part.sprite)
                     anchor.y=Mathf.Min(anchor.y,part.transform.position.y);
             anchor=_seated ? transform.position+_seatDepthOffset : FurnitureDepthAnchor(anchor);
+            Vector3 depthNormal = _facadeNormal;
+            if (_lyingSurfaceHeight is float surfaceHeight)
+            {
+                anchor.y = surfaceHeight;
+                depthNormal = Vector3.up;
+            }
             foreach(var sprite in _sprites)
             {
                 if(!sprite || !sprite.enabled || !sprite.sprite) continue;
@@ -178,7 +186,7 @@ namespace AzureDreamsReimagined.Rendering
                 }
                 sprite.GetPropertyBlock(_properties);
                 _properties.SetVector(Anchor,anchor);
-                _properties.SetVector(DepthNormal,_facadeNormal);
+                _properties.SetVector(DepthNormal,depthNormal);
                 _properties.SetFloat(FlashId,_flash);
                 _properties.SetColor(FlashColorId,_flashColor);
                 _properties.SetFloat(WaterClipId,_waterClip);
