@@ -62,7 +62,7 @@ namespace AzureDreamsReimagined
 
         private bool TrySpawnDebugMonsterDen()
         {
-            if (Keyboard.current?.numpad3Key.wasPressedThisFrame != true ||
+            if (DebugKeyboard?.numpad3Key.wasPressedThisFrame != true ||
                 _area != Area.Tower || !_player || _turnBusy || MonsterDenPlaying ||
                 _inventoryOpen || _inventoryMenu != InventoryMenu.Closed ||
                 _towerRun?.CurrentState != TowerRunManager.State.InTower ||

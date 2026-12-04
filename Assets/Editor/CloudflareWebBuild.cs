@@ -81,7 +81,7 @@ namespace AzureDreamsReimagined.Editor
                 PlayerSettings.WebGL.decompressionFallback = false;
                 PlayerSettings.WebGL.template = "APPLICATION:Default";
                 PlayerSettings.WebGL.nameFilesAsHashes = false;
-                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                var report = WebDeferredPlayerBuild.Build(new BuildPlayerOptions
                 {
                     scenes = scenes,
                     locationPathName = destination,

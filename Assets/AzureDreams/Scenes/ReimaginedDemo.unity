@@ -1554,7 +1554,7 @@ MonoBehaviour:
   _mapBinding: <Keyboard>/m
   _townMoveSpeed: 4
   _turnDuration: 0.16
-  _prologueAngel: {fileID: 2800000, guid: 9874b9629b3d4ae5990b2085a5dc6074, type: 3}
+  _prologueAngel: {fileID: 0}
   _prologueBabyCry: {fileID: 0}
   _prologuePriest: {fileID: 5151358256163527516, guid: 1cb287197f0e437ab46fa4c3e19fcb87, type: 3}
   _groundItemSprites:

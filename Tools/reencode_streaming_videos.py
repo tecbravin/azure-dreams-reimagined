@@ -31,7 +31,7 @@ for rel in files:
     if crange in ("pc", "tv"): colour += ["-color_range", crange]
     crf = CRF.get(rel) or ("24" if w * h > 500000 else "22")
     cmd = ["ffmpeg","-y","-v","error","-i",orig,"-map","0:v:0","-map","0:a?","-c:v","libx264","-preset","slow","-crf",crf,
-           "-pix_fmt",pix if pix else "yuv420p","-profile:v","main",*colour,"-movflags","+faststart+write_colr","-c:a","aac","-b:a","96k","-ac","2",out]
+           "-pix_fmt",pix if pix else "yuv420p","-profile:v","main","-bf","0",*colour,"-movflags","+faststart+write_colr","-c:a","aac","-b:a","96k","-ac","2",out]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode: print("FAIL", rel, r.stderr[-300:]); continue
     s = subprocess.run(["ffmpeg","-v","info","-i",out,"-i",orig,"-lavfi","[0:v][1:v]ssim","-f","null","-"],capture_output=True,text=True).stderr

@@ -22,6 +22,7 @@ namespace AzureDreamsReimagined
             public float pivotX, pivotY, pixelsPerUnit;
             public bool[] flipX;
             public HdFrameRect[] frameRects;
+            public Vector4[] propellerFrames;
             public HdAction[] actions;
         }
         [Serializable] private sealed class HdFrameRect
@@ -31,6 +32,8 @@ namespace AzureDreamsReimagined
         }
 
         private static readonly string[] HdActionNames = { "idle", "walk", "attack", "magic", "sleep", "hit", "defeated" };
+        private static readonly int UBoatPropellerTimeId = Shader.PropertyToID("_UBoatPropellerTime");
+        private static readonly int UBoatPropellerId = Shader.PropertyToID("_UBoatPropeller");
         private static readonly int HdSpriteId = Shader.PropertyToID("_HdSprite");
         private static readonly int HdBodyHueId = Shader.PropertyToID("_HdBodyHueShift");
         private static readonly int HdVariantRecolorId = Shader.PropertyToID("_HdVariantRecolor");
@@ -61,6 +64,7 @@ namespace AzureDreamsReimagined
         private HdAction[] _hdActions;
         private MaterialPropertyBlock _hdProperties;
         private int _hdSpecies;
+        private int _propellerFrame = -1;
         private string _hdAssetName;
 
         private void OnEnable()
@@ -74,6 +78,7 @@ namespace AzureDreamsReimagined
         {
             AssetMode.Changed -= RefreshReimaginedPresentation;
             StreamedTextures.Ready -= OnStreamedTextureReady;
+            HideFlameFire();
         }
 
         // A streamed HD atlas or variant mask finished downloading: switch from the Classic art.
@@ -196,8 +201,11 @@ namespace AzureDreamsReimagined
                     _hdFrames[index].name = speciesName + " HD " + index;
                 }
             }
+            if (_hdAssetName == "Flame" && !_flameFire) CreateFlameFire();
             SetHdPaletteProperties(true);
-            _renderer.sprite = _hdFrames[_hdActions[0].directions[4].frames[0]];
+            int frame = _hdActions[0].directions[4].frames[0];
+            _renderer.sprite = _hdFrames[frame];
+            PresentUBoatPropeller(frame);
         }
 
         private static bool ValidateHdLayout(HdLayout layout, Texture2D texture)
@@ -302,10 +310,28 @@ namespace AzureDreamsReimagined
                 4 => sleepTime * CommunityFramesPerSecond / sequence.frames.Length,
                 _ => AnimationTime * CommunityFramesPerSecond / sequence.frames.Length
             };
-            _renderer.sprite = _hdFrames[HdFrameAt(sequence, progress, loop)];
+            int frame = HdFrameAt(sequence, progress, loop);
+            _renderer.sprite = _hdFrames[frame];
             _renderer.flipX = _hdLayout.flipX[octant & 7];
             UpdateHypnosisWatch(action == 3, _progress, octant);
+            PresentFlameFire(frame);
+            PresentUBoatPropeller(frame);
             return true;
+        }
+
+        private void PresentUBoatPropeller(int frame)
+        {
+            if (_hdLayout?.propellerFrames is not { } anchors || anchors.Length != _hdFrames.Length ||
+                !_renderer) return;
+
+            var anchor = anchors[frame];
+            if (anchor.z <= 0f && _propellerFrame == frame) return;
+            _propellerFrame = frame;
+            _hdProperties ??= new MaterialPropertyBlock();
+            _renderer.GetPropertyBlock(_hdProperties);
+            _hdProperties.SetVector(UBoatPropellerId, anchor);
+            if (!_defeated) _hdProperties.SetFloat(UBoatPropellerTimeId, AnimationTime);
+            _renderer.SetPropertyBlock(_hdProperties);
         }
 
         private bool TryBeginReimaginedDefeat(out float duration)
@@ -325,7 +351,15 @@ namespace AzureDreamsReimagined
         private void ReleaseReimaginedFrames()
         {
             ReleaseHypnosisWatch();
+            ReleaseFlameFire();
             if (_hdFrames != null) foreach (var sprite in _hdFrames) if (sprite) ReleaseSprite(sprite);
+            if (_propellerFrame >= 0 && _renderer)
+            {
+                _renderer.GetPropertyBlock(_hdProperties);
+                _hdProperties.SetVector(UBoatPropellerId, Vector4.zero);
+                _renderer.SetPropertyBlock(_hdProperties);
+            }
+            _propellerFrame = -1;
             _hdFrames = null;
             _hdAtlas = null;
             _hdLayout = null;

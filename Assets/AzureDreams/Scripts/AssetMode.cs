@@ -47,6 +47,8 @@ namespace AzureDreamsReimagined
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetState()
         {
+            _deduplicatedResources = null;
+            PrologueResources.Clear();
             _current = null;
             _mediaOverlay = null;
             _reimaginedOnlyMedia = null;
@@ -128,8 +130,66 @@ namespace AzureDreamsReimagined
             return LoadLocal<T>(alias);
         }
 
-        internal static T LoadLocal<T>(string path) where T : Object =>
-            Resources.Load<T>(path) ?? WebDeferredResources.Load<T>(path);
+        private static readonly System.Collections.Generic.HashSet<Object> PrologueResources = new();
+
+        internal static T LoadLocal<T>(string path) where T : Object
+        {
+            var asset = Resources.Load<T>(path);
+            if (!asset)
+            {
+                asset = WebDeferredResources.Load<T>(path);
+                if (asset) return asset;
+                string canonical = DeduplicatedResourcePath<T>(path);
+                return canonical == null ? null : Resources.Load<T>(canonical) ?? WebDeferredResources.Load<T>(canonical);
+            }
+            const string overlayPrefix = OverlayFolder + "/";
+            var key = path.AsSpan();
+            if (path.StartsWith(overlayPrefix, System.StringComparison.Ordinal)) key = key[overlayPrefix.Length..];
+            if (key.SequenceEqual("Town/Residents/Retail/gy") ||
+                key.SequenceEqual("Town/Residents/Retail/gy_kneel") ||
+                key.StartsWith("Town/Residents/Prologue/", System.StringComparison.Ordinal) ||
+                key.SequenceEqual("Town/Prologue/BirthBlanket") ||
+                key.SequenceEqual("Sfx/Prologue/BabyCry") ||
+                key.StartsWith("Sfx/Retail/Prologue70", System.StringComparison.Ordinal))
+            {
+                PrologueResources.Add(asset);
+                if (asset is Sprite sprite && sprite.texture) PrologueResources.Add(sprite.texture);
+            }
+            return asset;
+        }
+
+        private static Dictionary<(string type, string path), string> _deduplicatedResources;
+
+        private static string DeduplicatedResourcePath<T>(string path) where T : Object
+        {
+            if (typeof(T) != typeof(Texture2D) && typeof(T) != typeof(Sprite) && typeof(T) != typeof(TextAsset)) return null;
+            if (_deduplicatedResources == null)
+            {
+                _deduplicatedResources = new();
+                var table = Resources.Load<TextAsset>("DeduplicatedResources");
+                if (table)
+                {
+                    using var reader = new System.IO.StringReader(table.text);
+                    while (reader.ReadLine() is string line)
+                    {
+                        if (line.StartsWith("#", System.StringComparison.Ordinal)) continue;
+                        string[] columns = line.Split('\t');
+                        if (columns.Length == 3) _deduplicatedResources.Add((columns[0], columns[1]), columns[2]);
+                    }
+                }
+            }
+            string type = typeof(T) == typeof(TextAsset) ? "text" : "texture";
+            return _deduplicatedResources.TryGetValue((type, path), out string canonical) ? canonical : null;
+        }
+
+        internal static void ReleasePrologueResources()
+        {
+            foreach (var asset in PrologueResources)
+                if (asset && asset is not Texture2D) Resources.UnloadAsset(asset);
+            foreach (var asset in PrologueResources)
+                if (asset is Texture2D && asset) Resources.UnloadAsset(asset);
+            PrologueResources.Clear();
+        }
 
         private static string ResolveArchivedTextureAlias(string path) => path switch
         {

@@ -32,7 +32,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   interiorId: Interior_0d_pool_quest_not_done
   displayName: Pool Quest Not Done
-  geometry: {fileID: 4900000, guid: c04953680497416c9c3f5d9dfc300b3b, type: 3}
+  geometry: {fileID: 4900000, guid: 422ead753bdb4621ad183be5c6ffaaf9, type: 3}
   heights: {fileID: 4900000, guid: 555b727bf3a04f5b9c9102870c97959a, type: 3}
   materials:
   - {fileID: 2100000, guid: 1c6cb5d55e1a45709426b96d5442b764, type: 2}

@@ -26,17 +26,25 @@ half4 TowerPlantSoil(float2 uv)
 }
 half4 TowerLeafColor(float4 color, float2 uv, float3 normal)
 {
-    if(uv.x < -1) return TowerPlantSoil(uv);
-    float side = abs(uv.x-.5)*2;
-    float vein = 1-smoothstep(.012,.045,abs(uv.x-.5));
-    float branch = abs(frac(uv.y*6-side*.95)-.5);
-    float veins = (1-smoothstep(.018,.065,branch))*(1-smoothstep(.75,1,side));
-    float edge = smoothstep(.72,1,side);
-    float flecks = sin(uv.x*87+sin(uv.y*43))*sin(uv.y*112)*.025;
-    float3 leaf = color.rgb*(1-edge*.19+flecks);
-    leaf += color.rgb*float3(.35,.38,.16)*(vein*.7+veins*.30);
-    float3 surface = lerp(color.rgb,leaf,color.a);
-    float light = .71+.33*abs(dot(normalize(normal),normalize(float3(-.4,1,-.3))));
-    return half4(surface*light,1);
+    half4 result;
+    if (uv.x < -1)
+    {
+        result = TowerPlantSoil(uv);
+    }
+    else
+    {
+        float side = abs(uv.x-.5)*2;
+        float vein = 1-smoothstep(.012,.045,abs(uv.x-.5));
+        float branch = abs(frac(uv.y*6-side*.95)-.5);
+        float veins = (1-smoothstep(.018,.065,branch))*(1-smoothstep(.75,1,side));
+        float edge = smoothstep(.72,1,side);
+        float flecks = sin(uv.x*87+sin(uv.y*43))*sin(uv.y*112)*.025;
+        float3 leaf = color.rgb*(1-edge*.19+flecks);
+        leaf += color.rgb*float3(.35,.38,.16)*(vein*.7+veins*.30);
+        float3 surface = lerp(color.rgb,leaf,color.a);
+        float light = .71+.33*abs(dot(normalize(normal),normalize(float3(-.4,1,-.3))));
+        result = half4(surface*light,1);
+    }
+    return result;
 }
 #endif

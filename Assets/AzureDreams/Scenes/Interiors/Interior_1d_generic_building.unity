@@ -32,8 +32,8 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   interiorId: Interior_1d_generic_building
   displayName: Generic Building
-  geometry: {fileID: 4900000, guid: e570a56b895e440d849567d2e92007a2, type: 3}
-  heights: {fileID: 4900000, guid: 9ca5791deeb441f9979deee09ed9f8bc, type: 3}
+  geometry: {fileID: 4900000, guid: f2c902b0cd3a40ccb01c1586925c4fcc, type: 3}
+  heights: {fileID: 4900000, guid: 945b882db73f4423832bcf80d565a82a, type: 3}
   materials:
   - {fileID: 2100000, guid: b39801f5ede546d6b28f221bf4937bd2, type: 2}
   - {fileID: 2100000, guid: 534c32cf21204fe1be286feda3e85ae9, type: 2}

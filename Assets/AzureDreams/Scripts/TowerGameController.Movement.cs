@@ -361,7 +361,7 @@ namespace AzureDreamsReimagined
             if (!wait && (!CanTowerStep(_playerCell, step) || (!pushing && CreatureAt(destination) >= 0))) return false;
             if (!wait && _carriedView && destination == _stairCell)
             {
-                _message = T("Put down or throw what you are holding before using the elevator.", "Coloque no chÃƒÂ£o ou arremesse o que estÃƒÂ¡ segurando antes de usar o elevador.");
+                _message = T("Put down or throw what you are holding before using the elevator.", "Coloque no chão ou arremesse o que está segurando antes de usar o elevador.");
                 return false;
             }
             Vector2Int? yieldingDestination = null;
@@ -1218,7 +1218,7 @@ namespace AzureDreamsReimagined
                 RetireTowerHitView(_familiar);
                 _familiar = null;
                 _familiarDefeated = true;
-                _message = T("Your familiar cannot fight and returns to the bag.", "Seu familiar nÃƒÂ£o pode lutar e volta para a bolsa.");
+                _message = T("Your familiar cannot fight and returns to the bag.", "Seu familiar não pode lutar e volta para a bolsa.");
             }
             ResolveSelfiRescue();
             ResolveSpeciesObstacles();
@@ -1509,7 +1509,7 @@ namespace AzureDreamsReimagined
                     if (_runInventory == null) _runInventory = new Inventory();
                     _runInventory.AddItem(_potionItem, 1);
                 }
-                _message = T("You found tower salvage. Return safely to town to keep it.", "VocÃƒÂª achou tesouros da torre. Volte em seguranÃƒÂ§a para guardÃƒÂ¡-los.");
+                _message = T("You found tower salvage. Return safely to town to keep it.", "Você achou tesouros da torre. Volte em segurança para guardá-los.");
             }
             if (_demoItemsConvertedToGold && _towerItemTraps == null && _itemMarkers.ContainsKey(_playerCell))
             {

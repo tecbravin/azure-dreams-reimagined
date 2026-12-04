@@ -42,7 +42,7 @@ namespace AzureDreamsReimagined
         private InputAction _cancel;
         private InputAction _skipAction;
         private GameObject _player;
-        /// <summary>Per-creature runtime state â€” supports multiple monsters per floor.</summary>
+        /// <summary>Per-creature runtime state — supports multiple monsters per floor.</summary>
         private struct CreatureState
         {
             public GameObject View;
@@ -341,7 +341,12 @@ namespace AzureDreamsReimagined
             ResetRestaurantMeal(endingVisit: true);
             EndHomeBath();
             ReleaseReturnMagic();
+            StopPrologueAct();
+            if (_prologueRoutine != null) StopCoroutine(_prologueRoutine);
+            _prologueRoutine = null;
+            DestroyPrologueCast();
             ReleaseAngelPresentation();
+            if (_prologue != Prologue.Off) ReleaseEarlyPrologueAssets();
             ResetLevelUpCelebration();
             StopLevelUpMusic(resumeBackground: true);
             if (_titlePage == TitlePage.Opening) EndOpening();
@@ -566,12 +571,12 @@ namespace AzureDreamsReimagined
             if (_debugQuestPickerOpen) { HandleDebugQuestPickerInput(); return; }
             if (_debugMonsterPickerOpen) { HandleDebugMonsterPickerInput(); return; }
             if (HandleTheaterAct() || HandleArcadeInput() || HandleGymInput() || HandleBowlingInput() || HandleRacetrackInput() || HandleCasinoInput() || HandleSettingsInput()) return;
-            if (Keyboard.current != null && Keyboard.current.numpad7Key.wasPressedThisFrame)
+            if (DebugKeyboard != null && DebugKeyboard.numpad7Key.wasPressedThisFrame)
             {
                 _testInvulnerable = !_testInvulnerable;
                 _message = _testInvulnerable ? T("Test invulnerability ON", "Invulnerabilidade de teste ativada") : T("Test invulnerability OFF", "Invulnerabilidade de teste desativada");
             }
-            if (Keyboard.current != null && Keyboard.current.numpad8Key.wasPressedThisFrame)
+            if (DebugKeyboard != null && DebugKeyboard.numpad8Key.wasPressedThisFrame)
             {
                 int amount = Mathf.Min(10000, int.MaxValue - _gold);
                 _gold += amount;
@@ -584,7 +589,7 @@ namespace AzureDreamsReimagined
             if (HandleNicoCheroArrival()) return;
             if (HandleOctopusDumplingStallInput() || HandleTownStory() || HandleCarpenterInput() || HandleGeneralStoreInput() || HandleBarryShopInput() || HandleMonsterShopInput() || HandleWeedyBookInput() || HandleKohHomeInput() || HandleInteriorInput()) return;
             if (HandleKewneMeeting() || TryStartKewneMeeting()) return;
-            if (_area == Area.Tower && Keyboard.current?.numpad1Key.wasPressedThisFrame == true &&
+            if (_area == Area.Tower && DebugKeyboard?.numpad1Key.wasPressedThisFrame == true &&
                 !_inventoryOpen && _inventoryMenu == InventoryMenu.Closed &&
                 _towerRun?.CurrentState == TowerRunManager.State.InTower && _floor < int.MaxValue)
             {
@@ -667,7 +672,7 @@ namespace AzureDreamsReimagined
                     T("Your familiar will resume its orders.", "Seu familiar vai retomar suas ordens.");
                 return;
             }
-            if (_area == Area.Tower && !KohIsAsleep && _returnAction?.WasPressedThisFrame() == true)
+            if (Application.isEditor && _area == Area.Tower && !KohIsAsleep && _returnAction?.WasPressedThisFrame() == true)
             { ReturnToTown(true); return; }
             if (_area == Area.Tower && _liftAction != null && _liftAction.WasPressedThisFrame())
             { TryTowerLift(); return; }
@@ -1698,6 +1703,9 @@ namespace AzureDreamsReimagined
             GUI.matrix = previousMatrix;
             if (!_inventoryOpen) DrawMinimap();
         }
+
+        /// <summary>Keyboard for the numpad debug shortcuts: null outside the Unity editor, so they never fire in builds.</summary>
+        private static Keyboard DebugKeyboard => Application.isEditor ? Keyboard.current : null;
 
         private const float DialogueChoiceRowHeight = 28f;
         private Vector2 _dialogueTextScroll;

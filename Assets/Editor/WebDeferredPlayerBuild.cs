@@ -10,7 +10,7 @@ namespace AzureDreamsReimagined.Editor
 {
     /// <summary>
     /// Builds AssetBundles first, temporarily removes their Resources sources from the player
-    /// build, then restores every GUID-preserving AssetDatabase move even if the build fails.
+    /// build, then restores every GUID-preserving move even if the build fails.
     /// </summary>
     public static class WebDeferredPlayerBuild
     {
@@ -18,17 +18,6 @@ namespace AzureDreamsReimagined.Editor
         private const string DeferredIndexAssetPath = ResourceRoot + "WebDeferredResourceIndex.json";
         private const string DeferredIndexDiskPath = "Assets/AzureDreams/Resources/WebDeferredResourceIndex.json";
         private const string BuildCacheRelativePath = "Validation/WebDeferredResourcePacks";
-
-        private static readonly string[] StagedResourceRoots =
-        {
-            "Assets/AzureDreams/Resources/Monsters",
-            "Assets/AzureDreams/Resources/Tower",
-            "Assets/AzureDreams/Resources/Reimagined/Monsters",
-            "Assets/AzureDreams/Resources/Reimagined/Tower",
-            "Assets/AzureDreams/Resources/Music",
-            "Assets/AzureDreams/Resources/Reimagined/Music",
-            "Assets/AzureDreams/Resources/Town/Tower_Gate.prefab"
-        };
 
         private sealed class StagedAsset
         {
@@ -110,7 +99,7 @@ namespace AzureDreamsReimagined.Editor
             BuildReport report = null;
             Exception buildException = null;
             string originalManifestPath = options.assetBundleManifestPath;
-            StagedRoot = "Assets/AzureDreams/DeferredResourceStaging-" + sessionName;
+            StagedRoot = "Assets/AzureDreams/WebPackStaging-" + sessionName[^8..];
 
             try
             {
@@ -130,9 +119,9 @@ namespace AzureDreamsReimagined.Editor
                 indexCreated = true;
                 AssetDatabase.ImportAsset(DeferredIndexAssetPath, ImportAssetOptions.ForceSynchronousImport);
 
-                string stagingGuid = AssetDatabase.CreateFolder("Assets/AzureDreams", Path.GetFileName(StagedRoot));
-                if (string.IsNullOrEmpty(stagingGuid) || !AssetDatabase.IsValidFolder(StagedRoot))
-                    throw new IOException("Could not create the unique Resources staging folder: " + StagedRoot);
+                if (Directory.Exists(StagedRoot))
+                    throw new IOException("Resources staging path already exists: " + StagedRoot);
+                Directory.CreateDirectory(StagedRoot);
                 MoveResourceSources(stagedAssets, generatedIndexPath);
 
                 options.assetBundleManifestPath = bundleManifestPath;
@@ -174,56 +163,59 @@ namespace AzureDreamsReimagined.Editor
 
         private static void MoveResourceSources(List<StagedAsset> stagedAssets, string generatedIndexPath)
         {
-            var sourcePaths = new HashSet<string>(StagedResourceRoots, StringComparer.Ordinal);
             var index = JsonUtility.FromJson<BuiltPackIndex>(File.ReadAllText(generatedIndexPath));
-            if (index?.entries != null)
+            if (index?.entries == null) throw new IOException("The deferred resource index has no entries.");
+            var sourcePaths = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var entry in index.entries)
             {
-                foreach (var entry in index.entries)
-                {
-                    if (string.IsNullOrWhiteSpace(entry?.resourcePath)) continue;
-                    string resourcePath = entry.resourcePath.Replace('\\', '/');
-                    string source = resourcePath.StartsWith("Assets/", StringComparison.Ordinal)
-                        ? resourcePath
-                        : ResourceRoot + resourcePath;
-                    if (!source.StartsWith(ResourceRoot, StringComparison.Ordinal)) continue;
-                    if (StagedResourceRoots.Any(root => AssetDatabase.IsValidFolder(root) &&
-                        source.StartsWith(root + "/", StringComparison.Ordinal))) continue;
-                    sourcePaths.Add(source);
-                }
+                string path = entry.resourcePath;
+                if (string.IsNullOrEmpty(path)) continue;
+                string source = path.StartsWith("Assets/", StringComparison.Ordinal) ? path : ResourceRoot + path;
+                if (!source.StartsWith(ResourceRoot, StringComparison.Ordinal)) continue;
+                if (source.Contains('\\') || source.Split('/').Any(part => part is "" or "." or ".."))
+                    throw new IOException("Invalid deferred resource path: " + source);
+                sourcePaths.Add(source);
             }
 
-            foreach (string source in sourcePaths.OrderBy(path => path, StringComparer.Ordinal))
+            foreach (string source in sourcePaths)
             {
-                string mainAssetPath = AssetDatabase.IsValidFolder(source)
-                    ? source
-                    : AssetDatabase.LoadMainAssetAtPath(source) ? source : null;
-                if (mainAssetPath == null) continue;
-
-                string relative = source.Substring(ResourceRoot.Length);
-                string destination = StagedRoot + "/" + relative;
-                EnsureAssetFolder(Path.GetDirectoryName(destination)?.Replace('\\', '/'));
-                string error = AssetDatabase.MoveAsset(mainAssetPath, destination);
-                if (!string.IsNullOrEmpty(error))
-                    throw new IOException($"Could not stage '{mainAssetPath}': {error}");
-                stagedAssets.Add(new StagedAsset { OriginalPath = mainAssetPath, StagedPath = destination });
+                string destination = StagedRoot + "/" + source[ResourceRoot.Length..];
+                MoveAssetFiles(source, destination);
+                stagedAssets.Add(new StagedAsset { OriginalPath = source, StagedPath = destination });
             }
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         }
 
+        private static void MoveAssetFiles(string source, string destination)
+        {
+            string sourceMeta = source + ".meta";
+            if (!File.Exists(source) || !File.Exists(sourceMeta))
+                throw new IOException("Deferred resource or its meta is missing: " + source);
+
+            Directory.CreateDirectory(Path.GetDirectoryName(destination));
+            File.Move(source, destination);
+            try
+            {
+                File.Move(sourceMeta, destination + ".meta");
+            }
+            catch
+            {
+                File.Move(destination, source);
+                throw;
+            }
+        }
+
         private static Exception RestoreResourceSources(List<StagedAsset> stagedAssets)
         {
-            var errors = new List<string>();
+            var errors = new List<Exception>();
             for (int index = stagedAssets.Count - 1; index >= 0; index--)
             {
                 var staged = stagedAssets[index];
-                if (AssetDatabase.LoadMainAssetAtPath(staged.StagedPath) == null && !AssetDatabase.IsValidFolder(staged.StagedPath))
-                    continue;
-                EnsureAssetFolder(Path.GetDirectoryName(staged.OriginalPath)?.Replace('\\', '/'));
-                string error = AssetDatabase.MoveAsset(staged.StagedPath, staged.OriginalPath);
-                if (!string.IsNullOrEmpty(error)) errors.Add(staged.StagedPath + " -> " + staged.OriginalPath + ": " + error);
+                try { MoveAssetFiles(staged.StagedPath, staged.OriginalPath); }
+                catch (Exception error) { errors.Add(error); }
             }
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-            return errors.Count == 0 ? null : new IOException(string.Join("; ", errors));
+            return errors.Count == 0 ? null : new AggregateException(errors);
         }
 
         private static void CopyPacksToBuildOutput(string bundleOutput, string playerDestination)
@@ -253,20 +245,11 @@ namespace AzureDreamsReimagined.Editor
         private static void RemoveEmptyStagingRoot()
         {
             if (string.IsNullOrEmpty(StagedRoot) || !AssetDatabase.IsValidFolder(StagedRoot)) return;
-            string[] assets = AssetDatabase.FindAssets(string.Empty, new[] { StagedRoot });
-            if (assets.Length != 0) return;
+            foreach (string file in Directory.EnumerateFiles(StagedRoot, "*", SearchOption.AllDirectories))
+                if (!file.EndsWith(".meta", StringComparison.OrdinalIgnoreCase) ||
+                    !Directory.Exists(file[..^5])) return;
             AssetDatabase.DeleteAsset(StagedRoot);
         }
 
-        private static void EnsureAssetFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder)) return;
-            string parent = Path.GetDirectoryName(folder)?.Replace('\\', '/');
-            if (string.IsNullOrEmpty(parent)) throw new IOException("Cannot create an AssetDatabase folder without a parent: " + folder);
-            EnsureAssetFolder(parent);
-            string guid = AssetDatabase.CreateFolder(parent, Path.GetFileName(folder));
-            if (string.IsNullOrEmpty(guid) && !AssetDatabase.IsValidFolder(folder))
-                throw new IOException("Could not create staging folder: " + folder);
-        }
     }
 }

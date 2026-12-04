@@ -17,9 +17,9 @@ namespace AzureDreamsReimagined.Editor
         {
             "_creaturePrefab", "_creatureDefinition", "_kewnePrefab", "_kewneDefinition",
             "_pulunpaPrefab", "_noisePrefab", "_trollPrefab", "_baloonPrefab", "_flamePrefab", "_cyclonePrefab",
-            "_kohStatusFaces", "_kewneMenuPortrait", "_kewneStatusSheet", "_monsterMechanics"
+            "_floorTwoGhosh", "_kohStatusFaces", "_kewneMenuPortrait", "_kewneStatusSheet", "_monsterMechanics"
         };
-        private static readonly string[] DroppedFields = { "_elevatorSheet", "_prologueAngel" };
+        private static readonly string[] DroppedFields = { "_elevatorSheet" };
         private static readonly Regex FieldReference = new(
             @"(?m)^  (?<field>\w+): \{fileID: -?\d+, guid: (?<guid>[a-f0-9]{32}), type: \d+\}");
 

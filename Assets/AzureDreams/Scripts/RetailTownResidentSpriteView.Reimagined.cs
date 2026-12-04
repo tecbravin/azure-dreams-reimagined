@@ -7,6 +7,7 @@ namespace AzureDreamsReimagined
         // Native F_act_niko: TOWN.BIN initializer0x4c07c, slot11, tables0x800d6568/6570.
         // The overlay retains the48frame IDs and all native clips/ticks.
         private int _presentedDirection = 1;
+        private string _residentArtPath;
         // Equipped Selfi: DUNGEON resource50, bank0x177d800, native idle33/walk18.
         // Patty: F_act_paty, TOWN.BIN initializer0x4d95c, slot8, tables0x800d6988/6990.
         // Vivian: F_act_vivian slot12, TOWN.BIN0x4f334, tables0x800d6f74/6f7c.
@@ -30,7 +31,7 @@ namespace AzureDreamsReimagined
 
         private void ResolveResidentArtAssets()
         {
-            string path = _atlas ? ResidentArtPath(_atlas.name) : null;
+            string path = _residentArtPath ??= _atlas ? ResidentArtPath(_atlas.name) : null;
             if (path == null) return;
             var atlas = AssetMode.Load<Texture2D>(path);
             var data = AssetMode.Load<TextAsset>(path);
@@ -41,7 +42,7 @@ namespace AzureDreamsReimagined
 
         private void ReloadResidentArt()
         {
-            string path = _atlas ? ResidentArtPath(_atlas.name) : null;
+            string path = _residentArtPath;
             if (path == null || _frames == null) return;
             var atlas = AssetMode.Load<Texture2D>(path);
             var data = AssetMode.Load<TextAsset>(path);
@@ -54,7 +55,7 @@ namespace AzureDreamsReimagined
             var rotation = _renderer ? _renderer.transform.rotation : Quaternion.identity;
             var properties = new MaterialPropertyBlock();
             if (_renderer) _renderer.GetPropertyBlock(properties);
-            Configure(atlas, data, _pixelsPerUnit);
+            ConfigureArt(atlas, data, _pixelsPerUnit, path);
             if (!string.IsNullOrEmpty(clip)) SelectClip(clip);
             _ticks = ticks;
             _explicitClip = explicitClip;

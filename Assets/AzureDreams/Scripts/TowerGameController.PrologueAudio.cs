@@ -27,6 +27,7 @@ namespace AzureDreamsReimagined
         private const string PrologueRainData = "Sfx/Retail/Prologue704RainLoop";
         private AudioSource _prologueRainIntro, _prologueRainLoop;
         private bool _prologueRainOn;
+        private AudioSource _prologueEffects;
         private (Prologue Phase, int Page) _prologueAudioCue = (Prologue.Off, -1);
         private float _wreathCryStarted = -1f;
         private bool _wreathTurnedAway;
@@ -62,7 +63,43 @@ namespace AzureDreamsReimagined
         private void PlayPrologueSound(int id, float volume = 1f)
         {
             var clip = PrologueSceneSound(id);
-            if (clip) PlayRetailClip(clip, volume);
+            if (clip) PlayPrologueClip(clip, volume);
+        }
+
+        private void PlayPrologueClip(AudioClip clip, float gain)
+        {
+            if (!Application.isPlaying || _sfxVolume <= 0f) return;
+            if (!_prologueEffects)
+            {
+                _prologueEffects = gameObject.AddComponent<AudioSource>();
+                _prologueEffects.playOnAwake = false;
+            }
+            _prologueEffects.volume = _sfxVolume;
+            _prologueEffects.PlayOneShot(clip, gain);
+        }
+
+        private void ReleasePrologueAudio()
+        {
+            SetPrologueRainBed(false);
+            ReleaseRainSource(ref _prologueRainIntro);
+            ReleaseRainSource(ref _prologueRainLoop);
+            if (_prologueEffects)
+            {
+                _prologueEffects.Stop();
+                Destroy(_prologueEffects);
+                _prologueEffects = null;
+            }
+            _prologueBabyCry = null;
+        }
+
+        private void ReleaseRainSource(ref AudioSource source)
+        {
+            if (!source) return;
+            var clip = source.clip;
+            source.clip = null;
+            Destroy(source);
+            if (clip) Destroy(clip);
+            source = null;
         }
 
         private System.Collections.IEnumerator PlayPrologueKnocks()

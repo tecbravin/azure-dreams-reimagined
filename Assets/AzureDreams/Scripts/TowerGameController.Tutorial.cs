@@ -371,10 +371,14 @@ namespace AzureDreamsReimagined
             DrawDialoguePortrait(_tutorialDialogue == KewneImportantTopic
                 ? KewneDialoguePortrait(KewnePortraitPrefix + "6_frame0", _tutorialDialogueStarted)
                 : FindDialoguePortrait("Kewne"), panel);
-            DrawHudText(new Rect(panel.x + 13, panel.y + 8, panel.width - 26, 22), "Kewne", _bodyStyle, dialogue: true);
-            DrawHudText(new Rect(panel.x + 13, panel.y + 31, panel.width - 26, 49), line, _messageStyle, dialogue: true);
-            if (CrispButton(new Rect(panel.xMax - 146, panel.yMax - 28, 136, 22), WithInteractHint("Continue", "Continuar")))
-                FinishTutorialDialogue();
+            // Speaker name sits in its own window above the text (shared with every other dialogue),
+            // so the text gets the whole panel; the page-corner icon replaces the "Continue" button.
+            DrawSpeakerWindow(panel, "Kewne");
+            const float inset = 13f, padding = 9f;
+            var textRect = new Rect(panel.x + inset, panel.y + padding, panel.width - inset * 2f,
+                panel.height - padding * 2f - WindowDesignSystem.Footer);
+            DrawDialogueText(textRect, line, line);
+            DrawContinuePrompt(panel, FinishTutorialDialogue);
         }
     }
 }

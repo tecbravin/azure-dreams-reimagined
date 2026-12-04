@@ -63,7 +63,7 @@ namespace AzureDreamsReimagined
         }
 
         private static string AssetModeLabel(ArtStyle style) => style == ArtStyle.Classic
-            ? T("Classic", "ClÃ¡ssico")
+            ? T("Classic", "Clássico")
             : T("Reimagined", "Reimagined");
 
         /// <summary>Redesigned item icon from Resources/Reimagined/Items/&lt;name&gt;.png, or null.</summary>

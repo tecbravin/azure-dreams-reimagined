@@ -49,10 +49,16 @@ namespace AzureDreamsReimagined
         private bool _moving, _explicitClip;
         private Vector3 _lastPosition;
         internal bool UsesAtlas(Texture2D atlas) => _atlas == atlas && _frames != null;
+        internal bool UsesArt(Texture2D atlas, TextAsset data, string path) =>
+            UsesAtlas(atlas) && _animationData == data && _residentArtPath == path;
 
-        public void Configure(Texture2D atlas, TextAsset animations, float pixelsPerUnit = TownPixelsPerUnit)
+        public void Configure(Texture2D atlas, TextAsset animations, float pixelsPerUnit = TownPixelsPerUnit) =>
+            ConfigureArt(atlas, animations, pixelsPerUnit, atlas ? ResidentArtPath(atlas.name) : null);
+
+        internal void ConfigureArt(Texture2D atlas, TextAsset animations, float pixelsPerUnit, string artPath)
         {
-            bool reuseHdRenderer = _renderer && _atlas && atlas && _atlas.name == atlas.name && HasHdResidentArt(atlas.name);
+            bool reuseHdRenderer = _renderer && _atlas && atlas && artPath != null && artPath == _residentArtPath;
+            _residentArtPath = artPath;
             // A resident can be reconfigured (e.g. a town bank replaced by a scene-specific
             // minigame bank in the casino or gym): drop the previous frames and visual.
             if (_frames != null)

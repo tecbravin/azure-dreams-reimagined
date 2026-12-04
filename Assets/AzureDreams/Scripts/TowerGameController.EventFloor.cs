@@ -202,6 +202,7 @@ namespace AzureDreamsReimagined
             _visitorFocus = Vector3.Lerp(playerPosition, actorCenter, 0.5f);
             _visitorFocus.y = 0f;
             if (_towerEventGhosh) _towerEventGhosh.SetStage(playerPosition);
+            if (_towerEventSelfi) _towerEventSelfi.SetTurnOnly(_towerEventGhosh != null);
             if (_towerEventSelfi) _towerEventSelfi.SetStage(playerPosition);
             _visitorLine = 0;
             _visitorReply = false;

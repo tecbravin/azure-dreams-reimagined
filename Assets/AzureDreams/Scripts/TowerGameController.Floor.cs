@@ -253,14 +253,11 @@ namespace AzureDreamsReimagined
         {
             var dungeon = _towerFloorLayout.Dungeon;
             var candidates = new List<Vector2Int>();
-            int bestDistance = 0;
             for (int i = 0; i < dungeon.RoomCount; i++)
             {
                 var room = dungeon.Rooms[i];
                 int right = room.X + room.Width - 1;
                 int top = room.Y + room.Height - 1;
-                int distance = Mathf.Abs(_playerCell.x - Mathf.Clamp(_playerCell.x, room.X, right))
-                    + Mathf.Abs(_playerCell.y - Mathf.Clamp(_playerCell.y, room.Y, top));
 
                 for (int y = room.Y; y <= top; y++)
                 for (int x = room.X; x <= right; x++)

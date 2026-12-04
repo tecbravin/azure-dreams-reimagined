@@ -160,11 +160,12 @@ namespace AzureDreamsReimagined
         internal static bool ApplyBank(GameObject instance, string bank)
         {
             if (!instance || string.IsNullOrEmpty(bank)) return false;
-            var atlas = AssetMode.Load<Texture2D>(Folder + bank);
-            var data = AssetMode.Load<TextAsset>(Folder + bank);
+            string path = Folder + bank;
+            var atlas = AssetMode.Load<Texture2D>(path);
+            var data = AssetMode.Load<TextAsset>(path);
             if (!atlas || !data) return false;
             var retail = instance.GetComponent<RetailTownResidentSpriteView>();
-            if (retail && retail.UsesAtlas(atlas)) return true;
+            if (retail && retail.UsesArt(atlas, data, path)) return true;
             if (!RetailTownResidentSpriteView.HasHdResidentArt(bank) || !AssetMode.IsReimagined) atlas.filterMode = FilterMode.Point;
 
             // Remove every competing presentation before the retail view creates its child.
@@ -179,7 +180,7 @@ namespace AzureDreamsReimagined
             foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
 
             if (!retail) retail = instance.AddComponent<RetailTownResidentSpriteView>();
-            retail.Configure(atlas, data);
+            retail.ConfigureArt(atlas, data, RetailTownResidentSpriteView.TownPixelsPerUnit, path);
             if (instance.TryGetComponent<ActorLocomotionView>(out var locomotion))
                 locomotion.UseRetailTownSprite(retail);
             return true;

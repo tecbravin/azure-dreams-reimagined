@@ -33,7 +33,7 @@ MonoBehaviour:
   interiorId: Interior_19_generic_building
   displayName: Generic Building
   geometry: {fileID: 4900000, guid: f2c902b0cd3a40ccb01c1586925c4fcc, type: 3}
-  heights: {fileID: 4900000, guid: c0f4093b4fe040598ed1354f5d8a4444, type: 3}
+  heights: {fileID: 4900000, guid: 945b882db73f4423832bcf80d565a82a, type: 3}
   materials:
   - {fileID: 2100000, guid: b75d44b7906a43ea9b329027523315f2, type: 2}
   - {fileID: 2100000, guid: 117662b65dbe48e483425f87cfe9439a, type: 2}

@@ -32,8 +32,8 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   interiorId: Interior_2c_silver_house
   displayName: Silver House
-  geometry: {fileID: 4900000, guid: 14f46276b9e745c1bf2077a966351c90, type: 3}
-  heights: {fileID: 4900000, guid: 94b9f1c938e543bba04335a7f83f758a, type: 3}
+  geometry: {fileID: 4900000, guid: f2c902b0cd3a40ccb01c1586925c4fcc, type: 3}
+  heights: {fileID: 4900000, guid: 945b882db73f4423832bcf80d565a82a, type: 3}
   materials:
   - {fileID: 2100000, guid: 89b1de62ef8041b9ba42251fd8bf2daa, type: 2}
   - {fileID: 2100000, guid: a73b5f76fbe84c16987ad3b2e67a6157, type: 2}

@@ -32,8 +32,8 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   interiorId: Interior_22_nico_house
   displayName: Nico House
-  geometry: {fileID: 4900000, guid: 6f135d785e7f47d5ba26830d0461441a, type: 3}
-  heights: {fileID: 4900000, guid: 2e2cd8793bca493cacdf7a14563e2d05, type: 3}
+  geometry: {fileID: 4900000, guid: f2c902b0cd3a40ccb01c1586925c4fcc, type: 3}
+  heights: {fileID: 4900000, guid: 945b882db73f4423832bcf80d565a82a, type: 3}
   materials:
   - {fileID: 2100000, guid: 2ebb58b32a0148009bbb26f3140b423f, type: 2}
   - {fileID: 2100000, guid: afd009b9f5c941a4974e89cbfc19a56d, type: 2}

@@ -135,6 +135,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b41398141b3e54e4a27ff211aa4131c9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: AzureDreams.Runtime::AzureDreamsReimagined.RetailTownResidentSpriteView
-  _atlas: {fileID: 2800000, guid: e09cbf4422065ae68c40da06332f5e95, type: 3}
-  _animationData: {fileID: 4900000, guid: 7a17b9e7fab35b34ac8d7d8a5ec688ef, type: 3}
+  _atlas: {fileID: 0}
+  _animationData: {fileID: 0}
   _pixelsPerUnit: 26.666668

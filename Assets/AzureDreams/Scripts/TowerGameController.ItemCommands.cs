@@ -385,7 +385,7 @@ namespace AzureDreamsReimagined
             { _message = T("The familiar is out of MP.", "O familiar está sem PM."); return; }
             if (!CanUseInventoryEffect(item, giving))
             {
-                _message = T("That item has no supported effect here.", "Esse item nÃ£o tem um efeito disponÃ­vel aqui.");
+                _message = T("That item has no supported effect here.", "Esse item não tem um efeito disponível aqui.");
                 return;
             }
             if (IsWhiteSand(item) || IsTruthGlasses(item) || IsRestoreScroll(item))

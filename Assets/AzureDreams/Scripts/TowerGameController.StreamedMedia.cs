@@ -206,14 +206,19 @@ namespace AzureDreamsReimagined
         // a cena/estilo mudar (ReleaseStreamedTextures), porque varias podem estar visiveis ao mesmo
         // tempo (ex.: tia + avo no flashback da chuva) e descartar uma no meio da cena a faria sumir.
         private readonly Dictionary<string, Texture2D> _streamedTextures = new();
-        private readonly HashSet<string> _streamedTextureRequests = new();
+        private sealed class MediaTextureRequest
+        {
+            public UnityWebRequest download;
+        }
+
+        private readonly Dictionary<string, MediaTextureRequest> _streamedTextureRequests = new();
         private readonly Dictionary<string, float> _streamedTextureRetryAfter = new();
         private readonly Dictionary<string, Sprite> _streamedSprites = new();
 
         private Texture2D StreamMediaTexture(string relativePath, FilterMode filterMode, TextureWrapMode wrapMode)
         {
             if (_streamedTextures.TryGetValue(relativePath, out var cached)) return cached;
-            if (_streamedTextureRequests.Contains(relativePath) ||
+            if (_streamedTextureRequests.ContainsKey(relativePath) ||
                 (_streamedTextureRetryAfter.TryGetValue(relativePath, out float retry) && Time.unscaledTime < retry))
                 return null;
             // Classic pode nao ter um correspondente para um arquivo so-Reimagined: mostra nada em vez
@@ -222,19 +227,26 @@ namespace AzureDreamsReimagined
             string file = Path.HasExtension(relativePath) ? relativePath : relativePath + ".png";
             string resolved = AssetMode.ResolveMedia(file);
             if (resolved == null) return null;
-            _streamedTextureRequests.Add(relativePath);
-            StartCoroutine(LoadMediaTexture(relativePath, resolved, filterMode, wrapMode));
+            var pending = new MediaTextureRequest();
+            _streamedTextureRequests.Add(relativePath, pending);
+            StartCoroutine(LoadMediaTexture(relativePath, resolved, filterMode, wrapMode, pending));
             return null;
         }
 
-        private IEnumerator LoadMediaTexture(string relativePath, string resolved, FilterMode filterMode, TextureWrapMode wrapMode)
+        private IEnumerator LoadMediaTexture(string relativePath, string resolved, FilterMode filterMode,
+            TextureWrapMode wrapMode, MediaTextureRequest pending)
         {
             string file;
-            while (!TryResolvePlainImage(resolved, out file)) yield return null;
-            if (!_streamedTextureRequests.Contains(relativePath)) yield break;
-            var request = UnityWebRequestTexture.GetTexture(StreamedMediaUrl(file), nonReadable: true);
+            while (!TryResolvePlainImage(resolved, out file))
+            {
+                if (!_streamedTextureRequests.TryGetValue(relativePath, out var active) || active != pending) yield break;
+                yield return null;
+            }
+            if (!_streamedTextureRequests.TryGetValue(relativePath, out var current) || current != pending) yield break;
+            var request = pending.download = UnityWebRequestTexture.GetTexture(StreamedMediaUrl(file), nonReadable: true);
             request.timeout = 15;
             yield return request.SendWebRequest();
+            if (!_streamedTextureRequests.TryGetValue(relativePath, out current) || current != pending) yield break;
             _streamedTextureRequests.Remove(relativePath);
             if (request.result == UnityWebRequest.Result.Success)
             {
@@ -266,13 +278,27 @@ namespace AzureDreamsReimagined
             return sprite;
         }
 
-        private void ReleaseStreamedTextures()
+        private void ReleaseStreamedTexture(string path)
         {
-            foreach (var texture in _streamedTextures.Values) if (texture) Destroy(texture);
-            _streamedTextures.Clear();
-            _streamedSprites.Clear();
-            _streamedTextureRequests.Clear();
-            _streamedTextureRetryAfter.Clear();
+            if (_streamedTextureRequests.Remove(path, out var state) && state.download != null)
+            {
+                state.download.Abort();
+                state.download.Dispose();
+            }
+            if (_streamedSprites.Remove(path, out var sprite) && sprite) Destroy(sprite);
+            if (_streamedTextures.Remove(path, out var texture) && texture) Destroy(texture);
+            _streamedTextureRetryAfter.Remove(path);
         }
+
+        private void ReleaseStreamedTextureFolder(string prefix)
+        {
+            var paths = new HashSet<string>(_streamedTextures.Keys);
+            paths.UnionWith(_streamedTextureRequests.Keys);
+            paths.UnionWith(_streamedTextureRetryAfter.Keys);
+            foreach (string path in paths)
+                if (path.StartsWith(prefix, System.StringComparison.Ordinal)) ReleaseStreamedTexture(path);
+        }
+
+        private void ReleaseStreamedTextures() => ReleaseStreamedTextureFolder(string.Empty);
     }
 }

@@ -26,7 +26,7 @@ namespace AzureDreamsReimagined
 
         private bool TryOpenDebugMonsterPicker()
         {
-            if (Keyboard.current?.numpad4Key.wasPressedThisFrame != true || _area != Area.Tower ||
+            if (DebugKeyboard?.numpad4Key.wasPressedThisFrame != true || _area != Area.Tower ||
                 !_player || _turnBusy || _inventoryOpen || _inventoryMenu != InventoryMenu.Closed ||
                 _towerRun?.CurrentState != TowerRunManager.State.InTower) return false;
             _debugMonsters.Clear();
@@ -159,7 +159,7 @@ namespace AzureDreamsReimagined
             if (_area != Area.Tower || !_player || _turnBusy || _inventoryOpen ||
                 _inventoryMenu != InventoryMenu.Closed ||
                 _towerRun?.CurrentState != TowerRunManager.State.InTower ||
-                Keyboard.current?.numpad2Key.wasPressedThisFrame != true) return false;
+                DebugKeyboard?.numpad2Key.wasPressedThisFrame != true) return false;
             _debugTrapSelection = 0;
             _debugTrapScroll = Vector2.zero;
             _debugTrapPlacementFailed = false;
@@ -242,7 +242,7 @@ namespace AzureDreamsReimagined
 
         private bool TryOpenDebugItemPicker()
         {
-            if (Keyboard.current?.numpad0Key.wasPressedThisFrame != true || !_player) return false;
+            if (DebugKeyboard?.numpad0Key.wasPressedThisFrame != true || !_player) return false;
             if (_area == Area.Town && (_townDoorOpening || _townJumpHeight > 0f || _townJumpVelocity != 0f ||
                 _activeTownNpc || _townObjectDialogueOpen ||
                 (_townFlow && _townFlow.State.Current != TownGameState.State.TownIdle))) return false;

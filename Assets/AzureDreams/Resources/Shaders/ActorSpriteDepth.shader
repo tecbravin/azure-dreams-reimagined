@@ -3,6 +3,8 @@ Shader "AzureDreams/ActorSpriteDepth"
  Properties
  {
   [PerRendererData] _MainTex ("Sprite",2D)="white" {}
+  [PerRendererData] _UBoatPropellerTime ("Propeller time", Float)=0
+  [PerRendererData] _UBoatPropeller ("Propeller center and projected radius", Vector)=(0,0,0,0)
   _Color ("Tint",Color)=(1,1,1,1)
   [MaterialToggle] PixelSnap ("Pixel snap",Float)=0
   [HideInInspector] _RendererColor ("Renderer color",Color)=(1,1,1,1)
@@ -41,6 +43,7 @@ Shader "AzureDreams/ActorSpriteDepth"
    #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
    #include "Assets/AzureDreams/Shaders/AzureSharpSample.hlsl"
    #include "Assets/AzureDreams/Shaders/AzureHdBodyHue.hlsl"
+   #include "Assets/AzureDreams/Shaders/UBoatPropeller.hlsl"
    float _AzureActorLight;   // Reimagined: scene lights and cloud shadows also tint the characters
    float4 _MainTex_TexelSize;
    CBUFFER_START(UnityPerMaterial)
@@ -52,6 +55,8 @@ Shader "AzureDreams/ActorSpriteDepth"
    float _Flash, _Breath, _WaterClip;
    float _HdSprite, _HdBodyHueShift, _HdVariantRecolor, _HdVolume;
    float4 _FlashColor;
+   float4 _UBoatPropeller;
+   float _UBoatPropellerTime;
    CBUFFER_END
    
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
@@ -177,6 +182,7 @@ Shader "AzureDreams/ActorSpriteDepth"
     if(_HdVariantRecolor>.5) color.rgb=AzHdVariantRecolor(color.rgb,input.texcoord);
     else color.rgb=AzureHdBodyHue(color.rgb,_HdBodyHueShift);
     if(_HdVolume>.5 && _HdSprite>.5) color.rgb=AzHdVolume(color.rgb,input.texcoord);
+    if(_UBoatPropeller.z>0) color.rgb=DrawUBoatPropeller(color.rgb,input.texcoord,_UBoatPropeller,_UBoatPropellerTime);
     color*=input.color;
     color.rgb*=color.a;
     color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
@@ -198,10 +204,13 @@ Shader "AzureDreams/ActorSpriteDepth"
    #pragma multi_compile _ ETC1_EXTERNAL_ALPHA
    #include "UnitySprites.cginc"
    #include "Assets/AzureDreams/Shaders/AzureHdBodyHue.hlsl"
+   #include "Assets/AzureDreams/Shaders/UBoatPropeller.hlsl"
    float _HdBodyHueShift;
    float4 _ActorDepthAnchor;
    float4 _ActorDepthNormal;
    float _ColorKey;
+   float4 _UBoatPropeller;
+   float _UBoatPropellerTime;
    v2f vert(appdata_t input)
    {
     v2f output=SpriteVert(input);
@@ -249,6 +258,7 @@ Shader "AzureDreams/ActorSpriteDepth"
      clip(distance(color.rgb,key)-.002);
     }
     color.rgb=AzureHdBodyHue(color.rgb,_HdBodyHueShift);
+    if(_UBoatPropeller.z>0) color.rgb=DrawUBoatPropeller(color.rgb,input.texcoord,_UBoatPropeller,_UBoatPropellerTime);
     color*=input.color;
     color.rgb*=color.a;
     return color;

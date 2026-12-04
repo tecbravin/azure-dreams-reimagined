@@ -202,6 +202,8 @@ Media/Reimagined/Portraits/Dialogue/WreathBrokenAmulet	1024	1536	1	2	1	0	0
 Media/Reimagined/Portraits/Dialogue/Wreath_variant0_frame0	1024	1536	1	2	1	0	0
 Media/Reimagined/Portraits/Dialogue/Wreath_variant0_frame1	1024	1536	1	2	1	0	0
 Media/Reimagined/Portraits/Dialogue/Wreath_variant0_frame2	1024	1536	1	2	1	0	0
+Media/Reimagined/Portraits/Dialogue/Wreath_variant1_frame0	1024	1536	1	2	1	0	0
+Media/Reimagined/Portraits/Dialogue/Wreath_variant2_frame0	1024	1536	1	2	1	0	0
 Media/Reimagined/Portraits/Dialogue/Wreath_variant3_frame0	1536	1024	1	2	1	0	0
 Media/Reimagined/Portraits/Dialogue/comedy_variant0_frame0	1536	1024	1	2	1	0	0
 Media/Reimagined/Portraits/Dialogue/drhush_variant0_frame0	1256	1256	1	2	1	0	0

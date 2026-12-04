@@ -791,7 +791,10 @@ namespace AzureDreamsReimagined
                 DrawDialogueFrame(box, dialoguePole: true);
                 DrawComedyPortrait(box, speaker);
                 DrawSpeakerWindow(box, speaker);
-                DrawDialogueText(new Rect(box.x + 12f, box.y + 8f, box.width - 24f, 52f), text, text);
+                // Use the whole box unless the answer buttons are showing underneath.
+                bool answerButtons = _theaterAnswerReady && _comedyBeat == ComedyBeat.FonLine;
+                float textHeight = answerButtons ? box.height - 76f : box.height - 16f - WindowDesignSystem.Footer;
+                DrawDialogueText(new Rect(box.x + 12f, box.y + 8f, box.width - 24f, textHeight), text, text);
             }
             else if (_comedySilentReaction && AssetMode.IsReimagined)
                 DrawDialoguePortrait(ComedyKohPortrait(2), box, rightAligned: true);

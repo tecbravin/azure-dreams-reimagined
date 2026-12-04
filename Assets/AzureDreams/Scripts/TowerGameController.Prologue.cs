@@ -11,8 +11,8 @@ namespace AzureDreamsReimagined
         private enum Prologue { Off, Angel, Name, Confirm, Farewell, BirthFilm, Birth, Childhood, StormFilm, Rain, TowerFilm, ReturnInRain, TimeSkipFilm, Wake, Blessing, Transition }
 
         private static readonly string[] PrologueFilms = { "JO001_WS.mp4", "JO002_WS.mp4", "JO003_WS.mp4", "LOP2_WS.mp4" };
-        [SerializeField] private Texture2D _prologueAngel;
-        [SerializeField] private AudioClip _prologueBabyCry;
+        private Texture2D _prologueAngel;
+        private AudioClip _prologueBabyCry;
         private float _prologueAngelStarted;
         private Texture2D _prologueClouds;
         private Texture2D _prologueSky;
@@ -193,7 +193,7 @@ namespace AzureDreamsReimagined
             if (phase == Prologue.Birth)
             {
                 if (!_prologueBabyCry) _prologueBabyCry = AssetMode.Load<AudioClip>("Sfx/Prologue/BabyCry");
-                if (_prologueBabyCry) PlayRetailClip(_prologueBabyCry, 0.85f);
+                if (_prologueBabyCry) PlayPrologueClip(_prologueBabyCry, 0.85f);
             }
             if (phase is Prologue.Rain or Prologue.ReturnInRain)
             {
@@ -232,6 +232,8 @@ namespace AzureDreamsReimagined
             if (_prologueSky) Destroy(_prologueSky);
             _prologueSky = null;
             ReleasePrologueAngelAura();
+            _prologueAngel = null;
+            ReleaseStreamedTexture("Title/AngelOpeningFrames");
         }
 
         private IEnumerator PlayPrologueFilm(int index, Prologue next)
@@ -281,6 +283,8 @@ namespace AzureDreamsReimagined
                 // Disabling the component takes down any native video surface in
                 // this frame; Destroy alone is deferred until the end of it.
                 _prologuePlayer.Stop();
+                _prologuePlayer.targetTexture = null;
+                _prologuePlayer.url = string.Empty;
                 _prologuePlayer.enabled = false;
                 Destroy(_prologuePlayer);
                 _prologuePlayer = null;
@@ -530,9 +534,16 @@ namespace AzureDreamsReimagined
 
         private void ClearPrologueCast()
         {
-            if (_prologueCast) { _prologueCast.SetActive(false); Destroy(_prologueCast); }
+            DestroyPrologueCast();
             _prologueCast = new GameObject("Prologue cast");
             _prologueCast.transform.SetParent(transform, false);
+        }
+
+        private void DestroyPrologueCast()
+        {
+            if (_prologueCast) { _prologueCast.SetActive(false); Destroy(_prologueCast); }
+            _prologueCast = null;
+            _childhoodGuy = _childhoodGuyKneeling = _childhoodKoh = _childhoodNico = null;
             _prologueAunt = null;
             _prologueGrandpa = null;
         }
@@ -554,6 +565,7 @@ namespace AzureDreamsReimagined
             foreach (var collider in actor.GetComponentsInChildren<Collider>()) collider.enabled = false;
             if (id == "guy")
             {
+                RetailResidentBanks.Apply(actor, id);
                 var retail = actor.GetComponent<RetailTownResidentSpriteView>();
                 retail?.Present(Camera.main ? Camera.main.transform.right : Vector3.right, false);
                 var facing = actor.GetComponentInChildren<Rendering.CameraFacingSprite>(true);
@@ -682,6 +694,7 @@ namespace AzureDreamsReimagined
         private void StagePrologueWake()
         {
             ClearPrologueCast();
+            ReleaseEarlyPrologueAssets();
             if (_prologueHomeLoaded)
             {
                 var bed = HomeLayoutCell(HouseIndex, WakeUpBeds[HouseIndex]);
@@ -847,13 +860,29 @@ namespace AzureDreamsReimagined
         private IEnumerator FinishPrologue()
         {
             bool showedPitaReceipt = _prologue == Prologue.Blessing && _blessingPitaReceiptShown;
-            if (_prologueCast) { _prologueCast.SetActive(false); Destroy(_prologueCast); }
+            DestroyPrologueCast();
+            ReleaseEarlyPrologueAssets();
+            _jordaImpactStar = null;
+            ReleaseStreamedTexture("Title/JordaImpactStar");
             if (_prologueHomeLoaded) yield return LeaveInterior();
             _townInventory.AddDungeonItem(ItemSystem.CreateFloorItem(ItemSystem.Id.PitaFruit, ItemSystem.Kind.Fruit, 40));
             TownSaveVariables.SetBool(WreathFruitAvailable, false);
             PersistTownProgress();
             _message = showedPitaReceipt ? string.Empty : T("Pita Fruit obtained.", "Fruta Pita obtida.");
             SetPrologue(Prologue.Off);
+        }
+
+        private void ReleaseEarlyPrologueAssets()
+        {
+            ReleasePrologueFilm();
+            ReleaseStreamedTexture("Title/WreathResting");
+            ReleaseStreamedTexture("Title/Newborn");
+            ReleaseStreamedTextureFolder("Title/RainCast/");
+            ReleasePrologueAudio();
+            AssetMode.ReleasePrologueResources();
+            foreach (string path in new[] { "Town/Residents/Retail/gy", "Town/Residents/Retail/gy_kneel",
+                "Town/Residents/Prologue/YoungNico", "Town/Residents/Prologue/YoungKoh" })
+                StreamedTextures.ReleaseExclusive(path);
         }
 
         private void DrawJordaImpactStars(float width, float height)

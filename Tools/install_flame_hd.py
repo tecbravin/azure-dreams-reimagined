@@ -32,7 +32,13 @@ def main():
         cx=256+((b[0]+b[2]-anchor[0]-anchor[2])/2)*6;x=round(cx-im.width/2);y=440+(b[3]-anchor[3])*6-im.height
         x=max(10,min(x,502-im.width));y=max(10,min(y,502-im.height))
         frame=Image.new('RGBA',(512,512));frame.alpha_composite(im,(x,y));frame.save(ROOT/'frames'/f'Flame_pose{p:03d}.png');frames[p]=frame
-        pic=frame.resize((384,384),Image.Resampling.LANCZOS);atlas.alpha_composite(pic,(i%10*384,i//10*384))
+        pic=frame.resize((384,384),Image.Resampling.LANCZOS)
+        correction=ROOT/'boot-corrections'/f'frame{i:02d}.png'
+        if correction.is_file():
+            pic=Image.open(correction).convert('RGBA')
+            frame=pic.resize((512,512),Image.Resampling.LANCZOS)
+            frame.save(ROOT/'frames'/f'Flame_pose{p:03d}.png');frames[p]=frame
+        atlas.alpha_composite(pic,(i%10*384,i//10*384))
         # Existing community view uses96px cells at64PPU with pivot0.
         old=classic.crop((0,d*96,96,(d+1)*96)).getchannel('A').getbbox()
         ax=192-((old[0]+old[2])/2-48)*4.5;ay=330+(96-old[3])*4.5
@@ -61,6 +67,7 @@ def main():
     gif[0].save(ROOT/'Flame-all-actions.gif',save_all=True,append_images=gif[1:],duration=90,loop=0,disposal=2)
     with zipfile.ZipFile(ROOT/'Flame-HD-complete.zip','w',zipfile.ZIP_DEFLATED)as z:
         for f in [*ROOT.glob('Flame-*.png'),*ROOT.glob('Flame-*.json'),*ROOT.glob('*.gif'),ROOT/'source-map.json',*ROOT.glob('*.md'),*sorted((ROOT/'frames').glob('*.png'))]:z.write(f,str(f.relative_to(ROOT)))
+        for f in sorted((ROOT/'boot-corrections').glob('*.png')):z.write(f,str(f.relative_to(ROOT)))
     print('Flame60poses/7actions8directions installed;2nativepalette ramps.')
 
 

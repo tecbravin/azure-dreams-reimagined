@@ -47,7 +47,7 @@ namespace AzureDreamsReimagined
             ApplyAudioSettings();
 
             _attackAction = new InputAction("Attack", InputActionType.Button, "<Keyboard>/f");
-            _returnAction = new InputAction("Return to town", InputActionType.Button, "<Keyboard>/r");
+            _returnAction = new InputAction("Return to town", InputActionType.Button, "<Keyboard>/numpad9"); // debug only (editor): return from the tower
             _faceAction = new InputAction("Face direction", InputActionType.Button, "<Keyboard>/c");
             _rotateLeftAction = new InputAction("Rotate left", InputActionType.Button, "<Keyboard>/k");
             _rotateRightAction = new InputAction("Rotate right", InputActionType.Button, "<Keyboard>/l");
@@ -72,7 +72,6 @@ namespace AzureDreamsReimagined
                 (_familiarCommand, 0, "Familiar follow / wait", "Familiar seguir / esperar"),
                 (_mapAction, 0, "Map", "Mapa"),
                 (_faceAction, 0, "Face direction", "Virar sem andar"),
-                (_returnAction, 0, "Return to town", "Voltar à cidade"),
                 (_skipAction, 0, "Skip turn [T]", "Pular turno [T]"),
                 (_rotateLeftAction, 0, "Rotate camera left", "Girar câmera à esquerda"),
                 (_rotateRightAction, 0, "Rotate camera right", "Girar câmera à direita"),
@@ -302,7 +301,7 @@ namespace AzureDreamsReimagined
             bool navigationKey = code is Key.UpArrow or Key.DownArrow or Key.LeftArrow or Key.RightArrow;
             if ((navigationKey && row.action != _move) ||
                 code is Key.Enter or Key.NumpadEnter or Key.LeftAlt or Key.RightAlt or Key.LeftMeta or Key.RightMeta
-                or Key.F1 or Key.F2 or Key.O or Key.Numpad3 or Key.Numpad6 or Key.Numpad7 or Key.Numpad8 or Key.Numpad0)
+                or Key.F1 or Key.F2 or Key.O or Key.Numpad3 or Key.Numpad6 or Key.Numpad7 or Key.Numpad8 or Key.Numpad9 or Key.Numpad0)
             {
                 _mappingNotice = T("This key is reserved. Try another key.", "Essa tecla é reservada. Tente outra.");
                 return;
@@ -537,13 +536,12 @@ namespace AzureDreamsReimagined
             string map = _mapAction.GetBindingDisplayString();
             string familiar = _familiarCommand.GetBindingDisplayString();
             string turn = _faceAction.GetBindingDisplayString();
-            string leave = _returnAction.GetBindingDisplayString();
             string rotate = _rotateLeftAction.GetBindingDisplayString() + "/" + _rotateRightAction.GetBindingDisplayString();
             return _area == Area.Town
                 ? T($"{move}: move   {interact}: interact   {wait}: jump\n{run}: run   {lift}: lift   {inventory}: inventory\nWheel: zoom   {rotate}: rotate camera\nO: settings",
                     $"{move}: mover   {interact}: interagir   {wait}: pular\n{run}: correr   {lift}: levantar   {inventory}: inventário\nRoda do mouse: zoom   {rotate}: girar câmera\nO: configurações")
-                : T($"{move}: move   {interact} or {turn} + direction: face\n{attack}: attack   {wait}: wait   {interact}: interact   {leave}: return\n{map}: map   {lift}: lift   {inventory}: inventory   {familiar}: familiar\nHold toward an enemy to push; hold {interact} too to stay in place\nHold {run}+{lift} to pass turns   O: settings",
-                    $"{move}: mover   {interact} ou {turn} + direção: virar\n{attack}: atacar   {wait}: esperar   {interact}: interagir   {leave}: voltar\n{map}: mapa   {lift}: levantar   {inventory}: inventário   {familiar}: familiar\nSegure na direção do inimigo para empurrar. Segure {interact} junto para ficar no lugar\nSegure {run}+{lift} para passar turnos   O: opções");
+                : T($"{move}: move   {interact} or {turn} + direction: face\n{attack}: attack   {wait}: wait   {interact}: interact\n{map}: map   {lift}: lift   {inventory}: inventory   {familiar}: familiar\nHold toward an enemy to push; hold {interact} too to stay in place\nHold {run}+{lift} to pass turns   O: settings",
+                    $"{move}: mover   {interact} ou {turn} + direção: virar\n{attack}: atacar   {wait}: esperar   {interact}: interagir\n{map}: mapa   {lift}: levantar   {inventory}: inventário   {familiar}: familiar\nSegure na direção do inimigo para empurrar. Segure {interact} junto para ficar no lugar\nSegure {run}+{lift} para passar turnos   O: opções");
         }
     }
 }

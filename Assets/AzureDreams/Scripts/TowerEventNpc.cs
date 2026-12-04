@@ -22,6 +22,11 @@ namespace AzureDreamsReimagined
             if (_sprite) _sprite.HopScale = calm ? CalmHopScale : 1f;
         }
 
+        // Floor-2 argument: the actor stays planted and only turns toward whoever
+        // she is addressing, instead of stepping (which made her spin).
+        private bool _turnOnly;
+        internal void SetTurnOnly(bool turnOnly) => _turnOnly = turnOnly;
+
         private void Awake()
         {
             _retail=GetComponent<RetailTownResidentSpriteView>();
@@ -62,6 +67,7 @@ namespace AzureDreamsReimagined
 
         private void Move(Vector3 from, Vector3 to, float progress)
         {
+            if (_turnOnly) return;
             float smooth = Mathf.SmoothStep(0f, 1f, progress);
             transform.position = Vector3.Lerp(from, to, smooth) + Vector3.up * (0.10f * (_calm ? CalmHopScale : 1f) * Mathf.Sin(progress * Mathf.PI));
             var direction = to - from;

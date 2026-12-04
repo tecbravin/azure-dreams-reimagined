@@ -284,6 +284,8 @@ Portraits/Dialogue/WreathBrokenAmulet.png	*
 Portraits/Dialogue/Wreath_variant0_frame0.png	*
 Portraits/Dialogue/Wreath_variant0_frame1.png	*
 Portraits/Dialogue/Wreath_variant0_frame2.png	*
+Portraits/Dialogue/Wreath_variant1_frame0.png
+Portraits/Dialogue/Wreath_variant2_frame0.png
 Portraits/Dialogue/Wreath_variant3_frame0.png	*
 Portraits/Dialogue/comedy_variant0_frame0.png	*
 Portraits/Dialogue/drhush_variant0_frame0.png	*

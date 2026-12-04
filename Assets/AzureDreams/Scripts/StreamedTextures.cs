@@ -290,6 +290,43 @@ namespace AzureDreamsReimagined
             Scratch.Clear();
         }
 
+        // These keys are owned by a cutscene. A shared decoded texture is retained for its other callers.
+        internal static void ReleaseExclusive(string path)
+        {
+            if (!Handles(path)) return;
+            string key = CacheKey(path);
+            if (key != path || (_sharedKeys != null && _sharedKeys.ContainsValue(key))) return;
+            if (Loaded.Remove(key, out var entry))
+            {
+                _loadedBytes -= entry.bytes;
+                if (entry.texture) Object.Destroy(entry.texture);
+            }
+            DropPrefetched(key);
+            if (_backgroundPending == path) _backgroundPending = null;
+            Pending.Remove(key);
+            Wanted.Remove(key);
+            RetryAfter.Remove(key);
+            if (Inflight.Remove(key, out var request))
+            {
+                request.Abort();
+                request.Dispose();
+            }
+            if (!Decoding.Remove(key)) return;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (_brotliPath == key)
+            {
+                AzureHdBrotliCancel();
+                _brotliPath = null;
+            }
+#endif
+            int count = DecodeQueue.Count;
+            for (int i = 0; i < count; i++)
+            {
+                var queued = DecodeQueue.Dequeue();
+                if (queued.path != key) DecodeQueue.Enqueue(queued);
+            }
+        }
+
         private static string FilePath(string path) =>
             Path.Combine(Application.streamingAssetsPath, Folder, path + Extension);
 

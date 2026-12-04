@@ -101,7 +101,7 @@ namespace AzureDreamsReimagined
 
         private bool TryOpenDebugQuestPicker()
         {
-            if (Keyboard.current?.numpad6Key.wasPressedThisFrame != true || !_player) return false;
+            if (DebugKeyboard?.numpad6Key.wasPressedThisFrame != true || !_player) return false;
             if (_area == Area.Town && (_townDoorOpening || _townJumpHeight > 0f || _townJumpVelocity != 0f ||
                 _activeTownNpc || _townObjectDialogueOpen ||
                 (_townFlow && _townFlow.State.Current != TownGameState.State.TownIdle))) return false;

@@ -78,20 +78,6 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
   cruzada. `Tools/build_prologue_rain_loop.py`, `Sfx/Retail/Prologue704RainLoop.bytes`, `TowerGameController.PrologueAudio.cs`.
   Falta compilar e ouvir no Play/WebGL. (Claude, 2026-12-01)
 
-- [needs test] Prologo: (a) na cena da chuva (pagina 7) um Univern entra voando pela porta da casa, pousa perto da familia e so depois abre a fala; camera desce ate a porta (substitui o Kewne que aparecia parado). (b) Infancia: Nico chega correndo ate o Guy, Koh fica atras; na fala 2 o Guy ajoelha; antes da ultima fala o Guy levanta, anda ate o Koh, o Koh recua 3 passos, o Guy ajoelha e abre o dialogo. Dialogo oculto e avanco bloqueado durante os movimentos. Pose ajoelhada `gy_kneel` e composta (nao e original) (TowerGameController.PrologueChoreography.cs, .Prologue.cs, .Camera.cs, RetailTownResidentSpriteView.Reimagined.cs, Tools/build_guy_kneel.py, Resources/**/Retail/gy_kneel.*). (Claude, 2026-12-01)
-
-- [needs test] Colisores de paredes e armarios em templo 1, monster shop, ferreiro, general store, biblioteca, ginasio, 2 salas do arcade, carpintaria, casas Hal/Silver/Nico/Tia/Rhodes (usada como "casa da Selfi") e predios genericos 19-1d; circulos azuis das passagens removidos (retorno, banho, cabana, cassino), teleportes intactos. Porta do ferreiro movida de x14.5 para 15.5 (sobre o tapete); Fon da carpintaria de (21,10) para (19,14). Bancos do templo, camas e caixotes baixos nao foram alterados. Simulacao offline (portas e conversas alcancaveis); sem compilar/Play (TowerGameController.InteriorColliders.cs, .Interiors.cs, .KohHome.cs, .Casino.cs, TownResidentPlacementCatalog.cs). (Claude, 2026-12-01)
-
-- [needs test] NPCs com "Volte outro dia" ou mudos: Ghosh na porta da Nico repete a cena (TOWN.BIN 0x2DF009, sem reiniciar o dia da rota); Ghosh do bar repete "This is great..." (0x6A3320, reuso da fala da propria cena: roteiro de repeticao nao identificado); Ghosh das rosas e Fon olheiro saem apos dizer que vao embora; Ghosh da fonte interrompido diz "Grr... Fools!" (0x2D330D); Cherrl muda no hospital no estagio NurseChoice repete 0x5A1F17. Fallback generico em StoryActors.cs mantido para detectar casos novos. Levantamento por leitura de codigo, sem teste no Editor; falas da biblioteca continuam autorais (AmbientTown.cs). (NicoStory.cs, GhoshStory.cs, TownStories.cs). (Claude, 2026-12-01)
-
-- [needs test] Movimento e corrida na torre: passos de exploracao agora tem duracao constante (andar 0.65, correr 0.35 de _turnDuration; ~8,2 e ~15 casas/s), sem esticar por pulo de desnivel (0.22s so em turnos de combate); sobra de tempo passa ao passo encadeado (_turnCarry). Corrida liberada pela regra do dash original (nenhum monstro a ate 4 casas nos dois eixos, system/util.c), no lugar de sala sem monstros. Camera segue o chao no pulo e acompanha mais rapido correndo; TowerAmbience sem alocacao por quadro. Arquivos: TowerGameController(.Movement/.Camera/.TowerAmbience).cs. So revisao de codigo e simulacao de tempo: compilar e testar no Play. Possivel proxima medicao no Profiler: revarredura FindObjectsByType em WallFade/LightPools quando _generated muda. (Claude, 2026-12-01)
-
-- [needs test] Passeio da Vivian travado: guarda de PlayVivianWalkScene exigia estagio 6, convite acontece no 7 (VivianWalk.cs); janelas de escolha sem fala (passeio da Vivian e pedido de Pen/arcade) nao eram desenhadas (IsDialogueWindowActive, TowerGameController.cs); vivian_walk usa banco 'vivian' (RetailResidentBanks). Sem compilar/Play. Proximo: compilar e jogar o passeio ate os 2 finais. Mia seguindo Koh nao e bug: 5 entradas na biblioteca e depois falar com ela na cidade. (Claude,2026-12-01)
-
-- [needs test] Mia HD refeita:36poses imagegen, tamanho/centro/pés estabilizados via atlas+metadados; idle neutro/piscada sem trocar rapidamente braço. Instalado só Redesigned, Classic/hash e11ações nativas preservados. ArtExperiments/MiaHD/StableAnimation-v2, Tools/install_mia_stable_hd.py e check_mia_stable_hd.py. Offline36poses/altura1.65/zero desvio passaram; import3456x2160/mip12 e compile/Console0erros0avisos. Unity ainda Play; próximo executar Validation/MiaHD/StableAnimation/Validate.cs + Validate/Spawn/Render fora Play e revisão visual. Snippets só dry-run; resultados antigos não validam v2. (Codex,2026-11-30)
-
-- [needs test] Falas pós-evento Chero/Nico/Ghosh e convite de Fon corrigidos; Ghosh contorna fonte; Snowman de Roost aparece ao entregar, sete tiles a oeste da âncora do Blume, anda devagar e alterna magia/retorno. Código em NicoStory, EventFollowups, Construction, NicoFountainStaging, Roost, RoostBlume, RoostSnowman e Movement. Compile final 0 erros/0 avisos; Console sem erros. Quatro textos nativos e 808 amostras do caminho passaram. Unity ainda em Play; próximo: executar Validation/TownEventFollowups/Validate.cs fora Play e conferir visualmente campo, fonte e Fon/teatro. Fixture só compilada dry-run. Detalhes Documentation/TownEventFollowups.md. (Codex, 2026-11-30)
-
 
 - [needs test] Roleta: corescorrigidas(worldangle-wheelrotation),384casosC#contrafacesnativas passaram. Premiopersistentesemexpirar/semPaytimer;topocollider64segmentos+subida gradual;camera inclui tabladoinclinado antesignorado. Compile0erros1warningpreexistente;snippetsValidate/Camera compilaramdryrun. UnitycontinuaPlay(capturaleituraatualrestaurante);aguardando sair paraValidation/RouletteCorrections/{Validate,Camera}.cs +regressoes+revisaovisualdaareapreta. DocCasinoRouletteFixes.md. Weedy/Pattytestspendentesseparados. (Codex,2026-11-30)
 
@@ -117,21 +103,12 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 
 
 
-
-- [needs test] Porquinho giratório do restaurante: malha original (TownGeometry tipo 0, lista 30, 82 faces, page 0x0D CLUT 0x7E45)
-  sobre o poste já existente na malha (88.5, 78.5), giro 0x20/0x1000 por update a 30 Hz, luz do initialize_person_projection assada.
-  Conferido por render offline contra community/4.mp4 (~347 s); falta compilar/Play. `TowerGameController.RestaurantSign.cs`,
-  `TownRestaurantPigSign.cs`, `Tools/build_restaurant_pig_sign.py`, `Resources/Town/Retail/RestaurantSign/`. (Claude, 2026-12-01)
 - [open] A cidade do remake aparece espelhada na horizontal em relação aos vídeos originais (no original o bar e o porquinho ficam
   à direita do restaurante; na câmera yaw 180 ficam à esquerda). Não alterado. (Claude, 2026-12-01)
 - [needs test] `Tools/export_town_geometry_meshes.py`: `uv_index` agora avança 4 por face (corrigido; reexportar para conferir). (Claude, 2026-12-01)
 - [open] Original combat log texts â€” DUNGEON.BIN stores them with a dictionary text coding (around file 0xFB63E,
   symbols D_800E0D92..D_800E0DEA); the remake uses its own wording for evasion/critical lines.
 - [needs test] Itens da general store na casa do Koh: sprites/animacoes originais, camas, tapetes e quadros com as malhas originais, fala ao examinar (EN original + PT traduzido), reacoes e troca de papel de parede (casas 1 e 3). Corrigido o deslocamento de 1 casa (agora cell+8). Sem Play/compilacao ainda; conferido so por previa offline. Ordem das compras: o remake usa a ordem do catalogo, o original usa a ordem de compra (TowerGameController.HomeGoods.cs, KohHomeGoodsView.cs, TownInteriorScene.cs, Tools/extract_koh_home_goods.py). (Claude, 2026-12-01)
-- [needs test] Town pot throw at 30 Hz logic with interpolated view, collisions, stacking (`TowerGameController.TownPots.cs`).
-- [needs test] Evasion/critical presentation + red/green sprite flash (`TowerGameController.CombatOutcomes.cs`).
-- [needs test] Blob flip (portas/edificios de cabeca para baixo): the shared encoder wrote DXT5 rows top-down but Unity raw data is bottom-up. `Tools/flip_streamed_blobs.py` flipped the 631 blobs that were not built by the Codex scoped scripts (Monsters/HD, BuildingExteriors, InteriorObjects not in ArtExperiments/*/streamed-installed-manifest.json) directly on the DXT5 blocks (lossless, verified identical after flipping back on 3 samples); the 1026 Codex blobs were left alone. Originals: Validation/BlobFlip/Before, markers Validation/BlobFlip/done (re-run never flips twice; run with `--workers 2 --seconds 100`, background runs die between tool calls). `Tools/build_streamed_hd_art.py convert()` now flips rows itself, so new blobs are right; the Codex scripts call load_source/encode_chain directly and keep their own flip. Check doors/exteriors/interiors in the Editor; mips of non-multiple-of-4 sizes may be off by a pixel. (Claude, 2026-12-01)
-- [open] Streaming migration still pending: Town/Residents (113 PNG, 157 MB), Minigames (22), AuraBike (1), Restaurant (15), InteriorProps (4) remain in Resources. Their consumers (RetailTownResidentSpriteView.Reimagined, TownCharacterSpriteView, ArcadeVisitorArtView, RetailResidentBanks, CherrlWindow, NativeMinigameArt, Gym, AuraBikeSpriteView, NativeInteriorProps) load them synchronously via AssetMode.Load and do not subscribe to StreamedTextures.Ready, so moving them needs a Ready/refresh handler in each first (pattern: MonsterTurnSpriteView.Reimagined.cs, MinigameTextureBinding.cs); then add the folders to FOLDERS in build_streamed_hd_art.py, run it, `--manifest`, move_streamed_pngs.py. (Claude, 2026-12-01)
 
 ## Done recently
 
@@ -1062,12 +1039,6 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 
 - [needs test] Data/Town (CapturedScenes: faces.json + scene_grid.json de 45 capturas, 18,7 MB; sem GUID em YAML, sem uso no codigo, fora de Resources) movido com .meta para 'Old Files/Reimagined unused Data-Town 2026-12-03'; 90 entradas removidas do integration_manifest.json (backup Validation/UnusedDataTown/Before). Tools/extract_scene_captures.py le faces.json (regeracao: copiar de volta). Sem efeito no build.
 
-<!-- workflow:5df2d1270aaecad56e4b -->
-- [in-progress] Externalizar recursos do data.br (2026-12-03T16:23:57-03:00)
-  - Onde parou: Base 149.136.766 bytes. Consultas do índice e Graphify feitas. Auditorias de dependências e packs iniciadas.
-  - Próximo passo: Identificar dependências diretas, implementar packs carregados antes do uso e comparar arquivo da build.
-<!-- /workflow:5df2d1270aaecad56e4b -->
-
 <!-- workflow:fcacf7b52537234bfd14 -->
 - [complete] Auditar mídia embedded e externalização música/vídeos sem modificar seus fluxos (2026-12-03T16:25:04-03:00)
   - Onde parou: Música principal e vídeos já externalizados em StreamingAssets; LevelUp é asset curto Resources com contrato AudioClip, mantido. ReimaginedDemo ainda serializa _prologueAngel por GUID; retratos monster status são references. Nenhuma alteração de runtime segura nesta tarefa.
@@ -1088,3 +1059,19 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
   - Próximo passo: Root runs Unity compile and WebGL build dry validation; inspect manifest Pack hash/types and confirm source paths restore after success/failure.
 <!-- /workflow:613a10fae0c9da3b67c9 -->
 - [needs test] 2026-12-03: 4.635 arquivos sem referencia (Sprites/Monsters, Portraits, Prefabs/Quarantined|Backgrounds|TowerFloors|NPCs|Ground|FX|Environment|Monsters, Materials Sprite_*/Floor_*/Sky_*/Wall_*, Data/Extracted|Items|Credits|Tilemap_*, Fonts/Community, Models, Animations, Videos/TOP_WS) movidos de Assets/AzureDreams para Old Files/'Reimagined unused AzureDreams-misc 2026-12-03' (com .meta). Mantidos: Sprites/DungeonCreatures, Sprites/Indexed, Data/Community e 9 assets citados por path em Editor/Tests. integration_manifest.json 6.258 -> 1.816 entradas; CommunityAssetImporter.Verify agora exige fonts==0. Compilar/abrir no Unity para validar; builders do Editor (Psx*Builder) que recriam esses assets precisam deles de volta se forem rodados.
+
+- [needs test] 2026-12-03: evento do 2o andar (Selfi x Ghosh): Selfi nao anda mais (TowerEventNpc.SetTurnOnly), so vira para quem fala via Face(); Ghosh continua com approach/depart. Conferir no Play que ela nao gira e que a transicao de saida continua ok.
+- [needs test] 2026-12-03: dialogo do Kewne no tutorial (Tutorial.cs) agora usa DrawSpeakerWindow (nome em janela acima), texto via DrawDialogueText ocupando o painel e icone de pagina virando (DrawContinuePrompt) no lugar do botao Continuar. Theater.cs: texto da comedia usa a altura da caixa quando nao ha botoes de resposta. Demais dialogos ja usavam DrawSpeakerWindow.
+- [needs test] 2026-12-03: configuracoes > Estilo do jogo: rotulo 'Classico' estava com mojibake no fonte (ClÃ¡ssico) em TowerGameController.AssetMode.cs; corrigido. Tambem corrigidos textos pt-BR com mojibake em ItemCommands.cs:388 e Movement.cs:364/1221/1512 (e um comentario em TowerGameController.cs:45).
+
+- [needs test] 2026-12-03: 'Voltar a cidade' (antes R, remapeavel) agora e debug no Numpad 9, so no editor (removido das configuracoes e da dica de controles). Todos os atalhos de debug do numpad (0,1,2,3,4,6,7,8,9) passam por DebugKeyboard (TowerGameController.cs), que e null fora do Editor (Application.isEditor).
+
+- [needs test] 2026-12-03: erro d3d12 'bind a NULL or empty texture' na cidade: 25 PNGs de Assets/AzureDreams/SpritersResource (movidos em 2026-12-02) ainda eram referenciados por GUID (Resources/Town/Pot_*.prefab _sheet, Resources/Tower/FloorTiles/TowerFloor_*.mat _MainTex, Scenes Monsbaiya/MonsterTower/ReimaginedDemo, NPC_YoungKoh). Restaurados (copia, com .meta/GUID originais) em Assets/AzureDreams/SpritersResource; o resto continua em Old Files. Auditoria de GUIDs soltos dos demais movimentos: 0 referencias pendentes.
+- [needs test] 2026-12-03: aviso 'First video frame not zero: 2' nos MP4 re-encodados (x264 com B-frames gerava dts negativo). Re-encode refeito a partir dos originais (Validation/VideoReencode/Before) com -bf 0 (Tools/reencode_streaming_videos.py); dts/pts iniciam em 0 nos 7 arquivos. CRFs: JO001=30 JO002=24 JO003=22 LOP2=22 KONAMI=30 LOP1=27 Credits=24. Conferir no Play que os videos tocam sem o aviso e sem dessincronia.
+
+<!-- workflow:5df2d1270aaecad56e4b -->
+- [complete] Estabilizar os retratos da Weedy com livro (2026-12-03T21:23:34-03:00)
+  - Onde parou: Frames 1 e 2 construidos sobre frame 0, retoque local dos olhos instalado em PNG Accepted/mestre e DXT5. Unidade Unity confirmou os 3 frames em 1024x1536, alpha integral e pixels fora dos olhos identicos. Frame 0 e Classic preservados.
+  - Próximo passo: Nenhuma etapa pendente para o asset. Conferir piscada ao ver o dialogo em partida.
+<!-- /workflow:5df2d1270aaecad56e4b -->
+- [needs test] 2026-12-03: retrato da Wreath gravida (Wreath_variant1_frame0) agora tem versao Redesigned (dxt5z em HdArt/Media/Reimagined/Portraits/Dialogue + placeholder PNG/.meta); nao cai mais no classico. Pendencia encerrada. Fonte: _Redesigned assets/Portraits/Accepted/Wreath_variant1_frame0.png.
