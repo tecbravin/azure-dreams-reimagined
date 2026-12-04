@@ -785,7 +785,7 @@ namespace AzureDreamsReimagined
                 text = _comedyMistakes < 3 ? T("Thank you very much, we love you!", "Muito obrigado, adoramos vocês!")
                     : T("Three bonks! The show is over.", "Três pancadas! Fim do espetáculo.");
             }
-            var box = new Rect(width * 0.13f, height - 156f, width * 0.74f, 140f);
+            var box = StandardDialogueRect(width, height);
             if (!string.IsNullOrEmpty(text))
             {
                 DrawDialogueFrame(box, dialoguePole: true);

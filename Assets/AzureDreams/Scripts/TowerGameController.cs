@@ -1781,7 +1781,7 @@ namespace AzureDreamsReimagined
                 bool showContinuation = WindowDesignSystem.ShowContinuation(hasNext, count == fullLine.Length, storyChoices || visitorChoices);
                 if (storyChoices) DrawStoryChoices(choices);
                 else if (visitorChoices) DrawVisitorChoices(choices);
-                else if (KewneMeetingSpeaking) DrawKewneMeetingChoices(choices);
+                else if (KewneMeetingSpeaking) DrawKewneMeetingChoices(choices, panel);
                 if (showContinuation)
                     DrawWindowPageCorner(panel);
                 return;

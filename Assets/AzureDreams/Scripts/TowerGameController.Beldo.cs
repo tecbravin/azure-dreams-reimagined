@@ -414,10 +414,8 @@ namespace AzureDreamsReimagined
                     ? KewneDialoguePortrait(_beldoPortrait, _beldoPageStarted)
                     : StreamPortrait(_beldoPortrait);
             string speaker = ResolveHeroName(_beldoSpeaker);
-            float panelHeight = height * 0.21f;
-            if (_beldoChoosing)
-                panelHeight = Mathf.Max(panelHeight, 2f * DialogueChoiceRowHeight + 24f + WindowDesignSystem.Footer);
-            var panel = new Rect(width * 0.1f, height * 0.96f - panelHeight, width * 0.8f, panelHeight);
+            var panel = StandardDialogueRect(width, height,
+                _beldoChoosing ? 2f * DialogueChoiceRowHeight + 24f + WindowDesignSystem.Footer : 0f);
             DrawDialoguePortrait(portrait, panel);
             DrawHudPanel(panel);
             DrawSpeakerWindow(panel, speaker);

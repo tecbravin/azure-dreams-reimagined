@@ -231,14 +231,13 @@ namespace AzureDreamsReimagined
         private const float KewneNamingRowHeight = 40f;
         private GUIStyle _kewneNameInputStyle;
 
-        private void DrawKewneMeetingChoices(Rect choices)
+        private void DrawKewneMeetingChoices(Rect choices, Rect panel)
         {
             if (_kewneMeeting == KewneMeeting.Naming)
             {
-                float buttonWidth = Mathf.Min(120f, choices.width * .4f);
-                const float gap = 8f;
-                var confirm = new Rect(choices.xMax - buttonWidth, choices.y, buttonWidth, KewneNamingRowHeight - 2f);
-                var input = new Rect(choices.x, choices.y, choices.width - buttonWidth - gap, confirm.height);
+                // The page-turn icon in the window corner confirms the name (Enter does too), like every
+                // other dialogue; the field takes the whole row.
+                var input = new Rect(choices.x, choices.y, choices.width, KewneNamingRowHeight - 2f);
                 _kewneNameInputStyle ??= new GUIStyle(GUI.skin.textField)
                 {
                     fontSize = 15,
@@ -247,7 +246,10 @@ namespace AzureDreamsReimagined
                     fixedHeight = 0f
                 };
                 _kewneNameDraft=GUI.TextField(input,_kewneNameDraft,24,_kewneNameInputStyle);
-                if(DrawInventoryButton(confirm,T("Confirm","Confirmar")))ConfirmKewneName();
+                DrawWindowPageCorner(panel);
+                var corner = WindowDesignSystem.PageCorner(panel);
+                if (CrispButton(new Rect(corner.x - 8f, corner.y - 8f, corner.width + 16f, corner.height + 16f),
+                        GUIContent.none, GUIStyle.none)) ConfirmKewneName();
                 return;
             }
             if (_kewneMeeting != KewneMeeting.Question) return;
@@ -366,7 +368,7 @@ namespace AzureDreamsReimagined
                     "Ei, sinto cheiro de algo importante aqui! Fique atento!"),
                 _ => T("Watch your step. There are hidden traps near the elevator.", "Cuidado onde pisa. Há armadilhas escondidas perto do elevador.")
             };
-            var panel = new Rect(width * 0.1f, height - 120f, width * 0.8f, 104f);
+            var panel = StandardDialogueRect(width, height);
             DrawDialogueFrame(panel);
             DrawDialoguePortrait(_tutorialDialogue == KewneImportantTopic
                 ? KewneDialoguePortrait(KewnePortraitPrefix + "6_frame0", _tutorialDialogueStarted)

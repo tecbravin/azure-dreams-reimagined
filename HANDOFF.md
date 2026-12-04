@@ -1083,3 +1083,7 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
   - Onde parou: Pose do prólogo usa o banco sleep e shader de profundidade de ator em pé. O shader já implementa planos de profundidade explícitos; é possível corrigir apenas a pose sobre a cama.
   - Próximo passo: Reproduzir pose no navegador isolado, aplicar plano horizontal de profundidade e conferir transição e render.
 <!-- /workflow:5df2d1270aaecad56e4b -->
+
+- [needs test] Caixa de dialogo padronizada: novo helper StandardDialogueRect (WindowDesign.cs: x 6.5%, largura 87%, base em 96%, altura minima 23% da tela, cresce so se o conteudo exigir). Agora usado por Beldo (antes 10%/80%/21%), Tutorial do Kewne (antes 104px), Teatro/comedia (antes 140px, 74%) e Prologo (base era 95%). Dialogo de NPC e Homecoming ja seguiam esse padrao. Menus de pista/cassino/ginasio nao mudaram.
+
+- [needs test] Nome do Kewne (reuniao do portao): botao "Confirmar" trocado pelo icone de virar pagina no canto da janela (clique ou Enter); campo ocupa a linha toda. DrawKewneMeetingChoices agora recebe o painel.

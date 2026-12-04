@@ -950,7 +950,7 @@ namespace AzureDreamsReimagined
             float boxWidth = width * 0.87f;
             float textHeight = CachedTextHeight(_dialogueTextStyle, body, boxWidth - 26f);
             float boxHeight = Mathf.Clamp(textHeight + controlsHeight + 18f + WindowDesignSystem.Footer, height * 0.23f, height * 0.65f);
-            var box = new Rect(width * 0.065f, height * 0.95f - boxHeight, boxWidth, boxHeight);
+            var box = StandardDialogueRect(width, height, boxHeight);
             if (line.HasValue)
             {
                 string speaker = line.Value.Speaker;
