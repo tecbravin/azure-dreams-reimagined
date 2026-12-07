@@ -12,7 +12,7 @@ namespace AzureDreamsReimagined
         private const byte OctopusDumplingId = 3;
         private const int OctopusDumplingPrice = 100;
         // The retail stall opens on the field northwest of Isaac after the windmill repair.
-        private static readonly Vector2 OctopusDumplingStandPosition = new(37f, 55f);
+        private static readonly Vector2 OctopusDumplingStandPosition = new(36f, 55f);
 
         private bool _octopusDumplingStallOpen;
         private bool _octopusDumplingConfirm;

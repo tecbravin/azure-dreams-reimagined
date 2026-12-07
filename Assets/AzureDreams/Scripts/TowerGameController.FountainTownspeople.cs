@@ -16,7 +16,7 @@ namespace AzureDreamsReimagined
                 ("center_hear",T("Child","Criança"),new(67,65)),
                 ("center_miru",T("Child","Criança"),new(61,65)),
                 ("center_jacof",T("Farmer","Fazendeiro"),new(72,69)),
-                ("center_pop",T("T-shirt seller","Vendedor de camisetas"),new(72,75)),
+                ("center_pop",T("T-shirt seller","Vendedor de camisetas"),new(73,75)),
                 ("center_uncle",T("Townsman","Morador"),new(67,79)),
                 ("center_aunt",T("Aunt","Tia"),new(60,79)),
                 ("center_aunt_2",T("Townswoman","Moradora"),new(55,73)),
@@ -71,10 +71,10 @@ namespace AzureDreamsReimagined
                             "Mas ainda não faço ideia do que elas estão cantando."));
                 case "center_miru":
                 case "center_hear":
-                    string attack = _attackAction?.GetBindingDisplayString() ?? "Attack";
-                    string inventory = _inventoryAction?.GetBindingDisplayString() ?? "I";
-                    string run = _runAction?.GetBindingDisplayString() ?? "Shift";
-                    string jump = _wait?.GetBindingDisplayString() ?? "T";
+                    string attack = BindingLabel(_attackAction) ?? "Attack";
+                    string inventory = BindingLabel(_inventoryAction) ?? "I";
+                    string run = BindingLabel(_runAction) ?? "Shift";
+                    string jump = BindingLabel(_cancel) ?? "Q";
                     return TownTalkSequence(npc,null,
                         new TownStoryLine($"The attack button is {attack} button.\nThe item button is {inventory}.",
                             $"O botão de ataque é {attack}.\nO botão de itens é {inventory}."),

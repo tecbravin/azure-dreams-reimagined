@@ -7,12 +7,11 @@ namespace AzureDreamsReimagined
     [DisallowMultipleComponent]
     public sealed class TowerBrazierFire : MonoBehaviour
     {
-        private const int FlameParticleLimit = 40;
         private const int SparkParticleLimit = 12;
-        private ParticleSystem _flames;
         private ParticleSystem _sparks;
         private Light _light;
         private Material _particleMaterial;
+        private Mesh _flameMesh;
         private float _lightBaseIntensity;
         private float _flickerPhase;
         private bool _initialized;
@@ -39,12 +38,10 @@ namespace AzureDreamsReimagined
             _particleMaterial = new Material(shader) { name = "Tower brazier particles (runtime)" };
             int seed = MakeSeed(transform.position);
             _flickerPhase = (seed & 0xFFFF) * (Mathf.PI * 2f / 65536f);
-            // Web and mobile: half the particles (the flame stays readable at this size).
+            // Use crossed, animated flame sheets for a defined 3D silhouette. Embers stay particles.
             bool lowEnd = PostProcessingController.LowEndPlatform;
-            _flames = CreateParticleSystem("Brazier flames", seed, lowEnd ? FlameParticleLimit * 3 / 5 : FlameParticleLimit, lowEnd ? 16f : 24f,
-                new Vector2(.48f, .84f), new Vector2(.55f, .95f), new Vector2(.28f, .44f),
-                new Color(1f, .37f, .045f, .50f), new Color(1f, .72f, .16f, .40f));
-            _sparks = CreateParticleSystem("Brazier sparks", seed ^ 0x5F3759DF, lowEnd ? SparkParticleLimit * 2 / 3 : SparkParticleLimit, lowEnd ? 1.5f : 2.2f,
+            CreateFlameSheets();
+            _sparks = CreateParticleSystem("Brazier sparks", seed ^ 0x5F3759DF, lowEnd ? SparkParticleLimit / 2 : SparkParticleLimit, lowEnd ? .9f : 1.4f,
                 new Vector2(.24f, .58f), new Vector2(1.25f, 1.85f), new Vector2(.025f, .052f),
                 new Color(1f, .35f, .045f, 1f), new Color(1f, .82f, .28f, .78f), sparks: true);
 
@@ -62,6 +59,72 @@ namespace AzureDreamsReimagined
             _halo = AzureDreamsReimagined.Rendering.GlowHalo.Attach(transform, new Color(1f, .5f, .16f, .55f), 1.5f, .04f,
                 Vector3.up * .35f);
 
+        }
+
+        private void CreateFlameSheets()
+        {
+            var root = new GameObject("Brazier flame volume");
+            root.transform.SetParent(transform, false);
+            root.transform.localPosition = new Vector3(0f, .13f, 0f);
+
+            _flameMesh = CreateFlameMesh();
+            CreateFlameSheet(root.transform, "Brazier flame front", 0f);
+            CreateFlameSheet(root.transform, "Brazier flame side", 90f);
+        }
+
+        private void CreateFlameSheet(Transform parent, string objectName, float rotationY)
+        {
+            var sheet = new GameObject(objectName);
+            sheet.transform.SetParent(parent, false);
+            sheet.transform.localRotation = Quaternion.Euler(0f, rotationY, 0f);
+            var filter = sheet.AddComponent<MeshFilter>();
+            filter.sharedMesh = _flameMesh;
+            var renderer = sheet.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = _particleMaterial;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+        }
+
+        private static Mesh CreateFlameMesh()
+        {
+            const int segments = 8;
+            const float halfWidth = .25f;
+            const float height = .76f;
+            var vertices = new Vector3[(segments + 1) * 2];
+            var uvs = new Vector2[vertices.Length];
+            var colors = new Color[vertices.Length];
+            var triangles = new int[segments * 6];
+
+            for (int i = 0; i <= segments; i++)
+            {
+                float t = i / (float)segments;
+                int left = i * 2;
+                vertices[left] = new Vector3(-halfWidth, height * t, 0f);
+                vertices[left + 1] = new Vector3(halfWidth, height * t, 0f);
+                uvs[left] = new Vector2(0f, t);
+                uvs[left + 1] = new Vector2(1f, t);
+                Color flameColor = Color.Lerp(new Color(1f, .24f, .025f, .72f), new Color(1f, .68f, .13f, .55f), t);
+                colors[left] = flameColor;
+                colors[left + 1] = flameColor;
+                if (i == segments) continue;
+
+                int triangle = i * 6;
+                triangles[triangle] = left;
+                triangles[triangle + 1] = left + 2;
+                triangles[triangle + 2] = left + 1;
+                triangles[triangle + 3] = left + 1;
+                triangles[triangle + 4] = left + 2;
+                triangles[triangle + 5] = left + 3;
+            }
+
+            var mesh = new Mesh { name = "Procedural crossed brazier flame" };
+            mesh.vertices = vertices;
+            mesh.uv = uvs;
+            mesh.colors = colors;
+            mesh.triangles = triangles;
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private ParticleSystem CreateParticleSystem(string objectName, int seed, int maxParticles, float rate,
@@ -83,15 +146,7 @@ namespace AzureDreamsReimagined
             main.maxParticles = maxParticles;
             main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime.x, lifetime.y);
             main.startSpeed = new ParticleSystem.MinMaxCurve(speed.x, speed.y);
-            if (sparks)
-                main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
-            else
-            {
-                main.startSize3D = true;
-                main.startSizeX = new ParticleSystem.MinMaxCurve(.28f, .44f);
-                main.startSizeY = new ParticleSystem.MinMaxCurve(.75f, 1.1f);
-                main.startSizeZ = new ParticleSystem.MinMaxCurve(.28f, .44f);
-            }
+            main.startSize = new ParticleSystem.MinMaxCurve(size.x, size.y);
             main.startColor = new ParticleSystem.MinMaxGradient(startColor, endColor);
 
             var emission = system.emission;
@@ -112,14 +167,11 @@ namespace AzureDreamsReimagined
             velocity.x = new ParticleSystem.MinMaxCurve(0f, 0f);
             velocity.y = new ParticleSystem.MinMaxCurve(sparks ? .20f : .10f, sparks ? .55f : .30f);
             velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
-            if (!sparks)
-            {
-                var noise = system.noise;
-                noise.enabled = true;
-                noise.strength = .16f;
-                noise.frequency = .7f;
-                noise.scrollSpeed = .2f;
-            }
+            var noise = system.noise;
+            noise.enabled = true;
+            noise.strength = sparks ? .16f : .10f;
+            noise.frequency = sparks ? .7f : 1.4f;
+            noise.scrollSpeed = .2f;
 
             var color = system.colorOverLifetime;
             color.enabled = true;
@@ -174,6 +226,12 @@ namespace AzureDreamsReimagined
                 if (Application.isPlaying) Destroy(_particleMaterial);
                 else DestroyImmediate(_particleMaterial);
                 _particleMaterial = null;
+            }
+            if (_flameMesh)
+            {
+                if (Application.isPlaying) Destroy(_flameMesh);
+                else DestroyImmediate(_flameMesh);
+                _flameMesh = null;
             }
         }
 

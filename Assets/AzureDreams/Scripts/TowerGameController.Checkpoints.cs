@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using AzureDreams.Core;
 using UnityEngine;
@@ -18,14 +18,12 @@ namespace AzureDreamsReimagined
         private bool HandleCheckpointInput()
         {
             if (_checkpointMenu == CheckpointMenu.Closed) return false;
-            var keyboard = Keyboard.current;
-            if (keyboard == null) return true;
             if ((_cancel?.WasPressedThisFrame() == true)) CancelCheckpointMenu();
             else if (_checkpointMenu == CheckpointMenu.SaveBeforeAscend)
             {
                 // E goes up without saving, F opens the save slots.
-                if (keyboard.eKey.wasPressedThisFrame) AscendFromElevator();
-                else if (keyboard.fKey.wasPressedThisFrame) { PlayRetailSound(RetailSfx.Restore); OpenSaveSlots(true); }
+                if (ConfirmPressed) AscendFromElevator();
+                else if (_attackAction?.WasPressedThisFrame() == true) { PlayRetailSound(RetailSfx.Restore); OpenSaveSlots(true); }
             }
             else if (_checkpointMenu == CheckpointMenu.SaveSlots)
             {
@@ -238,6 +236,7 @@ namespace AzureDreamsReimagined
             if (data.floor == 0)
             {
                 EnterTown();
+                StartFirstFloorPreload();
                 PersistTownProgress();
             }
             else
@@ -329,8 +328,8 @@ namespace AzureDreamsReimagined
                     if (Button(WithInteractHint("Yes", "Sim"))) _checkpointMenu = CheckpointMenu.SaveBeforeAscend;
                     break;
                 case CheckpointMenu.SaveBeforeAscend:
-                    if (Button(T("Save [F]", "Salvar [F]"))) { PlayRetailSound(RetailSfx.Restore); OpenSaveSlots(true); }
-                    else if (Button(T("Go up without saving [E]", "Subir sem salvar [E]"))) AscendFromElevator();
+                    if (Button(T($"Save [{BindingLabel(_attackAction)}]", $"Salvar [{BindingLabel(_attackAction)}]"))) { PlayRetailSound(RetailSfx.Restore); OpenSaveSlots(true); }
+                    else if (Button(WithInteractHint("Go up without saving", "Subir sem salvar"))) AscendFromElevator();
                     break;
                 case CheckpointMenu.Overwrite:
                     if (Button(WithInteractHint("Overwrite", "Substituir"))) WriteCheckpoint(_checkpointSelection);

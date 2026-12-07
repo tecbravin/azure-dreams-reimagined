@@ -38,7 +38,6 @@ namespace AzureDreamsReimagined
         private InputAction _move;
         private InputAction _interact;
         private bool _towerInteractPending;
-        private InputAction _wait;
         private InputAction _cancel;
         private InputAction _skipAction;
         private GameObject _player;
@@ -308,11 +307,9 @@ namespace AzureDreamsReimagined
                 .With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow")
                 .With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
             _interact = new InputAction("Interact", InputActionType.Button, "<Keyboard>/e");
-            _wait = new InputAction("Wait", InputActionType.Button, "<Keyboard>/space");
             _cancel = new InputAction("Cancel", InputActionType.Button, "<Keyboard>/q");
             _move.Enable();
             _interact.Enable();
-            _wait.Enable();
             _cancel.Enable();
             _mapAction = new InputAction("Map", InputActionType.Button, _mapBinding);
             _mapAction.Enable();
@@ -368,7 +365,6 @@ namespace AzureDreamsReimagined
             if (_turnBusy) TickTurnPresentation(float.MaxValue);
             _move?.Dispose();
             _interact?.Dispose();
-            _wait?.Dispose();
             _cancel?.Dispose();
             _skipAction?.Dispose();
             _skipAction = null;
@@ -500,7 +496,6 @@ namespace AzureDreamsReimagined
             _interact?.Reset();
             _towerInteractPending = false;
             _cancel?.Reset();
-            _wait?.Reset();
             _runAction?.Reset();
             _liftAction?.Reset();
             _mapAction?.Reset();
@@ -539,6 +534,10 @@ namespace AzureDreamsReimagined
         private void Update()
         {
             if (_waitingForWebPack) return;
+            TickMappedInput();
+            StreamedTextures.SetFocus(_player ? _player.transform.position : Vector3.zero,
+                _move != null && _move.ReadValue<Vector2>().sqrMagnitude > .01f,
+                _player && _area == Area.Town && !_interior);
             ExpireIdleMessageLog();
             TickLevelUpMusic();
             UpdateOutdoorSelfiMusic();
@@ -641,7 +640,7 @@ namespace AzureDreamsReimagined
                 return;
             }
             if (TryOpenDebugTrapPicker() || TryOpenDebugQuestPicker() || TryOpenDebugItemPicker() || TryOpenDebugMonsterPicker() || TrySpawnDebugMonsterDen()) return;
-            if (_area==Area.Town && Keyboard.current?.tKey.wasPressedThisFrame==true && SummonAuraBike()) return;
+            if (_area==Area.Town && _skipAction?.WasPressedThisFrame()==true && SummonAuraBike()) return;
             ReadCameraControls();
             Vector2 direction = ReadMovementDirection();
             if (_area == Area.Tower && HandleTowerInteractInput(direction, runHeld)) return;
@@ -650,7 +649,7 @@ namespace AzureDreamsReimagined
                 if (_interact?.WasPressedThisFrame() == true) { TryAuraBikeInteraction(); return; }
                 if (MoveAuraBike(direction, Time.deltaTime)) return;
             }
-            if (_area == Area.Town && Keyboard.current?.fKey.wasPressedThisFrame == true &&
+            if (_area == Area.Town && _attackAction?.WasPressedThisFrame() == true &&
                 !_activeTownNpc && !_heldTownPot && _carriedItem == null && TryTownGroundItemCell(out _))
             {
                 if (!TryCollectDroppedTownItem())
@@ -683,8 +682,6 @@ namespace AzureDreamsReimagined
                 _cancel != null && _cancel.WasPressedThisFrame())
             { CancelRowanPurchase(); return; }
             if (_area == Area.Town && _interact?.WasPressedThisFrame() == true) { Interact(); return; }
-            if (_area == Area.Tower && _wait != null && _wait.WasPressedThisFrame())
-            { TryTowerAction(Vector2Int.zero); return; }
             if (_area == Area.Town)
             {
                 MoveInTown(direction, Time.deltaTime, _autorun ? !runHeld : runHeld);
@@ -935,30 +932,15 @@ namespace AzureDreamsReimagined
                 _familiarDefinition = _kewneDefinition;
                 _starterJoinedThisRun = true;
             }
+            // The first Kewne meeting (including skipped dialogue) enters with Kewne on foot.
+            _familiarInBag = _familiarDefinition && !_familiarDefeated && !TowerEntryKewneWalks;
             BeginManagedTowerRun();
             BuildTowerFloor();
             _firstFloorPreloadedAssets?.Clear();
             PrewarmTowerPresentation();
             if (!_enteringViaTrigger) TownEventBus.Publish(TownEventBus.EventId.PlayerEnteredTower);
-            if (!_kewneSkipTransition) StartCoroutine(PlayTowerArrival());
-            else
-            {
-                // Holding cancel through the Kewne intro (SkipKewneMeeting) calls EnterTower
-                // with _kewneSkipTransition already true, which also skips PlayTowerArrival -
-                // the walk-in cutscene that normally opens the floor 1 inner tower door and
-                // then clears _innerTowerDoor so CrossesClosedTowerDoor stops blocking it.
-                // BuildTowerFloor above still creates that door closed either way, so without
-                // this it stayed shut and impassable (both to Koh and monsters) for the rest
-                // of the run whenever the intro was skipped. Finish it instantly instead.
-                // Koh is already inside: the metal door stays shut behind him, like at the end of the
-                // normal walk-in, and the reference is dropped so it never blocks movement.
-                if (_innerTowerDoor)
-                {
-                    _innerTowerDoor.SetOpen(0f);
-                    if (_useGeneratedTowerFloors && _towerEntranceWidth == 0) RemoveGenerated(_innerTowerDoor.gameObject);
-                    _innerTowerDoor = null;
-                }
-            }
+            // Skipping the conversation still plays the walk through the gate.
+            StartCoroutine(PlayTowerArrival());
         }
 
         private void ReturnToTown(bool survived)
@@ -1265,6 +1247,11 @@ namespace AzureDreamsReimagined
             // entry, so MonsterPalettes.Apply returns before initializing his HD view.
             if (prefab && species == 56)
                 actor.GetComponentInChildren<MonsterTurnSpriteView>(true)?.InitializeReimaginedPresentation(species);
+            if (species == (int)MonsterSpecies.GHOSH && RetailResidentBanks.Apply(actor, "ghosh"))
+            {
+                // Turn actors are centred .55 above the floor; field residents use a foot anchor.
+                actor.GetComponent<RetailTownResidentSpriteView>().FloorAnchorOffset = -TownActorFootOffset;
+            }
             return actor;
         }
 
@@ -1446,6 +1433,8 @@ namespace AzureDreamsReimagined
             _familiarPrompt = null;
             _finishFamiliarAction = null;
             _pullingFamiliarFromBag = false;
+            _storingFamiliarInBag = false;
+            _waitingBagSummons = 0;
             _familiarWaiting = false;
             _turnsUntilReinforcement = 0;
             _townHeights = null;
@@ -1505,8 +1494,10 @@ namespace AzureDreamsReimagined
         private void RemoveGenerated(GameObject instance)
         {
             _generated.Remove(instance);
-            if (instance) _exhaustedViews.Remove(instance);
-            Destroy(instance);
+            if (!instance) return;
+            _exhaustedViews.Remove(instance);
+            if (Application.isPlaying) Destroy(instance);
+            else DestroyImmediate(instance);
         }
 
         private void OnGUI()
@@ -1582,7 +1573,8 @@ namespace AzureDreamsReimagined
             }
             if (_prologue != Prologue.Off || _prologueBlack > 0f)
             {
-                DrawPrologue(width, height);
+                if (_settingsOpen) DrawSettingsPanel(width, height);
+                else DrawPrologue(width, height);
                 GUI.matrix = previousMatrix;
                 return;
             }

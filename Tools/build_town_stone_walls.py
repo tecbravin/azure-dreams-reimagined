@@ -11,6 +11,10 @@ capture = town / "Models/Town/CapturedScenes/ad_model_town_min"
 materials = {
     "page_11_clut_28681", "page_11_clut_28682", "page_8_clut_29640",
     "page_8_clut_29768", "page_8_clut_29769", "page_8_clut_29772",
+    # Monster Shop enclosure: its horizontal mesh caps are at y=1.
+    # Export these as finite-height walls and restore the ground beneath them,
+    # rather than leaving the captured height-grid samples as impassable terrain.
+    "page_8_clut_29583",
 }
 size = 128
 vertices = []

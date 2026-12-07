@@ -209,7 +209,6 @@ namespace AzureDreamsReimagined
                 }
                 return true;
             }
-            if (keyboard == null) return true;
             if (_inventoryActorSlot == 0 && _itemCommandIndex < 0 && !_familiarStatus && _liftAction?.WasPressedThisFrame() == true)
             { SortInventory(); return true; }
             bool confirm = _interact != null && _interact.WasPressedThisFrame();
@@ -217,8 +216,10 @@ namespace AzureDreamsReimagined
                 MenuDirectionPressed(2) ? 1 : 0);
             if (_itemCommandIndex >= 0)
             {
+                int commandCount = _availableItemCommands.Count;
+                if (commandCount == 0) { _itemCommandIndex = -1; return true; }
                 int previousCommand = _itemCommandIndex;
-                _itemCommandIndex = Mathf.Clamp(_itemCommandIndex + delta, 0, _availableItemCommands.Count - 1);
+                _itemCommandIndex = (_itemCommandIndex + delta + commandCount) % commandCount;
                 if (_itemCommandIndex != previousCommand) PlayRetailSound(RetailSfx.Cursor);
                 if (confirm) ExecuteItemCommand(_availableItemCommands[_itemCommandIndex]);
                 return true;
@@ -236,7 +237,7 @@ namespace AzureDreamsReimagined
                 HandleFamiliarOrders(collarActor, horizontal, delta, confirm);
                 return true;
             }
-            if (!confirm && keyboard.fKey.wasPressedThisFrame && FamiliarInventoryCount > 0)
+            if (!confirm && _attackAction?.WasPressedThisFrame() == true && FamiliarInventoryCount > 0)
             {
                 _inventoryActorSlot = 0;
                 ToggleInventoryFamiliars();
@@ -281,7 +282,7 @@ namespace AzureDreamsReimagined
             _rotateLeftAction?.WasPressedThisFrame() == true ? -1 :
             _rotateRightAction?.WasPressedThisFrame() == true ? 1 : 0;
 
-        private string InventoryCharacterKeys => $"{_rotateLeftAction?.GetBindingDisplayString() ?? "K"}/{_rotateRightAction?.GetBindingDisplayString() ?? "L"}";
+        private string InventoryCharacterKeys => $"{BindingLabel(_rotateLeftAction) ?? "K"}/{BindingLabel(_rotateRightAction) ?? "L"}";
         private string InventoryCharacterHint => T($"{InventoryCharacterKeys}: character", $"{InventoryCharacterKeys}: personagem");
 
         private void DrawTowerInventory(float width, float height)
@@ -323,8 +324,8 @@ namespace AzureDreamsReimagined
             // understated how full the bag actually was whenever familiars were carried.
             bool showSort = !_familiarStatus && _itemCommandIndex < 0 && itemCount > 1;
             DrawInventoryFittedText(new Rect(items.x + 10f, items.y + 6f, panelWidth - 54f - (showSort ? 104f : 0f), 30f),
-                _familiarStatus ? T("Familiars", "Familiares") + $" {FamiliarInventoryCount}/{Inventory.SlotCapacity}" :
-                    T("Items", "Itens") + $" {count}/{Inventory.SlotCapacity}", InventoryEmphasisStyle(_bodyStyle));
+                (_familiarStatus ? T("Familiars", "Familiares") + $" {FamiliarInventoryCount}/{Inventory.SlotCapacity}" :
+                    T("Items", "Itens") + $" {count}/{Inventory.SlotCapacity}") + $"   {_gold} G", InventoryEmphasisStyle(_bodyStyle));
             if (!_familiarStatus && _itemCommandIndex < 0 && itemCount > 1 && DrawInventoryFittedButton(
                 new Rect(items.xMax - 136, items.y + 6, 92, 24), T("Sort", "Ordenar"))) SortInventory();
             DrawCornerSettingsButton(new Rect(items.xMax-36f,items.y+6f,26f,26f));

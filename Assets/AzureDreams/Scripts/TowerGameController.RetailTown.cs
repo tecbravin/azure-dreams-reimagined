@@ -176,11 +176,15 @@ namespace AzureDreamsReimagined
             RemoveHalWell(town);
             ApplyTownGroundDetail(town);
             ApplyTownFlowers(town);
+            BuildTownPlanterSoil(town);
+            BuildTownFlowerStems(town);
             BuildNaturalTownVegetation(town);
             BuildTownWindmillBlades();
             BuildRestaurantPigSign();
             PlaceGeneralStorePots();
             PlaceRetailFacadeDoors();
+            town.AddComponent<CarpenterFenceUv>().Configure(town);
+            town.AddComponent<TownWellRimUv>().Configure(town);
             town.AddComponent<TownExteriorArtView>().Configure(gameObject);
             _gateCell = new Vector2Int(64, 25);
         }

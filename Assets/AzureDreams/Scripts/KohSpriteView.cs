@@ -39,6 +39,10 @@ namespace AzureDreamsReimagined
         internal bool HasRetailRun => _retailFrames != null;
         /// <summary>How far Koh sinks into shallow water (town stream); the part below the surface is clipped.</summary>
         internal float WadeDepth;
+        internal SpriteRenderer GroundContactSprite => _renderer;
+        internal Camera GroundContactCamera => _gameplayCamera;
+        internal bool HasBootContact => enabled && !_ridingBike && !_swimming && !_dining && !_sleeping &&
+            !_bathPose && !_bagPose && _warmingPhase < 0 && _returnPoseTick < 0 && WadeDepth <= 0f;
         private bool _reversed;
         internal void PresentReversal(bool reversed) => _reversed = reversed;
 
@@ -115,7 +119,9 @@ namespace AzureDreamsReimagined
             var seq=_bikeBank.directions[direction];int total=0;foreach(int ticks in seq.ticks)total+=ticks;
             float phase=Time.time*60f%Mathf.Max(1,total);int entry=0;
             while(entry+1<seq.frames.Length && phase>=seq.ticks[entry])phase-=seq.ticks[entry++];
-            int frameIndex = seq.frames[entry];
+            // The rear rider cels shift sideways. Keep the seated silhouette anchored
+            // and let LateUpdate provide its vertical engine vibration.
+            int frameIndex = seq.frames[octant == 0 ? 0 : entry];
             _renderer.sprite = HdPoseFrame("rider", frameIndex, 8, 2, 96, RetailPixelsPerUnit,
                 new Vector2(48f, 27f)) ?? _bikeRiderFrames[frameIndex];
             _renderer.flipX=direction is >=3 and <=5;
@@ -176,13 +182,26 @@ namespace AzureDreamsReimagined
             if (_warmingAtlas) Destroy(_warmingAtlas);
             _warmingAtlas = new Texture2D(2, 2, TextureFormat.RGBA32, false)
             { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            if (!_warmingAtlas.LoadImage(image.bytes, true)) return false;
+            if (!_warmingAtlas.LoadImage(image.bytes, false)) return false;
+            var pixels = _warmingAtlas.GetPixels32();
             var frames = new Sprite[_warmingTimings.columns * 3];
             for (int row = 0; row < 3; row++)
             for (int col = 0; col < _warmingTimings.columns; col++)
+            {
+                int bottom = (2 - row) * CellSize;
+                int support = CellSize;
+                for (int y = 0; y < CellSize && support == CellSize; y++)
+                for (int x = 0; x < CellSize; x++)
+                    if (pixels[(bottom + y) * _warmingAtlas.width + col * CellSize + x].a >= 32)
+                    { support = y; break; }
+                // The fallen/standing cels extend two pixels below the old 11px pivot.
+                // Correct only those cels; keep the intentional seated/airborne offsets.
+                float pivotY = support < 11 ? Mathf.Max(0, support - .25f) : 11f;
                 frames[row * _warmingTimings.columns + col] = Sprite.Create(_warmingAtlas,
-                    new Rect(col * CellSize, (2 - row) * CellSize, CellSize, CellSize),
-                    new Vector2(0.5f, 11f / CellSize), RetailPixelsPerUnit, 0, SpriteMeshType.FullRect);
+                    new Rect(col * CellSize, bottom, CellSize, CellSize),
+                    new Vector2(0.5f, pivotY / CellSize), RetailPixelsPerUnit, 0, SpriteMeshType.FullRect);
+            }
+            _warmingAtlas.Apply(false, true); // Discard the temporary CPU pixels after measuring support.
             _warmingFrames = frames;
             return true;
         }
@@ -219,7 +238,7 @@ namespace AzureDreamsReimagined
             _renderer.flipX = false; // Retail warming is a single, unmirrored animation.
             int index = _warmingPhase * _warmingTimings.columns + column;
             _renderer.sprite = HdPoseFrame("warming", index, _warmingTimings.columns, 3, CellSize,
-                RetailPixelsPerUnit, new Vector2(CellSize * 0.5f, 11f)) ?? _warmingFrames[index];
+                RetailPixelsPerUnit, new Vector2(CellSize * 0.5f, 11f), _warmingFrames) ?? _warmingFrames[index];
             return true;
         }
         private float _sleepStartedAt;
@@ -440,7 +459,8 @@ namespace AzureDreamsReimagined
                 float angle = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
                 if (camera) angle -= camera.transform.eulerAngles.y;
                 int row = AtlasRowByOctant[Mathf.RoundToInt(angle / 45f) & 7];
-                height += HeldWalkHandRisePixels[row, HeldWalkStride] / 48f;
+                if (!UsesReimaginedCarry)
+                    height += HeldWalkHandRisePixels[row, HeldWalkStride] / 48f;
             }
             Vector3 hand = feet + (up * height + right * offset) * _framingScale;
             return camera ? hand - camera.transform.forward * 0.07f : hand;
@@ -450,6 +470,9 @@ namespace AzureDreamsReimagined
         {
             get
             {
+                // HD has four grounded key poses held across eight equal slots;
+                // the native burst timings made these redraws snap between stances.
+                if (UsesReimaginedCarry) return Mathf.Clamp((int)_clock, 0, FramesPerCycle - 1);
                 // Retail timing is 2, 4, 6, 4, 2 ticks across one stride; the second stride
                 // repeats it (4, 6, 4) with the opposite leg, 32 ticks per two-step cycle.
                 float tick = _clock * (32f / FramesPerCycle);
@@ -482,7 +505,8 @@ namespace AzureDreamsReimagined
 
         private void LoadSleepFrames()
         {
-            // The collapse frames use the retail body grounding, loaded with the run frames.
+            // Anchor the collapse silhouette above the floor in billboard space. A world-Y
+            // clearance cannot compensate for pixels below the pivot at every camera pitch.
             if (_sleepFrames != null || _retailFrames == null) return;
             var asset = AssetMode.Load<TextAsset>("Tower/koh-retail-sleep");
             if (!asset) return;
@@ -503,7 +527,12 @@ namespace AzureDreamsReimagined
             for (int column = 0; column < SleepColumns; column++)
             {
                 int index = row * SleepColumns + column;
-                frames[index] = CreateRetailBodyFrame(atlas, row, column, Vector2Int.zero, _grounding?.sleep, index);
+                float pivotY = 11f;
+                if (_grounding?.sleep != null && index < _grounding.sleep.Length)
+                    pivotY = Mathf.Clamp(CellSize - _grounding.sleep[index] - .25f, 0f, pivotY);
+                var rect = new Rect(column * CellSize, (AtlasRows - 1 - row) * CellSize, CellSize, CellSize);
+                frames[index] = Sprite.Create(atlas, rect, new Vector2(.5f, pivotY / CellSize),
+                    RetailPixelsPerUnit, 0, SpriteMeshType.FullRect);
             }
             _sleepFrames = frames;
         }
@@ -586,6 +615,7 @@ namespace AzureDreamsReimagined
                 float authoredRate = running ? _reimaginedLocomotionLayout.runRate : _reimaginedLocomotionLayout.walkRate;
                 if (authoredRate > 0f) rate = authoredRate;
             }
+            else if (UsesReimaginedCarry) rate = ReimaginedCarryRate(running);
             // Keep the stride phase through the brief stop between tower tiles.
             // Resetting it here restarted the walk cycle on every step.
             if (walking) _clock = (_clock + Time.deltaTime * PlaybackSpeed * rate) % FramesPerCycle;
@@ -676,6 +706,9 @@ namespace AzureDreamsReimagined
             visual.transform.SetParent(transform, false);
             visual.transform.localPosition = new Vector3(0f, -0.55f, 0f);
             _renderer = visual.AddComponent<SpriteRenderer>();
+            if (!TryGetComponent<Rendering.ActorGroundShadow>(out var groundShadow))
+                groundShadow = gameObject.AddComponent<Rendering.ActorGroundShadow>();
+            groundShadow.ConfigureKohContact(this);
             if (_retailLocomotion && _retailLocomotion.width == AtlasColumns * CellSize &&
                 _retailLocomotion.height == AtlasRows * CellSize)
             {
@@ -897,7 +930,12 @@ namespace AzureDreamsReimagined
                     var bodyFrame = _renderer.sprite;
                     if (bodyFrame && _reimaginedLocomotionAtlas && bodyFrame.texture == _reimaginedLocomotionAtlas)
                         bodyFrame = _retailFrames[_locomotionPoseIndex];
-                    Vector2 bodyPivot = bodyFrame ? bodyFrame.pivot : new Vector2(32f, 11f);
+                    // Action HD cels use 3x pixels; convert their pivot to the native
+                    // 48-PPU equipment space before subtracting it. Locomotion above
+                    // already resolves its native anchor and stays unchanged.
+                    Vector2 bodyPivot = bodyFrame
+                        ? bodyFrame.pivot * (RetailPixelsPerUnit / bodyFrame.pixelsPerUnit)
+                        : new Vector2(32f, 11f);
                     Vector2 equipmentPivot = hand.sprite.pivot;
                     if (IsHdKohWeaponSprite(hand.sprite)) equipmentPivot *= 0.25f;
                     Vector2 pixelOffset = (equipmentPivot - bodyPivot) / RetailPixelsPerUnit;
@@ -1018,7 +1056,13 @@ namespace AzureDreamsReimagined
             var offset = visual.parent.InverseTransformVector(poseOffset);
             if (_renderer.sprite && _soleClearances.TryGetValue(_renderer.sprite, out float clearance))
                 offset.y += clearance * _visualUnitsPerPixel;
-            if (_ridingBike && BikeShakeOdd) offset.y += BikeShakeKohReduction * _visualUnitsPerPixel;
+            if (_ridingBike)
+            {
+                if (octant == 0)
+                    offset.y += Mathf.Sin(Time.time * 2f * Mathf.PI * 5f) * 0.15f * _visualUnitsPerPixel;
+                else if (BikeShakeOdd)
+                    offset.y += BikeShakeKohReduction * _visualUnitsPerPixel;
+            }
             visual.localPosition = (_baseVisualPosition ??= visual.localPosition) + offset;
             if (_swimming && _swimmingFrames != null && !_sleeping && !_lifting)
             {

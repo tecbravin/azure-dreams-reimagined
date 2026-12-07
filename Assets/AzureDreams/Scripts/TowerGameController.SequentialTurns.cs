@@ -1,0 +1,95 @@
+using UnityEngine;
+using AzureDreams.Core;
+
+namespace AzureDreamsReimagined
+{
+    public sealed partial class TowerGameController
+    {
+        private enum TowerActionPhase { Koh, Familiars, Monsters }
+        private TowerActionPhase _towerActionPhase;
+        private bool _sequentialExecuteCommands, _sequentialFamiliarCasting;
+        private Vector2Int? _sequentialSummonCell;
+        private ActorRecord _sequentialMixCaster;
+        private bool _finishSequentialImmediately;
+        private bool _partyWalkingTurn;
+        private bool FamiliarActionPhase => _towerActionPhase == TowerActionPhase.Familiars ||
+            (_towerActionPhase == TowerActionPhase.Koh && _partyWalkingTurn);
+        private int _towerActionTurnNumber;
+
+        private bool FinalTowerActionPhase => _towerActionPhase == TowerActionPhase.Monsters;
+
+        private void BeginSequentialTowerTurn(bool executeCommands, bool familiarCasting, Vector2Int? summonCell)
+        {
+            _towerActionPhase = TowerActionPhase.Koh;
+            _sequentialExecuteCommands = executeCommands;
+            _sequentialFamiliarCasting = familiarCasting;
+            _sequentialSummonCell = summonCell;
+            _sequentialMixCaster = null;
+            _finishSequentialImmediately = false;
+            _partyWalkingTurn = false;
+        }
+
+        private void AdvanceSequentialTowerTurn()
+        {
+            ClearSpellPresentation();
+            float movementCarry = _turnCarry;
+            bool distantMovementOnly = _partyWalkingTurn && (_quickTowerStep || _towerRunningStep) &&
+                !HasNearbyPartyMonster(_playerCell);
+            _towerActionPhase = _towerActionPhase == TowerActionPhase.Koh && !_partyWalkingTurn
+                ? TowerActionPhase.Familiars : TowerActionPhase.Monsters;
+            // Previous effects and deaths have already been resolved. Only surviving actors
+            // are present when the next phase plans its actions and spends its MP.
+            CommitTowerTurnPhase(Vector2Int.zero, null, Vector2Int.zero,
+                _sequentialFamiliarCasting, _sequentialSummonCell, continuing: true);
+            if (_finishSequentialImmediately && _turnBusy) TickTurnPresentation(float.MaxValue);
+            else if (_turnBusy && (!SequentialPhaseHasPresentation() ||
+                (distantMovementOnly && FinalTowerActionPhase && !HasNearbyPartyMonster(_playerCell) &&
+                    !SequentialPhaseHasEffects())))
+            {
+                // Distant monsters still take their logical turn, but do not stall held walking.
+                TickTurnPresentation(_turnDuration * 2f);
+                if (!_turnBusy && _partyWalkingTurn) _turnCarry = movementCarry;
+            }
+        }
+
+        // Actor presence alone does not justify a pause (Stay, sleep, blocked movement).
+        // Resolve even a silent phase normally so its effects/deaths/counters are preserved.
+        private bool SequentialPhaseHasPresentation()
+        {
+            if (SequentialPhaseHasEffects()) return true;
+            if (_familiar && _familiarFrom != CellPosition(_familiarCell)) return true;
+            if (_blueCollarAlly?.View && _blueFamiliarFrom != CellPosition(_blueCollarAlly.Cell)) return true;
+            for (int i = 0; i < _creatures.Count; i++)
+                if (_creatures[i].View && CreatureTurnOrigin(_creatures[i]) != CellPosition(_creatures[i].Cell)) return true;
+            // Damage may lack a view in isolated tests or during a streamed sprite swap.
+            return _pendingPlayerDamage != 0 || _pendingFamiliarDamage != 0 || _pendingBlueCollarDamage != 0 ||
+                _creatureHits.Count > 0;
+        }
+        private bool SequentialPhaseHasEffects() =>
+            _monsterSpriteActions.Count > 0 || _kewneActions.Count > 0 || _spellCues.Count > 0 ||
+            _pendingEnemyThefts.Count > 0 || _pendingSpeciesEffects.Count > 0 ||
+            _pendingIceBoulders.Count > 0 || _pendingRocks.Count > 0 ||
+            _pendingPlayerDamage != 0 || _pendingFamiliarDamage != 0 || _pendingBlueCollarDamage != 0 ||
+            _creatureHits.Count > 0;
+
+        // Use tile distance and include both collars: a monster beside a lagging familiar is still nearby.
+        private bool HasNearbyPartyMonster(Vector2Int kohDestination)
+        {
+            for (int i = 0; i < _creatures.Count; i++)
+            {
+                var creature = _creatures[i];
+                if (creature.Health <= 0 || creature.Actor.Hp == 0 || creature.Actor.Species is >= 0x33 and <= 0x36) continue;
+                var cell = creature.Cell;
+                if (TileDistance(cell, _playerCell) <= CombatMovementRadius ||
+                    TileDistance(cell, kohDestination) <= CombatMovementRadius ||
+                    (_familiar && _familiarHealth > 0 && TileDistance(cell, _familiarCell) <= CombatMovementRadius) ||
+                    (_blueCollarAlly?.View && _blueCollarAlly.Actor.Hp > 0 &&
+                        TileDistance(cell, _blueCollarAlly.Cell) <= CombatMovementRadius)) return true;
+                for (int j = 0; j < _thrownEggs.Count; j++)
+                    if (_thrownEggs[j].View && _thrownEggs[j].Actor.Hp > 0 &&
+                        TileDistance(cell, _thrownEggs[j].Cell) <= CombatMovementRadius) return true;
+            }
+            return false;
+        }
+    }
+}

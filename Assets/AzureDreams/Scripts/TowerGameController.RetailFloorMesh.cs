@@ -273,6 +273,9 @@ namespace AzureDreamsReimagined
             int ox = x + Math.Sign(nx), oy = y + Math.Sign(ny);
             if (ox < 0 || oy < 0 || ox >= retail.SideLength || oy >= retail.SideLength) return false;
             int neighbor = retail.Index(ox, oy);
+            // Empty cells have no surface to occlude this face. Their default height is zero, which
+            // otherwise makes every wall extending below the zero plane look hidden at the floor edge.
+            if (retail.Kind[neighbor] == 0) return false;
             int flags = retail.Flags[neighbor];
             if ((flags & 0xC1) != 0) return false;
             int limit = -retail.Value[neighbor];

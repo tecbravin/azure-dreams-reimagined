@@ -8,6 +8,21 @@ namespace AzureDreamsReimagined
         private const int KohActionHdScale = 3;
         private const float KohActionHdPixelsPerUnitScale = 3f;
         private Dictionary<string, Sprite[]> _hdActionFrames;
+        [System.Serializable]
+        private sealed class CarryHdGrounding
+        {
+            public int columns, rows, nativeCellSize;
+            public float[] supportBottomPixels;
+            public float solePaddingPixels;
+        }
+        private CarryHdGrounding _carryHdGrounding;
+        private CarryHdGrounding _bagHdGrounding;
+
+        private bool UsesReimaginedCarry => AssetMode.IsReimagined && _lifting &&
+            _carryHdGrounding != null && _hdActionFrames != null &&
+            _hdActionFrames.TryGetValue("lift", out var carryFrames) && carryFrames != null;
+
+        private float ReimaginedCarryRate(bool running) => running ? 7.5f : 6f;
 
         /// <summary>
         /// Returns one Reimagined action cel when its compact 3x bank is installed.
@@ -32,6 +47,18 @@ namespace AzureDreamsReimagined
                     return null;
                 }
 
+                if (bank == "lift" || bank == "bag")
+                {
+                    var grounding = AssetMode.Load<TextAsset>("Tower/KohActionsHD/" + bank + "-grounding");
+                    var layout = grounding ? JsonUtility.FromJson<CarryHdGrounding>(grounding.text) : null;
+                    if (layout != null && layout.columns == columns && layout.rows == rows &&
+                        layout.nativeCellSize == nativeCellSize && layout.supportBottomPixels != null &&
+                        layout.supportBottomPixels.Length == rows)
+                    {
+                        if (bank == "lift") _carryHdGrounding = layout;
+                        else _bagHdGrounding = layout;
+                    }
+                }
                 frames = new Sprite[columns * rows];
                 Vector2 pivot = new(nativePivotPixels.x / nativeCellSize, nativePivotPixels.y / nativeCellSize);
                 float ppu = nativePixelsPerUnit * KohActionHdPixelsPerUnitScale;
@@ -40,9 +67,19 @@ namespace AzureDreamsReimagined
                 {
                     int frameIndex = row * columns + column;
                     var rect = new Rect(column * cell, (rows - row - 1) * cell, cell, cell);
-                    var sprite = Sprite.Create(atlas, rect, pivot, ppu, 0, SpriteMeshType.FullRect);
+                    bool groundedCarry = bank == "lift" && _carryHdGrounding != null && column >= 6 && column <= 14;
+                    var frameGrounding = groundedCarry ? _carryHdGrounding : bank == "bag" ? _bagHdGrounding : null;
+                    var framePivot = pivot;
+                    // Warming/collapse HD use the same registered silhouette as their native cels.
+                    // Transfer the measured support pivot without a camera-dependent world lift.
+                    if ((bank == "warming" || bank == "sleep") && groundingFrames != null && frameIndex < groundingFrames.Length && groundingFrames[frameIndex])
+                        framePivot.y = groundingFrames[frameIndex].pivot.y / groundingFrames[frameIndex].rect.height;
+                    if (frameGrounding != null)
+                        framePivot.y = (nativeCellSize - frameGrounding.supportBottomPixels[row] -
+                            frameGrounding.solePaddingPixels) / nativeCellSize;
+                    var sprite = Sprite.Create(atlas, rect, framePivot, ppu, 0, SpriteMeshType.FullRect);
                     sprite.name = "Koh " + bank + " HD " + frameIndex;
-                    if (groundingFrames != null && frameIndex < groundingFrames.Length &&
+                    if (frameGrounding == null && groundingFrames != null && frameIndex < groundingFrames.Length &&
                         groundingFrames[frameIndex] && _soleClearances.TryGetValue(groundingFrames[frameIndex], out float clearance))
                         _soleClearances[sprite] = clearance;
                     frames[frameIndex] = sprite;
@@ -68,6 +105,8 @@ namespace AzureDreamsReimagined
             }
             _hdActionFrames.Clear();
             _hdActionFrames = null;
+            _carryHdGrounding = null;
+            _bagHdGrounding = null;
         }
     }
 }

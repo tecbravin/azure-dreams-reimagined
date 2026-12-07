@@ -12,11 +12,22 @@ namespace AzureDreamsReimagined
         private string _activeHomeWallpaperId;
         private static Shader _interiorObjectHdShader;
 
-        /// <summary>Resolve a Redesigned replacement while retaining the captured texture as the Classic fallback.</summary>
-        private Texture2D ResolveInteriorObjectTexture(Texture2D native)
+        private const string RestaurantChairWood = "page_149_clut_28672";
+
+        // These UV islands cover the six restaurant chairs, including their legs and base.
+        private bool TryGetRestaurantChairWood(int index, out Rect island)
         {
-            if (!native || string.IsNullOrEmpty(interiorId)) return native;
-            return AssetMode.Load<Texture2D>($"Town/InteriorObjects/{interiorId}/{native.name}") ?? native;
+            island = default;
+            if (interiorId != "Interior_0e_restaurant" || materials == null ||
+                index >= materials.Length || !materials[index]) return false;
+            switch (materials[index].name)
+            {
+                case "page_6_clut_29448": island = new Rect(64.5f, 32.5f, 31f, 31f); return true;
+                case "page_6_clut_29450": island = new Rect(96.5f, 96.5f, 8f, 31f); return true;
+                case "page_6_clut_29507": island = new Rect(192.5f, 103.5f, 31f, 24f); return true;
+                case "page_6_clut_29508": island = new Rect(192.5f, 64.5f, 16f, 31f); return true;
+                default: return false;
+            }
         }
 
         // A streamed object texture of this interior finished downloading: swap only the surfaces using it.
@@ -30,7 +41,9 @@ namespace AzureDreamsReimagined
             bool changed = false;
             for (int i = 0; i < _runtimeMaterials.Length && i < _interiorObjectBaseTextures.Length; i++)
             {
-                if (!_interiorObjectBaseTextures[i] || _interiorObjectBaseTextures[i].name != textureName) continue;
+                if (!_interiorObjectBaseTextures[i]) continue;
+                string sheet = TryGetRestaurantChairWood(i, out _) ? RestaurantChairWood : _interiorObjectBaseTextures[i].name;
+                if (sheet != textureName) continue;
                 ApplyInteriorObjectSurface(i);
                 changed = true;
             }
@@ -55,6 +68,12 @@ namespace AzureDreamsReimagined
 
         private void RefreshInteriorObjectStyle()
         {
+            if (_mesh && _restaurantTableUv != null)
+                _mesh.uv = AssetMode.IsReimagined ? _restaurantTableUv : _restaurantOriginalUv;
+            if (_mesh && _ghoshTableStoneUv != null)
+                _mesh.uv = AssetMode.IsReimagined ? _ghoshTableStoneUv : _ghoshTableOriginalUv;
+            if (_mesh && _genericFurnitureWoodUv != null)
+                _mesh.uv = AssetMode.IsReimagined ? _genericFurnitureWoodUv : _genericFurnitureOriginalUv;
             if (_runtimeMaterials == null || _interiorObjectBaseTextures == null) return;
             for (int i = 0; i < _runtimeMaterials.Length; i++)
                 ApplyInteriorObjectSurface(i);
@@ -104,7 +123,10 @@ namespace AzureDreamsReimagined
             var material = _runtimeMaterials[index];
             var native = _interiorObjectBaseTextures[index];
             if (!material || !native) return;
-            var selected = ResolveInteriorObjectTexture(native);
+            bool chair = TryGetRestaurantChairWood(index, out Rect island);
+            string sheet = chair ? RestaurantChairWood : native.name;
+            var selected = AssetMode.IsReimagined && !string.IsNullOrEmpty(interiorId)
+                ? AssetMode.Load<Texture2D>($"Town/InteriorObjects/{interiorId}/{sheet}") ?? native : native;
             bool hasHdReplacement = selected && selected != native;
             Shader targetShader = _interiorObjectBaseShaders != null && index < _interiorObjectBaseShaders.Length
                 ? _interiorObjectBaseShaders[index] : null;
@@ -115,8 +137,23 @@ namespace AzureDreamsReimagined
             }
             if (targetShader && material.shader != targetShader) material.shader = targetShader;
             RestoreInteriorObjectTextureProperties(index, material);
-            if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", selected);
+            if (material.HasProperty("_MainTex"))
+            {
+                material.SetTexture("_MainTex", selected);
+                if (chair)
+                {
+                    // Same clean timber as the table aprons. Keep retail UVs until the HD atlas arrives.
+                    Vector2 scale = hasHdReplacement
+                        ? new Vector2(30f / (4f * island.width), 34f / (4f * island.height)) : Vector2.one;
+                    Vector2 offset = hasHdReplacement
+                        ? new Vector2(149f, 791f) / 1024f - Vector2.Scale(island.position / 256f, scale)
+                        : Vector2.zero;
+                    material.SetTextureScale("_MainTex", scale);
+                    material.SetTextureOffset("_MainTex", offset);
+                }
+            }
             else if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", selected);
+            ApplyRedPlantSurface(material, native.name);
         }
     }
 }

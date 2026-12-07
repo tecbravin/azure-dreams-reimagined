@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace AzureDreamsReimagined
@@ -23,21 +23,12 @@ namespace AzureDreamsReimagined
         private float _settingsContentWidth;
         private InputAction _attackAction, _returnAction, _faceAction, _rotateLeftAction, _rotateRightAction;
         private InputAction[] _settingsOwnedActions;
-        private (InputAction action, int index, string en, string pt)[] _mappingRows;
 
-        private bool MenuDirectionPressed(int binding)
+        private bool MenuDirectionPressed(int binding) => binding switch
         {
-            var keyboard = Keyboard.current;
-            if (keyboard == null || _move == null) return false;
-            for (int index = binding; index <= binding + 5; index += 5)
-            {
-                string path = _move.bindings[index].effectivePath;
-                if (!string.IsNullOrEmpty(path) &&
-                    InputSystem.FindControl(path) is UnityEngine.InputSystem.Controls.ButtonControl button &&
-                    button.wasPressedThisFrame) return true;
-            }
-            return false;
-        }
+            1 => _menuPressedY > 0, 2 => _menuPressedY < 0,
+            3 => _menuPressedX < 0, 4 => _menuPressedX > 0, _ => false
+        };
 
         private void InitializeSettings()
         {
@@ -51,43 +42,18 @@ namespace AzureDreamsReimagined
             _faceAction = new InputAction("Face direction", InputActionType.Button, "<Keyboard>/c");
             _rotateLeftAction = new InputAction("Rotate left", InputActionType.Button, "<Keyboard>/k");
             _rotateRightAction = new InputAction("Rotate right", InputActionType.Button, "<Keyboard>/l");
-            _settingsOwnedActions = new[] { _attackAction, _returnAction, _faceAction, _rotateLeftAction, _rotateRightAction };
-            _mappingRows = new (InputAction, int, string, string)[]
-            {
-                (_move, 1, "Move up", "Mover para cima"),
-                (_move, 2, "Move down", "Mover para baixo"),
-                (_move, 3, "Move left", "Mover para a esquerda"),
-                (_move, 4, "Move right", "Mover para a direita"),
-                (_move, 6, "Move up (alternate)", "Mover para cima (alternativo)"),
-                (_move, 7, "Move down (alternate)", "Mover para baixo (alternativo)"),
-                (_move, 8, "Move left (alternate)", "Mover para a esquerda (alternativo)"),
-                (_move, 9, "Move right (alternate)", "Mover para a direita (alternativo)"),
-                (_interact, 0, "Interact / confirm / face", "Interagir / confirmar / virar"),
-                (_cancel, 0, "Back / cancel / skip", "Voltar / cancelar / pular"),
-                (_wait, 0, "Jump / wait", "Pular / esperar"),
-                (_runAction, 0, "Run", "Correr"),
-                (_liftAction, 0, "Lift / put down / sort", "Levantar / baixar / ordenar"),
-                (_attackAction, 0, "Attack / throw", "Atacar / arremessar"),
-                (_inventoryAction, 0, "Inventory", "Inventário"),
-                (_familiarCommand, 0, "Familiar follow / wait", "Familiar seguir / esperar"),
-                (_mapAction, 0, "Map", "Mapa"),
-                (_faceAction, 0, "Face direction", "Virar sem andar"),
-                (_skipAction, 0, "Skip turn [T]", "Pular turno [T]"),
-                (_rotateLeftAction, 0, "Rotate camera left", "Girar câmera à esquerda"),
-                (_rotateRightAction, 0, "Rotate camera right", "Girar câmera à direita"),
-            };
-            foreach (var row in _mappingRows)
-            {
-                string path = PlayerPrefs.GetString(BindingPreference(row.action, row.index));
-                if (!string.IsNullOrEmpty(path)) row.action.ApplyBindingOverride(row.index, path);
-            }
+            _settingsAction = new InputAction("Settings", InputActionType.Button, "<Keyboard>/o");
+            _zoomInAction = new InputAction("Zoom in", InputActionType.Button, "<Mouse>/scroll/up");
+            _zoomOutAction = new InputAction("Zoom out", InputActionType.Button, "<Mouse>/scroll/down");
+            _settingsOwnedActions = new[] { _attackAction, _returnAction, _faceAction, _rotateLeftAction, _rotateRightAction,
+                _settingsAction, _zoomInAction, _zoomOutAction };
+            InitializeDualInput();
             foreach (var action in _settingsOwnedActions) action.Enable();
         }
 
-        private static string BindingPreference(InputAction action, int index) => $"ad_settings_key_{action.name}_{index}";
-        private string CancelKey => _cancel?.GetBindingDisplayString() ?? "Q";
+        private string CancelKey => BindingLabel(_cancel, "Q");
         private string WithCancelHint(string en, string pt) => $"{T(en, pt)} [{CancelKey}]";
-        private string InteractKey => _interact?.GetBindingDisplayString() ?? "E";
+        private string InteractKey => BindingLabel(_interact, "E");
         private string WithInteractHint(string en, string pt) => $"{T(en, pt)} [{InteractKey}]";
 
         private void SetAutorun(bool value)
@@ -132,7 +98,7 @@ namespace AzureDreamsReimagined
             if (_settingsOwnedActions == null) return;
             foreach (var action in _settingsOwnedActions) action.Dispose();
             _settingsOwnedActions = null;
-            _mappingRows = null;
+            _inputMapping = null;
         }
 
         private void ResetSettingsInput()
@@ -164,47 +130,34 @@ namespace AzureDreamsReimagined
             _returnTitleConfirmation = false;
             _rebindingRow = -1;
             SaveAudioSettings();
+            FinishJordaControlsMapping();
         }
 
         private bool HandleSettingsInput()
         {
-            var keys = Keyboard.current;
-            if (keys == null) return _settingsOpen;
+            if (HandleBindingCapture()) return true;
             if (!_settingsOpen)
             {
-                if (!keys.oKey.wasPressedThisFrame) return false;
+                if (_settingsAction?.WasPressedThisFrame() != true) return false;
                 OpenSettings();
                 PlayRetailSound(RetailSfx.Confirm);
                 return true;
             }
-            if (keys.oKey.wasPressedThisFrame) { PlayRetailSound(RetailSfx.Cancel); CloseSettings(); return true; }
+            if (_settingsAction?.WasPressedThisFrame() == true) { PlayRetailSound(RetailSfx.Cancel); CloseSettings(); return true; }
             if ((_cancel?.WasPressedThisFrame() == true))
             {
                 PlayRetailSound(RetailSfx.Cancel);
                 if (_returnTitleConfirmation) _returnTitleConfirmation = false;
                 else if (_rebindingRow >= 0) _rebindingRow = -1;
-                else if (_mappingOpen || _graphicsSettingsOpen) _mappingOpen = _graphicsSettingsOpen = false;
+                else if (_mappingOpen) CloseInputMapping();
+                else if (_graphicsSettingsOpen) _graphicsSettingsOpen = false;
                 else CloseSettings();
                 return true;
             }
-            if (_rebindingRow >= 0)
-            {
-                if (Time.frameCount > _rebindStartFrame)
-                {
-                    foreach (var key in keys.allKeys)
-                    {
-                        if (!key.wasPressedThisFrame) continue;
-                        RebindSettingsKey(key);
-                        break;
-                    }
-                }
-                return true;
-            }
-
             if (_graphicsSettingsOpen) return true;
 
             int vertical = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
-            bool confirm = keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame;
+            bool confirm = ConfirmPressed;
             if (_returnTitleConfirmation)
             {
                 int direction = vertical != 0 ? vertical : MenuDirectionPressed(3) ? -1 : MenuDirectionPressed(4) ? 1 : 0;
@@ -218,17 +171,20 @@ namespace AzureDreamsReimagined
             }
             if (_mappingOpen)
             {
+                int horizontal = MenuDirectionPressed(3) ? -1 : MenuDirectionPressed(4) ? 1 : 0;
+                if (horizontal != 0) _mappingSlot = Mathf.Clamp(_mappingSlot + horizontal, 0, 1);
+                if (Keyboard.current?.deleteKey.wasPressedThisFrame == true && _mappingRow < _inputMapping.Entries.Count) ClearMappedSlot(_mappingRow, _mappingSlot);
                 if (vertical != 0)
                 {
                     int previous = _mappingRow;
-                    _mappingRow = Mathf.Clamp(_mappingRow + vertical, 0, _mappingRows.Length - 1);
-                    _mappingScroll.y = _mappingRow * MappingRowHeight;
+                    _mappingRow = Mathf.Clamp(_mappingRow + vertical, 0, _inputMapping.Entries.Count + 3);
+                    _mappingScroll.y = Mathf.Max(0, _mappingRow - 1) * MappingRowHeight;
                     if (_mappingRow != previous) PlayRetailSound(RetailSfx.Cursor);
                 }
                 if (confirm)
                 {
                     PlayRetailSound(RetailSfx.Confirm);
-                    BeginRebinding(_mappingRow);
+                    ActivateMappingSelection();
                 }
             }
             else
@@ -282,61 +238,47 @@ namespace AzureDreamsReimagined
         {
             _settingsRow = 6;
             _mappingOpen = true;
+            _mappingDevice = _usingGamepad ? PlayerInputMapping.Device.Gamepad : PlayerInputMapping.Device.KeyboardMouse;
             _mappingRow = 0;
             _mappingScroll = Vector2.zero;
             _mappingNotice = null;
         }
 
-        private void BeginRebinding(int row)
+        private void BeginRebinding(int row) => BeginRebinding(row, _mappingSlot);
+
+        private void BeginRebinding(int row, int slot)
         {
             _mappingRow = _rebindingRow = row;
+            _mappingSlot = _rebindingSlot = slot;
             _mappingNotice = null;
+            _bindingCaptureArmed = false;
             _rebindStartFrame = Time.frameCount;
+            _bindingCaptureDeadline = Time.unscaledTime + 10f;
         }
 
-        private void RebindSettingsKey(UnityEngine.InputSystem.Controls.KeyControl key)
+        private void ActivateMappingSelection()
         {
-            var row = _mappingRows[_rebindingRow];
-            Key code = key.keyCode;
-            bool navigationKey = code is Key.UpArrow or Key.DownArrow or Key.LeftArrow or Key.RightArrow;
-            if ((navigationKey && row.action != _move) ||
-                code is Key.Enter or Key.NumpadEnter or Key.LeftAlt or Key.RightAlt or Key.LeftMeta or Key.RightMeta
-                or Key.F1 or Key.F2 or Key.O or Key.Numpad3 or Key.Numpad5 or Key.Numpad6 or Key.Numpad7 or Key.Numpad8 or Key.Numpad9 or Key.Numpad0)
-            {
-                _mappingNotice = T("This key is reserved. Try another key.", "Essa tecla é reservada. Tente outra.");
-                return;
-            }
-            if (InputControlPath.Matches(row.action.bindings[row.index].effectivePath, key))
-            {
-                _rebindingRow = -1;
-                _mappingNotice = null;
-                return;
-            }
-            foreach (var other in _mappingRows)
-            {
-                if (!InputControlPath.Matches(other.action.bindings[other.index].effectivePath, key)) continue;
-                _mappingNotice = T($"Already assigned to {other.en}.", $"Já atribuída a: {other.pt}.");
-                return;
-            }
-            string path = "<Keyboard>/" + key.name;
-            row.action.ApplyBindingOverride(row.index, path);
-            PlayerPrefs.SetString(BindingPreference(row.action, row.index), path);
-            PlayerPrefs.Save();
-            _rebindingRow = -1;
+            int count = _inputMapping.Entries.Count;
+            if (_mappingRow < count) BeginRebinding(_mappingRow);
+            else if (_mappingRow == count) SwitchMappingDevice();
+            else if (_mappingRow == count + 1) ClearMappedSlot(Mathf.Clamp(_lastMappingActionRow, 0, count - 1), _mappingSlot);
+            else if (_mappingRow == count + 2) RestoreDefaultBindings();
+            else CloseInputMapping();
+        }
+
+        private int _lastMappingActionRow;
+        private void SwitchMappingDevice()
+        {
+            _mappingDevice = _mappingDevice == PlayerInputMapping.Device.Gamepad ? PlayerInputMapping.Device.KeyboardMouse : PlayerInputMapping.Device.Gamepad;
             _mappingNotice = null;
-            PlayRetailSound(RetailSfx.Confirm);
         }
 
         private void RestoreDefaultBindings()
         {
-            foreach (var row in _mappingRows)
-            {
-                row.action.RemoveBindingOverride(row.index);
-                PlayerPrefs.DeleteKey(BindingPreference(row.action, row.index));
-            }
+            _inputMapping.RestoreDefaults(_mappingDevice);
             PlayerPrefs.Save();
             _rebindingRow = -1;
-            _mappingNotice = T("Default keys restored.", "Teclas padrão restauradas.");
+            _mappingNotice = T("Defaults restored for this device.", "Padrões restaurados para este dispositivo.");
         }
 
         // Settings, graphics and input mapping are drawn with the HUD-style form (HudForm.cs):
@@ -486,62 +428,68 @@ namespace AzureDreamsReimagined
 
         private void DrawInputMappingRows(Rect body)
         {
-            const float footerRows = 2f;
-            float footerHeight = footerRows * (SettingsRowHeight + HudRowGap);
-            HudFormLabel(new Rect(body.x, body.y, body.width, SettingsRowHeight), _mappingNotice ?? (_rebindingRow >= 0
-                ? T($"Press a new key, or {CancelKey} to cancel.", $"Pressione uma nova tecla ou {CancelKey} para cancelar.")
-                : T("Choose a control to change its key.", "Escolha um controle para trocar sua tecla.")));
-            var viewport = new Rect(body.x, body.y + SettingsRowHeight + 6f, body.width,
-                body.height - SettingsRowHeight - 6f - footerHeight);
+            if (_inputMapping == null) return;
+            int count = _inputMapping.Entries.Count;
+            if (_mappingRow < count) _lastMappingActionRow = _mappingRow;
+            float half = (body.width - 6f) * .5f;
+            GUI.enabled = _rebindingRow < 0;
+            if (HudFormButton(new Rect(body.x, body.y, half, 28f), T("Keyboard / mouse", "Teclado / mouse"), _mappingDevice == PlayerInputMapping.Device.KeyboardMouse))
+                _mappingDevice = PlayerInputMapping.Device.KeyboardMouse;
+            if (HudFormButton(new Rect(body.x + half + 6f, body.y, half, 28f), T("Gamepad", "Controle"), _mappingDevice == PlayerInputMapping.Device.Gamepad))
+                _mappingDevice = PlayerInputMapping.Device.Gamepad;
+            GUI.enabled = true;
+            HudFormLabel(new Rect(body.x, body.y + 30f, body.width, 28f), _mappingNotice ?? (_rebindingRow >= 0
+                ? T("Release, then press a button (10s). Esc cancels.", "Solte e pressione um botão (10s). Esc cancela.")
+                : T("Choose slot 1 or 2. Left/right switches slots.", "Escolha o atalho 1 ou 2. Esquerda/direita alterna.")));
+            var viewport = new Rect(body.x, body.y + 60f, body.width, body.height - 60f);
             BeginHudForm(viewport, _mappingScroll.y, _mappingContentHeight);
-            for (int i = 0; i < _mappingRows.Length; i++)
+            for (int i = 0; i < count; i++)
             {
-                // MappingRowHeight (36.4) is the step HandleSettingsInput scrolls by.
                 if (!HudFormRow(MappingRowHeight - HudRowGap, out var row)) continue;
-                var mapping = _mappingRows[i];
-                const float bindingWidth = 162.5f;
-                HudFormLabel(new Rect(row.x, row.y, row.width - bindingWidth - 8f, row.height),
-                    T(mapping.en, mapping.pt), i == _mappingRow);
-                string binding = i == _rebindingRow ? "…" : mapping.action.GetBindingDisplayString(mapping.index);
-                if (HudFormButton(new Rect(row.xMax - bindingWidth, row.y, bindingWidth, row.height), binding, i == _mappingRow))
-                    BeginRebinding(i);
+                var entry = _inputMapping.Entries[i];
+                float slotWidth = Mathf.Min(120f, row.width * .25f);
+                float labelWidth = row.width - slotWidth * 2f - 12f;
+                HudFormLabel(new Rect(row.x, row.y, labelWidth, row.height), T(entry.English, entry.Portuguese), i == _mappingRow);
+                for (int slot = 0; slot < 2; slot++)
+                {
+                    string binding = i == _rebindingRow && slot == _rebindingSlot ? "…" : _inputMapping.Display(entry, _mappingDevice, slot);
+                    GUI.enabled = _rebindingRow < 0;
+                    if (HudFormButton(new Rect(row.x + labelWidth + 6f + slot * (slotWidth + 6f), row.y, slotWidth, row.height),
+                        (slot + 1) + ": " + binding, i == _mappingRow && slot == _mappingSlot)) BeginRebinding(i, slot);
+                    GUI.enabled = true;
+                }
             }
+            GUI.enabled = _rebindingRow < 0;
+            if (HudFormRow(SettingsRowHeight, out var deviceRow) && HudFormButton(deviceRow, T("Switch device", "Alternar dispositivo"), _mappingRow == count)) SwitchMappingDevice();
+            if (HudFormRow(SettingsRowHeight, out var clearRow) && HudFormButton(clearRow, T("Clear selected slot", "Limpar atalho selecionado"), _mappingRow == count + 1)) ClearMappedSlot(_lastMappingActionRow, _mappingSlot);
+            if (HudFormRow(SettingsRowHeight, out var restoreRow) && HudFormButton(restoreRow, T("Restore this device", "Restaurar este dispositivo"), _mappingRow == count + 2)) RestoreDefaultBindings();
+            if (HudFormRow(SettingsRowHeight, out var backRow) && HudFormButton(backRow, WithCancelHint("Back", "Voltar"), _mappingRow == count + 3)) CloseInputMapping();
+            GUI.enabled = true;
             _mappingScroll.y = EndHudForm(out _mappingContentHeight);
-
-            float y = body.yMax - footerHeight + HudRowGap;
-            HudFormLabel(new Rect(body.x, y, body.width, SettingsRowHeight),
-                T("Fixed controls: O (settings), mouse wheel (zoom)", "Controles fixos: O (configurações), roda do mouse (zoom)"));
-            y += SettingsRowHeight + HudRowGap;
-            float half = (body.width - 6f) * 0.5f;
-            if (HudFormButton(new Rect(body.x, y, half, SettingsRowHeight), T("Restore default keys", "Restaurar teclas padrão")))
-                RestoreDefaultBindings();
-            if (HudFormButton(new Rect(body.x + half + 6f, y, half, SettingsRowHeight), WithCancelHint("Back", "Voltar"), confirmSound: false))
-            {
-                PlayRetailSound(RetailSfx.Cancel);
-                _rebindingRow = -1;
-                _mappingOpen = false;
-            }
         }
 
         private string ControlsHint()
         {
-            string move = string.Join("/", _move.GetBindingDisplayString(1), _move.GetBindingDisplayString(3),
-                _move.GetBindingDisplayString(2), _move.GetBindingDisplayString(4));
+            string move = string.Join("/", BindingLabel(_move, direction: 1), BindingLabel(_move, direction: 3),
+                BindingLabel(_move, direction: 2), BindingLabel(_move, direction: 4));
             string interact = InteractKey;
-            string inventory = _inventoryAction.GetBindingDisplayString();
-            string wait = _wait.GetBindingDisplayString();
-            string run = _runAction.GetBindingDisplayString();
-            string lift = _liftAction.GetBindingDisplayString();
-            string attack = _attackAction.GetBindingDisplayString();
-            string map = _mapAction.GetBindingDisplayString();
-            string familiar = _familiarCommand.GetBindingDisplayString();
-            string turn = _faceAction.GetBindingDisplayString();
-            string rotate = _rotateLeftAction.GetBindingDisplayString() + "/" + _rotateRightAction.GetBindingDisplayString();
+            string inventory = BindingLabel(_inventoryAction);
+            string wait = BindingLabel(_cancel);
+            string skip = BindingLabel(_skipAction);
+            string run = BindingLabel(_runAction);
+            string lift = BindingLabel(_liftAction);
+            string attack = BindingLabel(_attackAction);
+            string map = BindingLabel(_mapAction);
+            string familiar = BindingLabel(_familiarCommand);
+            string turn = BindingLabel(_faceAction);
+            string settings = BindingLabel(_settingsAction, "O");
+            string zoom = BindingLabel(_zoomInAction) + "/" + BindingLabel(_zoomOutAction);
+            string rotate = BindingLabel(_rotateLeftAction) + "/" + BindingLabel(_rotateRightAction);
             return _area == Area.Town
-                ? T($"{move}: move   {interact}: interact   {wait}: jump\n{run}: run   {lift}: lift   {inventory}: inventory\nWheel: zoom   {rotate}: rotate camera\nO: settings",
-                    $"{move}: mover   {interact}: interagir   {wait}: pular\n{run}: correr   {lift}: levantar   {inventory}: inventário\nRoda do mouse: zoom   {rotate}: girar câmera\nO: configurações")
-                : T($"{move}: move   {interact} or {turn} + direction: face\n{attack}: attack   {wait}: wait   {interact}: interact\n{map}: map   {lift}: lift   {inventory}: inventory   {familiar}: familiar\nHold toward an enemy to push; hold {interact} too to stay in place\nHold {run}+{lift} to pass turns   O: settings",
-                    $"{move}: mover   {interact} ou {turn} + direção: virar\n{attack}: atacar   {wait}: esperar   {interact}: interagir\n{map}: mapa   {lift}: levantar   {inventory}: inventário   {familiar}: familiar\nSegure na direção do inimigo para empurrar. Segure {interact} junto para ficar no lugar\nSegure {run}+{lift} para passar turnos   O: opções");
+                ? T($"{move}: move   {interact}: interact   {wait}: jump\n{run}: run   {lift}: lift   {inventory}: inventory\n{zoom}: zoom   {rotate}: rotate camera\n{settings}: settings",
+                    $"{move}: mover   {interact}: interagir   {wait}: pular\n{run}: correr   {lift}: levantar   {inventory}: inventário\n{zoom}: zoom   {rotate}: girar câmera\n{settings}: configurações")
+                : T($"{move}: move   {interact} or {turn} + direction: face\n{attack}: attack   {skip}: pass turn   {interact}: interact\n{map}: map   {lift}: lift   {inventory}: inventory   {familiar}: familiar\nHold toward an enemy to push; hold {interact} too to stay in place\nHold {run}+{lift} to pass turns   {settings}: settings",
+                    $"{move}: mover   {interact} ou {turn} + direção: virar\n{attack}: atacar   {skip}: passar turno   {interact}: interagir\n{map}: mapa   {lift}: levantar   {inventory}: inventário   {familiar}: familiar\nSegure na direção do inimigo para empurrar. Segure {interact} junto para ficar no lugar\nSegure {run}+{lift} para passar turnos   {settings}: opções");
         }
     }
 }

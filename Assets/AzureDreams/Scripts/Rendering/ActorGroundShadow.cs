@@ -59,12 +59,15 @@ namespace AzureDreamsReimagined.Rendering
         // Last values written to the shadow renderers: most actors stand still, so almost every frame
         // would otherwise re-set identical transforms, colours, sprites and property blocks.
         private Vector3 _blobPos = new(float.NaN, 0f, 0f), _blobScale, _silPos = new(float.NaN, 0f, 0f), _silScale;
+        private Quaternion _blobRotation;
         private Color _blobColor = new(float.NaN, 0f, 0f, 0f), _silColor = new(float.NaN, 0f, 0f, 0f);
         private Texture _silTexture;
         private float _silColorKey = float.NaN;
         private bool _silFlipX, _silFlipY;
         internal bool ContactOverride { get; set; }
         internal bool SoftContactOnly { get; set; }
+        private KohSpriteView _kohContact;
+        internal void ConfigureKohContact(KohSpriteView koh) => _kohContact = koh;
 
         private void OnDisable()
         {
@@ -135,8 +138,32 @@ namespace AzureDreamsReimagined.Rendering
             // Contact shadow: slightly stretched along the light and nudged towards it.
             float contact = width * 0.6f * rise;
             if (_blob.sprite != s_softBlob) _blob.sprite = s_softBlob;
-            PlaceBlob(floor + LightCast * (contact * 0.12f), flat, new Vector3(contact, contact * 1.15f, 1f));
-            SetBlobColor(new Color(0f, 0f, 0f, ContactStrength * fade * rise));
+            bool boots = _kohContact && _kohContact.HasBootContact && _sprite == _kohContact.GroundContactSprite &&
+                !(_depth && _depth.IsSeated);
+            if (boots)
+            {
+                // A compact, darker contact directly below Koh's soles makes the load-bearing foot
+                // read against the floor. Keep the long cast silhouette and all other actors unchanged.
+                var camera = _kohContact.GroundContactCamera;
+                var contactFloor = floor;
+                var rotation = flat;
+                if (camera && camera.transform.forward.y < -.05f)
+                {
+                    Vector3 foot = _sprite.transform.position;
+                    var ray = camera.ScreenPointToRay(camera.WorldToScreenPoint(foot));
+                    contactFloor = AuraBikeGroundContact.ProjectToFloor(ray.origin, ray.direction, floor.y);
+                    rotation = Quaternion.Euler(90f, camera.transform.eulerAngles.y, 0f);
+                }
+                float pressure = Mathf.Clamp01(1f - elevation * 3f);
+                contact = width * .48f;
+                PlaceBlob(contactFloor, rotation, new Vector3(contact, contact * .7f, 1f));
+                SetBlobColor(new Color(0f, 0f, 0f, .68f * fade * pressure));
+            }
+            else
+            {
+                PlaceBlob(floor + LightCast * (contact * 0.12f), flat, new Vector3(contact, contact * 1.15f, 1f));
+                SetBlobColor(new Color(0f, 0f, 0f, ContactStrength * fade * rise));
+            }
 
             bool seated = _depth && _depth.IsSeated;
             bool silhouette = _sprite && !seated && !SoftContactOnly && SupportsSilhouette(_sprite);
@@ -193,10 +220,10 @@ namespace AzureDreamsReimagined.Rendering
 
         private void PlaceBlob(Vector3 position, Quaternion rotation, Vector3 scale)
         {
-            if (position == _blobPos && scale == _blobScale) return;
+            if (position == _blobPos && scale == _blobScale && rotation == _blobRotation) return;
             _blob.transform.SetPositionAndRotation(position, rotation);
             _blob.transform.localScale = scale;
-            _blobPos = position; _blobScale = scale;
+            _blobPos = position; _blobScale = scale; _blobRotation = rotation;
         }
 
         private void SetBlobColor(Color color)

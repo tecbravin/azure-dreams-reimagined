@@ -15,6 +15,9 @@ for kit,banks in [('KohExtraSheetsHD',['bath','swimming','swimsuit']),('KohBagBi
      c=ar[row*cell:(row+1)*cell,col*cell:(col+1)*cell];mask=np.zeros((cell,cell),bool);mask[y*3:(y+h)*3,x*3:(x+w)*3]=True;c[~mask]=0
    a=Image.fromarray(ar)
   dst=O/(bank+'.png');a.save(dst)
+  if bank=='bag':
+   from build_koh_bag_grounding import build
+   build(dst)
   meta=Path(str(dst)+'.meta')
   if not meta.exists():
    template=Path(str(O/'attack.png')+'.meta').read_text();template=re.sub(r'guid: [0-9a-f]+','guid: '+uuid.uuid4().hex,template,count=1);meta.write_text(template)

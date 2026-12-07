@@ -187,5 +187,16 @@ namespace AzureDreamsReimagined
 
         internal static IReadOnlyList<Vector2Int> GetTownCells(string npcId) =>
             TownPlacements.TryGetValue(npcId, out var cells) ? cells : Array.Empty<Vector2Int>();
+
+        internal static void CollectInteriorArt(string roomId, List<string> paths)
+        {
+            foreach (var placement in InteriorPlacements)
+            {
+                if (placement.RoomId != roomId) continue;
+                string bank = RetailResidentBanks.BankFor(placement.NpcId);
+                string path = bank == null ? null : RetailTownResidentSpriteView.ResidentArtPath(bank);
+                if (path != null && !paths.Contains(path) && StreamedTextures.Handles(path)) paths.Add(path);
+            }
+        }
     }
 }

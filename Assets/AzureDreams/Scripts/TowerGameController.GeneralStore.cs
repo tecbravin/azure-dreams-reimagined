@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -113,7 +113,7 @@ namespace AzureDreamsReimagined
                 if (_generalStoreConfirm) BuyGeneralStoreItem();
                 else if (GeneralStoreOptionCount > 0) ChooseGeneralStoreRow(_generalStoreSelection);
             }
-            else if (!_generalStoreConfirm && GeneralStoreOptionCount > 0 && Keyboard.current is { } keyboard)
+            else if (!_generalStoreConfirm && GeneralStoreOptionCount > 0 && InputAvailable)
             {
                 int step = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
                 int row = Mathf.Clamp(_generalStoreSelection + step, 0, GeneralStoreOptionCount - 1);
@@ -251,6 +251,7 @@ namespace AzureDreamsReimagined
 
         private Texture2D GeneralStoreIcon(string id)
         {
+            if (GiftSubtype(id) > 0) return SuppliedItemSprite("gift_box")?.texture;
             string iconAsset = FindGeneralStoreEntry(id)?.iconAsset;
             string key = string.IsNullOrEmpty(iconAsset) ? id : iconAsset;
             if (!_generalStoreIcons.TryGetValue(key, out var icon))

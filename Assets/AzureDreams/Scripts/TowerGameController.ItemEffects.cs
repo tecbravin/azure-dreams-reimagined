@@ -156,6 +156,17 @@ namespace AzureDreamsReimagined
             int mp = target.CurrentMp, maxHp = target.MaxHp, maxMp = target.MaxMp,
                 attack = target.CurrentAttack, defense = target.CurrentDefense, level = target.Level;
             ApplyInventoryEffectCore(item, target, thrown);
+            bool hpBonus = item.Kind == ItemKind.Herb &&
+                (item.Subtype == 1 || item.Subtype == ShopMedicinalHerbSubtype) && target.MaxHp > maxHp;
+            bool mpBonus = IsPitaFruit(item) && target.MaxMp > maxMp;
+            if (hpBonus || mpBonus)
+            {
+                PlayRetailSound(RetailSfx.AttributeIncrease);
+                string name = TowerCombatName(target);
+                string attribute = hpBonus ? T("maximum HP", "vida máxima") : T("maximum MP", "MP máximo");
+                _message = JoinTowerMessages(_message, T($"{name} increased {attribute} by 1!",
+                    $"{name} aumentou {attribute} em 1!"));
+            }
             if (target.CurrentMp > mp || target.MaxHp > maxHp || target.MaxMp > maxMp ||
                 target.CurrentAttack > attack || target.CurrentDefense > defense || target.Level > level)
                 BenefitFlash(target);
@@ -475,7 +486,7 @@ namespace AzureDreamsReimagined
         private static void RestoreDefense(ActorRecord actor) =>
             actor.CurrentDefense = (byte)Mathf.Max(actor.CurrentDefense, actor.EffectiveDefense);
 
-        private void ApplyMedicinalHerb(ActorRecord actor)
+        private void ApplyMedicinalHerb(ActorRecord actor, int recovery = 20)
         {
             int health = actor == _playerActor ? _health : actor == _familiarActor ? _familiarHealth : actor.Hp;
             if (health > 0 && health == actor.MaxHp && actor.MaxHp < byte.MaxValue)
@@ -484,7 +495,7 @@ namespace AzureDreamsReimagined
                 actor.MaxHp++;
                 actor.Hp = actor.MaxHp;
             }
-            AdjustItemHealth(actor, 20);
+            AdjustItemHealth(actor, recovery);
         }
 
         private void ApplyHerb(DungeonItemEntry item, ActorRecord actor)
@@ -492,7 +503,7 @@ namespace AzureDreamsReimagined
             switch (item.Subtype)
             {
                 case 1: ApplyMedicinalHerb(actor); break;
-                case ShopMedicinalHerbSubtype: AdjustItemHealth(actor, item.Param > 0 ? item.Param : 20); break;
+                case ShopMedicinalHerbSubtype: ApplyMedicinalHerb(actor, item.Param > 0 ? item.Param : 20); break;
                 case 2: Status(actor, StatusId.POISON, 0); break;
                 case 3: Status(actor, StatusId.CONFUSION, 0); break;
                 case 4: Status(actor, StatusId.SLEEP, 0); break;
@@ -869,7 +880,9 @@ namespace AzureDreamsReimagined
                 actor.HitBaseline = Combat.HasStatus(actor, StatusId.BLIND)
                     ? StatByte(weaponAccuracy - 32)
                     : weaponAccuracy;
-                actor.Luck = AttackLuck(actor);
+                // killer/update_eligible_actor_action_alt.c: psyched attacks temporarily use Luck 255.
+                actor.Luck = actor.Species == (byte)MonsterSpecies.KILLER &&
+                    RollSpeciesAiOnce(actor, 64) ? (byte)255 : AttackLuck(actor);
                 target.Shield = trollSword ? null : shield;
 
                 int weaponModifier = IsTroll(actor) && IsTrollWeapon(weapon) ? ItemSystem.GetEquipmentModifier(weapon) : 0;

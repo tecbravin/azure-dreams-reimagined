@@ -11,6 +11,12 @@ namespace AzureDreamsReimagined
         private enum FamiliarOrderPicker { None, Formation, Ai, Fusion }
         private enum FamiliarMagic { Heal, Attack, Ward }
         private const int FamiliarAiCount = (int)FamiliarAi.MixMagic;
+        // Display numbers are independent of the persisted enum values.
+        private static readonly FamiliarAi[] FamiliarAiMenuOrder =
+        {
+            FamiliarAi.Wait, FamiliarAi.Follow, FamiliarAi.MixMagic,
+            FamiliarAi.Support, FamiliarAi.Direct, FamiliarAi.Aggressive
+        };
         private const float FamiliarAiPanelHeight = 39f + FamiliarAiCount * 29f;
         private const int FusionOrderIndex = 2;
         private int FamiliarOrderCount => HasBlueCollar ? 3 : 2;
@@ -117,7 +123,11 @@ namespace AzureDreamsReimagined
                 orders.Offset = CollarFormationOffset(actor);
                 return orders;
             }
-            orders = new FamiliarOrders { Offset = CollarFormationOffset(actor) };
+            orders = new FamiliarOrders
+            {
+                Offset = CollarFormationOffset(actor),
+                Ai = actor.Species == (int)MonsterSpecies.KEWNE ? FamiliarAi.Support : FamiliarAi.Direct
+            };
             _familiarOrders.Add(actor, orders);
             return orders;
         }
@@ -219,7 +229,7 @@ namespace AzureDreamsReimagined
 
         private static string FamiliarAiLabel(FamiliarAi ai) => ai switch
         {
-            FamiliarAi.Wait => T("Stay still", "Ficar parado"),
+            FamiliarAi.Wait => T("Stay", "Ficar parado"),
             FamiliarAi.Follow => T("Follow", "Seguir"),
             FamiliarAi.Support => T("Prefer magic", "Preferir magia"),
             FamiliarAi.Direct => T("Attack directly", "Atacar diretamente"),
@@ -296,12 +306,13 @@ namespace AzureDreamsReimagined
                 case FamiliarOrderPicker.Ai:
                     if (ReadFamiliarAiNumber(UnityEngine.InputSystem.Keyboard.current) is int number && number != 0)
                     {
-                        SetFamiliarAi(actor, (FamiliarAi)number);
+                        SetFamiliarAi(actor, FamiliarAiMenuOrder[number - 1]);
                         break;
                     }
                     if (vertical != 0 || horizontal != 0)
-                        _familiarAiCursor = (FamiliarAi)Mathf.Clamp((int)_familiarAiCursor +
-                            (vertical != 0 ? vertical : horizontal), 1, FamiliarAiCount);
+                        _familiarAiCursor = FamiliarAiMenuOrder[Mathf.Clamp(
+                            System.Array.IndexOf(FamiliarAiMenuOrder, _familiarAiCursor) +
+                            (vertical != 0 ? vertical : horizontal), 0, FamiliarAiCount - 1)];
                     if (confirm) SetFamiliarAi(actor, _familiarAiCursor);
                     break;
                 case FamiliarOrderPicker.Fusion:
@@ -393,7 +404,7 @@ namespace AzureDreamsReimagined
                     T("Change AI", "Mudar IA"), _bodyStyle);
                 for (int i = 1; i <= FamiliarAiCount; i++)
                 {
-                    var ai = (FamiliarAi)i;
+                    var ai = FamiliarAiMenuOrder[i - 1];
                     string label = $"{i}  {FamiliarAiLabel(ai)}";
                     if (DrawInventoryButton(new Rect(panel.x + 10f, panel.y + 34f + (i - 1) * 29f, panel.width - 20f, 26f), label,
                         ai == _familiarAiCursor))

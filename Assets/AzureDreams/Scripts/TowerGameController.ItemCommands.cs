@@ -185,12 +185,25 @@ namespace AzureDreamsReimagined
         }
 
         private bool ScheduleInventoryAction(Action action, bool familiarCasting = false, Vector2Int? summonCell = null,
-            bool curesImmobilization = false)
+            bool curesImmobilization = false, bool windCrystal = false)
         {
             if (_area == Area.Tower)
             {
                 bool canAct = (curesImmobilization || !ItemImmobilized(_playerActor)) &&
                     !SlowBlocksAction(_playerActor) && (!familiarCasting || !SlowBlocksAction(_familiarActor));
+                // Wind Crystal departs before actor planning: no enemy/familiar gets an action,
+                // movement, MP expense or deferred command on the departure turn.
+                if (canAct && windCrystal)
+                {
+                    if (_turnBusy || _returnMagicPlaying) return false;
+                    action();
+                    if (!_returnWithCrystal) return false; // Consumption/effect failed; keep the menu.
+                    _returnWithCrystal = false;
+                    _inventoryOpen = false;
+                    _itemCommandIndex = -1;
+                    StartReturnMagic();
+                    return true;
+                }
                 if (!CommitTowerTurn(Vector2Int.zero, null, Vector2Int.zero, canAct && familiarCasting,
                     canAct ? summonCell : null)) return false;
                 if (canAct) _pendingItemCommand = action;
@@ -416,7 +429,8 @@ namespace AzureDreamsReimagined
                 if (upgradeTarget != null) TemperEquipment(upgradeTarget);
                 else ApplyInventoryEffect(item, target);
                 RefreshInventoryCommands();
-            }, familiarCasting: giving && item.Kind == ItemKind.Ball, curesImmobilization: curesImmobilization);
+            }, familiarCasting: giving && item.Kind == ItemKind.Ball, curesImmobilization: curesImmobilization,
+                windCrystal: item.Kind == ItemKind.Crystal && item.Subtype == 3);
         }
 
         private void ShowLockedEquipmentMessage() => _message = T(

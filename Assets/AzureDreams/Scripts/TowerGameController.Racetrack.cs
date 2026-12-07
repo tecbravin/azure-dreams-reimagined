@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 using AzureDreams.Core;
 
@@ -130,7 +130,7 @@ namespace AzureDreamsReimagined
             }
 
             var keys = Keyboard.current;
-            if (keys != null)
+            if (InputAvailable)
             {
                 int row = (MenuDirectionPressed(2) ? 1 : 0) - (MenuDirectionPressed(1) ? 1 : 0);
                 if (_raceScreen == RaceScreen.Tickets && BoughtRaceTickets == 0)
@@ -264,7 +264,7 @@ namespace AzureDreamsReimagined
             if (_race == null) return;
             _raceForwardPressed |= _interact?.WasPressedThisFrame() == true;
             _raceBackPressed |= _cancel?.WasPressedThisFrame() == true;
-            _raceJumpPressed |= _wait?.WasPressedThisFrame() == true;
+            _raceJumpPressed |= _attackAction?.WasPressedThisFrame() == true;
             const float step = 1f / NyuelRaceSimulation.TicksPerSecond;
             _raceTickClock += dt;
             while (_raceTickClock >= step && !_race.Finished)
@@ -450,9 +450,9 @@ namespace AzureDreamsReimagined
                 DrawHudText(WindowDesignSystem.Content(count), T($"Ready… {seconds}", $"Preparar… {seconds}"), _bodyStyle);
             }
             if (_raceSpectating || (_raceScreen == RaceScreen.Racing && Time.unscaledTime >= _raceHintUntil)) return;
-            string left = _move?.GetBindingDisplayString(3) ?? "A";
-            string right = _move?.GetBindingDisplayString(4) ?? "D";
-            string jump = _wait?.GetBindingDisplayString() ?? "Space";
+            string left = BindingLabel(_move, direction: 3) ?? "A";
+            string right = BindingLabel(_move, direction: 4) ?? "D";
+            string jump = BindingLabel(_attackAction) ?? "F";
             string hint = T($"[{InteractKey}] forward (tap to trot faster) · [{CancelKey}] back · [{jump}] jump · [{left}/{right}] steer",
                 $"[{InteractKey}] avançar (toque repetido: mais rápido) · [{CancelKey}] recuar · [{jump}] pular · [{left}/{right}] virar");
             float boxWidth = Mathf.Min(width - 24f, 520f);

@@ -56,12 +56,12 @@ namespace AzureDreamsReimagined
         private bool RollSpeciesAiOnce(ActorRecord actor, int divisor)
         {
             if (_speciesAiRolls.TryGetValue(actor, out bool enabled)) return enabled;
-            enabled = RollSpawnRange(divisor) == 0;
+            enabled = RollActorRange(divisor) == 0;
             _speciesAiRolls.Add(actor, enabled);
             return enabled;
         }
 
-        // Chances roll_actor_flag_once por turno. VOLCANO e GLACIER exigem que o monstro tenha
+        // Chances roll_actor_flag_once por ator (latch 0x8000). VOLCANO e GLACIER exigem que o monstro tenha
         // percebido Koh (aware); U_BOAT, NAPLASS e GARUDA nao.
         private bool TryEnemySpeciesAction(CreatureState creature, bool canAct, bool aware, Vector2Int kohCell)
         {
@@ -81,24 +81,24 @@ namespace AzureDreamsReimagined
             var toKoh = HeadingStep(RoundedHeading(from, kohCell).Heading);
             switch ((MonsterSpecies)actor.Species)
             {
-                case MonsterSpecies.U_BOAT when distance >= 2 && RollSpawnRange(8) == 0:
+                case MonsterSpecies.U_BOAT when distance >= 2 && RollSpeciesAiOnce(actor, 8):
                     Dive(actor, creature.View, from);
                     return true;
-                // Reimagined: 1 in 6 per eligible turn instead of retail's 1 in 32, so the rock is actually seen in play.
-                case MonsterSpecies.VOLCANO when aware && distance == 2 && RollSpawnRange(6) == 0:
+                // select_creature_action_and_target.c / roll_actor_flag_once: 1/32 per actor.
+                case MonsterSpecies.VOLCANO when aware && distance == 2 && RollSpeciesAiOnce(actor, 32):
                     return TryQueueSpeciesObstacle(actor, creature.View, from, toKoh);
                 case MonsterSpecies.GLACIER when aware && distance is >= 2 and <= 8 && IsAligned(from, kohCell) &&
-                    !IsSacredTile(kohCell) && IceBoulderPathClear(from, kohCell) && RollSpawnRange(4) == 0:
+                    !IsSacredTile(kohCell) && IceBoulderPathClear(from, kohCell) && RollSpeciesAiOnce(actor, 4):
                     return QueueIceBoulder(actor, creature.View, from, toKoh);
-                case MonsterSpecies.STEALTH when aware && !IsInvisible(actor) && RollSpawnRange(4) == 0:
+                case MonsterSpecies.STEALTH when aware && !IsInvisible(actor) && RollSpeciesAiOnce(actor, 4):
                     return TryVanish(actor, creature.View, toKoh);
                 case MonsterSpecies.GOLEM when aware && distance is >= 2 and <= GolemPunchRange && IsAligned(from, kohCell) &&
-                    !IsSacredTile(kohCell) && GolemPunchPathClear(from, kohCell) && RollSpawnRange(4) == 0:
+                    !IsSacredTile(kohCell) && GolemPunchPathClear(from, kohCell) && RollSpeciesAiOnce(actor, 4):
                     return QueueGolemPunch(actor, creature.View, from, toKoh);
-                case MonsterSpecies.NAPLASS when RollSpawnRange(32) == 0:
+                case MonsterSpecies.NAPLASS when RollSpeciesAiOnce(actor, 32):
                     NaplassNarcolepsy(actor, from);
                     return true;
-                case MonsterSpecies.GARUDA when RollSpawnRange(16) == 0 && TryGarudaAbduct(actor, from):
+                case MonsterSpecies.GARUDA when RollSpeciesAiOnce(actor, 16) && TryGarudaAbduct(actor, from):
                     return true;
                 case MonsterSpecies.MANOEVA when ManoevaCanDisguise && !_manoevaDisguised.ContainsKey(actor) &&
                     FamiliarHasSight(from, kohCell) && RollSpeciesAiOnce(actor, 16) && TryManoevaDisguise(actor, from):
@@ -116,12 +116,15 @@ namespace AzureDreamsReimagined
         {
             ActorRecord target = null;
             Vector2Int targetCell = default;
-            if (_familiar && !IsSubmerged(_familiarActor) && SpeciesDistance(cell, _familiarCell) == 1)
+            if (_familiar && _familiarActor.Hp > 0 && !HasTalent(_familiarActor, 0x00020000) &&
+                Mathf.Abs(TowerTileHeight(cell) - TowerTileHeight(_familiarCell)) <= HeightRiseLimit &&
+                !IsSubmerged(_familiarActor) && SpeciesDistance(cell, _familiarCell) == 1)
             {
                 target = _familiarActor;
                 targetCell = _familiarCell;
             }
-            else if (_blueCollarAlly?.View && _blueCollarAlly.Actor.Hp > 0 && !IsSubmerged(_blueCollarAlly.Actor) &&
+            else if (_blueCollarAlly?.View && _blueCollarAlly.Actor.Hp > 0 && !HasTalent(_blueCollarAlly.Actor, 0x00020000) &&
+                     Mathf.Abs(TowerTileHeight(cell) - TowerTileHeight(_blueCollarAlly.Cell)) <= HeightRiseLimit && !IsSubmerged(_blueCollarAlly.Actor) &&
                      SpeciesDistance(cell, _blueCollarAlly.Cell) == 1)
             {
                 target = _blueCollarAlly.Actor;
@@ -364,11 +367,13 @@ namespace AzureDreamsReimagined
         private bool TryRecycleThrownItem(ActorRecord target, Vector2Int impact)
         {
             if (target == null || target.Species != (byte)MonsterSpecies.BARONG || target.Hp == 0 ||
-                target.MpRaw == 0 || IsFrog(target)) return false;
+                MonsterExhausted(target) || IsFrog(target)) return false;
 
             // Recycle is triggered by the impact even with less than 5 MP remaining.
-            Leveling.SpendActorMpRaw(target, ConservedMpCost(target, 5 * 256));
+            SpendMonsterMp(target, 5 * 256);
+            _barongRecycleLevel = target.Level;
             var item = RollBarongItem();
+            if (item == null) return true;
             if (DropTowerReward(impact, item))
             {
                 SpawnFx(_fxMagic, CellPosition(impact));
@@ -382,48 +387,47 @@ namespace AzureDreamsReimagined
 
         private DungeonItemEntry RollBarongItem()
         {
-            var choices = new List<(byte Kind, byte Id)>();
-            foreach (var entry in InventoryText.Entries)
+            // barong/select_random_replacement_item.c: category then subtype, 16 attempts.
+            // SLUS_006.14 category groups RAM0x80073414, each definition 20 bytes, flags&0x10 excluded.
+            for (int attempt = 0; attempt < 16; attempt++)
             {
-                byte kind = (byte)entry.kind;
-                byte id = (byte)entry.id;
-                // Ordinary tower categories. Quest items, collars and town merchandise are outside these ranges.
-                bool eligible = kind switch
-                {
-                    ItemKind.Herb => id is >= 1 and <= 14 and not 8,
-                    ItemKind.Sword => id is >= 1 and <= 15 and not SeraphimKeepsake and not SeraphimSword,
-                    ItemKind.Wand => id is >= 1 and <= 9,
-                    ItemKind.Shield => id is >= 1 and <= 11,
-                    ItemKind.Fruit or ItemKind.Seed or ItemKind.Ball or ItemKind.Scroll or ItemKind.Crystal or
-                    ItemKind.Bell or ItemKind.Glasses or ItemKind.Loupe or ItemKind.Sand or ItemKind.Coin => true,
-                    _ => false
-                };
-                if (eligible) choices.Add((kind, id));
+                int kind = 1 + RollSpawnRange(19);
+                int count = BarongCategoryCounts[kind];
+                if (count <= 1 || kind is 14 or 18) continue;
+                int subtype = 1 + RollSpawnRange(count - 1);
+                bool excluded = false;
+                foreach (int id in BarongExcluded[kind]) if (id == subtype) { excluded = true; break; }
+                if (excluded) continue;
+                sbyte param = kind == ItemKind.Ball ? (subtype == 17 ? (sbyte)1 :
+                    (sbyte)((_barongRecycleLevel + 15) / 16)) : (sbyte)0;
+                return new DungeonItemEntry((byte)subtype, (byte)kind, param, kind == ItemKind.Ball ? (byte)0x80 : (byte)0);
             }
-            if (GetEggCatalog()?.floors is { } floors)
-            {
-                var species = new SortedSet<int>();
-                foreach (var floor in floors)
-                    if (floor.choices != null)
-                        foreach (var choice in floor.choices)
-                            if (choice.weight > 0 && IsRandomTowerEggSpecies(choice.species))
-                                species.Add(choice.species);
-                foreach (int id in species) choices.Add((MonsterEgg.Kind, (byte)id));
-            }
-
-            if (choices.Count == 0) return ItemSystem.CreateFloorItem(1, ItemKind.Herb, 20);
-            var (itemKind, subtype) = choices[RollSpawnRange(choices.Count)];
-            if (itemKind == MonsterEgg.Kind) return MonsterEgg.Create(subtype, identified: false);
-            if (itemKind is ItemKind.Sword or ItemKind.Wand or ItemKind.Shield)
-                return TowerItemTrapManager.CreateTowerEquipment(itemKind, subtype, RollSpawnRange(1024));
-            sbyte param = itemKind switch
-            {
-                ItemKind.Ball => subtype == 17 ? (sbyte)1 : (sbyte)(4 + RollSpawnRange(4)),
-                ItemKind.Coin => 10,
-                _ => 0
-            };
-            return ItemSystem.CreateFloorItem(subtype, itemKind, param);
+            return null;
         }
+        private int _barongRecycleLevel = 1;
+        private static readonly byte[] BarongCategoryCounts = { 0, 16, 11, 11, 18, 8, 4, 4, 3, 6, 4, 6, 10, 8, 4, 16, 10, 12, 64, 64 };
+        private static readonly int[][] BarongExcluded = {
+            new int[] {  },
+            new int[] { 1, 8 },
+            new int[] { 9 },
+            new int[] {  },
+            new int[] { 10, 15, 16 },
+            new int[] {  },
+            new int[] {  },
+            new int[] {  },
+            new int[] {  },
+            new int[] { 3 },
+            new int[] {  },
+            new int[] { 1, 2, 3, 4, 5 },
+            new int[] { 1, 2, 3, 4, 5, 6, 7, 8 },
+            new int[] { 1, 2, 3, 4, 5, 6, 7 },
+            new int[] { 1, 2, 3 },
+            new int[] { 11, 12 },
+            new int[] {  },
+            new int[] {  },
+            new int[] {  },
+            new int[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63 },
+        };
 
         private void AddSpeciesMessage(string message) =>
             _speciesActionMessages = JoinTowerMessages(_speciesActionMessages, message);

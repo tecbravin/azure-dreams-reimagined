@@ -121,16 +121,30 @@ namespace AzureDreamsReimagined
         {
             style ??= GUI.skin.button;
             if (content == null || string.IsNullOrEmpty(content.text) || content.image || !TryCrispScale(out _))
-                return GUI.Button(rect, content ?? GUIContent.none, style);
+                return PointerButton(rect, content ?? GUIContent.none, style);
             // Background and input from the real button; the tooltip stays on it.
             CrispButtonChrome.text = string.Empty;
             CrispButtonChrome.image = null;
             CrispButtonChrome.tooltip = content.tooltip;
             string text = content.text; // content may be CrispButtonText, reused by CrispLabel below.
-            bool clicked = GUI.Button(rect, CrispButtonChrome, style);
+            bool clicked = PointerButton(rect, CrispButtonChrome, style);
             if (Event.current.type == EventType.Repaint)
                 CrispLabel(rect, text, CrispButtonTextStyle(style));
             return clicked;
+        }
+
+        private static bool PointerButton(Rect rect, GUIContent content, GUIStyle style)
+        {
+            // InputActions own keyboard confirmation. Do not let IMGUI submit a
+            // focused button again on Space; text fields still receive their spaces.
+            var current = Event.current;
+            var type = current.type;
+            bool space = current.keyCode == KeyCode.Space &&
+                type is EventType.KeyDown or EventType.KeyUp;
+            if (!space) return GUI.Button(rect, content, style);
+            current.type = EventType.Ignore;
+            try { return GUI.Button(rect, content, style); }
+            finally { current.type = type; }
         }
 
         private static GUIStyle CrispButtonTextStyle(GUIStyle button)

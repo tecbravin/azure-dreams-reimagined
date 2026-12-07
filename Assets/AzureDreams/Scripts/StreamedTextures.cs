@@ -35,8 +35,8 @@ namespace AzureDreamsReimagined
         public const string AliasHeader = "# HdArt aliases v1";
         private const string Extension = ".dxt5z";
         private const string ManifestResource = "Reimagined/hd_streamed";
-        private const int MaxDownloads = 3;
-        private const long PrefetchByteBudget = 256L << 20;
+        private const int MaxDownloads = 2;
+        private const long PrefetchByteBudget = 32L << 20;
         private const float RetryDelay = 20f;
 
         private sealed class Info
@@ -88,6 +88,30 @@ namespace AzureDreamsReimagined
         private static extern void AzureHdBrotliCancel();
 #endif
         private static long _loadedBytes, _prefetchedBytes;
+        private static Vector3 _focus;
+        private static bool _hasFocus, _moving;
+        private static float _focusUpdated, _nextUploadAt, _uploadDeferredAt = -1f;
+        private static readonly Dictionary<string, Bounds> Locations = new(StringComparer.Ordinal);
+
+        // Updated by the controller; speculative downloads never create GPU textures.
+        internal static void SetFocus(Vector3 position, bool moving, bool outdoors)
+        {
+            _focus = position; _moving = moving; _hasFocus = outdoors;
+            _focusUpdated = Time.unscaledTime;
+        }
+
+        internal static bool NearFocus(Bounds bounds, float radius) =>
+            _hasFocus && Time.unscaledTime - _focusUpdated < 2f && bounds.SqrDistance(_focus) <= radius * radius;
+
+        internal static void RegisterLocation(string path, Bounds bounds)
+        {
+            if (!Handles(path)) return;
+            string key = CacheKey(path);
+            if (Locations.TryGetValue(key, out var existing)) { existing.Encapsulate(bounds); bounds = existing; }
+            Locations[key] = bounds;
+        }
+
+        private static bool MovementActive => _moving && Time.unscaledTime - _focusUpdated < 2f;
         private static int _generation;
         private static Runner _runner;
         private static bool? _supported;
@@ -109,7 +133,6 @@ namespace AzureDreamsReimagined
             foreach (string prefix in ArtRefreshPrefixes) if (path.StartsWith(prefix, StringComparison.Ordinal)) return true;
             return false;
         }
-        private static float _artRefreshAt = -1f;
 
         /// <summary>True while anything is queued, downloading or waiting to be decoded.</summary>
         public static bool IsBusy => Pending.Count > 0 || Inflight.Count > 0 || Decoding.Count > 0;
@@ -117,7 +140,7 @@ namespace AzureDreamsReimagined
         public static bool Async => Application.platform == RuntimePlatform.WebGLPlayer ||
                                      PlayerPrefs.GetInt("ad_stream_async", 0) == 1;
 
-        private static long Budget => Application.platform == RuntimePlatform.WebGLPlayer ? 700L << 20 : 3072L << 20;
+        private static long Budget => Application.platform == RuntimePlatform.WebGLPlayer ? 320L << 20 : 3072L << 20;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetState()
@@ -140,6 +163,10 @@ namespace AzureDreamsReimagined
 #endif
             _loadedBytes = _prefetchedBytes = 0;
             _generation = 0;
+            Locations.Clear();
+            _hasFocus = _moving = false;
+            _nextUploadAt = 0f;
+            _uploadDeferredAt = -1f;
             _runner = null;
             _supported = null;
             _aliases = null;
@@ -217,7 +244,7 @@ namespace AzureDreamsReimagined
             {
                 DropPrefetched(key);
 #if !UNITY_WEBGL || UNITY_EDITOR
-                if (!NeedsWorker(blob)) return DecodeTexture(key, blob);
+                if (!Async && !NeedsWorker(blob)) return DecodeTexture(key, blob);
 #endif
                 AddWaiter(key, path);
                 EnqueueDecode(key, blob);
@@ -254,7 +281,7 @@ namespace AzureDreamsReimagined
             if (!Async || !Handles(path)) return true;
             string key = CacheKey(path);
             if (HasRequestOrBlob(key)) return true;
-            if (IsBusy || _backgroundPending != null) return false;
+            if (IsBusy || _backgroundPending != null || MovementActive && Time.unscaledDeltaTime > .025f) return false;
             _backgroundPending = path;
             EnsureRunner();
             return true;
@@ -265,13 +292,22 @@ namespace AzureDreamsReimagined
             Inflight.ContainsKey(key) || Decoding.Contains(key) || Pending.Contains(key) ||
             (RetryAfter.TryGetValue(key, out float retry) && Time.unscaledTime < retry);
 
-        /// <summary>Prefetches every streamed path that starts with the prefix.</summary>
-        public static void PrefetchFolder(string prefix)
+        /// <summary>Move the destination's pending blobs ahead of any previous room's requests.</summary>
+        public static void PrioritizeRoom(string roomPrefix, string activityPrefix)
         {
             if (!Async || !Supported) return;
             EnsureManifest();
+            var roomKeys = new HashSet<string>(StringComparer.Ordinal);
             foreach (string path in _manifest.Keys)
-                if (path.StartsWith(prefix, StringComparison.Ordinal)) Prefetch(path);
+            {
+                if (!path.StartsWith(roomPrefix, StringComparison.Ordinal) &&
+                    (activityPrefix == null || !path.StartsWith(activityPrefix, StringComparison.Ordinal))) continue;
+                Prefetch(path);
+                roomKeys.Add(CacheKey(path));
+            }
+            var promoted = Pending.FindAll(roomKeys.Contains);
+            Pending.RemoveAll(roomKeys.Contains);
+            Pending.InsertRange(0, promoted);
         }
 
         /// <summary>Appends every streamed path that starts with the prefix (for throttled background prefetching).</summary>
@@ -287,6 +323,7 @@ namespace AzureDreamsReimagined
         public static void BeginGeneration()
         {
             _generation++;
+            Locations.Clear();
             if (_loadedBytes <= Budget) return;
             Scratch.Clear();
             foreach (var pair in Loaded)
@@ -486,17 +523,19 @@ namespace AzureDreamsReimagined
         {
             if (_runner) return;
             var go = new GameObject("Streamed textures") { hideFlags = HideFlags.HideAndDontSave };
-            Object.DontDestroyOnLoad(go);
+            if (Application.isPlaying) Object.DontDestroyOnLoad(go);
             _runner = go.AddComponent<Runner>();
         }
 
         private static void Pump()
         {
+            bool copiedDownload = false;
             if ((Pending.Count > 0 || _backgroundPending != null) && !EnsureAliases()) return;
-            while (Inflight.Count < MaxDownloads && Pending.Count > 0)
+            while (Inflight.Count < MaxDownloads && Pending.Count > 0 && Decoding.Count < 2)
             {
-                string path = Pending[0];
-                Pending.RemoveAt(0);
+                int selected = NextPendingIndex();
+                string path = Pending[selected];
+                Pending.RemoveAt(selected);
                 StartDownload(path);
             }
             if (_backgroundPending != null && !IsBusy)
@@ -526,15 +565,27 @@ namespace AzureDreamsReimagined
                         Debug.LogWarning($"Streamed texture '{path}' could not load: {request.error}");
                     }
                     request.Dispose();
+                    copiedDownload = true;
+                    break; // One completed download/copy per frame; leave other handlers intact.
                 }
                 Scratch.Clear();
             }
-            PumpDecode();
-            if (_artRefreshAt >= 0f && Time.unscaledTime >= _artRefreshAt && Decoding.Count == 0)
+            if (!copiedDownload) PumpDecode(); // Do not copy a completed HTTP payload and upload another atlas in the same frame.
+        }
+
+        private static int NextPendingIndex()
+        {
+            int selected = 0;
+            float best = float.MaxValue;
+            for (int i = 0; i < Pending.Count; i++)
             {
-                _artRefreshAt = -1f;
-                AssetMode.RaiseArtChanged();
+                string key = Pending[i];
+                float rank = Wanted.ContainsKey(key) ? 0f : 1000000f;
+                if (_hasFocus && Locations.TryGetValue(key, out var bounds)) rank += Mathf.Min(999999f, bounds.SqrDistance(_focus));
+                if (rank >= best) continue;
+                best = rank; selected = i;
             }
+            return selected;
         }
 
         private static void StartDownload(string key, bool background = false)
@@ -560,6 +611,15 @@ namespace AzureDreamsReimagined
 
         private static void PumpDecode()
         {
+            // Worker completion still allocates/copies/uploads on the main thread. Spread that work
+            // while walking, without indefinitely delaying an asset that is already needed on screen.
+            if (Time.unscaledTime < _nextUploadAt) return;
+            if (MovementActive && Time.unscaledDeltaTime > .025f)
+            {
+                if (_uploadDeferredAt < 0f) _uploadDeferredAt = Time.unscaledTime;
+                if (Time.unscaledTime - _uploadDeferredAt < .5f) return;
+            }
+            _uploadDeferredAt = -1f;
 #if UNITY_WEBGL && !UNITY_EDITOR
             if (_brotliPath != null)
             {
@@ -580,6 +640,7 @@ namespace AzureDreamsReimagined
                     DecodeFailed(finished, "HD texture worker failed or timed out");
                 }
                 FinishDecode(finished, texture);
+                _nextUploadAt = Time.unscaledTime + (MovementActive ? .2f : .016f);
                 return;
             }
 #endif
@@ -593,6 +654,7 @@ namespace AzureDreamsReimagined
             AzureHdBrotliStart(Url("brotli-worker.js"), blob, blob.Length, (int)_manifest[path].rawBytes);
 #else
             FinishDecode(path, DecodeTexture(path, blob));
+            _nextUploadAt = Time.unscaledTime + (MovementActive ? .2f : .016f);
 #endif
         }
 
@@ -603,7 +665,6 @@ namespace AzureDreamsReimagined
             foreach (string logicalPath in paths)
             {
                 Ready?.Invoke(logicalPath);
-                if (IsArtRefreshPath(logicalPath)) _artRefreshAt = Time.unscaledTime + 0.35f;
             }
         }
 
@@ -667,6 +728,7 @@ namespace AzureDreamsReimagined
         private static void StorePrefetched(string path, byte[] blob)
         {
             if (Loaded.ContainsKey(path) || Prefetched.ContainsKey(path)) return;
+            if (blob.Length > PrefetchByteBudget) return;
             Prefetched[path] = blob;
             PrefetchOrder.AddLast(path);
             _prefetchedBytes += blob.Length;

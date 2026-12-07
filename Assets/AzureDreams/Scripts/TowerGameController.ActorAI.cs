@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using AzureDreams.Core;
 using UnityEngine;
@@ -19,6 +19,7 @@ namespace AzureDreamsReimagined
         private sealed class ActorMind
         {
             internal bool Aware;
+            internal bool SpellGateRolled, SpellGateEnabled;
             internal int Heading = -1; // DirStep index
             internal bool MinusFirst;
             internal int RouteRoom = -1;
@@ -57,7 +58,14 @@ namespace AzureDreamsReimagined
         // Idempotent for unchanged positions, so menus may query it between turns.
         private bool UpdateAwareness(ActorRecord actor, Vector2Int cell, Vector2Int kohCell)
         {
+            // update_actor_proximity_flag.c: blindness clears contact and route.
             var mind = MindOf(actor);
+            if (Combat.HasStatus(actor, StatusId.BLIND))
+            {
+                mind.Aware = false;
+                mind.RouteExit = null;
+                return false;
+            }
             int distance = TileDistance(cell, kohCell);
             int room = ActorRoomAt(cell);
             bool sharesRoom = room >= 0 && room == ActorRoomAt(kohCell);

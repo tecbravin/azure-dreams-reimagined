@@ -354,8 +354,8 @@ namespace AzureDreamsReimagined
             if (!survived)
             {
                 // TOWN.BIN 0x41C137–0x41C402.
-                WreathSequence(npc, () => WeedyHomeReply("Get up!" + NL + "Yup!" + NL + "Up!" + NL + "Pp!" + NL + "p!" + NL + "!", "Levanta!" + NL + "Isso!" + NL + "Vanta!" + NL + "Ta!" + NL + "a!" + NL + "!",
-                        () => WeedyHomeReply("{name}! Yup!", "{name}! Isso!")),
+                // The defeat visitor owns this wake-up; do not append Weedy's separate morning event.
+                WreathSequence(npc, null,
                     ("Oh, you’re up. You don’t need to feel you should get up yet.",
                         "Ah, você acordou. Não precisa se levantar ainda."),
                     ("It seems that you’re pushing yourself awfully lately. But you never tell me anything unless you really wanted to, isn’t that right?",
@@ -626,7 +626,7 @@ namespace AzureDreamsReimagined
         {
             if (!_weedyReading) return;
             string title = T("Weedy's Monster Book", "Livro dos monstros da Weedy");
-            string back = _cancel?.GetBindingDisplayString() ?? "Q";
+            string back = BindingLabel(_cancel, "Q");
             if (_weedyBookIndexOpen)
             {
                 var panel = new Rect((width - 620f) * 0.5f, (height - 376f) * 0.5f, 620f, 376f);

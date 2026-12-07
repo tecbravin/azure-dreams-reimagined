@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using AzureDreams.Core;
 using UnityEngine;
@@ -28,6 +28,16 @@ namespace AzureDreamsReimagined
         private Material EntranceMaterial(ref Material cached, string resource, Material fallback)
         {
             if (cached) return cached;
+            if (resource == "Portal" && AssetMode.IsReimagined)
+            {
+                var portalTemplate = AssetMode.Load<Material>(EntranceResources + "PortalSoft");
+                var portalTexture = AssetMode.Load<Texture2D>(EntranceResources + "Portal");
+                if (portalTemplate && portalTexture)
+                {
+                    cached = new Material(portalTemplate) { mainTexture = portalTexture };
+                    return cached;
+                }
+            }
             if (resource == "Door")
             {
                 // Keep the tower's iron gate tied directly to its original
@@ -82,10 +92,12 @@ namespace AzureDreamsReimagined
             var threshold = gate.position - forward * outsideDistance + Vector3.up * TownActorFootOffset;
             var finish = gate.position + forward * 0.88f + Vector3.up * TownActorFootOffset;
             var icons = CreateEntranceIcons(gate);
-            var portal = TownGateDoor.AddPanel(gate, "Tower entrance light",
-                new Vector3(0f, UsingRetailTown ? 1.5f : 0.72f, 1.04f),
-                new Vector3(UsingRetailTown ? 3.95f : 1.06f, UsingRetailTown ? 2.96f : 1.44f, 0.03f),
-                EntranceMaterial(ref _entrancePortalMaterial, "Portal", _wallMaterial));
+            var portalPosition = new Vector3(0f, UsingRetailTown ? 1.5f : 0.72f, 1.04f);
+            var portalSize = new Vector3(UsingRetailTown ? 3.95f : 1.06f, UsingRetailTown ? 2.96f : 1.44f, 0.03f);
+            var portalMaterial = EntranceMaterial(ref _entrancePortalMaterial, "Portal", _wallMaterial);
+            var portal = AssetMode.IsReimagined
+                ? CreateSoftEntrancePortal(gate, portalPosition, portalSize, portalMaterial)
+                : TownGateDoor.AddPanel(gate, "Tower entrance light", portalPosition, portalSize, portalMaterial);
             float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
             const float duration = 2.25f;
             bool playedDoor = false;
@@ -201,7 +213,9 @@ namespace AzureDreamsReimagined
                 Quaternion.LookRotation(forward));
             _generated.Add(gate);
             _innerTowerDoor = gate.AddComponent<TownGateDoor>();
-            float span = Mathf.Max(1, width);
+            // The first-floor iron gate covers the three-tile entrance facade.
+            // The walkable threshold can still be a narrower generated corridor.
+            float span = _floor == 1 ? 3f : Mathf.Max(1, width);
             float height = width == 3 ? 2.4f : 1.85f;
             _innerTowerDoor.ConfigureDoubleDoor(span, height,
                 EntranceMaterial(ref _entranceDoorMaterial, "Door", _wallMaterial));
@@ -219,7 +233,7 @@ namespace AzureDreamsReimagined
             var origin = gate.transform.position - Vector3.up * 0.002f;
             for (int i = 0; i < width; i++)
             {
-                var left = origin + gate.transform.right * (i - span * 0.5f);
+                var left = origin + gate.transform.right * (i - width * 0.5f);
                 var right = left + gate.transform.right;
                 AppendFloorQuad(v, indices, uv, left - forward * 1.2f, left, right, right - forward * 1.2f);
                 if (earlyTowerTiles) SetTowerTileUvs(uv, 68, 324, 24, 384);
@@ -240,28 +254,38 @@ namespace AzureDreamsReimagined
             {
                 var forward = door.transform.forward;
                 var start = door.transform.position - forward * 0.92f + Vector3.up * TownActorFootOffset;
-                var end = CellPosition(_playerCell);
-                float walkDistance = Vector3.Distance(start, end);
+                door.SetOpen(1f);
+                var path = TowerArrivalWalkPath();
+                var endCell = path[path.Count - 1];
+                _playerCell = endCell;
+                if (_playerActor != null) SetActorCell(_playerActor, endCell);
+                bool walkingKewne = TowerEntryKewneWalks && _familiar;
+                if (walkingKewne)
+                {
+                    _familiarCell = FindArrivalFamiliarCell(false);
+                    SetActorCell(_familiarActor, _familiarCell);
+                }
+                float approachDistance = Vector3.Distance(start, CellPosition(path[0]));
+                float walkDistance = approachDistance + path.Count - 1;
                 float walkSeconds = Mathf.Max(1.12f, walkDistance / 3.7f);
-                const float duration = 2.8f;
+                const float closeSeconds = 1.4f; // Slower closure requested for the first-floor arrival.
                 float yaw = CameraYaw();
                 float approachYaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
                 float orbit = Mathf.DeltaAngle(approachYaw, yaw) - 360f;
                 float closeStart = 0.38f + walkSeconds * 1.26f / walkDistance;
+                float duration = Mathf.Max(2.8f, closeStart + closeSeconds + .12f, .38f + walkSeconds);
                 bool closing = false;
-                door.SetOpen(1f);
                 Animate(_playerAnimation, true);
                 for (float time = 0f; time < duration && _towerArrivalPlaying && actor && door; time += Time.unscaledDeltaTime * TowerAnimationSpeed)
                 {
                     float walk = Mathf.Clamp01((time - 0.38f) / walkSeconds);
-                    var position = Vector3.Lerp(start, end, walk);
-                    PresentEntranceWalk(actor, position, forward, time, walk > 0f && walk < 1f);
-                    if (_starterJoinedThisRun && _familiar)
+                    var position = TowerArrivalWalkPosition(path, start, approachDistance, walk * walkDistance, out var walkForward);
+                    PresentEntranceWalk(actor, position, walkForward, time, walk > 0f && walk < 1f);
+                    if (walkingKewne && _familiar)
                     {
-                        var companionEnd = CellPosition(_familiarCell);
-                        var companionStart = start + door.transform.right * 0.72f - forward * 0.22f;
-                        PresentGateKewne(_familiar, Vector3.Lerp(companionStart, companionEnd, walk),
-                            forward, time, walk > 0f && walk < 1f);
+                        var companionStart = start + door.transform.right * .72f - forward * .22f;
+                        PresentGateKewne(_familiar, Vector3.Lerp(companionStart, CellPosition(_familiarCell), walk),
+                            walkForward, time, walk > 0f && walk < 1f);
                     }
                     if (!closing && time >= closeStart)
                     {
@@ -269,7 +293,7 @@ namespace AzureDreamsReimagined
                         PlayEntranceDoorSound();
                     }
                     if (closing)
-                        door.SetOpen(1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(closeStart, closeStart + 0.66f, time)));
+                        door.SetOpen(1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(closeStart, closeStart + closeSeconds, time)));
                     float sweep = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.05f, 2.55f, time));
                     var focus = Vector3.Lerp(door.transform.position + forward * 0.65f,
                         position + Vector3.up * (0.35f - TownActorFootOffset) +
@@ -296,9 +320,12 @@ namespace AzureDreamsReimagined
                 }
                 if (actor)
                 {
-                    PresentEntranceWalk(actor, end, forward, duration, false);
+                    var finalStep = path.Count > 1 ? path[path.Count - 1] - path[path.Count - 2] : _towerEntranceInward;
+                    PresentEntranceWalk(actor, CellPosition(_playerCell), new Vector3(finalStep.x, 0f, finalStep.y), duration, false);
                     Animate(_playerAnimation, false);
                 }
+                if (walkingKewne && _familiar)
+                    PresentGateKewne(_familiar, CellPosition(_familiarCell), forward, duration, false);
                 // Let the arch go back to being scenery, like every other archway in the
                 // tower, regardless of how this sequence ended.
                 if (door == _innerTowerDoor) _innerTowerDoor = null;
@@ -306,7 +333,7 @@ namespace AzureDreamsReimagined
 
             ResetEntranceCamera();
             UpdateCameraFollow(snap: true);
-            if (!InTowerTutorial && actor && _familiarDefinition)
+            if (_towerArrivalPlaying && _player == actor && actor && _familiarDefinition)
                 yield return SummonTowerEntryFamiliars(actor);
             if (!_towerArrivalPlaying || _player != actor) yield break;
 
@@ -332,6 +359,19 @@ namespace AzureDreamsReimagined
             _gameCamera.orthographic = false;
             _gameCamera.fieldOfView = 40f;
             _gameCamera.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * distance, rotation);
+        }
+
+        private static GameObject CreateSoftEntrancePortal(Transform parent, Vector3 position, Vector3 size, Material material)
+        {
+            var portal = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            portal.name = "Tower entrance light";
+            portal.transform.SetParent(parent, false);
+            portal.transform.localPosition = position;
+            portal.transform.localScale = new Vector3(size.x, size.y, 1f);
+            if (material) portal.GetComponent<Renderer>().sharedMaterial = material;
+            var collider = portal.GetComponent<Collider>();
+            if (collider) Destroy(collider);
+            return portal;
         }
 
         private Transform[] CreateEntranceIcons(Transform parent)

@@ -6,12 +6,12 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         // Monsbaiya OBJ: the well left of Dr. Hal's house (world x25..27, z87..89),
-        // 96 volume triangles plus 32 flat base triangles. Replace the whole 2x2 footprint
-        // with the adjacent native grass tile, including its UVs/material (user request).
+        // The surrounding 4x4 ground also contains the well's painted foundation.
+        // Replace it with clean grass east of the foundation, not its brown border tile.
         private void RemoveHalWell(GameObject town)
         {
             if (!town) return;
-            const float minX = 24.99f, maxX = 27.01f, minZ = 86.99f, maxZ = 89.01f;
+            const float minX = 23.99f, maxX = 28.01f, minZ = 85.99f, maxZ = 90.01f;
             var replacements = new List<(MeshFilter Filter, Mesh Mesh)>();
             int removed = 0;
             var grassVertices = new List<Vector3>();
@@ -37,10 +37,13 @@ namespace AzureDreamsReimagined
                         Vector3 b = filter.transform.TransformPoint(vertices[triangles[i + 1]]);
                         Vector3 c = filter.transform.TransformPoint(vertices[triangles[i + 2]]);
                         Vector3 center = (a + b + c) / 3f;
-                        bool inside = center.x >= minX && center.x <= maxX && center.z >= minZ && center.z <= maxZ;
                         bool flatGround = Mathf.Abs(a.y) < .01f && Mathf.Abs(b.y) < .01f && Mathf.Abs(c.y) < .01f;
-                        // Intact grass immediately east of the well: two native triangles.
-                        if (flatGround && center.x > 27.01f && center.x < 27.99f &&
+                        bool wellVolume = center.x >= 24.99f && center.x <= 27.01f &&
+                            center.z >= 86.99f && center.z <= 89.01f;
+                        bool inside = center.x >= minX && center.x <= maxX && center.z >= minZ && center.z <= maxZ &&
+                            (flatGround || wellVolume);
+                        // The x27 tile belongs to the painted foundation. x28 is clean grass.
+                        if (flatGround && center.x > 28.01f && center.x < 28.99f &&
                             center.z > 87.01f && center.z < 87.99f && renderer)
                         {
                             grassMaterial = renderer.sharedMaterials[sub];
@@ -70,7 +73,7 @@ namespace AzureDreamsReimagined
 
             // Construction may already have removed part of the captured footprint.
             if (removed == 0) return;
-            if (removed > 128 || grassVertices.Count != 6 || !grassMaterial)
+            if (removed > 152 || grassVertices.Count != 6 || !grassMaterial)
             {
                 foreach (var r in replacements)
                 {
@@ -84,15 +87,15 @@ namespace AzureDreamsReimagined
                 r.Filter.sharedMesh = r.Mesh;
                 _constructionGeometry.Add(r.Mesh);
             }
-            var patchVertices = new List<Vector3>(24);
-            var patchUvs = new List<Vector2>(24);
-            var patchIndices = new List<int>(24);
-            for (int z = 0; z < 2; z++)
-                for (int x = 0; x < 2; x++)
+            var patchVertices = new List<Vector3>(96);
+            var patchUvs = new List<Vector2>(96);
+            var patchIndices = new List<int>(96);
+            for (int z = 0; z < 4; z++)
+                for (int x = 0; x < 4; x++)
                     for (int i = 0; i < grassVertices.Count; i++)
                     {
                         patchIndices.Add(patchVertices.Count);
-                        patchVertices.Add(grassVertices[i] + new Vector3(x - 2, 0f, z));
+                        patchVertices.Add(grassVertices[i] + new Vector3(x - 4, 0f, z - 1));
                         patchUvs.Add(grassUv[i]);
                     }
             var patchMesh = new Mesh { name = "Hal well grass replacement" };
@@ -111,8 +114,8 @@ namespace AzureDreamsReimagined
                     if ((obstacle.center - new Vector2(26f, 88f)).sqrMagnitude > .01f) obstacles.Add(obstacle);
                 _townRoundObstacles = obstacles.ToArray();
             }
-            for (int z = 87; z <= 89; z++)
-                for (int x = 25; x <= 27; x++) _constructionGround[z * RetailTownSize + x] = 0f;
+            for (int z = 86; z <= 90; z++)
+                for (int x = 24; x <= 28; x++) _constructionGround[z * RetailTownSize + x] = 0f;
             Debug.Log("[HalWell] removed " + removed + " well/base triangles and restored grass.");
         }
     }

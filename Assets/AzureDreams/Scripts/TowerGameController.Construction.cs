@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -1175,14 +1175,14 @@ namespace AzureDreamsReimagined
                 else if (_constructionChoosingLot) SelectConstructionLot(_constructionLotRow);
                 else ChooseConstruction(_constructionRow);
             }
-            else if (_constructionChoosingLot && _availableConstructionLots.Count > 0 && Keyboard.current != null)
+            else if (_constructionChoosingLot && _availableConstructionLots.Count > 0 && InputAvailable)
             {
                 int step = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
                 int next = Mathf.Clamp(_constructionLotRow + step, 0, _availableConstructionLots.Count - 1);
                 if (next != _constructionLotRow) PlayRetailSound(RetailSfx.Cursor);
                 _constructionLotRow = next;
             }
-            else if (!_constructionConfirm && _availableConstructionProjects.Count > 0 && Keyboard.current is { } keys)
+            else if (!_constructionConfirm && _availableConstructionProjects.Count > 0 && InputAvailable)
             {
                 int step = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
                 int next = Mathf.Clamp(_constructionRow + step, 0, _availableConstructionProjects.Count - 1);

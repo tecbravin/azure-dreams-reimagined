@@ -56,7 +56,7 @@ namespace AzureDreamsReimagined
                 string resolved = AssetMode.OverlayFolder + "/" + path;
                 string file = null;
                 while (FirstFloorPreloadCanContinue && AssetMode.IsReimagined &&
-                       (FirstFloorForegroundBusy || StreamedTextures.IsBusy || !TryResolvePlainImage(resolved, out file)))
+                       (FirstFloorForegroundBusy || NearbyRoomNeedsPreload || StreamedTextures.IsBusy || !TryResolvePlainImage(resolved, out file)))
                     yield return null;
                 if (!FirstFloorPreloadCanContinue || !AssetMode.IsReimagined) yield break;
                 if (_prefetchedGroundItemImages.ContainsKey(file)) continue;

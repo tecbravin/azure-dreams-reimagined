@@ -23,6 +23,7 @@ Thumbs.db
 Build-Cloudflare/
 Build/
 Builds/
+ArtExperiments/
 *.zip
 .utmp/
 # IDE / Python caches
@@ -37,3 +38,15 @@ graphify-out/
 # Estado transitório dos hooks (o checkpoint legível fica no HANDOFF.md)
 .codex/workflow-state/
 HANDOFF.md.workflow-tmp
+
+# Local image tooling dependencies
+.agent-python/
+
+# Local WebGL diagnostic players, browser profiles and generated resource packs
+/Validation/UnityPlayCrashDiagnostic/
+/Validation/WebDeferredResourcePacks/
+/ProjectSettings/*.before-diag
+
+# Local art experiments and validation evidence
+/ArtExperiments/
+/Validation/

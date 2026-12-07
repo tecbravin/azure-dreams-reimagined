@@ -10,12 +10,14 @@ namespace AzureDreamsReimagined
         private int _completedTowerTurns;
         private readonly Dictionary<GameObject, MonsterExhaustedView> _exhaustedViews = new();
 
-        private static bool MonsterExhausted(ActorRecord actor) => actor != null && actor.MaxMp > 0 && actor.MpRaw == 0;
+        private static bool MonsterExhausted(ActorRecord actor) => actor != null && actor.MaxMp > 0 && actor.MpRaw < 256;
 
         private static void RollMonsterSpawnSleep(ActorRecord actor, RetailRng rng)
         {
-            if (!HasTalent(actor, SleepProofTalent) && RollTowerRange(rng, 10) == 0)
-                ActorStatusEffects.SetOrClear(actor, StatusId.SLEEP, (sbyte)(8 + RollTowerRange(rng, 33)));
+            // Native monster factories: normal spawn, 50%; Naplass always asleep; 32..63 ticks.
+            if (!HasTalent(actor, SleepProofTalent) &&
+                (actor.Species == (byte)MonsterSpecies.NAPLASS || RollTowerRange(rng, 2) == 0))
+                ActorStatusEffects.SetOrClear(actor, StatusId.SLEEP, (sbyte)(RollTowerRange(rng, 64) | 0x20));
         }
 
         private void TryWakeMonsterFromAttack(ActorRecord actor, RetailRng rng)
@@ -28,12 +30,16 @@ namespace AzureDreamsReimagined
         {
             if (actor == null || actor.MpRaw == 0) return false;
             if (_mpProtection.ContainsKey(actor)) return true;
-            // Callers pass the base cost; MP Conservation applies here, once, to every spend.
+            // Golem ordinary movement/strike costs 2 MP; explicit ability costs are not doubled.
+            // monster/golem callbacks: ordinary 0x200, rocket punch 0x800.
+            if (rawCost == 256 && !IsFrog(actor) && (MonsterSpecies)actor.Species is (MonsterSpecies.GOLEM or MonsterSpecies.MAXIMUM))
+                rawCost *= 2;
             rawCost = ConservedMpCost(actor, rawCost);
             if (_doubleMpCost.ContainsKey(actor)) rawCost *= 2;
-            if (!IsFrog(actor) && (MonsterSpecies)actor.Species is (MonsterSpecies.GOLEM or MonsterSpecies.MAXIMUM))
-                rawCost *= 2;
             Leveling.SpendActorMpRaw(actor, rawCost);
+            // dungeon/actor/spend_actor_mp.c: mode one keeps Kewne at one whole MP.
+            if (!InSecondTower && actor.Species is ((byte)MonsterSpecies.KEWNE) or 0x39 && actor.MpRaw < 256)
+                actor.MpRaw += 256;
             return true;
         }
 

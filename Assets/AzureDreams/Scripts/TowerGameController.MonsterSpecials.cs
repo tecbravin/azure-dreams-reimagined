@@ -8,11 +8,11 @@ namespace AzureDreamsReimagined
     // Golem rocket punch, Tyrant berserk, Killer psyched-up strike and Stealth invisibility.
     // Odds, costs and conditions come from the decomp (Documentation/MonsterTraitsAndAbilities.md).
     // NOT CONFIRMED in the C (provisional, owner-approved 2026-12-01): invisibility lasts until the Stealth attacks
-    // or takes damage, berserk x1.3, psyched-up x1.5, rocket punch power = ice-boulder formula, no projectile art.
+    // or takes damage, no dedicated projectile art.
     public sealed partial class TowerGameController
     {
-        private const int BerserkNum = 13, BerserkDen = 10;
-        private const int PsychedNum = 3, PsychedDen = 2;
+        private const int BerserkNum = 1, BerserkDen = 1;
+        private const int PsychedNum = 1, PsychedDen = 1;
         private const int GolemPunchRange = 8;
         private const int BerserkMp = 8, PsychedMp = 16, GolemPunchMp = 8, VanishMp = 8;
         private readonly HashSet<ActorRecord> _invisibleActors = new();
@@ -57,7 +57,7 @@ namespace AzureDreamsReimagined
             return true;
         }
 
-        // Wild plain attack: Tyrant 1/32 berserk strike (8 MP), Killer 1/64 psyched-up strike (16 MP), otherwise 1 MP.
+        // Wild attack: one-time species unlock, Tyrant 1/32 (8 MP), Killer 1/64 (16 MP), otherwise 1 MP.
         // A Stealth that strikes is revealed. Returns the damage ratio, MP and sound for this strike.
         private (int Num, int Den, int Mp, int Sound) PrepareWildStrike(CreatureState creature, bool aware, bool confused)
         {
@@ -67,10 +67,10 @@ namespace AzureDreamsReimagined
             {
                 switch ((MonsterSpecies)actor.Species)
                 {
-                    case MonsterSpecies.TYRANT when aware && RollSpawnRange(32) == 0:
+                    case MonsterSpecies.TYRANT when aware && RollSpeciesAiOnce(actor, 32):
                         AddSpeciesMessage(T($"{name} went berserk!", $"{name} ficou furioso!"));
                         return (BerserkNum, BerserkDen, BerserkMp * 256, 0x809);
-                    case MonsterSpecies.KILLER when RollSpawnRange(64) == 0:
+                    case MonsterSpecies.KILLER when RollSpeciesAiOnce(actor, 64):
                         AddSpeciesMessage(T($"{name} is psyched up!", $"{name} está empolgado!"));
                         AddSpeciesMessage(T($"{name} revealed its true power!", $"{name} revelou seu verdadeiro poder!"));
                         return (PsychedNum, PsychedDen, PsychedMp * 256, 0x606);
@@ -118,7 +118,15 @@ namespace AzureDreamsReimagined
                 if ((CreatureIndexOf(victim) < 0) == wild && !IsSubmerged(victim) && !(wild && IsSacredTile(cell)))
                 {
                     PlayRetailSound((RetailSfx)0x80B);
-                    HitWithProjectile(caster, victim, UnitElement(caster));
+                    // golem/advance_multi_stage_actor_effect.c: normal physical attack resolution.
+                    int damage = WithItemCombatEffects(caster, Mathf.Max(1, (int)caster.CurrentAttack),
+                        victim, cell - direction, cell);
+                    int enemy = CreatureIndexOf(victim);
+                    if (enemy >= 0) QueueCreatureDamage(caster, enemy, damage);
+                    else if (victim == _playerActor) _pendingPlayerDamage += damage;
+                    else if (victim == _familiarActor) _pendingFamiliarDamage += damage;
+                    else if (victim == _blueCollarAlly?.Actor) _pendingBlueCollarDamage += damage;
+                    RecordTowerHit(caster, victim, damage, needsActiveFamiliar: victim == _familiarActor);
                 }
                 break;
             }

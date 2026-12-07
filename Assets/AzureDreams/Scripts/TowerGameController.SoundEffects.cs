@@ -54,6 +54,8 @@ namespace AzureDreamsReimagined
             TrapSleep = 0x520,
             TrapBars = 0x50D,
             TrapRust = 0x70A,
+            // Retail use_item_to_increase_attack/defense: create_colored_effect_with_sound(..., 0x616).
+            AttributeIncrease = 0x616,
             Restore = 0x702,
             TrapWarp = 0x705,
             Summon = 0x704,

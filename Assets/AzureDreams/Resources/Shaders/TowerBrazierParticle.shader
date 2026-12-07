@@ -38,6 +38,10 @@ Shader "AzureDreams/TowerBrazierParticle"
             Varyings vert(Attributes input)
             {
                 Varyings output;
+                float t = saturate(input.uv.y);
+                float sway = (sin(_Time.y * 4.7 + t * 5.4) * 0.05 + sin(_Time.y * 7.9 + t * 8.2 + 1.1) * 0.02)
+                    * smoothstep(0.0, 0.35, t);
+                input.positionOS.x += sway;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.uv = input.uv;
                 output.color = input.color;
@@ -48,10 +52,15 @@ Shader "AzureDreams/TowerBrazierParticle"
             {
                 float2 p = input.uv * 2.0 - 1.0;
                 float t = saturate(input.uv.y);
-                float width = 0.12 + 0.88 * pow(saturate(sin(3.14159265 * t)), 0.72);
+                // Fire should bloom at the bowl and taper upward, not form an hourglass.
+                float body = (1.0 - smoothstep(0.78, 1.0, t));
+                float baseLobe = 0.88 * pow(1.0 - t, 0.72);
+                float width = 0.035 + baseLobe;
+                width += (sin(_Time.y * 5.0 + t * 4.2) * 0.035
+                    + sin(_Time.y * 8.3 + t * 7.4 + 1.2) * 0.018) * body;
                 float edge = width - abs(p.x);
                 float alpha = smoothstep(0.0, 0.16, edge);
-                alpha *= smoothstep(-0.95, -0.25, p.y) * (1.0 - smoothstep(0.82, 1.0, p.y));
+                alpha *= smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(0.82, 1.0, p.y));
 
                 float core = 1.0 - smoothstep(0.0, width * 0.72, abs(p.x));
                 half3 color = lerp(input.color.rgb, half3(1.0, 0.92, 0.62), core * 0.42);
@@ -95,6 +104,10 @@ Shader "AzureDreams/TowerBrazierParticle"
             Varyings vert(Attributes input)
             {
                 Varyings output;
+                float t = saturate(input.uv.y);
+                float sway = (sin(_Time.y * 4.7 + t * 5.4) * 0.05 + sin(_Time.y * 7.9 + t * 8.2 + 1.1) * 0.02)
+                    * smoothstep(0.0, 0.35, t);
+                input.position.x += sway;
                 output.position = UnityObjectToClipPos(input.position);
                 output.uv = input.uv;
                 output.color = input.color;
@@ -105,10 +118,15 @@ Shader "AzureDreams/TowerBrazierParticle"
             {
                 float2 p = input.uv * 2.0 - 1.0;
                 float t = saturate(input.uv.y);
-                float width = 0.12 + 0.88 * pow(saturate(sin(3.14159265 * t)), 0.72);
+                // Fire should bloom at the bowl and taper upward, not form an hourglass.
+                float body = (1.0 - smoothstep(0.78, 1.0, t));
+                float baseLobe = 0.88 * pow(1.0 - t, 0.72);
+                float width = 0.035 + baseLobe;
+                width += (sin(_Time.y * 5.0 + t * 4.2) * 0.035
+                    + sin(_Time.y * 8.3 + t * 7.4 + 1.2) * 0.018) * body;
                 float edge = width - abs(p.x);
                 float alpha = smoothstep(0.0, 0.16, edge);
-                alpha *= smoothstep(-0.95, -0.25, p.y) * (1.0 - smoothstep(0.82, 1.0, p.y));
+                alpha *= (1.0 - smoothstep(0.82, 1.0, p.y));
 
                 float core = 1.0 - smoothstep(0.0, width * 0.72, abs(p.x));
                 fixed3 color = lerp(input.color.rgb, fixed3(1.0, 0.92, 0.62), core * 0.42);

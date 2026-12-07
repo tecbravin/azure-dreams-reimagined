@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Video;
@@ -189,7 +189,7 @@ namespace AzureDreamsReimagined
             _prologueLine = 0;
             _prologueChoice = 0;
             _prologueStarted = Time.unscaledTime;
-            if (phase == Prologue.Wake) StartFirstFloorPreload();
+            if (phase is Prologue.Wake or Prologue.Blessing) StartFirstFloorPreload();
             if (phase == Prologue.Birth)
             {
                 if (!_prologueBabyCry) _prologueBabyCry = AssetMode.Load<AudioClip>("Sfx/Prologue/BabyCry");
@@ -319,6 +319,13 @@ namespace AzureDreamsReimagined
         {
             UpdatePrologueAudio();
             if (_prologue == Prologue.Off) return _prologueBlack > 0f;
+            // The prologue normally consumes input before Settings in Update.
+            // Keep the lesson paused for the entire frame, including the close key.
+            if (_settingsOpen)
+            {
+                HandleSettingsInput();
+                return true;
+            }
             // The prologue uses the same hold-to-skip control as dialogue:
             // Cancel (Q by default), rather than the map button.
             bool held = Application.isFocused && _cancel?.IsPressed() == true;
@@ -335,12 +342,12 @@ namespace AzureDreamsReimagined
                 return true;
             }
             var keys = Keyboard.current;
-            if (keys != null && PrologueChoices().First != null &&
+            if (PrologueChoices().First != null &&
                 (MenuDirectionPressed(3) || MenuDirectionPressed(4) ||
                  MenuDirectionPressed(1) || MenuDirectionPressed(2)))
                 _prologueChoice = 1 - _prologueChoice;
             bool enter = keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame);
-            if (enter || (!EditingPrologueName && _interact?.WasPressedThisFrame() == true))
+            if (enter || ((!EditingPrologueName || _usingGamepad) && ConfirmPressed))
                 AdvancePrologue();
             return true;
         }
@@ -374,6 +381,7 @@ namespace AzureDreamsReimagined
 
         private void AdvancePrologue()
         {
+            if (_settingsOpen) return;
             if (_prologueHold > 0f || _prologueBlack > 0f || _prologueActing) return;
             _dialogueTextScroll = Vector2.zero;
             if (EditingPrologueName)
@@ -497,8 +505,9 @@ namespace AzureDreamsReimagined
                 ClearPrologueCast();
                 Vector3 bed = CellPosition(HomeLayoutCell(HouseIndex, WakeUpBeds[HouseIndex]));
                 _player.transform.position = bed;
-                var birthGuy = PlacePrologueActor("guy", bed + Vector3.left * 0.85f + Vector3.back * 0.25f + PrologueScreenRight());
-                birthGuy?.GetComponent<ActorLocomotionView>()?.Present(-PrologueScreenRight(), 0f, false);
+                // Stand at the upper outer corner, facing down towards Wreath.
+                var birthGuy = PlacePrologueActor("guy", bed + Vector3.left * 1.05f + Vector3.back * 0.85f);
+                PresentPrologueActor(birthGuy, Vector3.forward, 0f, false);
                 Vector3 mattress = bed + Vector3.up * MattressHeight;
                 PlaceBirthSprite("WreathResting", mattress + Vector3.forward * 0.18f);
                 PlaceBirthSprite("Newborn", mattress + Vector3.right * 0.34f + Vector3.back * 0.24f);

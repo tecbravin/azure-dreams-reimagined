@@ -10,7 +10,23 @@
  float3 NaturalSurface(float3 color, float3 normal, float3 world, float2 uv, float kind, float3 painted)
  {
   float light = .72 + .38*saturate(dot(normalize(normal),normalize(float3(-.5,1,-.35))));
-  if (kind > 2.5)
+  if (kind > 3.5)
+  {
+   // HD planter soil: world-space detail stays continuous across the two top triangles.
+   float2 p=world.xz;
+   float grain=NaturalNoise(p*42)+.35*NaturalNoise(p*113);
+   float clumps=NaturalNoise(p*9);
+   color=lerp(float3(.105,.052,.024),float3(.31,.19,.085),saturate(grain*.65+clumps*.35));
+   // Thin wandering roots with a dark recessed edge and a warm raised centre.
+   float2 r=p*float2(3.8,2.7);
+   float wave=sin(r.y*3.2)*.23+sin(r.y*7.1)*.065;
+   float d=abs(frac(r.x+wave)-.5);
+   float root=1-smoothstep(.012,.027,d);
+   float groove=1-smoothstep(.029,.055,d);
+   color*=1-.28*groove;
+   color=lerp(color,float3(.43,.29,.14)*( .8+.2*NaturalNoise(p*65)),root*.8);
+  }
+  else if (kind > 2.5)
   {
    float grain=NaturalHash(floor(uv*float2(140,100)));
    float stain=NaturalNoise(uv*float2(8,5));

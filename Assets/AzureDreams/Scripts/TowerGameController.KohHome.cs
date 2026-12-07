@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using AzureDreams.Core;
 using UnityEngine;
@@ -384,7 +384,7 @@ namespace AzureDreamsReimagined
         {
             if (!_interior || (HouseIndex < 0 && !InHomeHut)) { _homePanel = 0; return false; }
             var keys = Keyboard.current;
-            if (_homePanel != 0 && keys != null && (_cancel?.WasPressedThisFrame() == true))
+            if (_homePanel != 0 && (_cancel?.WasPressedThisFrame() == true))
             { _homePanel = _homePanel == 3 ? 2 : 0; return true; }
             if (_homePanel == 3)
             {
@@ -398,7 +398,7 @@ namespace AzureDreamsReimagined
                 }
                 return true;
             }
-            if (InHomeHut && keys != null && keys.mKey.wasPressedThisFrame && !_activeTownNpc && !_interiorMenu)
+            if (InHomeHut && _mapAction?.WasPressedThisFrame() == true && !_activeTownNpc && !_interiorMenu)
             { _homePanel = _homePanel == 1 ? 0 : 1; return true; }
             return _homePanel != 0;
         }

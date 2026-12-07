@@ -40,7 +40,7 @@ namespace AzureDreamsReimagined
         /// <summary>Raised after the style changes, so caches can be dropped and music reloaded.</summary>
         public static event Action Changed;
 
-        /// <summary>Raised after the style changes and whenever streamed resident art finished downloading, so views re-read their atlas.</summary>
+        /// <summary>Raised after explicit art changes. Individual streamed textures notify their consumers through StreamedTextures.Ready.</summary>
         public static event Action ArtChanged;
         public static void RaiseArtChanged() => ArtChanged?.Invoke();
 
@@ -105,7 +105,7 @@ namespace AzureDreamsReimagined
                     return fallbackAlias == null ? null : LoadLocal<T>(fallbackAlias);
                 }
                 // The layout JSON must match the atlas actually returned: while a resident's HD atlas is still downloading
-                // the Classic atlas is used, so it needs the Classic JSON too (ArtChanged swaps both once it has arrived).
+                // the Classic atlas is used, so it needs the Classic JSON too (Ready swaps both once it has arrived).
                 if (typeof(T) == typeof(TextAsset) && StreamedTextures.IsArtRefreshPath(path))
                 {
                     string atlasKey = path.EndsWith("/Animations", System.StringComparison.Ordinal)

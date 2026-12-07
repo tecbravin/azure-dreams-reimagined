@@ -87,6 +87,31 @@ namespace AzureDreamsReimagined
         }
 
         private Mesh _mesh;
+        private Vector2[] _restaurantOriginalUv, _restaurantTableUv;
+
+        private void PrepareRestaurantTableUv(Geometry data)
+        {
+            if (interiorId != "Interior_0e_restaurant") return;
+            _restaurantOriginalUv = data.uv;
+            _restaurantTableUv = (Vector2[])data.uv.Clone();
+            // The two dining tables share a captured atlas with the kitchen cabinets.
+            // Sample the plain inset of the wood panel only on the tables' aprons and legs.
+            for (int s = 0; s < data.surfaces.Length; s++)
+            {
+                if (!materials[s] || materials[s].name != "page_149_clut_28672") continue;
+                foreach (int index in data.surfaces[s].triangles)
+                {
+                    Vector3 p = data.vertices[index];
+                    Vector2 uv = data.uv[index] * 256f;
+                    if (p.z < 13f || p.z > 16f || p.y > .751f ||
+                        !(p.x >= 11f && p.x <= 17f || p.x >= 19f && p.x <= 25f) ||
+                        uv.x < 32f || uv.x > 64f || uv.y < 192f || uv.y > 224f) continue;
+                    _restaurantTableUv[index] = new Vector2(
+                        Mathf.Lerp(149f, 179f, (uv.x - 32f) / 32f),
+                        Mathf.Lerp(791f, 825f, (uv.y - 192f) / 32f)) / 1024f;
+                }
+            }
+        }
         private int _fortuneGlowSurface = -1, _fortuneGlowSource = -1;
 
         private void SeparateFortuneLampGlow(Geometry data)
@@ -96,27 +121,11 @@ namespace AzureDreamsReimagined
             for (int s = 0; s < data.surfaces.Length; s++)
             {
                 if (materials == null || s >= materials.Length || !materials[s] || materials[s].name != "page_181_clut_28800") continue;
-                var glow = new List<int>();
-                var opaque = new List<int>();
-                var triangles = data.surfaces[s].triangles;
-                for (int t = 0; t < triangles.Length; t += 3)
-                {
-                    bool isGlow = true;
-                    for (int k = 0; k < 3; k++)
-                    {
-                        var uv = data.uv[triangles[t + k]];
-                        isGlow &= uv.x >= 32f / 256f && uv.x <= 64f / 256f &&
-                            uv.y >= 97f / 256f && uv.y <= 128f / 256f;
-                    }
-                    var target = isGlow ? glow : opaque;
-                    target.Add(triangles[t]); target.Add(triangles[t + 1]); target.Add(triangles[t + 2]);
-                }
-                if (glow.Count == 0) return;
-                data.surfaces[s].triangles = opaque.ToArray();
-                _fortuneGlowSource = s;
-                _fortuneGlowSurface = data.surfaces.Length;
-                var surfaces = new List<Surface>(data.surfaces) { new Surface { triangles = glow.ToArray() } };
-                data.surfaces = surfaces.ToArray();
+                // This captured material contains only the four orange glow cards
+                // and the two slanted window-light covers (20 triangles total).
+                // Keep the chandelier, window lattice and room structure in their
+                // own opaque surfaces; the owner requested these cards removed.
+                data.surfaces[s].triangles = Array.Empty<int>();
                 return;
             }
         }
@@ -265,6 +274,9 @@ namespace AzureDreamsReimagined
                     data.vertices[i] = MapLayoutPosition(data.vertices[i]);
             PreparePoolGeometry(data);
             SeparateFortuneLampGlow(data);
+            PrepareRestaurantTableUv(data);
+            PrepareGhoshTableStoneUv(data);
+            PrepareGenericFurnitureUv(data);
             _mesh = new Mesh
             {
                 name = displayName,

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace AzureDreamsReimagined
@@ -264,7 +264,7 @@ namespace AzureDreamsReimagined
                 return true;
             }
 
-            if (_bowlingPhase == BowlingPhase.Menu && Keyboard.current is { } keys)
+            if (_bowlingPhase == BowlingPhase.Menu && InputAvailable)
             {
                 if (MenuDirectionPressed(2)) _bowlingMenuChoice = (_bowlingMenuChoice + 1) % 3;
                 if (MenuDirectionPressed(1)) _bowlingMenuChoice = (_bowlingMenuChoice + 2) % 3;

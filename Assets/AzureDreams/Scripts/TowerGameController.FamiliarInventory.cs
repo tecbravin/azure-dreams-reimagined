@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
@@ -69,13 +69,16 @@ namespace AzureDreamsReimagined
             SpawnBlueCollarFamiliar(_blueCollarFamiliar, cell, animateSummon: false);
         }
 
-        private void PutBlueCollarFamiliarInBag()
+        private void PutBlueCollarFamiliarInBag() => PutBlueCollarFamiliarInBag(false);
+
+        private void PutBlueCollarFamiliarInBag(bool animate)
         {
             if (_blueCollarAlly?.View)
             {
                 UBoatPuddleView.Remove(_blueCollarAlly.View.transform);
                 _submergedActors.Remove(_blueCollarAlly.Actor);
                 if (_blueCollarAlly.Actor.Hp == 0) RetireTowerHitView(_blueCollarAlly.View);
+                else if (animate && _kohSprite) StartCoroutine(PresentFamiliarStoring(_blueCollarAlly.View));
                 else RemoveGenerated(_blueCollarAlly.View);
             }
             _thrownEggs.Remove(_blueCollarAlly);
@@ -270,10 +273,10 @@ namespace AzureDreamsReimagined
                     {
                         if (CanDeselectFamiliar(_blueCollarAlly.Cell, reserve.Name) &&
                             CanRemoveFamiliarEquipment(BlueFamiliarEquipped))
-                            ScheduleInventoryAction(() => _finishFamiliarAction = PutBlueCollarFamiliarInBag);
+                            ScheduleInventoryAction(() => _finishFamiliarAction = () => PutBlueCollarFamiliarInBag(true));
                     }
                     else if (reserve == null && _familiar && CanDeselectFamiliar(_familiarCell, FamiliarDisplayName))
-                        ScheduleInventoryAction(() => _finishFamiliarAction = PutFamiliarInBag);
+                        ScheduleInventoryAction(() => _finishFamiliarAction = () => PutFamiliarInBag(true));
                     break;
                 case ItemCommand.Return:
                     if (reserve != null ? !reserve.Temporary : _parkedFamiliarActor == null) _familiarPrompt = command;
@@ -360,13 +363,13 @@ namespace AzureDreamsReimagined
                 if (blue)
                 {
                     if (_blueCollarAlly?.Actor != actor || !_blueCollarAlly.View) return;
-                    PutBlueCollarFamiliarInBag();
+                    PutBlueCollarFamiliarInBag(true);
                     SpawnBlueCollarFamiliar(reserve, _playerCell + direction, animateSummon: true);
                 }
                 else
                 {
                     if (_familiarActor != actor || !_familiar) return;
-                    PutFamiliarInBag();
+                    PutFamiliarInBag(true);
                     ActivateBagFamiliar(reserve);
                     SummonFromBag(direction);
                 }
@@ -426,7 +429,9 @@ namespace AzureDreamsReimagined
             Animate(_familiarAnimation, false);
         }
 
-        private void PutFamiliarInBag()
+        private void PutFamiliarInBag() => PutFamiliarInBag(false);
+
+        private void PutFamiliarInBag(bool animate)
         {
             var view = _carriedFamiliar ? _carriedView : _familiar;
             if (!view) return;
@@ -434,8 +439,12 @@ namespace AzureDreamsReimagined
             _submergedActors.Remove(_familiarActor);
             SetActorCell(_familiarActor, new Vector2Int(-1, -1));
             _frogViews.Remove(view);
-            view.SetActive(false);
-            RemoveGenerated(view);
+            if (animate && _kohSprite) StartCoroutine(PresentFamiliarStoring(view));
+            else
+            {
+                view.SetActive(false);
+                RemoveGenerated(view);
+            }
             if (_carriedFamiliar)
             {
                 _carriedFamiliar = false;
@@ -557,7 +566,7 @@ namespace AzureDreamsReimagined
                 if (IsFamiliarLost(reserve?.Actor ?? _familiarActor)) return true;
                 ConfirmFamiliarInventoryPrompt();
             }
-            else if (_familiarPrompt == ItemCommand.Rename && Keyboard.current?.enterKey.wasPressedThisFrame == true)
+            else if (_familiarPrompt == ItemCommand.Rename && (Keyboard.current?.enterKey.wasPressedThisFrame == true || _usingGamepad && ConfirmPressed))
                 ConfirmFamiliarInventoryPrompt();
             return true;
         }

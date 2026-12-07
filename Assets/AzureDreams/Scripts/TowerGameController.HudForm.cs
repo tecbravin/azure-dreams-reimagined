@@ -152,7 +152,7 @@ namespace AzureDreamsReimagined
                 if (value) DrawHudFill(new Rect(box.x + 4f, box.y + 4f, box.width - 8f, box.height - 8f), HudDim(HudGoldBright));
             }
             HudFormLabel(new Rect(box.xMax + 10f, rect.y, rect.xMax - box.xMax - 10f, rect.height), label);
-            if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
+            if (PointerButton(rect, GUIContent.none, GUIStyle.none))
             {
                 PlayRetailSound(RetailSfx.Cursor);
                 value = !value;

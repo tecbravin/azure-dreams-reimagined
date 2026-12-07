@@ -37,8 +37,8 @@ namespace AzureDreamsReimagined
         // Scroll zoom on its own so minigames that consume input (bowling) can still zoom.
         private void ReadCameraZoom()
         {
-            var mouse = Mouse.current;
-            float scroll = mouse == null ? 0f : mouse.scroll.ReadValue().y;
+            float scroll = (_zoomInAction?.WasPressedThisFrame() == true ? 1f : 0f) -
+                (_zoomOutAction?.WasPressedThisFrame() == true ? 1f : 0f);
             if (Mathf.Abs(scroll) > 0.01f)
                 _cameraZoom = Mathf.Clamp(_cameraZoom * Mathf.Pow(0.88f, Mathf.Sign(scroll)), 0.55f, 1.8f);
         }
@@ -253,7 +253,8 @@ namespace AzureDreamsReimagined
             }
 
             var offset = Quaternion.Euler(0f, _townKewneBearing, 0f) * Vector3.forward;
-            _townKewne.transform.position = _player.transform.position + offset * 2f + Vector3.up * 0.30f;
+            // Follow Koh's ground height, without inheriting the town jump arc.
+            _townKewne.transform.position = _player.transform.position + offset * 2f + Vector3.up * (0.30f - _townJumpHeight);
             _townKewne.Face(_townFacing);
         }
 

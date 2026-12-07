@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -393,7 +393,7 @@ namespace AzureDreamsReimagined
         {
             if (!_storySpeaker || _storyChoices == null) return false;
             if (_cancel?.WasPressedThisFrame() == true) { CloseStoryPrompt(); return true; }
-            if (Keyboard.current != null)
+            if (InputAvailable)
             {
                 int step = (MenuDirectionPressed(2) ? 1 : 0) - (MenuDirectionPressed(1) ? 1 : 0);
                 _storyChoice = (_storyChoice + step + _storyChoices.Length) % _storyChoices.Length;

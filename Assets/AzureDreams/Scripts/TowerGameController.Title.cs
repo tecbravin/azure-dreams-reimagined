@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Video;
 
@@ -14,7 +14,7 @@ namespace AzureDreamsReimagined
         private static bool _returnToTitleOnSceneLoad;
         [SerializeField] private Texture2D _titleMenuCrystal;
         private GUIStyle _titleOptionStyle;
-        private const int TitleMainOptionCount = 3;
+        private static int TitleMainOptionCount => TitleExitAvailable ? 4 : 3;
 
         private enum TitlePage { Closed, Opening, Main, Continue, NewGame, Options, Manual, Gallery }
         private const int ManualPageCount = 32;
@@ -204,10 +204,8 @@ namespace AzureDreamsReimagined
             if (_titlePage == TitlePage.Closed) return false;
             if (_returnToTitleOnSceneLoad) return true;
             if (_titleConfirmRow >= 0) { TickTitleConfirmation(); return true; }
-            var keys = Keyboard.current;
-            bool confirm = keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame) ||
-                _interact?.WasPressedThisFrame() == true;
-            bool back = keys != null && (_cancel?.WasPressedThisFrame() == true);
+            bool confirm = ConfirmPressed;
+            bool back = (_cancel?.WasPressedThisFrame() == true);
             if (_titlePage == TitlePage.Opening)
             {
                 if (confirm || back || (!_openingPlayer.isPrepared && Time.realtimeSinceStartup > _openingPrepareDeadline))
@@ -216,7 +214,6 @@ namespace AzureDreamsReimagined
             }
             if (_settingsOpen) { HandleSettingsInput(); return true; }
             if (back) { BackFromTitlePage(); return true; }
-            if (keys == null) return true;
             int step = (MenuDirectionPressed(2) ? 1 : 0) - (MenuDirectionPressed(1) ? 1 : 0);
             if (_titlePage == TitlePage.Main)
             {
@@ -266,6 +263,7 @@ namespace AzureDreamsReimagined
         {
             if (row < 0 || row >= TitleMainOptionCount || _titleConfirmRow >= 0 || row == 1 && !_titleHasSave) return;
             _titleSelection = row;
+            if (row == 0) StartProloguePreload();
             if (row is 0 or 1)
             {
                 _titleConfirmRow = row;
@@ -295,6 +293,9 @@ namespace AzureDreamsReimagined
                     _titlePage = TitlePage.Options;
                     _titleSubSelection = 0;
                     break;
+                case 3:
+                    ExitFromTitle();
+                    break;
             }
         }
 
@@ -320,6 +321,7 @@ namespace AzureDreamsReimagined
 
         private void BeginNewGame()
         {
+            StartProloguePreload();
             WithWebPack(WebDeferredResources.Shared, BeginNewGameReady);
         }
 
@@ -340,7 +342,11 @@ namespace AzureDreamsReimagined
         private void BeginTitleGameReady(SaveSystem.Checkpoint checkpoint)
         {
             _titlePage = TitlePage.Closed;
-            if (checkpoint == null) StartPlayableGame();
+            if (checkpoint == null)
+            {
+                StartPlayableGame();
+                StartFirstFloorPreload();
+            }
             else StartCoroutine(LoadCheckpoint(checkpoint));
         }
 
@@ -498,6 +504,8 @@ namespace AzureDreamsReimagined
             DrawTitleOption(new Rect(left, top, rowWidth, rowHeight), 0, T("New Game", "Novo jogo"), arrival: arrival);
             DrawTitleOption(new Rect(left, top + rowHeight, rowWidth, rowHeight), 1, T("Continue", "Continuar"), _titleHasSave, arrival);
             DrawTitleOption(new Rect(left, top + 2f * rowHeight, rowWidth, rowHeight), 2, T("Menu", "Menu"), arrival: arrival);
+            if (TitleExitAvailable)
+                DrawTitleOption(new Rect(left, top + 3f * rowHeight, rowWidth, rowHeight), 3, T("Exit", "Sair"), arrival: arrival);
         }
 
         private void DrawTitleFlare(Rect screen, float ascent) => DrawRetailTitleLens(screen);

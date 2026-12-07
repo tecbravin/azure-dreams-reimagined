@@ -291,13 +291,15 @@ namespace AzureDreamsReimagined
             return _visibleBodyHeight;
         }
 
+        internal float FloorAnchorOffset { get; set; }
+
         private void UpdatePoolWaterline()
         {
             if (!_poolSwimming)
             {
                 if (_poolSpriteMaterial && _renderer.sharedMaterial == _poolSpriteMaterial)
                     _renderer.sharedMaterial = _drySpriteMaterial;
-                _renderer.transform.localPosition = _seated ? Vector3.up * .06f : Vector3.zero;
+                _renderer.transform.localPosition = Vector3.up * (FloorAnchorOffset + (_seated ? .06f : 0f));
                 return;
             }
 

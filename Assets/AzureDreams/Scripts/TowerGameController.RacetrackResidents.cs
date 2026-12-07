@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace AzureDreamsReimagined
@@ -62,9 +62,9 @@ namespace AzureDreamsReimagined
         private void ShowNyuelInstructions(NPCController npc)
         {
             string forward = InteractKey, back = CancelKey;
-            string jump = _wait?.GetBindingDisplayString() ?? "Space";
-            string left = _move?.GetBindingDisplayString(3) ?? "A";
-            string right = _move?.GetBindingDisplayString(4) ?? "D";
+            string jump = BindingLabel(_attackAction) ?? "F";
+            string left = BindingLabel(_move, direction: 3) ?? "A";
+            string right = BindingLabel(_move, direction: 4) ?? "D";
             TownDialogueSequence(npc, null, () => RaceAttendantMenu(npc),
                 ($"Press {forward} button to move forward, and {back} button to move backwards.",
                     $"Aperte {forward} para avançar e {back} para recuar."),

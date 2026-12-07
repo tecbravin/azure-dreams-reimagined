@@ -98,7 +98,8 @@ namespace AzureDreamsReimagined
             float scaleY = (float)texture.height / NativeAtlasHeight;
             float scale = (scaleX + scaleY) * 0.5f;
             float ppu = RetailTownResidentSpriteView.TownPixelsPerUnit * scale;
-            catFrames = Array.ConvertAll(CatBoxes, box => CreateFrame(texture, box, new Vector2(0.5f, 0.08f), scaleX, scaleY, ppu));
+            // The actor root is already on the sampled terrain. A raised pivot sinks the paws below it.
+            catFrames = Array.ConvertAll(CatBoxes, box => CreateFrame(texture, box, new Vector2(0.5f, 0f), scaleX, scaleY, ppu));
             birdFrames = Array.ConvertAll(BirdBoxes, box => CreateFrame(texture, box, new Vector2(0.5f, 0.08f), scaleX, scaleY, ppu));
         }
 

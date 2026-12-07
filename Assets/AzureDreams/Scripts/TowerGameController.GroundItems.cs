@@ -1,4 +1,4 @@
-using AzureDreams.Core;
+﻿using AzureDreams.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -59,7 +59,7 @@ namespace AzureDreamsReimagined
                 return true;
             }
             var keyboard = Keyboard.current;
-            if (_groundItemActionsOpen && keyboard != null)
+            if (_groundItemActionsOpen && InputAvailable)
             {
                 int delta = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
                 _groundItemSelection = (GroundItemAction)Mathf.Clamp((int)_groundItemSelection + delta, 0, CanRearmUnderKoh ? 4 : 3);

@@ -10,7 +10,7 @@ namespace AzureDreamsReimagined
         {
             if (!seller || _interior || !UsingRetailTown || !StoryBuilding("fountain")) return;
             if (_tshirtStall) return;
-            // Existing remake seller anchor (72,75), dialogue TOWN.BIN 0x2CEE5A.
+            // Owner-adjusted seller anchor (73,75), one tile screen-left, dialogue TOWN.BIN 0x2CEE5A.
             // Counter dimensions/placement are reconstructed from the owner's screenshot;
             // the actual retail counter mesh has not been identified.
             // Owner asked for the stall to face screen-down (+Z) instead of turning toward the plaza.

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using AzureDreams.Core;
@@ -8,8 +8,8 @@ namespace AzureDreamsReimagined
 {
     // Habilidades de especie conferidas em dungeon/actor/select_creature_action_and_target.c e
     // nos arquivos dungeon/monster/*. As chances roll_actor_flag_once(N) do original valem
-    // 1/N por turno. Adaptacao: o original olha a casa para onde o monstro esta virado; aqui
-    // vale o alvo adjacente que ele escolheu (ou um familiar ao alcance).
+    // 1/N por ator (latch 0x8000). Habilidades direcionais consultam a casa em frente,
+    // conforme select_creature_action_and_target.c.
     public sealed partial class TowerGameController
     {
         private const byte MeatItemId = 6;
@@ -43,42 +43,45 @@ namespace AzureDreamsReimagined
             var actor = creature.Actor;
             var view = creature.View;
             var from = creature.Cell;
-            bool facing = target != null && CanStrike(from, targetCell) && !IsSacredTile(targetCell);
+            var facingCell = from + HeadingStep(CurrentHeading(actor));
+            bool facing = target != null && targetCell == facingCell && CanStrike(from, targetCell) && !IsSacredTile(targetCell);
             var toTarget = targetCell - from;
             switch ((MonsterSpecies)actor.Species)
             {
                 case MonsterSpecies.DREAMIN:
-                    return facing && !Combat.HasStatus(target, StatusId.SLEEP) && RollSpawnRange(2) == 0 &&
+                    return facing && !Combat.HasStatus(target, StatusId.SLEEP) && RollSpeciesAiOnce(actor, 2) &&
                         QueueHypnosis(actor, view, from, toTarget, new SpeciesTarget(target, targetCell));
                 case MonsterSpecies.ZU:
-                    return facing && !Combat.HasStatus(target, StatusId.PARALYSIS) && RollSpawnRange(2) == 0 &&
+                    return facing && !Combat.HasStatus(target, StatusId.PARALYSIS) && RollSpeciesAiOnce(actor, 2) &&
                         QueueZuRoar(actor, view, toTarget, target);
                 case MonsterSpecies.MANDARA:
-                    return facing && !Combat.HasStatus(target, StatusId.CONFUSION) && RollSpawnRange(16) == 0 &&
+                    return facing && !Combat.HasStatus(target, StatusId.CONFUSION) && RollSpeciesAiOnce(actor, 16) &&
                         QueueMandaraSpin(actor, view, from, new SpeciesTarget(target, targetCell));
                 case MonsterSpecies.NOISE:
-                    return RollSpawnRange(16) == 0 &&
-                        TryAdjacentPartyFamiliar(from, HasAnySpell, out var singer) &&
+                    return RollSpeciesAiOnce(actor, 16) &&
+                        TryAdjacentPartyFamiliar(from, ally => TryActorCell(ally, out var cell) && cell == facingCell &&
+                            !Combat.HasStatus(ally, StatusId.MAGIC_BIND), out var singer) &&
                         QueueMagicBind(actor, view, singer.Cell - from, singer.Actor);
                 case MonsterSpecies.CYCLONE:
-                    return RollSpawnRange(8) == 0 &&
-                        TryAdjacentPartyFamiliar(from, ally => !Combat.HasStatus(ally, StatusId.PARALYSIS), out var hungry) &&
+                    return RollSpeciesAiOnce(actor, 8) &&
+                        TryAdjacentPartyFamiliar(from, ally => TryActorCell(ally, out var cell) && cell == facingCell &&
+                            !Combat.HasStatus(ally, StatusId.PARALYSIS), out var hungry) &&
                         QueueAnorexia(actor, view, hungry.Cell - from, hungry.Actor);
                 case MonsterSpecies.BLUME:
-                    return RollSpawnRange(4) == 0 &&
+                    return RollSpeciesAiOnce(actor, 4) &&
                         TryAdjacentPartyFamiliar(from, ally => !Combat.HasStatus(ally, StatusId.BRAINWASH), out var puppet) &&
                         Mathf.Abs(TowerTileHeight(puppet.Cell) - TowerTileHeight(from)) <= HeightRiseLimit &&
                         QueueBrainwash(actor, view, puppet.Cell - from, puppet.Actor);
                 case MonsterSpecies.BALOON:
                     return TileDistance(from, kohCell) == 1 && CanStrike(from, kohCell) &&
-                        NeedsHealing(creature.Health, actor.MaxHp, actor.Level) && RollSpawnRange(16) == 0 &&
+                        NeedsHealing(creature.Health, actor.MaxHp, actor.Level) && RollSpeciesAiOnce(actor, 16) &&
                         QueueBaloonFlight(actor, view, kohCell - from);
                 case MonsterSpecies.SABER:
                 case MonsterSpecies.SNOWMAN:
                     return TryFindAdjacentObstacle(actor, from, out var obstacle) &&
                         QueueObstacleBreak(actor, view, from, obstacle);
                 case MonsterSpecies.WEADOG:
-                    return aware && RollSpawnRange(32) == 0 && ActorRoomAt(from) >= 0 && AnyPartyFamiliarWithLowMp() &&
+                    return aware && RollSpeciesAiOnce(actor, 32) && ActorRoomAt(from) >= 0 && AnyPartyFamiliarWithLowMp() &&
                         QueueMeatThrow(actor, view, from, HeadingStep(RoundedHeading(from, kohCell).Heading));
                 default:
                     return false;
@@ -436,7 +439,7 @@ namespace AzureDreamsReimagined
         {
             if (_iceBlocks.Exists(block => block.cell == cell)) return true;
             int enemy = CreatureAt(cell);
-            return enemy >= 0 && _creatures[enemy].Actor != self && _creatures[enemy].Actor.Species == RockSpecies &&
+            return enemy >= 0 && _creatures[enemy].Actor != self && _creatures[enemy].Actor.Species is >= 0x33 and <= 0x36 &&
                 _creatures[enemy].Health > 0;
         }
 
@@ -477,9 +480,9 @@ namespace AzureDreamsReimagined
             _iceBlocks.RemoveAt(index);
         }
 
-        // Familiar Saber/Snowman contra um monstro: golpe com 1,5x a forca (4 MP).
+        // Saber/Snowman: native callbacks resolve a normal physical strike (multiplier 1).
         private bool QueueHeavyStrike(ActorRecord actor, GameObject view, Vector2Int from, Vector2Int direction,
-            int mp = 4, int sound = 0x606, int num = 3, int den = 2, string message = null)
+            int mp = 4, int sound = 0x606, int num = 1, int den = 1, string message = null)
         {
             var cell = from + direction;
             int enemy = CreatureAt(cell);
@@ -487,8 +490,15 @@ namespace AzureDreamsReimagined
                 !QueueSpeciesAbility(actor, view, direction, mp, sound, false, null)) return false;
             if (message != null) AddSpeciesMessage($"{TowerCombatName(actor)} {message}");
             int attack = actor == _familiarActor ? FamiliarWeaponDamage() : actor.CurrentAttack;
-            QueueCreatureDamage(actor, enemy, WithItemCombatEffects(actor, Mathf.Max(1, attack * num / den), _creatures[enemy].Actor,
-                from, cell), contact: true);
+            byte savedLuck = actor.Luck;
+            try
+            {
+                // Explicit Killer species command forces the native psyched-up Luck, regardless of wild unlock.
+                if (actor.Species == (byte)MonsterSpecies.KILLER) actor.Luck = 255;
+                QueueCreatureDamage(actor, enemy, WithItemCombatEffects(actor, Mathf.Max(1, attack * num / den), _creatures[enemy].Actor,
+                    from, cell), contact: true);
+            }
+            finally { actor.Luck = savedLuck; }
             return true;
         }
 

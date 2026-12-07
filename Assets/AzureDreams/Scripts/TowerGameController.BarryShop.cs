@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using AzureDreams.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -174,7 +174,7 @@ namespace AzureDreamsReimagined
                 if (_barryConfirm) TradeWithBarry();
                 else if (BarryOptionCount > 0) ChooseBarryOption(_barrySelection);
             }
-            else if (!_barryConfirm && BarryOptionCount > 0 && Keyboard.current is { } keyboard)
+            else if (!_barryConfirm && BarryOptionCount > 0 && InputAvailable)
             {
                 int step = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
                 int previous = _barrySelection;

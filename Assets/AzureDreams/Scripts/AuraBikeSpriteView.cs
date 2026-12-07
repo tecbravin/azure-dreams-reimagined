@@ -30,8 +30,9 @@ namespace AzureDreamsReimagined
         private static readonly int HdSprite = Shader.PropertyToID("_HdSprite");
         private MaterialPropertyBlock _properties;
         private AuraBikeGroundContact _groundContact;
-        private void OnEnable() { AssetMode.ArtChanged += Reload; if (_initialized) Reload(); }
-        private void OnDisable() => AssetMode.ArtChanged -= Reload;
+        private void OnEnable() { AssetMode.ArtChanged += Reload; StreamedTextures.Ready += OnTextureReady; if (_initialized) Reload(); }
+        private void OnDisable() { AssetMode.ArtChanged -= Reload; StreamedTextures.Ready -= OnTextureReady; }
+        private void OnTextureReady(string path) { if (path == "Town/AuraBike/Bike" || path == "Town/AuraBike/Booster") Reload(); }
         public void Initialize(bool booster)
         {
             _booster = booster;

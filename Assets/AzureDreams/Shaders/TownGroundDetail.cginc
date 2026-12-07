@@ -100,7 +100,7 @@ float3 DetailTownGround(float3 color, float3 world, float strength)
         float neutral = 1.0 - smoothstep(.12, .35, max(color.r, max(color.g, color.b)) - min(color.r, min(color.g, color.b)));
         float pavement = neutral * (1.0 - green) * (1.0 - smoothstep(.3, .7, brown));
         if (pavement > .02)
-            detailed = lerp(detailed, TownGroundStone(p, grain, pixelWidth), pavement * .8);
+            detailed = lerp(detailed, TownGroundStone(p, grain, pixelWidth), pavement);
     }
     return lerp(color, max(detailed, 0.0), strength);
 }

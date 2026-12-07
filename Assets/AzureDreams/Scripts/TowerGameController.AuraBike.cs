@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace AzureDreamsReimagined
 {
@@ -254,7 +254,7 @@ namespace AzureDreamsReimagined
             float startTerrain=TownTerrainHeight(before);
             float startGround=Mathf.Max(startTerrain,TownObstacleTop(before,TownActorRadius));
             bool grounded=_townJumpVelocity==0f && startFeet<=startGround+TownGroundTolerance;
-            if(grounded && !recoiling && _wait?.WasPressedThisFrame()==true) BeginTownJump();
+            if(grounded && !recoiling && _cancel?.WasPressedThisFrame()==true) BeginTownJump();
             bool airborne=!grounded || _townJumpVelocity!=0f;
             float feet=startFeet;
             if(airborne)

@@ -26,6 +26,7 @@ namespace AzureDreamsReimagined
 
         private void OnAssetModeChanged()
         {
+            if (AssetMode.IsReimagined && _firstFloorPreloadedAssets != null) StartFirstFloorPreload();
             ReleaseMusicBoxInventorySprite();
             ReleaseDumplingsInventorySprite();
             RefreshRetailSurfaceStyle();

@@ -70,6 +70,7 @@ namespace AzureDreamsReimagined
             ResetKohProgression();
             for (int i = 0; i < 4; i++) _playerActor.SetStatus(i, 0, 0);
             _completedTowerTurns = 0;
+            _towerActionTurnNumber = 0;
             _familiarOrders.Clear();
             _towerRun = new TowerRunManager();
             int potions = _potionItem ? _townInventory.GetCount(_potionItem) : 0;

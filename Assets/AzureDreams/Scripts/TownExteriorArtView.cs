@@ -13,6 +13,8 @@ namespace AzureDreamsReimagined
             internal int authoredAtlasSize;
             internal string resource;
             internal MaterialPropertyBlock original, active;
+            internal Texture2D applied;
+            internal Bounds bounds;
         }
 
         private static readonly int MainTex = Shader.PropertyToID("_MainTex");
@@ -20,6 +22,7 @@ namespace AzureDreamsReimagined
         private static readonly int AuthoredAtlasSize = Shader.PropertyToID("_AuthoredAtlasSize");
         private readonly List<Binding> _bindings = new();
         private bool _configured;
+        private float _nextNearbyCheck;
 
         public void Configure(GameObject exteriorRoot)
         {
@@ -29,6 +32,7 @@ namespace AzureDreamsReimagined
             _configured = true;
             foreach (var renderer in exteriorRoot.GetComponentsInChildren<Renderer>(true))
             {
+                var mesh = renderer.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
                 var materials = renderer.sharedMaterials;
                 var global = new MaterialPropertyBlock();
                 renderer.GetPropertyBlock(global);
@@ -46,11 +50,38 @@ namespace AzureDreamsReimagined
                     var active = new MaterialPropertyBlock();
                     if (original.isEmpty) renderer.GetPropertyBlock(active);
                     else renderer.GetPropertyBlock(active, i);
-                    _bindings.Add(new Binding { renderer = renderer, index = i, resource = resource,
+                    var bounds = SurfaceBounds(renderer, mesh, i);
+                    _bindings.Add(new Binding { renderer = renderer, index = i, resource = resource, bounds = bounds,
                         authoredAtlasSize = native.width, original = original, active = active });
+                    StreamedTextures.RegisterLocation(resource, bounds);
                 }
             }
             RefreshStyle();
+        }
+
+        // The captured city is one renderer with many material slots: using renderer.bounds would
+        // treat every building as nearby. Submesh bounds locate the surfaces that use this atlas.
+        private static Bounds SurfaceBounds(Renderer renderer, Mesh mesh, int index)
+        {
+            if (!mesh || index >= mesh.subMeshCount) return renderer.bounds;
+            Bounds local = mesh.GetSubMesh(index).bounds;
+            if (local.size.sqrMagnitude < .000001f) return renderer.bounds;
+            Matrix4x4 matrix = renderer.localToWorldMatrix;
+            Vector3 center = matrix.MultiplyPoint3x4(local.center), size = local.extents;
+            Vector3 x = matrix.MultiplyVector(new Vector3(size.x, 0f, 0f));
+            Vector3 y = matrix.MultiplyVector(new Vector3(0f, size.y, 0f));
+            Vector3 z = matrix.MultiplyVector(new Vector3(0f, 0f, size.z));
+            Vector3 extent = new(Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x),
+                Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y), Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z));
+            return new Bounds(center, extent * 2f);
+        }
+
+        private void Update()
+        {
+            if (!StreamedTextures.Async || !AssetMode.IsReimagined || Time.unscaledTime < _nextNearbyCheck) return;
+            _nextNearbyCheck = Time.unscaledTime + .5f;
+            for (int i = 0; i < _bindings.Count; i++)
+                if (!_bindings[i].applied) ApplyBinding(_bindings[i]);
         }
 
         private void OnEnable()
@@ -84,8 +115,11 @@ namespace AzureDreamsReimagined
         private static void ApplyBinding(Binding binding)
         {
             if (!binding.renderer) return;
+            if (StreamedTextures.Async && !binding.applied && !StreamedTextures.NearFocus(binding.bounds, 28f)) return;
             var texture = AssetMode.Load<Texture2D>(binding.resource);
             if (!texture) { Restore(binding); return; }
+            if (binding.applied == texture) return;
+            binding.applied = texture;
             binding.active.SetTexture(MainTex, texture);
             binding.active.SetVector(TexelSize, new Vector4(1f / texture.width, 1f / texture.height,
                 texture.width, texture.height));
@@ -100,6 +134,7 @@ namespace AzureDreamsReimagined
 
         private static void Restore(Binding binding)
         {
+            binding.applied = null;
             if (binding.renderer)
                 binding.renderer.SetPropertyBlock(binding.original.isEmpty ? null : binding.original, binding.index);
         }

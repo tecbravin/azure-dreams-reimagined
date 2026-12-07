@@ -100,6 +100,7 @@ namespace AzureDreamsReimagined
             _townFacing = new Vector2(exit.x - bed.x, exit.y - bed.y);
             if (_kohSprite) _kohSprite.SetFacing(_townFacing);
             SetKohInBed(true);
+            StartFirstFloorPreload();
             UpdateCameraFollow(snap: true);
             // Place the morning visitor at the foot of the bed before Koh gets up (no walk in from the door).
             _wakeUpKohUp = false;

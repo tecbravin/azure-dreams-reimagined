@@ -15,6 +15,7 @@ namespace AzureDreamsReimagined
             "Media/Reimagined/Portraits/Dialogue/Kewne_variant0_frame0",
             "Media/Reimagined/Portraits/Dialogue/Kewne_variant0_frame1",
             "Media/Reimagined/Portraits/Dialogue/Kewne_variant0_frame2",
+            "Town/Residents/Retail/niko", "Town/Residents/Retail/yoda",
             "Monsters/HD/Pulunpa", "Monsters/HD/TrollHammer", "Monsters/HD/Noise",
             "Media/Reimagined/Portraits/Dialogue/Kewne_variant6_frame0",
             "Media/Reimagined/Portraits/Dialogue/Kewne_variant6_frame1",
@@ -33,20 +34,69 @@ namespace AzureDreamsReimagined
         };
 
         private List<Object> _firstFloorPreloadedAssets;
+        private Coroutine _townArtPreload;
+        private string[] _townInteriorPaths;
+        private int _nextTownInteriorPath;
+        private bool _priorityArtWarmed;
+        private bool _townPreloadDuringPrologue;
+        private bool _groundItemPreloadStarted;
+
+        private void StartTownPreloadAfterPrologueCast()
+        {
+            _townPreloadDuringPrologue = true;
+            if (_townArtPreload == null)
+                _townArtPreload = StartCoroutine(PrefetchTownAfterWake());
+        }
 
         private void StartFirstFloorPreload()
         {
-            if (!StreamedTextures.Async || _firstFloorPreloadedAssets != null) return;
-            _firstFloorPreloadedAssets = new List<Object>();
-            StartCoroutine(PreloadFirstFloorEmbeddedAssets());
-            StartCoroutine(PrefetchFirstFloorDownloads());
+            if (!StreamedTextures.Async || !FirstFloorPreloadCanContinue) return;
+            if (_firstFloorPreloadedAssets == null)
+            {
+                _firstFloorPreloadedAssets = new List<Object>();
+                StartCoroutine(PreloadFirstFloorEmbeddedAssets());
+            }
+            if (_townArtPreload == null)
+                _townArtPreload = StartCoroutine(PrefetchTownAfterWake());
         }
 
-        private bool FirstFloorPreloadCanContinue => isActiveAndEnabled && _area == Area.Town;
+        private IEnumerator PrefetchTownAfterWake()
+        {
+            yield return null;
+            while (!_priorityArtWarmed && FirstFloorPreloadCanContinue)
+            {
+                bool startedInHd = AssetMode.IsReimagined;
+                yield return PrefetchFirstFloorDownloads();
+                if (!AssetMode.IsReimagined) break;
+                _priorityArtWarmed = startedInHd && FirstFloorPreloadCanContinue;
+            }
+            if (!_groundItemPreloadStarted && FirstFloorPreloadCanContinue)
+            {
+                _groundItemPreloadStarted = true;
+                StartCoroutine(PrefetchGroundItemIcons());
+            }
+            while (FirstFloorPreloadCanContinue)
+            {
+                RefreshNearbyInteriorPreload();
+                if (AssetMode.IsReimagined && _townInteriorPaths != null && _nextTownInteriorPath < _townInteriorPaths.Length &&
+                    !FirstFloorForegroundBusy && StreamedTextures.TryPrefetchInBackground(_townInteriorPaths[_nextTownInteriorPath]))
+                    _nextTownInteriorPath++;
+                yield return null;
+            }
+            _townArtPreload = null;
+        }
+
+        private bool FirstFloorPreloadCanContinue => isActiveAndEnabled &&
+            (_area == Area.Town || _townPreloadDuringPrologue && ProloguePreloadCanContinue);
 
         private bool FirstFloorForegroundBusy =>
-            _changingInterior || _portraitRequests.Count > 0 || _streamedTextureRequests.Count > 0 ||
-            _groundItemIconLoader != null;
+            (_changingInterior && !_wakingInBed) || _portraitRequests.Count > 0 || _streamedTextureRequests.Count > 0 ||
+            _groundItemIconLoader != null || WalkingDuringSlowFrame;
+
+        private bool WalkingDuringSlowFrame => _move != null && _move.ReadValue<Vector2>().sqrMagnitude > .01f &&
+            Time.unscaledDeltaTime > .025f;
+
+        private bool NearbyRoomNeedsPreload => _townInteriorPaths != null && _nextTownInteriorPath < _townInteriorPaths.Length;
 
         private IEnumerator PrefetchFirstFloorDownloads()
         {
@@ -65,12 +115,12 @@ namespace AzureDreamsReimagined
                 yield return null;
             if (!FirstFloorPreloadCanContinue) yield break;
             if (RequestStreamedElevatorSheet(background: true) is { } elevator) yield return elevator;
-            yield return PrefetchGroundItemIcons();
         }
 
         private IEnumerator PreloadFirstFloorEmbeddedAssets()
         {
-            while (FirstFloorPreloadCanContinue && (FirstFloorForegroundBusy || StreamedTextures.IsBusy)) yield return null;
+            while (FirstFloorPreloadCanContinue && (FirstFloorForegroundBusy || StreamedTextures.IsBusy ||
+                _move != null && _move.ReadValue<Vector2>().sqrMagnitude > .01f)) yield return null;
             if (!FirstFloorPreloadCanContinue) yield break;
             yield return WebDeferredResources.LoadPack(WebDeferredResources.Tower, background: true);
             if (!WebDeferredResources.Ready(WebDeferredResources.Tower)) yield break;
@@ -91,7 +141,8 @@ namespace AzureDreamsReimagined
 
         private IEnumerator PreloadFirstFloorEmbeddedAsset<T>(string path, bool hasOverlay = false) where T : Object
         {
-            while (FirstFloorPreloadCanContinue && FirstFloorForegroundBusy) yield return null;
+            while (FirstFloorPreloadCanContinue && (FirstFloorForegroundBusy ||
+                _move != null && _move.ReadValue<Vector2>().sqrMagnitude > .01f)) yield return null;
             if (!FirstFloorPreloadCanContinue) yield break;
             var request = AssetMode.PreloadEmbedded<T>(path, hasOverlay);
             yield return request;

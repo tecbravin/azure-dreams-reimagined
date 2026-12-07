@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using AzureDreams.Core;
 using UnityEngine.InputSystem;
@@ -265,7 +265,7 @@ namespace AzureDreamsReimagined
             if (_visitorStage is VisitorStage.Choice or VisitorStage.Challenge)
             {
                 var keyboard = Keyboard.current;
-                if (keyboard != null)
+                if (InputAvailable)
                 {
                     if (MenuDirectionPressed(3)) _visitorReply = false;
                     if (MenuDirectionPressed(4)) _visitorReply = true;

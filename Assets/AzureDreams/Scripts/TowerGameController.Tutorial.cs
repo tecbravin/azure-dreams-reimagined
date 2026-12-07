@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine.InputSystem;
 using AzureDreams.Core;
 using UnityEngine;
@@ -102,7 +102,7 @@ namespace AzureDreamsReimagined
             if (_kewneMeeting == KewneMeeting.None) return false;
             if (_kewneMeeting == KewneMeeting.Naming)
             {
-                if (Keyboard.current?.enterKey.wasPressedThisFrame == true) ConfirmKewneName();
+                if (Keyboard.current?.enterKey.wasPressedThisFrame == true || _usingGamepad && ConfirmPressed) ConfirmKewneName();
                 return true;
             }
             // Skipping a conversation follows the universal cancel binding.  The
@@ -116,7 +116,7 @@ namespace AzureDreamsReimagined
                 return true;
             }
             _kewneSkipHeld = 0f;
-            if (_kewneMeeting == KewneMeeting.Question && Keyboard.current is { } keys)
+            if (_kewneMeeting == KewneMeeting.Question && InputAvailable)
             {
                 if (MenuDirectionPressed(3) || MenuDirectionPressed(1)) _kewneMeetingSelection = 0;
                 if (MenuDirectionPressed(4) || MenuDirectionPressed(2)) _kewneMeetingSelection = 1;
@@ -172,7 +172,7 @@ namespace AzureDreamsReimagined
             progress = Mathf.Clamp01(progress);
             if (!_kewneSkipIcon) _kewneSkipIcon = StreamMediaTexture(EntranceResources + "KewneDialogueSkip", FilterMode.Bilinear, TextureWrapMode.Clamp);
 
-            string binding = _cancel?.GetBindingDisplayString() ?? "Q";
+            string binding = BindingLabel(_cancel) ?? "Q";
             string label = T($"Skip [{binding}]", $"Pular [{binding}]");
             _dialogueSkipStyle ??= new GUIStyle(_messageStyle) { fontSize = 12, wordWrap = false };
             float labelWidth = CachedTextSize(_dialogueSkipStyle, label).x;
@@ -337,15 +337,18 @@ namespace AzureDreamsReimagined
 
         private static int TutorialHintPageCount(int topic) => topic == 6 ? 4 : topic == 7 ? 2 : 1;
 
-        private void DrawTutorial(float width, float height)
+        private string TutorialLine()
         {
-            if (_tutorialDialogue == 0 || _checkpointMenu != CheckpointMenu.Closed) return;
-            string line = _tutorialDialogue switch
+            string inventory = BindingLabel(_inventoryAction) ?? T("Inventory", "Inventário");
+            string attack = BindingLabel(_attackAction) ?? T("Attack", "Atacar");
+            string run = BindingLabel(_runAction) ?? T("Run", "Correr");
+            string lift = BindingLabel(_liftAction) ?? T("Lift", "Levantar");
+            return _tutorialDialogue switch
             {
                 1 => T("I’m Kewne. I’ll come with you and show you how to explore the Tower.", "Eu sou o Kewne. Vou com você e mostro como explorar a torre."),
-                2 => T("Pick up that sword. Open the inventory with Tab and equip it before you fight.", "Pegue aquela espada. Abra o inventário com Tab e equipe a espada antes de lutar."),
+                2 => T($"Pick up that sword. Open the inventory with [{inventory}] and equip it before you fight.", $"Pegue aquela espada. Abra o inventário com [{inventory}] e equipe a espada antes de lutar."),
                 // DUNGEON.BIN 0x7D45B6, with the Unity attack binding.
-                3 => T("Face enemy monsters and attack with F!", "Vire-se para os monstros inimigos e ataque com F!"),
+                3 => T($"Face enemy monsters and attack with [{attack}]!", $"Vire-se para os monstros inimigos e ataque com [{attack}]!"),
                 4 => T("That’s a monster egg. You can warm it here or hatch it at home.", "É um ovo de monstro. Você pode aquecê-lo aqui ou chocá-lo em casa."),
                 // DUNGEON.BIN 0x7D3BE8–0x7D4555, adapted to the Unity controls.
                 6 => _tutorialHintPage switch
@@ -354,8 +357,8 @@ namespace AzureDreamsReimagined
                         "Você e seus familiares recuperam PV com o passar dos turnos. Um familiar gasta PM até quando anda. Com zero PM, ele não consegue se mover."),
                     1 => T("Select food in Items, then choose Give to familiar. How much MP it restores depends on the food and the monster.",
                         "Selecione um alimento em Itens e escolha Dar para o familiar. A recuperação de PM depende do alimento e do monstro."),
-                    2 => T("Hold Run and Lift together to pass turns and recover HP. Watch your familiar's MP while you wait.",
-                        "Segure Correr e Levantar juntos para passar turnos e recuperar PV. Fique de olho nos PM do familiar enquanto espera."),
+                    2 => T($"Hold Run [{run}] and Lift [{lift}] together to pass turns and recover HP. Watch your familiar's MP while you wait.",
+                        $"Segure Correr [{run}] e Levantar [{lift}] juntos para passar turnos e recuperar PV. Fique de olho nos PM do familiar enquanto espera."),
                     _ => T("Use Change AI to choose how a familiar helps you. You can also tell it exactly what to do.",
                         "Use Mudar IA para escolher como um familiar ajuda você. Também dá para dar ordens específicas.")
                 },
@@ -368,6 +371,12 @@ namespace AzureDreamsReimagined
                     "Ei, sinto cheiro de algo importante aqui! Fique atento!"),
                 _ => T("Watch your step. There are hidden traps near the elevator.", "Cuidado onde pisa. Há armadilhas escondidas perto do elevador.")
             };
+        }
+
+        private void DrawTutorial(float width, float height)
+        {
+            if (_tutorialDialogue == 0 || _checkpointMenu != CheckpointMenu.Closed) return;
+            string line = TutorialLine();
             var panel = StandardDialogueRect(width, height);
             DrawDialogueFrame(panel);
             DrawDialoguePortrait(_tutorialDialogue == KewneImportantTopic

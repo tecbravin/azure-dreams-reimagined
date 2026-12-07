@@ -9,7 +9,7 @@ namespace AzureDreamsReimagined
     {
         private const string PrologueGuyArt = "Town/Residents/Retail/gy";
 
-        // While the Angel opening plays (and the player types a name), warm what the next prologue scenes
+        // From the New Game selection, warm what the next prologue scenes
         // need so the first film, Koh's house and the birth/childhood/rain scenes do not stall on downloads.
         // Everything here is speculative: it runs one request at a time, only when no foreground streaming is
         // busy, and never replaces the normal on-demand path (a later Stream*/Get call just finds it cached).
@@ -44,6 +44,24 @@ namespace AzureDreamsReimagined
             "Media/Reimagined/Portraits/Dialogue/Weedy_"
         };
 
+        private static readonly string[] PrologueFirstCastArt =
+        {
+            PrologueGuyArt, "Town/Residents/Retail/gy_kneel", "Town/Residents/Retail/rees",
+            "Town/Residents/Prologue/YoungNico", "Town/Residents/Prologue/YoungKoh"
+        };
+
+        private static readonly string[] PrologueFirstPortraitPrefixes =
+        {
+            "Media/Reimagined/Portraits/Dialogue/Guy_",
+            "Media/Reimagined/Portraits/Dialogue/Wreath",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant7_"
+        };
+
+        private static readonly string[] PrologueNextCastArt =
+        {
+            "Town/Residents/Retail/yoda", "Town/Residents/Retail/wedy"
+        };
+
         private Coroutine _prologuePreload;
 
         private void StartProloguePreload()
@@ -52,7 +70,8 @@ namespace AzureDreamsReimagined
             _prologuePreload = StartCoroutine(PreloadPrologueAssets());
         }
 
-        private bool ProloguePreloadCanContinue => isActiveAndEnabled && _prologue != Prologue.Off;
+        private bool ProloguePreloadCanContinue => isActiveAndEnabled &&
+            (_prologue != Prologue.Off || _titlePage is TitlePage.Main or TitlePage.NewGame);
 
         private bool ProloguePreloadForegroundBusy =>
             _changingInterior || _portraitRequests.Count > 0 || _streamedTextureRequests.Count > 0 ||
@@ -63,9 +82,44 @@ namespace AzureDreamsReimagined
             while (ProloguePreloadCanContinue && ProloguePreloadForegroundBusy) yield return null;
         }
 
+        private IEnumerator LoadPrologueCastGroup(List<string> paths, bool birthTextures)
+        {
+            bool ready;
+            do
+            {
+                ready = true;
+                if (birthTextures)
+                {
+                    ready &= StreamMediaTexture("Title/WreathResting", FilterMode.Point, TextureWrapMode.Clamp);
+                    ready &= StreamMediaTexture("Title/Newborn", FilterMode.Point, TextureWrapMode.Clamp);
+                }
+                if (AssetMode.IsReimagined)
+                    foreach (string path in paths)
+                        if (StreamedTextures.Handles(path)) ready &= StreamedTextures.Get(path);
+                if (!ready) yield return null;
+            } while (!ready && ProloguePreloadCanContinue);
+        }
+
         private IEnumerator PreloadPrologueAssets()
         {
-            // The Angel sheet is the foreground asset of this scene: let it finish first.
+            // Start the birth/childhood cast immediately, including before the Shared pack finishes.
+            var first = new List<string>(PrologueFirstCastArt);
+            if (AssetMode.IsReimagined)
+                foreach (string prefix in PrologueFirstPortraitPrefixes) StreamedTextures.CollectPaths(prefix, first);
+            var blanket = AssetMode.PreloadEmbedded<Sprite>("Town/Prologue/BirthBlanket", hasOverlay: true);
+            yield return LoadPrologueCastGroup(first, birthTextures: true);
+            while (ProloguePreloadCanContinue && !blanket.isDone) yield return null;
+            if (!ProloguePreloadCanContinue) { _prologuePreload = null; yield break; }
+
+            var next = new List<string>(PrologueNextCastArt);
+            if (AssetMode.IsReimagined)
+            {
+                StreamedTextures.CollectPaths("Media/Reimagined/Portraits/Dialogue/Jorda_", next);
+                StreamedTextures.CollectPaths("Media/Reimagined/Portraits/Dialogue/Weedy_", next);
+            }
+            yield return LoadPrologueCastGroup(next, birthTextures: false);
+            if (!ProloguePreloadCanContinue) { _prologuePreload = null; yield break; }
+            StartTownPreloadAfterPrologueCast();
             yield return WaitProloguePreloadIdle();
 
             if (AssetMode.IsReimagined)

@@ -143,22 +143,27 @@ namespace AzureDreamsReimagined
             ["Interior_29_monster_hut_8x8"] = new(Rect.MinMaxRect(9f, 9f, 34f, 35f), Array.Empty<Rect>()),
             ["Interior_0f_hospital"] = new(Rect.MinMaxRect(9f, 9f, 18f, 17.5f), new[]
             {
-                Rect.MinMaxRect(9f, 10f, 11f, 11f),
-                Rect.MinMaxRect(9.5f, 13f, 11.5f, 16.5f),
-                Rect.MinMaxRect(11f, 12f, 12f, 13f),
-                Rect.MinMaxRect(16f, 11f, 18f, 16f),
+                // Captured geometry.json: beds (surface27), planter19 and stools26.
+                // Do not include the empty tiles beside/at the foot of the beds.
+                Rect.MinMaxRect(10f, 10f, 11f, 11f),
+                Rect.MinMaxRect(9f, 13f, 11f, 16f),
+                Rect.MinMaxRect(11.125f, 12.125f, 11.875f, 12.875f),
+                Rect.MinMaxRect(16f, 12f, 18f, 15f),
             }),
             ["Interior_10_hospital_2"] = new(Rect.MinMaxRect(9f, 9f, 30f, 20f), new[]
             {
-                Rect.MinMaxRect(9.5f, 11f, 11f, 14.5f),
-                Rect.MinMaxRect(9.5f, 15f, 11f, 18f),
-                Rect.MinMaxRect(13f, 12f, 15.5f, 14.5f),
-                Rect.MinMaxRect(13f, 15f, 16f, 18f),
-                Rect.MinMaxRect(18f, 11f, 22.5f, 14.5f),
-                Rect.MinMaxRect(24f, 12f, 26.5f, 14.5f),
-                Rect.MinMaxRect(23f, 15f, 26.5f, 18f),
+                // Eight bed decks are separate components of captured surface24.
+                // Central table surface33 is x18..21/z12..14; its chair is separate.
+                Rect.MinMaxRect(9f, 11f, 11f, 14f),
+                Rect.MinMaxRect(9f, 15f, 11f, 18f),
+                Rect.MinMaxRect(13f, 12f, 15f, 14f),
+                Rect.MinMaxRect(13f, 15f, 15f, 17f),
+                Rect.MinMaxRect(18f, 12f, 21f, 14f),
+                Rect.MinMaxRect(19f, 11f, 20f, 12f),
+                Rect.MinMaxRect(24f, 12f, 26f, 14f),
+                Rect.MinMaxRect(24f, 15f, 26f, 17f),
                 Rect.MinMaxRect(28f, 11f, 30f, 14f),
-                Rect.MinMaxRect(28f, 15f, 30f, 18.5f),
+                Rect.MinMaxRect(28f, 15f, 30f, 18f),
             }),
             ["Interior_18_cherrl_house"] = new(Rect.MinMaxRect(9f, 9f, 21f, 18.5f), new[]
             {

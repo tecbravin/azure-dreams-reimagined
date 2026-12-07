@@ -40,3 +40,6 @@ if __name__ == '__main__':
         make_sources(); A.prepare(); X.identity()
     else:
         make_sources(); A.assemble('--previews' in sys.argv)
+        # Grounding is authored from the assembled alpha, never from the Classic pivot.
+        from build_koh_bag_grounding import build
+        build(O / 'Sheets/koh-bag-hd-3x.png')

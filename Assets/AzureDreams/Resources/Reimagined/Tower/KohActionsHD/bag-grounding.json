@@ -1,0 +1,10 @@
+{
+  "columns": 8,
+  "rows": 2,
+  "nativeCellSize": 64,
+  "supportBottomPixels": [
+    62.0,
+    61.0
+  ],
+  "solePaddingPixels": 0.25
+}

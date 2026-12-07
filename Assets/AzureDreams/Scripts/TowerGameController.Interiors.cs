@@ -91,9 +91,21 @@ namespace AzureDreamsReimagined
             // every doorway transition before Unity even began loading the room.
             if (doorFade) BeginDoorFadeOut();
             var load = SceneManager.LoadSceneAsync(path, LoadSceneMode.Additive);
-            // Only the room being entered may warm its art during the transition.
             if (AssetMode.IsReimagined)
-                StreamedTextures.PrefetchFolder("Town/InteriorObjects/" + id + "/");
+            {
+                string activity = id switch
+                {
+                    RestaurantRoom => "Town/Restaurant/",
+                    BowlingInterior => "Town/Minigames/Bowling",
+                    GymRoom => "Town/Minigames/Gym",
+                    ArcadeMoleRoom => "Town/Minigames/Soilclaw",
+                    ArcadeBattingRoom => "Town/Minigames/Takopoo",
+                    CasinoRoom => "Town/Minigames/Slot",
+                    CasinoRouletteRoom => "Town/Minigames/Roulette",
+                    _ => null
+                };
+                StreamedTextures.PrioritizeRoom("Town/InteriorObjects/" + id + "/", activity);
+            }
             if (doorFade)
             {
                 load.allowSceneActivation = false;
@@ -265,6 +277,9 @@ namespace AzureDreamsReimagined
                 bool barCounterNpc = room.interiorId == BarRoom && placedId is "okami" or "bar_barten";
                 if (barCounterNpc)
                     position += Vector3.forward * .8f;
+                // Coppe stands just behind the kitchen counter, whose back edge is Z 13.
+                if (room.interiorId == RestaurantRoom && placedId == "coppe")
+                    position += Vector3.forward * .65f;
                 // Tonka stands closer to the carpenter counter (x12-17, z11-12).
                 bool tonkaAtCounter = (room.interiorId == "Interior_13_carpenter" && placedId == "tonka") ||
                     (room.interiorId == "Interior_15_blacksmith" && placedId == "barry") ||

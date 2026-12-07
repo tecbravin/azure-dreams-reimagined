@@ -50,6 +50,7 @@ namespace AzureDreamsReimagined
             if (_subscribed)
             {
                 AssetMode.ArtChanged -= ApplyStyle;
+                StreamedTextures.Ready -= OnTextureReady;
                 _subscribed = false;
             }
             RestoreClassic();
@@ -59,8 +60,10 @@ namespace AzureDreamsReimagined
         {
             if (_subscribed) return;
             AssetMode.ArtChanged += ApplyStyle;
+            StreamedTextures.Ready += OnTextureReady;
             _subscribed = true;
         }
+        private void OnTextureReady(string path) { if (path == ResidentArtPath) ApplyStyle(); }
 
         private void ApplyStyle()
         {

@@ -26,10 +26,12 @@ namespace AzureDreamsReimagined
         private void OnEnable()
         {
             AssetMode.ArtChanged += RefreshStyle;
+            StreamedTextures.Ready += OnTextureReady;
             RefreshStyle();
         }
 
-        private void OnDisable() => AssetMode.ArtChanged -= RefreshStyle;
+        private void OnDisable() { AssetMode.ArtChanged -= RefreshStyle; StreamedTextures.Ready -= OnTextureReady; }
+        private void OnTextureReady(string path) { if (path == _resource) RefreshStyle(); }
 
         private void RefreshStyle()
         {

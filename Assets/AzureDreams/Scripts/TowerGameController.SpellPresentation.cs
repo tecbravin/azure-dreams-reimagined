@@ -148,6 +148,10 @@ namespace AzureDreamsReimagined
 
         private bool TryCastSelectedMixMagic(ActorRecord actor, GameObject view, Vector2Int from, int spell)
         {
+            // A one-turn command owns this familiar's action. Enforce this at execution
+            // as well as selection, so no mixture entry point can add a second action.
+            if (actor == null || (_pendingFamiliarCommands.TryGetValue(actor, out var command) &&
+                command.Order != ManualOrder.Assist)) return false;
             var origin = _playerCell;
             if (_kohMixingThisTurn || spell == 0 || actor.Hp == 0 || !CanCastMagic(actor) || IsSubmerged(actor) ||
                 SlowBlocksAction(actor) || Combat.HasStatus(actor, StatusId.CONFUSION) ||

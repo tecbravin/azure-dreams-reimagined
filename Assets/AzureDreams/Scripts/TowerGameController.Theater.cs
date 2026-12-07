@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -809,7 +809,7 @@ namespace AzureDreamsReimagined
                 if (CrispButton(new Rect(box.x + 12f, box.yMax - 60f, button, 25f), "× " + WithInteractHint("Agree", "Concordar")))
                     AnswerComedyLine(true, true);
                 if (CrispButton(new Rect(box.xMax - button - 12f, box.yMax - 60f, button, 25f),
-                    "○ " + T("Talk back", "Retrucar") + $" [{_cancel?.GetBindingDisplayString() ?? "Esc"}]"))
+                    "○ " + T("Talk back", "Retrucar") + $" [{BindingLabel(_cancel) ?? "Esc"}]"))
                     AnswerComedyLine(true, false);
             }
             if (_theaterAct == TheaterAct.Results && !closing) DrawContinuePrompt(box, FinishComedyDialogue);

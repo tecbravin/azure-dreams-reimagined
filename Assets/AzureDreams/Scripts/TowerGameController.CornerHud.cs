@@ -8,7 +8,9 @@ namespace AzureDreamsReimagined
         private ArtStyle? _hudIconStyle;
 
         private bool ShowMoneyHud => _area == Area.Town &&
-            (_constructionOpen || (InCarpenterShop &&
+            (_constructionOpen || (_storySpeaker && _storySpeaker.npcId == "nico" &&
+                (_storyPortraitPath == NicoPortraitPrefix + "2_frame0" ||
+                 _storyPortraitPath == NicoPortraitPrefix + "3_frame0")) || (InCarpenterShop &&
                 ((_storySpeaker && _storySpeaker.npcId == "tonka") ||
                  (_activeTownNpc && _activeTownNpc.npcId == "tonka"))) ||
              _barryPage is BarryShopPage.Buy or BarryShopPage.Sell or BarryShopPage.Temper ||
@@ -58,7 +60,7 @@ namespace AzureDreamsReimagined
                 OpenSettings();
             }
             if (_hudGearIcon)
-                GUI.DrawTexture(new Rect(button.x+3f,button.y+3f,18f,18f),_hudGearIcon,ScaleMode.ScaleToFit,true);
+                GUI.DrawTexture(new Rect(button.center.x-9f,button.center.y-9f,18f,18f),_hudGearIcon,ScaleMode.ScaleToFit,true);
         }
     }
 }

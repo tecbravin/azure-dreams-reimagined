@@ -29,8 +29,9 @@ namespace AzureDreamsReimagined
                     _returnPoseFrames[row*6+col]=Sprite.Create(atlas,new Rect(col*64,(4-row)*64,64,64),
                         new Vector2(.5f,11f/64f),48f,0,SpriteMeshType.FullRect);
             }
-            int colIndex = _returnPoseTick < 2 ? 0 : _returnPoseTick < 6 ? 1 : _returnPoseTick < 18 ? 2 :
-                _returnPoseTick < 20 ? 3 : _returnPoseTick < 22 ? 4 : 5;
+            // This extracted bank starts with prone/get-up cels, not a standing departure.
+            // Keep its upright cel while ReturnMagicShow supplies the ascent and dissolve.
+            const int colIndex = 5;
             int index=AtlasRowByOctant[octant]*6+colIndex;
             _renderer.sprite=HdPoseFrame("return",index,6,5,64,48f,new Vector2(32,11)) ?? _returnPoseFrames[index];
             _renderer.flipX=octant is >=1 and <=3;

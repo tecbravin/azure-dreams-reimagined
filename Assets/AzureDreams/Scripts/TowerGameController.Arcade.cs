@@ -291,7 +291,7 @@ namespace AzureDreamsReimagined
             var position = _player.transform.position;
             float feet = position.y - TownActorFootOffset;
             float ground = ArcadeBoardFloor(position);
-            if (feet <= ground + .01f && _wait?.WasPressedThisFrame() == true) _townJumpVelocity = Mathf.Sqrt(2 * TownGravity * 1.8f);
+            if (feet <= ground + .01f && _liftAction?.WasPressedThisFrame() == true) _townJumpVelocity = Mathf.Sqrt(2 * TownGravity * 1.8f);
             feet += _townJumpVelocity * dt - .5f * TownGravity * dt * dt;
             _townJumpVelocity -= TownGravity * dt;
             var target = position + direction * speed * dt;
@@ -471,10 +471,10 @@ namespace AzureDreamsReimagined
             DrawHudText(new Rect(hud.x + 12, hud.y + 4, hud.width - 24, 22), title, _bodyStyle);
             DrawHudText(new Rect(hud.x + 12, hud.y + 28, hud.width - 24, 24),
                 T($"Score {_arcadeScore}  ·  Best {TownSaveVariables.GetInt(ArcadeScoreKey + ".best")}  ·  {_arcadeSpawned}/30", $"Pontos {_arcadeScore}  ·  Recorde {TownSaveVariables.GetInt(ArcadeScoreKey + ".best")}  ·  {_arcadeSpawned}/30"), _messageStyle);
-            string attack = _attackAction?.GetBindingDisplayString() ?? "Attack";
-            string cancel = _cancel?.GetBindingDisplayString() ?? "Q";
+            string attack = BindingLabel(_attackAction) ?? "Attack";
+            string cancel = BindingLabel(_cancel) ?? "Q";
             string controls = ArcadeBatting ? T($"Up/down: move · {attack}: hit · {cancel}: stop", $"Cima/baixo: mover · {attack}: rebater · {cancel}: parar") :
-                T($"Move · {attack}: attack · {_wait?.GetBindingDisplayString()}: jump", $"Mover · {attack}: atacar · {_wait?.GetBindingDisplayString()}: pular");
+                T($"Move · {attack}: attack · {BindingLabel(_liftAction)}: jump", $"Mover · {attack}: atacar · {BindingLabel(_liftAction)}: pular");
             // Controls are explained before the match; keep the active HUD off the arena.
             if (_arcadePhase == ArcadePhase.Countdown)
             {

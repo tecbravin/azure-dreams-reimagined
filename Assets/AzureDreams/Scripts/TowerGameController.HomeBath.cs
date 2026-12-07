@@ -118,7 +118,11 @@ namespace AzureDreamsReimagined
                 return false;
             }
             _generated.Add(_homeBathRoom.Root);
-            _homeBathKoh = _homeBathRoom.AddActor(HomeBathKoh[rank], atlas);
+            // The cut-away draws its own actor, bypassing KohSpriteView's HD pose selection.
+            var hdBath = AssetMode.IsReimagined ? AssetMode.Load<Texture2D>("Tower/KohActionsHD/bath") : null;
+            bool useHdBath = hdBath && hdBath.width == 576 && hdBath.height == 864;
+            _homeBathKoh = _homeBathRoom.AddActor(HomeBathKoh[rank], useHdBath ? hdBath : atlas);
+            _homeBathKoh.PixelScale = useHdBath ? 3f : 1f;
             _homeBathKoh.Pivot = new Vector2(.5f, 27f / 96f);
             SetHomeBathPose(BathFrontPose);
             _homeBathActors.Clear();
@@ -149,7 +153,11 @@ namespace AzureDreamsReimagined
             }, overTop: true, sortingOrder: HomeBathRoom.OverlaySortingOrder);
         }
 
-        private void SetHomeBathPose(int row) => _homeBathKoh.Frame = new RectInt(0, row * 96, 96, 96);
+        private void SetHomeBathPose(int row)
+        {
+            int cell = Mathf.RoundToInt(96f * _homeBathKoh.PixelScale);
+            _homeBathKoh.Frame = new RectInt(0, row * cell, cell, cell);
+        }
 
         private void PresentHomeBath()
         {

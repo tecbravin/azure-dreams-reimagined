@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace AzureDreamsReimagined
 {
@@ -8,7 +8,9 @@ namespace AzureDreamsReimagined
         {
             None, Impact, Offer, Basics, BasicsCheck, RepeatBasics, NextTopic,
             Secrets, SecretsCheck, Scold, RepeatSecrets, NoMoreRepeats, Scary,
-            ScaryChoice, Decline, DepartureCheck, Stubborn, TowerChoice, PitaReceipt
+            ScaryChoice, Decline, DepartureCheck, Stubborn, TowerChoice, PitaReceipt,
+            ControlsOffer, ControlsTrained, ControlsConfirm, ControlsLift, ControlsInventory,
+            ControlsCamera, ControlsCheck, ControlsConfigure
         }
 
         private readonly struct BlessingPage
@@ -72,6 +74,16 @@ namespace AzureDreamsReimagined
             new("Jorda", "I’ll tell you one more time, so make sure you listen well.",
                 "Vou explicar mais uma vez. Trate de prestar atenção.", BlessingCue.RepeatBasics),
             new("Jorda", "Moving along to the next point...", "Vamos ao próximo ponto...", BlessingCue.NextTopic),
+            // Remake addition requested by the owner; the retail lesson resumes at Secrets.
+            new("Jorda", "Do you know how to move around?", "Você sabe como se movimentar?", BlessingCue.ControlsOffer),
+            new("Jorda", "Very good, you must have practiced already.", "Muito bem, você já deve ter treinado.", BlessingCue.ControlsTrained),
+            new("Jorda", "", "", BlessingCue.ControlsConfirm),
+            new("Jorda", "", "", BlessingCue.ControlsLift),
+            new("Jorda", "", "", BlessingCue.ControlsInventory),
+            new("Jorda", "", "", BlessingCue.ControlsCamera),
+            new("Jorda", "Do you understand everything so far?", "Entendeu tudo até aqui?", BlessingCue.ControlsCheck),
+            new("Jorda", "That's a lot, but you can review anything you forget in the menu. Would you like to change the controls now?",
+                "É bastante coisa, mas você pode ver o que esquecer no menu. Gostaria de mudar os controles agora?", BlessingCue.ControlsConfigure),
             new("Jorda", "There are three secrets to the tower.", "A torre guarda três segredos.", BlessingCue.Secrets),
             new("Jorda", "First, it is said that you will always get lost when first entering the tower.",
                 "Primeiro, dizem que você sempre se perde quando entra na torre."),
@@ -85,7 +97,7 @@ namespace AzureDreamsReimagined
             new("Jorda", "Because there is a spell cast at the entrance to reduce the power of human beings.",
                 "Porque um feitiço na entrada reduz o poder dos seres humanos."),
             new("Jorda", "That’s why everyone starts at the first level each and every time.",
-                "Por isso todos começam no primeiro andar, sempre."),
+                "Por isso todos voltam ao nível 1 cada vez que entram na torre."),
             new("Jorda", "This is the second secret.", "Esse é o segundo segredo."),
             new("Jorda", "The last secret has to do with what you have.", "O último segredo tem a ver com o que você carrega."),
             new("Jorda", "If you try to enter with too many items, the entrance of the tower will close, not allowing you to enter.",
@@ -133,6 +145,8 @@ namespace AzureDreamsReimagined
         private BlessingCue CurrentBlessingCue => BlessingPages[_prologueLine].Cue;
 
         private (string Speaker, string En, string Pt) CurrentBlessingDialogue() =>
+            CurrentBlessingCue is BlessingCue.ControlsConfirm or BlessingCue.ControlsLift or
+                BlessingCue.ControlsInventory or BlessingCue.ControlsCamera ? JordaControlsDialogue(CurrentBlessingCue) :
             CurrentBlessingCue == BlessingCue.BasicsCheck && _blessingRepeatingBasics ||
             CurrentBlessingCue == BlessingCue.SecretsCheck && _blessingRepeatingSecrets
                 ? ("Jorda", "All right, NOW do you understand?", "Muito bem. AGORA entendeu?")
@@ -140,6 +154,8 @@ namespace AzureDreamsReimagined
 
         private (string First, string Second) BlessingChoices() => CurrentBlessingCue switch
         {
+            BlessingCue.ControlsOffer or BlessingCue.ControlsConfigure => (T("No", "Não"), T("Yes", "Sim")),
+            BlessingCue.ControlsCheck => (T("Yes", "Sim"), T("Repeat", "Repita")),
             BlessingCue.Impact => (T("Hey, that hurts!", "Ei, isso dói!"), T("I’ve gotta be patient.", "Preciso ter paciência.")),
             BlessingCue.Offer => (T("Yes.", "Sim."), T("I don’t need you to tell me.", "Não precisa me explicar.")),
             BlessingCue.BasicsCheck or BlessingCue.SecretsCheck => (T("Yes.", "Sim."), T("Not at all.", "Não entendi nada.")),
@@ -155,6 +171,23 @@ namespace AzureDreamsReimagined
             BlessingCue destination;
             switch (CurrentBlessingCue)
             {
+                case BlessingCue.ControlsOffer:
+                    destination = _prologueChoice == 0 ? BlessingCue.ControlsConfirm : BlessingCue.ControlsTrained;
+                    break;
+                case BlessingCue.ControlsTrained:
+                    destination = BlessingCue.Secrets;
+                    break;
+                case BlessingCue.ControlsCheck:
+                    destination = _prologueChoice == 0 ? BlessingCue.ControlsConfigure : BlessingCue.ControlsConfirm;
+                    break;
+                case BlessingCue.ControlsConfigure:
+                    if (_prologueChoice == 1)
+                    {
+                        OpenJordaControlsMapping();
+                        return true;
+                    }
+                    destination = BlessingCue.Secrets;
+                    break;
                 case BlessingCue.Offer when decline:
                 case BlessingCue.NextTopic when decline:
                     destination = BlessingCue.Decline;

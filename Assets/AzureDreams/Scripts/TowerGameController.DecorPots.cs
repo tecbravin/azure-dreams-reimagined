@@ -127,7 +127,11 @@ namespace AzureDreamsReimagined
             nativeHeight = Mathf.ClosestPowerOfTwo(nativeHeight); // Legacy native importer: ToNearest NPOT.
             float scale = texture.height / (float)nativeHeight;
             texture.filterMode = scale > 1f ? FilterMode.Bilinear : FilterMode.Point;
-            var pivot = new Vector2(pot.OriginX * scale / texture.width, 1f - pot.OriginY * scale / texture.height);
+            // Standing large vases reach the canvas bottom. The native chain origin (y=28)
+            // leaves four native pixels below the terrain when used as a tilted world billboard.
+            // Anchor the base to the ground; small pots and airborne shard origins stay authored.
+            float pivotY = pot.Name.StartsWith("large_") ? 0f : 1f - pot.OriginY * scale / texture.height;
+            var pivot = new Vector2(pot.OriginX * scale / texture.width, pivotY);
             var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), pivot,
                 RetailTownResidentSpriteView.TownPixelsPerUnit * scale, 0, SpriteMeshType.FullRect);
             sprite.name = pot.Name;

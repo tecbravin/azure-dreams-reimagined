@@ -34,6 +34,8 @@ The Command Menu lists direct and mixture commands for each revealed learned spe
 
 **Owner-requested difference from the guide:** automatic Mix Magic picks uniformly among learned mix-capable spells affordable with the familiar’s current MP, rather than favoring the highest-level spell. An explicit command always wins over AI. Opening the menu does not roll or change this choice.
 
+Any pending non-Mix command (attack, direct spell, move, wait, species ability or scout) blocks mixture execution for that familiar for the commanded turn, in either collar and with Mix Magic or Prefer Magic AI. The command is retained for its normal action phase, with no additional mixture MP cost. A Mix Magic command remains eligible; the familiar's persistent AI is unchanged.
+
 Implementation: `TowerGameController.FamiliarSpellCommands.cs`, `InventoryMenu.cs`, `SpellPresentation.cs`, `FamiliarSpellLearning.cs`; pending command spell IDs clear with the turn’s pending orders.
 
 ## Validation (2026-11-30)

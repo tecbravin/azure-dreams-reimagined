@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using AzureDreams.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -69,7 +69,7 @@ namespace AzureDreamsReimagined
         {
             if (!_homeStorageOpen) return false;
             if (_cancel?.WasPressedThisFrame() == true) { CloseHomeStorage(); return true; }
-            if (Keyboard.current is { } keyboard)
+            if (InputAvailable)
             {
                 bool moveLeft = MenuDirectionPressed(3);
                 bool moveRight = MenuDirectionPressed(4);

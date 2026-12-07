@@ -22,8 +22,9 @@ namespace AzureDreamsReimagined
         internal void SetSoilclawSlot(int slot) { _soilclawSlot=slot; PresentFrame(); }
         private Clip _soilclawFront, _soilclawBack;
 
-        private void OnEnable() { AssetMode.ArtChanged += RefreshMode; RefreshMode(); }
-        private void OnDisable() => AssetMode.ArtChanged -= RefreshMode;
+        private void OnEnable() { AssetMode.ArtChanged += RefreshMode; StreamedTextures.Ready += OnTextureReady; RefreshMode(); }
+        private void OnDisable() { AssetMode.ArtChanged -= RefreshMode; StreamedTextures.Ready -= OnTextureReady; }
+        private void OnTextureReady(string path) { if (path == _resource + "/Sprites") RefreshMode(); }
         private void RefreshMode() { if (!string.IsNullOrEmpty(_resource)) ReloadAssets(); }
 
         internal bool Configure(string resource)

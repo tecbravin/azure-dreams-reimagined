@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace AzureDreamsReimagined
@@ -48,9 +48,9 @@ namespace AzureDreamsReimagined
                 (T("I don’t need it.", "Não preciso."), () => ReadyArcadeGame(npc)),
                 (T("Let me hear it.", "Quero ouvir."), () =>
                 {
-                    string attack = _attackAction?.GetBindingDisplayString() ?? "Attack";
-                    string jump = _wait?.GetBindingDisplayString() ?? "Jump";
-                    string run = _runAction?.GetBindingDisplayString() ?? "Run";
+                    string attack = BindingLabel(_attackAction) ?? "Attack";
+                    string jump = BindingLabel(_liftAction) ?? "X";
+                    string run = BindingLabel(_runAction) ?? "Run";
                     if (ArcadeBatting)
                         TownDialogueSequence(npc, null, () => ReadyArcadeGame(npc),
                             ($"Press up or down on Directional button to move.\nPress {attack} to hit.", $"Aperte cima ou baixo para se mover.\nAperte {attack} para rebater."),

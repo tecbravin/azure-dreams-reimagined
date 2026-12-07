@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using AzureDreams.Core;
 using UnityEngine;
@@ -323,7 +323,6 @@ namespace AzureDreamsReimagined
         {
             if (_monsterShopPage == MonsterShopPage.Closed) return false;
             var keys = Keyboard.current;
-            if (keys == null) return true;
             if (_cancel?.WasPressedThisFrame() == true)
             {
                 PlayRetailSound(RetailSfx.Cancel);

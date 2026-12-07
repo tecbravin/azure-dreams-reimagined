@@ -961,7 +961,7 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 
 - [needs test] Gato cacando passaros perto da arvore: novo TownCatAndBirds.cs + TowerGameController.CatAndBirds.cs (chamado em Town.cs apos CreateOctopusDumplingStall), arte original 'Cat & Bird' (Spriters Resource) recortada em Resources/Town/Critters/CatBird.png (ArtExperiments/CatBird tem a fonte com chroma). Arvore escolhida: (61,47), senao (69,49)/(80,55). O gato espreita, agacha e salta; os passaros voam para a copa e voltam. So apresentacao (sem colisor/NPC/save); as poses laterais do sheet sao as unicas usadas (frente/costas do gato ignoradas). Se a arvore nao for a que voce queria, troque CatAndBirdTrees. Nao compilado. (Claude, 2026-12-01)
 - [needs test] Cena U-Boat (andar 2, Selfi): apos 'Woahhhhh...!' o dialogo fecha e o Koh corre livre; o U-Boat vira criatura-gerenciada que so persegue (BFS ate ficar adjacente, nunca ataca; PlanUBoatStep, ramo novo em Movement.cs antes de _landingMonster). Quando o Koh se afasta >= 7 celulas (UBoatArmDistance) e volta a uma celula de gatilho do evento, a Selfi surge de lado, salta para a frente dele (arco 0.5 s), lanca a magia, o U-Boat e empurrado e some, e segue 'Oh!/Selfi!?/S...Selfi.'. Se o U-Boat morrer no caminho o evento ainda termina. A duracao/fuga exata do original nao esta decodificada (opcodes de movimento). Testar: correr longe e voltar, parar perto do inicio sem se afastar, sair do andar durante a perseguicao. Backups Validation/UBoatChase/Before. Nao compilado. (Claude, 2026-12-01)
-- [open] Cajado do Koh na torre pediu correcao de posicao, mas a recomposicao offline (corpo retail e HD + KohWandEquipment.json, idle/walk/ataque, 8 direcoes, replicando a matematica de KohSpriteView.PositionHand) nao mostra desalinhamento; nada foi alterado. Falta saber a pose (direcao, andando/correndo/atacando, modo Classic ou Reimagined) ou um print. Composicoes em ArtExperiments/CatBird/wand_*.png. (Claude, 2026-12-02)
+- [complete] Cajado/escudo no ataque HD: causa confirmada2026-12-05, pivo do corpo3x subtraido em espaco nativo. PositionHand agora converte viaPPU;432anchors e12capturasGPU PASS. Ver Validation/KohAttackEquipment e entrada recente abaixo. (Codex,2026-12-05)
 - [needs test] Passaros nas arvores: TownTreeBirds.cs (1-2 passaros na copa de cada arvore da cidade, exceto a do gato; lidos de Reimagined/Town/Vegetation/placements via Resources.Load, funciona nos dois modos). Fogem para longe do Koh a menos de 3.6 unidades, somem, e voltam 25-40 s depois se o Koh estiver afastado. So visual, sem save. Assentos a ~68-88% da altura da arvore; ajustar em CreateTreeBirds se ficarem fora da copa. Nao compilado. (Claude, 2026-12-02)
 
 - [needs test] Pen sumia da carpintaria apos construir o arcade: removi as duas guardas StoryBuilding("arcade") (StoryActors.cs spawn e Construction.cs dialogo). Ele fica em (13,13) e, com o plano pago/obra feita, diz a fala original 'Hi, {name}. Did you bring some work again?'. Validado no TOWN.BIN 0x5EB002-0x5EBCA0: o script do Pen so tem as falas ja usadas (nenhuma de saida nem de pos-arcade); [open] nao ha como saber se o original troca a fala depois de pronto. Nao compilado. (Claude, 2026-12-02)
@@ -978,12 +978,6 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
   - Onde parou: Criado KohSpriteView.EquipmentHD.cs; hooks restritos em KohSpriteView.cs; fixture Validation/KohWeaponsHD/Validate.cs; backup Validation/KohWeaponsHD/Before/KohSpriteView.cs; índice regenerado. Arte 30 atlas ainda não existe; Editor coordenado por root/critter.
   - Próximo passo: Concluido pelo root:30atlases importados e105+900poses validadas; novas armas ficam em Resources, sem modificar blobs existentes de Claude.
 <!-- /workflow:9806c47183ae8f784d37 -->
-
-<!-- workflow:36bde66f289a35683683 -->
-- [complete] Integrar objetos HD adicionais sem Play — concluido pelo root apos limite do subagente (2026-12-02)
-  - Onde parou: Contrato root confirmado: vasos PNG Reimagined 4x com cache por estilo; banho atlas TextAsset PNG 4x usa UVs nativos e filtro bilinear só se dimensão HD; porta Tower/Entrance/Door aplica textura overlay ao material clonado; GymBarbell PPU ajustado ao fator 8, meshes usam AssetMode.Load existente. CatBird Validate e GPU render passaram.
-  - Próximo passo: Concluido pelo root: loaders/binding/estilhacos,38overlays eportaoexternostreamed; fixturesValidate/Gate/GPU passadas. SemPlay/save.
-<!-- /workflow:36bde66f289a35683683 -->
 
 <!-- workflow:4e354ce19e426c767cd2 -->
 - [complete] Integrate HD status portraits catalog and Koh face overlay (2026-12-02T13:09:39-03:00)
@@ -1078,12 +1072,193 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 
 - [needs test] Teleporte de interiores (menu) movido de F2 para debug no Numpad 5, so no Editor (DebugKeyboard); Numpad5 adicionado as teclas reservadas do remap; titulo do menu atualizado.
 
-<!-- workflow:5df2d1270aaecad56e4b -->
-- [in-progress] Corrigir perna do Koh deitado atravessando a cama (2026-12-04T00:38:28-03:00)
-  - Onde parou: Pose do prólogo usa o banco sleep e shader de profundidade de ator em pé. O shader já implementa planos de profundidade explícitos; é possível corrigir apenas a pose sobre a cama.
-  - Próximo passo: Reproduzir pose no navegador isolado, aplicar plano horizontal de profundidade e conferir transição e render.
-<!-- /workflow:5df2d1270aaecad56e4b -->
-
 - [needs test] Caixa de dialogo padronizada: novo helper StandardDialogueRect (WindowDesign.cs: x 6.5%, largura 87%, base em 96%, altura minima 23% da tela, cresce so se o conteudo exigir). Agora usado por Beldo (antes 10%/80%/21%), Tutorial do Kewne (antes 104px), Teatro/comedia (antes 140px, 74%) e Prologo (base era 95%). Dialogo de NPC e Homecoming ja seguiam esse padrao. Menus de pista/cassino/ginasio nao mudaram.
 
 - [needs test] Nome do Kewne (reuniao do portao): botao "Confirmar" trocado pelo icone de virar pagina no canto da janela (clique ou Enter); campo ocupa a linha toda. DrawKewneMeetingChoices agora recebe o painel.
+
+- [open] Console durante preload cidade: NullReferenceException em TownBridgeTop (RetailTown.cs:473), chamado por TownCatAndBirds.Build ao inicializar cidade no prólogo. Sem alteração nessa lógica nesta tarefa. Próximo passo conferir objeto nulo na linha473 e inicialização das pontes antes do gato. (Codex,2026-12-04)
+
+<!-- workflow:88bd65d2a7f47559595f -->
+- [complete] Isolated space input regression fixture (2026-12-05T00:09:48-03:00)
+  - Onde parou: Added Validation/SpaceInput/Validate.cs; temporary EditorWindow sends key/mouse events and records raw/helper/CrispButton/textfield results in result.txt; git diff --check clean; not executed by request
+  - Próximo passo: Root runs ValidateSpaceInput.Run via script_run with Editor stopped and checks result.txt
+<!-- /workflow:88bd65d2a7f47559595f -->
+
+- [complete] Dois atalhos por acao e mapeamento separado de controle: catalogo/UI, gamepad, dicas dinamicas e navegacao integrados. CatalogValidation + ControllerValidation + regressao Jorda/Space PASS no Editor parado; compile/Console sem erros. Documentation/InputMapping.md; detalhes CLAUDE.md. Teste fisico/WebGL nao realizado. (Codex, 2026-12-05)
+
+- [complete] Preload por proximidade: fila por porta/sala18tiles, exteriores por submesh28tiles; cache especulativo256->32MiB, downloads3->2, upload cadenciado e notificacoes Ready filtradas. Compile + Validate/Rooms/Exteriors/Signals PASS no Editor parado; Documentation/ProximityPreload.md. Sem nova build ou medida de fluidez no navegador; proximo teste de experiencia: trajeto comparavel cache frio/quente no WebGL dos testers. (Codex,2026-12-05)
+
+- [complete] Vasos grandes da general store apoiados pela base: pivotY.125->0 no sprite, sem mudar posicao/collider/pegar/arremessar. Classic/HD24casos + GPUantes/depois PASS; previews Validation/VaseGrounding. Compilacao/Console sem erros. (Codex,2026-12-05)
+
+- [complete] Koh com mais peso no piso: contato HD mais compacto/escuro e alinhado sob as botas, fade ao saltar; outros atores/Classic e poses especiais preservados. 24assertions + GPUantes/depois PASS; compile/Console sem erros. Validation/KohGroundContact. (Codex,2026-12-05)
+
+- [complete] Esc default agora abre/fecha configuracoes como O; Q continua cancelar/pular. Overrides explicitos preservados; ControllerValidation e compile PASS. (Codex,2026-12-05)
+
+- [complete] Space default secundario de cancelar/pular junto de Q; O/Esc mantidos para configuracoes. Overrides preservados; compilacao PASS e fixture ControllerValidation cobre Space sem confirmar. (Codex,2026-12-05)
+
+- [open] Koh hit HD: validação ampla identificou hit.png3648x960, porém HitColumns9/5linhas espera1728x960. Arquivo não alterado nesta tarefa. Próximo: comparar folha com fonte aprovada e restaurar geometria correta; Validation/KohActionsHD/Validate.cs reproduz. (Codex,2026-12-05)
+
+- [open] Carry Classic: Awake de KohSpriteView pula colunas12..14 ao criar _liftFrames, mas HeldWalkColumns as seleciona. GuidedRuntime reproduziu sprite null em Classic fase5;fora do escopo da arteHD. Próximo:restaurar sequência original ou tratar índicesClassic sem poses derivadas. (Codex,2026-12-05)
+
+- [complete] 2026-12-05 — Koh carregando: retirar quadril invertido restante
+  Tools/pack_koh_carry_guided.py substitui poses inteiras 12/13/14 por 8/9/10 nas cinco vistas, sem espelhar partes. Segunda passada repete a primeira (nao cria passada oposta nova). HD lift.png reinstalado; Classic, GUID, demais poses e timing preservados. Backup/nota: ArtExperiments/KohCarryHDBase/DirectionFix-v2. Loader95 e GuidedRuntime104 PASS; Console sem erros/warnings no Editor parado. Sem teste de partida/build. O PASS testa selecao/contrato; anatomia revisada no contact, nao inferida pelo teste. Graphify falhou uv trampoline.
+
+- [complete] 2026-12-05 — Koh carregando: segunda passada oposta de verdade
+  Substitui workaround DirectionFix-v2:20 key poses novas via ImageGen,4 por vista; contatos A/B com perna oposta e sobreposicao corrigida nas vistas lateral/diagonal.40cels HD7..14 instaladas; passing repetido somente dentro de sua passada, nunca alias A->B. Registro corpo inteiro:sola fixa, topo<=1px e cabeloX<.75px;55demaiscels eClassic pixel/hash preservados. Novo Tools/install_koh_carry_opposite_stride.py; packer antigo reaplica v3. Preview/prompts/backups/evidencia em ArtExperiments/KohCarryHDBase/OppositeStride-v3/README.md. Loader95/GuidedRuntime104 PASS no Editor parado,Console0erros0warnings;sem partida/build. Indice regenerado,Graphify indisponivel uv trampoline.
+
+- [complete] 2026-12-05 — Koh carregando HD: apoio no chao e cadencia natural
+  Causa reproduzida no KohSpriteView real: HD herdava clearances nativos variaveis e faltava clearance12..14; sola lateralc13 ficava4pixelsnativos abaixo do pivot. HDlift6..14 agora usa pivot por linha medido no alpha (supportBottom55/55/57/56/56, padding.25), sem liftworldup herdado; ancora funciona com billboard inclinado. HdCarryclock8slotsuniformes a6fpsandar/7.5fpscorrer, antes10/15; velocidade do deslocamento intacta. Handbob nativo desativado apenasHDcarry. Classic e outros50pivosHD preservados; pixels do atlas identicos SHA0f441a92. Arquivos KohSpriteView.cs/ActionsHD.cs, novo Reimagined/Tower/KohActionsHD/lift-grounding.json, installer emite metadata eGIF167ms. Compile0erros; Loader95/Guided104/Grounding64direcoesfases x4pitches x2flips e AdvanceClock4casos PASS. Render10capturas5vistas em pisoopacoY0 e56.25graus inspecionado: antes botas cortadas/esquerda, depois completas/direita. Validation/KohCarryGrounding/{Validate,Render}.cs e side13-pivot-comparison.png. Console0erros0warnings,Editorparado,sem partida/build/saves. Graphify consulta falhou uv trampoline; indice regenerado.
+
+- [complete] 2026-12-05 — Auditoria niveis monstros segunda torre
+  generate.c setup_dungeon_floor_encounters modo2 e spawn_floor_monster_from_table comparados com SecondTower/Experience/Floor/MonsterDen. Subida continua:4grupos,2herdadospreservamnivel,2novos andar+(rng&1);1F1–2,2F1–3,10F9–11,98F97–99,99F98–99,100F99. Cap99 doport intencional evitaBUGB016S original quepede100 no99e trava;nenhum runtime/balanceamento alterado. Validate.cs noEditorparado PASS32seedsx100floors,12800grupos+25600Actors,957selecoesduplicadas;compileup_to_date,Consolelimpo. Documentation/SecondTowerMonsterLevels.md; Validation/SecondTowerLevels expected-level-ranges.csv100linhas,validation-result.txt,source-hashes.json. Save/restoreoriginalnaoauditado;semROMemulador/Play/saves. Graphifyfalhouuvtrampoline.
+
+- [complete] 2026-12-05 — Cajado e escudo afastados no ataque HD
+  ReproEditorreal:bodyHDpivot96,33/144PPU usado como nativo32,11/48PPU deslocava ambos64/22pixelsnativos. PositionHand agora normaliza bodyFrame.pivot por48/bodyFrame.PPU; unicaexpressao de runtime alterada, semarte/atlas/metas. Classic eancoraHDlocomotion preservados. Compile0erros, Validate432anchors(3armasx3escudosx8direcoesx3fasesx2maos) parityClassic.0001PASS, 12capturasGPUantes/esquerda depois/direita inspecionadas. RegressaoKohWeaponsHD105static900wand55shield105fallbackPASS;Console0erros0warnings. Validation/KohAttackEquipment Before/baseline/Validate/Render/README e attack-equipment-anchor-comparison.png. SemPlay/saves/build. Graphifyfalhouuvtrampoline;indice atualizado.
+
+- [complete] 2026-12-05 — Koh tirando itens da bag: apoio das botas corrigido
+  HD16quadros8x2 tinham sola4.5/1.5pxHD abaixo do pivot; bag-grounding.json agora mede suporte62/61nativo e padding.25, sem alterar pixels ou timing. Classic tinha o mesmo problema: CreateBagPoseFrames usa pivots nativos0pull/1close, mantendo os recortes originais. ActionsHD compartilha DTO de grounding e limpa cache ao trocar estilo; builders/installers regeneram metadata. CompilePASS; Validate32selections/16frames2flips +alphaClassic e4pitchesPASS;12capturasGPUantes/depois(4HD+2Classic) inspecionadas. RegressaoCarry64 eEquipment432PASS;Console0erros0warnings. Validation/KohBagGrounding; semPlay/saves/build. Graphify indisponivel uvtrampoline;indice regenerado.
+
+- [complete] 2026-12-05 — Familiar salta ao sair da bag
+  Summoning.cs agora mantem luz ancorada junto a Koh e revela familiar em meia escala elevado, saltando ate a celula reservada; fecha bag depois de aterrissar. Novo SummoningJump.cs aplica arco e escala, ambos estilos; finally restaura posicao/escala/renderers/input em cancelamento. Fonte original update_familiar_summoning.c case3 (posicaoKoh,altura0x10,escala0x800) e case4 (16ticks); curvatura.65 e interpolacao/tempo de voo16/30 sao adaptacoes de apresentacao, nao port exato do callback nativo. CompilePASS; Validate1320amostras8direcoes5alturas33tempos; Sequence4coroutines reais Classic/HD completar/cancelarPASS;5capturasGPU do trajetoClassic inspecionadas. Console0erros0warnings;semPlay/build/saves. Validation/FamiliarBagJump/Before,Validate,Sequence,Render,jump-stages.png. Indice regenerado;Graphify query falhouuvtrampoline. Revisao automatica da segunda compilacao havia falhado temporariamente por limite de uso; retomada compilou normalmente.
+
+- [complete] 2026-12-05 — Animacao e som ao guardar familiar na bag
+  Deselect e troca explicita recolhem familiar vermelho/azul com abertura/fechoKoh, luz reversa e encolhimento rumo a bag; novo FamiliarStoring.cs. Remocao logica continua sincrona; viewretida atefim; mortes/frutas/Beldo/transferencias implicitas mantemremocaoanterior. Som existente Sfx/Retail/704.ogg acionado depoisdaabertura, seletorconfirmado em store_recalled_familiar.c; update_familiar_deployment_change.c espera16ticks. Trajeto/interpolacao de escala e luzreversa sao adaptacoes, callbackvisualoriginalnaoportadoframeaframe. Summoning.cs aguarda recolhimento emtrocas, contador preservablockinput e cleanupfinally; ClearGenerated resetaestado. CompilePASS;Validate1320amostras+4coroutinesClassicHDcompletar/cancelar+audio4checks2stylesPASS;QueuePASSesperaoculto/lock/cleanup;regressaoSummon4PASS;5capturasGPUClassicinspecionadas;Console0erros0warnings. Validation/FamiliarBagStore backup,Validate,Queue,Render,store-stages.png. SemPlay/build/saves/escutaauditiva;indiceatualizado,Graphifyuvtrampolineindisponivel.
+
+- [complete] 2026-12-05 — Ovo HD na funcao aquecer
+  BeginEggWarming criava MonsterEgg temporario sem BindGroundItemIcon, omitindo overlayHD ja usado pelos ovos no chao. Agora registra mesmo ItemIconName/GroundIconSlot no cache/loadercompartilhado, preservando Classic, calor, nascimento e warming do ovo no chao. Eggs.cs6linhas,backup Validation/WarmingEggHD/Before. CompilePASS;fixtureBeginEggWarming real3checksPASS:Classicoriginal,HDcachedStreamingAssets/Media/Reimagined/GroundItems/egg.png,groundsemnovaview. SemPlay/rede/build/saves;Consolebaseline4BeldoNullReferenceException Beldo.cs192 oriundosPlaydousuario,semnovosexceptionsdestafixture. Graphifyqueryfalhouuvtrampoline.
+
+- [complete] 2026-12-05 — Queda ao terminar de aquecer ovo sem clipping
+  Native eHDwarming tinham14cels(depe/aterrissagem) comsuportealpha2px abaixo dopivo11. LoadWarmingFrames medealpha>=32 uma vez e ajusta apenaspivosabaixodoapoio para8.75;28posesaltas/sentadas pivo11 preservado,6paddingvazios. HdPoseFramewarming recebeFramesnativos e copia pivo normalizado; semliftworldup. CPUtexture descartadaaposmedicao; imagens e timings intocados. KohSpriteView.cs/ActionsHD.cs. CompilePASS;Validate84selecoestemporizadasClassicHD,42nonempty+6blankporbank/4pitches2flipsPASS;12capturasGPUantes/depois sobrepisoopacoinspecionadas;regressoesBag32Carry64PASS;Console0erros0warnings. Validation/KohWarmingGrounding backup,histogramasalpha descritosREADME,hashesarte,Validate/Render efall-pivot-comparison.png. SemPlay/saves/build. Indiceatualizado,Graphifyqueryfalhouuvtrampoline.
+
+- [complete] 2026-12-05 — Portao do primeiro andar ocupa tres tiles
+  CreateInnerTowerDoor em Entrance.cs usa span3 no andar1 (anteslargura1ementradaforaTutorial); folhas/jambas ficamcentralizadas; altura eabertura/collisionlogic preservadas. Soleira usa widthlogico emvezdespanvisual paraficarcentralizadaquando corredor1. Tutorialja3inalterado; outrosandarespreservados; ambosestilos. CompilePASS/Console0erros0warnings;checagemestaticafolhas[-1.5,0]/[0,1.5] e soleiracentralwidth0/1/3PASS. Validation/FirstFloorGateSpan backup e layout-check.json. Nao capturadoportaoemcena/semPlay/build/saves. Graphifyqueryuvtrampolinefalhou.
+
+- [complete] 2026-12-05 — Tampo da mesa do Ghosh em pedra
+  Interior_21_rhodes_house superficie34 x14..21/z13..15/y.75 usava ilha32px atlaspage_22_clut_29386 comlampadas nasbordas. Novo TownInteriorScene.GhoshTable.cs remapeia somente56verticesUV do tampo para faixa depedralimpa V114.5..126.5native;3linhashooksOnEnable/RefreshHdObjects. HDonly;ClassicrestauraUVoriginais,trocaestilosuportada,semnovastexturas/blobs/downloads,restodasala/colisores/geometriapreservados. CompilePASS;ValidatePreviewScenePASS56UVs/apenasmascara/ClassicHD/verticestrianglescollidersintactos. RenderGPUactualstreamedatlas table-before-after.png inspecionado lampadasremovidas;Console0erros0warnings. Validation/GhoshStoneTable backup,Validate,Render,tile-proposal e table-before-after. tile-proposal imagemintermediaria(naoresultadofinal). SemPlay/saves/build. Indiceatualizado,Graphifyqueryfalhouuvtrampoline.
+
+- [complete] 2026-12-05 — Koh colapsado: apoio no piso
+  LoadSleepFrames agora ancora os40quadros pelo suportealpha existente em koh-retail-grounding.json:31pivos corrigidos,9posesaltas preservadas; remove compensacao worldY apenasdeste banco. HdPoseFrame sleep copia pivo normalizado nativo;Classic eHD comsuporteidentico, pixels/timing intactos. CompilePASS;Validate40cels2estilos/160selecoesreais8direcoes/finalretidoPASS;Render12capturasGPU5vistasHD+Classic sobrepisoopaco;Console0erros0warnings. Validation/KohCollapseGrounding Before/art-hashes/Validate/Render/result.txt. Regressao warming48cels42selecoes e bag32PASS. SemPlay/saves/build;nao reproduzida a cena exata do screenshot. Graphifyquery falhouuvtrampoline;indiceatualizado.
+
+<!-- workflow:673962aba0980d098724 -->
+- [complete] Create Koh collapse grounding validation fixture (2026-12-05T13:09:30-03:00)
+  - Onde parou: Validation/KohCollapseGrounding/Validate.cs created; Graphify query attempted but failed with uv trampoline canonicalization error. No Unity calls were made.
+  - Próximo passo: Root runs the Edit Mode snippet and inspects result.txt; Unity validation was intentionally not run by this agent.
+<!-- /workflow:673962aba0980d098724 -->
+
+- [complete] 2026-12-05 — Entrada1F:3passos,portao lento e familiares
+  Entrance usa ArrivalWalk.cs com3passos seguros depois soleira, celulasActor sincronizadas, fecho.66->1.4s (tempoanimacao), aguardaSummonTowerEntryantesunlock. Tutorial/starterKewne continua invocadoandando; skipdialogagora tambemexecutaentradaape(emvezdesaltararrival). EnterTower colocaoutrosfamiliaresnabag, starterKewnefora. CompilePASS;Validate trajetoreto/curva/ocupante/interpolacao/skipPASS;Layouts tutorial31,62->31,59 e32seedsPASS;Sequence3casoslock/door/cleanupPASS;regressao4summoncoroutinesClassicHD PASS. Validation/TowerArrival Before/Validate/Layouts/Sequence/results. Console0erros;3warningshistoricosfixtureAudioSourcedesativado, corrigidafixture eultimarodadasemnovos. SemPlay/build/saves;naotestadocenarionormalcom2invocacoesvivasnacena. Indice473C#;Graphifyqueryindisponiveluvtrampoline,relatorioexistenteconsultado.
+
+- [complete] 2026-12-05 — Importacao notifier/fontes corrigida: notifier.ogg era80bytesdetexto; restauradode ../audio_cache/notifier.ogg(Opus) convertidoparaVorbisq8,mono48kfonte,GUIDpreservado. ffmpegdecodePASS;UnityForceImport clip10.296s/454053samples44100mono. LiberationSans+WindowFont metasreserializadosviaEditorv4preservandoGUIDs econfiguracaoviva/fallbacks. Fontescarregamacentoã;compileup_to_date;Console3mensagensoriginais16:25semnovasaposreimport16:30+. LoadAudioDataaceito mas ficaLoadingnoEditorparado(backgroundpostprocessor);naoouvido/semPlaybuild. Validation/ImportRepairs Before/fonts-before/result/audio-decode-result/files.json.
+
+- [complete] 2026-12-05 — Moveiscasa generica atlasUV: usuario“generalbuilding”identificadoPreviewcomoInterior_23_generic_house(naoGeneralStore16). Mesa33/34/35 earmarios18/19 remapeadosapenasHD para madeiralimpasemquadros/ornamentosgigantes;208verticesUV,Classicoriginais. NovoTownInteriorScene.GenericFurniture.cs+hooks;semalterartexturasblobs/manifests/geometria/colliders. CompilePASS;ValidatePreviewSceneClassicHD208UVmask/geometrycollidersPASS;GPUgeneric-before-after.pnginspecionado. Validation/GeneralStoreFurniture(nomehistorico)backup/atlas/geometry/Validate/RenderGeneric. Console0erros4warningsIL2CPPdebuilddousuarioanteriores;semnovosdestatarefa. SemPlay/build/saves;indice474C#. Graphifyqueryuvtrampolineindisponivel.
+
+- [complete] 2026-12-05 — Gifticons4presentes:GeneralStoreIconreusaSuppliedItemSprite(gift_box)paraCreme,Rosas,Bolsa,Anel;inventory_textRosasroses->gift_box(outros3jausavam).ClassicHD8checksloja/inventarioPASS;compileConsole0erros0warnings. Validation/GiftIcons Before/result;semassetsduplicados,Playbuildsaves. Pedido“Rodas”interpretadoRosas(itemexistente).
+
+- [complete] 2026-12-05 — Cerca/portao carpintaria atlasHD: page8clut29769/29771/29772 usavam faixasmetalrebites; novoCarpenterFenceUv remapeia208UVs limitadosloteX79.2..88.8Z65.9..69.8 para madeirax36..59v195..220. Hookaposcidadevegetacaomodificadores;ClassicUVoriginais egeometria/colisaopreservadas. CompilePASS;ValidateRender208UVmaskClassicHD/meshPASS;GPUfence-before-after.pnginspecionado. Validation/CarpenterGate backup/resource/atlases/result. Captura inicialpesada timeout(apenasfixture); otimizada eultimarodada~3s. Console0erros0warnings;semPlay/build/saves;indice475C#.
+
+- [complete] 2026-12-05 — Pavimento ao redor das casas unificado com estrada: TownGroundDetail.cginc elimina mistura residual20% do desenho nativo nos pixels neutros do pavimento (pavement*.8 -> pavement). Mesmo padrao mundial/escala/alinhamento, grama e fachadas preservadas pelos filtros existentes; somenteRedesigned. GPU ilha real page13clut30146 UV192.5..223.5/128.5..159.5 inspecionada em Validation/HousePaving/before-after.png; shader sem erros, compilePASS/Console0erros0warnings. SemPlay/build/saves. Tentativa inicial page11 descartada antes da entrega; somentecginc temmudanca runtime final. Graphify query falhouuvtrampoline.
+
+- [complete] 2026-12-05 — Cristal do Vento impede acoes de familiares/inimigos: ScheduleInventoryAction recebe windCrystal apenasCrystal/subtype3, aplica consumo/efeito valido antesdeCommitTowerTurn e iniciaStartReturnMagic diretamente. SemAI/movimento/ataques/custosMPdo turno; uso impedido porstatus continua caminho normal. Outrositens e retorno porfruta preservados. CompilePASS/Console0erros0warnings; Validate.cs testa ramo antesdeplanejar, efeito falho semturno, busy e itemnormal. Animacao de sucesso naoexecutada emfixture/semPlaybuildsaves. Validation/WindCrystalTurn backup/result. Graphifyquery falhouuvtrampoline.
+
+- [complete] 2026-12-05 — Erva medicinal/Pita/BigPita bonus feedback: ApplyInventoryEffect compara MaxHp/MaxMp antes/depois e acrescenta log [unidade] aumentou vida maxima/MP maximo em1, somAttributeIncrease616 (fonte decomp use_item_to_increase_attack.c). Erva de loja subtype15 compartilha bonus de vida cheia, recuperacaoParam preservada. Sem aviso falso quando parcial/limite255. CompilePASS; fixture10casos full/partial/cap PASS,Console0erros0warnings. Validation/ItemStatBonus Before/Validate/result; som naoouvido/semPlaybuildsaves. Graphifyqueryfalhouuvtrampoline.
+
+- [complete] 2026-12-05 — Ghosh duelo torre HD/apoio: SpawnActor speciesGHOSH agora aplica RetailResidentBanks gh o sh (bankgosh) com swapHDstreamed/nativo, como visitantecidade. RetailTownResidentSpriteView FloorAnchorOffset=-.55 compensa CellPosition centralizado semmudarcelula/colisao; filaMonsterSpriteAction ignora viewdesabilitada para naoreativar spriteclassico sobreHD. Locomotionusa residentview. CompilePASS/Console0erros0warnings; ValidateSpawnActor real2estilosPASStexturaHD/offset/semviewconcorrente. Validation/GhoshTowerHD Before/Validate/result. SemcapturaGPU/Playbuildsaves; clipsdecombateHDdedicados nao criados, usa banco de residente existente. Graphifyqueryfalhouuvtrampoline.
+
+- [complete] 2026-12-05 — Inventario mostra saldo ao lado da contagem: Inventory.cs cabecalho Itens/Familiares n/20 seguido de _gold G, usando texto ajustavel existente para reservar Ordenar/configuracoes. CompilePASS/Console0erros0warnings;semcapturaPlaybuildsaves. BackupValidation/InventoryGold. Graphifyqueryfalhouuvtrampoline.
+
+- [complete] 2026-12-05 — Nico doacao fonte mostra marcador ouro: ShowMoneyHud CornerHud habilitado ao falarcomnico retratoscoleta2/contagem3; reusa placatopodireitoicone/saldoHudGoldText atualizado. Fixture4estados coleta/contagem/neutro/fechadoPASS;CompilePASSConsole0erros0warnings. Validation/NicoMoneyHud Before/result;semPlaybuildsaves/captura. Graphifyqueryfalhouuvtrampoline.
+
+- [complete] 2026-12-05 — Koh banhoHD: BuildHomeBathScene usavaPNGnative diretamente eignorava KohActionsHD/bath. Agora AssetMode carrega atlasHD576x864, PixelScale3 conserva tamanho;SetHomeBathPose recorta288 emvez96 apenasHD. Classicnative preservado. Fixture12poses2estilos3casasPASS atlas/recortes/escala;compilePASS. Validation/HomeBathHD Before/Validate/result;semPlaybuildsaves/capturaGPU. Graphifyqueryfalhouuvtrampoline.
+
+- [complete] 2026-12-05 — Engrenagem centralizada: CornerHud DrawCornerSettingsButton desenha icone18 pelo button.center-9 nosdoiseixos (antes margem3 no26,deslocamento1px). CompilacaoPASS;semPlaybuild/captura. Graphifyqueryfalhouuvtrampoline.
+
+- [complete] 2026-12-05 — Icones HD XP/vida/MP: 3 PNG64x64 transparentes em Resources/Reimagined/Tower/Familiar_exp_star,hp,mp; fontes/prompts/preview em ArtExperiments/StatusIconsHD. AssetMode6loadsPASS Editor parado (XPnative8x8,HPMP7x7;HD64x64). Revisao automatica havia bloqueado eval por limite temporario, retomada funcionou. SemPlay/build.
+- [open] Fila visual recebida durante icones/plantas: borda poco pedra (39a3e831); armarios GeneralStore atlas (5ffdc255); plantaFortuneTeller fundo preto (0448cb86); remover4glowslaranja luminaria e coberturas2janelas (b44f32e0/0c2b5680); collider cerca MonsterShop resolvido2026-12-05(verentradaabaixo); plantasClinica1 preto (c3470c89); plantasfloresvermelhas interior preto/pixelado+terra(1e76dcd2); Kohsleep pernaextra perto rosto(009fdb42). Nao alterados ainda. Screenshots em C:/Users/tecbr/AppData/Local/Temp/codex-clipboard-<id completo no chat>.png. Proximo: terminar plantas externas atuais e tratar esta fila. (Codex,2026-12-05)
+
+<!-- workflow:92bee2f3ab46ff60b62a -->
+- [complete] Geometria HD dos caules das flores (2026-12-05T15:59:23-03:00)
+  - Onde parou: TownFlowerStems.cs criado; cada par de triângulos agrupado pelo AABB quantizado, clamp do pé dos caules em y>=0.03; integração parent já conectada; recompile final PASS, diff-check PASS.
+  - Próximo passo: Renderizar a cidade no Editor e confirmar que cada flor tem um caule conectado, sem interseção com o chão
+<!-- /workflow:92bee2f3ab46ff60b62a -->
+
+- [complete] 2026-12-05 — Plantas externas:13canteiros comterra/raizes dentroborda,92caules branca/rosa/amarela,HDonly. TownPlanterSoil/FlowerStems+NaturalSurfacekind4;originais/colisores preservados. CompilePASS/Console0erros0warnings;Classic0extras eHDgeometry+3previewsGPUinspecionadas,Validation/FlowerStemsSoil. SemPlay/build/saves. Fila de outras correcoes visuais acima continuaaberta.
+
+- [complete] 2026-12-05 — Kewne nao pula comKoh na cidade: UpdateTownKewne subtrai _townJumpHeight;mantemvoo/acompanhamento/alturadoterreno. CompilePASS e6amostrasrealmethodEditorparadoPASS,Console0erros0warnings. SemPlay/build/saves.
+
+- [complete] 2026-12-05 — SelfiHD variantes0/1 frames1/2: olhosredesenhadossemmanchas/cinzasexternos,corpo/cabelo/alphae pixelsforadosolhosidenticos. Accepted+runtimePNGfontes+4blobsDXT5instalados. Pixelchecks eEditor4mipchainuploadsPASS/compileup_to_date/Console0erros0warnings. ArtExperiments/SelfiBlinkCleanup before-after,prompt,backups. SemPlaybuildsaves.
+
+- [complete] 2026-12-05 — Wreath despertar aposdesmaio: removidacontinuacao explicitaWeedyGetupYupPp;conversa termina5falasWreath. Fixture5paginas/callbackantigosubstituido/semWeedyPASS,compileConsolePASS. Validation/DefeatWakeDialogue. SemPlaybuildsaves.
+
+- [complete] 2026-12-05 — Item actions ciclico cima/baixo,mesmocaminho teclado/controle;listavaziafecha submenu. Inventory.cs,compilePASS. SemPlaybuildsaves/testeinterativo. BackupValidation/ItemActionsWrap.
+
+- [complete] 2026-12-05 — ChangeAI agora1Stay2Follow3MixMagic4PreferMagic5AttackDirectly6AttackAggressively;Kewne novo inicia4. Saveenumantigopreservado,configuracoesjásalvasrespeitadas. Menu/atalhos/navegacaoalinham. Compile+6positions/Kewne/navigation/save-roundtripsPASS Editorparado;Validation/FamiliarAiOrder. SemPlaybuildsaves.
+
+<!-- workflow:639a86407a26d197c449 -->
+- [paused] Criar fixture standalone para validar fases sequenciais de turno (2026-12-05T16:42:01-03:00)
+  - Onde parou: Criado Validation/SequentialTurns/Validate.cs; script Roslyn Edit Mode com 4 cenários. Root apontou que teste 1 precisa Level 99 para não confundir HP ganho por level-up e está assumindo a revisão/execução do fixture.
+  - Próximo passo: Root ajusta fixture, executa ScriptEval conectado ao Editor parado e confirma os quatro cenários e counters; corrigir eventual falha evidenciada pelo resultado.
+<!-- /workflow:639a86407a26d197c449 -->
+
+- [complete] 2026-12-05 — TurnosKoh->familiaresvivos->monstrosvivos,comefeitos/mortesentrefases. Status/veneno/vitais/contadorturnouma vez;misturaacopladaKohpreservada. Compile+5casos37checks+SmokeMaxDelta+WindCrystal+AIOrderPASS Editorparado;ultimarodadasemnovoserros(fixtureinicialgerouEditorFXerrors,verREADME). Movement/SequentialTurns/Run/RemoveGenerated. Validation/SequentialTurns;semPlaybuildsaves/visualfullgame/suitePlayMode.
+
+`n- [complete] 2026-12-05 — Cristal do Vento: ReturnPose usava colunas0..2 deitado/getup; agora mantem coluna5 em pe durante subida/dissolucao. Ambos estilos, arte/timing/efeitos preservados. CompilePASS; fixture prefab isolado1024selecoes8direcoes64ticks2estilos+releasePASS. Validation/WindCrystalPose; semPlay/build/saves. Graphify indisponivel uvtrampoline.
+
+- [complete] 2026-12-05 — AuditoriaPicket: roubo50%,slotaleatorio/protecao/custo2MP conferidos decomp. Divergencias confirmadas teleporteapos tentativa ausente,fugaape eataqueencurralado(adaptacoespedidas);Quickatualsosegundopasso,naosegundaacao;transferground/heldnaoportadaenemi. Documentation/PicketBehaviorAudit.md;semruntimechanges,compileup_to_date,Console0errors4warnings. Proximo se solicitadoparidade:tracerschedulerQuick e implementarsegundadecisao semrevogarfugaape.
+
+- [complete] 2026-12-05 — AuditoriaAI46especies(excetoPicket): matriz completa Documentation/MonsterBehaviorAudit.md, achadosC1..C7/S1..S20 e fontes. Nenhumruntimealterado;adaptacoesanteriorespreservadas. Validation/MonsterBehaviorAudit:27hashes42samples/cobertura46IDsunicosPASS. Fixture suplementar naoexecutada(EditorPlay);semcontrolarpartida/recompile/build/saves. Proximo se solicitadocorrigir:priorizarselector magias,sono,Garuda/Manoeva/Pulunpa/Barong,habilidadesprovisorias;preservarpedidosanteriores.
+
+- [complete] 2026-12-05 — CercaMonsterShop:56capscolisaoaltura1igualmesh,27groundcleanup;geradoreJSONcorrigidos. Offline280samples/porta/colisaorestantePASS. Validation/MonsterShopFence. C#inalterado;EditorPlaynaocontrolado,semtestepartida/build/saves. Reiniciaraexecucaoatualpararecarregardadoscacheados;conferenciavisualnaopartidarealizada.
+
+- [complete] 2026-12-05 — Vivianvariant0frames0..2Accepted conferidosnoRedesigned:fontes e3payloadsDXT5jaidenticos;sincronizados/verificados1256mipsmanifest,Classicpreservado. Nenhumamudancavisualnecessaria. Validation/VivianPortraitInstall result/Before. EditorPlaynaocontrolado;semGPUtest/build/saves.
+
+- [complete] 2026-12-05 — Clinicas0f/10colisorescamasemesamatchmesh:10camas+mesacentralseparadacadeira;paredes/arte/outrasroomsintactas. Offline104triangles;Editor2rooms8walls14rects12blocked9free+Integration24TownPositionOpenPASS,compileup_to_date/semnovosConsoleerrors(2historicos). Validation/ClinicColliders;semPlaybuildsaves. PodevoltaraPlay.
+
+<!-- workflow:0aff358ac723a871c74b -->
+- [complete] Estender fixture IA: Barong, MP nativo e tabelas do relatório (2026-12-05T22:01:47-03:00)
+  - Onde parou: Validate.cs compara JSON de extração a metadados runtime, Barong e gastos MP; diff-check limpo; não executado no Unity conforme solicitação do Root
+  - Próximo passo: Root executa fixture após compilar runtime e corrige qualquer falha do teste
+<!-- /workflow:0aff358ac723a871c74b -->
+
+- [complete] ValoresIAconfirmados:sono/MP/cegueira/chancesunicas/magias/Garuda/direcionais/danoGolemTyrantKiller/Saber/Barong corrigidos;extracaonativa e17134checksPASS+Sequential37/WindCrystal/AIOrder,compilePASS Editorparado. Documentation/MonsterAiCorrections.md,Validation/MonsterAiParity. SemPlaybuildsaves. (Codex,2026-12-05)
+- [open] ParidadeAI mecânicasrestantes:Quicksegundadecisão,Tyranttransformação/status1A,Killerliftvisual,Stealthfloorflag4/ciclo,Manoevacópiavisual/estados,PulunpaA7A8,UBoatemerger,Glacierelemental eoutrosgates;valoresconfirmadoscorrigidos,nãoparidadeintegral. Próximo:portarschedulernativo edepoisestados;fontes eescopo Documentation/MonsterAiCorrections.md. (Codex,2026-12-05)
+
+- [complete] 2026-12-05 — Pausasdos turnos reduzidas: Koh preserva duracao; fasesfamiliares/monstros usam50% dotempo anterior, semespera quandoatoresparados/semacao. Efeitos/mortes/contadores continuamresolvidos. Movement/SequentialTurns;6casos40checks+Smoke+WindCrystalPASS Editorparado;compilePASS. Walk+follow<=245ms antes320ms,medidaisolada Validation/SequentialTurnPacing/timing.txt. SemPlay/build/testevisualdepartida. Theft/throw/FX mantem seus limites;thrownEggs conservadoramenteexigemfase. Graphifyuvtrampolinefalhou. (Codex)
+
+- [open] Fila visual recebida durante turnos: manchaFortuneTeller corrigida emcodigo,validacaoEditorpendente(verHalWellGrass);criancasarcade/4atoresroleta corrigidos126pivosHD(verMinigameResidentGrounding);armarios/mesaspage22corrigidos(verSharedFurnitureWood);bordasboliche/toupeirascorrigidas(verArcadeEdgeFlicker). Nenhumaalteracaoaindanessafila. Proximo:diagnosticarapoioHDdosresidentes egeometriacoplanararcade,separadamentedaspausascorrigidas. (Codex,2026-12-05)
+
+<!-- workflow:36bde66f289a35683683 -->
+- [complete] PartyWalking fixture validated by root (2026-12-05T22:26:06-03:00)
+  - Onde parou: Validation/PartyWalking/Validate.cs now covers red+blue shared interpolation, no extra familiar walking phase, near-radius safety via destination and blue collar, distant logical move/counters with <=81ms bound. Fixture has not been executed by this agent; parent reported prior baseline fixture PASS before these additions.
+  - Próximo passo: Root executou no Editor parado: PASS5casos424checks, incluindo amboscolares e monstro entrando no raio; detalhes Validation/PartyWalking/README.md.
+<!-- /workflow:36bde66f289a35683683 -->
+
+- [complete] 2026-12-05 — CaminhadaKoh+ambosfamiliaresjuntos,depois monstros;exploracaosegura.081s(antes.245s),movimentodistantesempausa,counters/AIpreservados,raio5incluicolareseaproximacao. Compile+PartyWalking5/424+Sequential6/40+Smoke+WindCrystalPASS Editorparado. Validation/PartyWalking;semPlaybuild/saves/benchmarkWebGL.
+- [complete] 2026-12-05 — Qualquer comando diferenteMix bloqueiaTryCastSelectedMixMagicantesMP/efeitos;seletorjarespeitavaordens,executoragoraprotegido. Amboscolares,Mix/PreferMagic,6ordens,turnosreais4tipos,outrocolarpodeassistir;200checksPASS,compile/Console0erros0avisos. Validation/FamiliarCommandPriority baseline/Before/README;semPlaybuildsaves/reproinputaovivo.
+
+- [complete] Grama FortuneTeller:HalWell.cs agora removefundacao4x4 eusa fontelimpa(28,87),naotilemarrom(27,87). Offline152facesraw/32patchPASS eatlasinspecionado. Validation/HalWellGrass/Validate.cs pronto;Pipeline expira emeditorstatus/eval/recompile. Validacao retomada2026-12-05:EditorPASS32triangulos/UVgramalimpa/idempotencia,144facesremovidas;semcapturaGPU;backupemBefore. (Codex,2026-12-05)
+
+- [complete] 2026-12-05 — CriancasArcadeBoy/Girl e4adultosroleta apoiadospelos126pivosHDmedidosnoalphaDXT5>=32,clearance.5pxHD.6JSONs;aliases2metadadosseparados,Classic/atlas/timing/posicoesinalterados. Tools/fix_minigame_resident_grounding.py,Validation/MinigameResidentGrounding Before/result/Validate. Editorcomponente real126PASS,compilePASS/semnovoserrosConsole(4avisosbuildanteriores). SemPlay/build/capturaGPU.
+
+- [complete] 2026-12-05 — Bordastoupeiras/boliche:fasescoplanares sobrepostas removidas/recortadaspreservandoUV. Arcade09 22triangulosafetados(4removidos),boliche0c32removidos;0sobreposicoesaposfix(antes45/64pares). JSONgeometria,Toolfix_arcade_edge_overlaps;ClassicHDcompartilhamfix. Editor2previewscenesPASS+GPUantesdepoisinspecionado;idempotenciaPASS,semnovoserrosConsole. Validation/ArcadeEdgeFlicker Before/analise/render. SemPlay/build;Arcade2a14paresnaotratados(paredeoutroslocais,foradoescopo).
+
+- [complete] 2026-12-05 — Mesas semsimbolos/armariosatlasmadeira:PrepareGenericFurnitureUv deixoudeexigirInterior23;agoraseleciona5materiaispage22dedicadosmoveisreusadosnosgenericbuildings/casas/clinica. Semnovastexturas eClassicpreservado. Editor1c+23 cada208UVsPASS,ClassicHD/colliders/geometriapreservados;GPUfullroom eclosearmarioantesdepoisinspecionados. CompilePASS/semnovoserrosConsole. Validation/SharedFurnitureWood Before/fixtures/capturas. SemPlay/build.
+
+- [complete] 2026-12-06 — Fortune Teller: removida superficie dedicada page181clut28800 (20triangulos:4glowslaranja+2coberturasjanelas). Luminaria opaca/janelas/tablado preservados; ambosestilos. TownInteriorScene.cs; EditorPreview valida8superficiesintactas e0submeshglowextra;GPUantes/depoisinspecionado Validation/FortuneDecor. CompilePASS Console0erros0avisos;semPlay/build/saves.
+- [complete] 2026-12-06 — Bordapocos em pedra noRedesigned: TownWellRimUv remapeia216UVs horizontaispage137clut28736 parafaixapedracinceladacinza(1..30,147..158),sembolasdouradas. Classic restauraUVexatos;geometryintacta. HookRetailTown aposCarpenterFence;EditorfixtureeGPU Validation/WellStoneRim PASS;compileConsolelimpos. SemPlay/build/saves. Fonteanterior66..76/232..250descartadaapospreview.
+- [complete] 2026-12-06 — PlantasvermelhasHD: atlas1024x512 transparente novo Town/Plants/RedFlowerAtlas, folhas29131/flores29132 comalpha; capvaso29005 terramarromproceduralcomprofundidade,somenteHD. TownInteriorScene.RedPlants.cs/HdObjects eInteriorObjectSurface.shader;Classicpreservado. CompilePASS eGPUClassic/HDinspecionado Validation/RedInteriorPlants/before-after.png. SemPlay/build/saves. Bloqueiodeaprovacaoporquota anteriorresolvido;fixtureexecutou normalnaretomada.
+
+- [complete] 2026-12-06 — Barracas afastadas1tile: camisetas/vendedor center_pop (72,75)->(73,75), esquerda na camera cidade yaw180;bolinhos ancora(37,55)->(36,55),direita. VendedorShin,arte,TownObjectinteracao ecolisao derivadosmesmo centro;camisetasview/colliderseguemvendedor. FountainTownspeople/OctopusDumplingStall/TshirtStall;ClassicHD. CompilePASS;semPlay/build/saves/capturavisual. Backup Validation/StallSpacing/Before. Graphifyqueryfalhouuvtrampoline.
+
+- [complete] 2026-12-06 — PlantaFortuneTeller semfundopreto nasfolhas: page149clut28736 ilhaUV64.5..95.5x64.5..95.5 usa recorte local RGB/alpha>.065 noInteriorObjectSurface (PlantKind4). Nao altera pixels,vaso,mobiliarioouClassic. TownInteriorScene.RedPlants.cs atribui apenasInterior17. PreviewGPUantes/depoisinspecionado Validation/FortunePlantAlpha/before-after.png;compilePASS Console0erros0avisos. SemPlay/build/saves. Backup Before;Graphifyqueryfalhouuvtrampoline.
+
+- [complete] 2026-12-06 — ArmariosGeneralStoreInterior16:superficie9page21clut29062 amostrava painelbronzecomcirculos,UV96.5..127.5/96.5..127.5. PrepareGenericFurnitureUv remapeiasomenteHD para portasdemadeira x.5..31.5,mesmoY(-96pxX). Outrosmoveis/Classic/geometriaintactos. PreviewGPUantes/depoisinspecionado Validation/GeneralStoreCabinet;compilePASS Console0erros0avisos;semPlaybuildsaves. Backup Before;Graphifyqueryuvtrampolinefalhou.
+
+- [complete] 2026-12-07 — Commit do projeto sem ArtExperiments: pasta removida apenasdoindiceGit (arquivoslocaispreservados), .gitignore mantemexclusao. Perfisnavegador/playerslocais Validation/UnityPlayCrashDiagnostic, AssetBundles Validation/WebDeferredResourcePacks e ProjectSettings/*.before-diag tambemexcluidos dopacote. Codigo/assetsruntime/docs/fixtures restantes incluidos. Semreescreverhistorico/remotopush. CompilacaoEditor nao repetida(tarefaGit;pluginUnityindisponivel),ultimasalteracoespassaram2026-12-06.
+
+- [complete] 2026-12-07 — Auditoria/limpeza dos4commitslocais: ab327c9 haviaintroduzidoArtExperiments(20150arquivos) eValidation(69939);dc9950c adicionou409Validation. Recriadas4arvores semambasaspastas,sobrebase1f59145confirmadacommainsRemoto. Codigo/assetsdemaispreservados,arquivoslocaisintactos,ignoreambas. Backup refs/backup/before-art-validation-cleanup. Sempush/forcepush. Evidencia local Validation/GitCleanup/report.json e mapa de hashes;verificacao automatica4trees eparidadedemaispaths.
+
+<!-- workflow:5df2d1270aaecad56e4b -->
+- [complete] LimparArtExperimentsValidationdos4commitslocais (2026-12-07T11:13:17-03:00)
+  - Onde parou: Remotomain1f59145confirmado;recriacao4commitssemambaspastascombackup eparidadedecodigo
+  - Próximo passo: Concluir regravacao local e conferir4arvores;nenhumpush
+<!-- /workflow:5df2d1270aaecad56e4b -->

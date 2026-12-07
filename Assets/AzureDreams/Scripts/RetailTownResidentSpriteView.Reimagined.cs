@@ -22,12 +22,13 @@ namespace AzureDreamsReimagined
         // Silver: F_act_silver TOWN.BIN0x4eaf0, tables0x800d6c4c/6c54; blue Grandpa art requested by owner.
         // Elders: F_act_gigi TOWN.BIN0x49740 and F_act_obasan0x4d314; native tables retained in JSON.
         internal static bool HasHdResidentArt(string bank) => bank is "pool_narder" or "niko" or "selfy_equipped" or "paty" or "vivian" or "far" or "cheril" or "mia" or "gosh" or "cheril_window" or "cheril_bed" or "cheril_recovery" or "gy" or "gy_kneel" or "rees" or "wedy" or "YoungNico" or "YoungKoh" or "gigi" or "obasan" or "silver" or "yoda" or "fon" or "mamonoya" or "koppe" or "bary" or "kimani" or "kimotouto" or "KimBig" or "KimLittle" or "tonka" or "pen" or "serohiki" or "aniki" or "ayasii" or "baba" or "bet" or "brten" or "dai" or "der" or "ethrk" or "ett" or "hal" or "hunter1" or "hunter2" or "hunter3" or "hunter4" or "hunter5" or "hush" or "kei" or "kicca" or "kiku" or "kyaku" or "mie" or "min" or "miru" or "nako" or "narder" or "neko" or "nerdia" or "nikotiti" or "nouhuko" or "obasan2" or "odori1" or "odori2" or "odori3" or "odori4" or "okami" or "otouto" or "oyaji" or "ozisan" or "pool_aniki" or "pool_baba" or "pool_bary" or "pool_cheril" or "pool_far" or "pool_gigi" or "pool_gosh" or "pool_hunter1" or "pool_kiku" or "pool_kimani" or "pool_kimotouto" or "pool_mia" or "pool_miru" or "pool_niko" or "pool_obasan" or "pool_otouto" or "pool_oyaji" or "pool_paty" or "pool_selfy" or "pool_slot83" or "pool_slot84" or "pool_vivian" or "ran" or "romi" or "roost" or "selfy" or "setumeiin" or "sinn" or "slot79" or "slot80" or "slot82" or "sun" or "wata" or "ArcadeBoy" or "ArcadeGirl" or "CasinoWoman" or "CasinoOldMan" or "CasinoLoser" or "CasinoGambler" or "RouletteAttendant" or "CasinoBroke" or "SlotAttendant";
-        private static string ResidentArtPath(string bank) => bank is "YoungNico" or "YoungKoh"
+        internal static string ResidentArtPath(string bank) => bank is "YoungNico" or "YoungKoh"
             ? "Town/Residents/Prologue/" + bank : bank is "KimBig" or "KimLittle" or "ArcadeBoy" or "ArcadeGirl" or "CasinoWoman" or "CasinoOldMan" or "CasinoLoser" or "CasinoGambler" or "RouletteAttendant" or "CasinoBroke" or "SlotAttendant"
             ? "Town/Residents/" + bank : HasHdResidentArt(bank)
             ? "Town/Residents/Retail/" + bank : null;
-        private void OnEnable() => AssetMode.ArtChanged += ReloadResidentArt;
-        private void OnDisable() => AssetMode.ArtChanged -= ReloadResidentArt;
+        private void OnEnable() { AssetMode.ArtChanged += ReloadResidentArt; StreamedTextures.Ready += OnResidentReady; }
+        private void OnDisable() { AssetMode.ArtChanged -= ReloadResidentArt; StreamedTextures.Ready -= OnResidentReady; }
+        private void OnResidentReady(string path) { if (path == _residentArtPath) ReloadResidentArt(); }
 
         private void ResolveResidentArtAssets()
         {

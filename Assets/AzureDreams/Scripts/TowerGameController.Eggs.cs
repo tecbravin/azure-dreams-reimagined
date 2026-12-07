@@ -60,6 +60,11 @@ namespace AzureDreamsReimagined
                 _warmingEggView = CreateEggView(_playerCell, _runInventory.DungeonItems[index], floor + WorldItemHeight);
                 if (_warmingEggView && _warmingEggView.TryGetComponent<SpriteRenderer>(out var eggRenderer) && eggRenderer.sprite)
                     _warmingEggView.transform.position += Vector3.up * (floor - eggRenderer.bounds.min.y);
+                if (_warmingEggView)
+                {
+                    var egg = _runInventory.DungeonItems[index];
+                    BindGroundItemIcon(_warmingEggView, ItemIconName(egg.Kind, egg.Subtype, GroundIconSlot(egg.Kind, egg.Subtype)));
+                }
             }
             _kohSprite?.PresentWarming(true);
         }
