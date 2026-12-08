@@ -298,7 +298,8 @@ namespace AzureDreamsReimagined
                 string speaker = ResolveHeroName(line.Speaker);
                 string body = ResolveHeroName(T(line.En, line.Pt));
                 var box = new Rect(width * .065f, height * .73f, width * .87f, height * .23f);
-                DrawDialoguePortrait(FindDialoguePortrait(speaker), box);
+                // Koh's own lines show his Redesigned portrait (Koh_variant0; no Classic portrait exists).
+                DrawDialoguePortrait(line.Speaker == "{name}" ? ComedyKohPortrait(0) : FindDialoguePortrait(speaker), box);
                 DrawDialogueFrame(box);
                 DrawSpeakerWindow(box, speaker);
                 DrawDialogueText(WindowDesignSystem.Content(box, footer: true), body, body);

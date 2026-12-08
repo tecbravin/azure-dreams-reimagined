@@ -80,6 +80,27 @@ namespace AzureDreamsReimagined
             return CellPosition(HomeDoorCell + Vector2Int.up);
         }
 
+        private bool _towerReturnRevealing;
+
+        private IEnumerator FadeInAfterTowerReturn(float seconds)
+        {
+            if (_towerReturnRevealing) yield break;
+            _towerReturnRevealing = true;
+            try
+            {
+                // Wait one frame so the bed pose and camera snap are rendered before the screen opens.
+                yield return null;
+                float start = _fadeToBlack;
+                for (float elapsed = 0f; elapsed < seconds; elapsed += Time.unscaledDeltaTime)
+                {
+                    _fadeToBlack = Mathf.Lerp(start, 0f, elapsed / seconds);
+                    yield return null;
+                }
+                _fadeToBlack = 0f;
+            }
+            finally { _towerReturnRevealing = false; }
+        }
+
         private IEnumerator PlayWakeUp(bool survived, string returnMessage)
         {
             var bed = HomeLayoutCell(HouseIndex, WakeUpBeds[HouseIndex]);
@@ -102,6 +123,8 @@ namespace AzureDreamsReimagined
             SetKohInBed(true);
             StartFirstFloorPreload();
             UpdateCameraFollow(snap: true);
+            // The Tower return keeps the screen black until here: reveal Koh already lying in bed.
+            StartCoroutine(FadeInAfterTowerReturn(0.6f));
             // Place the morning visitor at the foot of the bed before Koh gets up (no walk in from the door).
             _wakeUpKohUp = false;
             var visitorCell = FindWakeUpCell(exit, MattressHeight);

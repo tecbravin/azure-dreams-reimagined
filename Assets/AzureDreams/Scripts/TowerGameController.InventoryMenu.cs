@@ -276,10 +276,12 @@ namespace AzureDreamsReimagined
             }
             if (_redOrderDraft is { } red && CommandableFamiliar(1) == red.Actor)
             {
+                OrdersFor(red.Actor).MovementOverride = 0;
                 _pendingFamiliarCommands[red.Actor] = (red.Order, red.Direction);
                 _pendingFamiliarSpells[red.Actor] = _redDraftSpell;
             }
             _redOrderDraft = null;
+            OrdersFor(actor).MovementOverride = 0;
             _pendingFamiliarCommands[actor] = (_selectedManualOrder, _commandDirection);
             _pendingFamiliarSpells[actor] = _selectedCommandSpell;
             _inventoryMenu = InventoryMenu.Closed;

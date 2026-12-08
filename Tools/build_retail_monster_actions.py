@@ -181,6 +181,12 @@ def bake(dungeon, species, actions, cell=CELL):
         attack = [frame for entry in actions.attack for frame in render(entry + row)]
         magic = render(None if actions.magic is None else actions.magic + (0 if actions.shared_magic else row))
         sleep = render(None if actions.sleep is None else actions.sleep + row)
+        # U-Boat's sleep chain starts and ends on idle poses; sampling two
+        # endpoints would show only idle. Keep the poses unique to sleep.
+        idle_bytes = {frame.tobytes() for frame in idle}
+        distinct_sleep = [frame for frame in sleep if frame.tobytes() not in idle_bytes]
+        if distinct_sleep:
+            sleep = distinct_sleep
         if not sleep:
             sleep = [compress_pose(idle[0], height) for height in (0.64, 0.69)]
 

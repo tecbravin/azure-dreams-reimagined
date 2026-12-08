@@ -160,6 +160,7 @@ namespace AzureDreamsReimagined
                 ghost.transform.localScale = source.transform.lossyScale;
                 var renderer = ghost.AddComponent<SpriteRenderer>();
                 renderer.sprite = source.sprite;
+                MonsterTurnSpriteView.CopyPalette(source, renderer);
                 renderer.flipX = source.flipX;
                 renderer.sortingLayerID = source.sortingLayerID;
                 renderer.sortingOrder = source.sortingOrder - 1;

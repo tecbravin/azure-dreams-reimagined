@@ -93,6 +93,9 @@ namespace AzureDreamsReimagined
             float thumbHeight = Mathf.Max(24f, track.height * _formViewport.height / contentHeight);
             float thumbY = track.y + (track.height - thumbHeight) * Mathf.Clamp01(scroll / max);
             int id = GUIUtility.GetControlID(FocusType.Passive, track);
+            var touchHit = new Rect(track.x - 10f, track.y, track.width + 20f, track.height);
+            if (TryMobileSliderPointer(id, touchHit, out var touchPoint))
+                scroll = ScrollFromMouse(touchPoint.y, track, thumbHeight, max);
             var e = Event.current;
             switch (e.GetTypeForControl(id))
             {
@@ -171,6 +174,8 @@ namespace AzureDreamsReimagined
                 Mathf.Max(20f, rect.width - labelWidth - valueWidth - 16f), 8f);
             var hit = new Rect(track.x - 6f, rect.y, track.width + 12f, rect.height);
             int id = GUIUtility.GetControlID(FocusType.Passive, hit);
+            if (TryMobileSliderPointer(id, hit, out var touchPoint))
+                value = SliderValueAt(touchPoint.x, track, min, max);
             var e = Event.current;
             switch (e.GetTypeForControl(id))
             {

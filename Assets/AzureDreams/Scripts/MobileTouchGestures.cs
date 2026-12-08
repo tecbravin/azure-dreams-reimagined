@@ -27,16 +27,17 @@ namespace AzureDreamsReimagined
         private bool _pinching;
         private int _firstId, _secondId, _claimedCount, _suppressThrough = -1;
         private float _span, _zoomDelta;
-        private int _rotationSteps;
+        private int _rotationSteps, _facingSwipe;
 
         public bool SuppressTap => _claimedCount > 0 || Time.frameCount <= _suppressThrough;
         public void Initialize(MobileControlsOverlay overlay) { _overlay = overlay; ResetTracking(); }
         public float ConsumeZoomDelta() { float value = _zoomDelta; _zoomDelta = 0f; return value; }
+        public int ConsumeFacingSwipe() { int value = _facingSwipe; _facingSwipe = 0; return value; }
         public int ConsumeRotationSteps() { int value = _rotationSteps; _rotationSteps = 0; return value; }
 
         public void Tick(bool enabled)
         {
-            _zoomDelta = 0f; _rotationSteps = 0; _claimedCount = 0;
+            _zoomDelta = 0f; _rotationSteps = 0; _facingSwipe = 0; _claimedCount = 0;
             var screen = Touchscreen.current;
             if (!_overlay || screen == null) { ResetTracking(); return; }
             if (_screen != screen) { ResetTracking(); _screen = screen; }
@@ -91,6 +92,13 @@ namespace AzureDreamsReimagined
             if (first < 0) return;
             Vector2 delta = _positions[first] - _origins[first];
             float threshold = Mathf.Max(24f, _swipeThreshold * side);
+            if (Mathf.Abs(delta.x) >= threshold && Mathf.Abs(delta.x) > Mathf.Abs(delta.y) * 1.2f)
+            {
+                _facingSwipe = delta.x < 0f ? -1 : 1;
+                _origins[first] = _positions[first];
+                Claim(first);
+                return;
+            }
             if (Mathf.Abs(delta.y) < threshold || Mathf.Abs(delta.y) < Mathf.Abs(delta.x) * 1.2f) return;
             int steps = Mathf.Clamp((int)(delta.y / threshold), -4, 4);
             _rotationSteps = -steps; // up = left, down = right
@@ -103,7 +111,7 @@ namespace AzureDreamsReimagined
         {
             for (int i = 0; i < MaxTouches; i++) _down[i] = _eligible[i] = _freeStart[i] = _claimed[i] = false;
             _screen = null;
-            _pinching = false; _claimedCount = 0; _zoomDelta = 0f; _rotationSteps = 0; _suppressThrough = -1;
+            _pinching = false; _claimedCount = 0; _zoomDelta = 0f; _rotationSteps = 0; _facingSwipe = 0; _suppressThrough = -1;
         }
         private void OnDisable() => ResetTracking();
         private void OnApplicationFocus(bool focused) { if (!focused) ResetTracking(); }

@@ -246,6 +246,7 @@ namespace AzureDreamsReimagined
                 // before preparing the next clip so two video layers cannot remain.
                 ReleasePrologueFilm();
                 bool finished = false;
+                _prologueFilmSkipRequested = false;
                 _prologuePlayer = gameObject.AddComponent<VideoPlayer>();
                 _prologuePlayer.playOnAwake = false;
                 _prologuePlayer.renderMode = VideoRenderMode.APIOnly;
@@ -256,14 +257,14 @@ namespace AzureDreamsReimagined
                 _prologuePlayer.errorReceived += (_, __) => finished = true;
                 _prologuePlayer.Prepare();
                 float deadline = Time.realtimeSinceStartup + 8f;
-                while (!finished && !_prologuePlayer.isPrepared && Time.realtimeSinceStartup < deadline) yield return null;
-                if (!finished && _prologuePlayer.isPrepared)
+                while (!finished && !_prologueFilmSkipRequested && !_prologuePlayer.isPrepared && Time.realtimeSinceStartup < deadline) yield return null;
+                if (!finished && !_prologueFilmSkipRequested && _prologuePlayer.isPrepared)
                 {
                     ConfigurePrologueFilmTexture();
                     PlayCinematic(_prologuePlayer);
                     float duration = (float)_prologuePlayer.length;
                     deadline = Time.realtimeSinceStartup + (float.IsFinite(duration) && duration > 0f ? duration + 8f : 100f);
-                    while (!finished && Time.realtimeSinceStartup < deadline) yield return null;
+                    while (!finished && !_prologueFilmSkipRequested && Time.realtimeSinceStartup < deadline) yield return null;
                 }
                 ReleasePrologueFilm();
             }

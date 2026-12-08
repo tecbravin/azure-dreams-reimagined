@@ -6,6 +6,15 @@ Status: `open`, `in progress`, `blocked`, `needs test` (code done, not checked i
 Finished items go to "Done recently" (keep the last ~15), the full write-up goes in `CLAUDE.md`.
 
 ## Open / blocked
+- [needs test] (1) Reversal: ActorSpriteDepth.shader mantém o sinal de V[1].y no plano de profundidade. (2) Folhas indexadas Classic dos monstros restauradas (TinyPNG de 3/12 as tinha reduzido a silhuetas; checar com Tools/check_indexed_atlases.py). (3) Paleta dos monstros Classic no shader (sem cópias recoloridas; folhas sem Read/Write), 16 prefabs sem a folha antiga, elevador HD descarregado no título. Validado no Editor (Validation/PaletteShader). Próximo: jogar no Classic (cores de inimigos e familiares de cada gênero, fade de morte, esquiva, corrida) e numa build WebGL. Detalhes no CLAUDE.md 2026-12-08 (Claude,2026-12-08)
+- [needs test] Auditoria das folhas de ação dos monstros (Validation/MonsterActionAudit): sono Classic do U-Boat corrigido (mostrava idle); Pulunpa/Troll/Flame sem folha não usada no prefab; folhas RGB Cyclone/Noise/kewne-*/Ghosh/Troll sem Read/Write (recoloração e pivô pela GPU, idênticos). Noise HD sono/hit invertidos e fogo do Flame apagando ao dormir (2026-12-08). Restante para decidir: Pulunpa HD ataque=poses de idle. Próximo: jogar no Classic (U-Boat dormindo, Cyclone/Noise/Troll/Kewne nas 4 paletas). (Claude,2026-12-08)
+- [needs test] Volta da torre (desmaio/magia de retorno): tela preta até Koh deitado na cama; item carregado não impede mais a ida para casa. Validation/DefeatReturnFade. Próximo: morrer na torre carregando um item e conferir que não aparece o portão. (Claude,2026-12-08)
+- [needs test] Weedy HD: cabeça reduzida à proporção da Classic nas 45 poses (Tools/scale_weedy_hd_head.py; Validation/WeedySize/HeadScale). Próximo: ver a Weedy em casa no Redesigned. (Claude,2026-12-08)
+- [open] Residentes HD borrados: arte gerada com muitas poses numa só imagem (~170 px por pose, ex. Mia 36 poses em 1254x1254) e ampliada para a célula; os mais moles (pool_cheril, mia, selfy, pool_hunter1, cheril, odori1-4, mie, pool_bary, cheril_window, pool_kimani/kimotouto, brten...) estão no topo de Validation/ResidentSharpness/result.txt. Todos os atlas de residentes também foram reduzidos de célula 432 para 324 (commit 01fadecd). Correção real: regerar esses bancos com menos poses por imagem (como Patty), mantendo IDs/clipes/pivôs. Aguardando decisão do dono. (Claude,2026-12-08)
+- [needs test] Andar 40: Kewne roteirizado voa até o Koh e é absorvido (roteiro original), ovo do selo com ícone HD, Seraphim cravada em HD, Kewne do grupo indisponível até o fim da luta, sem elevador no 40; pés de Tyrant/Maximum/Dragon HD acima do piso. Próximo: jogar a introdução do Beldo. Beldo com braço/espada não tem arte HD (decisão do dono). (Claude,2026-12-08)
+- [open] NullReferenceException recorrente em MonsterTurnSpriteView.Beldo.cs:192 (_beldoClips[clip][direction]) na luta do Beldo (Claude,2026-12-08)
+
+- [complete] Input System embutido 1.20.1 -> 1.20.2 oficial, sem os dois patches locais (asmdef Unity.ugui->UnityEngine.UI; remoção do override InputModuleComponentFactory). Patches não são mais necessários: compilou sem erros, dono testou o jogo sem problemas e o teste no Editor confirmou que InputModuleComponentFactory.AddInputModule cria InputSystemUIInputModule com actions atribuídas. Backup dos arquivos antigos em Validation/InputSystemUpdate/Patched-1.20.1. (Claude,2026-12-08)
 
 - [needs test] LOP2_WS.mp4 primárias/transferBT709 declaradas em VUI+colr, faixa full/matrizBT709 mantidas; hashes vídeo/áudio decodificados idênticos. Reencoder preserva metadados. Validation/PrologueColor/result.json. Próximo: reproduzir prólogo e confirmar ausência do avisoWMF. (Codex,2026-12-03)
 
@@ -1251,12 +1260,6 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 
 - [complete] 2026-12-07 — Auditoria/limpeza dos4commitslocais: ab327c9 haviaintroduzidoArtExperiments(20150arquivos) eValidation(69939);dc9950c adicionou409Validation. Recriadas4arvores semambasaspastas,sobrebase1f59145confirmadacommainsRemoto. Codigo/assetsdemaispreservados,arquivoslocaisintactos,ignoreambas. Backup refs/backup/before-art-validation-cleanup. Sempush/forcepush. Evidencia local Validation/GitCleanup/report.json e mapa de hashes;verificacao automatica4trees eparidadedemaispaths.
 
-<!-- workflow:36bde66f289a35683683 -->
-- [complete] Implement custom mobile virtual InputDevice for OnScreenControl (2026-12-07T11:41:51-03:00)
-  - Onde parou: Added Assets/AzureDreams/Scripts/MobileGameInputDevice.cs and .meta. Graphify CLI query failed with uv trampoline canonicalization error; code was not compiled or tested in Unity per task scope.
-  - Próximo passo: Parent integrates platform detection, OnScreenControl components, and InputAction bindings; verify compile in Unity.
-<!-- /workflow:36bde66f289a35683683 -->
-
 <!-- workflow:2a92eeda63cf20804340 -->
 - [complete] Criar fixture MonsterIdle Classic (2026-12-07T15:25:24-03:00)
   - Onde parou: Validation/MonsterIdle/Classic.cs criado pelo subagente e revisado pelo root; executado no Editor parado:50checksClassic PASS.
@@ -1269,14 +1272,48 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
   - Próximo passo: Root revisar/rodar o snippet no Editor parado e ajustar falhas do fixture
 <!-- /workflow:baea73fc942df23d2de5 -->
 
-<!-- workflow:5df2d1270aaecad56e4b -->
-- [in-progress] Varinha do Arquimago (2026-12-07T22:42:31-03:00)
-  - Onde parou: Mapeados rarity5000/secondtowerweighted/TrainedWandart e QueuePlayerWeaponHit; total10%uma magia definido
-  - Próximo passo: Adicionar Wand11 dados/loot; partial combateproc e aparenciagemvermelha; compilar e validar
-<!-- /workflow:5df2d1270aaecad56e4b -->
-
 <!-- workflow:6655e3317e2c68067825 -->
 - [in-progress] Adicionar dados e loot da Varinha do Arquimago (2026-12-07T22:46:25-03:00)
   - Onde parou: Consultados AGENTS.md, HANDOFF.md, CODE_INDEX.md; Graphify falhou com uv trampoline; localizados RollRareFloorItem em TowerItemTrapManager.cs, Loot em SecondTowerItems.cs e textos de varinhas no inventory_text.json.
   - Próximo passo: Fazer backup Validation/ArchmageWand/Before, inserir texto e entradas raras, validar JSON/tabela por inspeção e marcar complete.
 <!-- /workflow:6655e3317e2c68067825 -->
+
+- [needs test] Engrenagem fornecida128RGBA,CornerHud semchrome+hover;SettingsGearVisual noMenu mobile dos2layouts mantendoinput/rect. OfflinePNG/alpha/diffPASS. Compilacao/Console/previewpendentes:CLIausente,Pipeline toolsnaoexpostos;auto-review rejeitourestaurarCLI(instaladorscriptremoto alteraambiente). Proximo:conectarUnityPipeline/CLIautorizada,compilar e testarhover/clique/touchcitytower;backupValidation/GearButtons/Before. VarinhaArquimagoaindapendente(dados/loot/shader/arte/testes). (Codex,2026-12-07)
+
+- [needs test] Iconesmobile bag/confirm/cancel/bike(cidade)/joystick128RGBA instalados;SettingsGearVisual compartilhado eBuild(towerLayout). Direcionalmantemanalogico/raycast/range comhandleinvisivel. ExcecaoCreateImplKoh corrigidamovendoMPBdeinitializerparaPresentArchmageGemTint;NullRefssubsequentesprovavelmentecascata. OfflinePNG/meta/diffPASS,Validation/MobileIconSet/Before+result.json. Proximo:compilar e conferirConsole/instanciarKoh e2layouts emEditorisoladoquandoPipeline/CLIacessivel;nao controlarPlay. VarinhaArquimagoaindaincompleta. (Codex,2026-12-07)
+
+- [needs test] HUDtorre gear esquerdaouro,moedanoG;mobileoculta4botoescamera,settingstorreinferior;attackatk/waitrestTorre/bikeCidade,PNGs128RGBA. Pinchswipejaambasareas preservados. OfflinePNG/meta/diffPASS. Proximo:validarcompile/Console e layout/taps/gestos noEditorconectado;backupValidation/TowerMobileHud/Before. (Codex,2026-12-07)
+
+- [needs test] Mobile1.5confirmcancelbagbikelift (138x93),liftCidadeantigosettingsinferior;128RGBA novo. Gridmantemgaps6/8;simulacaoprefabsCity/Towerzerooverlap. PressãovisualchildImage90%y-3 semmudarhitbox;joystickinclina16graus/intensidade comretorno e resetfoco. Overlay/SettingsGearVisual;indiceatualizado,diff/PNG/metaPASS. Proximo:compilar/Console e previewinterativo2layouts noEditoracessivel;backupValidation/MobileButtonScale/Before. (Codex,2026-12-07)
+
+<!-- workflow:36bde66f289a35683683 -->
+- [complete] Validar layout mobile aumentado (2026-12-07T23:39:12-03:00)
+  - Onde parou: Validation/MobileButtonScale/layout-result.json; offline overlap check confirmed minimum gaps 6x/8y, no intersections in City/Tower
+  - Próximo passo: Root can continue integration; no further validation in this subtask
+<!-- /workflow:36bde66f289a35683683 -->
+
+- [needs test] MobileConfirmThrow: throw128RGBA novo; Confirm vira attack/iconeThrow ao carregar item/monstro/vaso e retorna ao soltar; menus mantemConfirm. CacheBuild,releaseantesrebind,hitboxpreservada. MobileControlsOverlay/SettingsGearVisual/MobileInput. OfflinePNG/meta/revisaocaminhosPASS,Validation/MobileThrowButton/Before+result.json. Proximo:compilar/Console e validar levantar/arremessar/soltar/menusem2layouts noEditorquandoCLI/Pipelineacessivel;semPlaybuildsaves. (Codex,2026-12-07)
+
+- [needs test] BotaoMotoToggle: skipAction cidade usa TryAuraBikeInteraction quando montado, Summon a pe; ambos mobile/teclado, torreWait preservado. Controller.cs; backup Validation/AuraBikeToggle/Before. Proximo: compilar/Console e conferir montar->botaoMoto->desmontar noEditor acessivel, incluindo gate de salto. (Codex,2026-12-07)
+
+- [needs test] BotaoMotoMount: input cidade prioriza TryAuraBikeInteraction antesSummon: proximo<=1.5 monta, pilotando desmonta, longe chama. Controller.cs, backupValidation/AuraBikeMountButton/Before; revisaoestatica. Proximo: validar tres estados teclado/mobile e compilar/Console quandoEditoracessivel. (Codex,2026-12-07)
+
+- [needs test] VideoDoubleTap implementado mouse/touch350ms porclip: Opening avanca1video, Prologue encerra sofilme/proximacena, Credits encerra. VideoInput.cs+Update+Prologue; backupValidation/VideoDoubleTap/Before. Revisaoestatica/diffPASS; proximo: compilar/Console e validar duplo/simples/lento/trocaclip emEditor conectado, semcontrolarpartida. CLI/Pipelineindisponiveis. (Codex,2026-12-07)
+
+- [needs test] TitleDoubleTap: VideoInput reconhece duplo mouse/touch durante subida/chegada menu e conclui animacao viaTitleMainStarted;consome toque para nao abrir opcao. BackupValidation/TitleDoubleTap/Before,revisaoestaticaPASS. Proximo:compilar/Console e testar duplo durante subida,cliqueunico e opcoes aposchegada noEditorconectado. (Codex,2026-12-08)
+
+- [needs test] MobileFacingSwipe: horizontal livre vira Koh esquerda/direita da tela parado,cidade/torre; semturno/Move. MobileTouchGestures+MobileGestures+Update; backupValidation/MobileFacingSwipe/Before. Verticalcamera/pinch/joystick preservados. Proximo:compilar/Console e testar swipehorizontal nosyaws,interacao joystick/menus/pinch emEditorconectado. Revisaoestatica/diffPASS;semPlaybuildsaves. (Codex,2026-12-08)
+
+- [needs test] MobileFamiliarToggle: map/rest/follow/wait128 instalados,FollowWait alterna amboscolares comoverride separadoAI1..6;waitparatudo,followsegue;novocomandoindividual/AI/formacao limpaoverride,autoMixsuprimida;savepreservaAIoriginal. Overlay/MobileInput/Controller/FamiliarOrders/InventoryMenu/SpellPresentation. OfflinePNGmeta/revisaoPASS,Validation/MobileFamiliarToggle/Before+result.json. Proximo:compilarConsole e validar2colares6AIs/manual/save/toggleicons emEditoracessivel;semPlaybuildsaves. (Codex,2026-12-08)
+
+- [needs test] MobileInventoryLayout: atalhoFamiliars/Items removido mobile;ConfirmCancelOSBreais posicionados emshortcuts44GUI,gap8;restauram layoutfora. Nomefamiliar abrestatus,CancelvoltaItens,Confirmacoes. Overlay/MobileInput/Inventory;backupValidation/MobileInventoryLayout/Before. Proximo:compilar/Console e validarposicaoSafeArea/escala2layouts/statusbagcolares/submenus/cancel/restore noEditoracessivel. Revisaoestatica,semPlaybuildsaves. (Codex,2026-12-08)
+
+- [needs test] MobileButtonSwap: confirm<->inventory/cancel<->lift emCityTower aposArrange,antescapture layoutinventario. Tamanhos/gaps preservados,semrebind/parentchange;inventario aberto mantem botoes nopainel. MobileControlsOverlay.cs,backupValidation/MobileButtonSwap/Before. Proximo:compilar/Console e conferir2layouts+abrirfecharinventario quandoEditoracessivel. (Codex,2026-12-08)
+
+- [needs test] MobileSliders: HudFormSlider/scrollbar antesmouseonly,agora captura touchId/controlID e dragcontinuo GUIinverse,incluivolumegraficos;releaseconsumido/ignoraOSB. MobileInput+HudForm,backupValidation/MobileSliders/Before;diff/revisaoPASS. Proximo:compilar/Console e testar tocararrastarsoltar volumes/graficos/scroll emresolucoes e mobileWebGL noEditoracessivel;naoreproduzidofisicamente/semPlaybuildsaves. (Codex,2026-12-08)
+
+<!-- workflow:5df2d1270aaecad56e4b -->
+- [complete] Corrigir sliders touch mobile (2026-12-08T00:51:20-03:00)
+  - Onde parou: HudForm sliders/scrollbars touchcaptura implementados; evidencia mouseonly; diffPASS; Editorneeds test
+  - Próximo passo: CompilarConsole e validar drag touch volumes graficos scroll noEditoracessivel
+<!-- /workflow:5df2d1270aaecad56e4b -->

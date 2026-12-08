@@ -11,7 +11,10 @@ OUTPUT = PROJECT / "Assets/AzureDreams/Resources/Monsters/Community"
 RETAIL_ACTION_OUTPUT = PROJECT / "Assets/AzureDreams/Resources/Monsters/RetailActions"
 STREAMING_OUTPUT = PROJECT / "Assets/StreamingAssets/Monsters/Community"
 PALETTES = json.loads((PROJECT.parent / "monsterPalettes.json").read_text())["monsters"]
-FALLBACK = json.loads((PROJECT / "Assets/AzureDreams/Sprites/Monsters/Community/fullmonsters.json").read_text())["monsters"]
+# fullmonsters.json was archived out of Assets (2026-12-03 build cleanup); the tool still needs it.
+_FALLBACK_PATHS = (PROJECT / "Assets/AzureDreams/Sprites/Monsters/Community/fullmonsters.json",
+                   PROJECT.parent / "Old Files/Reimagined unused AzureDreams-misc 2026-12-03/Assets/AzureDreams/Sprites/Monsters/Community/fullmonsters.json")
+FALLBACK = json.loads(next(path for path in _FALLBACK_PATHS if path.exists()).read_text())["monsters"]
 RETAIL_SHEETS = PROJECT / "Assets/AzureDreams/Sprites/Monsters/Community"
 CHANNELS = (0, 23, 47, 63, 79, 95, 103, 111, 119, 127, 135, 143, 151, 159, 167, 175,
             183, 191, 199, 207, 211, 215, 219, 223, 227, 231, 235, 239, 243, 247, 251, 255)
@@ -80,6 +83,8 @@ def retail_banks(species):
         return {}
     filename, banks = RETAIL_BANKS[species]
     path = RETAIL_SHEETS / filename
+    if not path.exists():  # sheets archived by the 2026-12-03 build cleanup
+        path = _FALLBACK_PATHS[1].parent / filename
     with Image.open(path) as source:
         if source.size != (20 * CELL, 5 * CELL):
             raise ValueError(f"Unexpected indexed sheet dimensions for {path}")

@@ -105,9 +105,11 @@ namespace AzureDreamsReimagined
                 float.IsNegativeInfinity(TownObstacleTop(position, radius));
         }
 
+        internal bool AllowsAuraBikeGroundContact => _area == Area.Town && !_interior;
+
         private void EnsureAuraBike()
         {
-            if (_interior || !UsingRetailTown || GeneralStoreOwned("aura_bike") == 0) return;
+            if (!AllowsAuraBikeGroundContact || !UsingRetailTown || GeneralStoreOwned("aura_bike") == 0) return;
             if (_auraBike) return;
             _ridingAuraBike = false;
             _auraBikeSpeed = 0f;

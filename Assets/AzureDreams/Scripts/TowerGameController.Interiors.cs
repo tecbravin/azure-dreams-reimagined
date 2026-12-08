@@ -66,11 +66,27 @@ namespace AzureDreamsReimagined
             bool? returnedFromTower = null, string returnMessage = null,
             bool spawnAboveExitMarker = false)
         {
-            if (_changingInterior || _heldTownPot || _carriedItem != null || (_interior && _interior.interiorId == id)) yield break;
+            bool towerReturn = returnedFromTower.HasValue;
+            if (towerReturn)
+            {
+                // Coming back from the Tower (collapse or return magic) the screen stays black until Koh
+                // lies in his bed (PlayWakeUp). Nothing carried may block the trip home: otherwise Koh
+                // was left in the freshly built town outside the gate.
+                _fadeToBlack = 1f;
+                _heldTownPot = null;
+                _carriedItem = null;
+                // A transition still finishing gets a moment; a stale flag must not leave Koh outside.
+                for (float waited = 0f; _changingInterior && waited < 3f; waited += Time.unscaledDeltaTime) yield return null;
+            }
+            else if (_changingInterior || _heldTownPot || _carriedItem != null || (_interior && _interior.interiorId == id)) yield break;
             if (id == PoolClosedRoom && PoolRestored) id = PoolOpenRoom;
             string path = "Assets/AzureDreams/Scenes/Interiors/" + id + ".unity";
             if (!Application.CanStreamedLevelBeLoaded(path))
-            { _message = T("Interior scene is not in the build: " + id, $"O interior {id} nao esta disponivel nesta versao."); yield break; }
+            {
+                _message = T("Interior scene is not in the build: " + id, $"O interior {id} nao esta disponivel nesta versao.");
+                if (towerReturn) StartCoroutine(FadeInAfterTowerReturn(0.5f));
+                yield break;
+            }
             // Decided before the screen state is reset below: a scene that is already black keeps its timing.
             bool doorFade = !returnedFromTower.HasValue && id != RaceCourse && UsesDoorFade();
             _changingInterior = true;
@@ -80,7 +96,7 @@ namespace AzureDreamsReimagined
             bool enteringFromTownDoor = _area == Area.Town && !_interior &&
                 _prologue == Prologue.Off && !returnedFromTower.HasValue;
             _spawnAboveInteriorExitMarker = spawnAboveExitMarker || enteringFromTownDoor;
-            _fadeToBlack = 0f;
+            if (!towerReturn) _fadeToBlack = 0f;
             if (!_interior)
             {
                 _outsidePosition = facadeExit ?? _player.transform.position;
@@ -127,6 +143,8 @@ namespace AzureDreamsReimagined
             if (room && previous.IsValid() && previous != loaded) yield return SceneManager.UnloadSceneAsync(previous);
             if (room && returnedFromTower.HasValue && HouseIndex >= 0)
                 yield return PlayWakeUp(returnedFromTower.Value, returnMessage);
+            // Any route that did not reach the bed (no home layout, no free cell) must not stay black.
+            if (towerReturn && !_towerReturnRevealing && _fadeToBlack > 0f) StartCoroutine(FadeInAfterTowerReturn(0.5f));
             RevealAfterDoor();
             _changingInterior = false;
         }

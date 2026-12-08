@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -47,13 +48,24 @@ namespace AzureDreamsReimagined
         private int _width, _height;
         private bool _menu;
         private OnScreenButton[] _buttons;
+        private SettingsGearVisual[] _buttonVisuals;
+        private UnityEngine.UI.Image _stickPadImage;
         private OnScreenButton _waitBikeButton;
         private bool _waitBikeAuthoredVisible;
+        private OnScreenButton _confirmButton, _cancelButton;
+        private bool _inventoryButtonsPlaced;
+        private (Vector2 Min, Vector2 Max, Vector2 Pivot, Vector2 Position, Vector2 Size) _confirmLayout, _cancelLayout;
+        private SettingsGearVisual _confirmVisual;
+        private Sprite _confirmIcon, _throwIcon;
+        private bool _throwMode;
+        private SettingsGearVisual _familiarVisual;
+        private Sprite _followIcon, _waitIcon;
+        private bool _familiarsWaiting;
         private RectTransform[] _hitTargets;
 
         public bool Ready => _stick && _stick.control != null;
 
-        public void Build(Func<string, string, string> text)
+        public void Build(Func<string, string, string> text, bool towerLayout = false)
         {
             if (_built) return;
             MobileGameInputDevice.EnsureRegistered();
@@ -61,7 +73,7 @@ namespace AzureDreamsReimagined
             if (!_safe) CreateDefaultLayout(text);
             _navigationDefaultMin = _navigation.offsetMin;
             _navigationDefaultMax = _navigation.offsetMax;
-            CacheControls(text);
+            CacheControls(text, towerLayout);
             _gestures = GetComponent<MobileTouchGestures>();
             if (!_gestures) _gestures = gameObject.AddComponent<MobileTouchGestures>();
             _gestures.Initialize(this);
@@ -113,21 +125,84 @@ namespace AzureDreamsReimagined
             Button(_actions, "zoomOut", "Zoom -", 376, 264, true);
         }
 
-        private void CacheControls(Func<string, string, string> text)
+        private void CacheControls(Func<string, string, string> text, bool towerLayout)
         {
+            // Keep the analog handle, range and authored layout; replace only the pad art.
+            var padImage = _stickBase ? _stickBase.GetComponent<UnityEngine.UI.Image>() : null;
+            if (padImage)
+            {
+                _stickPadImage = SettingsGearVisual.CreateVisualImage(padImage);
+                _stickPadImage.sprite = SettingsGearVisual.IconSprite("joystick");
+                _stickPadImage.type = UnityEngine.UI.Image.Type.Simple;
+                _stickPadImage.color = Color.white;
+            }
+            var handleImage = _stick.GetComponent<UnityEngine.UI.Image>();
+            if (handleImage) handleImage.color = Color.clear;
+            foreach (var label in _stick.GetComponentsInChildren<UnityEngine.UI.Text>(true))
+                label.gameObject.SetActive(false);
             _buttons = GetComponentsInChildren<OnScreenButton>(true);
+            _buttonVisuals = new SettingsGearVisual[_buttons.Length];
             _hitTargets = new RectTransform[_buttons.Length + 1];
             _hitTargets[0] = _stickBase ? _stickBase : (RectTransform)_stick.transform;
             for (int i = 0; i < _buttons.Length; i++)
             {
                 _hitTargets[i+1] = (RectTransform)_buttons[i].transform;
                 LocalizeDefaultLabel(_buttons[i], text);
+                // Camera gestures replace these touch controls in both areas.
+                if (_buttons[i].controlPath is "<AzureMobileControls>/zoomIn" or
+                    "<AzureMobileControls>/zoomOut" or "<AzureMobileControls>/cameraLeft" or
+                    "<AzureMobileControls>/cameraRight")
+                    _buttons[i].gameObject.SetActive(false);
+                // Settings live in the shared top HUD in both areas.
+                if (_buttons[i].controlPath == "<AzureMobileControls>/settings")
+                    _buttons[i].gameObject.SetActive(false);
+                string iconName = _buttons[i].controlPath switch
+                {
+                    "<AzureMobileControls>/settings" => "gear",
+                    "<AzureMobileControls>/inventory" => "bag",
+                    "<AzureMobileControls>/confirm" => "confirm",
+                    "<AzureMobileControls>/cancel" => "cancel",
+                    "<AzureMobileControls>/attack" => "atk",
+                    "<AzureMobileControls>/lift" => "lift",
+                    "<AzureMobileControls>/map" => "map",
+                    "<AzureMobileControls>/familiar" => "wait",
+                    "<AzureMobileControls>/waitTurn" => towerLayout ? "rest" : "bike",
+                    _ => null
+                };
+                if (iconName != null)
+                {
+                    var visual = _buttons[i].GetComponent<SettingsGearVisual>();
+                    if (!visual) visual = _buttons[i].gameObject.AddComponent<SettingsGearVisual>();
+                    visual.Initialize(iconName);
+                    _buttonVisuals[i] = visual;
+                }
+                if (_buttons[i].controlPath == "<AzureMobileControls>/familiar")
+                {
+                    _familiarVisual = _buttonVisuals[i];
+                    _followIcon = SettingsGearVisual.IconSprite("follow");
+                    _waitIcon = SettingsGearVisual.IconSprite("wait");
+                }
+                if (_buttons[i].controlPath == "<AzureMobileControls>/confirm")
+                {
+                    _confirmButton = _buttons[i];
+                    _confirmVisual = _buttonVisuals[i];
+                    _confirmIcon = SettingsGearVisual.IconSprite("confirm");
+                    _throwIcon = SettingsGearVisual.IconSprite("throw");
+                }
                 if (_buttons[i].controlPath == "<AzureMobileControls>/waitTurn")
                 {
                     _waitBikeButton = _buttons[i];
                     _waitBikeAuthoredVisible = _waitBikeButton.gameObject.activeSelf;
                 }
             }
+            ArrangeEnlargedButtons(towerLayout);
+            EnlargeMovementArea();
+            SwapButtonLayouts("<AzureMobileControls>/confirm", "<AzureMobileControls>/inventory");
+            SwapButtonLayouts("<AzureMobileControls>/cancel", "<AzureMobileControls>/lift");
+            foreach (var button in _buttons)
+                if (button.controlPath == "<AzureMobileControls>/cancel") _cancelButton = button;
+            if (_confirmButton) _confirmLayout = CaptureButtonLayout((RectTransform)_confirmButton.transform);
+            if (_cancelButton) _cancelLayout = CaptureButtonLayout((RectTransform)_cancelButton.transform);
             if (!EventSystem.current)
             {
                 _ownedEventSystem = new GameObject("Mobile input events", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -135,6 +210,142 @@ namespace AzureDreamsReimagined
                 _ownedEventSystem.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
             }
             UpdateSafeArea();
+        }
+
+        private void SwapButtonLayouts(string firstPath, string secondPath)
+        {
+            RectTransform first = null, second = null;
+            foreach (var button in _buttons)
+            {
+                if (button.controlPath == firstPath) first = (RectTransform)button.transform;
+                if (button.controlPath == secondPath) second = (RectTransform)button.transform;
+            }
+            if (!first || !second) return;
+            var original = CaptureButtonLayout(first);
+            RestoreButtonLayout(first, CaptureButtonLayout(second));
+            RestoreButtonLayout(second, original);
+        }
+
+        // Doubles the analog area (hit target, pad art and handle travel) once during Build.
+        // The bottom-left corner keeps its authored margin; left-anchored buttons that the
+        // larger pad would cover (tower Run/Follow) move to its right, keeping their order.
+        private const float MovementAreaScale = 2f;
+        private void EnlargeMovementArea()
+        {
+            if (!_stickBase || !_stick) return;
+            var area = _stickBase.parent as RectTransform;
+            bool grouped = area && area != _navigation && area != _actions && area != _safe;
+            Vector2 oldMin, oldMax;
+            if (grouped)
+            {
+                // Scaling the group scales its children and OnScreenStick's travel together,
+                // so the normalized stick value is unchanged.
+                Vector2 size = area.sizeDelta, pivotPos = area.anchoredPosition;
+                oldMin = pivotPos - Vector2.Scale(area.pivot, size);
+                oldMax = oldMin + size;
+                area.localScale = new Vector3(area.localScale.x * MovementAreaScale,
+                    area.localScale.y * MovementAreaScale, area.localScale.z);
+                area.anchoredPosition = oldMin + Vector2.Scale(area.pivot, size) * MovementAreaScale;
+            }
+            else
+            {
+                // Default fallback layout: base and handle sit directly under Navigation.
+                var handle = (RectTransform)_stick.transform;
+                Vector2 size = _stickBase.sizeDelta;
+                oldMin = _stickBase.anchoredPosition - Vector2.Scale(_stickBase.pivot, size);
+                oldMax = oldMin + size;
+                Vector2 handleOffset = handle.anchoredPosition - _stickBase.anchoredPosition;
+                _stickBase.sizeDelta = size * MovementAreaScale;
+                _stickBase.anchoredPosition = oldMin + Vector2.Scale(_stickBase.pivot, _stickBase.sizeDelta);
+                handle.sizeDelta *= MovementAreaScale;
+                handle.anchoredPosition = _stickBase.anchoredPosition + handleOffset * MovementAreaScale;
+                _stick.movementRange *= MovementAreaScale;
+            }
+            Vector2 newMax = oldMin + (oldMax - oldMin) * MovementAreaScale;
+
+            float minLeft = float.MaxValue;
+            var covered = new List<RectTransform>();
+            foreach (var button in _buttons)
+            {
+                var rect = (RectTransform)button.transform;
+                if (!button.gameObject.activeSelf || rect.anchorMin != Vector2.zero || rect.anchorMax != Vector2.zero) continue;
+                Vector2 min = rect.anchoredPosition - Vector2.Scale(rect.pivot, rect.sizeDelta);
+                Vector2 max = min + rect.sizeDelta;
+                if (max.x <= oldMin.x || min.x >= newMax.x || max.y <= oldMin.y || min.y >= newMax.y) continue;
+                covered.Add(rect);
+                minLeft = Mathf.Min(minLeft, min.x);
+            }
+            float shift = newMax.x + 12f - minLeft;
+            foreach (var rect in covered)
+                rect.anchoredPosition += new Vector2(shift, 0f);
+        }
+
+        private void ArrangeEnlargedButtons(bool towerLayout)
+        {
+            OnScreenButton lift = null, settings = null;
+            foreach (var button in _buttons)
+            {
+                if (button.controlPath == "<AzureMobileControls>/lift") lift = button;
+                if (button.controlPath == "<AzureMobileControls>/settings") settings = button;
+            }
+            if (!towerLayout && lift && settings)
+            {
+                var destination = (RectTransform)settings.transform;
+                var rect = (RectTransform)lift.transform;
+                rect.SetParent(destination.parent, false);
+                rect.anchorMin = destination.anchorMin; rect.anchorMax = destination.anchorMax;
+                rect.pivot = destination.pivot;
+                rect.anchoredPosition = destination.anchoredPosition;
+                rect.sizeDelta = destination.sizeDelta;
+                lift.gameObject.SetActive(true);
+            }
+
+            // Expand each occupied row/column by its largest size increase. This keeps
+            // authored edge gaps and corner margins, instead of scaling the gaps too.
+            // Executed once during Build, never in Update or on menu open/close.
+            var columns = new SortedDictionary<float, float>();
+            var rows = new SortedDictionary<float, float>();
+            var rects = new List<RectTransform>();
+            var sizes = new List<Vector2>();
+            foreach (var button in _buttons)
+            {
+                var rect = (RectTransform)button.transform;
+                if (!button.gameObject.activeSelf || rect.anchorMin != new Vector2(1f, 0f) ||
+                    rect.anchorMax != rect.anchorMin) continue;
+                bool enlarged = button.controlPath is "<AzureMobileControls>/confirm" or
+                    "<AzureMobileControls>/cancel" or "<AzureMobileControls>/inventory" or
+                    "<AzureMobileControls>/lift" ||
+                    (!towerLayout && button.controlPath == "<AzureMobileControls>/waitTurn");
+                Vector2 size = rect.sizeDelta * (enlarged ? 1.5f : 1f);
+                Vector2 increase = size - rect.sizeDelta;
+                float x = -rect.anchoredPosition.x, y = rect.anchoredPosition.y;
+                columns.TryGetValue(x, out float columnIncrease);
+                rows.TryGetValue(y, out float rowIncrease);
+                columns[x] = Mathf.Max(columnIncrease, increase.x);
+                rows[y] = Mathf.Max(rowIncrease, increase.y);
+                rects.Add(rect); sizes.Add(size);
+            }
+            for (int i = 0; i < rects.Count; i++)
+            {
+                var rect = rects[i];
+                Vector2 at = rect.anchoredPosition;
+                at.x -= ButtonAxisExpansion(columns, -at.x);
+                at.y += ButtonAxisExpansion(rows, at.y);
+                rect.anchoredPosition = at;
+                rect.sizeDelta = sizes[i];
+            }
+        }
+
+        private static float ButtonAxisExpansion(SortedDictionary<float, float> bands, float coordinate)
+        {
+            float shift = 0f;
+            foreach (var band in bands)
+            {
+                if (band.Key < coordinate) shift += band.Value;
+                else if (band.Key == coordinate) { shift += band.Value * .5f; break; }
+                else break;
+            }
+            return shift;
         }
 
         private static void LocalizeDefaultLabel(OnScreenButton button, Func<string, string, string> text)
@@ -162,6 +373,67 @@ namespace AzureDreamsReimagined
             if (!active && _waitBikeButton.control != null)
                 _waitBikeButton.OnPointerUp(new PointerEventData(EventSystem.current));
             _waitBikeButton.gameObject.SetActive(active);
+        }
+
+        private static (Vector2 Min, Vector2 Max, Vector2 Pivot, Vector2 Position, Vector2 Size) CaptureButtonLayout(RectTransform rect) =>
+            (rect.anchorMin, rect.anchorMax, rect.pivot, rect.anchoredPosition, rect.sizeDelta);
+
+        public void SetInventoryButtonPlacement(bool active)
+        {
+            if (active || !_inventoryButtonsPlaced) return;
+            _inventoryButtonsPlaced = false;
+            if (_confirmButton) RestoreButtonLayout((RectTransform)_confirmButton.transform, _confirmLayout);
+            if (_cancelButton) RestoreButtonLayout((RectTransform)_cancelButton.transform, _cancelLayout);
+        }
+
+        private static void RestoreButtonLayout(RectTransform rect,
+            (Vector2 Min, Vector2 Max, Vector2 Pivot, Vector2 Position, Vector2 Size) layout)
+        {
+            rect.anchorMin = layout.Min; rect.anchorMax = layout.Max; rect.pivot = layout.Pivot;
+            rect.anchoredPosition = layout.Position; rect.sizeDelta = layout.Size;
+        }
+
+        public void PlaceInventoryButtons(Rect confirm, Rect cancel)
+        {
+            if (!_confirmButton || !_cancelButton) return;
+            _inventoryButtonsPlaced = true;
+            PlaceButtonOnScreen((RectTransform)_confirmButton.transform, confirm);
+            PlaceButtonOnScreen((RectTransform)_cancelButton.transform, cancel);
+        }
+
+        private static void PlaceButtonOnScreen(RectTransform rect, Rect screen)
+        {
+            var parent = (RectTransform)rect.parent;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen.min, null, out var min);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen.max, null, out var max);
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
+            rect.sizeDelta = max - min;
+            rect.anchoredPosition = (min + max) * .5f - parent.rect.center;
+        }
+
+        public void SetFamiliarsWaiting(bool waiting)
+        {
+            if (_familiarsWaiting == waiting) return;
+            _familiarsWaiting = waiting;
+            if (_familiarVisual) _familiarVisual.SetIcon(waiting ? _followIcon : _waitIcon);
+        }
+
+        public void SetCarrying(bool carrying)
+        {
+            bool throwing = carrying && !_menu;
+            if (!_confirmButton || _throwMode == throwing) return;
+            // Release the previous virtual control before rebinding. A finger held
+            // through a context change must never press the new action implicitly.
+            if (_confirmButton.control != null)
+                _confirmButton.OnPointerUp(new PointerEventData(EventSystem.current));
+            _throwMode = throwing;
+            _confirmButton.controlPath = throwing
+                ? "<AzureMobileControls>/attack" : "<AzureMobileControls>/confirm";
+            if (_confirmVisual)
+            {
+                _confirmVisual.ResetPress();
+                _confirmVisual.SetIcon(throwing ? _throwIcon : _confirmIcon);
+            }
         }
 
         public void SetMenuMode(bool menu)
@@ -236,6 +508,18 @@ namespace AzureDreamsReimagined
         private void Update()
         {
             if (_safe && (_width != Screen.width || _height != Screen.height || _lastSafe != Screen.safeArea)) UpdateSafeArea();
+            if (_stickPadImage)
+            {
+                Vector2 direction = _stick && _stick.control is StickControl control
+                    ? Vector2.ClampMagnitude(control.ReadUnprocessedValue(), 1f) : Vector2.zero;
+                var rect = _stickPadImage.rectTransform;
+                float blend = 1f - Mathf.Exp(-24f * Time.unscaledDeltaTime);
+                rect.localRotation = Quaternion.Slerp(rect.localRotation,
+                    Quaternion.Euler(-direction.y * 16f, direction.x * 16f, 0f), blend);
+                rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, direction * 3f, blend);
+                rect.localScale = Vector3.one * (1f - .035f * direction.magnitude);
+                _stickPadImage.color = Color.Lerp(Color.white, new Color(.82f, .82f, .82f, 1f), direction.magnitude);
+            }
         }
         private void OnApplicationFocus(bool focused) { if (!focused) ReleasePressedControls(); }
         private void OnApplicationPause(bool paused) { if (paused) ReleasePressedControls(); }
@@ -248,9 +532,19 @@ namespace AzureDreamsReimagined
             var pointer = new PointerEventData(EventSystem.current);
             if (_buttons != null)
                 for (int i = 0; i < _buttons.Length; i++)
+                {
                     if (_buttons[i]) _buttons[i].OnPointerUp(pointer);
+                    if (_buttonVisuals[i]) _buttonVisuals[i].ResetPress();
+                }
             if (_stick) _stick.OnPointerUp(pointer);
             if (_stick && _stick.control != null) InputSystem.ResetDevice(_stick.control.device);
+            if (_stickPadImage)
+            {
+                var rect = _stickPadImage.rectTransform;
+                rect.localRotation = Quaternion.identity;
+                rect.anchoredPosition = Vector2.zero; rect.localScale = Vector3.one;
+                _stickPadImage.color = Color.white;
+            }
         }
         public void Shutdown()
         {

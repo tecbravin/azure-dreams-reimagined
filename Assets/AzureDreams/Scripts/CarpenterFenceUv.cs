@@ -44,8 +44,10 @@ namespace AzureDreamsReimagined
                     {
                         var center = filter.transform.TransformPoint((vertices[triangles[t]] +
                             vertices[triangles[t+1]] + vertices[triangles[t+2]]) / 3f);
-                        if (center.x < 79.2f || center.x > 88.8f || center.z < 65.9f || center.z > 69.8f ||
-                            center.y < 0f || center.y > 1.26f) continue;
+                        // Whole fence of the carpenter's lot, including the front row (z ~63.5) and the post caps (y ~1.3).
+                        // The same rail materials also fence another lot near (93..103, 81), which is left untouched.
+                        if (center.x < 78.9f || center.x > 89.1f || center.z < 62.9f || center.z > 69.9f ||
+                            center.y < 0f || center.y > 1.45f) continue;
                         for (int k = 0; k < 3; k++)
                         {
                             int i = triangles[t+k];

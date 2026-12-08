@@ -24,6 +24,9 @@ Shader "AzureDreams/ActorSpriteDepth"
   [PerRendererData] _HdVariantRecolor ("HD palette-ramp recolour (mask + LUT)",Float)=0
   [PerRendererData] _HdVariantMask ("HD variant mask (RGB ramps A/B/C)",2D)="black" {}
   [PerRendererData] _HdVariantLut ("HD variant LUT 256x4",2D)="white" {}
+  [PerRendererData] _MonsterIndexed ("Classic indexed monster sheet (red = palette index)",Float)=0
+  [PerRendererData] _MonsterPaletteRow ("Genus palette row (enemy, fire, water, wind)",Float)=0
+  [PerRendererData] _MonsterPaletteLut ("Monster palette LUT 64x4",2D)="white" {}
  }
  // URP (HLSL). The Built-in SubShader below stays as the fallback.
  // Sprite renderer colour/flip come from unity_SpriteColor/unity_SpriteProps in URP.
@@ -42,6 +45,7 @@ Shader "AzureDreams/ActorSpriteDepth"
    #include "Assets/AzureDreams/Shaders/AzureURP.hlsl"
    #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
    #include "Assets/AzureDreams/Shaders/AzureSharpSample.hlsl"
+   #include "Assets/AzureDreams/Shaders/AzureMonsterPalette.hlsl"
    #include "Assets/AzureDreams/Shaders/AzureHdBodyHue.hlsl"
    #include "Assets/AzureDreams/Shaders/UBoatPropeller.hlsl"
    float _AzureActorLight;   // Reimagined: scene lights and cloud shadows also tint the characters
@@ -54,6 +58,7 @@ Shader "AzureDreams/ActorSpriteDepth"
    float4 _ActorDepthNormal;
    float _Flash, _Breath, _WaterClip;
    float _HdSprite, _HdBodyHueShift, _HdVariantRecolor, _HdVolume;
+   float _MonsterIndexed, _MonsterPaletteRow;
    float4 _FlashColor;
    float4 _UBoatPropeller;
    float _UBoatPropellerTime;
@@ -76,6 +81,30 @@ Shader "AzureDreams/ActorSpriteDepth"
     // two-region monster masks have B=0 and retain their previous result.
     if(mask.b>.001) rgb=lerp(rgb,SAMPLE_TEXTURE2D(_HdVariantLut,sampler_HdVariantLut,float2(u,.375)).rgb,mask.b);
     return rgb;
+   }
+   // Same sharp-bilinear as AzureSharpSample, but each of the four taps is a palette index that is
+   // resolved through the monster LUT before blending (blending raw indices would be meaningless).
+   half4 AzIndexedTap(float2 uv)
+   {
+    half4 c=AzMonsterPaletteTexel(SAMPLE_TEXTURE2D_LOD(_MainTex,sampler_MainTex,uv,0),_MonsterPaletteRow);
+    c.rgb*=c.a;
+    return c;
+   }
+   half4 AzIndexedSample(float2 uv)
+   {
+    half4 plain=AzIndexedTap(uv);
+    if(_AzureSharpPixels<.5 || _MainTex_TexelSize.z<1.0) return plain;
+    float2 t=uv*_MainTex_TexelSize.zw;
+    float2 box=fwidth(t);
+    if(max(box.x,box.y)>.7) return plain;
+    box=clamp(box,1e-4,1.0);
+    float2 tx=t-.5*box;
+    float2 p=floor(tx)+smoothstep(1.0-box,1.0,frac(tx));
+    float2 i=floor(p), w=p-i;
+    float2 u00=(i+.5)*_MainTex_TexelSize.xy, u11=(i+1.5)*_MainTex_TexelSize.xy;
+    half4 c00=AzIndexedTap(u00), c10=AzIndexedTap(float2(u11.x,u00.y));
+    half4 c01=AzIndexedTap(float2(u00.x,u11.y)), c11=AzIndexedTap(u11);
+    return lerp(lerp(c00,c10,w.x),lerp(c01,c11,w.x),w.y);
    }
    half4 AzSampleSprite(float2 uv)
    {
@@ -133,7 +162,9 @@ Shader "AzureDreams/ActorSpriteDepth"
     float4 view=mul(UNITY_MATRIX_V,float4(TransformObjectToWorld(position),1));
     // Keep the camera-facing silhouette; only depth follows the upright body.
     float3 anchorView=mul(UNITY_MATRIX_V,float4(_ActorDepthAnchor.xyz,1)).xyz;
-    float slope=UNITY_MATRIX_V[2].y/max(.25,abs(UNITY_MATRIX_V[1].y));
+    // World up in view space is (V[0].y,V[1].y,V[2].y). Keep the sign of V[1].y: the Reversal trap
+    // rolls the camera 180 degrees, so camera up points down and the plane must tilt the other way.
+    float slope=UNITY_MATRIX_V[2].y/(UNITY_MATRIX_V[1].y<0 ? -max(.25,-UNITY_MATRIX_V[1].y) : max(.25,UNITY_MATRIX_V[1].y));
     if(dot(_ActorDepthNormal.xyz,_ActorDepthNormal.xyz)>.5)
     {
      float3 normalView=mul((float3x3)UNITY_MATRIX_V,_ActorDepthNormal.xyz);
@@ -168,7 +199,8 @@ Shader "AzureDreams/ActorSpriteDepth"
     if(_ColorKey<.5 && _HdSprite<.5)
     {
      // Premultiplied sharp-bilinear sample (smooth seams when zoomed in, Reimagined).
-     color=AzureSharpSample(TEXTURE2D_ARGS(_MainTex,sampler_MainTex),input.texcoord,_MainTex_TexelSize,true);
+     color=_MonsterIndexed>.5 ? AzIndexedSample(input.texcoord)
+      : AzureSharpSample(TEXTURE2D_ARGS(_MainTex,sampler_MainTex),input.texcoord,_MainTex_TexelSize,true);
      color*=half4(input.color.rgb*input.color.a,input.color.a);
      color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
      return color;
@@ -206,6 +238,8 @@ Shader "AzureDreams/ActorSpriteDepth"
    #include "Assets/AzureDreams/Shaders/AzureHdBodyHue.hlsl"
    #include "Assets/AzureDreams/Shaders/UBoatPropeller.hlsl"
    float _HdBodyHueShift;
+   float _MonsterIndexed, _MonsterPaletteRow;
+   sampler2D _MonsterPaletteLut;
    float4 _ActorDepthAnchor;
    float4 _ActorDepthNormal;
    float _ColorKey;
@@ -219,7 +253,9 @@ Shader "AzureDreams/ActorSpriteDepth"
     // Keep the fully camera-facing silhouette. Only depth follows the
     // upright body represented by that silhouette, instead of a flat card.
     float3 anchorView=mul(UNITY_MATRIX_V,float4(_ActorDepthAnchor.xyz,1)).xyz;
-    float slope=UNITY_MATRIX_V[2].y/max(.25,abs(UNITY_MATRIX_V[1].y));
+    // World up in view space is (V[0].y,V[1].y,V[2].y). Keep the sign of V[1].y: the Reversal trap
+    // rolls the camera 180 degrees, so camera up points down and the plane must tilt the other way.
+    float slope=UNITY_MATRIX_V[2].y/(UNITY_MATRIX_V[1].y<0 ? -max(.25,-UNITY_MATRIX_V[1].y) : max(.25,UNITY_MATRIX_V[1].y));
     if(dot(_ActorDepthNormal.xyz,_ActorDepthNormal.xyz)>.5)
     {
         float3 normalView=mul((float3x3)UNITY_MATRIX_V,_ActorDepthNormal.xyz);
@@ -252,6 +288,12 @@ Shader "AzureDreams/ActorSpriteDepth"
    fixed4 frag(v2f input):SV_Target
    {
     fixed4 color=SampleSpriteTexture(input.texcoord);
+    if(_MonsterIndexed>.5 && color.a>0)
+    {
+     float index=floor(color.r*255.0+.5);
+     fixed4 colour=index<64 ? tex2Dlod(_MonsterPaletteLut,float4((index+.5)/64.0,(_MonsterPaletteRow+.5)/4.0,0,0)) : fixed4(0,0,0,0);
+     if(colour.a>.5) color.rgb=colour.rgb;
+    }
     if(_ColorKey>.5)
     {
      fixed3 key=tex2D(_MainTex,float2(.0005,.0005)).rgb;

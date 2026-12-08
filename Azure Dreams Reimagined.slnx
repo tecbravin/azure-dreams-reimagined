@@ -1,10 +1,8 @@
 ﻿<Solution>
-  <Project Path="Unity.Timeline.csproj" />
   <Project Path="Unity.InputSystem.csproj" />
   <Project Path="AzureDreams.Editor.csproj" />
   <Project Path="Unity.Pipeline.csproj" />
   <Project Path="AzureDreams.Runtime.csproj" />
-  <Project Path="Unity.Timeline.Editor.csproj" />
   <Project Path="AzureDreams.Reimagined.EditorTests.csproj" />
   <Project Path="Unity.Pipeline.IlInterpreter.csproj" />
   <Project Path="Unity.Pipeline.Editor.csproj" />

@@ -14,7 +14,9 @@ namespace AzureDreamsReimagined.Editor
     var atlas=(TextureImporter)assetImporter;
     atlas.textureType=TextureImporterType.Default;
     atlas.sRGBTexture=false;
-    atlas.isReadable=true;
+    // No CPU copy: the actor shader resolves the palette on the GPU (MonsterTurnSpriteView.Palette.cs) and the
+    // rare CPU users read the sheet back with MonsterPalettes.ReadPixels. Halves each sheet's memory.
+    atlas.isReadable=false;
     atlas.alphaSource=TextureImporterAlphaSource.FromInput;
     atlas.alphaIsTransparency=false;
     atlas.mipmapEnabled=false;
@@ -50,7 +52,8 @@ namespace AzureDreamsReimagined.Editor
    t.sRGBTexture = false;
    t.alphaSource = TextureImporterAlphaSource.FromInput;
    t.alphaIsTransparency = false;
-   t.isReadable = true;
+   // Read back on the GPU when a CPU recolour needs it (MonsterPalettes.ReadPixels); no resident CPU copy.
+   t.isReadable = false;
    t.npotScale = TextureImporterNPOTScale.None;
    var defaults = t.GetDefaultPlatformTextureSettings();
    ConfigureIndexedActionFormat(defaults);

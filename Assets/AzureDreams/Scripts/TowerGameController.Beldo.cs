@@ -27,6 +27,10 @@ namespace AzureDreamsReimagined
 
         private enum BeldoScene { None, Vision, Introduction, Rescue, Victory, Reunion }
         private BeldoScene _beldoScene;
+        // Hold Cancel on a floor 40 scene: pages and pauses fast-forward to the next choice or the end.
+        private bool _beldoSkipping, _beldoSkipNeedsRelease;
+        private float _beldoSkipHeld;
+        private bool BeldoSkippableScene => _beldoScene is BeldoScene.Introduction or BeldoScene.Rescue or BeldoScene.Victory;
         private bool _beldoIntroduced;
         private int _beldoGeneration;
         private Coroutine _beldoRoutine;
@@ -86,6 +90,9 @@ namespace AzureDreamsReimagined
 
         private void ResetBeldoEncounter()
         {
+            _beldoSkipping = _beldoSkipNeedsRelease = false;
+            _beldoSkipHeld = 0f;
+            _beldoKewneAbsorbed = false;
             _beldoGeneration++;
             if (_beldoRoutine != null) StopCoroutine(_beldoRoutine);
             _beldoRoutine = null;
@@ -97,6 +104,7 @@ namespace AzureDreamsReimagined
             _beldoKohDown = _beldoSwordGiven = _beldoKewneLeaves = _beldoIntroduced = false;
             _beldoPicture = _beldoLeavingPicture = null;
             _beldoVoiceEnds = 0f;
+            EndBeldoKewneStaging();
         }
 
         private bool HandleBeldoEncounter()
@@ -125,6 +133,8 @@ namespace AzureDreamsReimagined
 
         private void StartBeldoEnding(bool rescued)
         {
+            _beldoKewneAbsorbed = false; // the fight is over: Kewne answers again
+
             if (rescued) PlayAreaMusic("HeroFinale.mp3");
             else if (_playingMusicCue == BeldoDuelMusicCue) PlayAreaMusic(TowerMusicCue(_floor));
             if (rescued)
@@ -138,6 +148,8 @@ namespace AzureDreamsReimagined
         private void StartBeldoScene(BeldoScene scene, IEnumerator script)
         {
             _beldoScene = scene;
+            _beldoSkipping = false;
+            _beldoSkipHeld = 0f;
             _beldoSpeaker = _beldoPortrait = null;
             _beldoAwaiting = _beldoPressed = _beldoChoosing = false;
             _beldoPicture = _beldoLeavingPicture = null;
@@ -153,6 +165,7 @@ namespace AzureDreamsReimagined
 
         private void HandleBeldoInput()
         {
+            HandleBeldoSkip();
             if (!_beldoAwaiting) return;
             if (_beldoChoosing && (MenuDirectionPressed(1) || MenuDirectionPressed(2) ||
                     MenuDirectionPressed(3) || MenuDirectionPressed(4)))
@@ -163,6 +176,26 @@ namespace AzureDreamsReimagined
             var keys = Keyboard.current;
             bool enter = keys != null && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame);
             if (enter || _interact?.WasPressedThisFrame() == true) PressBeldoButton();
+        }
+
+        private void HandleBeldoSkip()
+        {
+            bool held = BeldoSkippableScene && !_beldoSkipping && Application.isFocused && _cancel?.IsPressed() == true;
+            if (!held)
+            {
+                _beldoSkipHeld = 0f;
+                if (_cancel?.IsPressed() != true) _beldoSkipNeedsRelease = false;
+                return;
+            }
+            if (_beldoSkipNeedsRelease) return;
+            _beldoSkipHeld += Time.unscaledDeltaTime;
+            if (_beldoSkipHeld < KewneSkipHoldSeconds) return;
+            _beldoSkipHeld = 0f;
+            _beldoSkipping = true;
+            _beldoSkipNeedsRelease = true;
+            if (_beldoVoice) _beldoVoice.Stop();
+            _beldoVoiceEnds = 0f;
+            _beldoLeavingPicture = null;
         }
 
         private void PressBeldoButton()
@@ -201,21 +234,27 @@ namespace AzureDreamsReimagined
             _beldoPressed = false;
             _beldoAwaiting = true;
             // The press that closes a page never carries over to the next one.
+            if (_beldoSkipping && !_beldoChoosing) { _beldoAwaiting = false; yield break; }
+            // A choice always waits for the player: fast-forward stops here.
+            if (_beldoChoosing) _beldoSkipping = false;
             yield return null;
-            while (generation == _beldoGeneration && (!_beldoPressed || Time.unscaledTime < _beldoVoiceEnds))
+            while (generation == _beldoGeneration && (!_beldoPressed || Time.unscaledTime < _beldoVoiceEnds) &&
+                   !(_beldoSkipping && !_beldoChoosing))
                 yield return null;
             if (generation != _beldoGeneration) yield break;
             _beldoAwaiting = false;
             PlayRetailSound(RetailSfx.Confirm);
         }
 
-        private static IEnumerator BeldoWait(int frames)
+        private IEnumerator BeldoWait(int frames)
         {
-            yield return new WaitForSecondsRealtime(frames / RetailFrameRate);
+            float end = Time.unscaledTime + frames / RetailFrameRate;
+            while (!_beldoSkipping && Time.unscaledTime < end) yield return null;
         }
 
         private void PlayBeldoVoice(int number)
         {
+            if (_beldoSkipping) return;
             var clip = AssetMode.Load<AudioClip>(BeldoResources + "Voice" + number);
             if (!clip) return;
             if (!_beldoVoice)
@@ -238,11 +277,11 @@ namespace AzureDreamsReimagined
 
         private IEnumerator BeldoShowPicture(int generation, int index)
         {
-            while (generation == _beldoGeneration && BeldoPictureMoving) yield return null;
+            while (generation == _beldoGeneration && BeldoPictureMoving && !_beldoSkipping) yield return null;
             if (generation != _beldoGeneration) yield break;
             var next = AssetMode.Load<Texture2D>($"{BeldoResources}Scene{index:00}");
             if (next) next.filterMode = AssetMode.IsReimagined ? FilterMode.Bilinear : FilterMode.Point;
-            _beldoLeavingPicture = _beldoPicture;
+            _beldoLeavingPicture = _beldoSkipping ? null : _beldoPicture;
             _beldoLeavingForGood = false;
             _beldoLeavingStarted = Time.unscaledTime;
             _beldoPicture = next;
@@ -250,7 +289,7 @@ namespace AzureDreamsReimagined
 
         private void BeldoRemovePicture()
         {
-            _beldoLeavingPicture = _beldoPicture;
+            _beldoLeavingPicture = _beldoSkipping ? null : _beldoPicture;
             _beldoLeavingForGood = true;
             _beldoLeavingStarted = Time.unscaledTime;
             _beldoPicture = null;
@@ -407,12 +446,15 @@ namespace AzureDreamsReimagined
         {
             if (_beldoScene == BeldoScene.None) return;
             DrawBeldoPictures(width, height);
+            if (BeldoSkippableScene && !_beldoSkipping) DrawDialogueSkipPrompt(width, _beldoSkipHeld / KewneSkipHoldSeconds);
             if (_beldoSpeaker == null) return;
             Texture2D portrait = null;
             if (_beldoPortrait != null)
                 portrait = _beldoSpeaker == "Kewne"
                     ? KewneDialoguePortrait(_beldoPortrait, _beldoPageStarted)
                     : StreamPortrait(_beldoPortrait);
+            else if (_beldoSpeaker == "{name}" && _beldoScene != BeldoScene.Introduction)
+                portrait = ComedyKohPortrait(0); // Koh's lines at the end of the game (Redesigned only)
             string speaker = ResolveHeroName(_beldoSpeaker);
             var panel = StandardDialogueRect(width, height,
                 _beldoChoosing ? 2f * DialogueChoiceRowHeight + 24f + WindowDesignSystem.Footer : 0f);

@@ -3,7 +3,7 @@ Shader "AzureDreams/FlameFireHD"
     Properties
     {
         [PerRendererData] _FlameBody ("Body atlas", 2D) = "white" {}
-        [PerRendererData] _FlameMotion ("Time, opacity, phase", Vector) = (0,1,0,0)
+        [PerRendererData] _FlameMotion ("Time, opacity, phase, extinguish", Vector) = (0,1,0,0)
     }
     SubShader
     {
@@ -68,6 +68,8 @@ Shader "AzureDreams/FlameFireHD"
                 fire = max(fire, Ribbon(p, float2(0.015, 0.017), 0.028, height * 0.78, time + 4.5, lean + 0.032));
                 float sparks = max(Ember(p, time * 0.102, lean + 0.029),
                     Ember(p, time * 0.083 + 0.67, lean - 0.044));
+                // Sleeping (w): no rising sparks, only the low smouldering flames.
+                sparks *= 1.0 - _FlameMotion.w;
                 return max(fire, float2(sparks * 0.88, sparks * 0.37));
             }
 
@@ -82,7 +84,7 @@ Shader "AzureDreams/FlameFireHD"
                 if (boot.y < 0.01) return 0;
                 float2 local = (p - boot) * float2(1.0, -1.0);
                 float mouth = SoftEllipse(local + float2(0.0, 0.004), float2(0.041, 0.021));
-                float2 jet = Plume(local, 0.164, lean, time);
+                float2 jet = Plume(local, 0.164 * lerp(1.0, 0.24, _FlameMotion.w), lean, time);
                 jet.x *= max(exposed, mouth * darkMetal);
                 return jet;
             }
@@ -98,6 +100,10 @@ Shader "AzureDreams/FlameFireHD"
             {
                 float2 pos = input.local;
                 float time = _FlameMotion.x * 13.0 + _FlameMotion.z;
+                // Extinguish (w): flames shrink to low embers and burn slower and cooler while asleep.
+                float extinguish = _FlameMotion.w;
+                float flameHeight = lerp(1.0, 0.24, extinguish);
+                time *= lerp(1.0, 0.45, extinguish);
                 float2 inside = step(_FlameBodyBounds.xy, pos) * step(pos, _FlameBodyBounds.zw);
                 float2 samplePoint = clamp(pos, _FlameBodyBounds.xy, _FlameBodyBounds.zw);
                 half4 body = tex2D(_FlameBody, samplePoint * _FlameBodyUv.xy + _FlameBodyUv.zw);
@@ -108,18 +114,20 @@ Shader "AzureDreams/FlameFireHD"
                 // A dark red shield or blue trim must still occlude a boot mouth.
                 darkMetal *= 1.0 - smoothstep(0.06, 0.24, bright - min(body.r, min(body.g, body.b)));
 
-                float2 crown = Plume(pos - _FlameSockets.zw, 0.161, 0.029, time);
+                float2 crown = Plume(pos - _FlameSockets.zw, 0.161 * flameHeight, 0.029, time);
                 crown.x *= exposed;
                 float2 visor = pos - _FlameSockets.xy;
                 float visorMask = SoftEllipse(visor - float2(0.0, 0.023), float2(0.065, 0.036)) *
                     smoothstep(0.62, 0.96, coverage) * darkMetal * step(0.02, _FlameSockets.y);
-                float2 eyes = Ribbon(visor, float2(-0.018, 0.005), 0.035, 0.060, time + 0.7, 0.010);
-                eyes = max(eyes, Ribbon(visor, float2(0.019, 0.002), 0.037, 0.067, time + 3.5, 0.003));
+                float2 eyes = Ribbon(visor, float2(-0.018, 0.005), 0.035, 0.060 * flameHeight, time + 0.7, 0.010);
+                eyes = max(eyes, Ribbon(visor, float2(0.019, 0.002), 0.037, 0.067 * flameHeight, time + 3.5, 0.003));
                 eyes.x *= visorMask;
 
                 float2 left = BootFire(pos, _FlameJets.xy, -0.032, time + 2.3, exposed, darkMetal);
                 float2 right = BootFire(pos, _FlameJets.zw, 0.035, time + 5.0, exposed, darkMetal);
                 float2 fire = Merge(Merge(crown, eyes), Merge(left, right));
+                fire.y *= lerp(1.0, 0.3, extinguish);
+                fire.x *= lerp(1.0, 0.6 + 0.25 * sin(time * 0.9), extinguish);
                 half3 color = lerp(half3(1.0, 0.24, 0.038), half3(1.0, 0.68, 0.14), smoothstep(0.04, 0.51, fire.y));
                 color = lerp(color, half3(1.0, 0.98, 0.64), smoothstep(0.46, 1.0, fire.y));
                 return half4(color, fire.x * _FlameMotion.y);

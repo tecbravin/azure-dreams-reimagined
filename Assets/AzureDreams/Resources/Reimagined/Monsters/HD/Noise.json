@@ -908,75 +908,6 @@
       "directions": [
         {
           "frames": [
-            39
-          ],
-          "ticks": [
-            2
-          ]
-        },
-        {
-          "frames": [
-            38
-          ],
-          "ticks": [
-            2
-          ]
-        },
-        {
-          "frames": [
-            37
-          ],
-          "ticks": [
-            2
-          ]
-        },
-        {
-          "frames": [
-            36
-          ],
-          "ticks": [
-            2
-          ]
-        },
-        {
-          "frames": [
-            35
-          ],
-          "ticks": [
-            2
-          ]
-        },
-        {
-          "frames": [
-            36
-          ],
-          "ticks": [
-            2
-          ]
-        },
-        {
-          "frames": [
-            37
-          ],
-          "ticks": [
-            2
-          ]
-        },
-        {
-          "frames": [
-            38
-          ],
-          "ticks": [
-            2
-          ]
-        }
-      ]
-    },
-    {
-      "name": "hit",
-      "directions": [
-        {
-          "frames": [
             52,
             53
           ],
@@ -1058,85 +989,138 @@
       ]
     },
     {
+      "name": "hit",
+      "directions": [
+        {
+          "frames": [
+            39
+          ],
+          "ticks": [
+            2
+          ]
+        },
+        {
+          "frames": [
+            38
+          ],
+          "ticks": [
+            2
+          ]
+        },
+        {
+          "frames": [
+            37
+          ],
+          "ticks": [
+            2
+          ]
+        },
+        {
+          "frames": [
+            36
+          ],
+          "ticks": [
+            2
+          ]
+        },
+        {
+          "frames": [
+            35
+          ],
+          "ticks": [
+            2
+          ]
+        },
+        {
+          "frames": [
+            36
+          ],
+          "ticks": [
+            2
+          ]
+        },
+        {
+          "frames": [
+            37
+          ],
+          "ticks": [
+            2
+          ]
+        },
+        {
+          "frames": [
+            38
+          ],
+          "ticks": [
+            2
+          ]
+        }
+      ]
+    },
+    {
       "name": "defeated",
       "directions": [
         {
           "frames": [
-            53,
-            52
+            39
           ],
           "ticks": [
-            6,
             2
           ]
         },
         {
           "frames": [
-            50,
-            49
+            38
           ],
           "ticks": [
-            6,
             2
           ]
         },
         {
           "frames": [
-            47,
-            46
+            37
           ],
           "ticks": [
-            6,
             2
           ]
         },
         {
           "frames": [
-            44,
-            43
+            36
           ],
           "ticks": [
-            6,
             2
           ]
         },
         {
           "frames": [
-            41,
-            40
+            35
           ],
           "ticks": [
-            6,
             2
           ]
         },
         {
           "frames": [
-            44,
-            43
+            36
           ],
           "ticks": [
-            6,
             2
           ]
         },
         {
           "frames": [
-            47,
-            46
+            37
           ],
           "ticks": [
-            6,
             2
           ]
         },
         {
           "frames": [
-            50,
-            49
+            38
           ],
           "ticks": [
-            6,
             2
           ]
         }

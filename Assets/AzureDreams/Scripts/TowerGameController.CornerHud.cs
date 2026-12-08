@@ -22,7 +22,7 @@ namespace AzureDreamsReimagined
 
         private void LoadCornerHudIcons()
         {
-            if (!_hudGearIcon) _hudGearIcon = Resources.Load<Texture2D>("UI/Hud/gear");
+            if (!_hudGearIcon) _hudGearIcon = SettingsGearVisual.Icon;
             if (!_hudGoldIcon || _hudIconStyle != AssetMode.Current)
             {
                 _hudGoldIcon = AssetMode.Load<Texture2D>("UI/Hud/gold_coin");
@@ -35,7 +35,7 @@ namespace AzureDreamsReimagined
             if (!ShowMoneyHud) return;
             LoadCornerHudIcons();
             const float moneyWidth=159f*.6f;
-            var plaque = new Rect(width-16f-moneyWidth,24f,moneyWidth,34f);
+            var plaque = new Rect(width-50f-moneyWidth,24f,moneyWidth,34f);
             DrawRetailHudPlaque(plaque);
             if (_hudGoldIcon)
                 GUI.DrawTexture(new Rect(plaque.x+5f,plaque.y+9f,16f,16f),_hudGoldIcon,ScaleMode.ScaleToFit,true);
@@ -43,7 +43,7 @@ namespace AzureDreamsReimagined
         }
 
         private static Rect CornerSettingsButton(float width,bool town) =>
-            new Rect(width-42f,town ? 65f : 58f,26f,26f);
+            new Rect(width-42f,town ? 15f : 58f,26f,26f);
 
         private GUIContent _cornerSettingsContent;
 
@@ -54,13 +54,20 @@ namespace AzureDreamsReimagined
             // Reused content (was a new GUIContent per OnGUI event); the tooltip follows the language.
             _cornerSettingsContent ??= new GUIContent(string.Empty);
             _cornerSettingsContent.tooltip = T("Settings [O]","Configurações [O]");
-            if (CrispButton(button,_cornerSettingsContent))
+            // Preserve the shared pointer/touch handling without Unity's button chrome.
+            bool hovered = GUI.enabled && button.Contains(Event.current.mousePosition);
+            if (CrispButton(button,_cornerSettingsContent,GUIStyle.none))
             {
                 PlayRetailSound(RetailSfx.Confirm);
                 OpenSettings();
             }
             if (_hudGearIcon)
-                GUI.DrawTexture(new Rect(button.center.x-9f,button.center.y-9f,18f,18f),_hudGearIcon,ScaleMode.ScaleToFit,true);
+            {
+                Color previous = GUI.color;
+                GUI.color = previous * SettingsGearVisual.Tint(hovered, false);
+                GUI.DrawTexture(button,_hudGearIcon,ScaleMode.ScaleToFit,true);
+                GUI.color = previous;
+            }
         }
     }
 }

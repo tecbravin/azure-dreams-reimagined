@@ -29,6 +29,7 @@ namespace AzureDreamsReimagined
         [SerializeField] private int _indexedSpecies;
         [SerializeField, Min(0f)] private float _attackLunge;
         private Texture2D _frameAtlas;
+        private bool _frameGrounded;
         private bool _usingCommunityAtlas;
         private SpriteRenderer _renderer;
         private Sprite[] _frames;
@@ -167,7 +168,12 @@ namespace AzureDreamsReimagined
             {
                 SetPalette(_indexedSpecies, _paletteVariant);
             }
-            else BuildFrames(_atlas);
+            else
+            {
+                _gpuPalette = false;
+                BuildFrames(_atlas);
+                ApplyPaletteProperties();
+            }
         }
 
         internal void SetActionAtlas(Texture2D atlas)
@@ -189,7 +195,9 @@ namespace AzureDreamsReimagined
             _atlas = atlas;
             _columns = 16;
             _renderer = GetComponent<SpriteRenderer>();
+            _gpuPalette = false;
             BuildFrames(atlas);
+            ApplyPaletteProperties();
             RefreshReimaginedPresentation(22);
         }
 
@@ -238,7 +246,8 @@ namespace AzureDreamsReimagined
             var position = transform.localPosition;
             position.y = -0.55f;
             transform.localPosition = position;
-            BuildFrames(MonsterPalettes.Recolor(atlas, species, MonsterPaletteVariant.Enemy, indexed: true));
+            BuildFrames(PaletteAtlas(atlas, species, MonsterPaletteVariant.Enemy, true));
+            ApplyPaletteProperties(MonsterPaletteVariant.Enemy);
             RefreshReimaginedPresentation(species);
             if (isActiveAndEnabled && !_communityLoadStarted) StartCommunityActionLoad();
         }
@@ -253,8 +262,11 @@ namespace AzureDreamsReimagined
                 return;
             }
             if (_atlas)
-                BuildFrames(MonsterPalettes.Recolor(_atlas, _indexedSpecies == 0 ? species : _indexedSpecies, variant,
-                    indexed: _indexedSpecies != 0));
+            {
+                BuildFrames(PaletteAtlas(_atlas, _indexedSpecies == 0 ? species : _indexedSpecies, variant,
+                    _indexedSpecies != 0));
+                ApplyPaletteProperties();
+            }
         }
 
         private void StartCommunityActionLoad()
@@ -295,8 +307,7 @@ namespace AzureDreamsReimagined
                 string key = _indexedSpecies + ":" + action.file;
                 if (!CommunitySourceAtlases.TryGetValue(key, out var texture) || !texture)
                 {
-                    // Palette conversion reads the indexed red channel, so these
-                    // streamed source textures must remain CPU-readable.
+                    // Indexed sheets (red = palette index); read on the GPU by the palette shader.
                     using var request = UnityWebRequestTexture.GetTexture(StreamingUrl(relativeRoot + action.file), false);
                     yield return request.SendWebRequest();
                     if (request.result != UnityWebRequest.Result.Success)
@@ -307,6 +318,9 @@ namespace AzureDreamsReimagined
                     texture = DownloadHandlerTexture.GetContent(request);
                     texture.filterMode = FilterMode.Point;
                     texture.wrapMode = TextureWrapMode.Clamp;
+                    // Drop the CPU copy: the shader palette path draws it directly and the CPU
+                    // recolour fallback reads it back from the GPU (MonsterPalettes.ReadPixels).
+                    texture.Apply(false, true);
                     CommunitySourceAtlases[key] = texture;
                 }
                 loaded.Add((action, texture));
@@ -319,6 +333,7 @@ namespace AzureDreamsReimagined
         }
 
         private readonly Dictionary<string, (CommunityAction action, Texture2D texture)> _communitySourceActions = new(StringComparer.Ordinal);
+        private readonly List<Texture2D> _communityColored = new();
 
         private static string StreamingUrl(string relativePath)
         {
@@ -334,7 +349,9 @@ namespace AzureDreamsReimagined
             foreach (var entry in _communitySourceActions)
             {
                 CommunityAction action = entry.Value.action;
-                Texture2D colored = MonsterPalettes.Recolor(entry.Value.texture, _indexedSpecies, variant, indexed: true);
+                Texture2D colored = PaletteAtlas(entry.Value.texture, _indexedSpecies, variant, true);
+                MonsterPalettes.Retain(colored);
+                _communityColored.Add(colored);
                 int availableColumns = Mathf.Min(action.columns, colored.width / IndexedCellSize);
                 if (availableColumns <= 0) continue;
                 var rows = new Sprite[Rows][];
@@ -353,6 +370,7 @@ namespace AzureDreamsReimagined
                 }
                 _communityFrames[action.name] = rows;
             }
+            ApplyPaletteProperties();
             if (_communityFrames.TryGetValue("idle", out var idle))
             {
                 var first = FirstCommunitySprite(idle);
@@ -369,14 +387,19 @@ namespace AzureDreamsReimagined
 
         private void BuildFrames(Texture2D atlas)
         {
-            if (!_renderer || _frameAtlas == atlas) return;
+            // GroundedIdle is set by SpawnActor after the first build; with the shader palette the sheet
+            // stays the same texture, so the grounded pivot must also trigger a rebuild.
+            if (!_renderer || (_frameAtlas == atlas && _frameGrounded == GroundedIdle)) return;
             ClearFrames();
             _frameAtlas = atlas;
+            _frameGrounded = GroundedIdle;
+            MonsterPalettes.Retain(atlas);
             int size = FrameSize;
             // The indexed monster frames have opaque feet at the bottom edge.
             // A 12-pixel pivot buried them below the tower tile after actor scaling.
             int pivotPixels = UsesRetailLayout ? (size - IndexedCellSize) / 2 : 4;
-            if (GroundedIdle && _atlas.isReadable) pivotPixels = GroundedIdlePivot(size, pivotPixels);
+            // Indexed sheets have no CPU copy (shader palette path); their alpha is read back once and cached.
+            if (GroundedIdle) pivotPixels = GroundedIdlePivot(size, pivotPixels);
             float pivotY = (float)pivotPixels / size;
             _frames = new Sprite[Rows * _columns];
             for (int row = 0; row < Rows; row++)
@@ -394,12 +417,19 @@ namespace AzureDreamsReimagined
             // The retail Nyuel frames carry 6-8 px of empty rows under the hooves (pivot 0 left them
             // floating about 0.2 units at actor scale), so its scan is not capped by the default pivot.
             int limit = _indexedSpecies == 14 && UsesRetailLayout ? size / 4 : pivotPixels;
-            for (int y = 0; y < limit; y++)
-                for (int row = 0; row < Rows; row++)
+            var key = (_atlas, size, limit);
+            if (GroundedPivots.TryGetValue(key, out int cached)) return cached;
+            var pixels = MonsterPalettes.ReadPixels(_atlas);
+            int width = _atlas.width, result = pivotPixels;
+            for (int y = 0; y < limit && result == pivotPixels; y++)
+                for (int row = 0; row < Rows && result == pivotPixels; row++)
                     for (int x = 0; x < 2 * size; x++)
-                        if (_atlas.GetPixel(x, row * size + y).a > 0f) return y;
-            return pivotPixels;
+                        if (pixels[(row * size + y) * width + x].a > 0) { result = y; break; }
+            GroundedPivots[key] = result;
+            return result;
         }
+
+        private static readonly Dictionary<(Texture2D, int, int), int> GroundedPivots = new();
 
         internal void PresentMovement(Vector3 direction, float progress, bool walking, bool running = false)
         {
@@ -719,6 +749,7 @@ namespace AzureDreamsReimagined
             if (_frames == null) return;
             foreach (var sprite in _frames) ReleaseSprite(sprite);
             _frames = null;
+            MonsterPalettes.Release(_frameAtlas);
             _frameAtlas = null;
         }
 
@@ -730,6 +761,8 @@ namespace AzureDreamsReimagined
                         foreach (var sprite in row)
                             if (sprite) ReleaseSprite(sprite);
             _communityFrames.Clear();
+            foreach (var texture in _communityColored) MonsterPalettes.Release(texture);
+            _communityColored.Clear();
         }
 
         private static void ReleaseSprite(Sprite sprite)

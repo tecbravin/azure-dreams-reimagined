@@ -202,6 +202,7 @@ namespace AzureDreamsReimagined
                     _familiarOrderPicker = FamiliarOrderPicker.None;
                 }
                 else if (_itemCommandIndex >= 0) _itemCommandIndex = -1;
+                else if (_mobileControls && _familiarStatus) SelectInventoryPage(_inventoryPage);
                 else
                 {
                     _inventoryOpen = false;
@@ -379,7 +380,11 @@ namespace AzureDreamsReimagined
                 if (familiarRow) DrawFamiliarInventoryName(row, label, labelStyle, reserve);
                 else DrawInventoryFittedText(row, label, labelStyle);
                 if (_itemCommandIndex < 0 && CrispButton(hitArea, GUIContent.none, GUIStyle.none))
-                { _inventoryOffset = i; OpenItemCommands(); }
+                {
+                    _inventoryOffset = i;
+                    if (_mobileControls && familiarRow) { _familiarStatus = true; _inventoryActorSlot = 0; }
+                    else OpenItemCommands();
+                }
             }
             float descriptionY = layout.Description.y;
             var shortcuts = new Rect(items.x,items.yMax+10f,items.width,56f);
@@ -403,12 +408,16 @@ namespace AzureDreamsReimagined
             int actorRow = _familiarStatus ? SelectedRawIndex : InventoryActorRow(_inventoryActorSlot);
             bool viewingFamiliar = actorRow <= FamiliarInventoryRow;
             var actor = DrawInventoryActorStatus(stats, actorRow);
-            if (FamiliarInventoryCount > 0 && _itemCommandIndex < 0 &&
-                DrawInventoryFittedButton(new Rect(shortcuts.x+8f,shortcuts.y+4f,shortcuts.width-16f,24f),
-                    _familiarStatus ? T("Items [F]", "Itens [F]") : T("Familiars [F]", "Familiares [F]")))
-                ToggleInventoryFamiliars();
-            DrawInventoryFittedText(new Rect(shortcuts.x+8f,shortcuts.y+30f,shortcuts.width-16f,22f),
-                T($"Left/Right: tabs · {InventoryCharacterKeys}: character", $"Esq./Dir.: abas · {InventoryCharacterKeys}: personagem"),_messageStyle);
+            if (_mobileControls) PlaceMobileInventoryButtons(shortcuts);
+            else
+            {
+                if (FamiliarInventoryCount > 0 && _itemCommandIndex < 0 &&
+                    DrawInventoryFittedButton(new Rect(shortcuts.x+8f,shortcuts.y+4f,shortcuts.width-16f,24f),
+                        _familiarStatus ? T("Items [F]", "Itens [F]") : T("Familiars [F]", "Familiares [F]")))
+                    ToggleInventoryFamiliars();
+                DrawInventoryFittedText(new Rect(shortcuts.x+8f,shortcuts.y+30f,shortcuts.width-16f,22f),
+                    T($"Left/Right: tabs · {InventoryCharacterKeys}: character", $"Esq./Dir.: abas · {InventoryCharacterKeys}: personagem"),_messageStyle);
+            }
             if (_familiarStatus && actor != null && _itemCommandIndex < 0)
             {
                 var talents = new Rect(layout.Description.x+10f,descriptionY+33f,layout.Description.width-20f,layout.Description.height-40f);
@@ -475,7 +484,8 @@ namespace AzureDreamsReimagined
             if (clicked >= 0)
             {
                 _inventoryOffset = clicked;
-                OpenItemCommands();
+                if (_mobileControls) { _familiarStatus = true; _inventoryActorSlot = 0; }
+                else OpenItemCommands();
             }
             return panel.yMax + 6f;
         }

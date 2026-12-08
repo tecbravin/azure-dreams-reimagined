@@ -139,7 +139,7 @@ namespace AzureDreamsReimagined
                 !hasOrder && (actor != _familiarActor || !_familiarWaiting) &&
                 _familiarOrders.TryGetValue(actor, out var orders) &&
                 // Retail "back up with magic" joins Koh's strike with a mixture too.
-                orders.Ai is FamiliarAi.MixMagic or FamiliarAi.Support;
+                orders.MovementOverride == 0 && (orders.Ai is FamiliarAi.MixMagic or FamiliarAi.Support);
             return wantsMix && TryCastSelectedMixMagic(actor, view, from, manual ? OrderedFamiliarSpell(actor) : RandomFamiliarMixSpell(actor)) ? actor : null;
         }
 

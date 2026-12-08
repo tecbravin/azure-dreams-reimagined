@@ -205,7 +205,7 @@ namespace AzureDreamsReimagined
             {
                 if (!HudFormRow(DebugItemRowHeight, out var row, gap: 0f)) continue;
                 row.height -= 2f;
-                if (CrispButton(row, (i == _debugTrapSelection ? "> " : "") + DebugTrapEffects[i])) clicked = i;
+                if (CrispButton(row, (i == _debugTrapSelection ? "> " : "") + TrapDisplayName(DebugTrapEffects[i]))) clicked = i;
             }
             _debugTrapScroll.y = EndHudForm(out _, DebugItemRowHeight);
             CrispLabel(new Rect(panel.x + 12f, viewport.yMax + 4f, panel.width - 24f, 26f),

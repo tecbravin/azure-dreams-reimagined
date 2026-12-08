@@ -97,6 +97,7 @@ namespace AzureDreamsReimagined
             if (_retailFrameAtlas == atlas) return;
             ClearRetailFrames();
             _retailFrameAtlas = atlas;
+            MonsterPalettes.Retain(atlas);
             _retailActions = new Sprite[100];
             for (int row = 0; row < 5; row++)
                 for (int i = 0; i < 20; i++)
@@ -111,6 +112,8 @@ namespace AzureDreamsReimagined
             ClearFrames();
             _frameAtlas = atlas;
             _actionFrameAtlas = actions;
+            MonsterPalettes.Retain(atlas);
+            MonsterPalettes.Retain(actions);
             _frames = new Sprite[40];
             for (int row = 0; row < 5; row++)
                 for (int i = 0; i < 8; i++)
@@ -222,10 +225,15 @@ namespace AzureDreamsReimagined
             if (_retailActions == null) return;
             foreach (var sprite in _retailActions) ReleaseSprite(sprite);
             _retailActions = null;
+            MonsterPalettes.Release(_retailFrameAtlas);
+            _retailFrameAtlas = null;
         }
 
         private void ClearFrames()
         {
+            MonsterPalettes.Release(_frameAtlas);
+            MonsterPalettes.Release(_actionFrameAtlas);
+            _frameAtlas = _actionFrameAtlas = null;
             if (_actions != null)
                 foreach (var sprite in _actions) ReleaseSprite(sprite);
             _actions = null;

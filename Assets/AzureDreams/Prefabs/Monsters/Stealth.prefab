@@ -150,6 +150,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb53af4235884f77bff533563c92d940, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  _atlas: {fileID: 2800000, guid: 6aee5598e242486d8d1cde2ab458a3ab, type: 3}
+  _atlas: {fileID: 0}
   _indexedSpecies: 35
   _attackLunge: 0.12

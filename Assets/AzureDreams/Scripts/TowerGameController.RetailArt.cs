@@ -251,6 +251,7 @@ namespace AzureDreamsReimagined
             var gauge = new Rect(hp.x + 4f, hp.yMax + 3f, hp.width - 8f, 14f);
             DrawRetailHudPlaque(floor);
             DrawRetailHudPlaque(gold);
+            DrawCornerSettingsButton(new Rect(gold.x - 34f, gold.center.y - 13f, 26f, 26f));
             DrawRetailHudPlaque(hp);
 
             if (HasRetailHudFrames)
@@ -288,7 +289,11 @@ namespace AzureDreamsReimagined
                 wordWrap = false
             };
             DrawHudText(new Rect(hp.x + 10f, hp.y, hp.width - 20f, hp.height), _hudHpText, _hpStyle);
-            DrawHudText(new Rect(gold.x + 11f, gold.y, gold.width - 20f, gold.height), HudLootText(), _bodyStyle);
+            LoadCornerHudIcons();
+            if (_hudGoldIcon)
+                GUI.DrawTexture(new Rect(gold.x + 9f, gold.center.y - 9f, 18f, 18f),
+                    _hudGoldIcon, ScaleMode.ScaleToFit, true);
+            DrawInventoryFittedText(new Rect(gold.x + 32f, gold.y, gold.width - 41f, gold.height), HudLootText(), _bodyStyle);
         }
 
         private static void DrawDialogueFrame(Rect rect, bool dialoguePole = false, bool pageCorner = false)

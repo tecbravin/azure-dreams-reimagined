@@ -46,6 +46,13 @@ def main():
             directions.append({'frames': [metadata['frames'][s['index']]['source_pose'] for s in sequence],
                                'ticks': [s['ticks'] for s in sequence]})
         layout['actions'].append({'name': name, 'directions': directions})
+    # Native groups25/30/35 (eyes-closed flute: lower/hold/rise) are the sleep, as for Pulunpa;
+    # the crouched pose the approved sheet labelled sleep is the recoil (2026-12-08).
+    actions = {action['name']: action for action in layout['actions']}
+    flute, crouch = actions['hit']['directions'], actions['sleep']['directions']
+    actions['sleep']['directions'] = flute
+    actions['hit']['directions'] = crouch
+    actions['defeated']['directions'] = [dict(d) for d in crouch]
     OUTPUT.mkdir(parents=True, exist_ok=True)
     atlas.save(OUTPUT / 'Noise.png')
     (OUTPUT / 'Noise.json').write_text(json.dumps(layout, indent=2), encoding='utf-8')

@@ -55,6 +55,9 @@ namespace AzureDreamsReimagined
         private MaterialPropertyBlock _flameFireProperties;
         private float _flameFirePhase;
         private Sprite _flameFireSprite;
+        // 0 = burning, 1 = asleep: the fire dies down to embers while Flame sleeps and flares back on waking.
+        private float _flameFireExtinguish;
+        private const float FlameFireDimSeconds = 1.6f, FlameFireReigniteSeconds = 0.35f;
 
         private void PresentFlameFire(int frame)
         {
@@ -86,8 +89,11 @@ namespace AzureDreamsReimagined
                 _flameFireProperties.SetVector(FlameSocketId, FlameSockets[frame] / FlameSocketPixelsPerUnit);
                 _flameFireProperties.SetVector(FlameJetId, FlameJets[frame] / FlameSocketPixelsPerUnit);
             }
+            float target = _sleeping ? 1f : 0f;
+            _flameFireExtinguish = Mathf.MoveTowards(_flameFireExtinguish, target,
+                Time.deltaTime / (target > _flameFireExtinguish ? FlameFireDimSeconds : FlameFireReigniteSeconds));
             _flameFireProperties.SetVector(FlameMotionId,
-                new Vector4(AnimationTime, _renderer.color.a, _flameFirePhase, 0f));
+                new Vector4(AnimationTime, _renderer.color.a, _flameFirePhase, _flameFireExtinguish));
             _flameFire.SetPropertyBlock(_flameFireProperties);
         }
 

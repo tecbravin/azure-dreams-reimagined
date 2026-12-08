@@ -14,12 +14,17 @@ namespace AzureDreamsReimagined.Rendering
         private Texture2D _texture;
         private Material _material;
         private float[] _points;
+        private TowerGameController _owner;
+        private bool TownContactAllowed => !_owner || _owner.AllowsAuraBikeGroundContact;
 
         internal void Initialize(SpriteRenderer source, Camera camera, ActorGroundShadow generic)
         {
             _source = source;
             _camera = camera;
             _generic = generic;
+            _owner = GetComponentInParent<TowerGameController>();
+            // Contacts are town-only, including during same-frame scene transitions.
+            if (!TownContactAllowed) return;
             if (_contacts != null) return;
             var shader = AssetMode.Load<Shader>("Shaders/ActorGroundShadow");
             if (!shader) return;
@@ -58,12 +63,13 @@ namespace AzureDreamsReimagined.Rendering
         internal void SetContacts(float[] points)
         {
             _points = points;
-            if (_generic) _generic.ContactOverride = points is { Length: >= 4 } && AssetMode.IsReimagined;
+            if (_generic) _generic.ContactOverride = TownContactAllowed && _contacts != null &&
+                points is { Length: >= 4 } && AssetMode.IsReimagined;
         }
 
         private void LateUpdate()
         {
-            bool active = AssetMode.IsReimagined && _points is { Length: >= 4 } && _camera &&
+            bool active = TownContactAllowed && AssetMode.IsReimagined && _points is { Length: >= 4 } && _camera &&
                 _source && _source.enabled && _source.gameObject.activeInHierarchy;
             if (_generic) _generic.ContactOverride = active && _contacts != null;
             if (_contacts == null) return;

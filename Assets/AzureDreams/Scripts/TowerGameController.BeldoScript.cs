@@ -68,6 +68,9 @@ namespace AzureDreamsReimagined
             IEnumerator Picture(int index) => BeldoShowPicture(scene, index);
             IEnumerator Button() => BeldoButton(scene);
             BeldoBeginStaging();
+            // Retail: the scripted Kewne flies up first; the first page waits until its action 4 begins.
+            StartCoroutine(BeldoKewneApproach(scene));
+            while (_beldoKewnePhase < 4 && scene == _beldoGeneration) yield return null;
 
             yield return Beldo(BeldoPortrait, "Well done. You have trained him and led him here. Well done.",
                 "Muito bem. Você o treinou e o trouxe até aqui. Muito bem.");

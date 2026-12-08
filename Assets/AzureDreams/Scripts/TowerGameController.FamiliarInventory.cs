@@ -220,6 +220,14 @@ namespace AzureDreamsReimagined
                 _itemCommandIndex = -1;
                 return;
             }
+            // Floor 40: Kewne is fused with Beldo until the fight ends; he cannot be called, stored or sent home.
+            if (_area == Area.Tower && command is ItemCommand.Select or ItemCommand.Deselect or ItemCommand.Return &&
+                IsAbsorbedKewne(reserve?.Actor ?? _familiarActor))
+            {
+                _message = T("Kewne is part of Beldo now and does not answer.", "Kewne agora faz parte do Beldo e não responde.");
+                _itemCommandIndex = -1;
+                return;
+            }
             switch (command)
             {
                 case ItemCommand.Select:

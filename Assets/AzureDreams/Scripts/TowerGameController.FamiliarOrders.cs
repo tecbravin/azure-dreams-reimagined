@@ -24,6 +24,7 @@ namespace AzureDreamsReimagined
         private sealed class FamiliarOrders
         {
             internal FamiliarAi Ai = FamiliarAi.Direct;
+            internal int MovementOverride; // 0 = AI, 1 = follow, 2 = wait; never persisted as AI.
             internal Vector2Int Offset;
         }
 
@@ -139,7 +140,7 @@ namespace AzureDreamsReimagined
             orders ??= OrdersFor(actor);
             return new SaveSystem.FamiliarOrder
             {
-                ai = (int)(actor == _familiarActor && _familiarWaiting ? FamiliarAi.Wait : orders.Ai),
+                ai = (int)orders.Ai,
                 offset = orders.Offset
             };
         }
@@ -263,9 +264,33 @@ namespace AzureDreamsReimagined
             OpenFamiliarFormation(actor);
         }
 
+        private bool FamiliarsWaitingOverride =>
+            (_familiar && _familiarActor != null && _familiarOrders.TryGetValue(_familiarActor, out var red) && red.MovementOverride == 2) ||
+            (_blueCollarAlly?.View && _familiarOrders.TryGetValue(_blueCollarAlly.Actor, out var blue) && blue.MovementOverride == 2);
+
+        private void ToggleFamiliarMovementOverride()
+        {
+            int mode = FamiliarsWaitingOverride ? 1 : 2;
+            if (_familiar && _familiarActor != null && _familiarActor.Hp > 0)
+            {
+                OrdersFor(_familiarActor).MovementOverride = mode;
+                _pendingFamiliarCommands.Remove(_familiarActor);
+            }
+            if (_blueCollarAlly?.View && _blueCollarAlly.Actor.Hp > 0)
+            {
+                OrdersFor(_blueCollarAlly.Actor).MovementOverride = mode;
+                _pendingFamiliarCommands.Remove(_blueCollarAlly.Actor);
+            }
+            _familiarWaiting = false;
+            _message = mode == 2 ? T("Familiars will wait here.", "Os familiares vão esperar aqui.") :
+                T("Familiars will follow you.", "Os familiares vão acompanhar você.");
+            if (_mobileControls) _mobileControls.SetFamiliarsWaiting(mode == 2);
+        }
+
         private void SetFamiliarAi(ActorRecord actor, FamiliarAi ai)
         {
             var orders = OrdersFor(actor);
+            orders.MovementOverride = 0;
             orders.Ai = ai;
             if (actor == _familiarActor) _familiarWaiting = false;
             _familiarOrderPicker = FamiliarOrderPicker.None;
@@ -277,6 +302,7 @@ namespace AzureDreamsReimagined
             int world = System.Array.IndexOf(FormationDirections, FormationWorldOffset(offset));
             bool blue = actor == _blueCollarAlly?.Actor;
             TownSaveVariables.SetInt(blue ? BlueFormationKey : RedFormationKey, (world - KohFormationFacing) & 7);
+            OrdersFor(actor).MovementOverride = 0;
             OrdersFor(actor).Offset = CollarFormationOffset(actor);
             PlayRetailSound(RetailSfx.Confirm);
             _familiarOrderPicker = FamiliarOrderPicker.None;
@@ -485,6 +511,9 @@ namespace AzureDreamsReimagined
             if (MonsterExhausted(actor) || ItemImmobilized(actor) || SlowBlocksAction(actor) ||
                 (actor == _familiarActor && _landingFamiliar)) return (Vector2Int.zero, -1);
 
+            if (orders.MovementOverride == 2) return (Vector2Int.zero, -1);
+            if (orders.MovementOverride == 1)
+                return (FamiliarFollowStep(actor, from, kohDestination, reserved, otherDestination, false), -1);
             var behaviour = staysStill ? FamiliarAi.Wait : orders.Ai;
             if (!isLost && behaviour == FamiliarAi.MixMagic)
                 return (FamiliarFollowStep(actor, from, kohDestination, reserved, otherDestination, isLost), -1);

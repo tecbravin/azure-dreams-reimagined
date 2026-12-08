@@ -60,7 +60,7 @@ namespace AzureDreamsReimagined
             _mobileControls = prefab
                 ? Instantiate(prefab, root.transform, false).GetComponent<MobileControlsOverlay>()
                 : root.AddComponent<MobileControlsOverlay>();
-            _mobileControls.Build(T);
+            _mobileControls.Build(T, _mobileControlsTowerLayout);
             RefreshMobileBikeButton();
             root.SetActive(true);
         }
@@ -96,9 +96,70 @@ namespace AzureDreamsReimagined
                 if (!_mobileControls) return;
             }
             RefreshMobileBikeButton();
+            _mobileControls.SetInventoryButtonPlacement(_inventoryOpen && _inventoryMenu == InventoryMenu.Closed &&
+                _familiarReplacement == null && !_familiarPrompt.HasValue && !_itemTargetSource.HasValue &&
+                InventoryCollarActor(InventoryActorCollar(_inventoryActorSlot)) == null);
             _mobileControls.SetMenuMode(_dialogueLine != null || _inventoryOpen || _settingsOpen ||
                 _titlePage != TitlePage.Closed || _prologue != Prologue.Off);
+            _mobileControls.SetCarrying(_carriedView || _heldTownPot || _carriedItem != null);
+            _mobileControls.SetFamiliarsWaiting(FamiliarsWaitingOverride);
         }
+        private int _mobileSliderControl, _mobileSliderTouchId, _mobileSliderLastFrame = -1;
+
+        private bool TryMobileSliderPointer(int control, Rect hit, out Vector2 point)
+        {
+            point = default;
+            if (!_mobileControls || Event.current.type != EventType.Repaint) return false;
+            var screen = Touchscreen.current;
+            if (_applicationUnfocused || !GUI.enabled || screen == null)
+            { _mobileSliderControl = 0; return false; }
+            if (_mobileSliderLastFrame < Time.frameCount - 1) _mobileSliderControl = 0;
+            for (int i = 0; i < screen.touches.Count; i++)
+            {
+                var touch = screen.touches[i];
+                int id = touch.touchId.ReadValue();
+                var pixels = touch.position.ReadValue();
+                var gui = (Vector2)GUI.matrix.inverse.MultiplyPoint3x4(
+                    new Vector2(pixels.x, UnityEngine.Device.Screen.height - pixels.y));
+                if (_mobileSliderControl == 0 && touch.press.wasPressedThisFrame &&
+                    hit.Contains(gui) && !_mobileControls.BlocksScreenPoint(pixels))
+                {
+                    _mobileSliderControl = control;
+                    _mobileSliderTouchId = id;
+                }
+                if (_mobileSliderControl != control || _mobileSliderTouchId != id) continue;
+                _mobileSliderLastFrame = Time.frameCount;
+                // A drag/release belongs to the slider, never to a neighbouring button.
+                _mobileTapConsumedFrame = Time.frameCount;
+                if (!touch.press.isPressed)
+                {
+                    _mobileSliderControl = 0;
+                    return false;
+                }
+                point = gui;
+                return true;
+            }
+            return false;
+        }
+
+        private void PlaceMobileInventoryButtons(Rect panel)
+        {
+            if (!_mobileControls || Event.current.type != EventType.Repaint) return;
+            float size = Mathf.Min(44f, panel.height - 8f);
+            float x = panel.center.x - size - 4f;
+            var confirm = new Rect(x, panel.center.y - size * .5f, size, size);
+            var cancel = new Rect(x + size + 8f, confirm.y, size, size);
+            _mobileControls.PlaceInventoryButtons(MobileGuiScreenRect(confirm), MobileGuiScreenRect(cancel));
+        }
+
+        private static Rect MobileGuiScreenRect(Rect rect)
+        {
+            Vector2 topLeft = GUI.matrix.MultiplyPoint3x4(rect.min);
+            Vector2 bottomRight = GUI.matrix.MultiplyPoint3x4(rect.max);
+            return new Rect(topLeft.x, UnityEngine.Device.Screen.height - bottomRight.y,
+                bottomRight.x - topLeft.x, bottomRight.y - topLeft.y);
+        }
+
         private void RefreshMobileBikeButton()
         {
             // Same action is Wait in the tower and summon-bike in town. The

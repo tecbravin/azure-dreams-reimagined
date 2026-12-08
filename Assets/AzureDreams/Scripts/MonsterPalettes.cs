@@ -27,6 +27,16 @@ namespace AzureDreamsReimagined
         private static Dictionary<int, Entry> _entries;
         private static readonly Dictionary<(Texture2D, int, MonsterPaletteVariant, bool), Texture2D> Atlases = new();
         private static readonly Dictionary<(Sprite, Texture2D), Sprite> Sprites = new();
+        // Recolored atlases are RGBA32 copies of 2560x640 sheets (6.5 MB each). Views retain the
+        // atlas their frames are built from and release it when rebuilt or destroyed, so a species
+        // no longer on screen gives its memory back instead of staying cached for the whole session.
+        private static readonly Dictionary<Texture2D, (Texture2D, int, MonsterPaletteVariant, bool)> Keys = new();
+        private static readonly Dictionary<Texture2D, int> References = new();
+        // 64x4 palette LUT per species (1 KB) for the shader path; see AzureMonsterPalette.hlsl.
+        private static readonly Dictionary<int, Texture2D> Luts = new();
+        internal static readonly int IndexedId = Shader.PropertyToID("_MonsterIndexed");
+        internal static readonly int PaletteRowId = Shader.PropertyToID("_MonsterPaletteRow");
+        internal static readonly int PaletteLutId = Shader.PropertyToID("_MonsterPaletteLut");
 
         internal static MonsterPaletteVariant ForElement(int element) => element switch
         {
@@ -42,6 +52,115 @@ namespace AzureDreamsReimagined
             _entries = null;
             Atlases.Clear();
             Sprites.Clear();
+            Keys.Clear();
+            References.Clear();
+            Luts.Clear();
+        }
+
+        internal static bool HasPalette(int species) => Find(species) != null;
+
+        /// <summary>LUT row for a genus: 0 enemy, 1 fire, 2 water, 3 wind.</summary>
+        internal static int PaletteRow(MonsterPaletteVariant variant) => (int)variant / 4;
+
+        /// <summary>
+        /// Palette LUT for the shader path: texel (index, row) is the colour the CPU recolour writes for
+        /// that index and genus (missing genus colours fall back to the enemy palette); alpha 0 keeps the
+        /// raw texel. sRGB like the recoloured atlases it replaces, so both paths give the same colours.
+        /// </summary>
+        internal static Texture2D PaletteLut(int species)
+        {
+            if (Luts.TryGetValue(species, out var cached) && cached) return cached;
+            var entry = Find(species);
+            if (entry == null) return null;
+            var pixels = new Color32[64 * 4];
+            var variants = new[] { MonsterPaletteVariant.Enemy, MonsterPaletteVariant.Fire,
+                MonsterPaletteVariant.Water, MonsterPaletteVariant.Wind };
+            for (int row = 0; row < 4; row++)
+            {
+                var colors = entry.Colors(variants[row]);
+                for (int index = 0; index < 64; index++)
+                {
+                    int color = colors != null && index < colors.Length ? colors[index] : -1;
+                    if (color < 0 && entry.enemy != null && index < entry.enemy.Length) color = entry.enemy[index];
+                    pixels[row * 64 + index] = color >= 0 ? PalettePixel(color, 255) : new Color32(0, 0, 0, 0);
+                }
+            }
+            var lut = new Texture2D(64, 4, TextureFormat.RGBA32, false)
+            {
+                name = $"Monster palette {species}",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            lut.SetPixels32(pixels);
+            lut.Apply(false, true);
+            Luts[species] = lut;
+            return lut;
+        }
+
+        /// <summary>
+        /// Pixels of a texture whether or not it keeps a CPU copy. The indexed monster sheets are imported
+        /// without Read/Write (the shader path never reads them), so the rare CPU users read them back
+        /// from the GPU. The sheets are uncompressed, linear and point-sampled, so the copy is exact.
+        /// </summary>
+        internal static Color32[] ReadPixels(Texture2D source)
+        {
+            if (source.isReadable) return source.GetPixels32();
+            var target = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32,
+                RenderTextureReadWrite.Linear);
+            var previous = RenderTexture.active;
+            var copy = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false, true);
+            try
+            {
+                Graphics.Blit(source, target);
+                RenderTexture.active = target;
+                copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0, false);
+                return copy.GetPixels32();
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                if (Application.isPlaying) UnityEngine.Object.Destroy(copy);
+                else UnityEngine.Object.DestroyImmediate(copy);
+            }
+        }
+
+        /// <summary>Marks a recolored atlas as used by a view. Textures this class did not create are ignored.</summary>
+        internal static void Retain(Texture2D texture)
+        {
+            if (!texture || !Keys.ContainsKey(texture)) return;
+            References.TryGetValue(texture, out int count);
+            References[texture] = count + 1;
+        }
+
+        /// <summary>Releases a view's hold on a recolored atlas; the last release destroys it.</summary>
+        internal static void Release(Texture2D texture)
+        {
+            if (texture is null || !References.TryGetValue(texture, out int count)) return;
+            if (count > 1) { References[texture] = count - 1; return; }
+            References.Remove(texture);
+            Evict(texture);
+        }
+
+        /// <summary>Destroys recolored atlases that no view holds (built but never shown, e.g. a view without a renderer).</summary>
+        internal static int TrimUnreferenced()
+        {
+            List<Texture2D> unused = null;
+            foreach (var texture in Keys.Keys)
+                if (!References.ContainsKey(texture)) (unused ??= new List<Texture2D>()).Add(texture);
+            if (unused == null) return 0;
+            foreach (var texture in unused) Evict(texture);
+            return unused.Count;
+        }
+
+        private static void Evict(Texture2D texture)
+        {
+            if (!Keys.TryGetValue(texture, out var key)) return;
+            Keys.Remove(texture);
+            if (Atlases.TryGetValue(key, out var current) && ReferenceEquals(current, texture)) Atlases.Remove(key);
+            if (!texture) return; // already destroyed (leaving Play without a domain reload)
+            if (Application.isPlaying) UnityEngine.Object.Destroy(texture);
+            else UnityEngine.Object.DestroyImmediate(texture);
         }
 
         private static Entry Find(int species)
@@ -83,7 +202,8 @@ namespace AzureDreamsReimagined
             foreach (var renderer in view.GetComponentsInChildren<SpriteRenderer>())
             {
                 var sprite = renderer.sprite;
-                if (!sprite) continue;
+                // Generic sprites: only CPU-readable sheets (no GPU readback of arbitrary textures).
+                if (!sprite || !sprite.texture || !sprite.texture.isReadable) continue;
                 var texture = Recolor(sprite.texture, species, variant);
                 if (texture == sprite.texture) continue;
                 var key = (sprite, texture);
@@ -93,6 +213,7 @@ namespace AzureDreamsReimagined
                     var pivot = new Vector2(sprite.pivot.x / rect.width, sprite.pivot.y / rect.height);
                     replacement = Sprite.Create(texture, rect, pivot, sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect, sprite.border);
                     Sprites.Add(key, replacement);
+                    Retain(texture); // these shared sprites live for the session
                 }
                 renderer.sprite = replacement;
             }
@@ -100,14 +221,15 @@ namespace AzureDreamsReimagined
 
         internal static Texture2D Recolor(Texture2D source, int species, MonsterPaletteVariant variant, bool indexed = false)
         {
-            if (!source || !source.isReadable) return source;
+            // Sheets without Read/Write (indexed and RGB alike) are read back from the GPU by ReadPixels.
+            if (!source) return source;
             var key = (source, species, variant, indexed);
             // With domain reload disabled, leaving Play can destroy cached Unity textures.
             if (Atlases.TryGetValue(key, out var cached) && cached) return cached;
             var entry = Find(species);
             if (entry == null || (!indexed && entry.rgbIndices is not { Length: > 0 })) return source;
             var colors = entry.Colors(variant);
-            var pixels = source.GetPixels32();
+            var pixels = ReadPixels(source);
             if (indexed)
             {
                 // Red stores the texel's palette subrow and index. Keep the baked coverage mask.
@@ -146,6 +268,7 @@ namespace AzureDreamsReimagined
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
             Atlases[key] = texture;
+            Keys[texture] = key;
             return texture;
         }
 

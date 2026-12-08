@@ -252,6 +252,8 @@ namespace AzureDreamsReimagined
             _hdProperties ??= new MaterialPropertyBlock();
             _renderer.GetPropertyBlock(_hdProperties);
             _hdProperties.SetFloat(HdSpriteId, active ? 1f : 0f);
+            // Painted HD frames must not go through the Classic sheet's palette lookup.
+            if (active) _hdProperties.SetFloat(MonsterPalettes.IndexedId, 0f);
             // Genus colors follow the original Pulunpa palette families: pink,
             // blue/violet, amber. Hue only changes the green body, not ivory horns.
             float hue = !active || _hdSpecies != 21 ? 0f : _paletteVariant switch
@@ -280,6 +282,7 @@ namespace AzureDreamsReimagined
             _hdProperties.SetFloat(HdVariantRecolorId, recolor ? 1f : 0f);
             _hdProperties.SetFloat(HdBodyHueId, recolor ? 0f : hue);
             _renderer.SetPropertyBlock(_hdProperties);
+            if (!active) ApplyPaletteProperties(_paletteRowOverride); // back to the Classic sheet: restore its palette lookup
         }
 
         private static int HdFrameAt(HdSequence sequence, float normalized, bool loop)
@@ -301,7 +304,8 @@ namespace AzureDreamsReimagined
             var sequence = _hdActions[action].directions[octant & 7];
             // Pulunpa's original groups25..29 lower the body; group30..34
             // holds the last lying pose. Do not repeat the fall while asleep.
-            bool loop = action is 0 or 4 && !(action == 4 && _hdSpecies == 21);
+            // Noise (23) has the same 25/30/35 structure: settle into the eyes-closed flute pose and hold it.
+            bool loop = action is 0 or 4 && !(action == 4 && _hdSpecies is 21 or 23);
             // The turn controls walk/attack/hit duration. Preserve source tick
             // weights within that duration; idle/sleep retain the old 8-cel/s pace.
             float progress = action switch

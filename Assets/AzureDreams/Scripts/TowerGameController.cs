@@ -412,6 +412,7 @@ namespace AzureDreamsReimagined
             // IMGUI Layout event: OnGUI no longer runs the whole HUD one extra time per frame.
             // Do not reintroduce GUILayout calls in OnGUI code while this is off.
             useGUILayout = false;
+            ReleaseSerializedElevatorSheet();
             InstallGroundShadows();
             LoadTileRelief();
             ApplyFramePacing();
@@ -570,6 +571,7 @@ namespace AzureDreamsReimagined
             UpdateOutdoorSelfiMusic();
             if (_applicationUnfocused && Application.isFocused) OnApplicationFocus(true);
             if (_applicationUnfocused || _focusChangedFrame == Time.frameCount) return;
+            if (HandleVideoDoubleTap()) return;
             if (_area == Area.Town)
             {
                 if (_familiarDefinition) RestoreTownFamiliarVitals(_familiarActor);
@@ -667,8 +669,10 @@ namespace AzureDreamsReimagined
                 return;
             }
             if (TryOpenDebugTrapPicker() || TryOpenDebugQuestPicker() || TryOpenDebugItemPicker() || TryOpenDebugMonsterPicker() || TrySpawnDebugMonsterDen()) return;
-            if (_area==Area.Town && _skipAction?.WasPressedThisFrame()==true && SummonAuraBike()) return;
+            if (_area == Area.Town && _skipAction?.WasPressedThisFrame() == true &&
+                (TryAuraBikeInteraction() || SummonAuraBike())) return;
             ReadCameraControls();
+            if (HandleMobileFacingSwipe()) return;
             Vector2 direction = ReadMovementDirection();
             if (_area == Area.Tower && HandleTowerInteractInput(direction, runHeld)) return;
             if (_area == Area.Town && _ridingAuraBike)
@@ -689,13 +693,10 @@ namespace AzureDreamsReimagined
             { ReleaseTownInventoryItem(true); return; }
             if (_area == Area.Town && _heldTownPot && _attackAction?.WasPressedThisFrame() == true)
             { ThrowTownPot(); return; }
-            if (_area == Area.Tower && !KohIsAsleep && _familiar && !IsFamiliarLost(_familiarActor) &&
+            if (_area == Area.Tower && !KohIsAsleep && (_familiar || _blueCollarAlly?.View) &&
                 _familiarCommand != null && _familiarCommand.WasPressedThisFrame())
             {
-                if (OrdersFor(_familiarActor).Ai == FamiliarAi.Wait) SetFamiliarAi(_familiarActor, FamiliarAi.Follow);
-                else _familiarWaiting = !_familiarWaiting;
-                _message = _familiarWaiting ? T("Your familiar will wait here.", "Seu familiar vai esperar aqui.") :
-                    T("Your familiar will resume its orders.", "Seu familiar vai retomar suas ordens.");
+                ToggleFamiliarMovementOverride();
                 return;
             }
             if (Application.isEditor && _area == Area.Tower && !KohIsAsleep && _returnAction?.WasPressedThisFrame() == true)
@@ -1680,6 +1681,7 @@ namespace AzureDreamsReimagined
             else
             {
                 DrawTownMoneyHud(width);
+                DrawCornerSettingsButton(CornerSettingsButton(width, true));
             }
 
             if (_towerArrivalPlaying)
