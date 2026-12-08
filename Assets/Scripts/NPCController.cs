@@ -215,12 +215,13 @@ namespace AzureDreamsReimagined
             _circularBuildings.Clear();
             if (buildings != null) _circularBuildings.AddRange(buildings);
             _movement.SetBuildings(_circularBuildings);
-            // Keep the route outside the fountain basin while shrinking only as far as 6.5m
-            // when nearby authored walls/building footprints obstruct the plaza rim.
+            // Preserve the original fallback floor for wide routes, but accept a
+            // deliberately smaller requested orbit without disabling the patrol.
+            float minimumRadius = Mathf.Min(6.5f, _circularRadius);
             float clearRadius = _circularRadius;
-            for (; clearRadius >= 6.49f; clearRadius -= .25f)
+            for (; clearRadius >= minimumRadius - .01f; clearRadius -= .25f)
                 if (CircularOrbitIsOpen(center, clearRadius)) break;
-            if (clearRadius >= 6.49f)
+            if (clearRadius >= minimumRadius - .01f)
             {
                 _circularRadius = clearRadius;
                 var initial = new Vector3(center.x + Mathf.Cos(startAngle) * clearRadius, transform.position.y,
@@ -228,7 +229,7 @@ namespace AzureDreamsReimagined
                 if (_circularSurface != null) initial = _circularSurface(initial);
                 transform.position = initial;
             }
-            if (clearRadius < 6.49f) _circularPatrol = false;
+            if (clearRadius < minimumRadius - .01f) _circularPatrol = false;
             _townRoute = null;
             patrolWaypoints = null;
             _path = null;

@@ -1081,6 +1081,16 @@
       "icon": "wand"
     },
     {
+      "kind": 16,
+      "id": 11,
+      "en": "Archmage Wand",
+      "ptBr": "Varinha do Arquimago",
+      "descriptionEn": "Wand of a powerful wizard of old. Still has some power. ATK 1.",
+      "descriptionPtBr": "Varinha de um poderoso mago da antiguidade. Ainda conserva parte de seu poder. ATQ 1.",
+      "gear": 1,
+      "icon": "archmage_wand"
+    },
+    {
       "kind": 17,
       "id": 1,
       "en": "Wood Shield",

@@ -27,6 +27,7 @@ namespace AzureDreamsReimagined
         private void OnAssetModeChanged()
         {
             if (AssetMode.IsReimagined && _firstFloorPreloadedAssets != null) StartFirstFloorPreload();
+            ReleaseInventorySprite(ref _archmageWandIcon);
             ReleaseMusicBoxInventorySprite();
             ReleaseDumplingsInventorySprite();
             RefreshRetailSurfaceStyle();

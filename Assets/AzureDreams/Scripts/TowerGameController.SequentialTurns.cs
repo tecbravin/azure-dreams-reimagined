@@ -15,11 +15,15 @@ namespace AzureDreamsReimagined
         private bool FamiliarActionPhase => _towerActionPhase == TowerActionPhase.Familiars ||
             (_towerActionPhase == TowerActionPhase.Koh && _partyWalkingTurn);
         private int _towerActionTurnNumber;
+        private Vector3 _towerTurnPlayerFrom;
 
         private bool FinalTowerActionPhase => _towerActionPhase == TowerActionPhase.Monsters;
 
         private void BeginSequentialTowerTurn(bool executeCommands, bool familiarCasting, Vector2Int? summonCell)
         {
+            // Per-phase snapshots are overwritten while resolving familiars/monsters.
+            // Arrival pickup must retain the position at the start of Koh's action.
+            _towerTurnPlayerFrom = _player.transform.position;
             _towerActionPhase = TowerActionPhase.Koh;
             _sequentialExecuteCommands = executeCommands;
             _sequentialFamiliarCasting = familiarCasting;

@@ -38,6 +38,7 @@ namespace AzureDreamsReimagined
 
         private Sprite ResolveItemDisplaySprite(int kind, int subtype, bool allowRedesigned)
         {
+            if (kind == Items.Kind.Wand && subtype == ArchmageWandSubtype) return ArchmageWandIcon();
             if (kind == QuestItemKind && subtype == OctopusDumplingId)
             {
                 var redesigned = allowRedesigned ? ReimaginedItemSprite("dumplings") : null;
@@ -119,6 +120,7 @@ namespace AzureDreamsReimagined
                 if (map) _groundIconSlots = map.bytes;
             }
             if (_groundIconSlots == null) return 0;
+            if (kind == Items.Kind.Wand && subtype == ArchmageWandSubtype) subtype = Items.Id.TrainedWand;
             int key = kind * 256 + subtype;
             return key >= 0 && key < _groundIconSlots.Length ? _groundIconSlots[key] : 0;
         }
@@ -143,7 +145,7 @@ namespace AzureDreamsReimagined
             item.Kind == MonsterEgg.Kind || item.Kind == QuestItemKind ||
             (item.Kind == Items.Kind.Sword && item.Subtype is 15 or DarkSword or 10) ||
             (item.Kind == Items.Kind.Shield && item.Subtype == DarkShield) ||
-            (item.Kind == Items.Kind.Wand && item.Subtype == 2) ||
+            (item.Kind == Items.Kind.Wand && item.Subtype is 2 or ArchmageWandSubtype) ||
             (item.Kind == Items.Kind.Fruit && item.Subtype == 7);
 
         private GameObject CreateGroundItemView(Vector2Int cell, CoreItem item)

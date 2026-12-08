@@ -624,7 +624,8 @@ namespace AzureDreamsReimagined
                     int x = Range16(0, (room.W - 1) & 0xFFFF), y = Range16(0, (room.H - 1) & 0xFFFF);
                     OffsetKind(room.X + x - 1, room.Y + y, 0, out int flags);
                     if ((flags & 0x8820) != 0) continue;
-                    int kind = special == 0 ? 7 : (Next() & 0xFFFF) % 19 + 1;
+                    // Remake Stench uses ID20 in the ordinary trap-room pool.
+                    int kind = special == 0 ? 7 : (Next() & 0xFFFF) % 20 + 1;
                     // SLUS_006.14 trap table0x80072CD0,12bytes/row: IDs6/19 have rarity3.
                     if (special != 0 && (kind == 6 || kind == 19)) continue;
                     _f.RoomTraps.Add((new Vector2Int(room.X + x, room.Y + y), kind));

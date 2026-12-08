@@ -65,7 +65,9 @@ namespace AzureDreamsReimagined
         private int _runLoot;
         private int _townLevel = 1;
         private float _moveTimer;
-        private const float MessageIdleSeconds = 5f;
+        private const float MessageIdleSeconds = 8f;
+        private const float MessageInputIdleSeconds = 6f;
+        private float _messageInputActivity;
         private const int MaxVisibleMessages = 4;
         private readonly List<string> _messageStack = new List<string>();
         private int _messageScroll;
@@ -106,7 +108,7 @@ namespace AzureDreamsReimagined
             IsDialogueWindowActive ||
             (_messageStack.Count > 0 &&
              (_activeTownNpc || _storySpeaker || KewneMeetingSpeaking || _townObjectDialogueOpen || _rowanOfferPending ||
-              Time.unscaledTime - _messageStackActivity < MessageIdleSeconds));
+              !MessageLogExpired));
 
         private void ClearMessageLog()
         {
@@ -117,10 +119,30 @@ namespace AzureDreamsReimagined
             _messageStackActivity = 0f;
         }
 
+        // A new line gets its own reading window even if it arrives after a long idle.
+        private bool MessageLogExpired =>
+            Time.unscaledTime - _messageStackActivity >= MessageIdleSeconds ||
+            Time.unscaledTime - Mathf.Max(_messageInputActivity, _messageStackActivity) >= MessageInputIdleSeconds;
+
+        private void TrackMessageLogInput(Vector2 movement)
+        {
+            if (_messageStack.Count == 0) return;
+            var mouse = Mouse.current;
+            bool active = movement.sqrMagnitude > .01f || Keyboard.current?.anyKey.isPressed == true ||
+                Touchscreen.current?.primaryTouch.press.isPressed == true ||
+                (mouse != null && (mouse.leftButton.isPressed || mouse.rightButton.isPressed ||
+                    mouse.middleButton.isPressed || mouse.delta.ReadValue().sqrMagnitude > .01f ||
+                    mouse.scroll.ReadValue().sqrMagnitude > .01f));
+            if (!active && _inputMapping != null)
+                for (int i = 0; i < _inputMapping.Entries.Count; i++)
+                    if (_inputMapping.Entries[i].Action.IsPressed()) { active = true; break; }
+            if (active) _messageInputActivity = Time.unscaledTime;
+        }
+
         private void ExpireIdleMessageLog()
         {
             if (_messageStack.Count == 0 || _activeTownNpc || _storySpeaker || KewneMeetingSpeaking ||
-                _townObjectDialogueOpen || _rowanOfferPending || Time.unscaledTime - _messageStackActivity < MessageIdleSeconds)
+                _townObjectDialogueOpen || _rowanOfferPending || !MessageLogExpired)
                 return;
             ClearMessageLog();
         }
@@ -324,6 +346,7 @@ namespace AzureDreamsReimagined
             _skipAction = new InputAction("Skip turn", InputActionType.Button, "<Keyboard>/t");
             _skipAction.Enable();
             InitializeSettings();
+            InitializeMobileInput();
             SubscribeTownEvents();
             SubscribeAssetMode();
             RefreshGroundItemIconStyle();
@@ -354,6 +377,7 @@ namespace AzureDreamsReimagined
                 _kohSprite.PresentParalysis(false);
                 _kohSprite.PresentSleep(false);
             }
+            ReleaseMobileInput();
             ReleaseSettings();
             UnsubscribeTownEvents();
             UnsubscribeAssetMode();
@@ -534,6 +558,9 @@ namespace AzureDreamsReimagined
         private void Update()
         {
             if (_waitingForWebPack) return;
+            RefreshMobileInput();
+            TickMobileGestures();
+            CaptureMobileGuiTap();
             TickMappedInput();
             StreamedTextures.SetFocus(_player ? _player.transform.position : Vector3.zero,
                 _move != null && _move.ReadValue<Vector2>().sqrMagnitude > .01f,
@@ -599,8 +626,8 @@ namespace AzureDreamsReimagined
                 CompleteElevatorAscent();
                 return;
             }
-            bool runHeld = _runAction != null && _runAction.IsPressed();
-            bool passTurns = _area == Area.Tower && runHeld && _liftAction != null && _liftAction.IsPressed();
+            bool runHeld = RunRequested;
+            bool passTurns = _area == Area.Tower && RunButtonHeld && _liftAction != null && _liftAction.IsPressed();
             bool wasBusy = _turnBusy;
             bool wasQuickStep = _quickTowerStep;
             bool wasRunningStep = _towerRunningStep;
@@ -684,7 +711,7 @@ namespace AzureDreamsReimagined
             if (_area == Area.Town && _interact?.WasPressedThisFrame() == true) { Interact(); return; }
             if (_area == Area.Town)
             {
-                MoveInTown(direction, Time.deltaTime, _autorun ? !runHeld : runHeld);
+                MoveInTown(direction, Time.deltaTime, TownRunRequested);
                 if (direction != Vector2.zero && _townJumpHeight <= TownGroundTolerance) TryExitInterior();
                 return;
             }
@@ -835,9 +862,9 @@ namespace AzureDreamsReimagined
             _cameraYawOffset = 0f; // reset camera orientation when returning to town
             if (TryGetLevelStats(0, Mathf.Max(1, _playerActor.Level), out var townStats))
             {
-                _playerActor.BaseHp = _playerActor.MaxHp = _playerActor.Hp = StatByte(townStats.hp);
-                _playerActor.BaseAttack = _playerActor.CurrentAttack = _playerActor.EffectiveAttack = StatByte(townStats.atk);
-                _playerActor.BaseDefense = _playerActor.CurrentDefense = _playerActor.EffectiveDefense = StatByte(townStats.def);
+                _playerActor.BaseHp = _playerActor.MaxHp = _playerActor.Hp = AttributeByte(townStats.hp);
+                _playerActor.BaseAttack = _playerActor.CurrentAttack = _playerActor.EffectiveAttack = AttributeByte(townStats.atk);
+                _playerActor.BaseDefense = _playerActor.CurrentDefense = _playerActor.EffectiveDefense = AttributeByte(townStats.def);
             }
             PrepareTownFamiliarRoster();
             if (_prologue == Prologue.Off) PlayAreaMusic("Town");
@@ -1502,6 +1529,7 @@ namespace AzureDreamsReimagined
 
         private void OnGUI()
         {
+            if (_mobileControls && _mobileControls.BlocksGuiEvent(Event.current)) return;
             if (_waitingForWebPack || _webPackFailed) DrawWebPackStatus();
             if (_waitingForWebPack) return;
             var previousSkin = GUI.skin;
@@ -1776,6 +1804,16 @@ namespace AzureDreamsReimagined
                 else if (KewneMeetingSpeaking) DrawKewneMeetingChoices(choices, panel);
                 if (showContinuation)
                     DrawWindowPageCorner(panel);
+                // Choice rows consume only their own taps. A plain conversation can
+                // advance anywhere, including outside the dialogue panel.
+                if (!storyChoices && !visitorChoices && !KewneMeetingSpeaking &&
+                    ConsumeMobileGuiTap(panel, anywhere: true))
+                {
+                    if (_homeBathAwaitingButton) _homeBathButton = true;
+                    else if (IsShowingVisitorDialogue) AdvanceVisitorDialogue();
+                    else if (_activeTownNpc) TryTownConversation();
+                    else if (_townObjectDialogueOpen) TryTownObjectInteraction();
+                }
                 return;
             }
 
@@ -1917,7 +1955,7 @@ namespace AzureDreamsReimagined
             // Clicking anywhere on the box also advances, same as the interact button
             // (handled separately in HandleTownStory for keyboard/controller) - the icon
             // is just the visual cue, not the only way to continue.
-            if (CrispButton(panel, GUIContent.none, GUIStyle.none))
+            if (CrispButton(panel, GUIContent.none, GUIStyle.none) || ConsumeMobileGuiTap(panel, anywhere: true))
             {
                 if (advance != null) advance();
                 else PickStoryChoice(0);

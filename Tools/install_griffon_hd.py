@@ -42,6 +42,9 @@ def main():
         rects.append(dict(x=i%10*384+l,y=2304-(i//10*384+b),width=r-l,height=b-t,pivotX=(ax-l)/(r-l),pivotY=(b-ay)/(b-t)))
     layout=dict(cellSize=384,columns=10,rows=6,ticksPerSecond=60,pixelsPerUnit=288,flipX=FLIPS,frameRects=rects,actions=[])
     for name,rows in source['actions'].items():layout['actions'].append(dict(name=name,directions=[dict(frames=[ids[e['frame']]for e in rows[d]],ticks=[e['ticks']for e in rows[d]])for d in VIEWS]))
+    # Retail default direction table uses group5 (fidget), not the static group0.
+    idle_actions = {a['name']: a for a in layout['actions']}
+    idle_actions['idle']['directions'] = json.loads(json.dumps(idle_actions['walk']['directions']))
     OUT.mkdir(exist_ok=True);atlas.save(OUT/'Griffon.png');(OUT/'Griffon.json').write_text(json.dumps(layout,indent=2));atlas.save(ROOT/'Griffon-HD-complete.png');(ROOT/'Griffon-HD-complete.json').write_text(json.dumps(layout,indent=2))
     # Native Griffon8: body1..6, grey-olive legs7..9, burgundy head/wings10..14.
     palette=variants.entry(8);ramps=[list(range(1,7)),list(range(10,15)),list(range(7,10))]

@@ -273,6 +273,14 @@ namespace AzureDreamsReimagined
             // sealed second-tower lift, independent of its active scene object.
             if (_floor == 2)
                 DrawMinimapMarker(map, SecondTowerElevatorCell, elevatorColor);
+            // Deployed companions share the item/elevator pulse, including the blue collar
+            // and temporary allies hatched on this floor. Koh stays on top when carried.
+            var familiarColor = new Color(1f, 0.5f, 0.05f, opacity * markerPulse);
+            if (_familiar && _familiar.activeInHierarchy && _familiarHealth > 0)
+                DrawMinimapMarker(map, _familiarCell, familiarColor);
+            foreach (var ally in _thrownEggs)
+                if (ally.View && ally.View.activeInHierarchy && ally.Actor.Hp > 0)
+                    DrawMinimapMarker(map, ally.Cell, familiarColor);
             DrawMinimapMarker(map, _playerCell, new Color(0.1f, 1f, 0.25f, opacity));
             GUI.matrix = previousMatrix;
             GUI.color = previousColor;

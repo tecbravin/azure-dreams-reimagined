@@ -1226,12 +1226,6 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 
 - [open] Fila visual recebida durante turnos: manchaFortuneTeller corrigida emcodigo,validacaoEditorpendente(verHalWellGrass);criancasarcade/4atoresroleta corrigidos126pivosHD(verMinigameResidentGrounding);armarios/mesaspage22corrigidos(verSharedFurnitureWood);bordasboliche/toupeirascorrigidas(verArcadeEdgeFlicker). Nenhumaalteracaoaindanessafila. Proximo:diagnosticarapoioHDdosresidentes egeometriacoplanararcade,separadamentedaspausascorrigidas. (Codex,2026-12-05)
 
-<!-- workflow:36bde66f289a35683683 -->
-- [complete] PartyWalking fixture validated by root (2026-12-05T22:26:06-03:00)
-  - Onde parou: Validation/PartyWalking/Validate.cs now covers red+blue shared interpolation, no extra familiar walking phase, near-radius safety via destination and blue collar, distant logical move/counters with <=81ms bound. Fixture has not been executed by this agent; parent reported prior baseline fixture PASS before these additions.
-  - Próximo passo: Root executou no Editor parado: PASS5casos424checks, incluindo amboscolares e monstro entrando no raio; detalhes Validation/PartyWalking/README.md.
-<!-- /workflow:36bde66f289a35683683 -->
-
 - [complete] 2026-12-05 — CaminhadaKoh+ambosfamiliaresjuntos,depois monstros;exploracaosegura.081s(antes.245s),movimentodistantesempausa,counters/AIpreservados,raio5incluicolareseaproximacao. Compile+PartyWalking5/424+Sequential6/40+Smoke+WindCrystalPASS Editorparado. Validation/PartyWalking;semPlaybuild/saves/benchmarkWebGL.
 - [complete] 2026-12-05 — Qualquer comando diferenteMix bloqueiaTryCastSelectedMixMagicantesMP/efeitos;seletorjarespeitavaordens,executoragoraprotegido. Amboscolares,Mix/PreferMagic,6ordens,turnosreais4tipos,outrocolarpodeassistir;200checksPASS,compile/Console0erros0avisos. Validation/FamiliarCommandPriority baseline/Before/README;semPlaybuildsaves/reproinputaovivo.
 
@@ -1257,8 +1251,32 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 
 - [complete] 2026-12-07 — Auditoria/limpeza dos4commitslocais: ab327c9 haviaintroduzidoArtExperiments(20150arquivos) eValidation(69939);dc9950c adicionou409Validation. Recriadas4arvores semambasaspastas,sobrebase1f59145confirmadacommainsRemoto. Codigo/assetsdemaispreservados,arquivoslocaisintactos,ignoreambas. Backup refs/backup/before-art-validation-cleanup. Sempush/forcepush. Evidencia local Validation/GitCleanup/report.json e mapa de hashes;verificacao automatica4trees eparidadedemaispaths.
 
+<!-- workflow:36bde66f289a35683683 -->
+- [complete] Implement custom mobile virtual InputDevice for OnScreenControl (2026-12-07T11:41:51-03:00)
+  - Onde parou: Added Assets/AzureDreams/Scripts/MobileGameInputDevice.cs and .meta. Graphify CLI query failed with uv trampoline canonicalization error; code was not compiled or tested in Unity per task scope.
+  - Próximo passo: Parent integrates platform detection, OnScreenControl components, and InputAction bindings; verify compile in Unity.
+<!-- /workflow:36bde66f289a35683683 -->
+
+<!-- workflow:2a92eeda63cf20804340 -->
+- [complete] Criar fixture MonsterIdle Classic (2026-12-07T15:25:24-03:00)
+  - Onde parou: Validation/MonsterIdle/Classic.cs criado pelo subagente e revisado pelo root; executado no Editor parado:50checksClassic PASS.
+  - Próximo passo: Validacao concluida pelo root; evidencia Validation/MonsterIdle/classic-result.txt
+<!-- /workflow:2a92eeda63cf20804340 -->
+
+<!-- workflow:baea73fc942df23d2de5 -->
+- [complete] Criar fixture de corrida analogica mobile (2026-12-07T18:21:21-03:00)
+  - Onde parou: Validation/MobileGestures/Run.cs criado; sem chamadas Unity. Graphify query falhou uv trampoline.
+  - Próximo passo: Root revisar/rodar o snippet no Editor parado e ajustar falhas do fixture
+<!-- /workflow:baea73fc942df23d2de5 -->
+
 <!-- workflow:5df2d1270aaecad56e4b -->
-- [complete] LimparArtExperimentsValidationdos4commitslocais (2026-12-07T11:13:17-03:00)
-  - Onde parou: Remotomain1f59145confirmado;recriacao4commitssemambaspastascombackup eparidadedecodigo
-  - Próximo passo: Concluir regravacao local e conferir4arvores;nenhumpush
+- [in-progress] Varinha do Arquimago (2026-12-07T22:42:31-03:00)
+  - Onde parou: Mapeados rarity5000/secondtowerweighted/TrainedWandart e QueuePlayerWeaponHit; total10%uma magia definido
+  - Próximo passo: Adicionar Wand11 dados/loot; partial combateproc e aparenciagemvermelha; compilar e validar
 <!-- /workflow:5df2d1270aaecad56e4b -->
+
+<!-- workflow:6655e3317e2c68067825 -->
+- [in-progress] Adicionar dados e loot da Varinha do Arquimago (2026-12-07T22:46:25-03:00)
+  - Onde parou: Consultados AGENTS.md, HANDOFF.md, CODE_INDEX.md; Graphify falhou com uv trampoline; localizados RollRareFloorItem em TowerItemTrapManager.cs, Loot em SecondTowerItems.cs e textos de varinhas no inventory_text.json.
+  - Próximo passo: Fazer backup Validation/ArchmageWand/Before, inserir texto e entradas raras, validar JSON/tabela por inspeção e marcar complete.
+<!-- /workflow:6655e3317e2c68067825 -->

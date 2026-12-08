@@ -547,6 +547,8 @@ namespace AzureDreamsReimagined
                         : AttackStart + Mathf.Clamp((int)(_progress * 5f), 0, 4);
                 else if (!hit && _walking)
                     column = WalkStart + Mathf.Clamp((int)(_walkProgress * 5f), 0, 4);
+                else if (!hit && UsesNativeFidgetIdle)
+                    column = WalkStart + (Mathf.FloorToInt(AnimationTime * CommunityFramesPerSecond) % 5);
                 if (CycloneAttacking)
                 {
                     // Retail Cyclone attack (advance_backward_forward_motion): it backs up, then

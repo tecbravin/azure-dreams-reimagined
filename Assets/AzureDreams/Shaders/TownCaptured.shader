@@ -50,7 +50,12 @@ Shader "AzureDreams/TownCaptured"
     float2 flowerUv;
     if (_TownFlowerVariant > .5 && TownFlowerUv(input.uv, _TownFlowerVariant, flowerUv))
     {
-      if (_TownFlowerVariant > 2.5) color = SAMPLE_TEXTURE2D(_TownWhiteFlowerTexture, sampler_TownWhiteFlowerTexture, flowerUv);
+      if (_TownFlowerVariant > 2.5)
+      {
+        color = SAMPLE_TEXTURE2D(_TownWhiteFlowerTexture, sampler_TownWhiteFlowerTexture, flowerUv);
+        clip(color.a - .24);
+        color.rgb = TownWhitePetalVolume(color.rgb, flowerUv);
+      }
       else
         color = SAMPLE_TEXTURE2D(_TownFlowerAtlas, sampler_TownFlowerAtlas, flowerUv);
     }
@@ -59,6 +64,9 @@ Shader "AzureDreams/TownCaptured"
         color = SAMPLE_TEXTURE2D(_TownPlantTexture, sampler_TownPlantTexture, flowerUv);
         color.rgb *= lerp(1.0, .89, step(1.5, _TownPlantVariant));
     }
+    // The white-flower CLUT also contains native leaves: reject black backing
+    // without removing their dark green shading (maximum channel, not luminance).
+    if (_TownFlowerVariant > 2.5) clip(max(color.r, max(color.g, color.b)) - .065);
     clip(color.a - 0.01);
     if (_KeySheetBackground > 0.5)
     {
@@ -105,7 +113,12 @@ Shader "AzureDreams/TownCaptured"
     float2 flowerUv;
     if (_TownFlowerVariant > .5 && TownFlowerUv(input.uv, _TownFlowerVariant, flowerUv))
     {
-      if (_TownFlowerVariant > 2.5) color = tex2D(_TownWhiteFlowerTexture, flowerUv);
+      if (_TownFlowerVariant > 2.5)
+      {
+        color = tex2D(_TownWhiteFlowerTexture, flowerUv);
+        clip(color.a - .24);
+        color.rgb = TownWhitePetalVolume(color.rgb, flowerUv);
+      }
       else
         color = tex2D(_TownFlowerAtlas, flowerUv);
     }
@@ -114,6 +127,9 @@ Shader "AzureDreams/TownCaptured"
         color = tex2D(_TownPlantTexture, flowerUv);
         color.rgb *= lerp(1.0, .89, step(1.5, _TownPlantVariant));
     }
+    // The white-flower CLUT also contains native leaves: reject black backing
+    // without removing their dark green shading (maximum channel, not luminance).
+    if (_TownFlowerVariant > 2.5) clip(max(color.r, max(color.g, color.b)) - .065);
     clip(color.a - 0.01);
     if (_KeySheetBackground > 0.5)
     {

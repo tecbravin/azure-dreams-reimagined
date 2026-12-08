@@ -14,7 +14,7 @@ namespace AzureDreamsReimagined
         private float _menuRepeatX, _menuRepeatY, _bindingCaptureDeadline;
 
         private bool ConfirmPressed => _interact?.WasPressedThisFrame() == true;
-        private bool InputAvailable => Keyboard.current != null || Gamepad.current != null;
+        private bool InputAvailable => Keyboard.current != null || Gamepad.current != null || _mobileControls && _mobileControls.Ready;
 
         private void InitializeDualInput()
         {
@@ -56,6 +56,7 @@ namespace AzureDreamsReimagined
                 pad.rightTrigger.wasPressedThisFrame || pad.dpad.ReadValue().sqrMagnitude > .1f))
                 _usingGamepad = true;
             Vector2 move = _move?.ReadValue<Vector2>() ?? Vector2.zero;
+            TrackMessageLogInput(move);
             _menuPressedX = MenuAxisPress(move.x, ref _menuHeldX, ref _menuRepeatX);
             _menuPressedY = MenuAxisPress(move.y, ref _menuHeldY, ref _menuRepeatY);
         }
@@ -74,6 +75,7 @@ namespace AzureDreamsReimagined
         private string BindingLabel(InputAction action, string fallback = "", int direction = 0)
         {
             if (action == null) return fallback;
+            if (_mobileControls && TryMobileBindingLabel(action, out string touchLabel)) return touchLabel;
             if (_inputMapping == null) return direction > 0 ? action.GetBindingDisplayString(direction) : action.GetBindingDisplayString();
             foreach (var entry in _inputMapping.Entries)
             {

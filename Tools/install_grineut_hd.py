@@ -50,6 +50,9 @@ def main():
         rect=dict(rects[2]);rect['x']=i%10*384+rect['x']%384;rect['y']=3072-(i//10+1)*384+rect['y']%384;rects.append(rect)
     layout=dict(cellSize=384,columns=10,rows=8,ticksPerSecond=60,pixelsPerUnit=288,flipX=FLIPS,frameRects=rects,actions=[])
     for name,rows in source['actions'].items():layout['actions'].append(dict(name=name,directions=[dict(frames=[ids[e['frame']]for e in rows[d]],ticks=[e['ticks']for e in rows[d]])for d in VIEWS]))
+    # Retail default direction table uses group5 (fidget), not the static group0.
+    idle_actions = {a['name']: a for a in layout['actions']}
+    idle_actions['idle']['directions'] = json.loads(json.dumps(idle_actions['walk']['directions']))
     OUT.mkdir(exist_ok=True);atlas.save(OUT/'Grineut.png');(OUT/'Grineut.json').write_text(json.dumps(layout,indent=2));atlas.save(ROOT/'Grineut-HD-complete.png');(ROOT/'Grineut-HD-complete.json').write_text(json.dumps(layout,indent=2))
     # Native species7: tan torso17..22, burgundy mane10..14, green hindquarters23..25.
     palette=variants.entry(7);ramps=[list(range(17,23)),list(range(10,15)),list(range(23,26))]

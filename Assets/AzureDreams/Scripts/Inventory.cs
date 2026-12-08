@@ -154,7 +154,7 @@ namespace AzureDreamsReimagined
         }
 
         internal static int EquipmentStat(AzureDreams.Core.DungeonItemEntry item, InventoryText.Entry text) =>
-            Mathf.Clamp((text?.gear ?? 1) + AzureDreams.Core.ItemSystem.GetEquipmentModifier(item), 0, 99);
+            Mathf.Clamp((text?.gear ?? 1) + AzureDreams.Core.ItemSystem.GetEquipmentModifier(item), 1, 99);
 
         internal void RemoveEquipmentCurse()
         {

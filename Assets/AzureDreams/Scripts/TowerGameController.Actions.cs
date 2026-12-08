@@ -93,6 +93,7 @@ namespace AzureDreamsReimagined
                 if (_creatures[i].Cell == targetCell) { targetCreatureIndex = i; break; }
             TryTowerFace(direction);
             if (!CommitTowerTurn(Vector2Int.zero, null, Vector2Int.zero, kohAttacks: true)) return false;
+            TryQueueArchmageSpell(direction);
             if (_kohMixingThisTurn) return true;
             bool armed = CarriedInventory?.EquippedItem(PlayerEquipped, false) != null;
             PlayRetailSound(armed ? RetailSfx.WeaponSwing : RetailSfx.Punch);

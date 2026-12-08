@@ -639,6 +639,8 @@ namespace AzureDreamsReimagined
 
         private void HitWithProjectile(ActorRecord caster, ActorRecord target, int element)
         {
+            ClampPermanentAttributes(caster);
+            ClampPermanentAttributes(target);
             if (BlocksDamage(target)) return;
             byte oldDefense = target.CurrentDefense, oldDefenseBonus = target.DefenseEquipBase;
             var oldShield = target.Shield;

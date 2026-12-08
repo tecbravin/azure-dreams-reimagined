@@ -44,6 +44,9 @@ def main():
   actions['hit'].append(seq([14,0],[6,2]));actions['defeated'].append(seq([14,13,13,13],[2,4,4,6]))
  rects.extend([rects[0].copy()for _ in range(5)])
  layout=dict(cellSize=384,columns=10,rows=8,ticksPerSecond=60,pixelsPerUnit=288,flipX=FLIPS,frameRects=rects,actions=[dict(name=n,directions=[dict(frames=[e['frame']for e in rows[d]],ticks=[e['ticks']for e in rows[d]])for d in VIEWS])for n,rows in actions.items()])
+ # Retail default direction table uses group5 (fidget), not the static group0.
+ idle_actions = {a['name']: a for a in layout['actions']}
+ idle_actions['idle']['directions'] = json.loads(json.dumps(idle_actions['walk']['directions']))
  O.mkdir(exist_ok=True);atlas.save(O/'Golem.png');(O/'Golem.json').write_text(json.dumps(layout,indent=2));atlas.save(R/'Golem-HD-complete.png');(R/'Golem-HD-complete.json').write_text(json.dumps(layout,indent=2))
  (R/'source-map.json').write_text(json.dumps(dict(species=44,bank='0x16fc800',used=list(range(75)),actions=actions,authoredSpecialActions=True,nativePaletteRamps=[list(range(1,7))+[12]]),indent=2))
  (R/'alignment.json').write_text(json.dumps(report,indent=2))

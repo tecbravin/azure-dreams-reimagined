@@ -211,7 +211,6 @@ namespace AzureDreamsReimagined
             _townWasMoving = moving;
             if (moving)
             {
-                if (HasVisibleMessage) _messageStackActivity = Time.unscaledTime;
                 CheckTownEntranceCrossing(before, position);
             }
         }
@@ -392,7 +391,6 @@ namespace AzureDreamsReimagined
                 (_blueCollarAlly == null || !Combat.HasStatus(_blueCollarAlly.Actor, StatusId.CONFUSION)) &&
                 TrapAt(destination) is not { IsActive: true };
             if (!continuing) _inspectItemOnArrival = !wait && _interact?.IsPressed() == true;
-            if (HasVisibleMessage) _messageStackActivity = Time.unscaledTime;
             PrepareTurnGrid();
             _turnIntents.Clear();
             _planningTurn = false;
@@ -720,7 +718,7 @@ namespace AzureDreamsReimagined
                 !wait && !pushing && !_carriedView && !FloorTwoEventBlocksQuickStep(destination) &&
                 !HasNearbyPartyMonster(destination);
             Vector2Int runFrom = _playerCell;
-            bool runStep = _runAction?.IsPressed() == true && !wait && !pushing && !_carriedView &&
+            bool runStep = RunRequested && !wait && !pushing && !_carriedView &&
                 (!executeFamiliarCommands || _pendingFamiliarCommands.Count == 0) &&
                 TowerClearForRunning(runFrom, destination);
             bool delayFamiliarCommand = false; // The actor groups already have separate phases.
@@ -1023,6 +1021,14 @@ namespace AzureDreamsReimagined
         private Vector3 CreatureTurnOrigin(CreatureState creature) =>
             _creatureFroms.TryGetValue(creature.Actor, out var origin)
                 ? origin : CellPosition(creature.Cell);
+
+        private static float SmoothMonsterStepProgress(float progress)
+        {
+            float t = Mathf.Clamp01(progress);
+            // Blend rather than full SmoothStep: soften tile starts/stops without
+            // making a short monster phase look like a pause followed by a rush.
+            return Mathf.Lerp(t, t * t * (3f - 2f * t), .35f);
+        }
 
         private Vector3 TowerStepPosition(Vector3 from, Vector2Int cell, float progress)
         {

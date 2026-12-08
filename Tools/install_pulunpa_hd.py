@@ -46,6 +46,10 @@ def main():
             directions.append({'frames': [metadata['frames'][s['index']]['source_pose'] for s in sequence],
                                'ticks': [s['ticks'] for s in sequence]})
         layout['actions'].append({'name': name, 'directions': directions})
+    # The generic group20 is upright for Pulunpa, not sleep. Reuse the
+    # already-installed fall cels40..59, then hold the final lying pose.
+    actions = {action['name']: action for action in layout['actions']}
+    actions['sleep']['directions'] = json.loads(json.dumps(actions['hit']['directions']))
     OUTPUT.mkdir(parents=True, exist_ok=True)
     atlas.save(OUTPUT / 'Pulunpa.png')
     (OUTPUT / 'Pulunpa.json').write_text(json.dumps(layout, indent=2), encoding='utf-8')

@@ -111,6 +111,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < ActorRecord.Size; i++) actor.SetRaw(i, data[i]);
             actor.Weapon = data.Length > ActorRecord.Size ? ReadGear(ActorRecord.Size + 2) : null;
             actor.Shield = data.Length > ActorRecord.Size ? ReadGear(ActorRecord.Size + 6) : null;
+            ClampPermanentAttributes(actor);
             DungeonItemEntry ReadGear(int offset) => data[offset] == 0 ? null : new DungeonItemEntry(
                 data[offset], data[offset + 1], unchecked((sbyte)data[offset + 2]), data[offset + 3]);
         }

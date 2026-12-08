@@ -167,6 +167,11 @@ namespace AzureDreamsReimagined
 
         private static void ClampPermanentAttributes(ActorRecord actor)
         {
+            if (actor == null) return;
+            // Remake rule: attributes have a minimum of 1; current HP/MP stay resources.
+            // DodgeByte 0 selects the native Luck-derived evasion; keep that sentinel.
+            actor.Level = AttributeByte(ClampActorLevel(actor.Level));
+            actor.HitBaseline = AttributeByte(actor.HitBaseline);
             actor.BaseHp = AttributeByte(actor.BaseHp);
             actor.MaxHp = AttributeByte(actor.MaxHp);
             actor.BaseMp = AttributeByte(actor.BaseMp);
@@ -185,18 +190,19 @@ namespace AzureDreamsReimagined
         {
             actor.Level = StatByte(ClampActorLevel(stats.level));
             actor.StatusFlags = stats.talents;
-            actor.HitBaseline = StatByte(stats.hit == 0 ? 0x7C : stats.hit);
-            actor.MaxHp = actor.Hp = StatByte(stats.hp);
-            actor.BaseHp = StatByte(stats.unboostedHp > 0 ? stats.unboostedHp : stats.hp);
-            actor.MaxMp = StatByte(stats.mp);
-            actor.BaseMp = StatByte(stats.unboostedMp > 0 ? stats.unboostedMp : stats.mp);
+            actor.HitBaseline = AttributeByte(stats.hit == 0 ? 0x7C : stats.hit);
+            actor.MaxHp = actor.Hp = AttributeByte(stats.hp);
+            actor.BaseHp = AttributeByte(stats.unboostedHp > 0 ? stats.unboostedHp : stats.hp);
+            actor.MaxMp = AttributeByte(stats.mp);
+            actor.BaseMp = AttributeByte(stats.unboostedMp > 0 ? stats.unboostedMp : stats.mp);
             actor.CurrentMp = actor.MaxMp;
-            actor.CurrentAttack = actor.EffectiveAttack = StatByte(stats.atk);
-            actor.CurrentDefense = actor.EffectiveDefense = StatByte(stats.def);
-            actor.BaseAttack = StatByte(stats.unboostedAttack > 0 ? stats.unboostedAttack : stats.atk);
-            actor.BaseDefense = StatByte(stats.unboostedDefense > 0 ? stats.unboostedDefense : stats.def);
-            actor.Agility = StatByte(stats.agility);
-            actor.Luck = StatByte(stats.luck);
+            actor.CurrentAttack = actor.EffectiveAttack = AttributeByte(stats.atk);
+            actor.CurrentDefense = actor.EffectiveDefense = AttributeByte(stats.def);
+            actor.BaseAttack = AttributeByte(stats.unboostedAttack > 0 ? stats.unboostedAttack : stats.atk);
+            actor.BaseDefense = AttributeByte(stats.unboostedDefense > 0 ? stats.unboostedDefense : stats.def);
+            actor.Agility = AttributeByte(stats.agility);
+            actor.Luck = AttributeByte(stats.luck);
+            ClampPermanentAttributes(actor);
         }
 
         private void ResetKohProgression()
@@ -223,7 +229,7 @@ namespace AzureDreamsReimagined
             var entry = floor?.entries == null ? null : Array.Find(floor.entries, data => data.unitId == (int)species);
             if (TryGetLevelStats((int)species, levelOverride ?? SecondTowerMonsterLevel(species) ?? entry?.level ?? 1, out var stats))
                 ApplyFreshStats(actor, stats);
-            else actor.MaxHp = actor.Hp = StatByte(_creatureDefinition ? _creatureDefinition.MaxHealth : 10);
+            else actor.MaxHp = actor.Hp = AttributeByte(_creatureDefinition ? _creatureDefinition.MaxHealth : 10);
             if (allowSpawnSleep && !InTowerTutorial && species != BeldoBossSpecies && !levelOverride.HasValue && _towerRun?.Rng is { } rng)
                 RollMonsterSpawnSleep(actor, rng);
             if (species == MonsterSpecies.TROLL)
@@ -234,6 +240,7 @@ namespace AzureDreamsReimagined
                     _towerRun?.Rng is { } weaponRng ? TowerEncounterTable.RollTrollWeapon(_floor, weaponRng) : (byte)0;
                 if (subtype != 0) actor.Weapon = new DungeonItemEntry(subtype, ItemSystem.Kind.Sword, 0, 0);
             }
+            ClampPermanentAttributes(actor);
             return actor;
         }
 
@@ -332,7 +339,7 @@ namespace AzureDreamsReimagined
         {
             string previous = reserve?.Name ?? FamiliarDisplayName;
             actor.Species = species;
-            actor.Luck = StatByte(actor.Luck + luckDelta);
+            actor.Luck = AttributeByte(actor.Luck + luckDelta);
             if (reserve == null)
             {
                 _hatchedSpecies = species;
@@ -371,6 +378,7 @@ namespace AzureDreamsReimagined
 
         private void ApplyActorLevelGrowth(ActorRecord actor, int level, ref int health)
         {
+            ClampPermanentAttributes(actor);
             level = ClampActorLevel(level);
             int oldLevel = ClampActorLevel(actor.Level);
             bool levelReduced = level < oldLevel;
@@ -400,22 +408,22 @@ namespace AzureDreamsReimagined
                 ((newStats.talents & mask) != 0 ? unboostedDelta : 0);
             int deltaAttack = newStats.atk - oldStats.atk;
             int deltaDefense = newStats.def - oldStats.def;
-            actor.BaseHp = StatByte(actor.BaseHp + (newStats.unboostedHp > 0 ? newStats.unboostedHp - oldStats.unboostedHp : newStats.hp - oldStats.hp));
-            actor.MaxHp = StatByte(oldMax + newStats.hp - oldStats.hp +
+            actor.BaseHp = AttributeByte(actor.BaseHp + (newStats.unboostedHp > 0 ? newStats.unboostedHp - oldStats.unboostedHp : newStats.hp - oldStats.hp));
+            actor.MaxHp = AttributeByte(oldMax + newStats.hp - oldStats.hp +
                 InheritedStatDelta(2, newStats.unboostedHp - oldStats.unboostedHp));
-            actor.BaseMp = StatByte(actor.BaseMp + (newStats.unboostedMp > 0 ? newStats.unboostedMp - oldStats.unboostedMp : newStats.mp - oldStats.mp));
-            actor.MaxMp = StatByte(oldMp + newStats.mp - oldStats.mp +
+            actor.BaseMp = AttributeByte(actor.BaseMp + (newStats.unboostedMp > 0 ? newStats.unboostedMp - oldStats.unboostedMp : newStats.mp - oldStats.mp));
+            actor.MaxMp = AttributeByte(oldMp + newStats.mp - oldStats.mp +
                 InheritedStatDelta(4, newStats.unboostedMp - oldStats.unboostedMp));
-            actor.BaseAttack = StatByte(actor.BaseAttack + (newStats.unboostedAttack > 0 ? newStats.unboostedAttack - oldStats.unboostedAttack : deltaAttack));
+            actor.BaseAttack = AttributeByte(actor.BaseAttack + (newStats.unboostedAttack > 0 ? newStats.unboostedAttack - oldStats.unboostedAttack : deltaAttack));
             deltaAttack += InheritedStatDelta(8, newStats.unboostedAttack - oldStats.unboostedAttack);
-            actor.CurrentAttack = StatByte(actor.CurrentAttack + deltaAttack);
-            actor.EffectiveAttack = StatByte(actor.EffectiveAttack + deltaAttack);
-            actor.BaseDefense = StatByte(actor.BaseDefense + (newStats.unboostedDefense > 0 ? newStats.unboostedDefense - oldStats.unboostedDefense : deltaDefense));
+            actor.CurrentAttack = AttributeByte(actor.CurrentAttack + deltaAttack);
+            actor.EffectiveAttack = AttributeByte(actor.EffectiveAttack + deltaAttack);
+            actor.BaseDefense = AttributeByte(actor.BaseDefense + (newStats.unboostedDefense > 0 ? newStats.unboostedDefense - oldStats.unboostedDefense : deltaDefense));
             deltaDefense += InheritedStatDelta(16, newStats.unboostedDefense - oldStats.unboostedDefense);
-            actor.CurrentDefense = StatByte(actor.CurrentDefense + deltaDefense);
-            actor.EffectiveDefense = StatByte(actor.EffectiveDefense + deltaDefense);
-            actor.Agility = StatByte(actor.Agility + newStats.agility - oldStats.agility);
-            actor.Luck = StatByte(actor.Luck + newStats.luck - oldStats.luck);
+            actor.CurrentDefense = AttributeByte(actor.CurrentDefense + deltaDefense);
+            actor.EffectiveDefense = AttributeByte(actor.EffectiveDefense + deltaDefense);
+            actor.Agility = AttributeByte(actor.Agility + newStats.agility - oldStats.agility);
+            actor.Luck = AttributeByte(actor.Luck + newStats.luck - oldStats.luck);
             if (health > 0) health = Mathf.Clamp(health + actor.MaxHp - oldMax, 0, actor.MaxHp);
             actor.Hp = StatByte(health);
             actor.CurrentMp = Mathf.Clamp(actor.CurrentMp + actor.MaxMp - oldMp, 0, actor.MaxMp);

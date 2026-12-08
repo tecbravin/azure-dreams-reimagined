@@ -24,7 +24,7 @@ namespace AzureDreamsReimagined
             foreach(var resident in residents)
             {
                 if(FindStoryActor(resident.Id)) continue;
-                const float loopRadius=8f;
+                const float loopRadius=6f; // User: tighten the children's orbit by two tiles.
                 const float kikuAngle=-1.166f;
                 const float angularSeparation=.80f;
                 Vector3? placed=null;

@@ -153,9 +153,11 @@ namespace AzureDreamsReimagined
         {
             // Green flash (Reimagined) when the item left the target better off: HP is covered by
             // AdjustItemHealth; here MP and permanent stats.
+            ClampPermanentAttributes(target);
             int mp = target.CurrentMp, maxHp = target.MaxHp, maxMp = target.MaxMp,
                 attack = target.CurrentAttack, defense = target.CurrentDefense, level = target.Level;
             ApplyInventoryEffectCore(item, target, thrown);
+            ClampPermanentAttributes(target);
             bool hpBonus = item.Kind == ItemKind.Herb &&
                 (item.Subtype == 1 || item.Subtype == ShopMedicinalHerbSubtype) && target.MaxHp > maxHp;
             bool mpBonus = IsPitaFruit(item) && target.MaxMp > maxMp;
@@ -258,14 +260,14 @@ namespace AzureDreamsReimagined
             switch (subtype)
             {
                 case 1:
-                    target.BaseAttack = StatByte(target.BaseAttack + 1);
-                    target.CurrentAttack = StatByte(target.CurrentAttack + 1);
-                    target.EffectiveAttack = StatByte(target.EffectiveAttack + 1);
+                    target.BaseAttack = AttributeByte(target.BaseAttack + 1);
+                    target.CurrentAttack = AttributeByte(target.CurrentAttack + 1);
+                    target.EffectiveAttack = AttributeByte(target.EffectiveAttack + 1);
                     return 0;
                 case 2:
-                    target.BaseDefense = StatByte(target.BaseDefense + 1);
-                    target.CurrentDefense = StatByte(target.CurrentDefense + 1);
-                    target.EffectiveDefense = StatByte(target.EffectiveDefense + 1);
+                    target.BaseDefense = AttributeByte(target.BaseDefense + 1);
+                    target.CurrentDefense = AttributeByte(target.CurrentDefense + 1);
+                    target.EffectiveDefense = AttributeByte(target.EffectiveDefense + 1);
                     return 0;
                 case MazarrSeed: ChangeActorLevel(target, 1); break;
                 case 4: Status(target, StatusId.SPEED, 8); return 0;
@@ -280,7 +282,7 @@ namespace AzureDreamsReimagined
                     return target == _playerActor ? 0 : Element.Wind;
                 case LarSeed: ChangeActorLevel(target, -1); break;
                 case 9: Status(target, StatusId.SPEED, -10); return 0;
-                case TovarSeed: target.Luck = StatByte(target.Luck + 1); return 0;
+                case TovarSeed: target.Luck = AttributeByte(target.Luck + 1); return 0;
             }
             return 0;
         }
@@ -481,17 +483,17 @@ namespace AzureDreamsReimagined
         }
 
         private static void RestoreAttack(ActorRecord actor) =>
-            actor.CurrentAttack = (byte)Mathf.Max(actor.CurrentAttack, actor.EffectiveAttack);
+            actor.CurrentAttack = AttributeByte(Mathf.Max(actor.CurrentAttack, actor.EffectiveAttack));
 
         private static void RestoreDefense(ActorRecord actor) =>
-            actor.CurrentDefense = (byte)Mathf.Max(actor.CurrentDefense, actor.EffectiveDefense);
+            actor.CurrentDefense = AttributeByte(Mathf.Max(actor.CurrentDefense, actor.EffectiveDefense));
 
         private void ApplyMedicinalHerb(ActorRecord actor, int recovery = 20)
         {
             int health = actor == _playerActor ? _health : actor == _familiarActor ? _familiarHealth : actor.Hp;
             if (health > 0 && health == actor.MaxHp && actor.MaxHp < byte.MaxValue)
             {
-                actor.BaseHp = StatByte(actor.BaseHp + 1);
+                actor.BaseHp = AttributeByte(actor.BaseHp + 1);
                 actor.MaxHp++;
                 actor.Hp = actor.MaxHp;
             }
@@ -556,8 +558,8 @@ namespace AzureDreamsReimagined
                     bool isFamiliar = actor == _familiarActor || (_blueCollarAlly != null && actor == _blueCollarAlly.Actor);
                     if (actor.MpRaw == actor.MaxMp * 256)
                     {
-                        actor.BaseMp = StatByte(actor.BaseMp + 1);
-                        actor.MaxMp = StatByte(actor.MaxMp + 1);
+                        actor.BaseMp = AttributeByte(actor.BaseMp + 1);
+                        actor.MaxMp = AttributeByte(actor.MaxMp + 1);
                         actor.CurrentMp = actor.MaxMp;
                     }
                     else
@@ -858,6 +860,9 @@ namespace AzureDreamsReimagined
         private int WithItemCombatEffects(ActorRecord actor, int attack, ActorRecord target,
             Vector2Int attackerCell, Vector2Int targetCell, int mixElement = 0, int mixLevel = 0)
         {
+            ClampPermanentAttributes(target);
+            ClampPermanentAttributes(actor);
+            attack = Mathf.Max(1, attack);
             if (BlocksDamage(target)) return 0;
             var weapon = CombatGear(actor, false);
             if (IsSword(weapon, RustySwordSubtype) && RollCombatItemEffect(10)) return 0;
@@ -878,7 +883,7 @@ namespace AzureDreamsReimagined
                 if (Combat.HasStatus(target, StatusId.BLIND)) target.Flags1C |= ActorFlag.BLIND;
                 byte weaponAccuracy = PhysicalWeaponAccuracy(actor, weapon, attackerCell, targetCell);
                 actor.HitBaseline = Combat.HasStatus(actor, StatusId.BLIND)
-                    ? StatByte(weaponAccuracy - 32)
+                    ? AttributeByte(weaponAccuracy - 32)
                     : weaponAccuracy;
                 // killer/update_eligible_actor_action_alt.c: psyched attacks temporarily use Luck 255.
                 actor.Luck = actor.Species == (byte)MonsterSpecies.KILLER &&
@@ -893,6 +898,14 @@ namespace AzureDreamsReimagined
                 {
                     var prepared = Combat.PrepareDirectionalAttack(actor, target, rng);
                     if (prepared == null) { NoteTowerEvasion(actor, target); return 0; }
+                    // Remake minimum 1% evasion, supplementing only a capable target's
+                    // already-failed native dodge roll; disabled dodging stays disabled.
+                    if (!Combat.IsIncapacitatedForPhysicalAttack(target))
+                    {
+                        var (dodges, outcomes) = Combat.PhysicalDodgeRoll(target);
+                        if (dodges * 100 < outcomes && AdjustRolledChance(false, dodges, outcomes, 0))
+                        { NoteTowerEvasion(actor, target); return 0; }
+                    }
                     if (target == _playerActor && actor != _playerActor && KohHasSet(EquipmentSet.KungFu) && RollCombatItemEffect(10))
                     { NoteTowerEvasion(actor, target); return 0; }
                     if (actor == _playerActor && KohHasSet(EquipmentSet.Terraform)) TryTerraform(attackerCell, targetCell);
@@ -946,7 +959,7 @@ namespace AzureDreamsReimagined
                 ? KohLuckAtTowerTurn(_completedTowerTurns)
                 : actor.Luck;
             if (Combat.HasStatus(actor, StatusId.CURSE)) luck = luck * 3 / 4;
-            return (byte)Mathf.Clamp(luck, 0, byte.MaxValue);
+            return AttributeByte(luck);
         }
 
         private static int KohLuckAtTowerTurn(int turn)
@@ -991,7 +1004,7 @@ namespace AzureDreamsReimagined
                 if (weapon.Subtype == 15)
                 {
                     int distance = Mathf.Abs(targetCell.x - attackerCell.x) + Mathf.Abs(targetCell.y - attackerCell.y);
-                    accuracy = Mathf.Max(0, accuracy - Mathf.Max(0, distance - 1) * 4);
+                    accuracy = Mathf.Max(1, accuracy - Mathf.Max(0, distance - 1) * 4);
                 }
                 return (byte)accuracy;
             }
@@ -1000,8 +1013,13 @@ namespace AzureDreamsReimagined
         }
 
         // Change an existing binary roll while preserving its outcome for an unmodified chance.
+        private static int MinimumCombatChanceAdjustment(int favorable, int total, int adjustment) =>
+            Mathf.Clamp(adjustment, total - favorable * 100, (total - favorable) * 100);
+
         private bool AdjustRolledChance(bool success, int favorable, int total, int adjustment)
         {
+            // Numerator is favorable*100+adjustment over total*100: floor at 1%.
+            adjustment = MinimumCombatChanceAdjustment(favorable, total, adjustment);
             if (!success && adjustment > 0)
                 return RollSpawnRange(100 * (total - favorable)) < adjustment;
             if (success && adjustment < 0)
@@ -1018,6 +1036,8 @@ namespace AzureDreamsReimagined
 
         private static int WandSpellPower(DungeonItemEntry wand, int power, int spellLevel, int element)
         {
+            // Archmage applies the elemental wands' multiplier to every genus.
+            if (IsArchmageWand(wand)) return power * 2 + spellLevel;
             if (wand?.Kind != ItemKind.Wand || wand.Subtype is < ItemSystem.Id.ScarletWand or > ItemSystem.Id.GulfWand ||
                 (GearElement(wand) & element) == 0) return power;
 
@@ -1028,6 +1048,8 @@ namespace AzureDreamsReimagined
 
         private int SpellOrImpactDamage(ActorRecord target, int power, int spellLevel, int element = 0, ActorRecord caster = null)
         {
+            ClampPermanentAttributes(target);
+            ClampPermanentAttributes(caster);
             if (BlocksDamage(target)) return 0;
             var shield = ActiveCombatShield(target);
             byte oldDefense = target.CurrentDefense;

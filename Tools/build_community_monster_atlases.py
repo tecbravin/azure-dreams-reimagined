@@ -133,6 +133,12 @@ def build_streaming_actions(species):
         action: [source_frames(species, first_animation + direction) for direction in range(5)]
         for action, first_animation in ACTION_GROUPS
     }
+    # Pulunpa group20 is upright; native group30..34 holds lying cels43/47/51/55/59.
+    if species == 21:
+        extracted["sleep"] = extracted["special_30"]
+    # The native default tables for these species select group5, the fidget loop.
+    if species in (7, 8, 38, 41, 44):
+        extracted["idle"] = extracted["walk"]
     available_actions = [action for action, _ in ACTION_GROUPS if any(extracted[action])]
     action_names = available_actions + [action for action in RUNTIME_ACTIONS if action not in available_actions]
     actions = []
@@ -180,6 +186,12 @@ def build(species):
         action: [source_frames(species, first_animation + direction) for direction in range(5)]
         for action, first_animation in ACTION_GROUPS
     }
+    # Pulunpa group20 is upright; native group30..34 holds lying cels43/47/51/55/59.
+    if species == 21:
+        extracted["sleep"] = extracted["special_30"]
+    # The native default tables for these species select group5, the fidget loop.
+    if species in (7, 8, 38, 41, 44):
+        extracted["idle"] = extracted["walk"]
     atlas = Image.new("RGBA", (21 * CELL, 5 * CELL))
     replacements = retail_banks(species)
     groups = (("idle", 0, 2), ("walk", 2, 5), ("attack", 7, 5),

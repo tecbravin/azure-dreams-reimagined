@@ -23,7 +23,7 @@ namespace AzureDreamsReimagined
         private void CheckGroundItemOnArrival()
         {
             if (_discardedUnderKoh != _playerCell) _discardedUnderKoh = null;
-            if (!EnteredTowerCell(_playerFrom, _playerCell) || _discardedUnderKoh == _playerCell) return;
+            if (!EnteredTowerCell(_towerTurnPlayerFrom, _playerCell) || _discardedUnderKoh == _playerCell) return;
             var item = _towerItemTraps?.GetItemAt(_playerCell);
             if (item == null) return;
             if (IsBlueCollar(item)) PutGroundItemInBag(_playerCell);

@@ -79,6 +79,7 @@ namespace AzureDreamsReimagined
             AssetMode.Changed -= RefreshReimaginedPresentation;
             StreamedTextures.Ready -= OnStreamedTextureReady;
             HideFlameFire();
+            ResetHdIdleBreathing();
         }
 
         // A streamed HD atlas or variant mask finished downloading: switch from the Classic art.
@@ -298,7 +299,9 @@ namespace AzureDreamsReimagined
             int action = _defeated ? 6 : hit ? 5 : _sleeping ? 4 :
                 _progress < 1f ? (_casting ? 3 : 2) : _walking ? 1 : 0;
             var sequence = _hdActions[action].directions[octant & 7];
-            bool loop = action is 0 or 4;
+            // Pulunpa's original groups25..29 lower the body; group30..34
+            // holds the last lying pose. Do not repeat the fall while asleep.
+            bool loop = action is 0 or 4 && !(action == 4 && _hdSpecies == 21);
             // The turn controls walk/attack/hit duration. Preserve source tick
             // weights within that duration; idle/sleep retain the old 8-cel/s pace.
             float progress = action switch
@@ -311,6 +314,7 @@ namespace AzureDreamsReimagined
                 _ => AnimationTime * CommunityFramesPerSecond / sequence.frames.Length
             };
             int frame = HdFrameAt(sequence, progress, loop);
+            PresentHdIdleBreathing(action == 0, AnimationTime);
             _renderer.sprite = _hdFrames[frame];
             _renderer.flipX = _hdLayout.flipX[octant & 7];
             UpdateHypnosisWatch(action == 3, _progress, octant);
@@ -350,6 +354,7 @@ namespace AzureDreamsReimagined
 
         private void ReleaseReimaginedFrames()
         {
+            ResetHdIdleBreathing();
             ReleaseHypnosisWatch();
             ReleaseFlameFire();
             if (_hdFrames != null) foreach (var sprite in _hdFrames) if (sprite) ReleaseSprite(sprite);

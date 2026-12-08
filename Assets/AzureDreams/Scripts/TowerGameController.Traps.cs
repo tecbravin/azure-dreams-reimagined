@@ -308,12 +308,19 @@ namespace AzureDreamsReimagined
                 ? _towerItemTraps.TryTriggerTrap(cell, deferMinimapReveal)
                 : TrapAt(cell)?.Spring(deferMinimapReveal) == true;
             if (!sprung) return;
+            ClampPermanentAttributes(actor);
             RefreshTrapMarker(cell);
             var effect = TrapAt(cell).Effect;
             bool audible = TrapSoundAudible(effect, actor, cell);
             if (audible) PlayTrapSound(TrapCue(effect));
             switch (effect)
             {
+                case TowerTrapEffect.Stench:
+                    // Remake addition: Weaken uses current stats, cured by restoratives/return.
+                    // Permanent and effective baselines remain intact; stats never fall below 1.
+                    if (actor.CurrentAttack > 1) actor.CurrentAttack--;
+                    if (actor.CurrentDefense > 1) actor.CurrentDefense--;
+                    break;
                 case TowerTrapEffect.Rust:
                     if (RustEquippedGear(actor) && audible) PlayTrapSound("615");
                     break;
@@ -368,7 +375,13 @@ namespace AzureDreamsReimagined
                         DamageFromTrap(actor, 10, "a Slam trap", "uma armadilha de impacto")));
                     break;
             }
-            if (actor == _playerActor && effect != TowerTrapEffect.Rust)
+            if (effect == TowerTrapEffect.Stench)
+            {
+                string name = TowerCombatName(actor);
+                _message = T($"{name} triggers a Stench trap. ATK and DEF decrease by 1 (minimum 1).",
+                    $"{name} ativa uma armadilha de fedor. ATK e DEF diminuem em 1 (mínimo 1).");
+            }
+            else if (actor == _playerActor && effect != TowerTrapEffect.Rust)
             {
                 var name = TrapDisplayName(effect);
                 _message = T($"Koh steps on a trap ({name}).", $"Koh pisa em uma armadilha ({name}).");
@@ -377,6 +390,7 @@ namespace AzureDreamsReimagined
 
         private string TrapDisplayName(TowerTrapEffect effect) => effect switch
         {
+            TowerTrapEffect.Stench => T("Stench", "Fedor"),
             TowerTrapEffect.Blind => T("Blinder", "Cegueira"),
             TowerTrapEffect.Bomb => T("Bomb", "Bomba"),
             TowerTrapEffect.Bump => T("Bump", "Despertar"),

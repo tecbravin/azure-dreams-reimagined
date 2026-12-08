@@ -840,6 +840,8 @@ namespace AzureDreamsReimagined
             _weaponIcon = weaponIcon;
             _shieldIcon = shieldIcon;
             _equippedWeaponIsSword = weaponKind == ItemKind.Sword;
+            _archmageWandEquipped = weaponKind == ItemKind.Wand && weaponSubtype == TowerGameController.ArchmageWandSubtype;
+            if (_archmageWandEquipped) weaponSubtype = ItemSystem.Id.TrainedWand;
             _weaponRow = (weaponKind, weaponSubtype) switch
             {
                 (ItemKind.Sword, >= 1 and <= EquipmentSwords) => weaponSubtype - 1,
@@ -907,6 +909,7 @@ namespace AzureDreamsReimagined
             Sprite shieldFrame = EquipmentFrame(_shieldRow, facingRow);
             SetHandSprite(ref _rightWeapon, weaponFrame ? weaponFrame : _weaponIcon, "Koh right-hand weapon");
             SetHandSprite(ref _leftShield, shieldFrame ? shieldFrame : _shieldIcon, "Koh left-arm shield");
+            PresentArchmageGemTint();
             PositionHand(_rightWeapon, false, weaponFrame, 0.255f, 0.20f, 0.43f,
                 handsFree && !(TowerWandEquipped && _lifting) && !(walking && running), swing);
             PositionHand(_leftShield, true, shieldFrame, 0.195f, 0.22f, 0.39f, handsFree && !_lifting && !(walking && running), 0f);

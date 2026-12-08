@@ -137,11 +137,17 @@ namespace AzureDreamsReimagined
         {
             // InputActions own keyboard confirmation. Do not let IMGUI submit a
             // focused button again on Space; text fields still receive their spaces.
+            if (ConsumeMobileGuiTap(rect)) return true;
             var current = Event.current;
             var type = current.type;
             bool space = current.keyCode == KeyCode.Space &&
                 type is EventType.KeyDown or EventType.KeyUp;
-            if (!space) return GUI.Button(rect, content, style);
+            if (!space)
+            {
+                bool clicked = GUI.Button(rect, content, style);
+                if (clicked) _mobileTapConsumedFrame = Time.frameCount;
+                return clicked;
+            }
             current.type = EventType.Ignore;
             try { return GUI.Button(rect, content, style); }
             finally { current.type = type; }

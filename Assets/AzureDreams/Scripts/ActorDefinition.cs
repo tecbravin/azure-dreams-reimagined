@@ -16,15 +16,15 @@ namespace AzureDreamsReimagined
         [SerializeField] private string _displayName = "New Actor";
         [SerializeField] private ActorKind _kind;
         [Min(1)] [SerializeField] private int _maxHealth = 10;
-        [Min(0)] [SerializeField] private int _attackDamage = 2;
+        [Min(1)] [SerializeField] private int _attackDamage = 2;
         [Min(0f)] [SerializeField] private float _moveDelay = 0.16f;
         [SerializeField] private Color _tint = Color.white;
         [SerializeField] private Texture2D _albedoTexture;
 
         public string DisplayName => _displayName;
         public ActorKind Kind => _kind;
-        public int MaxHealth => _maxHealth;
-        public int AttackDamage => _attackDamage;
+        public int MaxHealth => Mathf.Max(1, _maxHealth);
+        public int AttackDamage => Mathf.Max(1, _attackDamage);
         public float MoveDelay => _moveDelay;
         public Color Tint => _tint;
         public Texture2D AlbedoTexture => _albedoTexture;
@@ -35,7 +35,7 @@ namespace AzureDreamsReimagined
             _displayName = displayName;
             _kind = kind;
             _maxHealth = Mathf.Max(1, maxHealth);
-            _attackDamage = Mathf.Max(0, attackDamage);
+            _attackDamage = Mathf.Max(1, attackDamage);
             _moveDelay = Mathf.Max(0f, moveDelay);
             _tint = tint;
             _albedoTexture = albedoTexture;

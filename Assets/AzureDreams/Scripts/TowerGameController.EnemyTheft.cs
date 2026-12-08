@@ -183,8 +183,12 @@ namespace AzureDreamsReimagined
             if (_thiefMidCells.TryGetValue(creature.Actor, out var middle))
                 return progress < 0.5f ? TowerStepPosition(origin, middle, progress * 2f)
                     : TowerStepPosition(CellPosition(middle), creature.Cell, progress * 2f - 1f);
-            var position = TowerStepPosition(origin, creature.Cell, progress);
-            if (_pendingEnemyThefts.Contains(creature.Actor))
+            bool theftDash = _pendingEnemyThefts.Contains(creature.Actor);
+            // Mild ease-in/out on ordinary tile movement; keep the existing turn
+            // duration, endpoints and special theft dash timings unchanged.
+            float walkProgress = theftDash ? progress : SmoothMonsterStepProgress(progress);
+            var position = TowerStepPosition(origin, creature.Cell, walkProgress);
+            if (theftDash)
             {
                 // Retail action state 0x17: a quick dash at Koh, then a slower hop back to its tile.
                 float reach = progress < TheftDashShare ? progress / TheftDashShare

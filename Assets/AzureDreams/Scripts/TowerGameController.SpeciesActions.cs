@@ -308,7 +308,7 @@ namespace AzureDreamsReimagined
                     !SpendMonsterMp(caster, RockMpCost)) continue;
                 var name = TowerCombatName(caster);
                 var actor = CreateTowerEnemy((MonsterSpecies)RockSpecies, 1, allowSpawnSleep: false);
-                actor.MaxHp = actor.Hp = StatByte(actor.MaxHp + caster.Level * 2 + RollSpawnRange(4));
+                actor.MaxHp = actor.Hp = AttributeByte(actor.MaxHp + caster.Level * 2 + RollSpawnRange(4));
                 SetActorCell(actor, cell);
                 var view = CreateMarker(cell, "Volcano Rock", _wallMaterial, PrimitiveType.Sphere, 0.78f, 0.39f);
                 view.AddComponent<TowerObstacleArtView>().Initialize(false);

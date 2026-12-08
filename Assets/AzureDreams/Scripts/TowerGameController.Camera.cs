@@ -37,6 +37,12 @@ namespace AzureDreamsReimagined
         // Scroll zoom on its own so minigames that consume input (bowling) can still zoom.
         private void ReadCameraZoom()
         {
+            if (_mobileControls && _mobileControls.Gestures)
+            {
+                float pinch = _mobileControls.Gestures.ConsumeZoomDelta();
+                if (Mathf.Abs(pinch) > .0001f)
+                    _cameraZoom = Mathf.Clamp(_cameraZoom * Mathf.Exp(-pinch), .55f, 1.8f);
+            }
             float scroll = (_zoomInAction?.WasPressedThisFrame() == true ? 1f : 0f) -
                 (_zoomOutAction?.WasPressedThisFrame() == true ? 1f : 0f);
             if (Mathf.Abs(scroll) > 0.01f)
@@ -48,6 +54,8 @@ namespace AzureDreamsReimagined
             ReadCameraZoom();
             if (_rotateLeftAction?.WasPressedThisFrame() == true) _cameraYawOffset -= 45f;
             if (_rotateRightAction?.WasPressedThisFrame() == true) _cameraYawOffset += 45f;
+            if (_mobileControls && _mobileControls.Gestures)
+                _cameraYawOffset += 45f * _mobileControls.Gestures.ConsumeRotationSteps();
             _cameraYawOffset = Mathf.Repeat(_cameraYawOffset, 360f);
         }
 

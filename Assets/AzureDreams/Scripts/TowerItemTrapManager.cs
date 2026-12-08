@@ -11,7 +11,7 @@ namespace AzureDreamsReimagined
     internal enum TowerTrapEffect
     {
         Slam, Rust, Poison, Frog, Blind, Chaos, Prison, Bomb, Bump, Crack,
-        GoUp, Reversal, Seal, Sleep, Slow, Upheaval, Warp, GoDown
+        GoUp, Reversal, Seal, Sleep, Slow, Upheaval, Warp, GoDown, Stench
     }
 
     public sealed class TowerTrapState
@@ -299,7 +299,7 @@ namespace AzureDreamsReimagined
             TowerTrapEffect.Prison, TowerTrapEffect.Bomb, TowerTrapEffect.Bump,
             TowerTrapEffect.Crack, TowerTrapEffect.Upheaval, TowerTrapEffect.Seal,
             TowerTrapEffect.Sleep, TowerTrapEffect.Slow, TowerTrapEffect.Warp,
-            TowerTrapEffect.Reversal, TowerTrapEffect.GoUp, TowerTrapEffect.GoDown
+            TowerTrapEffect.Reversal, TowerTrapEffect.GoUp, TowerTrapEffect.GoDown, TowerTrapEffect.Stench
         };
 
         private static TowerTrapEffect GeneratedTrapEffect(int floor, int index)
@@ -324,9 +324,10 @@ namespace AzureDreamsReimagined
                 8 => TowerTrapEffect.Slam, 9 => TowerTrapEffect.Sleep, 10 => TowerTrapEffect.Blind,
                 11 => TowerTrapEffect.Poison, 12 => TowerTrapEffect.Prison, 13 => TowerTrapEffect.Frog,
                 14 => TowerTrapEffect.Bump, 15 => TowerTrapEffect.Crack, 16 => TowerTrapEffect.Upheaval,
-                17 => TowerTrapEffect.Seal, 18 => TowerTrapEffect.Rust, _ => default
+                17 => TowerTrapEffect.Seal, 18 => TowerTrapEffect.Rust, 20 => TowerTrapEffect.Stench, _ => default
             };
-            return id >= 1 && id <= 18 && id != 6;
+            // ID20 is the remake Stench addition; retail IDs stay unchanged.
+            return (id >= 1 && id <= 18 && id != 6) || id == 20;
         }
 
         /// <summary>
@@ -548,7 +549,7 @@ namespace AzureDreamsReimagined
         // ported. Do not claim retail fidelity for item spawns.
         private CoreItem RollRareFloorItem()
         {
-            // Six distinct outcomes out of 5,000, one per rare item (Dark Shield included).
+            // Seven distinct outcomes out of 5,000, one per rare item (Dark Shield included).
             return _rareLootRng.Next(5000) switch
             {
                 0 => CreateTowerEquipment(CoreItems.Kind.Sword, 15, _rareLootRng.Next(1024)), // Bow Gun
@@ -557,6 +558,7 @@ namespace AzureDreamsReimagined
                 3 => CoreItems.CreateFloorItem(7, CoreItems.Kind.Fruit, 0), // Roche Fruit
                 4 => CreateTowerEquipment(CoreItems.Kind.Wand, 2, _rareLootRng.Next(1024)), // Trained Wand
                 5 => CreateTowerEquipment(CoreItems.Kind.Shield, TowerGameController.DarkShield, _rareLootRng.Next(1024)), // Dark Shield
+                6 => CreateTowerEquipment(CoreItems.Kind.Wand, 11, _rareLootRng.Next(1024)), // Archmage Wand
                 _ => null
             };
         }

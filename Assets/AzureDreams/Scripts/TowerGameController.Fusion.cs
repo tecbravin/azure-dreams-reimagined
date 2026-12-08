@@ -138,19 +138,20 @@ namespace AzureDreamsReimagined
 
         private static void ApplyFusionTalents(ActorRecord actor, int talents)
         {
+            ClampPermanentAttributes(actor);
             int old = actor.StatusFlags;
             int Delta(int mask, int basis) =>
                 StatByte((talents & mask) != 0 ? basis * 2 : basis) -
                 StatByte((old & mask) != 0 ? basis * 2 : basis);
             int hpDelta = Delta(2, actor.BaseHp);
-            actor.MaxHp = StatByte(Mathf.Max(1, actor.MaxHp + hpDelta));
+            actor.MaxHp = AttributeByte(Mathf.Max(1, actor.MaxHp + hpDelta));
             actor.Hp = (byte)Mathf.Clamp(actor.Hp + hpDelta, 1, actor.MaxHp);
-            actor.MaxMp = StatByte(actor.MaxMp + Delta(4, actor.BaseMp));
+            actor.MaxMp = AttributeByte(actor.MaxMp + Delta(4, actor.BaseMp));
             int attackDelta = Delta(8, actor.BaseAttack), defenseDelta = Delta(16, actor.BaseDefense);
-            actor.CurrentAttack = StatByte(actor.CurrentAttack + attackDelta);
-            actor.EffectiveAttack = StatByte(actor.EffectiveAttack + attackDelta);
-            actor.CurrentDefense = StatByte(actor.CurrentDefense + defenseDelta);
-            actor.EffectiveDefense = StatByte(actor.EffectiveDefense + defenseDelta);
+            actor.CurrentAttack = AttributeByte(actor.CurrentAttack + attackDelta);
+            actor.EffectiveAttack = AttributeByte(actor.EffectiveAttack + attackDelta);
+            actor.CurrentDefense = AttributeByte(actor.CurrentDefense + defenseDelta);
+            actor.EffectiveDefense = AttributeByte(actor.EffectiveDefense + defenseDelta);
             actor.StatusFlags = talents;
         }
 

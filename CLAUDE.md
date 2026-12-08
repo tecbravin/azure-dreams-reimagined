@@ -4058,3 +4058,101 @@ Red plants: new ImageGen leaf-cluster/flower transparent atlas packed 1024x512 w
 - [complete] 2026-12-07 — Commit do projeto sem ArtExperiments: pasta removida apenasdoindiceGit (arquivoslocaispreservados), .gitignore mantemexclusao. Perfisnavegador/playerslocais Validation/UnityPlayCrashDiagnostic, AssetBundles Validation/WebDeferredResourcePacks e ProjectSettings/*.before-diag tambemexcluidos dopacote. Codigo/assetsruntime/docs/fixtures restantes incluidos. Semreescreverhistorico/remotopush. CompilacaoEditor nao repetida(tarefaGit;pluginUnityindisponivel),ultimasalteracoespassaram2026-12-06.
 
 - [complete] 2026-12-07 — Auditoria/limpeza dos4commitslocais: ab327c9 haviaintroduzidoArtExperiments(20150arquivos) eValidation(69939);dc9950c adicionou409Validation. Recriadas4arvores semambasaspastas,sobrebase1f59145confirmadacommainsRemoto. Codigo/assetsdemaispreservados,arquivoslocaisintactos,ignoreambas. Backup refs/backup/before-art-validation-cleanup. Sempush/forcepush. Evidencia local Validation/GitCleanup/report.json e mapa de hashes;verificacao automatica4trees eparidadedemaispaths.
+
+
+## 2026-12-07 — Automatic mobile controls
+
+RuntimeDeviceProfile detects native handhelds and WebGL phones/tablets (including iPad desktop UA through MobileDevice.jslib). MobileControlsOverlay builds a safe-area uGUI Canvas with official Input System OnScreenStick/OnScreenButton; MobileGameInputDevice isolates touch from physical gamepad overrides. TowerGameController.MobileInput binds all existing gameplay/menu/camera actions; InputBindings displays touch labels and accepts mobile-only input. Menus retain raised navigation/confirm/cancel; underlying IMGUI ignores pointer events on controls. Focus/pause resets both official shared state and virtual device, preventing stuck buttons. No changes to desktop defaults or saves. See Documentation/MobileControls.md.
+
+Validation/MobileControls: compilation PASS zero errors/warnings, isolated InputTestFixture eight checks PASS (simultaneous buttons, movement, independent device, menu mode, focus loss, teardown), JS seven profiles PASS, GPU portrait/landscape previews inspected and overlapping camera/face buttons corrected. Initial fixture SendMessage triggered ShouldRunBehaviour assertion in Edit Mode; replaced with reflection, final run passed without new assertions. Console retains historical fixture assertions and two package UAC0009 warnings; not cleared. No Play, owner saves, physical-device gameplay or new build. Graphify query/update attempted, unavailable (uv trampoline canonicalization failure); CODE_INDEX regenerated, 484 C# scripts. Package manifest/lock and tinified.zip.meta changes already present were left intact.
+
+
+## 2026-12-07 — Device Simulator touch detection fix
+
+RuntimeDeviceProfile originally queried host Application/SystemInfo, so desktop remained non-mobile in Simulator. Now uses UnityEngine.Device wrappers; MobileControlsOverlay aliases Device.Screen for safe area/dimensions. MobileInput refresh can create/remove overlay when Game/Simulator switches after initialization (Editor only); BindTouch checks existing path to avoid repeated bindings. Native/WebGL detection behavior retained.
+
+Compiled PASS zero errors/warnings. Actual active Simulator read nativeMobile=false versus simulatedMobile=true; isolated inactive controller creates overlay through Refresh and preserves exactly16bindings for3recreatecycles, PASS. Existing eight input checks PASS, no new Console errors; old test assertions kept. No Play/build/saves. Evidence Validation/MobileControls/{SimulatorBefore,SimulatorInspect.cs,SimulatorValidate.cs,simulator-result.txt}; Documentation/MobileControls.md updated. Graphify query unavailable uv trampoline; small targeted correction, no class refactor.
+
+
+## 2026-12-07 — Tower automatic pickup restored
+
+Sequential phase transitions overwrote _playerFrom with Koh's arrived position before final CompleteTowerCell, so CheckGroundItemOnArrival rejected every normal step as stationary. BeginSequentialTowerTurn now retains _towerTurnPlayerFrom once per player command; arrival pickup uses this origin. Per-phase snapshots for interpolation/traps remain intact; existing inspect, discarded-underfoot and inventory-capacity rules preserved. Movement, SequentialTurns and GroundItems changes.
+
+Validation/PickupLog/Pickup.cs: actual turn/walk through phases picks up once, starts pickup view, proves phase origin differs from command origin, waiting on discarded item leaves it, full inventory leaves item; 12 checks PASS. PartyWalking regression5cases424checksPASS. No Play/saves/build. Compile zero errors/warnings, no new Console errors. Graphify query unavailable uv trampoline; index updated.
+
+## 2026-12-07 — Log expiration: 8 seconds without messages / 6 seconds without input
+
+_messageStackActivity now records new messages only; town movement and all turn phases no longer extend it. Separate _messageInputActivity records held movement, keyboard, pointer, touchscreen and mapped gamepad/mobile actions through TickMappedInput. Log clears on either8seconds since last line or6seconds since last input; a newly arriving line gets a fresh reading window even after long inactivity. Existing dialogue-clears-log and protected offer/dialogue UI unchanged. Uses unscaled clock, no loop allocations.
+
+Validation/PickupLog/Log.cs eight checks PASS: active movement cannot extend beyond8s without messages; idle timeout6s; new message resets reading window; input never resurrects cleared history. CompilationPASS/Console no new errors. No gameplay/physical device test. Backups in Before; CODE_INDEX regenerated.
+
+
+## 2026-12-07 — Mobile menu/choice taps and Kewne name confirmation
+
+MobileInput captures InputSystem primary-touch release, Simulator mouse fallback; shared PointerButton consumes in scaled GUI coordinates. Native mouse callbacks mark token consumed too; one tap cannot trigger underlying continuation. Overlay BlocksScreenPoint excludes virtual controls without allocating Event in Update. DrawContinuePrompt expands mobile continuation to free screen; plain resident/object/visitor dialogue supports same behavior. Choices and text editing retain explicit selection; bath pointer-down handler preserved without duplicate release. Existing keyboard/gamepad behavior retained. Tutorial.cs Kewne Naming replaces page-corner-only confirmation with right-side Confirm/Confirmar button, separate textfield and10unitgap; mobileOK also accepted.
+
+CompilePASS zero errors/warnings. Validation/MobileTaps/Validate.cs isolated EditorWindow GUI15checksPASS: scaled shared menu hit, actualchoice row, actualcontinueanywhere once, disabled/stale handling, namingfieldnotconfirm/namebuttonadvances preservingtrimmedname. Capture.cs10checksPASS actual InputSystem touch begin/end andconversion,15buttons+stick/focus/teardown regressions. No gameplay/Play/saves/build/physicaldevice test. Graphifyquery unavailableuvtrampoline; delegated graph explorer hit provider usage limit (no findings), root completed direct mapping. Documentation/MobileControls.md and CODE_INDEX updated. BackupsValidation/MobileTaps/Before.
+
+
+## 2026-12-07 — White town flower edge cleanup and petal relief
+
+TownCaptured URP/Built-in now clips white HD petal alpha at.24 (previous.01), rejecting weak edge fragments. White material variant3 additionally clips near-black backing by maxRGB<.065, leaving normal green leaf shading. TownFlowerDetail supplies shallow cupped corolla/raised petal relief lighting in flower-local UV, preserving white/yellow art. This is shading for perceived volume, not new3Dgeometry. Native Classic variant0 and pink/yellow variants bypass changes; no raster/assets/metas/colliders changed.
+
+Evidence: source WhiteFlower.png contained zero visible black pixels and5756weakalpha pixels; current actualGPUplanter baseline showedflatcorollas. Render preview inspected after changes (first shading too grey, adjustedshade .85+.30light). Validation/WhiteFlowerVolume Baseline.cs/Render.cs/Inspect.cs/Validate.cs,Before shader backups,baseline.png/after.png. ShaderUtil zero messages,compileup_to_date zero errors/warnings; GPUdiff147426pixels/29588lightpixels,2darkdifferencesallowedatcutoutedge. Exactuserreportedblackpixelcase not supplied inthisturn, so removed weakfringe/nativebacking rather than claiming exactreproduction. Initial Inspect JSON serialization failed onVector2.normalizedrecursion; fixed stringcoords, no runtimeerror. Initial pixeltest overstrict rejected2edgepixels; clarifiedcutout tolerance. Console no newentries; semPlay/build/saves. User exitedPlay before preview. Graphifyquery unavailableuvtrampoline.
+
+
+## 2026-12-07 — Fountain children orbit tightened by two tiles
+
+SpawnFountainTownspeople loopRadius8->6, center(64,72), .8rad following gap and .28rad/s preserved. NPCController ConfigureCircularPatrol previously rejected any requested radius below6.5; minimumRadius now min(6.5,requested), retaining collision checks and existing fallback behavior for larger routes. Both styles; no sprites/saves changed.
+
+CompilePASS zero errors/warnings. Validation/FountainCircle/Circle.cs18000ticks30/60/240fpsPASS: radiuserror.00001001, ground maintained, patrol active, separation.79533rad (~.8, bounded collision timestep). Uses representative fountain footprintRect60,68,8,8; full authored town orbit not visually played. Console no new errors. BackupsBefore;noPlay/build/saves. Graphifyquery failed uvtrampoline; no class refactor.
+
+
+## 2026-12-07 — Mild smoothing of tower enemy tile steps
+
+CreaturePresentationPosition now passes ordinary moves through SmoothMonsterStepProgress:65%linear+35%cubicSmoothStep. Slightly reduced start/end speed (.65 normalized, previously1), center1.175, same duration/endpoints/midpoint. No actorlogic/scheduling/death/AIchanges; Koh/familiarpositions unchanged. Picket theftdash andtwolegcornerescape retain exact original interpolation. Allocationfree arithmetic only. Movement.cs helper/EnemyTheft.cs call, both graphics modes.
+
+CompilePASS zero errors/warnings; Validation/MonsterWalkSmoothing/Validate.cs2011checksPASS (1001samplesmonotonicdiagonal/support/endpoints/midpoint/clamp, theftdash/twolegspecials); PartyWalking5cases424checksPASS including distantfastforward/nearmovementphase. Console no newerrors. No livegame visualcomparison/Play/build/saves or framebenchmark; mild subjective feel still to assess in gameplay. BackupsBefore; CODE_INDEXregenerated. Graphifyqueryfailed uvtrampoline; targeted helper, no classrefactor.
+
+
+## 2026-12-07 — Sono do Pulunpa restaurado (Codex)
+A folha HD tinha sleep mapeado a idle0/2 por direcao; a folha chamada sleep em FullSheet-v1 repetia essas poses. Fonte extraida ../extracted_assets/rom_monster_sprites/21_Pulunpa.json: grupo25..29 baixa o corpo40..43/44..47/etc, grupo30..34 segura43/47/51/55/59, grupo35..39 faz retorno. Interpretacao de sono pelo desenho/encadeamento (nao foi tracado callback original inteiro). HD reutiliza as60poses existentes: sleep passa pelos4cels de queda e segura o ultimo; MonsterTurnSpriteView.Reimagined nao repete a queda para especie21. Classic streaming e10cels de fallback agora apontam ao quadro deitado do grupo30, sem modificar demais pixels. Generadores build_community_monster_atlases.py e install_pulunpa_hd.py preservam correcao. Sem novos atlasHD/blobs/masks/recolor/downloads.
+Validation/PulunpaSleep Before,PackClassic.cs,Validate.cs/result.txt:48checks Editor parado PASS, selecaoHD8direcoes/5tempos/hold/wake, pixelparityClassic fora10cels; offline demaisacoes/manifests preservados/PythonASTPASS. Compile0erros0avisos; Console ultimasentradas semnovoserros. SemPlay/build/saves; sensacao visual na partida nao observada. Graphify query falhou uvtrampoline.
+
+
+## 2026-12-07 — Prefabs mobile editaveis cidade/torre (Codex)
+Criados Resources/UI/Mobile/CityControls.prefab e TowerControls.prefab, Canvas1280x720 safearea com OnScreenStick/15OnScreenButton oficiais, referencias serializadas Overlay. City desativa lift/face; torre todasacoes. Movement agrupa base/handle para editar posicao junto. Build reutiliza layout existente e preserva custompos/size/color/text; labels padrao traduzidas na inicializacao, Menu Navigation Offset configuravel restaura offsets. TowerGameController.MobileInput carrega via AssetMode e troca em mudanca Area.Town/Tower(cidade inclui interiores), soltando controles antesdeShutdown; hostcontainerlimpo. Sem cena modificada.
+Compile0errors0warnings;71checksEditor prefabs/contexto/paridadevisual/mapeamento/cleanup, InputFixture10checks prefabreal, previewGPUtower1280inspecionado. YAMLreaderreferenciasinternas/GUIDOverlayPASS (contagempathagente incluia stick; Editorconfirma15buttons). Duasfixturesiniciais adicionavamOverlayduplicado→AddCanvasnull; corrigidasGetComponent eultimasrodadasPASS. SemPlay/build/saves/celularfisico. Documentation/MobileControls.md;Validation/MobilePrefabs. Graphify query indisponiveluvtrampoline; grafoexplorer consultouGRAPH_REPORTantigo; indice regenerado.
+
+
+## 2026-12-07 — Auditoria idle46monstros/51folhas (Codex)
+Griffon parado tinhaidle0estatica; tabela original default selecionagrupo5(ciscar). MesmaprovaGrineut/Zu/Garuda/Golem:5tabelasDUNGEONbytes7,6,5,6,7,8,9,8 conferidas7slotsrelocados. HDidleagorareferenciawalkexistente5, Classicselecionacolunas2..6 noidle semnovaasset; manifestscommunity e5installers+buildercorrigidos. Death/Blockrestauram3celsHDanterioresestaticados. Nyuel(com/semmontaria),Unicorn,Metal,Mandara,Killer,Tyrant semcelsHDneutrosadicionais agorarespiramate1.4%Y/1.6s; adaptacao naoportquadroaquadro,nemarteextra. NovopartialIdle.cs resetaescalaemacao/disable/release; collider/actor/movimentoinalterados. NenhumaPNG/blobalterado.
+Compile0erros0avisos;55.027checks51layoutsMonster/Kewne/8direcoescomspritesdummy(paramemorianaobaixartodosatlas);50ClassicLateUpdate5atlasesreais;GriffonHD5celsGPUinspecionados;PulunpaSono48regressaoPASS. SemPlay/build/saves. Documentation/MonsterIdleAudit.md eValidation/MonsterIdle(Before,native-fidget-tables,resultados,preview). Exploracoesiniciaisdebaseoverlaynao usadascomo fonte; valoresfinaisprovidosROMtabelasconfirmadas. Graphifyfalhouuvtrampoline;CODE_INDEXregenerado. Fidelidadeintegralidle6especiesrequerarteHDextra;agorausamrespiracaoadaptada.
+
+
+## 2026-12-07 — Gestos mobile camera/intensidade direcional (Codex)
+MobileTouchGestures novo: pinchjuntardedos zoomin,afastarzoomout via logratio, swipeup-left/down-right45deg por12%ladoMenor;16slotsfixos,ownershipapenasBeganforaUI,2dedosprioridadepinch, suprime release/tap e naoherdaswipe ao terminarpinch. Menu/foco/hotswapreset; deltasdescartadosporframe econsumidosumavez nosgatesCameraoriginais. CSSAzureDreamsPWAcanvas touch-action:none.
+Overlay expoe run.75/walk.6 magnitudeRAW doStick/histerese;RunRequested integraTown/Tower,autorunCitynaoinverteanalog;manualrunpreservado efastpassturnLiftcontinuamanual. Serializadoslimiares egestos nos2prefabs,preservadascustomizacoesusuario(City7/Tower15botoes). RootUpdate leGestosantesCaptureTap;naoGetComponent/alocacaonovanosloops. NovoTGC.MobileGestures partial. UTF8antes/depoiscincoarquivoscomparadosepreservados.
+Compile0errors0warnings;gestos42checks2layouts,Run21,Prefab63,menu15 eInput10regressoesPASS Editorparado;Consoleconferido. PrimeirofixtureRunusouDeltaEventbitfieldindevido,corrigidoKeyboard/GamepadState;fixtureprefab15fixosatualizadaacompararassetsatuais,naoalteradosbotoes. SemPlay/build/saves/celularfisico. Validation/MobileGestures/Before,resultados;Documentation/MobileControls.md. CODE_INDEXatualizado;Graphifyquery/updatefalhouuvtrampoline.
+
+
+## 2026-12-07 — Familiares laranja no minimapa
+
+TowerGameController.MiniMap.cs desenha familiares vivos e ativos em laranja (1,.5,.05), usando exatamente markerPulse compartilhado com itens/elevadores (ciclo de4s). Inclui colares vermelho/azul e aliados temporarios de ovos; sem exigencia de lupa ou enquadramento da camera. Koh permanece por cima, verde; inimigos vermelhos e demais regras intactos. Ambos estilos e todos tamanhos de mapa. Graphify query indisponivel (uv trampoline). Sem Play, build ou saves; verificacao por compilacao/Console, sem captura visual de partida. Backup Validation/MinimapFamiliars/Before.
+
+
+## 2026-12-07 — Armadilha de fedor / Stench
+
+Adicao solicitada: TowerTrapEffect.Stench anexado ao enum, pool comum (andares3+) e salas de armadilhas ID20; salas especiais de bombas e exclusoes GoDown preservadas. TriggerTrapFor reduz CurrentAttack/CurrentDefense em1 minimo1, preserva baselines permanentes; RestoreConditions/RestoreAttack/Defense e FinishManagedTowerRun existentes curam como usuario escolheu (atecurar/sair). Nome PT/EN e logincluidos, menuDebugautomatico. HD usa copia exata stench.png fornecido, import512/alpha;Classic reusa Poison_trap como fallback, nao arte extraida de fedor. Nenhum som nativo inventado. Documentation/StenchTrap.md. Compile0erros0avisos,fixture172checksPASS(trigger,rearm,minimo,cura,pool3..99 eexclusoes);arteClassic80x56 HD512x512/alphaPASS. SemPlay/build/saves/capturadepartida. Validation/StenchTrap Before/Validate/result eart-result. Graphifyqueryfalhouuvtrampoline.
+
+
+## 2026-12-07 — Atributos mínimo1 e taxas de combate
+
+Experience usa AttributeByte1..255 na criacao/crescimento/evolucao; ClampPermanentAttributes incluiLevel/HitBaseline e preservaHP/MP atuais,flags,XP,DodgeByte0sentinela. RestoreActor normaliza snapshots existentes semsalvar;Fusion talentos,ItemEffects sementes/curas/AttackLuckcego, townstats, ActorDefinition eforcaequipamento minimo1. Normalizacao nasfronteirasfisica/magia/projeteis/armadilhas,semUpdatepolling. Modificadoresassinadosarma/escudo preservados. MinimumCombatChanceAdjustment limita chancesfinais1%..100%; evasao suplementa apenasfalhanativaabaixode1% emalvocapaz;incapacitacaoaindaimpedeesquiva. Core.dll intocado. Documentation/AttributeMinimum.md. Compile0erros0avisos;fixture126checksPASS negativos/zero/255+,snapshots,HPMP0,modificadores,criacao,fusao,curseLuck1,gear,level99->1em5species; RNGisolado20krolls/taxa evade191crit199(~1%).RegressaoStench172/ItemStat10PASS. SemPlay/build/saves;Graphifyquery/rebuildfalharamuvtrampoline;indiceatualizado. Validation/AttributeMinimum Before,task.diff,Validate,result.json,Chance,chance-result.txt.
+
+Console na checagem final passou a repetir NullReferenceException em MonsterTurnSpriteView.Beldo.cs:192/LateUpdate, caminho visual preexistente e nao modificado nesta tarefa (ja documentado em WarmingEggHD). Nao corresponde a erro de compilacao nem a fixture de atributos; nao controlada partida para reproduzir.
+
+
+## 2026-12-07 — Botao mobile de moto depende da compra
+
+MobileControlsOverlay cacheia controlewaitTurn noBuild e expoeSetWaitBikeVisible preservandoactiveSelfautorado,layout eoutrosbotoes;desativacao liberaOnPointerUp apenasquando controlinicializado. TowerGameController.MobileInput aplica antesdeativarCanvas e aorefresh: cidade exige home.general_store_purchases.aura_bike>0, torre preservaWait semcompramoto. Chaveconstanteconcatenadaemcompilacao,semFind/GetComponent/alocacoesnovasporframe. Prefabsnaoalterados. Compile0erros0avisos;validacaoisoladaemValidation/MobileBikeButton. SemPlay/build/saves. Graphifyqueryfalhouuvtrampoline.
