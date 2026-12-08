@@ -2,7 +2,7 @@
     "name": "Unity.InputSystem",
     "rootNamespace": "",
     "references": [
-        "UnityEngine.UI"
+        "Unity.ugui"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
