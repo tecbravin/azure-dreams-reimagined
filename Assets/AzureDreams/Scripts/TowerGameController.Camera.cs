@@ -175,6 +175,9 @@ namespace AzureDreamsReimagined
             UpdateBlindnessView();
         }
 
+        private GameObject _blindScannedPlayer;
+        private int _blindScannedHierarchy = -1;
+
         private void UpdateBlindnessView()
         {
             if (!KohIsBlind || !_gameCamera || !_player)
@@ -199,7 +202,12 @@ namespace AzureDreamsReimagined
                     _blindCameraEffects.PreserveBlackBackground = true;
             }
 
-            // A temporary frog model can be added to Koh during the effect.
+            // A temporary frog model can be added to Koh during the effect: re-scan only when
+            // Koh's hierarchy changes instead of walking it on every blind frame.
+            int hierarchy = _player.transform.hierarchyCount;
+            if (_blindScannedPlayer == _player && _blindScannedHierarchy == hierarchy) return;
+            _blindScannedPlayer = _player;
+            _blindScannedHierarchy = hierarchy;
             _player.GetComponentsInChildren(true, _blindKohRenderers);
             foreach (var renderer in _blindKohRenderers)
             {
@@ -220,6 +228,8 @@ namespace AzureDreamsReimagined
                 _blindCamera.backgroundColor = _normalClearColor;
             }
             _blindCamera = null;
+            _blindScannedPlayer = null;
+            _blindScannedHierarchy = -1;
             if (_blindCameraEffects) _blindCameraEffects.PreserveBlackBackground = false;
             _blindCameraEffects = null;
             foreach (var (visual, layer) in _blindKohLayers)

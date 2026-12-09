@@ -7,7 +7,19 @@ namespace AzureDreamsReimagined
         private bool _homeSliding;
         private float _homeSlideElapsed;
         private Vector3 _homeSlideStart;
-        private bool HasHomeRoofAccess => _area == Area.Town && !_interior && UsingRetailTown && CurrentHomeRank >= 2;
+        private bool HasHomeRoofAccess => _area == Area.Town && !_interior && UsingRetailTown && CachedHomeRank >= 2;
+
+        // Movement probes ask this several times per frame; CurrentHomeRank reads PlayerPrefs and builds the
+        // key string each time (a GC allocation per probe in the profiler). Read it once per frame.
+        private int _homeRankFrame = -1, _homeRankCached;
+        private int CachedHomeRank
+        {
+            get
+            {
+                if (_homeRankFrame != Time.frameCount) { _homeRankFrame = Time.frameCount; _homeRankCached = CurrentHomeRank; }
+                return _homeRankCached;
+            }
+        }
 
         // Coordinates and heights from Construction/home.bytes: rear ramp X54..58/Z47..48,
         // opening at X54..55, and the original water plane X52..58/Z49..52 at Y3.25.

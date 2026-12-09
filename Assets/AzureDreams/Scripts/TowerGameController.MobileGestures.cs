@@ -35,7 +35,7 @@ namespace AzureDreamsReimagined
         private void TickMobileGestures()
         {
             if (_mobileControls && _mobileControls.Gestures)
-                _mobileControls.Gestures.Tick(!_applicationUnfocused && !_mobileControls.MenuMode);
+                _mobileControls.Gestures.Tick(!_applicationUnfocused && (!_mobileControls.MenuMode || (_inventoryOpen && !_settingsOpen)));
         }
     }
 }

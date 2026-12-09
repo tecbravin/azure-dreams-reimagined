@@ -102,6 +102,37 @@ namespace AzureDreamsReimagined
         /// without Read/Write (the shader path never reads them), so the rare CPU users read them back
         /// from the GPU. The sheets are uncompressed, linear and point-sampled, so the copy is exact.
         /// </summary>
+        /// <summary>Pixels of one region (texture space, origin bottom-left) of a texture, CPU copy or not.</summary>
+        internal static Color32[] ReadPixels(Texture2D source, RectInt region)
+        {
+            if (source.isReadable)
+            {
+                var all = source.GetPixels32();
+                var cut = new Color32[region.width * region.height];
+                for (int y = 0; y < region.height; y++)
+                    System.Array.Copy(all, (region.y + y) * source.width + region.x, cut, y * region.width, region.width);
+                return cut;
+            }
+            var target = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32,
+                RenderTextureReadWrite.Linear);
+            var previous = RenderTexture.active;
+            var copy = new Texture2D(region.width, region.height, TextureFormat.RGBA32, false, true);
+            try
+            {
+                Graphics.Blit(source, target);
+                RenderTexture.active = target;
+                copy.ReadPixels(new Rect(region.x, region.y, region.width, region.height), 0, 0, false);
+                return copy.GetPixels32();
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                if (Application.isPlaying) UnityEngine.Object.Destroy(copy);
+                else UnityEngine.Object.DestroyImmediate(copy);
+            }
+        }
+
         internal static Color32[] ReadPixels(Texture2D source)
         {
             if (source.isReadable) return source.GetPixels32();
@@ -133,13 +164,15 @@ namespace AzureDreamsReimagined
             References[texture] = count + 1;
         }
 
-        /// <summary>Releases a view's hold on a recolored atlas; the last release destroys it.</summary>
+        /// <summary>Releases a view's hold on a recolored atlas. The last release only marks it unused: it
+        /// stays cached until TrimUnreferenced (area change), so the next monster of the same species and
+        /// genus reuses it. Destroying it at once made every respawn redo the GPU readback and recolour
+        /// (TrollEquipmentView 35 ms, KewneSpriteView 44 ms in the 2026-12-09 profiler capture).</summary>
         internal static void Release(Texture2D texture)
         {
             if (texture is null || !References.TryGetValue(texture, out int count)) return;
             if (count > 1) { References[texture] = count - 1; return; }
             References.Remove(texture);
-            Evict(texture);
         }
 
         /// <summary>Destroys recolored atlases that no view holds (built but never shown, e.g. a view without a renderer).</summary>

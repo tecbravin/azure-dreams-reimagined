@@ -98,9 +98,8 @@ namespace AzureDreamsReimagined
             DrawHudFill(screen, Color.black);
             if (_beldoCreditsTexture && Event.current.type == EventType.Repaint)
                 DrawPrologueFilm(screen, _beldoCreditsTexture);
+            // Only the hold-to-skip icon at the top (owner); double-click/tap also skips (VideoInput).
             DrawDialogueSkipPrompt(width, _beldoCreditsSkipHold / KewneSkipHoldSeconds);
-            if (CrispButton(new Rect(width - 144f, height - 40f, 128f, 28f), T("Skip credits", "Pular créditos")))
-                SkipBeldoCredits();
         }
 
         private void ReleaseBeldoCredits()

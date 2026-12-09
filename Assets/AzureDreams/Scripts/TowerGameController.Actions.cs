@@ -98,7 +98,9 @@ namespace AzureDreamsReimagined
             bool armed = CarriedInventory?.EquippedItem(PlayerEquipped, false) != null;
             PlayRetailSound(armed ? RetailSfx.WeaponSwing : RetailSfx.Punch);
             DiscoverTrapWithAttack(targetCell);
-            if (targetCreatureIndex >= 0)
+            // A diagonal past a wall/pillar corner (the corner of an L) never connects: the swing is spent
+            // without a hit, as prepare_directional_attack finds no target through check_diagonal_side_height.
+            if (targetCreatureIndex >= 0 && CanStrike(_playerCell, targetCell))
             {
                 // The familiar may already have committed damage to another enemy.
                 // Keep this hit attached to the explicitly selected snapshot target.

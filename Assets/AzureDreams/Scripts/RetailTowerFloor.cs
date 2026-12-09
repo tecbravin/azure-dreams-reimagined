@@ -298,6 +298,18 @@ namespace AzureDreamsReimagined
             return WalkSurface(x,y) < 0x200;
         }
 
+        /// <summary>
+        /// level/tile.c check_diagonal_side_height: a side cell blocks a diagonal step or strike when it holds a
+        /// tile (Kind != 0) whose terrain rises more than 0x20 above the acting unit (the original samples the side
+        /// from the actor's height - 0x20 and rejects when no surface is found below it). Walls, pillars and raised
+        /// blocks block; empty void, water and lower ground beside the diagonal do not.
+        /// </summary>
+        public bool BlocksDiagonal(int x, int y, int actorHeight)
+        {
+            if (x < 0 || y < 0 || x >= SideLength || y >= SideLength) return true;
+            return Kind[Index(x, y)] != 0 && GroundHeight(x, y) - actorHeight > 0x20;
+        }
+
         public bool InRoom(int x, int y)
         {
             foreach (var room in Rooms)

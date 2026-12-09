@@ -125,6 +125,7 @@ namespace AzureDreamsReimagined
             if (!uneven) return;
 
             _trapTerrainChanges.Clear();
+            _terrainTrapUntil = -1;
             ApplyTowerHeightChanges(_ => 0);
         }
 

@@ -35,7 +35,9 @@ namespace AzureDreamsReimagined
         private ProgressionCatalog _progression;
         private string _experienceNotice;
         private float _experienceNoticeUntil;
-        private const float LevelUpCelebrationDuration = 2.4f;
+        // Retail action 9 holds Koh for 0x78 frames (4 s); the owner asked for control back sooner:
+        // the 16-frame hop plus a short stand.
+        private const float LevelUpCelebrationDuration = 1f;
         private bool _levelUpCelebrationPending;
         private float _levelUpCelebrationElapsed = -1f;
         private bool LevelUpCelebrationBlocksTurn => _levelUpCelebrationPending || _levelUpCelebrationElapsed >= 0f;
@@ -58,7 +60,7 @@ namespace AzureDreamsReimagined
             if (_levelUpCelebrationElapsed >= LevelUpCelebrationDuration)
                 ResetLevelUpCelebration();
             else if (_kohSprite)
-                _kohSprite.PresentLevelUp(_levelUpCelebrationElapsed / LevelUpCelebrationDuration);
+                _kohSprite.PresentLevelUp(_levelUpCelebrationElapsed / LevelUpCelebrationDuration, _levelUpCelebrationElapsed);
             return true;
         }
 
@@ -333,6 +335,8 @@ namespace AzureDreamsReimagined
             ApplyActorLevelGrowth(actor, level, ref health);
             if (actor == _playerActor && level > oldLevel && _area == Area.Tower)
                 _levelUpCelebrationPending = true;
+            // raise_entity_level: every unit that gains a level shows "LEVEL UP!!" over its head.
+            if (level > oldLevel && _area == Area.Tower) ShowLevelUpPopup(TowerViewOf(actor));
         }
 
         private void EvolveFamiliar(ActorRecord actor, BagFamiliar reserve, ActorDefinition definition, byte species, int luckDelta)

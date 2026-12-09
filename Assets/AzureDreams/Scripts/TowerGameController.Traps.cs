@@ -116,7 +116,10 @@ namespace AzureDreamsReimagined
             AddKewneFloorHint();
         }
         private float _trapAnimationSpeed = TowerAnimationSpeed;
-        private const int TerrainTrapTurns = 20;
+        // trap.c create_dual_grid_trap_effect / update_long_lived_trap_effect: Crack (id 15) and Upheaval (id 16)
+        // move a 5x5 patch, each tile by a random 1..3 levels (0x20 each), hold it 16 turns, then restore it.
+        private const int TerrainTrapTurns = 16, TerrainTrapRadius = 2;
+        private int _terrainTrapUntil = -1;
         private const float TrapVisualScale = 0.8f;
         private const float TrapMarkerWidth = 1.10f * TrapVisualScale;
         private static readonly Vector2Int[] TrapCross =
@@ -452,32 +455,71 @@ namespace AzureDreamsReimagined
             return true;
         }
 
+        // trap.c create_five_part_target_effect + advance_trap_effect_and_process_collisions: the centre hits with
+        // power 12; four parts (directions 0/2/4/6) then advance one tile per tick for 8 ticks, hitting with power 6
+        // and clearing the floor object (trap) and ground item on every tile they reach. Walls do not stop them.
+        // Both use Koh's level (dungeon_actor_ring_anchor->level).
+        private const int BombArmLength = 8, BombCentrePower = 12, BombArmPower = 6;
+
+        private static IEnumerable<(Vector2Int Cell, bool Centre)> BombTrapCells(Vector2Int center)
+        {
+            yield return (center, true);
+            foreach (var direction in new[] { Vector2Int.right, Vector2Int.up, Vector2Int.left, Vector2Int.down })
+                for (int step = 1; step <= BombArmLength; step++)
+                    yield return (center + direction * step, false);
+        }
+
         private void ExplodeTrap(Vector2Int center)
         {
             StartCoroutine(PresentBlastTrap(center));
             bool hit = false;
-            foreach (var offset in TrapCross)
+            int level = _playerActor?.Level ?? 1;
+            foreach (var (cell, centre) in BombTrapCells(center))
             {
-                var cell = center + offset;
-                if (!InsideMap(cell) || _walls.Contains(cell)) continue;
-                _towerItemTraps?.TakeItem(cell);
-                ConsumeFloorMarker(_itemMarkers, cell);
-                if (_hasLoot && _lootCell == cell)
-                {
-                    _hasLoot = false;
-                    if (_salvageMarker) RemoveGenerated(_salvageMarker);
-                    _salvageMarker = null;
-                }
-                if (cell == _playerCell) hit |= DamageFromTrap(_playerActor, 10, "a Bomb trap", "uma armadilha de bomba");
-                if (_familiar && cell == _familiarCell)
-                    hit |= DamageFromTrap(_familiarActor, 10, "a Bomb trap", "uma armadilha de bomba");
+                if (!InsideMap(cell)) continue;
+                int power = centre ? BombCentrePower : BombArmPower;
+                if (!centre) DestroyBombedObjects(cell);
+                if (cell == _playerCell) hit |= DamageFromBomb(_playerActor, power, level);
+                if (_familiar && cell == _familiarCell) hit |= DamageFromBomb(_familiarActor, power, level);
+                if (_blueCollarAlly?.View && _blueCollarAlly.Cell == cell) hit |= DamageFromBomb(_blueCollarAlly.Actor, power, level);
                 int enemy = CreatureAt(cell);
-                if (enemy >= 0) hit |= DamageFromTrap(_creatures[enemy].Actor, 10, "a Bomb trap", "uma armadilha de bomba");
+                if (enemy >= 0) hit |= DamageFromBomb(_creatures[enemy].Actor, power, level);
                 foreach (var ally in _thrownEggs)
-                    if (ally.View && ally.Cell == cell)
-                        hit |= DamageFromTrap(ally.Actor, 10, "a Bomb trap", "uma armadilha de bomba");
+                    if (ally.View && ally.Cell == cell) hit |= DamageFromBomb(ally.Actor, power, level);
             }
             if (hit) PlayTrapSound("601"); // the retail damage routine's hit, together with the blast
+        }
+
+        private void DestroyBombedObjects(Vector2Int cell)
+        {
+            _towerItemTraps?.TakeItem(cell);
+            ConsumeFloorMarker(_itemMarkers, cell);
+            if (_hasLoot && _lootCell == cell)
+            {
+                _hasLoot = false;
+                if (_salvageMarker) RemoveGenerated(_salvageMarker);
+                _salvageMarker = null;
+            }
+            if (_towerItemTraps?.TrapAt(cell) != null || _demoTraps.ContainsKey(cell))
+            {
+                _towerItemTraps?.RemoveTrapAt(cell);
+                _demoTraps.Remove(cell);
+                _sprungGoUpTraps.Remove(cell);
+                if (_trapMarkers.Remove(cell, out var marker) && marker) RemoveGenerated(marker);
+            }
+        }
+
+        private bool DamageFromBomb(ActorRecord actor, int power, int kohLevel)
+        {
+            if (actor == null || actor.Hp == 0 || (actor == _playerActor && _testInvulnerable)) return false;
+            int damage = Mathf.Min(actor.Hp, SpellOrImpactDamage(actor, power, kohLevel));
+            if (damage <= 0) return false;
+            int remaining = actor.Hp - damage;
+            AdjustItemHealth(actor, -damage);
+            actor.Hp = StatByte(remaining);
+            if (actor == _playerActor) _towerRun?.SetHealth(_health);
+            RecordTowerHazard(actor, damage, "a Bomb trap", "uma armadilha de bomba");
+            return true;
         }
 
         private void WakeUnitsOnFloor()
@@ -504,16 +546,23 @@ namespace AzureDreamsReimagined
         private void ChangeTrapTerrain(Vector2Int center, int heightDelta)
         {
             if (_towerFloorLayout?.Heights == null || !UsesManagedTowerLayout || InTowerTutorial) return;
+            // While one Crack/Upheaval patch is raised or lowered, another one does nothing (floor flags 0xC0000000).
+            if (_terrainTrapUntil > _completedTowerTurns) return;
+            int direction = heightDelta < 0 ? -1 : 1;
             var changes = new Dictionary<Vector2Int, int>();
-            foreach (var offset in TrapCross)
+            for (int dy = -TerrainTrapRadius; dy <= TerrainTrapRadius; dy++)
+            for (int dx = -TerrainTrapRadius; dx <= TerrainTrapRadius; dx++)
             {
-                var cell = center + offset;
+                var cell = center + new Vector2Int(dx, dy);
+                // Adaptation: the original moves every tile of the patch; the port keeps walls and the elevator still.
                 if (!_towerFloorLayout.IsWalkable(cell.x, cell.y) || cell == _stairCell) continue;
                 int current = TowerTileHeight(cell);
                 int original = _trapTerrainChanges.TryGetValue(cell, out var active) ? active.Original : current;
                 _trapTerrainChanges[cell] = (original, _completedTowerTurns + TerrainTrapTurns + 1);
-                changes[cell] = original + heightDelta;
+                int levels = RollActorRange(3) + 1; // random_dungeon_range_16(1, 3)
+                changes[cell] = original + direction * levels * TowerFloorManager.TerrainBlockHeight;
             }
+            if (changes.Count > 0) _terrainTrapUntil = _completedTowerTurns + TerrainTrapTurns + 1;
             if (changes.Count == 0) return;
             ApplyTowerHeightChanges(cell => changes.TryGetValue(cell, out int height) ? height : TowerTileHeight(cell));
             PlayTrapSound("818x4"); // 0x818 every 8 ticks while the floor moves

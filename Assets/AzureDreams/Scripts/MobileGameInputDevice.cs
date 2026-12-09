@@ -29,6 +29,7 @@ namespace AzureDreamsReimagined
         public ButtonControl face { get; private set; }
         public ButtonControl waitTurn { get; private set; }
         public ButtonControl familiar { get; private set; }
+        public ButtonControl familiarBlue { get; private set; }
         public ButtonControl map { get; private set; }
         public ButtonControl settings { get; private set; }
         public ButtonControl cameraLeft { get; private set; }
@@ -50,6 +51,7 @@ namespace AzureDreamsReimagined
             face = GetChildControl<ButtonControl>("face");
             waitTurn = GetChildControl<ButtonControl>("waitTurn");
             familiar = GetChildControl<ButtonControl>("familiar");
+            familiarBlue = GetChildControl<ButtonControl>("familiarBlue");
             map = GetChildControl<ButtonControl>("map");
             settings = GetChildControl<ButtonControl>("settings");
             cameraLeft = GetChildControl<ButtonControl>("cameraLeft");
@@ -111,6 +113,7 @@ namespace AzureDreamsReimagined
         [InputControl(name = "cameraRight", layout = "Button", bit = 12)]
         [InputControl(name = "zoomIn", layout = "Button", bit = 13)]
         [InputControl(name = "zoomOut", layout = "Button", bit = 14)]
+        [InputControl(name = "familiarBlue", layout = "Button", bit = 15)]
         public uint buttons;
     }
 }

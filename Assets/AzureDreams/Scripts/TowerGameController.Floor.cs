@@ -157,6 +157,7 @@ namespace AzureDreamsReimagined
                 }
                 _turnsUntilReinforcement = RetailSpawnInterval();
             }
+            PreloadFloorMonsterArt();
             PlaceFallenKewne();
             if (_floor == 2) SpawnTowerEventNpc();
             if (!InTowerTutorial && _floor != TowerFloorRules.BeldoFloor) PlaceGeneratedEgg();

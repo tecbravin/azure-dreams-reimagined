@@ -72,26 +72,22 @@ namespace AzureDreamsReimagined
             if (fire)
             {
                 // Remake: a particle explosion (fire and smoke) on each tile of the cross, same duration.
-                foreach (var offset in TrapCross)
-                {
-                    var cell = center + offset;
+                foreach (var (cell, _) in BombTrapCells(center))
                     if (InsideMap(cell) && !_walls.Contains(cell)) SpawnFx(fire, CellPosition(cell), TrapAnimationSpeed);
-                }
                 for (float elapsed = 0f; elapsed < .7f; elapsed += Time.deltaTime * TrapAnimationSpeed)
                     yield return null;
                 yield break;
             }
             var puffs = new List<(SpriteRenderer View, Vector3 Origin, float Angle)>();
-            foreach (var offset in TrapCross)
+            foreach (var (cell, centre) in BombTrapCells(center))
             {
-                var cell = center + offset;
                 if (!InsideMap(cell) || _walls.Contains(cell)) continue;
-                for (int i = 0; i < 6; i++)
+                for (int i = 0; i < (centre ? 6 : 3); i++)
                 {
                     var puff = CreateSpellOrb(Color.white);
                     puff.name = "Blast trap - fire and smoke";
                     puff.sortingOrder = 8;
-                    puffs.Add((puff, CellPosition(cell) - Vector3.up*.3f, i == 5 ? float.NaN : i*Mathf.PI*2f/5f));
+                    puffs.Add((puff, CellPosition(cell) - Vector3.up*.3f, centre && i == 5 ? float.NaN : i*Mathf.PI*2f/(centre ? 5f : 3f)));
                 }
             }
             try

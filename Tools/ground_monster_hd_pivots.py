@@ -6,6 +6,7 @@ quadrupeds) are hidden by the floor. For each frame rect the pivot is raised to 
 Reads the source atlas from Validation/HdMove/Originals/Monsters/HD/<name>.png (the shipped blob is DXT5).
 
 Run: python Tools/ground_monster_hd_pivots.py Tyrant Maximum Dragon
+     python Tools/ground_monster_hd_pivots.py --snap Frog   (also lowers pivots under floating art)
 """
 import json, sys
 from pathlib import Path
@@ -14,7 +15,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def ground(name):
+def ground(name, snap=False):
     js = ROOT / f'Assets/AzureDreams/Resources/Reimagined/Monsters/HD/{name}.json'
     raw = js.read_bytes(); crlf = b'\r\n' in raw
     data = json.loads(raw.decode('utf-8-sig'))
@@ -26,7 +27,7 @@ def ground(name):
         rows = np.where((alpha[top:top + h, x:x + w] >= 128).any(1))[0]
         if not len(rows): continue
         bottom = (h - 1 - rows[-1]) / h          # empty fraction under the art
-        if rect['pivotY'] > bottom + 1e-6:
+        if rect['pivotY'] > bottom + 1e-6 or (snap and rect['pivotY'] < bottom - 1e-6):
             raised.append((index, round((rect['pivotY'] - bottom) * h / ppu, 3)))
             rect['pivotY'] = bottom
     # Keep the file's own layout (compact one-line or indented).
@@ -36,6 +37,7 @@ def ground(name):
     return raised
 
 if __name__ == '__main__':
-    for name in sys.argv[1:]:
-        r = ground(name)
+    snap = '--snap' in sys.argv
+    for name in [a for a in sys.argv[1:] if a != '--snap']:
+        r = ground(name, snap)
         print(name, len(r), 'frames raised, max', max((v for _, v in r), default=0), 'units')

@@ -28,7 +28,7 @@ namespace AzureDreamsReimagined
             ? "Town/Residents/Retail/" + bank : null;
         private void OnEnable() { AssetMode.ArtChanged += ReloadResidentArt; StreamedTextures.Ready += OnResidentReady; }
         private void OnDisable() { AssetMode.ArtChanged -= ReloadResidentArt; StreamedTextures.Ready -= OnResidentReady; }
-        private void OnResidentReady(string path) { if (path == _residentArtPath) ReloadResidentArt(); }
+        private void OnResidentReady(string path) { if (!this || path == _residentArtPath) ReloadResidentArt(); }
 
         private void ResolveResidentArtAssets()
         {
@@ -43,6 +43,9 @@ namespace AzureDreamsReimagined
 
         private void ReloadResidentArt()
         {
+            // A destroyed view whose OnDisable never ran (DestroyImmediate on an object that was never enabled by
+            // Unity) must not keep receiving style events.
+            if (!this) { AssetMode.ArtChanged -= ReloadResidentArt; StreamedTextures.Ready -= OnResidentReady; return; }
             string path = _residentArtPath;
             if (path == null || _frames == null) return;
             var atlas = AssetMode.Load<Texture2D>(path);

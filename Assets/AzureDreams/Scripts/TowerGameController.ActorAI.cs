@@ -91,7 +91,7 @@ namespace AzureDreamsReimagined
             if (step.x == 0 || step.y == 0) return !CrossesClosedTowerDoor(from, step);
             var horizontal = new Vector2Int(step.x, 0);
             var vertical = new Vector2Int(0, step.y);
-            return !IsDiagonalSideWall(from + horizontal) && !IsDiagonalSideWall(from + vertical) &&
+            return !IsDiagonalSideWall(from + horizontal, from) && !IsDiagonalSideWall(from + vertical, from) &&
                 !CrossesClosedTowerDoor(from, horizontal) && !CrossesClosedTowerDoor(from, vertical) &&
                 !CrossesClosedTowerDoor(from + horizontal, vertical) && !CrossesClosedTowerDoor(from + vertical, horizontal);
         }
@@ -218,15 +218,21 @@ namespace AzureDreamsReimagined
 
         private Vector2Int PlannedCell(ActorRecord actor, Vector2Int current)
         {
-            if (!_planningTurn) return current;
-            for (int i = 0; i < _turnIntents.Count; i++)
-            {
-                var intent = _turnIntents[i];
-                if (intent.Actor != actor) continue;
-                return intent.Action == CoreAction.Move
-                    ? current + new Vector2Int(intent.DeltaX, intent.DeltaY) : current;
-            }
-            return current;
+            if (!_planningTurn || actor == null || !_turnIntentIndex.TryGetValue(actor, out int index) ||
+                index >= _turnIntents.Count) return current;
+            var intent = _turnIntents[index];
+            return intent.Action == CoreAction.Move
+                ? current + new Vector2Int(intent.DeltaX, intent.DeltaY) : current;
+        }
+
+        // First intent of each actor (PlannedCell used to scan the whole list on every call,
+        // which made each step trial O(creatures x intents)).
+        private readonly Dictionary<ActorRecord, int> _turnIntentIndex = new();
+
+        private void ClearTurnIntents()
+        {
+            _turnIntents.Clear();
+            _turnIntentIndex.Clear();
         }
 
         // Taken this turn: planned destinations, plus the tile of every actor still undecided.
@@ -289,12 +295,14 @@ namespace AzureDreamsReimagined
         {
             var actor = creature.Actor;
             var from = creature.Cell;
-            bool Open(Vector2Int step)
-            {
-                var next = from + step;
-                return CanTowerStep(from, step) && next != _stairCell && !IsSacredTile(next) && next != kohCell &&
-                    next != summonCell && next != reserved && !CellClaimed(next, actor);
-            }
+            // State for the cached delegate: a capturing local function allocated a closure
+            // and a delegate for every creature on every turn.
+            _enemyStepActor = actor;
+            _enemyStepFrom = from;
+            _enemyStepKoh = kohCell;
+            _enemyStepSummon = summonCell;
+            _enemyStepReserved = reserved;
+            var Open = _enemyStepOpen ??= EnemyStepOpen;
             if (confused)
             {
                 for (int heading = 0; heading < 8; heading++)
@@ -313,6 +321,19 @@ namespace AzureDreamsReimagined
             if (hasTarget) return ApproachStep(actor, from, targetCell, Open);
             if (aware) return CanStrike(from, kohCell) ? Vector2Int.zero : ApproachStep(actor, from, kohCell, Open);
             return RouteStep(actor, from, Open);
+        }
+
+        private ActorRecord _enemyStepActor;
+        private Vector2Int _enemyStepFrom, _enemyStepKoh;
+        private Vector2Int? _enemyStepSummon, _enemyStepReserved;
+        private Func<Vector2Int, bool> _enemyStepOpen;
+
+        private bool EnemyStepOpen(Vector2Int step)
+        {
+            var from = _enemyStepFrom;
+            var next = from + step;
+            return CanTowerStep(from, step) && next != _stairCell && !IsSacredTile(next) && next != _enemyStepKoh &&
+                next != _enemyStepSummon && next != _enemyStepReserved && !CellClaimed(next, _enemyStepActor);
         }
 
         // The prebuilt resolver rejects a diagonal that passes any unwalkable tile (only Koh is exempt).

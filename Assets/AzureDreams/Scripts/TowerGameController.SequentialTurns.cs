@@ -5,7 +5,7 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
-        private enum TowerActionPhase { Koh, Familiars, Monsters }
+        private enum TowerActionPhase { Koh, Familiars, Monsters, QuickMonsters }
         private TowerActionPhase _towerActionPhase;
         private bool _sequentialExecuteCommands, _sequentialFamiliarCasting;
         private Vector2Int? _sequentialSummonCell;
@@ -17,7 +17,24 @@ namespace AzureDreamsReimagined
         private int _towerActionTurnNumber;
         private Vector3 _towerTurnPlayerFrom;
 
-        private bool FinalTowerActionPhase => _towerActionPhase == TowerActionPhase.Monsters;
+        // Hasted monsters (Speed status, Picket, Quick talent) take a second full decision after every
+        // monster has acted (native: speed adds a pending turn update, the actor runs its selector again).
+        private bool _quickMonsterPhasePending;
+        private bool FinalTowerActionPhase => _towerActionPhase == TowerActionPhase.QuickMonsters ||
+            (_towerActionPhase == TowerActionPhase.Monsters && !_quickMonsterPhasePending);
+
+        private bool TakesQuickMonsterTurn(CreatureState creature) =>
+            creature.Health > 0 && creature.Actor.Hp > 0 && MovementSpeedTurns(creature.Actor) > 0 &&
+            !_enemyStolenItems.ContainsKey(creature.Actor) && creature.Actor != _landingMonster &&
+            creature.Actor.Species != RockSpecies && !(_uBoatChasing && creature.Actor == _selfiEncounterMonster) &&
+            !(_holyBellTurns > 0);
+
+        private bool AnyQuickMonster()
+        {
+            for (int i = 0; i < _creatures.Count; i++)
+                if (TakesQuickMonsterTurn(_creatures[i])) return true;
+            return false;
+        }
 
         private void BeginSequentialTowerTurn(bool executeCommands, bool familiarCasting, Vector2Int? summonCell)
         {
@@ -31,6 +48,7 @@ namespace AzureDreamsReimagined
             _sequentialMixCaster = null;
             _finishSequentialImmediately = false;
             _partyWalkingTurn = false;
+            _quickMonsterPhasePending = false;
         }
 
         private void AdvanceSequentialTowerTurn()
@@ -39,8 +57,13 @@ namespace AzureDreamsReimagined
             float movementCarry = _turnCarry;
             bool distantMovementOnly = _partyWalkingTurn && (_quickTowerStep || _towerRunningStep) &&
                 !HasNearbyPartyMonster(_playerCell);
-            _towerActionPhase = _towerActionPhase == TowerActionPhase.Koh && !_partyWalkingTurn
-                ? TowerActionPhase.Familiars : TowerActionPhase.Monsters;
+            _towerActionPhase = _towerActionPhase switch
+            {
+                TowerActionPhase.Koh when !_partyWalkingTurn => TowerActionPhase.Familiars,
+                TowerActionPhase.Monsters => TowerActionPhase.QuickMonsters,
+                _ => TowerActionPhase.Monsters
+            };
+            if (_towerActionPhase == TowerActionPhase.Monsters) _quickMonsterPhasePending = AnyQuickMonster();
             // Previous effects and deaths have already been resolved. Only surviving actors
             // are present when the next phase plans its actions and spends its MP.
             CommitTowerTurnPhase(Vector2Int.zero, null, Vector2Int.zero,

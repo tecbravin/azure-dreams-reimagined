@@ -53,6 +53,8 @@ def main():
     actions['sleep']['directions'] = flute
     actions['hit']['directions'] = crouch
     actions['defeated']['directions'] = [dict(d) for d in crouch]
+    # The magic/ability plays the flute: alternate the flute-at-mouth poses (owner, 2026-12-08).
+    actions['magic']['directions'] = [{'frames': [d['frames'][0], d['frames'][-1]] * 2, 'ticks': [6, 6, 6, 6]} for d in flute]
     OUTPUT.mkdir(parents=True, exist_ok=True)
     atlas.save(OUTPUT / 'Noise.png')
     (OUTPUT / 'Noise.json').write_text(json.dumps(layout, indent=2), encoding='utf-8')

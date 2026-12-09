@@ -70,11 +70,14 @@ namespace AzureDreamsReimagined
             int distance = SpeciesDistance(from, kohCell);
             if (IsSubmerged(actor))
             {
-                if (IsFrog(actor) || MonsterExhausted(actor) || (canAct && distance <= 1))
+                // u_boat/update_actor_turn_and_action.c: with no MP it surfaces and the turn ends (mode 0);
+                // when it decides to strike it surfaces and the same action continues (mode 1).
+                if (IsFrog(actor) || MonsterExhausted(actor))
                 {
                     Surface(actor, from);
                     return true;
                 }
+                if (canAct && distance <= 1) Surface(actor, from);
                 return false;
             }
             if (!canAct) return false;
@@ -90,7 +93,10 @@ namespace AzureDreamsReimagined
                 case MonsterSpecies.GLACIER when aware && distance is >= 2 and <= 8 && IsAligned(from, kohCell) &&
                     !IsSacredTile(kohCell) && IceBoulderPathClear(from, kohCell) && RollSpeciesAiOnce(actor, 4):
                     return QueueIceBoulder(actor, creature.View, from, toKoh);
-                case MonsterSpecies.STEALTH when aware && !IsInvisible(actor) && RollSpeciesAiOnce(actor, 4):
+                // select_creature_action_and_target.c MONSTER_TYRANT: latched 1/32, aware, not yet berserk -> action 9.
+                case MonsterSpecies.TYRANT when aware && !IsBerserk(actor) && RollSpeciesAiOnce(actor, 32):
+                    return BeginTyrantBerserk(actor, creature.View, toKoh);
+                case MonsterSpecies.STEALTH when aware && !IsInvisible(actor) && !_seeMonsters && RollSpeciesAiOnce(actor, 4):
                     return TryVanish(actor, creature.View, toKoh);
                 case MonsterSpecies.GOLEM when aware && distance is >= 2 and <= GolemPunchRange && IsAligned(from, kohCell) &&
                     !IsSacredTile(kohCell) && GolemPunchPathClear(from, kohCell) && RollSpeciesAiOnce(actor, 4):
@@ -100,8 +106,10 @@ namespace AzureDreamsReimagined
                     return true;
                 case MonsterSpecies.GARUDA when RollSpeciesAiOnce(actor, 16) && TryGarudaAbduct(actor, from):
                     return true;
-                case MonsterSpecies.MANOEVA when ManoevaCanDisguise && !_manoevaDisguised.ContainsKey(actor) &&
-                    FamiliarHasSight(from, kohCell) && RollSpeciesAiOnce(actor, 16) && TryManoevaDisguise(actor, from):
+                // select_creature_action_and_target.c check_forward_target: only when it has no target to engage,
+                // copies whatever stands on the tile it faces; no roll, no sight requirement.
+                case MonsterSpecies.MANOEVA when !_speciesHasEngageTarget && ManoevaDisguiseTier(actor) > 0 &&
+                    !_manoevaDisguised.ContainsKey(actor) && TryManoevaDisguise(actor, from):
                     return true;
                 default:
                     return false;
@@ -142,7 +150,13 @@ namespace AzureDreamsReimagined
         // Manoeva so usa a habilidade de copiar a partir do andar 16 (ou na segunda torre) -
         // nos andares baixos (5-8) ela nunca aparece, conforme pedido. O limiar exato nao
         // esta nos dados extraidos, entao fica como escolha de design.
-        private bool ManoevaCanDisguise => _floor >= 16 || InSecondTower;
+        // Set by the monster planner before TryEnemySpeciesAction: the creature already has a target to engage.
+        private bool _speciesHasEngageTarget;
+
+        // spawn_manoeva.c strength variant from the spawn level: below 10 cannot copy, 10..19 copies only floor
+        // items, 20+ copies monsters (species 1..45, never another Manoeva) and items.
+        private static int ManoevaDisguiseTier(ActorRecord actor) =>
+            actor == null ? 0 : actor.Level < 10 ? 0 : actor.Level < 20 ? 1 : 2;
 
         // Manoeva mira o alvo na frente dela (monstro ou item no chao, igual ao
         // check_forward_target do decomp) e se disfarca dele. Enquanto disfarcada ela fica
@@ -150,11 +164,14 @@ namespace AzureDreamsReimagined
         // desfaz o disfarce (ver RevertManoevaDisguise).
         private bool TryManoevaDisguise(ActorRecord actor, Vector2Int cell)
         {
-            foreach (var step in BellSteps)
+            int tier = ManoevaDisguiseTier(actor);
+            if (tier == 0) return false;
+            var target = cell + HeadingStep(CurrentHeading(actor));
+            if (tier >= 2)
             {
-                var target = cell + step;
                 int enemy = CreatureAt(target);
                 if (enemy >= 0 && _creatures[enemy].Actor != actor &&
+                    _creatures[enemy].Actor.Species is >= 1 and <= 45 &&
                     _creatures[enemy].Actor.Species != (byte)MonsterSpecies.MANOEVA)
                 {
                     _manoevaDisguised[actor] = false;
@@ -164,7 +181,7 @@ namespace AzureDreamsReimagined
                     return true;
                 }
             }
-            if (_towerItemTraps?.GetItemAt(cell) == null) return false;
+            if (_towerItemTraps?.GetItemAt(target) == null) return false;
             _manoevaDisguised[actor] = true;
             AddSpeciesMessage(T($"{TowerCombatName(actor)} disguises as the item!",
                 $"{TowerCombatName(actor)} se disfarcou do item!"));
@@ -347,6 +364,7 @@ namespace AzureDreamsReimagined
         private void RevealStarGlassesTargets()
         {
             _seeMonsters = _seeElevator = true;
+            RevealAllInvisible();
             ActivateSeeAllLoupe();
             RevealTowerTraps();
         }
@@ -441,6 +459,7 @@ namespace AzureDreamsReimagined
             _pendingSpeciesEffects.Clear();
             _pendingIceBoulders.Clear();
             _manoevaDisguised.Clear();
+            _berserkActors.Clear();
             _invisibleActors.Clear();
             _viperCarriedEgg.Clear();
             _enemyStolenItems.Clear();

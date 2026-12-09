@@ -46,7 +46,12 @@ namespace AzureDreamsReimagined
             BindTouch(_move, "stick"); BindTouch(_interact, "confirm"); BindTouch(_cancel, "cancel");
             BindTouch(_attackAction, "attack"); BindTouch(_inventoryAction, "inventory");
             BindTouch(_liftAction, "lift"); BindTouch(_runAction, "run"); BindTouch(_faceAction, "face");
-            BindTouch(_skipAction, "waitTurn"); BindTouch(_familiarCommand, "familiar");
+            BindTouch(_skipAction, "waitTurn");
+            // Each collar's AI coin: tap toggles follow/wait, hold opens that familiar's command list.
+            _familiarRedTouch ??= new InputAction("Familiar red collar (touch)", InputActionType.Button);
+            _familiarBlueTouch ??= new InputAction("Familiar blue collar (touch)", InputActionType.Button);
+            BindTouch(_familiarRedTouch, "familiar"); BindTouch(_familiarBlueTouch, "familiarBlue");
+            _familiarRedTouch.Enable(); _familiarBlueTouch.Enable();
             BindTouch(_mapAction, "map"); BindTouch(_settingsAction, "settings");
             BindTouch(_rotateLeftAction, "cameraLeft"); BindTouch(_rotateRightAction, "cameraRight");
             BindTouch(_zoomInAction, "zoomIn"); BindTouch(_zoomOutAction, "zoomOut");
@@ -62,8 +67,11 @@ namespace AzureDreamsReimagined
                 : root.AddComponent<MobileControlsOverlay>();
             _mobileControls.Build(T, _mobileControlsTowerLayout);
             RefreshMobileBikeButton();
+            _mobileControls.SetVisible(MobileControlsWanted); // never flash over the title/videos
             root.SetActive(true);
         }
+        private bool MobileControlsWanted => _titlePage == TitlePage.Closed && _prologue == Prologue.Off &&
+            !HomecomingPlaying && !IsDialogueWindowActive; // _dialogueLine keeps its last text after a talk ends
         private bool ShouldShowMobileControls() => RuntimeDeviceProfile.IsMobile() ||
             (Application.isEditor && _previewMobileControls);
 
@@ -96,13 +104,16 @@ namespace AzureDreamsReimagined
                 if (!_mobileControls) return;
             }
             RefreshMobileBikeButton();
+            // Touch controls only during play in town or the tower: never over the title, opening videos,
+            // prologue, ending or credits, and hidden while a dialogue is open (shown again when it ends).
+            _mobileControls.SetVisible(MobileControlsWanted);
             _mobileControls.SetInventoryButtonPlacement(_inventoryOpen && _inventoryMenu == InventoryMenu.Closed &&
                 _familiarReplacement == null && !_familiarPrompt.HasValue && !_itemTargetSource.HasValue &&
                 InventoryCollarActor(InventoryActorCollar(_inventoryActorSlot)) == null);
-            _mobileControls.SetMenuMode(_dialogueLine != null || _inventoryOpen || _settingsOpen ||
+            _mobileControls.SetMenuMode(IsDialogueWindowActive || _inventoryOpen || _settingsOpen ||
                 _titlePage != TitlePage.Closed || _prologue != Prologue.Off);
             _mobileControls.SetCarrying(_carriedView || _heldTownPot || _carriedItem != null);
-            _mobileControls.SetFamiliarsWaiting(FamiliarsWaitingOverride);
+            RefreshMobileFamiliarCollars();
         }
         private int _mobileSliderControl, _mobileSliderTouchId, _mobileSliderLastFrame = -1;
 
@@ -145,10 +156,11 @@ namespace AzureDreamsReimagined
         private void PlaceMobileInventoryButtons(Rect panel)
         {
             if (!_mobileControls || Event.current.type != EventType.Repaint) return;
-            float size = Mathf.Min(44f, panel.height - 8f);
-            float x = panel.center.x - size - 4f;
-            var confirm = new Rect(x, panel.center.y - size * .5f, size, size);
-            var cancel = new Rect(x + size + 8f, confirm.y, size, size);
+            // Same shape as the gameplay buttons (138x93), as large as the space allows.
+            float height = Mathf.Max(24f, panel.height - 4f), width = height * 138f / 93f;
+            float x = panel.center.x - width - 6f;
+            var confirm = new Rect(x, panel.center.y - height * .5f, width, height);
+            var cancel = new Rect(x + width + 12f, confirm.y, width, height);
             _mobileControls.PlaceInventoryButtons(MobileGuiScreenRect(confirm), MobileGuiScreenRect(cancel));
         }
 

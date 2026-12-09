@@ -108,6 +108,10 @@ namespace AzureDreamsReimagined
                 _indexedSpecies = communitySpecies;
                 _usingCommunityAtlas = false;
             }
+            // The authored Cyclone/Noise sheets are loaded by path (not referenced by the prefabs) so the main
+            // scene does not keep them resident before either species is ever spawned.
+            if (!retailAtlas && !_atlas && !_frogAtlas && AuthoredAtlasName(communitySpecies) is { } authored)
+                _atlas = Resources.Load<Texture2D>("Monsters/Authored/" + authored);
             bool keepRetailCycloneAtlas = retailAtlas || (KeepsAuthoredAtlas(communitySpecies) && _atlas);
             if (communitySpecies > 0 && !keepRetailCycloneAtlas)
             {
@@ -132,6 +136,13 @@ namespace AzureDreamsReimagined
         private const int CycloneSpecies = 29;
         private const int NoiseSpecies = 23;
         private static bool KeepsAuthoredAtlas(int species) => species is CycloneSpecies or NoiseSpecies or 34;
+
+        private static string AuthoredAtlasName(int species) => species switch
+        {
+            CycloneSpecies => "CycloneActions",
+            NoiseSpecies => "NoiseActions",
+            _ => null
+        };
 
         private static int SpeciesFromName(string name)
         {
@@ -199,6 +210,30 @@ namespace AzureDreamsReimagined
             BuildFrames(atlas);
             ApplyPaletteProperties();
             RefreshReimaginedPresentation(22);
+        }
+
+        /// <summary>Authored RGB sheet assigned at runtime instead of serialized on the prefab
+        /// (so the scene no longer keeps it resident when it is only a fallback).</summary>
+        internal void UseAuthoredAtlas(Texture2D atlas)
+        {
+            if (!atlas) return;
+            // Same acceptance rules as Awake for a serialized sheet.
+            int frameSize = IsRetailAtlas(atlas) ? atlas.height / Rows : CellSize;
+            if (atlas.height != Rows * frameSize || atlas.width % frameSize != 0) return;
+            int columns = atlas.width / frameSize;
+            if (!IsRetailAtlas(atlas) && columns != CastStart && columns != SleepStart && columns != SleepStart + 2) return;
+            _atlas = atlas;
+            _indexedSpecies = 0;
+            _usingCommunityAtlas = false;
+            _columns = columns;
+            _renderer = GetComponent<SpriteRenderer>();
+            var position = transform.localPosition;
+            position.y = -0.55f;
+            transform.localPosition = position;
+            _baseLocalY = position.y;
+            _gpuPalette = false;
+            BuildFrames(atlas);
+            ApplyPaletteProperties();
         }
 
         internal void UseRetailAtlas(int species, Texture2D atlas)
@@ -419,8 +454,11 @@ namespace AzureDreamsReimagined
             int limit = _indexedSpecies == 14 && UsesRetailLayout ? size / 4 : pivotPixels;
             var key = (_atlas, size, limit);
             if (GroundedPivots.TryGetValue(key, out int cached)) return cached;
-            var pixels = MonsterPalettes.ReadPixels(_atlas);
-            int width = _atlas.width, result = pivotPixels;
+            // Only the two idle columns are scanned: read back just that strip (was the whole 2560x640 sheet,
+            // 210 ms deep-profiled when the racetrack Nyuels spawned).
+            int stripWidth = Mathf.Min(2 * size, _atlas.width);
+            var pixels = MonsterPalettes.ReadPixels(_atlas, new RectInt(0, 0, stripWidth, _atlas.height));
+            int width = stripWidth, result = pivotPixels;
             for (int y = 0; y < limit && result == pivotPixels; y++)
                 for (int row = 0; row < Rows && result == pivotPixels; row++)
                     for (int x = 0; x < 2 * size; x++)
@@ -706,6 +744,8 @@ namespace AzureDreamsReimagined
 
         private int CastColumn()
         {
+            // Noise's authored sheet: the ability plays the flute (attack cels 9/10 hold it at the mouth).
+            if (!UsesRetailLayout && DefeatSpecies == NoiseSpecies) return AttackStart + 2 + ((int)(_progress * 6f) & 1);
             if (!UsesRetailLayout) return CastStart + (_progress < 0.23f ? 0 : 1);
             int frames = IndexedSleepStart - CastStart;
             return CastStart + Mathf.Clamp((int)(_progress * frames), 0, frames - 1);

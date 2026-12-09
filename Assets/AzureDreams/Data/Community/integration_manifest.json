@@ -1,7 +1,7 @@
 [
   {
     "source": "community\\kewne.png",
-    "asset": "Assets/AzureDreams/Sprites/Characters/Kewne/Community/kewne.png",
+    "asset": "Assets/AzureDreams/Resources/Tower/KewneStatusSheet.png",
     "sha256": "fe1a6abb425931524575ceb0edeb3dc2321d1bb6da28b9b4f955395a6590ad0c",
     "status": "reused_exact_bytes"
   },

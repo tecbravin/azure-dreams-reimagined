@@ -311,7 +311,7 @@ namespace AzureDreamsReimagined
             MonsterShopPage.Greeting => 2,
             MonsterShopPage.CustomerIntro => 1,
             MonsterShopPage.Farewell => 1,
-            MonsterShopPage.Services => 4,
+            MonsterShopPage.Services => 3, // leaving is the door button
             MonsterShopPage.InfusionFamiliar => _infusionFamiliars.Count,
             MonsterShopPage.InfusionSpell => InfusionSpells.Count,
             MonsterShopPage.Sell => _eggOffers.Count,
@@ -423,7 +423,9 @@ namespace AzureDreamsReimagined
                     break;
                 case MonsterShopPage.Services:
                     DrawShopOptions(T("I’ve come to sell.", "Vim vender."), T("I’ve come to buy.", "Vim comprar."),
-                        T("Magic Infusion", "Infusão Mágica"), T("Just looking around.", "Só estou olhando."));
+                        T("Magic Infusion", "Infusão Mágica"));
+                    // The door says goodbye (the original farewell line), like the other shops.
+                    if (ShopBackButton(new Rect(416, 350, 119, 26))) SetMonsterShopPage(MonsterShopPage.Farewell);
                     break;
                 case MonsterShopPage.InfusionFamiliar:
                 case MonsterShopPage.InfusionSpell:

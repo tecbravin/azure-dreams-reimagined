@@ -27,6 +27,7 @@ namespace AzureDreamsReimagined
         private void OnAssetModeChanged()
         {
             if (AssetMode.IsReimagined && _firstFloorPreloadedAssets != null) StartFirstFloorPreload();
+            if (_titlePage == TitlePage.Closed) StartKohActionPreload();
             ReleaseInventorySprite(ref _archmageWandIcon);
             ReleaseMusicBoxInventorySprite();
             ReleaseDumplingsInventorySprite();

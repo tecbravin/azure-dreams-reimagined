@@ -22,14 +22,19 @@ namespace AzureDreamsReimagined
 
         public static Sprite IconSprite(string name)
         {
-            if (Sprites.TryGetValue(name, out var sprite) && sprite) return sprite;
+            // Keyed per art style: some icons exist only in the Redesigned layer (AI coins).
+            string key = (AssetMode.IsReimagined ? "R:" : "C:") + name;
+            if (Sprites.TryGetValue(key, out var sprite) && sprite) return sprite;
             var texture = name == "gear" ? Icon : AssetMode.Load<Texture2D>("UI/Hud/" + name);
             if (!texture) return null;
             sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
                 new Vector2(.5f, .5f), 100f);
-            Sprites[name] = sprite;
+            Sprites[key] = sprite;
             return sprite;
         }
+
+        /// <summary>The drawn icon (child of the hit target), for animations.</summary>
+        public UnityEngine.UI.Image Visual => _image;
 
         public void Initialize(string iconName = "gear")
         {

@@ -279,9 +279,13 @@ namespace AzureDreamsReimagined
             return true;
         }
 
-        private int InventoryCharacterDelta(Keyboard keyboard) =>
-            _rotateLeftAction?.WasPressedThisFrame() == true ? -1 :
-            _rotateRightAction?.WasPressedThisFrame() == true ? 1 : 0;
+        private int InventoryCharacterDelta(Keyboard keyboard)
+        {
+            if (_rotateLeftAction?.WasPressedThisFrame() == true) return -1;
+            if (_rotateRightAction?.WasPressedThisFrame() == true) return 1;
+            // Mobile: a horizontal swipe switches between Koh and the familiars.
+            return _mobileControls && _mobileControls.Gestures ? _mobileControls.Gestures.ConsumeFacingSwipe() : 0;
+        }
 
         private string InventoryCharacterKeys => $"{BindingLabel(_rotateLeftAction) ?? "K"}/{BindingLabel(_rotateRightAction) ?? "L"}";
         private string InventoryCharacterHint => T($"{InventoryCharacterKeys}: character", $"{InventoryCharacterKeys}: personagem");
@@ -382,13 +386,13 @@ namespace AzureDreamsReimagined
                 if (_itemCommandIndex < 0 && CrispButton(hitArea, GUIContent.none, GUIStyle.none))
                 {
                     _inventoryOffset = i;
-                    if (_mobileControls && familiarRow) { _familiarStatus = true; _inventoryActorSlot = 0; }
-                    else OpenItemCommands();
+                    OpenItemCommands(); // items and familiars open their action submenu (mobile too)
                 }
             }
             float descriptionY = layout.Description.y;
             var shortcuts = new Rect(items.x,items.yMax+10f,items.width,56f);
-            DrawDialogueFrame(shortcuts);
+            // Mobile: no empty frame here, only the Confirm/Cancel touch buttons.
+            if (!_mobileControls) DrawDialogueFrame(shortcuts);
             DrawInventoryFamiliarStrip(stats,layout.Description.y-10f);
             if (_inventoryOffset >= 0)
             {
@@ -484,8 +488,7 @@ namespace AzureDreamsReimagined
             if (clicked >= 0)
             {
                 _inventoryOffset = clicked;
-                if (_mobileControls) { _familiarStatus = true; _inventoryActorSlot = 0; }
-                else OpenItemCommands();
+                OpenItemCommands();
             }
             return panel.yMax + 6f;
         }
@@ -796,11 +799,11 @@ namespace AzureDreamsReimagined
                 GUI.DrawTexture(portrait, statusPortrait, ScaleMode.ScaleToFit);
                 return;
             }
-            if (actor.Species == (byte)MonsterSpecies.KEWNE && !IsFrog(actor) && _kewneStatusSheet)
+            if (actor.Species == (byte)MonsterSpecies.KEWNE && !IsFrog(actor) && KewneStatusSheet() is { } kewneSheet)
             {
                 float width = portrait.height * 93f / 140f;
                 var region = new Rect(portrait.center.x - width * 0.5f, portrait.y, width, portrait.height);
-                GUI.DrawTextureWithTexCoords(region, _kewneStatusSheet, new Rect(28f / 319f, 1f - 181f / 273f, 93f / 319f, 140f / 273f));
+                GUI.DrawTextureWithTexCoords(region, kewneSheet, new Rect(28f / 319f, 1f - 181f / 273f, 93f / 319f, 140f / 273f));
                 return;
             }
             // Status portraits are the drawn genus portraits (Spriters "Monster Portraits": three 30x32 columns

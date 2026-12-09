@@ -42,7 +42,7 @@ namespace AzureDreamsReimagined
         internal SpriteRenderer GroundContactSprite => _renderer;
         internal Camera GroundContactCamera => _gameplayCamera;
         internal bool HasBootContact => enabled && !_ridingBike && !_swimming && !_dining && !_sleeping &&
-            !_bathPose && !_bagPose && _warmingPhase < 0 && _returnPoseTick < 0 && WadeDepth <= 0f;
+            !_bathPose && !_bagPose && _warmingPhase < 0 && _returnPoseTick < 0 && _levelUpProgress < 0f && WadeDepth <= 0f;
         private bool _reversed;
         internal void PresentReversal(bool reversed) => _reversed = reversed;
 
@@ -481,11 +481,38 @@ namespace AzureDreamsReimagined
             }
         }
 
-        // Camera-relative steps for a celebration in place, using the retail body atlas.
-        private static readonly int[] LevelUpDirections = { 4, 3, 2, 3, 4, 5, 6, 5, 4, 4, 4, 4 };
-        private float _levelUpProgress = -1f;
+        // begin_selected_target_level_up (decomp): Koh keeps his facing; the action lasts 0x78 frames and
+        // starts return_magic_frames (0x800DD0F8) at frame index 1 instead of 0 (the wake-up start).
+        // That bank's first cels lie on the floor and cels 3-4 lean into a fall, so the hop keeps the
+        // standing cel 5 and moves the body straight up and down. Owner-described "short hop"; the exact
+        // retail frame order past index 1 was not decoded.
+        private const int LevelUpHopFrames = 16;
+        private const float LevelUpHopHeight = 0.28f;
+        private float _levelUpProgress = -1f, _levelUpSeconds;
+        private int _levelUpOctant = -1;
 
-        internal void PresentLevelUp(float progress) => _levelUpProgress = progress;
+        internal void PresentLevelUp(float progress, float seconds = 0f)
+        {
+            if (progress >= 0f && _levelUpProgress < 0f) _levelUpOctant = -1;
+            _levelUpProgress = progress;
+            _levelUpSeconds = seconds;
+        }
+
+        // Owner: a short hop raising the right knee and the left arm, then landing. That is cel 4 of the bank
+        // (in the air, knee up, arms out); cel 3 leans like a fall and is not used. Two frames standing,
+        // the hop on cel 4, then the standing cel 5.
+        private const int LevelUpTakeOffFrames = 2;
+        private int LevelUpCel()
+        {
+            int frame = Mathf.FloorToInt(_levelUpSeconds * 30f) - LevelUpTakeOffFrames;
+            return frame >= 0 && frame < LevelUpHopFrames ? 4 : 5;
+        }
+
+        private float LevelUpHop()
+        {
+            float t = (_levelUpSeconds * 30f - LevelUpTakeOffFrames) / LevelUpHopFrames;
+            return t <= 0f || t >= 1f ? 0f : 4f * t * (1f - t) * LevelUpHopHeight;
+        }
 
         private float _attackProgress = -1f;
         private float _pushEffort;
@@ -901,7 +928,7 @@ namespace AzureDreamsReimagined
             float depth = Vector3.Dot(facing, forward);
             float stride = walking ? Mathf.Sin(_clock * (2f * Mathf.PI / FramesPerCycle)) : 0f;
             float swing = _attackProgress < 0f ? 0f : Mathf.Sin(_attackProgress * Mathf.PI);
-            bool handsFree = _returnPoseTick < 0 && !_ridingBike && !_wearingSwimsuit && !_sleeping && !_bathPose && _warmingPhase < 0 && !_bagPose && _pushEffort == 0f && !_swimming && !_dining;
+            bool handsFree = _returnPoseTick < 0 && _levelUpProgress < 0f && !_ridingBike && !_wearingSwimsuit && !_sleeping && !_bathPose && _warmingPhase < 0 && !_bagPose && _pushEffort == 0f && !_swimming && !_dining;
             int facingRow = AtlasRowByOctant[octant];
             int wandIndex = WandEquipmentIndex(facingRow, walking, running);
             var wandFrame = WandEquipmentFrame(wandIndex);
@@ -1045,14 +1072,12 @@ namespace AzureDreamsReimagined
             float jump = 0f;
             if (_levelUpProgress >= 0f)
             {
-                int step = Mathf.Min(LevelUpDirections.Length - 1, (int)(_levelUpProgress * LevelUpDirections.Length));
-                octant = LevelUpDirections[step];
-                float heading = (octant * 45f + (camera ? camera.transform.eulerAngles.y : 0f)) * Mathf.Deg2Rad;
-                facing = new Vector3(Mathf.Sin(heading), 0f, Mathf.Cos(heading));
+                // The facing is latched when the action starts (no spinning, no jump in the original).
+                if (_levelUpOctant < 0) _levelUpOctant = octant;
+                octant = _levelUpOctant;
                 walking = running = false;
                 idleBob = 0f;
-                if (_levelUpProgress < 0.9f)
-                    jump = Mathf.Abs(Mathf.Sin(_levelUpProgress / 0.9f * Mathf.PI * 3f)) * 0.26f;
+                jump = LevelUpHop();
             }
             PresentBody(octant, walking, running);
             var poseOffset = facing.normalized * (_pushEffort * 0.14f) + Vector3.up * (idleBob + jump - WadeDepth);
@@ -1154,13 +1179,7 @@ namespace AzureDreamsReimagined
                     return;
                 }
             }
-            if (_levelUpProgress >= 0f && _retailFrames != null)
-            {
-                int pose = _levelUpProgress >= 0.9f ? 0 : 1 + (int)(_levelUpProgress * 24f) % FramesPerCycle;
-                _renderer.flipX = octant is >= 1 and <= 3;
-                _renderer.sprite = LocomotionFrame(AtlasRowByOctant[octant] * AtlasColumns + pose, octant);
-                return;
-            }
+            if (_levelUpProgress >= 0f && PresentReturnPoseCel(octant, LevelUpCel())) return;
             if (_bagPose && _retailFrames != null)
             {
                 _renderer.sprite = _bagPoseHdIndex >= 0
@@ -1181,8 +1200,11 @@ namespace AzureDreamsReimagined
                     int columnWhileLifting = lift < 1f ? (int)(lift * HeldIdleColumn) :
                         walking ? HeldWalkColumns[HeldWalkStride] : HeldIdleColumn;
                     int index = AtlasRowByOctant[octant] * LiftColumns + columnWhileLifting;
+                    // Classic has no frames for the second-stride columns 12..14 (the native cycle is 7..11;
+                    // the derived mirrored-leg poses are not built). Repeat the native passing poses 8..10.
+                    int classicIndex = columnWhileLifting is >= 12 and < PushColumn ? index - 4 : index;
                     _renderer.sprite = HdPoseFrame("lift", index, LiftColumns, AtlasRows, CellSize,
-                        RetailPixelsPerUnit, new Vector2(CellSize * 0.5f, 11f), _liftFrames) ?? _liftFrames[index];
+                        RetailPixelsPerUnit, new Vector2(CellSize * 0.5f, 11f), _liftFrames) ?? _liftFrames[classicIndex];
                     return;
                 }
                 if (_pushEffort > 0f && _liftFrames != null)

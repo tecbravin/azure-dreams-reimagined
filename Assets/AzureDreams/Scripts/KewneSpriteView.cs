@@ -89,11 +89,20 @@ namespace AzureDreamsReimagined
 
         internal void SetPalette(int species, MonsterPaletteVariant variant)
         {
-            BuildFrames(MonsterPalettes.Recolor(_atlas, species, variant), MonsterPalettes.Recolor(_actionsAtlas, species, variant));
             _hdSpecies = species;
+            // While the Redesigned HD frames are shown the three Classic sheets are never drawn: build their
+            // frames from the source sheets (no 44 ms GPU readback + recolour) and recolour them only when the
+            // Classic frames are actually needed (ResolveDeferredClassicPalette, style switch / missing HD).
+            bool deferClassic = AssetMode.IsReimagined && species == 2 && HdFramesAvailable();
+            _deferredPalette = deferClassic ? variant : null;
+            BuildFrames(deferClassic ? _atlas : MonsterPalettes.Recolor(_atlas, species, variant),
+                deferClassic ? _actionsAtlas : MonsterPalettes.Recolor(_actionsAtlas, species, variant));
             RefreshReimaginedPresentation();
+            // Loaded on first use instead of through the prefab, so the main scene does not hold it from startup.
+            if (_renderer && !_retailActionsAtlas)
+                _retailActionsAtlas = Resources.Load<Texture2D>("Monsters/Authored/KewneIndexedActions");
             if (!_renderer || !_retailActionsAtlas || _retailActionsAtlas.width != 1920 || _retailActionsAtlas.height != 480) return;
-            var atlas = MonsterPalettes.Recolor(_retailActionsAtlas, species, variant, indexed: true);
+            var atlas = deferClassic ? _retailActionsAtlas : MonsterPalettes.Recolor(_retailActionsAtlas, species, variant, indexed: true);
             if (_retailFrameAtlas == atlas) return;
             ClearRetailFrames();
             _retailFrameAtlas = atlas;

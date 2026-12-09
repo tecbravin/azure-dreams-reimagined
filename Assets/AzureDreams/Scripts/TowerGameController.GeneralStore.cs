@@ -93,7 +93,7 @@ namespace AzureDreamsReimagined
 
         private int GeneralStoreOptionCount => _generalStorePage switch
         {
-            GeneralStorePage.Services => 3,
+            GeneralStorePage.Services => 2, // Buy, Purchases; leaving is the door button
             GeneralStorePage.Buy => _generalStoreStockRows.Count,
             GeneralStorePage.Purchased => _generalStorePurchasedRows.Count,
             _ => 0
@@ -305,7 +305,7 @@ namespace AzureDreamsReimagined
                 string label;
                 Texture2D rowIcon = null;
                 if (_generalStorePage == GeneralStorePage.Services)
-                    label = i == 0 ? T("Buy", "Comprar") : i == 1 ? T("Purchases", "Compras") : T("Leave", "Sair");
+                    label = i == 0 ? T("Buy", "Comprar") : T("Purchases", "Compras");
                 else
                 {
                     bool buying = _generalStorePage == GeneralStorePage.Buy;

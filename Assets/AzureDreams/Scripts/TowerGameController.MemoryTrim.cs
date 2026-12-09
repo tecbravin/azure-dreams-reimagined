@@ -13,6 +13,9 @@ namespace AzureDreamsReimagined
         {
             MonsterTurnSpriteView.ReleaseHdVariantTextures();
             MonsterPalettes.TrimUnreferenced();
+            MonsterTurnSpriteView.TrimSharedHdPresentations();
+            LoadKohActionBanksInTransition(4); // area changes happen behind a fade: no visible hitch
+            ReleaseKewneStatusSheet();
             StreamedTextures.BeginGeneration();
             // Only the static mask/LUT cache is dropped; Unity's own unload on scene changes then
             // reclaims them. An explicit Resources.UnloadUnusedAssets here was tried and removed:
@@ -25,6 +28,58 @@ namespace AzureDreamsReimagined
         /// was resident from the title screen on. Nothing else holds it: the tower prefers the StreamingAssets
         /// copy and EnsureElevatorSprites reloads this one by path when it is actually needed.
         /// </summary>
+        // Title art (2880x4320 streamed JPG, ~50 MB on the GPU, plus the scene's fallback copy)
+        // stayed resident for the whole session after the title closed.
+        private void ReleaseTitleBackground()
+        {
+            StartKohActionPreload(); // the game is starting: warm Koh's HD action banks in the background
+            if (_streamedTitleBackground)
+            {
+                if (Application.isPlaying) Destroy(_streamedTitleBackground);
+                else DestroyImmediate(_streamedTitleBackground);
+                _streamedTitleBackground = null;
+            }
+            ReleaseSerializedTitleBackground();
+        }
+
+        private void ReleaseSerializedTitleBackground()
+        {
+            if (!_titleBackground) return;
+            Resources.UnloadAsset(_titleBackground);
+            _titleBackground = null;
+        }
+
+        // Ghosh uses the retail resident bank "gosh" in both styles; his authored action sheet is
+        // only a fallback, so it is loaded by path when that bank is missing instead of being
+        // serialized on the prefab (which kept it resident through the scene).
+        private const string GhoshFallbackSheetPath = "Monsters/Authored/GhoshActions";
+
+        private static void UseGhoshFallbackSheet(GameObject actor)
+        {
+            if (!actor) return;
+            var view = actor.GetComponentInChildren<MonsterTurnSpriteView>(true);
+            var sheet = view ? Resources.Load<Texture2D>(GhoshFallbackSheetPath) : null;
+            if (sheet) view.UseAuthoredAtlas(sheet);
+        }
+
+        // Kewne's status-sheet portrait is drawn only on his familiar status page.
+        private const string KewneStatusSheetPath = "Tower/KewneStatusSheet";
+        private Texture2D _kewneStatusSheetLoaded;
+
+        private Texture2D KewneStatusSheet()
+        {
+            if (_kewneStatusSheet) return _kewneStatusSheet; // older scenes still serialize it
+            if (!_kewneStatusSheetLoaded) _kewneStatusSheetLoaded = Resources.Load<Texture2D>(KewneStatusSheetPath);
+            return _kewneStatusSheetLoaded;
+        }
+
+        private void ReleaseKewneStatusSheet()
+        {
+            if (!_kewneStatusSheetLoaded) return;
+            Resources.UnloadAsset(_kewneStatusSheetLoaded);
+            _kewneStatusSheetLoaded = null;
+        }
+
         private void ReleaseSerializedElevatorSheet()
         {
             if (!_elevatorSheet || _elevatorFrames != null) return;

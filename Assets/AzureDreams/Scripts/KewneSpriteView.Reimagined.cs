@@ -62,6 +62,7 @@ namespace AzureDreamsReimagined
             if (!_renderer) return;
             if (!AssetMode.IsReimagined || _hdSpecies != 2)
             {
+                ResolveDeferredClassicPalette();
                 if (_hdFrames != null && _frames is { Length: > 0 }) _renderer.sprite = _frames[0];
                 ReleaseReimaginedFrames();
                 SetHdProperties(false);
@@ -69,6 +70,7 @@ namespace AzureDreamsReimagined
             }
             if (_hdFrames == null)
             {
+                if (!HdFramesAvailable()) { ResolveDeferredClassicPalette(); return; }
                 var atlas = AssetMode.Load<Texture2D>("Monsters/HD/Kewne");
                 var json = AssetMode.Load<TextAsset>("Monsters/HD/Kewne");
                 if (!atlas || !json) return;
@@ -94,6 +96,23 @@ namespace AzureDreamsReimagined
             // are identical (all64entries). Keep the approved colours verbatim.
             SetHdProperties(true);
             _renderer.sprite = _hdFrames[_hdActions[0].directions[4].frames[0]];
+        }
+
+        private MonsterPaletteVariant? _deferredPalette;
+        private bool _resolvingDeferred;
+
+        /// <summary>True when the HD atlas and layout can be shown right now (a streamed atlas may still be downloading).</summary>
+        private bool HdFramesAvailable() =>
+            _hdFrames != null || (AssetMode.Load<Texture2D>("Monsters/HD/Kewne") && AssetMode.Load<TextAsset>("Monsters/HD/Kewne"));
+
+        /// <summary>Recolours the Classic sheets that SetPalette left as the source while HD was shown.</summary>
+        private void ResolveDeferredClassicPalette()
+        {
+            if (_deferredPalette is not { } variant || _resolvingDeferred) return;
+            _deferredPalette = null;
+            _resolvingDeferred = true;
+            try { SetPalette(2, variant); }
+            finally { _resolvingDeferred = false; }
         }
 
         private void SetHdProperties(bool active)

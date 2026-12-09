@@ -7,8 +7,9 @@ namespace AzureDreamsReimagined
 {
     // Golem rocket punch, Tyrant berserk, Killer psyched-up strike and Stealth invisibility.
     // Odds, costs and conditions come from the decomp (Documentation/MonsterTraitsAndAbilities.md).
-    // NOT CONFIRMED in the C (provisional, owner-approved 2026-12-01): invisibility lasts until the Stealth attacks
-    // or takes damage, no dedicated projectile art.
+    // Stealth invisibility (stealth/start_actor_reaction_step.c, update_entity_callbacks_and_floor.c): lasts until the
+    // floor's monsters are revealed (Monster Loupe / Star Glasses); attacking or damage do not reveal it.
+    // No dedicated rocket-punch projectile art.
     public sealed partial class TowerGameController
     {
         private const int BerserkNum = 1, BerserkDen = 1;
@@ -16,6 +17,23 @@ namespace AzureDreamsReimagined
         private const int GolemPunchRange = 8;
         private const int BerserkMp = 8, PsychedMp = 16, GolemPunchMp = 8, VanishMp = 8;
         private readonly HashSet<ActorRecord> _invisibleActors = new();
+        // Tyrant berserk form (tyrant/run_the_actor_s_eight_step_sink_animation...: action flag 0x8000). Entered once
+        // as its own action (two hops, sound 0x51C, "went berserk"); afterwards every strike uses the berserk
+        // wind-up and costs 8 MP instead of 1 (advance_a_timed_actor_animation_applies_completion_effects.c).
+        // The native strike damage is not multiplied.
+        private readonly HashSet<ActorRecord> _berserkActors = new();
+
+        private bool IsBerserk(ActorRecord actor) => actor != null && _berserkActors.Contains(actor);
+
+        private bool BeginTyrantBerserk(ActorRecord actor, GameObject view, Vector2Int direction)
+        {
+            if (actor == null || IsBerserk(actor)) return false;
+            RevertManoevaDisguise(actor);
+            QueueMonsterSpriteAction(view, direction, casting: true, sound: (RetailSfx)0x51C);
+            _berserkActors.Add(actor);
+            AddSpeciesMessage(T($"{TowerCombatName(actor)} went berserk!", $"{TowerCombatName(actor)} ficou furioso!"));
+            return true;
+        }
 
         private bool IsInvisible(ActorRecord actor) => actor != null && _invisibleActors.Contains(actor);
 
@@ -43,8 +61,19 @@ namespace AzureDreamsReimagined
 
         private void MaybeSpawnInvisible(CreatureState creature)
         {
-            if ((MonsterSpecies)creature.Actor.Species == MonsterSpecies.STEALTH && RollSpawnRange(4) == 0)
+            // stealth spawn factories: mode (rng&3)==0 starts invisible; a floor whose monsters are revealed
+            // fades it back in at once (update_entity_callbacks_and_floor.c, dungeon_floor_flags & 4).
+            if ((MonsterSpecies)creature.Actor.Species == MonsterSpecies.STEALTH && RollSpawnRange(4) == 0 && !_seeMonsters)
                 SetInvisible(creature.Actor, true);
+        }
+
+        // Native Stealth invisibility only ends when the floor's monsters are revealed (Monster Loupe / Star Glasses:
+        // FLOOR_MONSTERS_VISIBLE). Attacking or taking damage does not reveal it (effect/screen/change.c treats an
+        // invisible Stealth as a normal attacker).
+        private void RevealAllInvisible()
+        {
+            if (_invisibleActors.Count == 0) return;
+            foreach (var actor in new List<ActorRecord>(_invisibleActors)) SetInvisible(actor, false);
         }
 
         private bool TryVanish(ActorRecord actor, GameObject view, Vector2Int direction)
@@ -67,8 +96,7 @@ namespace AzureDreamsReimagined
             {
                 switch ((MonsterSpecies)actor.Species)
                 {
-                    case MonsterSpecies.TYRANT when aware && RollSpeciesAiOnce(actor, 32):
-                        AddSpeciesMessage(T($"{name} went berserk!", $"{name} ficou furioso!"));
+                    case MonsterSpecies.TYRANT when IsBerserk(actor):
                         return (BerserkNum, BerserkDen, BerserkMp * 256, 0x809);
                     case MonsterSpecies.KILLER when RollSpeciesAiOnce(actor, 64):
                         AddSpeciesMessage(T($"{name} is psyched up!", $"{name} está empolgado!"));
@@ -77,10 +105,7 @@ namespace AzureDreamsReimagined
                 }
             }
             if (IsInvisible(actor))
-            {
-                RevealActor(actor);
                 AddSpeciesMessage(T($"{name} struck from the shadows!", $"{name} atacou das sombras!"));
-            }
             return (1, 1, 256, 0);
         }
 

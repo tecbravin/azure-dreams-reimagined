@@ -29,14 +29,15 @@ Regressões: SequentialTurns5casos/37checks, WindCrystalTurn e FamiliarAiOrder p
 
 ## Diferenças de mecânica que continuam abertas
 
-- SchedulerQuick ainda faz segundo deslocamento, sem segunda decisão completa.
+- ~~SchedulerQuick~~ (2026-12-09): monstros acelerados (status Speed positivo, Picket, talento Quick) agora tomam uma segunda decisão completa numa fase própria (`QuickMonsters`, depois de todos os monstros); a casa extra grátis de `ApplyFastMovement` foi retirada para monstros, exceto a fuga de dois passos do ladrão. Ladrão com item roubado não recebe a segunda decisão. Koh e familiares acelerados continuam com a casa extra. A ordem exata do scheduler nativo (contador de turnos pendentes por ator) não foi transliterada.
 - Rotação nativa de slots não reproduzida: mantida política de apenas magia inata no selvagem. Score cíclico e estados nativos não totalmente portados.
-- Tyrant ainda não reproduz a ação de transformação anterior ao golpe/status0x1A; Killer não tem a sequência visual de levantar/saltar.
-- Stealth ainda usa representação/duração simplificada; gate floorflag4 não possui equivalente exposto no controlador atual.
-- Manoeva: cópia visual/estados e divisão continuam simplificados; limiar de andar anterior foi pedido do usuário e preservado.
+- Tyrant (2026-12-09): a fúria é uma ação própria (`tyrant/handle_kill_actor_clear_flags...` + `run_the_actor_s_eight_step_sink...`): sorteio único 1/32, só ciente do Koh e ainda não furioso; mensagem e som 0x51C, sem custo de MP; depois todo golpe usa a preparação furiosa, som 0x809 e custa 8 MP (`advance_a_timed_actor_animation_applies_completion_effects.c`), sem multiplicar o dano. Os dois pulos da transformação usam a pose de magia; o status 0x1A (8..15 turnos, sem efeito identificado) não foi portado. Killer ainda sem a sequência visual de levantar/saltar.
+- ~~Stealth~~ (2026-12-09): a invisibilidade só termina quando os monstros do andar são revelados (flag de andar 4 = `FLOOR_MONSTERS_VISIBLE`: Lupa de monstros, Lupa total, Óculos-estrela; `update_entity_callbacks_and_floor.c`); atacar ou levar dano não revela mais (em `effect/screen/change.c` o Stealth invisível ataca como atacante normal). Com o andar revelado ele não some (seletor) e não nasce invisível. O fade-in de 10 quadros vira troca imediata da transparência.
+- ~~Manoeva~~ (2026-12-09): o disfarce depende do nível de nascimento (`spawn_manoeva.c`, byte +0xAC): nível < 10 não copia, 10..19 só itens do chão, 20+ monstros (espécies 1..45, nunca outra Manoeva) e itens. Selvagem só tenta quando não tem alvo para enfrentar (`check_forward_target`), copia o que está na casa à frente, sem sorteio e sem exigir ver o Koh. Substitui o limiar de andar 16, que era um palpite do agente. A divisão/visual e a reversão ao atacar/levar dano (pedido do usuário) não mudaram; familiar Manoeva usa o mesmo limite de nível e mantém o sorteio 1/16.
 - Pulunpa: reação especial exige variante nativaA7/A8; não ativada indiscriminadamente nos Pulunpas comuns.
-- Abdução Garuda ainda usa warp de apresentação simplificado. U-Boat mantém condição simplificada de emergir.
-- Glacier: máscara elemental/dano; Blume: duração/comando; Zu: correspondência do estadoAI; Kraken: gates completos; Baloon: algoritmo de destino continuam sem certificação integral.
+- Abdução Garuda ainda usa warp de apresentação simplificado. U-Boat (2026-12-09): submerso, ao decidir golpear emerge e o golpe acontece no mesmo turno (`begin_actor_exclusive_action` modo 1 não encerra a ação); sem MP emerge e o turno acaba (modo 0). A decisão de golpear continua aproximada por "Koh a 1 casa".
+- Glacier (2026-12-09): dano do bloco de gelo pela rotina de magia (`apply_attack_power_and_element_effects(alvo, 7, nível, …, 2)`), com afinidade de água contra o elemento do alvo/escudo; sem elemento o valor é o mesmo de antes.
+- Blume: duração/comando; Zu: correspondência do estadoAI; Kraken: gates completos; Baloon: algoritmo de destino continuam sem certificação integral.
 - Picket não foi refeito. Pedidos anteriores de fuga a pé, Viper caminhar até ovo, drenoWeadog e magias ocultas permanecem.
 
 Próximo passo concreto para paridade adicional: portar o scheduler de duas decisões e os estados de ação nativos (Tyrant/Pulunpa/Stealth/U-Boat), com fixtures de transição; não trocar esses estados por chances ou multiplicadores inventados.

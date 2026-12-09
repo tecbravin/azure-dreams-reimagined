@@ -29,7 +29,31 @@ namespace AzureDreamsReimagined
                 return source;
             }
             _gpuPalette = false;
+            // RGB sheets (Troll equipment, authored Cyclone/Noise/Ghosh) need a CPU recolour that is never
+            // shown while the Redesigned HD frames are up. Defer it until the Classic frames are needed
+            // (style switch or missing HD art): ResolveDeferredClassicPalette.
+            if (source && !indexed && _hdFrames != null && AssetMode.IsReimagined)
+            {
+                _deferredClassicSpecies = species;
+                _deferredClassicVariant = variant;
+                return source;
+            }
+            _deferredClassicSpecies = 0;
             return MonsterPalettes.Recolor(source, species, variant, indexed);
+        }
+
+        private int _deferredClassicSpecies;
+        private MonsterPaletteVariant _deferredClassicVariant;
+
+        /// <summary>Builds the Classic frames that PaletteAtlas skipped while the HD frames were shown.</summary>
+        private void ResolveDeferredClassicPalette()
+        {
+            if (_deferredClassicSpecies == 0 || _hdFrames != null) return;
+            int species = _deferredClassicSpecies;
+            _deferredClassicSpecies = 0;
+            if (!_atlas || _communityFrames.Count > 0) return;
+            BuildFrames(MonsterPalettes.Recolor(_atlas, species, _deferredClassicVariant, false));
+            ApplyPaletteProperties();
         }
 
         /// <summary>Writes (or clears) the palette properties on the body and on any renderer sharing its frames.</summary>

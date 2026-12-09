@@ -29,6 +29,8 @@ namespace AzureDreamsReimagined
             TowerTrapEffect.Bomb => "817",
             // Go Down is a remake addition with no retail cue: it uses the floor-moving rumble.
             TowerTrapEffect.GoDown => "818",
+            // Stench is a remake addition: its own sound (_Redesigned assets/SFX/stenchtrap.mp3).
+            TowerTrapEffect.Stench => "Stench",
             // Slam, Prison, Rust, Reversal, Crack and Upheaval start their cues where their effect happens.
             _ => null
         };

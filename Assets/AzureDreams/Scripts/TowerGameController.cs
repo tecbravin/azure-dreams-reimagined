@@ -394,6 +394,8 @@ namespace AzureDreamsReimagined
             _skipAction = null;
             _familiarCommand?.Dispose();
             _familiarCommand = null;
+            _familiarRedTouch?.Dispose(); _familiarBlueTouch?.Dispose();
+            _familiarRedTouch = _familiarBlueTouch = null;
             _inventoryAction?.Dispose();
             _inventoryAction = null;
             _inventoryOpen = false;
@@ -527,6 +529,7 @@ namespace AzureDreamsReimagined
             _kewneSkipHeld = 0f;
             _inventoryAction?.Reset();
             _familiarCommand?.Reset();
+            _familiarRedTouch?.Reset(); _familiarBlueTouch?.Reset();
             ResetSettingsInput();
             if (focused)
             {
@@ -693,6 +696,7 @@ namespace AzureDreamsReimagined
             { ReleaseTownInventoryItem(true); return; }
             if (_area == Area.Town && _heldTownPot && _attackAction?.WasPressedThisFrame() == true)
             { ThrowTownPot(); return; }
+            if (_area == Area.Tower && HandleFamiliarCollarTouch()) return;
             if (_area == Area.Tower && !KohIsAsleep && (_familiar || _blueCollarAlly?.View) &&
                 _familiarCommand != null && _familiarCommand.WasPressedThisFrame())
             {
@@ -930,6 +934,7 @@ namespace AzureDreamsReimagined
             _floor = 1;
             _runLoot = 0;
             if (!_familiarDefinition && _bagFamiliars.Count > 0) ActivateBagFamiliar(_bagFamiliars[0]);
+            PreferKewneForTowerEntry();
             _familiarInBag = _familiarDefinition;
             if (_familiarInBag)
             {
@@ -1280,6 +1285,7 @@ namespace AzureDreamsReimagined
                 // Turn actors are centred .55 above the floor; field residents use a foot anchor.
                 actor.GetComponent<RetailTownResidentSpriteView>().FloorAnchorOffset = -TownActorFootOffset;
             }
+            else if (species == (int)MonsterSpecies.GHOSH) UseGhoshFallbackSheet(actor);
             return actor;
         }
 
@@ -1510,6 +1516,7 @@ namespace AzureDreamsReimagined
             _sprungGoUpTraps.Clear();
             _demoTraps.Clear();
             _trapTerrainChanges.Clear();
+            _terrainTrapUntil = -1;
             _trapReversalUntil = 0;
             _trapGoUp = false;
             _trapGoDown = false;
@@ -1756,6 +1763,15 @@ namespace AzureDreamsReimagined
             int choiceRows = visitorChoices ? 2 : KewneMeetingSpeaking ?
                 (KewneMeetingHasChoices && _kewneMeeting != KewneMeeting.Naming ? 2 : 1) : 0;
             float maxHeight = height * 0.65f;
+            // Mobile: keep the window clear of the touch controls. In menus only the raised stick
+            // shows above the window, so the window is capped below it; during play the log moves
+            // up above the buttons and the stick.
+            float windowBottom = height * 0.96f;
+            if (MobileControlsWindowLimits(height, out float controlsBottom, out float controlsTop, out bool menuControls))
+            {
+                if (menuControls) { float room = windowBottom - controlsBottom - 6f; if (room >= height * .15f) maxHeight = Mathf.Min(maxHeight, room); }
+                else if (controlsTop - 6f >= height * .3f) windowBottom = Mathf.Min(windowBottom, controlsTop - 6f);
+            }
             // A story prompt with a single "Continue"/"Continuar" option has nothing to
             // actually choose - it is just acknowledging a line - so it gets the small
             // lifted-page-corner icon in DrawContinuePrompt instead of a full-width choice
@@ -1777,8 +1793,8 @@ namespace AzureDreamsReimagined
                 string fullLine = _dialogueLine;
                 float fullHeight = Mathf.Max(logLineHeight, CachedTextHeight(_dialogueTextStyle, fullLine, textWidth) + 2f);
                 float textHeight = Mathf.Min(fullHeight, Mathf.Max(1f, maxHeight - reservedHeight));
-                float panelHeight = Mathf.Max(height * 0.23f, textHeight + reservedHeight);
-                var panel = new Rect(width * 0.065f, height * 0.96f - panelHeight, boxWidth, panelHeight);
+                float panelHeight = Mathf.Max(Mathf.Min(height * 0.23f, maxHeight), textHeight + reservedHeight);
+                var panel = new Rect(width * 0.065f, windowBottom - panelHeight, boxWidth, panelHeight);
                 DrawDialogueFrame(panel, dialoguePole: true);
                 DrawMessagePortrait(panel);
 
@@ -1826,8 +1842,8 @@ namespace AzureDreamsReimagined
                 lines = WrapTowerLogLines(_messageStack, textWidth, _logLineStyle);
             }
             int visibleCount = Mathf.Min(lines.Count, MaxVisibleMessages);
-            float boxHeight = Mathf.Max(height * 0.23f, visibleCount * logLineHeight + padding * 2f);
-            var box = new Rect(width * 0.065f, height * 0.96f - boxHeight, boxWidth, boxHeight);
+            float boxHeight = Mathf.Max(Mathf.Min(height * 0.23f, maxHeight), visibleCount * logLineHeight + padding * 2f);
+            var box = new Rect(width * 0.065f, windowBottom - boxHeight, boxWidth, boxHeight);
             DrawDialogueFrame(box, dialoguePole: true);
             int maxScroll = Mathf.Max(0, lines.Count - visibleCount);
             _messageLineScroll = Mathf.Clamp(_messageLineScroll, 0, maxScroll);
@@ -1839,6 +1855,20 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < visibleCount; i++)
                 DrawHudText(new Rect(box.x + inset, box.y + padding + i * logLineHeight, textWidth, logLineHeight),
                     lines[_messageLineScroll + i], _logLineStyle, dialogue: true);
+        }
+
+        /// <summary>Visible touch controls in GUI coordinates (y down): their top and bottom edges.</summary>
+        private bool MobileControlsWindowLimits(float height, out float bottomGui, out float topGui, out bool menu)
+        {
+            bottomGui = topGui = 0f; menu = false;
+            if (!_mobileControls || !_mobileControls.TryVisibleControlsBounds(out float bottom, out float top)) return false;
+            menu = _mobileControls.InMenuMode;
+            var inverse = GUI.matrix.inverse;
+            // Screen y is up; GUI y is down. The highest screen point is the smallest GUI y.
+            topGui = inverse.MultiplyPoint3x4(new Vector3(0f, Screen.height - top, 0f)).y;
+            bottomGui = inverse.MultiplyPoint3x4(new Vector3(0f, Screen.height - bottom, 0f)).y;
+            // Only adjust when the controls actually reach the window's area at the bottom.
+            return topGui < height;
         }
 
         private void DrawMessagePortrait(Rect box)

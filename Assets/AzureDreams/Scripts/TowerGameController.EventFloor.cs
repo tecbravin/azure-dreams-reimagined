@@ -179,6 +179,7 @@ namespace AzureDreamsReimagined
         {
             var view = Spawn(prefab, cell, "Floor 2 - " + character);
             bool retail=character=="Ghosh" && RetailResidentBanks.Apply(view,"ghosh");
+            if (character == "Ghosh" && !retail) UseGhoshFallbackSheet(view);
             var sprite = retail ? null : view.GetComponentInChildren<MonsterTurnSpriteView>();
             view.transform.position = new Vector3(cell.x, TowerGroundY(cell) + (sprite ? 0.55f : 0f), cell.y);
             var npc = view.AddComponent<TowerEventNpc>();

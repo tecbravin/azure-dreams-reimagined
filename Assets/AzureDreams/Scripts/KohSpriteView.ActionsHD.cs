@@ -72,7 +72,7 @@ namespace AzureDreamsReimagined
                     var framePivot = pivot;
                     // Warming/collapse HD use the same registered silhouette as their native cels.
                     // Transfer the measured support pivot without a camera-dependent world lift.
-                    if ((bank == "warming" || bank == "sleep") && groundingFrames != null && frameIndex < groundingFrames.Length && groundingFrames[frameIndex])
+                    if ((bank == "warming" || bank == "sleep" || bank == "return") && groundingFrames != null && frameIndex < groundingFrames.Length && groundingFrames[frameIndex])
                         framePivot.y = groundingFrames[frameIndex].pivot.y / groundingFrames[frameIndex].rect.height;
                     if (frameGrounding != null)
                         framePivot.y = (nativeCellSize - frameGrounding.supportBottomPixels[row] -

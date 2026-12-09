@@ -58,7 +58,7 @@ namespace AzureDreamsReimagined
         /// <summary>Switches this view to the retail fight art. False leaves the current presentation.</summary>
         internal bool UseRetailBeldo()
         {
-            if (_beldoSprites != null) return true;
+            if (_beldoSprites != null && _beldoClips != null) return true;
             var atlas = AssetMode.Load<Texture2D>("Tower/Retail/Beldo/Boss");
             var json = AssetMode.Load<TextAsset>("Tower/Retail/Beldo/Boss");
             if (!atlas || !json) return false;
@@ -91,17 +91,28 @@ namespace AzureDreamsReimagined
             return true;
         }
 
+        private bool RebuildRetailBeldo()
+        {
+            var form = _beldoAction != null ? _beldoFormAfter : _beldoForm;
+            _beldoSprites = null;
+            _beldoAction = null;
+            if (!UseRetailBeldo()) return false;
+            BeldoStand(form);
+            return true;
+        }
+
         /// <summary>The planted sword of Guy, a pose of the same retail bank (animation 158).</summary>
         internal bool TryGetBeldoSword(out Sprite sword)
         {
-            sword = _beldoSprites != null ? _beldoSprites[_beldoClips["sword"][0].frames[0]] : null;
+            if (_beldoSprites != null && _beldoClips == null) RebuildRetailBeldo();
+            sword = _beldoSprites != null && _beldoClips != null ? _beldoSprites[_beldoClips["sword"][0].frames[0]] : null;
             return sword;
         }
 
         /// <summary>Puts the actor in a standing form at once.</summary>
         internal void BeldoStand(BeldoForm form)
         {
-            if (_beldoSprites == null) return;
+            if (_beldoSprites == null || (_beldoClips == null && !RebuildRetailBeldo())) return;
             _beldoForm = _beldoFormAfter = form;
             _beldoAction = null;
             _beldoNextLaugh = _beldoLaughStarted = -1f;
@@ -121,7 +132,7 @@ namespace AzureDreamsReimagined
 
         private void PlayBeldoAction(string clip, int frames, BeldoForm formAfter)
         {
-            if (_beldoSprites == null) return;
+            if (_beldoSprites == null || (_beldoClips == null && !RebuildRetailBeldo())) return;
             _beldoAction = _beldoClips[clip];
             _beldoActionStarted = Time.unscaledTime;
             _beldoActionSeconds = frames / BeldoFramesPerSecond;
@@ -137,6 +148,9 @@ namespace AzureDreamsReimagined
 
         private void PresentRetailBeldo(int octant)
         {
+            // A script reload during Play keeps the Sprite[] (Unity serializes it) but drops the Dictionary of clips:
+            // rebuild the retail presentation, keeping the current form.
+            if (_beldoClips == null && !RebuildRetailBeldo()) return;
             // Retail bank order: 0 faces the camera, 2 screen left, 4 away, 6 screen right.
             int direction = (octant + 4) & 7;
             _renderer.flipX = false;

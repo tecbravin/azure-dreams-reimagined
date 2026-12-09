@@ -57,6 +57,10 @@ namespace AzureDreamsReimagined
 
         internal static int FirstFloorCount => Floors[0].Length;
 
+        /// <summary>Species that can spawn on a first-tower floor (empty for fixed/event floors).</summary>
+        internal static Species[] FloorSpecies(int floor) =>
+            floor >= 1 && floor <= Floors.Length ? Floors[floor - 1] : Array.Empty<Species>();
+
         internal static byte RollTrollWeapon(int floor, RetailRng rng)
         {
             return floor switch

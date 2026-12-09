@@ -213,6 +213,8 @@ namespace AzureDreamsReimagined
                 if (Mathf.Abs(point.x - _homecomingLanding.x) < .8f ||
                     Vector3.Distance(point, _homecomingLanding) < 1.2f ||
                     !TownPositionOpen(point, 0f, radius: .2f) || Mathf.Abs(TownTerrainHeight(point)) > .2f) continue;
+                // Keep the whole body clear of furniture (table tops and legs, cabinets, bought goods).
+                if (HomecomingFurnitureNear(point, HomecomingBodyRadius)) continue;
                 bool occupied = false;
                 foreach (var placed in _homecomingPlaces)
                     if ((placed - point).sqrMagnitude < .64f) { occupied = true; break; }
@@ -221,6 +223,24 @@ namespace AzureDreamsReimagined
                 return true;
             }
             point = default;
+            return false;
+        }
+
+        private const float HomecomingBodyRadius = .45f;
+
+        private bool HomecomingFurnitureNear(Vector3 point, float radius)
+        {
+            if (_interior && _interior.LowObstacleTop(point, radius) > .2f) return true;
+            if (_interior && _interior.FurnitureTop(point, radius) > .2f) return true;
+            foreach (var furnishing in _homeFurnishings)
+            {
+                if (furnishing == null) continue;
+                if (furnishing.hasSolid && furnishing.solid.xMin - radius < point.x && point.x < furnishing.solid.xMax + radius &&
+                    furnishing.solid.yMin - radius < point.z && point.z < furnishing.solid.yMax + radius) return true;
+                if (furnishing.view && furnishing.goods != null && HomeSolidGoodsTypes.Contains(furnishing.goods.type) &&
+                    (new Vector2(furnishing.view.transform.position.x, furnishing.view.transform.position.z) -
+                     new Vector2(point.x, point.z)).sqrMagnitude < (radius + .5f) * (radius + .5f)) return true;
+            }
             return false;
         }
 

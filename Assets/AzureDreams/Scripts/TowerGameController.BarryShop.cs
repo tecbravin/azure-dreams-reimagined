@@ -145,7 +145,7 @@ namespace AzureDreamsReimagined
 
         private int BarryOptionCount => _barryPage switch
         {
-            BarryShopPage.Services => 4,
+            BarryShopPage.Services => 3, // leaving is the door button
             BarryShopPage.Farewell => 1,
             BarryShopPage.Buy => _hospitalHerbShop ? 1 : _barryStockRows.Count,
             BarryShopPage.Sell => _barryOffers.Count,
@@ -292,8 +292,7 @@ namespace AzureDreamsReimagined
 
             string[] services = _barryPage == BarryShopPage.Services
                 ? new[] { T("I’ve come to buy.", "Vim comprar."), T("I’ve come to sell.", "Vim vender."),
-                    T("Temper", "Temperar"),
-                    T("Just looking around.", "Só estou olhando.") }
+                    T("Temper", "Temperar") }
                 : null;
             // TOWN.BIN 0x61B2BC–0x61B7D4.
             string prompt = _wreathItemSale

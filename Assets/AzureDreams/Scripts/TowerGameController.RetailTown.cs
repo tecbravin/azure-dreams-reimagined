@@ -396,7 +396,10 @@ namespace AzureDreamsReimagined
 
         private void LoadTownWallSurfaces()
         {
-            if (_townWallSurfaces != null) return;
+            // A script reload during Play restores the serializable surface arrays but not the spatial indexes
+            // (and empties the ground table): reload everything when the indexes are missing.
+            if (_townWallSurfaces != null && _townWallIndex != null) return;
+            _groundUnderTownWalls.Clear();
             var asset = AssetMode.Load<TextAsset>("Town/Retail/town_stone_walls");
             if (!asset) return;
             var walls = JsonUtility.FromJson<TownWallData>(asset.text);
@@ -417,7 +420,8 @@ namespace AzureDreamsReimagined
 
         private float TownWallTop(Vector3 position, float radius)
         {
-            if (!UsingRetailTown || _interior || _townWallSurfaces == null) return float.NegativeInfinity;
+            if (_townWallIndex == null && _townWallSurfaces != null) LoadTownWallSurfaces();
+            if (!UsingRetailTown || _interior || _townWallSurfaces == null || _townWallIndex == null) return float.NegativeInfinity;
             float top = float.NegativeInfinity;
             var point = new Vector2(position.x, position.z);
             if (IsBuiltLot(point)) return top;
@@ -455,6 +459,9 @@ namespace AzureDreamsReimagined
             // A bridge deck is a valid walking surface even when that grid cell
             // is underwater; its own triangle bounds keep Koh on the walkway.
             if (!_interior && TownBridgeTop(position) > float.NegativeInfinity) return true;
+            // The casino height grid marks the cells under the roulette rim as solid; the wheel's own walk support
+            // is the floor there (climbing onto it from the floor is still refused by RouletteObstacleTop).
+            if (_interior && !float.IsNegativeInfinity(RouletteWalkSurface(position))) return true;
             float height = RetailTownGround(position);
             float maxGroundHeight = _interior && _interior.interiorId == FortuneHouseInterior ? 2f :
                 _interior && (_interior.interiorId==PoolOpenRoom || _interior.interiorId==PoolClosedRoom) ? 1.51f : .65f; // pool: deck 1.0, curb 1.25, deck chairs 1.5
@@ -470,7 +477,8 @@ namespace AzureDreamsReimagined
 
         private float TownBridgeTop(Vector3 position)
         {
-            if (_interior || _townBridgeSurfaces == null) return float.NegativeInfinity;
+            if (_townWallIndex == null && _townWallSurfaces != null) LoadTownWallSurfaces();
+            if (_interior || _townBridgeSurfaces == null || _townBridgeIndex == null) return float.NegativeInfinity;
             var point = new Vector2(position.x, position.z);
             if (IsBuiltLot(point)) return float.NegativeInfinity;
             float top = float.NegativeInfinity;
@@ -488,7 +496,8 @@ namespace AzureDreamsReimagined
 
         private float TownSteppingStoneTop(Vector3 position)
         {
-            if (!UsingRetailTown || _interior || _townStepSurfaces == null) return float.NegativeInfinity;
+            if (_townWallIndex == null && _townWallSurfaces != null) LoadTownWallSurfaces();
+            if (!UsingRetailTown || _interior || _townStepSurfaces == null || _townStepIndex == null) return float.NegativeInfinity;
             var point = new Vector2(position.x, position.z);
             if (IsBuiltLot(point)) return float.NegativeInfinity;
             foreach (int index in _townStepIndex.Near(point, TownActorRadius * 0.4f))

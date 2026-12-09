@@ -147,8 +147,10 @@ namespace AzureDreamsReimagined
                     used = QueueGolemPunch(actor, view, from, direction);
                     break;
                 case MonsterSpecies.TYRANT:
-                    used = QueueHeavyStrike(actor, view, from, direction, BerserkMp, 0x809, BerserkNum, BerserkDen,
-                        T("went berserk!", "ficou furioso!"));
+                    // First use transforms (no MP); in berserk form the command is the 8 MP berserk strike.
+                    used = !IsBerserk(actor)
+                        ? BeginTyrantBerserk(actor, view, direction == Vector2Int.zero ? _towerFacing : direction)
+                        : QueueHeavyStrike(actor, view, from, direction, BerserkMp, 0x809, BerserkNum, BerserkDen);
                     break;
                 case MonsterSpecies.KILLER:
                     used = QueueHeavyStrike(actor, view, from, direction, PsychedMp, 0x606, PsychedNum, PsychedDen,
@@ -633,8 +635,7 @@ namespace AzureDreamsReimagined
             _pendingIceBoulders.Clear();
         }
 
-        // apply_attack_power_and_element_effects: poder (7 + nivel) * 2, dano (poder - DEF) / 2.
-        // A afinidade elemental da mascara original nao foi portada.
+        // apply_attack_power_and_element_effects: poder (7 + nivel) * 2 com afinidade elemental de agua.
         private void HitWithIceBoulder(ActorRecord caster, ActorRecord target) => HitWithProjectile(caster, target, Element.Water);
 
         private void HitWithProjectile(ActorRecord caster, ActorRecord target, int element)
@@ -644,11 +645,15 @@ namespace AzureDreamsReimagined
             if (BlocksDamage(target)) return;
             byte oldDefense = target.CurrentDefense, oldDefenseBonus = target.DefenseEquipBase;
             var oldShield = target.Shield;
-            int defense;
+            int damage;
             try
             {
-                ApplyCombatDefense(target, ActiveCombatShield(target));
-                defense = target.CurrentDefense + target.DefenseEquipBase;
+                var shield = ActiveCombatShield(target);
+                ApplyCombatDefense(target, shield);
+                // glacier/update_moving_item_effect.c: apply_attack_power_and_element_effects(target, 7, level, ..., 2):
+                // power 7 + caster level, water element against the target's element (same routine as spells).
+                damage = Mathf.Max(1, -Combat.ResolveSpellDamage(caster, target, 7, caster.Level,
+                    element, UnitElement(target) | GearElement(shield), caster.Level));
             }
             finally
             {
@@ -656,7 +661,6 @@ namespace AzureDreamsReimagined
                 target.DefenseEquipBase = oldDefenseBonus;
                 target.Shield = oldShield;
             }
-            int damage = Mathf.Max(1, ((7 + caster.Level) * 2 - defense) / 2);
             RevertManoevaDisguise(target);
             int enemy = CreatureIndexOf(target);
             if (enemy >= 0)

@@ -95,7 +95,7 @@ namespace AzureDreamsReimagined
             for (int i = _damageNumbers.Count - 1; i >= 0; i--)
                 if (now - _damageNumbers[i].Started >= DamageNumberSeconds) _damageNumbers.RemoveAt(i);
             DrawCriticalFlash();
-            if (_area != Area.Tower || !_gameCamera || _damageNumbers.Count == 0) return;
+            if (_area != Area.Tower || !_gameCamera || (_damageNumbers.Count == 0 && _levelUpPopups.Count == 0)) return;
             // Do not inherit the window label's background or draw a black outline.
             _damageNumberStyle ??= new GUIStyle
             {
@@ -127,6 +127,7 @@ namespace AzureDreamsReimagined
                 _damageNumberStyle.normal.textColor = new Color(number.Color.r, number.Color.g, number.Color.b, alpha);
                 CrispLabel(rect, number.Label, _damageNumberStyle);
             }
+            DrawLevelUpPopups();
             GUI.color = previousColor;
         }
     }

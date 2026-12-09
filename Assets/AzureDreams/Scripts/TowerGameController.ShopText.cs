@@ -80,9 +80,16 @@ namespace AzureDreamsReimagined
         private bool ShopBackButton(Rect rect)
         {
             bool clicked = CrispButton(rect, string.Empty, GUI.skin.button);
-            if (Event.current.type != EventType.Repaint) return clicked;
+            DrawDoorIcon(rect);
+            return clicked;
+        }
+
+        /// <summary>The animated opening door (back/close), centred in the rect, no key text.</summary>
+        private void DrawDoorIcon(Rect rect)
+        {
+            if (Event.current.type != EventType.Repaint) return;
             float height = Mathf.Min(rect.height - 6f, 22f), width = height * 0.72f;
-            var frame = new Rect(rect.center.x - width - 6f, rect.center.y - height * 0.5f, width, height);
+            var frame = new Rect(rect.center.x - width * 0.5f, rect.center.y - height * 0.5f, width, height);
             float t = Mathf.Repeat(Time.unscaledTime * 0.7f, 1f);
             // Closed -> opens -> holds open -> closes.
             float open = t < 0.35f ? t / 0.35f : t < 0.65f ? 1f : 1f - (t - 0.65f) / 0.35f;
@@ -94,11 +101,6 @@ namespace AzureDreamsReimagined
             var leaf = new Rect(inner.x, inner.y, Mathf.Max(2f, inner.width * (1f - 0.8f * open)), inner.height);
             Fill(leaf, new Color(0.78f, 0.52f, 0.25f));
             Fill(new Rect(leaf.xMax - 3f, leaf.center.y, 2f, 2f), new Color(1f, 0.85f, 0.3f));
-            string key = CancelKey;
-            if (!string.IsNullOrEmpty(key))
-                CrispLabel(new Rect(frame.xMax + 6f, rect.y, rect.xMax - frame.xMax - 8f, rect.height), $"[{key}]",
-                    InventoryFittedStyle(new Rect(frame.xMax + 6f, rect.y, rect.xMax - frame.xMax - 8f, rect.height), $"[{key}]", _messageStyle));
-            return clicked;
         }
     }
 }

@@ -165,6 +165,7 @@ namespace AzureDreamsReimagined
                 bool wasHd = _hdFrames != null;
                 ReleaseReimaginedFrames();
                 SetHdPaletteProperties(false);
+                ResolveDeferredClassicPalette();
                 if (wasHd)
                 {
                     var idle = CommunityFrames("idle", 0);
@@ -181,32 +182,94 @@ namespace AzureDreamsReimagined
                 // The genus mask streams too: wait for it so the monster never flashes the wrong colours.
                 string maskPath = "Monsters/HD/" + speciesName + "_VariantMask";
                 if (StreamedTextures.Handles(maskPath) && !HdVariantTexture(maskPath)) return;
-                var layout = JsonUtility.FromJson<HdLayout>(json.text);
-                if (!ValidateHdLayout(layout, texture))
+                var shared = SharedHdPresentation(speciesName, texture, json);
+                if (shared == null)
                 {
                     Debug.LogWarning(speciesName + " HD atlas/layout mismatch; keeping original presentation.", this);
                     return;
                 }
-                _hdLayout = layout;
+                _hdLayout = shared.Layout;
                 _hdAssetName = speciesName;
                 _hdAtlas = texture;
-                _hdActions = new HdAction[HdActionNames.Length];
-                foreach (var action in layout.actions)
-                    _hdActions[Array.IndexOf(HdActionNames, action.name)] = action;
-                _hdFrames = new Sprite[layout.columns * layout.rows];
-                for (int index = 0; index < _hdFrames.Length; index++)
-                {
-                    var rect = layout.frameRects[index];
-                    _hdFrames[index] = Sprite.Create(texture, new Rect(rect.x, rect.y, rect.width, rect.height),
-                        new Vector2(rect.pivotX, rect.pivotY), layout.pixelsPerUnit, 0, SpriteMeshType.FullRect);
-                    _hdFrames[index].name = speciesName + " HD " + index;
-                }
+                _hdActions = shared.Actions;
+                _hdFrames = shared.Frames;
             }
             if (_hdAssetName == "Flame" && !_flameFire) CreateFlameFire();
             SetHdPaletteProperties(true);
             int frame = _hdActions[0].directions[4].frames[0];
             _renderer.sprite = _hdFrames[frame];
             PresentUBoatPropeller(frame);
+        }
+
+        // Parsed layout and sprites per species atlas, shared by every view of that species: each spawn
+        // used to parse the JSON and Sprite.Create every frame again (1-8 ms per monster, profiler 2026-12-09).
+        // An entry is rebuilt when its atlas instance changes (style switch, streamed reload) or was destroyed.
+        private sealed class HdShared { public Texture2D Atlas; public HdLayout Layout; public HdAction[] Actions; public Sprite[] Frames; }
+        private static readonly Dictionary<string, HdShared> SharedHd = new(StringComparer.Ordinal);
+
+        private static HdShared SharedHdPresentation(string speciesName, Texture2D texture, TextAsset json)
+        {
+            if (SharedHd.TryGetValue(speciesName, out var entry) && entry.Atlas == texture && texture) return entry;
+            if (entry != null) DestroySharedHd(entry);
+            SharedHd.Remove(speciesName);
+            var layout = JsonUtility.FromJson<HdLayout>(json.text);
+            if (!ValidateHdLayout(layout, texture)) return null;
+            entry = new HdShared { Atlas = texture, Layout = layout, Actions = new HdAction[HdActionNames.Length],
+                Frames = new Sprite[layout.columns * layout.rows] };
+            foreach (var action in layout.actions)
+                entry.Actions[Array.IndexOf(HdActionNames, action.name)] = action;
+            for (int index = 0; index < entry.Frames.Length; index++)
+            {
+                var rect = layout.frameRects[index];
+                entry.Frames[index] = Sprite.Create(texture, new Rect(rect.x, rect.y, rect.width, rect.height),
+                    new Vector2(rect.pivotX, rect.pivotY), layout.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                entry.Frames[index].name = speciesName + " HD " + index;
+            }
+            SharedHd[speciesName] = entry;
+            return entry;
+        }
+
+        private static void DestroySharedHd(HdShared entry)
+        {
+            foreach (var sprite in entry.Frames)
+                if (sprite) { if (Application.isPlaying) Destroy(sprite); else DestroyImmediate(sprite); }
+        }
+
+        /// <summary>
+        /// Loads (or, on the web, starts streaming) a species' HD atlas, variant mask and shared sprites ahead of
+        /// its first spawn, so floor reinforcements do not pay the decode/parse at a bad moment.
+        /// </summary>
+        internal static void PreloadHdPresentation(int species)
+        {
+            if (!AssetMode.IsReimagined) return;
+            if (species == 22)
+            {
+                // Troll HD follows its equipment atlas (HdPresentationName): warm every variant.
+                foreach (var troll in new[] { "TrollUnarmed", "TrollSword", "TrollHammer", "TrollBow" }) PreloadHdNamed(troll);
+                return;
+            }
+            string name = HdSpeciesName(species);
+            if (name != null) PreloadHdNamed(name);
+        }
+
+        private static void PreloadHdNamed(string name)
+        {
+            string path = "Monsters/HD/" + name;
+            var texture = AssetMode.Load<Texture2D>(path);
+            string maskPath = path + "_VariantMask";
+            if (StreamedTextures.Handles(maskPath)) HdVariantTexture(maskPath);
+            var json = texture ? AssetMode.Load<TextAsset>(path) : null;
+            if (texture && json) SharedHdPresentation(name, texture, json);
+        }
+
+        /// <summary>Drops shared HD sprites whose atlas no longer exists (area changes, streamed eviction).</summary>
+        internal static void TrimSharedHdPresentations()
+        {
+            List<string> stale = null;
+            foreach (var pair in SharedHd)
+                if (!pair.Value.Atlas) (stale ??= new List<string>()).Add(pair.Key);
+            if (stale == null) return;
+            foreach (var key in stale) { DestroySharedHd(SharedHd[key]); SharedHd.Remove(key); }
         }
 
         private static bool ValidateHdLayout(HdLayout layout, Texture2D texture)
@@ -361,7 +424,7 @@ namespace AzureDreamsReimagined
             ResetHdIdleBreathing();
             ReleaseHypnosisWatch();
             ReleaseFlameFire();
-            if (_hdFrames != null) foreach (var sprite in _hdFrames) if (sprite) ReleaseSprite(sprite);
+            // HD frames are shared per species (SharedHdPresentation): never destroyed by one view.
             if (_propellerFrame >= 0 && _renderer)
             {
                 _renderer.GetPropertyBlock(_hdProperties);

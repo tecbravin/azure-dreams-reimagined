@@ -50,6 +50,8 @@ namespace AzureDreamsReimagined
         private OnScreenButton[] _buttons;
         private SettingsGearVisual[] _buttonVisuals;
         private UnityEngine.UI.Image _stickPadImage;
+        // Drawn joypad art at 85% (owner, 2026-12-09); the touch area and stick travel are unchanged.
+        private const float StickPadVisualScale = .85f;
         private OnScreenButton _waitBikeButton;
         private bool _waitBikeAuthoredVisible;
         private OnScreenButton _confirmButton, _cancelButton;
@@ -58,8 +60,12 @@ namespace AzureDreamsReimagined
         private SettingsGearVisual _confirmVisual;
         private Sprite _confirmIcon, _throwIcon;
         private bool _throwMode;
-        private SettingsGearVisual _familiarVisual;
+        private SettingsGearVisual _familiarVisual, _familiarBlueVisual;
+        private OnScreenButton _familiarButton, _familiarBlueButton;
+        private MobileCoinFlip _familiarFlip, _familiarBlueFlip;
         private Sprite _followIcon, _waitIcon;
+        private bool _redShown = true, _blueShown = true;
+        private string _redIcon, _blueIcon;
         private bool _familiarsWaiting;
         private RectTransform[] _hitTargets;
 
@@ -135,11 +141,13 @@ namespace AzureDreamsReimagined
                 _stickPadImage.sprite = SettingsGearVisual.IconSprite("joystick");
                 _stickPadImage.type = UnityEngine.UI.Image.Type.Simple;
                 _stickPadImage.color = Color.white;
+                _stickPadImage.rectTransform.localScale = Vector3.one * StickPadVisualScale;
             }
             var handleImage = _stick.GetComponent<UnityEngine.UI.Image>();
             if (handleImage) handleImage.color = Color.clear;
             foreach (var label in _stick.GetComponentsInChildren<UnityEngine.UI.Text>(true))
                 label.gameObject.SetActive(false);
+            CreateBlueFamiliarButton();
             _buttons = GetComponentsInChildren<OnScreenButton>(true);
             _buttonVisuals = new SettingsGearVisual[_buttons.Length];
             _hitTargets = new RectTransform[_buttons.Length + 1];
@@ -165,7 +173,7 @@ namespace AzureDreamsReimagined
                     "<AzureMobileControls>/attack" => "atk",
                     "<AzureMobileControls>/lift" => "lift",
                     "<AzureMobileControls>/map" => "map",
-                    "<AzureMobileControls>/familiar" => "wait",
+                    "<AzureMobileControls>/familiar" or "<AzureMobileControls>/familiarBlue" => "wait",
                     "<AzureMobileControls>/waitTurn" => towerLayout ? "rest" : "bike",
                     _ => null
                 };
@@ -176,11 +184,18 @@ namespace AzureDreamsReimagined
                     visual.Initialize(iconName);
                     _buttonVisuals[i] = visual;
                 }
-                if (_buttons[i].controlPath == "<AzureMobileControls>/familiar")
+                if (_buttons[i].controlPath is "<AzureMobileControls>/familiar" or "<AzureMobileControls>/familiarBlue")
                 {
-                    _familiarVisual = _buttonVisuals[i];
+                    // Redesigned: the AI coins; Classic keeps the original Follow/Wait icons.
                     _followIcon = SettingsGearVisual.IconSprite("follow");
                     _waitIcon = SettingsGearVisual.IconSprite("wait");
+                    bool blue = _buttons[i].controlPath == "<AzureMobileControls>/familiarBlue";
+                    var visual = _buttonVisuals[i];
+                    if (visual) visual.SetIcon(CollarIcon("ai-follow"));
+                    var flip = visual ? MobileCoinFlip.For(visual.Visual) : null;
+                    AddCollarIcon((RectTransform)_buttons[i].transform, blue ? "collar_blue" : "collar_red");
+                    if (blue) { _familiarBlueButton = _buttons[i]; _familiarBlueVisual = visual; _familiarBlueFlip = flip; }
+                    else { _familiarButton = _buttons[i]; _familiarVisual = visual; _familiarFlip = flip; }
                 }
                 if (_buttons[i].controlPath == "<AzureMobileControls>/confirm")
                 {
@@ -199,6 +214,7 @@ namespace AzureDreamsReimagined
             EnlargeMovementArea();
             SwapButtonLayouts("<AzureMobileControls>/confirm", "<AzureMobileControls>/inventory");
             SwapButtonLayouts("<AzureMobileControls>/cancel", "<AzureMobileControls>/lift");
+            if (towerLayout) ApplyTowerGrid();
             foreach (var button in _buttons)
                 if (button.controlPath == "<AzureMobileControls>/cancel") _cancelButton = button;
             if (_confirmButton) _confirmLayout = CaptureButtonLayout((RectTransform)_confirmButton.transform);
@@ -210,6 +226,50 @@ namespace AzureDreamsReimagined
                 _ownedEventSystem.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
             }
             UpdateSafeArea();
+        }
+
+        // Tower layout chosen by the owner (2026-12-08): every action button the same size, in a 3x3 grid at
+        // the bottom right. Columns from the right: 0, 1, 2; rows from the bottom: 0, 1, 2.
+        //   row 3: familiar coins (red, blue)
+        //   row 2: attack
+        //   row 1: inventory, confirm, cancel (right of confirm)
+        //   row 0: lift, wait turn, map (below cancel)
+        // Run and Face are removed (the stick runs when pushed far; a horizontal swipe turns Koh).
+        private static readonly Vector2 TowerButtonSize = new(138f, 93f);
+        private const float TowerRightMargin = 36f, TowerBottomMargin = 21f, TowerGapX = 6f, TowerGapY = 8f;
+        private void ApplyTowerGrid()
+        {
+            foreach (var button in _buttons)
+            {
+                (int column, int row) cell;
+                switch (button.controlPath)
+                {
+                    case "<AzureMobileControls>/map": cell = (0, 0); break;
+                    case "<AzureMobileControls>/attack": cell = (2, 2); break;
+                    // Pass turn: the empty cell left of the map (owner, 2026-12-09).
+                    case "<AzureMobileControls>/waitTurn": cell = (1, 0); break;
+                    case "<AzureMobileControls>/inventory": cell = (2, 1); break;
+                    case "<AzureMobileControls>/confirm": cell = (1, 1); break;
+                    case "<AzureMobileControls>/cancel": cell = (0, 1); break;
+                    case "<AzureMobileControls>/lift": cell = (2, 0); break;
+                    // One AI coin per collar (red, blue) on a fourth row, each with its collar drawn above it.
+                    case "<AzureMobileControls>/familiar": cell = (1, 3); break;
+                    case "<AzureMobileControls>/familiarBlue": cell = (0, 3); break;
+                    case "<AzureMobileControls>/run":
+                    case "<AzureMobileControls>/face":
+                        button.gameObject.SetActive(false); continue;
+                    default: continue;
+                }
+                var rect = (RectTransform)button.transform;
+                if (_actions && rect.parent != _actions) rect.SetParent(_actions, false);
+                rect.anchorMin = rect.anchorMax = new Vector2(1f, 0f);
+                rect.pivot = new Vector2(.5f, .5f);
+                rect.sizeDelta = TowerButtonSize;
+                rect.anchoredPosition = new Vector2(
+                    -(TowerRightMargin + TowerButtonSize.x * (cell.column + .5f) + TowerGapX * cell.column),
+                    TowerBottomMargin + TowerButtonSize.y * (cell.row + .5f) + TowerGapY * cell.row);
+                button.gameObject.SetActive(true);
+            }
         }
 
         private void SwapButtonLayouts(string firstPath, string secondPath)
@@ -382,8 +442,9 @@ namespace AzureDreamsReimagined
         {
             if (active || !_inventoryButtonsPlaced) return;
             _inventoryButtonsPlaced = false;
-            if (_confirmButton) RestoreButtonLayout((RectTransform)_confirmButton.transform, _confirmLayout);
-            if (_cancelButton) RestoreButtonLayout((RectTransform)_cancelButton.transform, _cancelLayout);
+            // Back under the gameplay actions (hidden with them in menus) before restoring the layout.
+            if (_confirmButton) { _confirmButton.transform.SetParent(_actions, false); RestoreButtonLayout((RectTransform)_confirmButton.transform, _confirmLayout); }
+            if (_cancelButton) { _cancelButton.transform.SetParent(_actions, false); RestoreButtonLayout((RectTransform)_cancelButton.transform, _cancelLayout); }
         }
 
         private static void RestoreButtonLayout(RectTransform rect,
@@ -397,6 +458,10 @@ namespace AzureDreamsReimagined
         {
             if (!_confirmButton || !_cancelButton) return;
             _inventoryButtonsPlaced = true;
+            // The inventory is a menu, which hides the gameplay actions; move both buttons to the
+            // always-visible safe area while they sit under the item list.
+            if (_safe && _confirmButton.transform.parent != _safe) _confirmButton.transform.SetParent(_safe, false);
+            if (_safe && _cancelButton.transform.parent != _safe) _cancelButton.transform.SetParent(_safe, false);
             PlaceButtonOnScreen((RectTransform)_confirmButton.transform, confirm);
             PlaceButtonOnScreen((RectTransform)_cancelButton.transform, cancel);
         }
@@ -416,6 +481,79 @@ namespace AzureDreamsReimagined
             if (_familiarsWaiting == waiting) return;
             _familiarsWaiting = waiting;
             if (_familiarVisual) _familiarVisual.SetIcon(waiting ? _followIcon : _waitIcon);
+        }
+
+        /// <summary>
+        /// One AI coin per collar: shown only while that collar's familiar is out. The coin shows the familiar's
+        /// current behaviour (ai-wait, ai-follow, ai-attack, ai-aggressive, ai-mix, ai-prefermagic) and spins to the
+        /// new face whenever it changes. Icon names are constants, so a call with no change does not allocate.
+        /// </summary>
+        public void SetFamiliarCollars(bool redActive, string redIcon, bool blueActive, string blueIcon)
+        {
+            UpdateCollarButton(_familiarButton, _familiarVisual, _familiarFlip, redActive, redIcon, ref _redShown, ref _redIcon);
+            UpdateCollarButton(_familiarBlueButton, _familiarBlueVisual, _familiarBlueFlip, blueActive, blueIcon, ref _blueShown, ref _blueIcon);
+        }
+
+        // Redesigned has the six AI coins; Classic only has the original follow/wait icons.
+        private Sprite CollarIcon(string icon) => SettingsGearVisual.IconSprite(icon) ??
+            (icon == "ai-wait" ? _waitIcon : _followIcon);
+
+        private void UpdateCollarButton(OnScreenButton button, SettingsGearVisual visual, MobileCoinFlip flip,
+            bool active, string icon, ref bool shown, ref string current)
+        {
+            if (!button) return;
+            if (shown != active)
+            {
+                shown = active;
+                if (!active && button.control != null) button.OnPointerUp(new PointerEventData(EventSystem.current));
+                if (visual) visual.ResetPress();
+                button.gameObject.SetActive(active);
+                if (active && visual) { if (flip) flip.Finish(); visual.SetIcon(CollarIcon(icon)); }
+                current = icon;
+            }
+            // Hidden (menu open, e.g. the AI picker): keep the old face so the spin plays when the coin returns.
+            if (!active || current == icon || !button.gameObject.activeInHierarchy) return;
+            current = icon;
+            var next = CollarIcon(icon);
+            if (flip) flip.Flip(next); else if (visual) visual.SetIcon(next);
+        }
+
+        // The blue collar gets its own copy of the authored familiar button (same art, size and hit area).
+        private void CreateBlueFamiliarButton()
+        {
+            OnScreenButton red = null;
+            foreach (var button in GetComponentsInChildren<OnScreenButton>(true))
+            {
+                if (button.controlPath == "<AzureMobileControls>/familiarBlue") return;
+                if (button.controlPath == "<AzureMobileControls>/familiar") red = button;
+            }
+            if (!red) return;
+            bool wasActive = red.gameObject.activeSelf;
+            red.gameObject.SetActive(false);
+            var copy = Instantiate(red.gameObject, red.transform.parent, false);
+            red.gameObject.SetActive(wasActive);
+            copy.name = red.gameObject.name + " (blue collar)";
+            var blue = copy.GetComponent<OnScreenButton>();
+            blue.controlPath = "<AzureMobileControls>/familiarBlue";
+            copy.SetActive(wasActive);
+        }
+
+        private static void AddCollarIcon(RectTransform button, string icon)
+        {
+            if (button.Find("Collar icon")) return;
+            var sprite = SettingsGearVisual.IconSprite(icon);
+            if (!sprite) return;
+            var go = new GameObject("Collar icon", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+            go.transform.SetParent(button, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(.5f, 1f);
+            rect.pivot = new Vector2(.5f, 0f);
+            rect.sizeDelta = new Vector2(52f, 52f);
+            rect.anchoredPosition = new Vector2(0f, 2f);
+            var image = go.GetComponent<UnityEngine.UI.Image>();
+            image.sprite = sprite;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
         }
 
         public void SetCarrying(bool carrying)
@@ -447,14 +585,60 @@ namespace AzureDreamsReimagined
             _navigation.offsetMax = _navigationDefaultMax;
         }
 
+        private readonly Vector3[] _corners = new Vector3[4];
+
+        /// <summary>
+        /// Lowest bottom and highest top (screen pixels, y up) of the visible touch controls, so the
+        /// dialogue/log window can stay clear of them. False when nothing is visible.
+        /// </summary>
+        public bool TryVisibleControlsBounds(out float bottom, out float top)
+        {
+            bottom = float.MaxValue; top = float.MinValue;
+            if (_hitTargets == null || !isActiveAndEnabled || _hidden) return false;
+            var canvas = GetComponentInParent<Canvas>();
+            var camera = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            for (int i = 0; i < _hitTargets.Length; i++)
+            {
+                var target = _hitTargets[i];
+                if (!target || !target.gameObject.activeInHierarchy) continue;
+                target.GetWorldCorners(_corners);
+                for (int c = 0; c < 4; c++)
+                {
+                    float y = RectTransformUtility.WorldToScreenPoint(camera, _corners[c]).y;
+                    bottom = Mathf.Min(bottom, y); top = Mathf.Max(top, y);
+                }
+            }
+            return top > bottom;
+        }
+
+        public bool InMenuMode => _menu;
+
         public bool BlocksGuiEvent(Event e)
         {
             if (e == null || !e.isMouse || _hitTargets == null) return false;
             return BlocksScreenPoint(new Vector2(e.mousePosition.x, Screen.height - e.mousePosition.y));
         }
+        private bool _hidden;
+        private Canvas _canvas;
+
+        /// <summary>
+        /// Shows or hides every touch control without disabling the OnScreen controls (disabling them would
+        /// remove the virtual device). Hidden controls draw nothing, take no touches and block no GUI taps.
+        /// </summary>
+        public void SetVisible(bool visible)
+        {
+            if (_hidden == !visible) return;
+            _hidden = !visible;
+            if (!_canvas) _canvas = GetComponentInParent<Canvas>(true);
+            if (_hidden) ReleasePressedControls();
+            if (_canvas) _canvas.enabled = visible;
+        }
+
+        public bool Visible => !_hidden;
+
         public bool BlocksScreenPoint(Vector2 point)
         {
-            if (_hitTargets == null) return false;
+            if (_hitTargets == null || _hidden) return false;
             for (int i = 0; i < _hitTargets.Length; i++)
                 if (_hitTargets[i].gameObject.activeInHierarchy &&
                     RectTransformUtility.RectangleContainsScreenPoint(_hitTargets[i], point)) return true;
@@ -517,7 +701,7 @@ namespace AzureDreamsReimagined
                 rect.localRotation = Quaternion.Slerp(rect.localRotation,
                     Quaternion.Euler(-direction.y * 16f, direction.x * 16f, 0f), blend);
                 rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, direction * 3f, blend);
-                rect.localScale = Vector3.one * (1f - .035f * direction.magnitude);
+                rect.localScale = Vector3.one * (StickPadVisualScale * (1f - .035f * direction.magnitude));
                 _stickPadImage.color = Color.Lerp(Color.white, new Color(.82f, .82f, .82f, 1f), direction.magnitude);
             }
         }
@@ -542,7 +726,7 @@ namespace AzureDreamsReimagined
             {
                 var rect = _stickPadImage.rectTransform;
                 rect.localRotation = Quaternion.identity;
-                rect.anchoredPosition = Vector2.zero; rect.localScale = Vector3.one;
+                rect.anchoredPosition = Vector2.zero; rect.localScale = Vector3.one * StickPadVisualScale;
                 _stickPadImage.color = Color.white;
             }
         }

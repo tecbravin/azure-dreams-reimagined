@@ -63,6 +63,7 @@ namespace AzureDreamsReimagined
             int collar = FirstCommandCollar;
             if (collar == 0) return;
             _redOrderDraft = null;
+            _commandSingleCollar = false;
             OpenManualOrderList(collar);
             PlayRetailSound(RetailSfx.Confirm);
         }
@@ -267,7 +268,7 @@ namespace AzureDreamsReimagined
             if (_selectedManualOrder == ManualOrder.Move &&
                 !CanMoveCommandedFamiliar(actor, from, _commandDirection, _playerCell, null, DraftRedDestination)) return;
             PlayRetailSound(RetailSfx.Confirm);
-            if (_commandCollar == 1 && CommandableFamiliar(2) != null)
+            if (_commandCollar == 1 && CommandableFamiliar(2) != null && !_commandSingleCollar)
             {
                 _redOrderDraft = (actor, _selectedManualOrder, _commandDirection);
                 _redDraftSpell = _selectedCommandSpell;
@@ -349,7 +350,7 @@ namespace AzureDreamsReimagined
                     return true;
                 }
                 DrawInventoryActorStatus(status, InventoryActorRow(choosingCommand ? _commandCollar : _inventoryActorSlot));
-                if (!choosingCommand)
+                if (!choosingCommand && !_mobileControls)
                     DrawInventoryText(new Rect(status.x + 10f, status.yMax + 3f, status.width - 20f, 22f),
                         _inventoryMenu == InventoryMenu.Main
                             ? T("Left/Right: character", "Esq./Dir.: personagem")
@@ -420,7 +421,7 @@ namespace AzureDreamsReimagined
             DrawDialogueFrame(hint);
             DrawInventoryFittedText(new Rect(hint.x + 8f, hint.y + 5f, hint.width - 16f, 24f),
                 CommandFamiliarLabel(), _bodyStyle);
-            DrawInventoryFittedText(new Rect(hint.x + 8f, hint.y + 31f, hint.width - 16f, 23f),
+            if (!_mobileControls) DrawInventoryFittedText(new Rect(hint.x + 8f, hint.y + 31f, hint.width - 16f, 23f),
                 WithInteractHint(SpellCommandLabel(_selectedManualOrder, _selectedCommandSpell), SpellCommandLabel(_selectedManualOrder, _selectedCommandSpell)) +
                 "   " + WithCancelHint("Back", "Voltar"), _messageStyle);
         }

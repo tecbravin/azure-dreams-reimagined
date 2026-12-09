@@ -139,6 +139,10 @@ namespace AzureDreamsReimagined
             _streamedTitleBackground = UnityEngine.Networking.DownloadHandlerTexture.GetContent(request);
             _streamedTitleBackground.filterMode = FilterMode.Bilinear;
             _streamedTitleBackground.wrapMode = TextureWrapMode.Clamp;
+            // The download arrived after the title closed: nothing draws it any more.
+            if (_titlePage == TitlePage.Closed) ReleaseTitleBackground();
+            // The scene's serialized copy is only a fallback until the streamed art arrives.
+            else ReleaseSerializedTitleBackground();
         }
 
         private void ConfigureCinematicAudio(VideoPlayer video)
@@ -331,6 +335,7 @@ namespace AzureDreamsReimagined
             SaveSystem.Clear();
             TownSaveVariables.Clear();
             _titlePage = TitlePage.Closed;
+            ReleaseTitleBackground();
             StartPrologue();
         }
 
@@ -342,6 +347,7 @@ namespace AzureDreamsReimagined
         private void BeginTitleGameReady(SaveSystem.Checkpoint checkpoint)
         {
             _titlePage = TitlePage.Closed;
+            ReleaseTitleBackground();
             if (checkpoint == null)
             {
                 StartPlayableGame();
@@ -358,6 +364,7 @@ namespace AzureDreamsReimagined
             if (page == TitlePage.Gallery) _galleryTab = 0;
             if (page == TitlePage.Manual) { _manualPage = 1; _manualZoom = false; }
             _titlePage = page;
+            EnsureTitleBackground(); // released when the game started; streamed back on demand
         }
 
         private void OpenJordaManual() => OpenTownCollection(TitlePage.Manual);
@@ -371,6 +378,7 @@ namespace AzureDreamsReimagined
             {
                 _townCollectionOpen = false;
                 _titlePage = TitlePage.Closed;
+                ReleaseTitleBackground();
                 return;
             }
             _titlePage = _titlePage == TitlePage.Manual ? TitlePage.Options : TitlePage.Main;

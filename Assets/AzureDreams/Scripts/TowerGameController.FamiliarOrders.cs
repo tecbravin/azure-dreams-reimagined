@@ -270,7 +270,8 @@ namespace AzureDreamsReimagined
 
         private void ToggleFamiliarMovementOverride()
         {
-            int mode = FamiliarsWaitingOverride ? 1 : 2;
+            // Owner: the button alternates between the familiar's own AI (follow) and staying put.
+            int mode = FamiliarsWaitingOverride ? 0 : 2;
             if (_familiar && _familiarActor != null && _familiarActor.Hp > 0)
             {
                 OrdersFor(_familiarActor).MovementOverride = mode;
@@ -284,7 +285,7 @@ namespace AzureDreamsReimagined
             _familiarWaiting = false;
             _message = mode == 2 ? T("Familiars will wait here.", "Os familiares vão esperar aqui.") :
                 T("Familiars will follow you.", "Os familiares vão acompanhar você.");
-            if (_mobileControls) _mobileControls.SetFamiliarsWaiting(mode == 2);
+            RefreshMobileFamiliarCollars();
         }
 
         private void SetFamiliarAi(ActorRecord actor, FamiliarAi ai)
@@ -294,6 +295,83 @@ namespace AzureDreamsReimagined
             orders.Ai = ai;
             if (actor == _familiarActor) _familiarWaiting = false;
             _familiarOrderPicker = FamiliarOrderPicker.None;
+        }
+
+        private float _formationVisualAngle = float.NaN;
+        private ActorRecord _formationVisualActor;
+
+        /// <summary>
+        /// Position picker drawn as a diagram: Koh in the middle and the familiars around him on the eight
+        /// tiles. Moving the cursor turns the familiar around Koh to the new tile. The original menu overlay is
+        /// not decoded; this follows the owner's description of it. Units use the status-screen portraits.
+        /// </summary>
+        private void DrawFormationDiagram(Vector2 centre, ActorRecord actor, bool blue)
+        {
+            const float radius = 62f, size = 40f;
+            // Ring of tiles.
+            for (int y = 1; y >= -1; y--)
+                for (int x = -1; x <= 1; x++)
+                {
+                    var offset = new Vector2Int(x, y);
+                    if (offset == Vector2Int.zero) continue;
+                    var tile = FormationSlotRect(centre, offset, radius, size);
+                    bool available = FormationPositionAvailable(actor, offset);
+                    bool enabled = GUI.enabled;
+                    GUI.enabled = enabled && available && !IsFamiliarLost(actor);
+                    bool clicked = DrawInventoryButton(tile, "", offset == _formationCursor);
+                    GUI.enabled = enabled;
+                    if (!available && Event.current.type == EventType.Repaint)
+                    {
+                        var other = blue ? _familiarActor : _blueCollarAlly?.Actor;
+                        if (other != null) DrawFormationUnit(tile, other, !blue);
+                    }
+                    if (clicked)
+                    {
+                        _formationCursor = offset;
+                        SetFamiliarFormation(actor, offset);
+                    }
+                }
+            if (Event.current.type != EventType.Repaint) return;
+            // Koh in the centre.
+            var koh = new Rect(centre.x - size * .5f, centre.y - size * .5f, size, size);
+            DrawDialogueFrame(koh);
+            if (KohStatusFacesTexture() is { } faces)
+            {
+                int face = KohStatusFace();
+                GUI.DrawTextureWithTexCoords(new Rect(koh.x + 4f, koh.y + 4f, size - 8f, size - 8f), faces,
+                    new Rect(face % 5 * 32 / 160f, 1f - (face / 5 * 32 + 32f) / 64f, 32f / 160f, .5f));
+            }
+            // The familiar turns around Koh towards the selected tile.
+            float target = Mathf.Atan2(_formationCursor.y, _formationCursor.x) * Mathf.Rad2Deg;
+            if (float.IsNaN(_formationVisualAngle) || _formationVisualActor != actor)
+            {
+                _formationVisualAngle = target;
+                _formationVisualActor = actor;
+            }
+            _formationVisualAngle = Mathf.MoveTowardsAngle(_formationVisualAngle, target, 720f * Time.unscaledDeltaTime);
+            float rad = _formationVisualAngle * Mathf.Deg2Rad;
+            // Corner tiles sit on the square ring: blend the radius between edge and corner distance.
+            float corner = Mathf.Abs(Mathf.Sin(2f * rad));
+            float r = radius * Mathf.Lerp(1f, 1.18f, corner);
+            var unit = new Rect(centre.x + Mathf.Cos(rad) * r - size * .5f, centre.y - Mathf.Sin(rad) * r - size * .5f, size, size);
+            DrawFormationUnit(unit, actor, blue);
+        }
+
+        private static Rect FormationSlotRect(Vector2 centre, Vector2Int offset, float radius, float size)
+        {
+            float k = offset.x != 0 && offset.y != 0 ? radius * 1.18f / Mathf.Sqrt(2f) : radius;
+            return new Rect(centre.x + offset.x * k - size * .5f, centre.y - offset.y * k - size * .5f, size, size);
+        }
+
+        private void DrawFormationUnit(Rect tile, ActorRecord unit, bool blue)
+        {
+            var portrait = new Rect(tile.x + 3f, tile.y + 3f, tile.width - 6f, tile.height - 6f);
+            DrawFamiliarStatusPortrait(portrait, unit, null);
+            // Collar colour marker in the corner.
+            int slot = blue ? BlueCollarIconSlot : RedCollarIconSlot;
+            var icon = SuppliedItemSprite(GroundIconNames[slot]);
+            if (!icon) icon = RetailGroundItemSprite(slot);
+            if (icon) DrawItemSprite(new Rect(tile.xMax - 15f, tile.yMax - 15f, 14f, 14f), icon);
         }
 
         private void SetFamiliarFormation(ActorRecord actor, Vector2Int offset)
@@ -354,7 +432,7 @@ namespace AzureDreamsReimagined
             if (_familiarOrderPicker != FamiliarOrderPicker.Fusion || preview == null)
                 DrawActorStatus(stats, blue ? _blueCollarFamiliar.Name : FamiliarDisplayName, actor, true,
                     blue ? actor.Hp : _familiarHealth, actor.MaxHp, actor.CurrentAttack, actor.CurrentDefense);
-            DrawInventoryText(new Rect(stats.x + 10f, stats.yMax + 6f, stats.width - 20f, 23f),
+            if (!_mobileControls) DrawInventoryText(new Rect(stats.x + 10f, stats.yMax + 6f, stats.width - 20f, 23f),
                 _familiarOrderPicker == FamiliarOrderPicker.None
                     ? InventoryCharacterHint
                     : WithInteractHint("Confirm", "Confirmar") + "   " + WithCancelHint("Back", "Voltar"), _messageStyle);
@@ -395,33 +473,7 @@ namespace AzureDreamsReimagined
             {
                 DrawInventoryText(new Rect(panel.x + 10f, panel.y + 7f, panel.width - 20f, 23f),
                     T("Position", "Posição"), _bodyStyle);
-                for (int y = 1; y >= -1; y--)
-                    for (int x = -1; x <= 1; x++)
-                    {
-                        var offset = new Vector2Int(x, y);
-                        var tile = new Rect(panel.center.x + x * 49f - 22f, panel.y + 42f + (1 - y) * 44f, 44f, 39f);
-                        if (offset == Vector2Int.zero)
-                        {
-                            DrawDialogueFrame(tile);
-                            DrawInventoryText(new Rect(tile.x + 4f, tile.y, tile.width - 8f, tile.height), "Koh", _bodyStyle);
-                        }
-                        else
-                        {
-                            bool available = FormationPositionAvailable(actor, offset);
-                            bool enabled = GUI.enabled;
-                            GUI.enabled = enabled && available && !IsFamiliarLost(actor);
-                            bool clicked = DrawInventoryButton(tile, "", offset == _formationCursor);
-                            GUI.enabled = enabled;
-                            if (Event.current.type == EventType.Repaint && (!available || offset == _formationCursor))
-                            {
-                                int slot = (available ? blue : !blue) ? BlueCollarIconSlot : RedCollarIconSlot;
-                                var icon = SuppliedItemSprite(GroundIconNames[slot]);
-                                if (!icon) icon = RetailGroundItemSprite(slot);
-                                if (icon) DrawItemSprite(new Rect(tile.center.x - 12f, tile.center.y - 12f, 24f, 24f), icon);
-                            }
-                            if (clicked) SetFamiliarFormation(actor, offset);
-                        }
-                    }
+                DrawFormationDiagram(new Vector2(panel.center.x, panel.y + 112f), actor, blue);
                 return;
             }
             if (_familiarOrderPicker == FamiliarOrderPicker.Ai)
@@ -511,7 +563,12 @@ namespace AzureDreamsReimagined
             if (MonsterExhausted(actor) || ItemImmobilized(actor) || SlowBlocksAction(actor) ||
                 (actor == _familiarActor && _landingFamiliar)) return (Vector2Int.zero, -1);
 
-            if (orders.MovementOverride == 2) return (Vector2Int.zero, -1);
+            // Stay: never moves, but strikes an enemy that touches it (also while lost).
+            if (orders.MovementOverride == 2)
+            {
+                int touching = IsFrog(actor) || Combat.HasStatus(actor, StatusId.CONFUSION) ? -1 : FindAdjacentFamiliarEnemy(from);
+                return touching >= 0 ? FamiliarStrike(actor, from, touching) : (Vector2Int.zero, -1);
+            }
             if (orders.MovementOverride == 1)
                 return (FamiliarFollowStep(actor, from, kohDestination, reserved, otherDestination, false), -1);
             var behaviour = staysStill ? FamiliarAi.Wait : orders.Ai;
@@ -572,7 +629,7 @@ namespace AzureDreamsReimagined
             if (!isLost && canUseMagic && behaviour == FamiliarAi.Support &&
                 TryFamiliarAiMagic(actor, view, from, FamiliarMagic.Ward, kohKnown: true))
                 return (Vector2Int.zero, -1);
-            if (!isLost && actor.Species == (byte)MonsterSpecies.MANOEVA && ManoevaCanDisguise &&
+            if (!isLost && actor.Species == (byte)MonsterSpecies.MANOEVA && ManoevaDisguiseTier(actor) > 0 &&
                 !_manoevaDisguised.ContainsKey(actor) && RollSpeciesAiOnce(actor, 16))
                 TryManoevaDisguise(actor, from);
             return (Vector2Int.zero, -1);

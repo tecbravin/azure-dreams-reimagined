@@ -6,6 +6,7 @@ the part above is scaled by HEAD_SCALE around the neck centre and the untouched 
 it, so feet, pivots, clips and timings are unchanged.
 
 Run: python Tools/scale_weedy_hd_head.py <source.png> <output.png> [--blob <out.dxt5z>]
+     Other banks: --frames N --cell PX --cols N --scale K (Vivian: --frames 39 --scale 0.865)
 """
 import argparse, gzip, json, sys
 from pathlib import Path
@@ -25,7 +26,7 @@ def neck_row(alpha):
     return min(band, key=lambda r: (widths[r], r))
 
 
-def shrink(cell):
+def shrink(cell, HEAD_SCALE=HEAD_SCALE, CELL=CELL):
     arr = np.array(cell)
     alpha = arr[..., 3]
     neck = neck_row(alpha)
@@ -44,12 +45,15 @@ def shrink(cell):
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument('source'); p.add_argument('output'); p.add_argument('--blob')
+    p.add_argument('--frames', type=int, default=FRAMES); p.add_argument('--cell', type=int, default=CELL)
+    p.add_argument('--cols', type=int, default=COLS); p.add_argument('--scale', type=float, default=HEAD_SCALE)
     a = p.parse_args()
     sheet = Image.open(a.source).convert('RGBA')
     result = sheet.copy(); necks = []
-    for f in range(FRAMES):
-        box = (f % COLS * CELL, f // COLS * CELL, (f % COLS + 1) * CELL, (f // COLS + 1) * CELL)
-        cell, neck = shrink(sheet.crop(box))
+    C, N, K = a.cell, a.cols, a.scale
+    for f in range(a.frames):
+        box = (f % N * C, f // N * C, (f % N + 1) * C, (f // N + 1) * C)
+        cell, neck = shrink(sheet.crop(box), K, C)
         result.paste(cell, box[:2]); necks.append(neck)
     result.save(a.output)
     if a.blob:
@@ -58,7 +62,7 @@ def main():
         st = meta_settings(Path(a.output))
         arr = load_source(Path(a.output), st)
         Path(a.blob).write_bytes(gzip.compress(encode_chain(np.ascontiguousarray(np.flipud(arr)), st['mip']), 6))
-    print(json.dumps({'frames': FRAMES, 'headScale': HEAD_SCALE, 'necks': necks}))
+    print(json.dumps({'frames': a.frames, 'headScale': a.scale, 'necks': necks}))
 
 
 if __name__ == '__main__':

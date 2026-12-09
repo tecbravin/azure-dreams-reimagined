@@ -52,9 +52,10 @@ namespace AzureDreamsReimagined
         }
 
         private string CancelKey => BindingLabel(_cancel, "Q");
-        private string WithCancelHint(string en, string pt) => $"{T(en, pt)} [{CancelKey}]";
+        // Mobile shows the touch buttons themselves; no "[Back / Jump]" key hints.
+        private string WithCancelHint(string en, string pt) => _mobileControls ? T(en, pt) : $"{T(en, pt)} [{CancelKey}]";
         private string InteractKey => BindingLabel(_interact, "E");
-        private string WithInteractHint(string en, string pt) => $"{T(en, pt)} [{InteractKey}]";
+        private string WithInteractHint(string en, string pt) => _mobileControls ? T(en, pt) : $"{T(en, pt)} [{InteractKey}]";
 
         private void SetAutorun(bool value)
         {
@@ -295,8 +296,10 @@ namespace AzureDreamsReimagined
             }
             var panel = new Rect(0f, 0f, width, height);
             DrawHudPanel(panel);
-            if (CrispButton(new Rect(panel.xMax - 27f, panel.y + 5f, 22f, 22f),
-                new GUIContent("X", T("Close", "Fechar"))))
+            var closeDoor = new Rect(panel.xMax - 31f, panel.y + 4f, 27f, 26f);
+            bool closeClicked = CrispButton(closeDoor, new GUIContent(string.Empty, T("Close", "Fechar")));
+            DrawDoorIcon(closeDoor); // the shops' animated door instead of an "X"
+            if (closeClicked)
             {
                 PlayRetailSound(RetailSfx.Cancel);
                 CloseSettings();
@@ -316,7 +319,9 @@ namespace AzureDreamsReimagined
             {
                 var back = new Rect(body.x, body.yMax - SettingsRowHeight, body.width, SettingsRowHeight);
                 DrawGraphicsSettings(new Rect(body.x, body.y, body.width, body.height - SettingsRowHeight - 6f));
-                if (HudFormButton(back, WithCancelHint("Back", "Voltar"), confirmSound: false))
+                bool backClicked = HudFormButton(back, string.Empty, confirmSound: false);
+                DrawDoorIcon(back);
+                if (backClicked)
                 {
                     PlayRetailSound(RetailSfx.Cancel);
                     _graphicsSettingsOpen = false;
@@ -363,8 +368,13 @@ namespace AzureDreamsReimagined
             if (HudFormRow(SettingsRowHeight, out row) && HudFormButton(row,
                 (_settingsRow == 7 ? "› " : "") + T("Return to title screen", "Voltar à tela de título"), _settingsRow == 7))
                 OpenReturnTitleConfirmation();
-            if (HudFormRow(SettingsRowHeight, out row) && HudFormButton(row,
-                (_settingsRow == 8 ? "› " : "") + WithCancelHint("Close", "Fechar"), _settingsRow == 8, confirmSound: false))
+            bool closeRow = false;
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                closeRow = HudFormButton(row, string.Empty, _settingsRow == 8, confirmSound: false);
+                DrawDoorIcon(row);
+            }
+            if (closeRow)
             {
                 PlayRetailSound(RetailSfx.Cancel);
                 CloseSettings();
@@ -463,7 +473,12 @@ namespace AzureDreamsReimagined
             if (HudFormRow(SettingsRowHeight, out var deviceRow) && HudFormButton(deviceRow, T("Switch device", "Alternar dispositivo"), _mappingRow == count)) SwitchMappingDevice();
             if (HudFormRow(SettingsRowHeight, out var clearRow) && HudFormButton(clearRow, T("Clear selected slot", "Limpar atalho selecionado"), _mappingRow == count + 1)) ClearMappedSlot(_lastMappingActionRow, _mappingSlot);
             if (HudFormRow(SettingsRowHeight, out var restoreRow) && HudFormButton(restoreRow, T("Restore this device", "Restaurar este dispositivo"), _mappingRow == count + 2)) RestoreDefaultBindings();
-            if (HudFormRow(SettingsRowHeight, out var backRow) && HudFormButton(backRow, WithCancelHint("Back", "Voltar"), _mappingRow == count + 3)) CloseInputMapping();
+            if (HudFormRow(SettingsRowHeight, out var backRow))
+            {
+                bool back = HudFormButton(backRow, string.Empty, _mappingRow == count + 3);
+                DrawDoorIcon(backRow);
+                if (back) CloseInputMapping();
+            }
             GUI.enabled = true;
             _mappingScroll.y = EndHudForm(out _mappingContentHeight);
         }

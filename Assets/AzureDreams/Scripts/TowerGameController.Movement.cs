@@ -302,7 +302,10 @@ namespace AzureDreamsReimagined
         public bool TryTowerAction(Vector2Int step) => CommitTowerTurn(step, null, Vector2Int.zero);
 
         private readonly List<MonsterTurnSpriteView> _monsterSpriteActions = new();
-        private readonly List<(KewneSpriteView View, Vector2Int Direction, int? TargetHeight)> _kewneActions = new();
+        // Whether each queued view belongs to a party familiar, resolved once when queued
+        // (IsPartyFamiliarView walks the hierarchy and used to run per view per frame).
+        private readonly List<bool> _monsterSpriteActionParty = new();
+        private readonly List<(KewneSpriteView View, Vector2Int Direction, int? TargetHeight, bool Party)> _kewneActions = new();
 
         private void QueueMonsterSpriteAction(GameObject actor, Vector2Int direction, bool casting = false, int? targetHeight = null,
             RetailSfx? sound = null)
@@ -313,7 +316,7 @@ namespace AzureDreamsReimagined
             PlayRetailSound(sound ?? (casting ? RetailSfx.Spell : cycloneDash ? RetailSfx.CycloneDash : RetailSfx.MonsterAttack));
             if ((casting || targetHeight.HasValue) && actor.TryGetComponent<KewneSpriteView>(out var kewne))
             {
-                _kewneActions.Add((kewne, direction, targetHeight));
+                _kewneActions.Add((kewne, direction, targetHeight, IsPartyFamiliarView(kewne)));
                 if (targetHeight.HasValue) kewne.PresentAttack(direction, 0f, targetHeight.Value);
                 else kewne.PresentCast(direction, 0f);
                 return;
@@ -321,14 +324,15 @@ namespace AzureDreamsReimagined
             if (!view || !view.enabled) return;
             view.BeginAction(direction, casting);
             _monsterSpriteActions.Add(view);
+            _monsterSpriteActionParty.Add(IsPartyFamiliarView(view));
         }
 
         private void PresentKewneActions(float progress, float familiarProgress = -1f)
         {
-            foreach (var (view, direction, targetHeight) in _kewneActions)
+            foreach (var (view, direction, targetHeight, party) in _kewneActions)
             {
                 if (!view) continue;
-                float actionProgress = familiarProgress >= 0f && IsPartyFamiliarView(view) ? familiarProgress : progress;
+                float actionProgress = familiarProgress >= 0f && party ? familiarProgress : progress;
                 if (targetHeight.HasValue) view.PresentAttack(direction, actionProgress, targetHeight.Value);
                 else view.PresentCast(direction, actionProgress);
             }
@@ -392,10 +396,11 @@ namespace AzureDreamsReimagined
                 TrapAt(destination) is not { IsActive: true };
             if (!continuing) _inspectItemOnArrival = !wait && _interact?.IsPressed() == true;
             PrepareTurnGrid();
-            _turnIntents.Clear();
+            ClearTurnIntents();
             _planningTurn = false;
             _kohMixingThisTurn = false;
             _monsterSpriteActions.Clear();
+            _monsterSpriteActionParty.Clear();
             PresentKewneActions(1f);
             _pendingPlayerDamage = 0;
             _pendingFamiliarDamage = _pendingBlueCollarDamage = 0;
@@ -450,7 +455,9 @@ namespace AzureDreamsReimagined
                     AddIntent(cs.Actor, IsSacredTile(cs.Cell + pushStep) ? Vector2Int.zero : pushStep, CoreTurns.PriorityPlayer);
                     continue;
                 }
-                if (_towerActionPhase != TowerActionPhase.Monsters || cs.Health <= 0 || cs.Actor.Hp == 0)
+                bool monsterActs = _towerActionPhase == TowerActionPhase.Monsters ||
+                    (_towerActionPhase == TowerActionPhase.QuickMonsters && TakesQuickMonsterTurn(cs));
+                if (!monsterActs || cs.Health <= 0 || cs.Actor.Hp == 0)
                 {
                     AddIntent(cs.Actor, Vector2Int.zero, CoreTurns.PriorityMonster);
                     continue;
@@ -533,6 +540,7 @@ namespace AzureDreamsReimagined
                     AddIntent(cs.Actor, Vector2Int.zero, CoreTurns.PriorityMonster);
                     continue;
                 }
+                _speciesHasEngageTarget = hasTarget;
                 if (!carryingStolenItem && (TryEnemySpeciesAction(cs, canAct, aware, kohActedCell) ||
                     (canAct && TryWildSpeciesAbility(cs, aware, hasTarget ? chosen : null, targetCell, kohActedCell))))
                 {
@@ -760,6 +768,7 @@ namespace AzureDreamsReimagined
             _turnElapsed = 0f;
             _turnCarry = 0f;
             _turnBusy = true;
+            _turnHopState = -1;
             Animate(_playerAnimation, _playerFrom != CellPosition(_playerCell));
             for (int ci = 0; ci < _creatures.Count; ci++)
                 Animate(_creatures[ci].Animation, CreatureTurnOrigin(_creatures[ci]) != CellPosition(_creatures[ci].Cell));
@@ -876,6 +885,9 @@ namespace AzureDreamsReimagined
                 if (intent.Action != CoreAction.Move || actor == pushedActor || MovementSpeedTurns(actor) <= 0 ||
                     (executeFamiliarCommands && _pendingFamiliarCommands.ContainsKey(actor)) ||
                     (pushing && actor == _playerActor) ||
+                    // Hasted monsters get a full second decision (QuickMonsters phase) instead of a free tile;
+                    // only an escaping thief keeps its planned two-tile run.
+                    (intent.Priority == CoreTurns.PriorityMonster && !_thiefFollowUps.ContainsKey(actor)) ||
                     (_holyBellTurns > 0 && intent.Priority == CoreTurns.PriorityMonster)) continue;
                 var from = new Vector2Int(actor.TileX, actor.TileY);
                 var original = actor == _playerActor ? _playerCell : actor == _familiarActor ? _familiarCell :
@@ -920,19 +932,19 @@ namespace AzureDreamsReimagined
             var vertical = new Vector2Int(0, step.y);
             // Side cells are clearance checks, not destinations. Height changes,
             // residents and empty terrain beside a diagonal do not block its landing.
-            return !IsDiagonalSideWall(from + horizontal) && !IsDiagonalSideWall(from + vertical) &&
+            return !IsDiagonalSideWall(from + horizontal, from) && !IsDiagonalSideWall(from + vertical, from) &&
                 !CrossesClosedTowerDoor(from, horizontal) && !CrossesClosedTowerDoor(from, vertical) &&
                 !CrossesClosedTowerDoor(from + horizontal, vertical) && !CrossesClosedTowerDoor(from + vertical, horizontal);
         }
 
-        private bool IsDiagonalSideWall(Vector2Int cell)
+        private bool IsDiagonalSideWall(Vector2Int cell, Vector2Int from)
         {
             if (!InsideMap(cell)) return true;
             // The generated collision grid labels every unwalkable retail tile
             // as Wall, including void and raised obstacles. Use the actual wall
             // tile for corner clearance while keeping the landing check intact.
             if (UsesManagedTowerLayout && _towerFloorLayout?.Retail is { } retail)
-                return retail.Kind[retail.Index(cell.x, cell.y)] == 3;
+                return retail.BlocksDiagonal(cell.x, cell.y, TowerTileHeight(from));
             return UsesManagedTowerLayout && _towerFloorLayout?.Dungeon != null
                 ? _towerFloorLayout.Dungeon.Grid[cell.y, cell.x] == CoreDungeon.TileType.Wall
                 : _walls.Contains(cell);
@@ -983,6 +995,7 @@ namespace AzureDreamsReimagined
         }
         private void AddIntent(CoreActor actor, Vector2Int step, int priority)
         {
+            if (actor != null) _turnIntentIndex.TryAdd(actor, _turnIntents.Count);
             _turnIntents.Add(new CoreTurns.Intent { Actor = actor, Action = step == Vector2Int.zero ? CoreAction.Wait : CoreAction.Move,
                 DeltaX = step.x, DeltaY = step.y, Priority = priority });
         }
@@ -1051,6 +1064,15 @@ namespace AzureDreamsReimagined
             return Mathf.Clamp(position.y - Mathf.Lerp(from.y, to.y, progress), 0f, HopArc);
         }
 
+        // Positions and destinations are fixed for the whole presentation of a phase, so the
+        // hop test runs once instead of for every actor on every frame.
+        private int _turnHopState = -1;
+        private bool TurnHasHop()
+        {
+            if (_turnHopState < 0) _turnHopState = AnyHopThisTurn() ? 1 : 0;
+            return _turnHopState == 1;
+        }
+
         private bool AnyHopThisTurn()
         {
             bool hopsBetweenBlocks = HopsBetweenTowerBlocks(_playerFrom, _playerCell);
@@ -1080,7 +1102,7 @@ namespace AzureDreamsReimagined
                 _quickTowerStep ? _turnDuration * QuietStepFactor : _turnDuration;
             // Only full-length turns are stretched for a block hop; stretching exploration steps made
             // the pace change with the terrain (and with hops by monsters far off screen).
-            if (!explorationStep && AnyHopThisTurn()) duration = Mathf.Max(duration, 0.22f);
+            if (!explorationStep && TurnHasHop()) duration = Mathf.Max(duration, 0.22f);
             // Three sequential groups previously each consumed a full turn animation.
             // Koh keeps his pace; follow-up groups use half the presentation time.
             if (_towerActionPhase != TowerActionPhase.Koh) duration *= 0.5f;
@@ -1099,8 +1121,11 @@ namespace AzureDreamsReimagined
             if (_pushedEggAlly?.View && _pushedEggAlly != _blueCollarAlly)
                 _pushedEggAlly.View.transform.position = TowerStepPosition(_pushedEggFrom, _pushedEggAlly.Cell, t);
             PresentTurnLocomotion(t, familiarT);
-            foreach (var view in _monsterSpriteActions)
-                if (view) view.PresentAction(IsPartyFamiliarView(view) ? familiarT : t);
+            for (int vi = 0; vi < _monsterSpriteActions.Count; vi++)
+            {
+                var view = _monsterSpriteActions[vi];
+                if (view) view.PresentAction(_monsterSpriteActionParty[vi] ? familiarT : t);
+            }
             PresentKewneActions(t, familiarT);
             if (_kohAttacking && _kohSprite) _kohSprite.PresentAttack(_towerFacing, t);
             if (_towerPushing && _kohSprite)
@@ -1428,7 +1453,6 @@ namespace AzureDreamsReimagined
             int? element = null, bool shock = false)
         {
             if (damage <= 0) return;
-            RevealActor(target);
             string source = TowerCombatName(attacker);
             string name = TowerCombatName(target);
             string amount = DamageLogSpan(damage);
@@ -1606,6 +1630,7 @@ namespace AzureDreamsReimagined
         private void CancelTurn()
         {
             _towerActionPhase = TowerActionPhase.Koh;
+            _quickMonsterPhasePending = false;
             _sequentialMixCaster = null;
             _finishSequentialImmediately = false;
             _partyWalkingTurn = false;
@@ -1630,9 +1655,10 @@ namespace AzureDreamsReimagined
             _creatureHits.Clear();
             _finishingBlows.Clear();
             _turnDamageMessages.Clear();
-            _turnIntents.Clear();
+            ClearTurnIntents();
             _kohMixingThisTurn = false; _townWasMoving = false;
             _monsterSpriteActions.Clear();
+            _monsterSpriteActionParty.Clear();
             PresentKewneActions(1f);
             _townWasRunningOnGround = false;
             _playerAnimation = _familiarAnimation = null;
@@ -1682,6 +1708,10 @@ namespace AzureDreamsReimagined
             return view;
         }
 
+        private GameObject _blueViewCached;
+        private ActorLocomotionView _blueLocomotionCached;
+        private KewneSpriteView _blueKewneCached;
+
         private void PresentTurnLocomotion(float progress, float familiarProgress = -1f)
         {
             if (familiarProgress < 0f) familiarProgress = progress;
@@ -1705,8 +1735,15 @@ namespace AzureDreamsReimagined
                 float blueProgress = _blueCollarAlly == _pushedEggAlly ? progress : familiarProgress;
                 bool moving = blueProgress > 0f && blueProgress < 1f && step != Vector2Int.zero;
                 var view = _blueCollarAlly.View;
-                view.GetComponent<ActorLocomotionView>()?.Present(delta, blueProgress, moving);
-                if (moving && view.TryGetComponent<KewneSpriteView>(out var kewne)) kewne.Face(step);
+                if (_blueViewCached != view || !_blueLocomotionCached)
+                {
+                    // Looked up once per blue view instead of on every presentation frame.
+                    _blueViewCached = view;
+                    _blueLocomotionCached = view.GetComponent<ActorLocomotionView>();
+                    _blueKewneCached = view.GetComponent<KewneSpriteView>();
+                }
+                if (_blueLocomotionCached) _blueLocomotionCached.Present(delta, blueProgress, moving);
+                if (moving && _blueKewneCached) _blueKewneCached.Face(step);
             }
         }
     }
