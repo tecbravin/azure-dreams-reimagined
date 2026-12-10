@@ -15,6 +15,7 @@ namespace AzureDreamsReimagined
     {
         private const float HudScrollbarWidth = 10f;
         private const float HudRowGap = 4f;
+        private const float HudScrollBottomPadding = 40f;
         private static readonly Color HudGold = new(0.76f, 0.61f, 0.32f, 0.9f);
         private static readonly Color HudGoldBright = new(0.91f, 0.77f, 0.43f, 1f);
         private static readonly Color HudFillDark = new(0.02f, 0.035f, 0.13f, 0.64f);
@@ -75,9 +76,15 @@ namespace AzureDreamsReimagined
         private float EndHudForm(out float contentHeight, float rowStep = 0f)
         {
             contentHeight = Mathf.Max(0f, _formCursor - _formLastGap);
+            // Lists that need a scrollbar get breathing room under the last element (one row, or 40 px
+            // for forms), and row-stepped lists round the limit UP to a whole row: before, the limit fell
+            // inside the last row, the scroll rounded down and the half-visible last row was never drawn.
+            if (contentHeight > _formViewport.height + 0.5f)
+                contentHeight += rowStep > 0f ? rowStep : HudScrollBottomPadding;
             float max = Mathf.Max(0f, contentHeight - _formViewport.height);
+            if (rowStep > 0f && max > 0f) max = Mathf.Ceil(max / rowStep - 0.001f) * rowStep;
             var e = Event.current;
-            if (max > 0f && e.type == EventType.ScrollWheel && _formViewport.Contains(e.mousePosition))
+            if (max > 0f && e.type == EventType.ScrollWheel && _formViewport.Contains(e.mousePosition) && !WheelNavigatesMenu)
             {
                 _formScroll += rowStep > 0f ? Mathf.Sign(e.delta.y) * rowStep : e.delta.y * 18f;
                 e.Use();
@@ -128,9 +135,15 @@ namespace AzureDreamsReimagined
         {
             Color previous = GUI.color;
             if (!GUI.enabled) GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * 0.45f);
-            DrawHudText(rect, (focused ? "› " : "") + text, style ?? HudFormLabelStyle, dialogue: true);
+            // The focus marker sits in the margin left of the label: adding it to the text made the
+            // label wider, so long labels shrank to fit and the rows jumped while moving the cursor.
+            if (focused) DrawHudFocusMarker(rect);
+            DrawHudText(rect, text, style ?? HudFormLabelStyle, dialogue: true);
             GUI.color = previous;
         }
+
+        private void DrawHudFocusMarker(Rect rect) =>
+            DrawHudText(new Rect(rect.x - 14f, rect.y, 14f, rect.height), "›", HudFormLabelStyle, dialogue: true);
 
         /// <summary>HUD-style button (same art as the inventory buttons), dimmed when GUI.enabled is false.</summary>
         private bool HudFormButton(Rect rect, string text, bool selected = false, bool confirmSound = true)
@@ -182,6 +195,13 @@ namespace AzureDreamsReimagined
                 case EventType.MouseDown when GUI.enabled && hit.Contains(e.mousePosition):
                     GUIUtility.hotControl = id;
                     value = SliderValueAt(e.mousePosition.x, track, min, max);
+                    e.Use();
+                    break;
+                // Wheel over the slider row adjusts it (5% per notch, up = more); the event is used so
+                // the form does not also scroll. Elsewhere the wheel still scrolls the list.
+                case EventType.ScrollWheel when GUI.enabled && rect.Contains(e.mousePosition) &&
+                                                 !Mathf.Approximately(e.delta.y, 0f):
+                    value = Mathf.Clamp(value - Mathf.Sign(e.delta.y) * (max - min) * 0.05f, Mathf.Min(min, max), Mathf.Max(min, max));
                     e.Use();
                     break;
                 case EventType.MouseDrag when GUIUtility.hotControl == id:

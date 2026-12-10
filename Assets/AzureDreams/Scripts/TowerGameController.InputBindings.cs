@@ -59,6 +59,7 @@ namespace AzureDreamsReimagined
             TrackMessageLogInput(move);
             _menuPressedX = MenuAxisPress(move.x, ref _menuHeldX, ref _menuRepeatX);
             _menuPressedY = MenuAxisPress(move.y, ref _menuHeldY, ref _menuRepeatY);
+            ApplyMenuWheel();
         }
 
         private static int MenuAxisPress(float value, ref int held, ref float next)

@@ -478,7 +478,10 @@ namespace AzureDreamsReimagined
                 row.y += row.height + 6f;
             }
             row.height = 29f;
-            if (HudFormButton(row, WithCancelHint("Back", "Voltar"), confirmSound: false)) BackFromTitlePage();
+            // Back is the shops' animated door, like the Settings close row.
+            bool back = HudFormButton(row, string.Empty, confirmSound: false);
+            DrawDoorIcon(row);
+            if (back) BackFromTitlePage();
         }
 
         private void DrawTitleMenu(Rect screen)
@@ -555,7 +558,15 @@ namespace AzureDreamsReimagined
         }
 
         private bool DrawTitleSubButton(Rect rect, int row, string label) =>
-            DrawInventoryButton(rect, (_titleSubSelection == row ? "›  " : "") + label, _titleSubSelection == row);
+            DrawTitleSubButtonCore(rect, label, _titleSubSelection == row);
+
+        // The focus marker sits in the margin: a "› " prefix widened the label and made it jump.
+        private bool DrawTitleSubButtonCore(Rect rect, string label, bool focused)
+        {
+            bool clicked = DrawInventoryButton(rect, label, focused);
+            if (focused) DrawHudFocusMarker(rect);
+            return clicked;
+        }
 
         private void DrawTitleCollection(float width, float height)
         {
@@ -565,12 +576,14 @@ namespace AzureDreamsReimagined
             var content = WindowDesignSystem.Content(panel, footer: true);
             // Header and manual controls are HUD controls outside the GUILayout area, so they are
             // crisp; the Back button is as wide as its label (a fixed 104 px clipped "Voltar [key]").
-            string backLabel = WithCancelHint("Back", "Voltar");
-            float backWidth = Mathf.Max(104f, CachedTextSize(_bodyStyle, backLabel).x + 28f);
+            const float backWidth = 64f; // the animated door, no text
             var header = new Rect(content.x, content.y, content.width, SettingsRowHeight);
             HudFormLabel(new Rect(header.x, header.y, header.width - backWidth - 8f, header.height),
                 manual ? T("Game Manual (English)", "Manual do jogo (em inglês)") : T("Portrait Gallery", "Galeria de retratos"));
-            if (HudFormButton(new Rect(header.xMax - backWidth, header.y, backWidth, header.height), backLabel, confirmSound: false))
+            var backRect = new Rect(header.xMax - backWidth, header.y, backWidth, header.height);
+            bool back = HudFormButton(backRect, string.Empty, confirmSound: false);
+            DrawDoorIcon(backRect);
+            if (back)
             {
                 BackFromTitlePage();
                 return;

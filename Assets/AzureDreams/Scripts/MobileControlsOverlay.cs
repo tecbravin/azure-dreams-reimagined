@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -233,7 +233,7 @@ namespace AzureDreamsReimagined
         //   row 3: familiar coins (red, blue)
         //   row 2: attack
         //   row 1: inventory, confirm, cancel (right of confirm)
-        //   row 0: lift, wait turn, map (below cancel)
+        //   row 0: lift, wait turn (the map button is gone: tap the minimap)
         // Run and Face are removed (the stick runs when pushed far; a horizontal swipe turns Koh).
         private static readonly Vector2 TowerButtonSize = new(138f, 93f);
         private const float TowerRightMargin = 36f, TowerBottomMargin = 21f, TowerGapX = 6f, TowerGapY = 8f;
@@ -244,7 +244,6 @@ namespace AzureDreamsReimagined
                 (int column, int row) cell;
                 switch (button.controlPath)
                 {
-                    case "<AzureMobileControls>/map": cell = (0, 0); break;
                     case "<AzureMobileControls>/attack": cell = (2, 2); break;
                     // Pass turn: the empty cell left of the map (owner, 2026-12-09).
                     case "<AzureMobileControls>/waitTurn": cell = (1, 0); break;
@@ -255,6 +254,8 @@ namespace AzureDreamsReimagined
                     // One AI coin per collar (red, blue) on a fourth row, each with its collar drawn above it.
                     case "<AzureMobileControls>/familiar": cell = (1, 3); break;
                     case "<AzureMobileControls>/familiarBlue": cell = (0, 3); break;
+                    // Map removed (owner, 2026-12-10): tapping the minimap opens the full map.
+                    case "<AzureMobileControls>/map":
                     case "<AzureMobileControls>/run":
                     case "<AzureMobileControls>/face":
                         button.gameObject.SetActive(false); continue;

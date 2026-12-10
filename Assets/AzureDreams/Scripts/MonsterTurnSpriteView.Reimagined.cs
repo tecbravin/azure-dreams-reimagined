@@ -427,6 +427,8 @@ namespace AzureDreamsReimagined
             // HD frames are shared per species (SharedHdPresentation): never destroyed by one view.
             if (_propellerFrame >= 0 && _renderer)
             {
+                // A script reload during Play keeps _propellerFrame but not the (unserialized) block.
+                _hdProperties ??= new MaterialPropertyBlock();
                 _renderer.GetPropertyBlock(_hdProperties);
                 _hdProperties.SetVector(UBoatPropellerId, Vector4.zero);
                 _renderer.SetPropertyBlock(_hdProperties);

@@ -165,6 +165,9 @@ namespace AzureDreamsReimagined
             _dialoguePortrait = portraitOverride;
             _dialogueTextScroll = Vector2.zero;
             if (!portraitOverride) FindDialoguePortrait(speaker);
+            // Ordinary resident talk shows the speaker's default portrait: use its matching pose too.
+            // Story talk (StoryAsk) applies the pose of its own portrait right after this call.
+            if (!_storySpeaker && _activeTownNpc) ApplyResidentDialoguePose(_activeTownNpc, DefaultTalkPortrait(speaker));
         }
 
         private Texture2D FindDialoguePortrait(string speaker)
@@ -354,6 +357,7 @@ namespace AzureDreamsReimagined
 
         private void OnDisable()
         {
+            ReleaseMouseMenu();
             ResetBeldoHomecoming();
             Shader.SetGlobalVector("_KohWallFadeTarget", Vector4.zero);
             ResetArcade(restorePlayer: true);
@@ -565,13 +569,17 @@ namespace AzureDreamsReimagined
             RefreshMobileInput();
             TickMobileGestures();
             CaptureMobileGuiTap();
-            TickMappedInput();
+            TickMappedInput(); // reads last frame's _inputRoute for the menu wheel
+            TickMouseMenu();
+            _inputRoute = InputRoute.Menu; // until free play or a minigame claims this frame
             StreamedTextures.SetFocus(_player ? _player.transform.position : Vector3.zero,
                 _move != null && _move.ReadValue<Vector2>().sqrMagnitude > .01f,
                 _player && _area == Area.Town && !_interior);
             ExpireIdleMessageLog();
             TickLevelUpMusic();
             UpdateOutdoorSelfiMusic();
+            TickNicoWaitingPose();
+            TickResidentDialoguePose();
             if (_applicationUnfocused && Application.isFocused) OnApplicationFocus(true);
             if (_applicationUnfocused || _focusChangedFrame == Time.frameCount) return;
             if (HandleVideoDoubleTap()) return;
@@ -601,7 +609,12 @@ namespace AzureDreamsReimagined
             if (_debugItemPickerOpen) { HandleDebugItemPickerInput(); return; }
             if (_debugQuestPickerOpen) { HandleDebugQuestPickerInput(); return; }
             if (_debugMonsterPickerOpen) { HandleDebugMonsterPickerInput(); return; }
-            if (HandleTheaterAct() || HandleArcadeInput() || HandleGymInput() || HandleBowlingInput() || HandleRacetrackInput() || HandleCasinoInput() || HandleSettingsInput()) return;
+            if (HandleTheaterAct() || HandleArcadeInput() || HandleGymInput() || HandleBowlingInput() || HandleRacetrackInput() || HandleCasinoInput())
+            {
+                _inputRoute = InputRoute.Minigame; // they read the wheel themselves (zoom) or not at all
+                return;
+            }
+            if (HandleSettingsInput()) return;
             if (DebugKeyboard != null && DebugKeyboard.numpad7Key.wasPressedThisFrame)
             {
                 _testInvulnerable = !_testInvulnerable;
@@ -620,6 +633,7 @@ namespace AzureDreamsReimagined
             if (HandleNicoCheroArrival()) return;
             if (HandleOctopusDumplingStallInput() || HandleTownStory() || HandleCarpenterInput() || HandleGeneralStoreInput() || HandleBarryShopInput() || HandleMonsterShopInput() || HandleWeedyBookInput() || HandleKohHomeInput() || HandleInteriorInput()) return;
             if (HandleKewneMeeting() || TryStartKewneMeeting()) return;
+            _inputRoute = InputRoute.Free; // past every menu: the wheel zooms the camera
             if (_area == Area.Tower && DebugKeyboard?.numpad1Key.wasPressedThisFrame == true &&
                 !_inventoryOpen && _inventoryMenu == InventoryMenu.Closed &&
                 _towerRun?.CurrentState == TowerRunManager.State.InTower && _floor < int.MaxValue)
@@ -663,7 +677,7 @@ namespace AzureDreamsReimagined
                 return;
             }
             if (TryPassStatusBlockedTurn()) return;
-            if (HandleTowerInventory()) return;
+            if (HandleTowerInventory()) { _inputRoute = InputRoute.Menu; return; }
             if (passTurns || (_area == Area.Tower && _skipAction?.IsPressed() == true))
             {
                 _towerInteractPending = false;
@@ -1536,6 +1550,15 @@ namespace AzureDreamsReimagined
         }
 
         private void OnGUI()
+        {
+            var current = Event.current;
+            EventType before = current.type;
+            int button = current.button;
+            try { OnGUICore(); }
+            finally { NoteGuiMouseUse(before, button, current); }
+        }
+
+        private void OnGUICore()
         {
             if (_mobileControls && _mobileControls.BlocksGuiEvent(Event.current)) return;
             if (_waitingForWebPack || _webPackFailed) DrawWebPackStatus();

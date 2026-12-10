@@ -1,6 +1,5 @@
 # Exact Resources aliases v1
 text	Reimagined/Town/Residents/KimLittle	Reimagined/Town/Residents/KimBig
-text	Reimagined/Town/Residents/Retail/nikotiti	Reimagined/Town/Residents/ArcadeVisitor
 text	Reimagined/Town/Residents/Retail/pool_narder	Reimagined/Town/Residents/Retail/narder
 text	Tower/Retail/layout_10	Tower/Retail/layout_05
 text	Tower/Retail/tiles_v01	Tower/Retail/tiles_v00

@@ -52,6 +52,10 @@ namespace AzureDreamsReimagined
                     else if (cabinet) { origin = new Vector2(224.5f,128.5f); size = new Vector2(31f,31f); }
                     else if (uv.y < 200f) { origin = new Vector2(224.5f,160.5f); size = new Vector2(31f,15f); }
                     else { origin = new Vector2(224.5f,224.5f); size = new Vector2(31f,31f); }
+                    // A CLUT is shared by unrelated UV islands: blacksmith metal
+                    // and bar floor also use these materials. Only remap furniture.
+                    if (uv.x < origin.x - .01f || uv.x > origin.x + size.x + .01f ||
+                        uv.y < origin.y - .01f || uv.y > origin.y + size.y + .01f) continue;
                     Vector2 fraction = new Vector2(Mathf.Clamp01((uv.x-origin.x)/size.x),
                         Mathf.Clamp01((uv.y-origin.y)/size.y));
                     // HD page22: plain timber below the picture-frame strip; cabinet's

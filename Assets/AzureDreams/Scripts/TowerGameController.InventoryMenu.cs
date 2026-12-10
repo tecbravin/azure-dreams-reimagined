@@ -216,6 +216,12 @@ namespace AzureDreamsReimagined
                         BeginManualOrders();
                         return;
                     }
+                    else if (_area == Area.Tower && TryOpenElevatorFromGround())
+                    {
+                        _inventoryMenu = InventoryMenu.Closed;
+                        PlayRetailSound(RetailSfx.Confirm);
+                        return;
+                    }
                     else
                     {
                         if ((_area == Area.Tower && TryInspectGroundItem()) ||
@@ -253,6 +259,19 @@ namespace AzureDreamsReimagined
                     }
                     break;
             }
+        }
+
+        /// <summary>Ground on an elevator tile: the same Ascend menu as stepping or interacting on it.</summary>
+        private bool TryOpenElevatorFromGround()
+        {
+            if (_carriedView || _turnBusy) return false;
+            if (CanAscendFromFloor && _playerCell == _stairCell)
+            {
+                _ascendToSecondTower = false;
+                _checkpointMenu = CheckpointMenu.Ascend;
+                return true;
+            }
+            return TrySecondTowerElevator(fromInteract: true);
         }
 
         private void ConfirmManualOrder()
@@ -350,7 +369,8 @@ namespace AzureDreamsReimagined
                     return true;
                 }
                 DrawInventoryActorStatus(status, InventoryActorRow(choosingCommand ? _commandCollar : _inventoryActorSlot));
-                if (!choosingCommand && !_mobileControls)
+                // The character hint means nothing on the Ground page (it is about the tile under Koh).
+                if (!choosingCommand && !_mobileControls && _inventoryMenu != InventoryMenu.Ground)
                     DrawInventoryText(new Rect(status.x + 10f, status.yMax + 3f, status.width - 20f, 22f),
                         _inventoryMenu == InventoryMenu.Main
                             ? T("Left/Right: character", "Esq./Dir.: personagem")

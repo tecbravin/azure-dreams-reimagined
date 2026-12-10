@@ -48,6 +48,7 @@ namespace AzureDreamsReimagined
             _settingsOwnedActions = new[] { _attackAction, _returnAction, _faceAction, _rotateLeftAction, _rotateRightAction,
                 _settingsAction, _zoomInAction, _zoomOutAction };
             InitializeDualInput();
+            InitializeMouseMenu();
             foreach (var action in _settingsOwnedActions) action.Enable();
         }
 
@@ -192,11 +193,12 @@ namespace AzureDreamsReimagined
             {
                 int previous = _settingsRow;
                 _settingsRow = Mathf.Clamp(_settingsRow + vertical, 0, 8);
-                if (_settingsRow != previous)
-                {
-                    _settingsScroll.y = Mathf.Max(0f, (_settingsRow - 3) * 35f);
-                    PlayRetailSound(RetailSfx.Cursor);
-                }
+                // "Return to title screen" is not offered while the title screen is underneath.
+                if (_settingsRow == 7 && !SettingsOfferReturnToTitle)
+                    _settingsRow = vertical < 0 ? 6 : 8;
+                // Scrolling (only when the row is off screen) is done when drawing: forcing the scroll
+                // here moved every row up whenever the cursor passed Autorun, even if all rows fit.
+                if (_settingsRow != previous) PlayRetailSound(RetailSfx.Cursor);
                 int horizontal = MenuDirectionPressed(3) ? -1 : MenuDirectionPressed(4) ? 1 : 0;
                 if (_settingsRow == 0 && horizontal != 0)
                 {
@@ -222,7 +224,7 @@ namespace AzureDreamsReimagined
                 if (confirm && _settingsRow >= 5) PlayRetailSound(RetailSfx.Confirm);
                 if (_settingsRow == 5 && confirm) OpenGraphicsSettings();
                 if (_settingsRow == 6 && confirm) OpenInputMapping();
-                if (_settingsRow == 7 && confirm) OpenReturnTitleConfirmation();
+                if (_settingsRow == 7 && confirm && SettingsOfferReturnToTitle) OpenReturnTitleConfirmation();
                 if (_settingsRow == 8 && confirm) CloseSettings();
             }
             return true;
@@ -331,8 +333,11 @@ namespace AzureDreamsReimagined
             DrawSettingsTooltip(width, height);
         }
 
+        private bool SettingsOfferReturnToTitle => _titlePage == TitlePage.Closed;
+
         private void DrawMainSettings(Rect viewport)
         {
+            KeepSettingsRowVisible(viewport.height);
             BeginHudForm(viewport, _settingsScroll.y, _settingsContentHeight);
             if (HudFormRow(SettingsRowHeight, out var row))
                 SetAudioSettings(DrawVolumeSlider(row, 0, T("BGM", "Música"), _bgmVolume), _sfxVolume);
@@ -359,19 +364,18 @@ namespace AzureDreamsReimagined
                 HudFormTooltip(row, SettingsAutorunTooltip);
                 if (pick >= 0 && (pick == 0) != _autorun) { _settingsRow = 4; SetAutorun(pick == 0); }
             }
-            if (HudFormRow(SettingsRowHeight, out row) &&
-                HudFormButton(row, (_settingsRow == 5 ? "› " : "") + T("Graphics Effects", "Efeitos gráficos"), _settingsRow == 5))
+            if (HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row, T("Graphics Effects", "Efeitos gráficos"), _settingsRow == 5))
                 OpenGraphicsSettings();
-            if (HudFormRow(SettingsRowHeight, out row) &&
-                HudFormButton(row, (_settingsRow == 6 ? "› " : "") + T("Input Mapping", "Mapeamento de controles"), _settingsRow == 6))
+            if (HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row, T("Input Mapping", "Mapeamento de controles"), _settingsRow == 6))
                 OpenInputMapping();
-            if (HudFormRow(SettingsRowHeight, out row) && HudFormButton(row,
-                (_settingsRow == 7 ? "› " : "") + T("Return to title screen", "Voltar à tela de título"), _settingsRow == 7))
+            if (SettingsOfferReturnToTitle && HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row,
+                T("Return to title screen", "Voltar à tela de título"), _settingsRow == 7))
                 OpenReturnTitleConfirmation();
             bool closeRow = false;
             if (HudFormRow(SettingsRowHeight, out row))
             {
                 closeRow = HudFormButton(row, string.Empty, _settingsRow == 8, confirmSound: false);
+                if (_settingsRow == 8) DrawHudFocusMarker(row);
                 DrawDoorIcon(row);
             }
             if (closeRow)
@@ -380,6 +384,29 @@ namespace AzureDreamsReimagined
                 CloseSettings();
             }
             _settingsScroll.y = EndHudForm(out _settingsContentHeight);
+        }
+
+        private int _settingsRowShown = -1;
+
+        /// <summary>Scrolls only when the keyboard/gamepad cursor lands on a row outside the viewport.</summary>
+        private void KeepSettingsRowVisible(float viewportHeight)
+        {
+            if (_settingsRowShown == _settingsRow) return;
+            _settingsRowShown = _settingsRow;
+            const float step = SettingsRowHeight + HudRowGap;
+            int visual = _settingsRow > 7 && !SettingsOfferReturnToTitle ? _settingsRow - 1 : _settingsRow;
+            float top = visual * step, bottom = top + SettingsRowHeight;
+            float scroll = Mathf.Clamp(_settingsScroll.y, Mathf.Max(0f, bottom - viewportHeight), top);
+            float max = Mathf.Max(0f, _settingsContentHeight - viewportHeight);
+            _settingsScroll.y = Mathf.Clamp(scroll, 0f, max);
+        }
+
+        // Highlighted button plus the margin marker; the label text never changes with focus.
+        private bool FocusedHudButton(Rect row, string text, bool focused)
+        {
+            bool clicked = HudFormButton(row, text, focused);
+            if (focused) DrawHudFocusMarker(row);
+            return clicked;
         }
 
         private void OpenReturnTitleConfirmation()

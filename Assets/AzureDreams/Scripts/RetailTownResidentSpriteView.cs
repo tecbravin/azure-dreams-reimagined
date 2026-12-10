@@ -170,6 +170,9 @@ namespace AzureDreamsReimagined
             return true;
         }
 
+        public string CurrentClip => _clip?.key;
+        public bool PlayingExplicitClip => _explicitClip;
+
         public void ResumeLocomotion()
         {
             _explicitClip = false;

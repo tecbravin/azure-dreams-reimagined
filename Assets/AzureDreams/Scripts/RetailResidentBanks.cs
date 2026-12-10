@@ -150,12 +150,24 @@ namespace AzureDreamsReimagined
         {
             if (!instance) return false;
             string bank = BankFor(npcId);
-            if (npcId == "cherrl" && TownSaveVariables.GetInt("town.story.cherrl.stage") == 0)
+            // "cheril" (F_act_cheril) is the nurse outfit (white cap, apron).  Cherrl only
+            // wears it after she decides to become a nurse (Fp_cheriru_kangofu 4605, set when
+            // the route reaches the nurse debut, stage 10); before that, or on the other
+            // ending, she keeps her own clothes: holding Chappy, or the shawl while the toy
+            // is gone.
+            if (npcId == "cherrl" && !CherrlWearsNurseOutfit())
                 bank = TownSaveVariables.GetBool("town.story.cherrl.toyThrown") &&
                     !TownSaveVariables.GetBool("town.story.cherrl.toyReturned") ? "cheril_window" : "cheril_bed";
             if (bank == null) return false;
             return ApplyBank(instance, bank);
         }
+
+        private const int CherrlNurseDebutStage = 10;
+        private const int CherrlNurseFlag = 4605; // Fp_cheriru_kangofu
+
+        internal static bool CherrlWearsNurseOutfit() =>
+            TownSaveVariables.GetInt("town.story.cherrl.stage") >= CherrlNurseDebutStage &&
+            TownRetailScriptFlags.CreatePersistent().IsFlagSet(CherrlNurseFlag);
 
         internal static bool ApplyBank(GameObject instance, string bank)
         {

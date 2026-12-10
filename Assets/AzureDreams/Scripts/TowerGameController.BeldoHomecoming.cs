@@ -263,7 +263,8 @@ namespace AzureDreamsReimagined
             if (actor.TryGetComponent<NPCController>(out var npc)) npc.enabled = false;
             if (actor.TryGetComponent<TownDialogueProgress>(out var progress)) progress.enabled = false;
             string bankId = id == "aunt" ? "center_aunt" : id == "grandpa" ? "silver" : id;
-            RetailResidentBanks.ApplyBank(actor, RetailResidentBanks.BankFor(bankId));
+            if (bankId == "cherrl") RetailResidentBanks.Apply(actor, bankId);
+            else RetailResidentBanks.ApplyBank(actor, RetailResidentBanks.BankFor(bankId));
             var view = actor.GetComponent<ActorLocomotionView>();
             if (view)
             {

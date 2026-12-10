@@ -283,9 +283,30 @@ namespace AzureDreamsReimagined
                 _pendingFamiliarCommands.Remove(_blueCollarAlly.Actor);
             }
             _familiarWaiting = false;
-            _message = mode == 2 ? T("Familiars will wait here.", "Os familiares vão esperar aqui.") :
-                T("Familiars will follow you.", "Os familiares vão acompanhar você.");
+            _message = mode == 2 ? T("Familiars will wait here.", "Os familiares vão esperar aqui.") : ResumedAiMessage();
             RefreshMobileFamiliarCollars();
+        }
+
+        /// <summary>What a familiar does when it leaves "wait": its own AI, not always "follow".</summary>
+        private static string FamiliarAiResumeMessage(string name, FamiliarAi ai) => ai switch
+        {
+            FamiliarAi.Wait => T($"{name} will stay put.", $"{name} vai ficar parado."),
+            FamiliarAi.Follow => T($"{name} will follow you.", $"{name} vai acompanhar você."),
+            FamiliarAi.Support => T($"{name} will prefer magic.", $"{name} vai preferir usar magia."),
+            FamiliarAi.Direct => T($"{name} will attack directly.", $"{name} vai atacar diretamente."),
+            FamiliarAi.MixMagic => T($"{name} will use Mix Magic.", $"{name} vai usar Mix Magic."),
+            _ => T($"{name} will attack aggressively.", $"{name} vai atacar agressivamente.")
+        };
+
+        private string ResumedAiMessage()
+        {
+            // Both collars at once: one line per familiar (each keeps its own AI).
+            string red = _familiar && _familiarActor != null && _familiarActor.Hp > 0
+                ? FamiliarAiResumeMessage(TowerCombatName(_familiarActor), OrdersFor(_familiarActor).Ai) : null;
+            string blue = _blueCollarAlly?.View && _blueCollarAlly.Actor.Hp > 0
+                ? FamiliarAiResumeMessage(TowerCombatName(_blueCollarAlly.Actor), OrdersFor(_blueCollarAlly.Actor).Ai) : null;
+            if (red != null && blue != null) return red + "\n" + blue;
+            return red ?? blue ?? T("Familiars will follow you.", "Os familiares vão acompanhar você.");
         }
 
         private void SetFamiliarAi(ActorRecord actor, FamiliarAi ai)

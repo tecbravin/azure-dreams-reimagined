@@ -92,7 +92,7 @@ namespace AzureDreamsReimagined
             if (collar == 1) _familiarWaiting = false;
             string name = TowerCombatName(actor);
             _message = mode == 2 ? T($"{name} will wait here.", $"{name} vai esperar aqui.") :
-                T($"{name} will follow you.", $"{name} vai acompanhar você.");
+                FamiliarAiResumeMessage(name, orders.Ai);
             PlayRetailSound(RetailSfx.Confirm);
             RefreshMobileFamiliarCollars();
         }

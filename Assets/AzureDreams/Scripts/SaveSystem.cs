@@ -14,7 +14,7 @@ namespace AzureDreamsReimagined
         private const string KeyFamiliar = "ad_familiar";
         private const string KeyPotions = "ad_potions";
 
-        public const int SlotCount = 4;
+        public const int SlotCount = 6;
 
         [Serializable]
         internal struct FamiliarOrder

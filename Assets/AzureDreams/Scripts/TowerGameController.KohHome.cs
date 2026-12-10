@@ -398,12 +398,28 @@ namespace AzureDreamsReimagined
                 }
                 return true;
             }
+            _hutStatusConfirm = false;
+            if (_homePanel == 2)
+            {
+                // Take / Fuse: left-right arrows (and the menu wheel, which steps up/down) move the choice.
+                int step = MenuDirectionPressed(3) || MenuDirectionPressed(1) ? -1 :
+                    MenuDirectionPressed(4) || MenuDirectionPressed(2) ? 1 : 0;
+                if (step != 0)
+                {
+                    int next = Mathf.Clamp(_hutStatusChoice + step, 0, 1);
+                    if (next != _hutStatusChoice) { _hutStatusChoice = next; PlayRetailSound(RetailSfx.Cursor); }
+                }
+                else if (_interact?.WasPressedThisFrame() == true) _hutStatusConfirm = true; // run by the OnGUI that owns the roster
+            }
+            else _hutStatusChoice = 0;
             if (InHomeHut && _mapAction?.WasPressedThisFrame() == true && !_activeTownNpc && !_interiorMenu)
             { _homePanel = _homePanel == 1 ? 0 : 1; return true; }
             return _homePanel != 0;
         }
 
         private int _hutSlot;
+        private int _hutStatusChoice; // 0 = Take, 1 = Fuse
+        private bool _hutStatusConfirm;
         private Vector2 _hutEggScroll;
         private float _hutFormHeight;
         private string _hutStatusEntry;
@@ -681,10 +697,19 @@ namespace AzureDreamsReimagined
             DrawHudText(new Rect(panel.x + 10f, panel.y + 208f, panel.width - 20f, 46f),
                 T("Talents: ", "Talentos: ") + DescribeTalents(stored), _messageStyle);
 
-            if (DrawInventoryFittedButton(new Rect(panel.x + 115f, panel.yMax - 32f, 80f, 24f), T("Fuse", "Fundir")))
+            bool confirm = _hutStatusConfirm && Event.current.type == EventType.Repaint;
+            if (confirm) _hutStatusConfirm = false;
+            if (DrawInventoryFittedButton(new Rect(panel.x + 115f, panel.yMax - 32f, 80f, 24f), T("Fuse", "Fundir"), _hutStatusChoice == 1) ||
+                confirm && _hutStatusChoice == 1)
+            {
+                _hutStatusChoice = 1;
+                PlayRetailSound(RetailSfx.Confirm);
                 OpenHutFusion(roster);
+                return;
+            }
 
-            if (CrispButton(new Rect(panel.x + 10f, panel.yMax - 32f, 100f, 24f), T("Take", "Retirar")))
+            if (DrawInventoryFittedButton(new Rect(panel.x + 10f, panel.yMax - 32f, 100f, 24f), T("Take", "Retirar"), _hutStatusChoice == 0) ||
+                confirm && _hutStatusChoice == 0)
             {
                 var familiar = new BagFamiliar { Definition = definition, Species = hatchedSpecies,
                     Actor = stored, Nickname = nickname };

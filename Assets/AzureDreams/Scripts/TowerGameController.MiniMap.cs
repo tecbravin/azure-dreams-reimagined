@@ -92,6 +92,13 @@ namespace AzureDreamsReimagined
                 _mapView = _mapView == MapView.Full ? MapView.Sidebar : MapView.Preview;
                 _mapHeldSeconds = 0f;
             }
+            else if (TryMinimapPointerTap(out bool onMap))
+            {
+                // Tapping/clicking the minimap opens the full map, the same as holding the
+                // map key; with the full map open, any tap closes it like pressing the key again.
+                if (_mapView == MapView.Full) _mapView = MapView.Sidebar;
+                else if (onMap) _mapView = MapView.Full;
+            }
 
             float delta = Time.unscaledDeltaTime;
             if (_mapView == MapView.Preview)
@@ -223,6 +230,39 @@ namespace AzureDreamsReimagined
                 _stairCell.x >= size || _stairCell.y >= size) return false;
             int index = _stairCell.y * size + _stairCell.x;
             return index < _mapPixels.Length && _mapPixels[index].a != 0;
+        }
+
+        // Screen-space (GUI, top-left origin) rectangle of the minimap panel as DrawMinimap places it.
+        private static Rect MinimapPanelRect(float expansion)
+        {
+            float shortSide = Mathf.Min(Screen.width, Screen.height);
+            float sidebarSize = shortSide * 0.20f;
+            float mapSize = Mathf.Lerp(sidebarSize, shortSide * 0.76f, expansion);
+            var center = Vector2.Lerp(new Vector2(Screen.width - shortSide * 0.035f - sidebarSize * 0.5f, Screen.height * 0.53f),
+                new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), expansion);
+            return new Rect(center.x - mapSize * 0.5f, center.y - mapSize * 0.5f, mapSize, mapSize);
+        }
+
+        // A released click/tap this frame while the minimap is visible. Taps on the mobile
+        // controls, pinch gestures and frames with menus or dialogue open are ignored; a
+        // used tap is marked consumed so the GUI does not act on it too.
+        private bool TryMinimapPointerTap(out bool onMap)
+        {
+            onMap = false;
+            if (_inventoryOpen || IsDialogueWindowActive || _settingsOpen || _applicationUnfocused) return false;
+            var touch = Touchscreen.current?.primaryTouch;
+            Vector2 point;
+            if (touch != null && touch.press.wasReleasedThisFrame) point = touch.position.ReadValue();
+            else if (touch?.press.isPressed != true && Mouse.current?.leftButton.wasReleasedThisFrame == true)
+                point = Mouse.current.position.ReadValue();
+            else return false;
+            if (_mobileControls && (_mobileControls.BlocksScreenPoint(point) ||
+                (_mobileControls.Gestures && _mobileControls.Gestures.SuppressTap))) return false;
+            var gui = new Vector2(point.x, Screen.height - point.y);
+            onMap = MinimapPanelRect(_mapExpansion).Contains(gui);
+            if (!onMap && _mapView != MapView.Full) return false;
+            _mobileTapConsumedFrame = Time.frameCount;
+            return true;
         }
 
         private void DrawMinimap()

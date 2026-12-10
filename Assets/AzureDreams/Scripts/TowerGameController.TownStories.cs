@@ -200,6 +200,8 @@ namespace AzureDreamsReimagined
         private bool StoryAsk(NPCController npc, string en, string pt, string portraitPath,
             params (string Label, Action Apply)[] choices)
         {
+            ResetNicoDialoguePose();
+            ResetResidentDialoguePose();
             if (npc && AssetMode.IsReimagined)
                 portraitPath = npc.npcId switch
                 {
@@ -221,6 +223,7 @@ namespace AzureDreamsReimagined
             var stats = npc.GetComponent<CharacterStats>();
             ShowTownDialogue(stats ? stats.displayName : npc.npcId, T(en, pt), stats ? stats.portraitTexture : null);
             _message = _dialogueLine;
+            ApplyResidentDialoguePose(npc, portraitPath);
             return true;
         }
 
@@ -347,15 +350,25 @@ namespace AzureDreamsReimagined
             ShowLine(0);
         }
 
-        private bool NicoTalk(NPCController npc, int expression, string en, string pt, Action next = null) =>
-            StoryTalk(npc, en, pt, NicoPortrait(expression), next);
+        private bool NicoTalk(NPCController npc, int expression, string en, string pt, Action next = null)
+        {
+            bool opened = StoryTalk(npc, en, pt, NicoPortrait(expression), next);
+            if (opened) ApplyNicoDialoguePose(npc, expression);
+            return opened;
+        }
 
         private bool NicoAsk(NPCController npc, int expression, string en, string pt,
-            params (string Label, Action Apply)[] choices) =>
-            StoryAsk(npc, en, pt, NicoPortrait(expression), choices);
+            params (string Label, Action Apply)[] choices)
+        {
+            bool opened = StoryAsk(npc, en, pt, NicoPortrait(expression), choices);
+            if (opened) ApplyNicoDialoguePose(npc, expression);
+            return opened;
+        }
 
         private void CloseStoryPrompt(bool finishWakeUpVisit = true)
         {
+            ResetNicoDialoguePose();
+            ResetResidentDialoguePose();
             _shielaChargeOpen = false;
             bool closingChangingRoom = _storySpeaker && _storySpeaker == _poolChangingRoomSpeaker;
             _storySpeaker = null;

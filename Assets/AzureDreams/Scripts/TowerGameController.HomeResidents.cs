@@ -604,8 +604,10 @@ namespace AzureDreamsReimagined
                 T("Water", "Água"), _weedyIndexHeadingStyle);
             DrawWeedyIndexEntry(new Rect(left, specialY + 25f, groupWidth, cellHeight), 49);
             DrawWeedyIndexEntry(new Rect(left + groupStride, specialY + 25f, groupWidth, cellHeight), 50);
-            if (DrawInventoryButton(new Rect(panel.center.x - 76f, panel.yMax - 37f, 152f, 27f),
-                T("Close", "Fechar") + $" [{back}]"))
+            var closeDoor = new Rect(panel.center.x - 32f, panel.yMax - 37f, 64f, 27f);
+            bool close = DrawInventoryButton(closeDoor, string.Empty); // the shops' animated door, no text
+            DrawDoorIcon(closeDoor);
+            if (close)
             {
                 PlayRetailSound(RetailSfx.Cancel);
                 ResetWeedyBook();

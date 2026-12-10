@@ -185,6 +185,7 @@ namespace AzureDreamsReimagined
             PlaceRetailFacadeDoors();
             town.AddComponent<CarpenterFenceUv>().Configure(town);
             town.AddComponent<TownWellRimUv>().Configure(town);
+            town.AddComponent<TownBridgeUv>().Configure(town);
             town.AddComponent<TownExteriorArtView>().Configure(gameObject);
             _gateCell = new Vector2Int(64, 25);
         }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace AzureDreamsReimagined
 {
-    // Restricts the HD timber crop to the fence surrounding the carpenter's lot.
+    // Restricts the HD timber crop to the carpenter and bar fences.
     public sealed class CarpenterFenceUv : MonoBehaviour
     {
         private sealed class Patch
@@ -44,10 +44,13 @@ namespace AzureDreamsReimagined
                     {
                         var center = filter.transform.TransformPoint((vertices[triangles[t]] +
                             vertices[triangles[t+1]] + vertices[triangles[t+2]]) / 3f);
-                        // Whole fence of the carpenter's lot, including the front row (z ~63.5) and the post caps (y ~1.3).
-                        // The same rail materials also fence another lot near (93..103, 81), which is left untouched.
-                        if (center.x < 78.9f || center.x > 89.1f || center.z < 62.9f || center.z > 69.9f ||
-                            center.y < 0f || center.y > 1.45f) continue;
+                        // Captured Monsbaiya.obj: carpenter lot and the bar's front fence.
+                        // Bar identity: retail Doors/placements.json, Interior_20_bar at (98,80).
+                        bool carpenter = center.x >= 78.9f && center.x <= 89.1f &&
+                            center.z >= 62.9f && center.z <= 69.9f;
+                        bool bar = center.x >= 92.9f && center.x <= 103.1f &&
+                            center.z >= 80.9f && center.z <= 82.1f;
+                        if ((!carpenter && !bar) || center.y < 0f || center.y > 1.45f) continue;
                         for (int k = 0; k < 3; k++)
                         {
                             int i = triangles[t+k];
