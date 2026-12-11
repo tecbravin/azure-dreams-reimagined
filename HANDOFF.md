@@ -1381,8 +1381,12 @@ Atualizacao: classificacao em OnEnable cobre reload; materiais ja ActorSpriteDep
 
 - [complete] Minimapa meioaltura,Beldohumano5idles/ciclo1.5s+walkclock,chuvasemTownmusic,creditosduplotoquemobileinclusivePrepare. Editor35checks+5regressoesPASS,compileConsole0erros0avisos;Validation/FinaleHudFixes. SemPlay/build/saves/aparelho;BeldoarmHDcontinua pendente conformeentrada propria. (Codex,2026-12-11)
 
+- [in progress] 2026-12-11 — Golpe final Seraphim: implementacao visual parcial
+BeldoRescueScript fecha janela antes de BeldoSwordStrike (antesapagavasotexto eportraitcontinuava). Novo TowerGameController.BeldoFinalStrike.cs separa preparo.8s,salto.46s/arco.9,impacto.36s,recuperacao.22s;dano999uma vezdepoisdosalto,posesattackexistentesHD/Classic,naowalknoar. Cancela geracaoantiga e finallyrestauraposicao/posequandomesmageracao. Beldo.cs perdeu coroutineantiga. Fonteconfirmada:finaleDUNGEON.BIN~0x135E300;NAOidentificadarotinaexatadecharge/jumporiginal,tempos/arcoinferidos,naoparidadeintegral. Naofoigeradafolhadedicadafinalstrike,usa3celsattackexistentes;naodeclararanimacaocompletadooriginalresolvida.
+CompilePASS/Consolependente;Editorparado11checksPASS trajetoria/apoio5amostras/duracoes/fechamentopainel/stalegeneration;semPlay/build/saves. BackupValidation/SeraphimFinalStrike/Before. Proximo:localizarcallbacknative posesKohfinalgolpe,extrairframes/ticks e substituiranticipacao/saltocomposesoriginais;previewGPUsequenciacompleta comKohSeraphimBeldo evalidarimpactounico. Subagentegraph_explorer falhoulimiteuso;GraphifyCLIuvtrampoline.
+
 <!-- workflow:5df2d1270aaecad56e4b -->
-- [in-progress] Golpe final Seraphim com carga e salto (2026-12-11T00:42:17-03:00)
-  - Onde parou: BeldoRescueScript ClearText deixa portrait;SwordStrike ataquecomum.56s;fontefinal0x135E300
-  - Próximo passo: Localizaroriginalchargejump,implementar parcial evalidar isolamento
+- [paused] Golpe final Seraphim paridadeoriginalpendente (2026-12-11T00:47:25-03:00)
+  - Onde parou: Janelaescondida;chargeleapstrike1.84scom3celsattack;compile11checksPASS;Validation/SeraphimFinalStrike
+  - Próximo passo: Localizarcallbackoriginal/extrairposeschargejump;previewGPU eimpacto;naomarcarparidadeconcluida
 <!-- /workflow:5df2d1270aaecad56e4b -->
