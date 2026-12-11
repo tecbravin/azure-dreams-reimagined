@@ -15,13 +15,13 @@ namespace AzureDreamsReimagined
             value ??= string.Empty;
             var key = (source, value, Mathf.RoundToInt(rect.width * 4f), Mathf.RoundToInt(rect.height * 4f));
             if (_shopWrapStyles.TryGetValue(key, out var cached)) return cached;
-            int size = source.fontSize > 0 ? source.fontSize : 13;
+            int size = Mathf.Max(MinTextSize, source.fontSize > 0 ? source.fontSize : MinTextSize);
             GUIStyle fitted;
             _fitMeasureContent.text = value;
             while (true)
             {
                 fitted = InventoryFitStyle(source, size, true);
-                if (size <= 8 || fitted.CalcHeight(_fitMeasureContent, rect.width) <= rect.height) break;
+                if (size <= MinTextSize || fitted.CalcHeight(_fitMeasureContent, rect.width) <= rect.height) break;
                 size--;
             }
             if (_shopWrapStyles.Count >= MaxFittedStyleCacheEntries) _shopWrapStyles.Clear();

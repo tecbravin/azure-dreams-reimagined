@@ -1002,7 +1002,7 @@ namespace AzureDreamsReimagined
                 var confirm = new Rect(box.xMax - 14f - buttonWidth, y, buttonWidth, nameRowHeight);
                 var input = new Rect(box.x + 14f, y, Mathf.Min(260f, confirm.x - box.x - 36f), nameRowHeight);
                 GUI.SetNextControlName(HeroNameControl);
-                _prologueName = GUI.TextField(input, _prologueName, 12, _prologueNameInputStyle);
+                _prologueName = NameField(input, _prologueName, 12, _prologueNameInputStyle, T("Your name", "Seu nome"));
                 if (_focusPrologueName && Event.current.type == EventType.Repaint)
                 {
                     GUI.FocusControl(HeroNameControl);

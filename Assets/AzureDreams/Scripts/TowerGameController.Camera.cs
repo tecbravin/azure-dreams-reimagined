@@ -53,17 +53,19 @@ namespace AzureDreamsReimagined
         private void ReadCameraControls()
         {
             ReadCameraZoom();
-            if (_rotateLeftAction?.WasPressedThisFrame() == true) _cameraYawOffset -= 45f;
-            if (_rotateRightAction?.WasPressedThisFrame() == true) _cameraYawOffset += 45f;
+            // Mirrored town view (TownMirror.cs): a yaw step turns the picture the other way on screen.
+            float turn = 45f * ScreenHorizontalSign;
+            if (_rotateLeftAction?.WasPressedThisFrame() == true) _cameraYawOffset -= turn;
+            if (_rotateRightAction?.WasPressedThisFrame() == true) _cameraYawOffset += turn;
             if (_mobileControls && _mobileControls.Gestures)
-                _cameraYawOffset += 45f * _mobileControls.Gestures.ConsumeRotationSteps();
+                _cameraYawOffset += turn * _mobileControls.Gestures.ConsumeRotationSteps();
             _cameraYawOffset = Mathf.Repeat(_cameraYawOffset, 360f);
         }
 
         private Vector2 CameraRelativeMovement(Vector2 input)
         {
             float yaw = _cameraFollowPlayer == _player && _cameraFollowPlayer ? _cameraFollowYaw : CameraYaw();
-            var world = Quaternion.Euler(0, yaw, 0) * new Vector3(input.x, 0, input.y);
+            var world = Quaternion.Euler(0, yaw, 0) * new Vector3(input.x * ScreenHorizontalSign, 0, input.y);
             return new Vector2(world.x, world.z);
         }
 
@@ -127,6 +129,7 @@ namespace AzureDreamsReimagined
             AnimateSecondTowerElevator();
             // Update the camera first so the lift uses this frame's screen axes.
             UpdateCameraFollow();
+            ApplyTownMirror(); // open town drawn mirrored to match the original (TowerGameController.TownMirror.cs)
             UpdateAtmosphere(); // area fog + colour mood (TowerGameController.Atmosphere.cs)
             UpdateKohWallFade(); // walls between the camera and Koh (TowerGameController.WallFade.cs)
             UpdateLightPools();  // scene lights as pools on the unlit scenery (TowerGameController.LightPools.cs)
@@ -135,7 +138,8 @@ namespace AzureDreamsReimagined
             UpdateTowerAmbience(); // Reimagined tower mist and dust (TowerGameController.TowerAmbience.cs)
             UpdateStreamWading();  // Koh knee-deep in the town stream (TowerGameController.StreamWading.cs)
             // Water (AzureWater.hlsl): refraction in Reimagined, ripples and foam in both styles.
-            PostProcessingController.WaterQuality = AssetMode.IsReimagined ? 2 : 1;
+            // Phones: no refraction (it needs the opaque-colour copy every frame); ripples and foam stay.
+            PostProcessingController.WaterQuality = AssetMode.IsReimagined && !MobileProfile.Active ? 2 : 1;
             UpdateMinimapTerrain();
             DiscoverMinimapItems();
             OrientVisibleTrapMarkers();

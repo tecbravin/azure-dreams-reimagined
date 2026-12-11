@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -193,7 +193,8 @@ namespace AzureDreamsReimagined
                     var visual = _buttonVisuals[i];
                     if (visual) visual.SetIcon(CollarIcon("ai-follow"));
                     var flip = visual ? MobileCoinFlip.For(visual.Visual) : null;
-                    AddCollarIcon((RectTransform)_buttons[i].transform, blue ? "collar_blue" : "collar_red");
+                    var collarDecoration = _buttons[i].transform.Find("Collar icon");
+                    if (collarDecoration) collarDecoration.gameObject.SetActive(false);
                     if (blue) { _familiarBlueButton = _buttons[i]; _familiarBlueVisual = visual; _familiarBlueFlip = flip; }
                     else { _familiarButton = _buttons[i]; _familiarVisual = visual; _familiarFlip = flip; }
                 }
@@ -247,11 +248,12 @@ namespace AzureDreamsReimagined
                     case "<AzureMobileControls>/attack": cell = (2, 2); break;
                     // Pass turn: the empty cell left of the map (owner, 2026-12-09).
                     case "<AzureMobileControls>/waitTurn": cell = (1, 0); break;
+                    case "<AzureMobileControls>/settings": cell = (0, 0); break;
                     case "<AzureMobileControls>/inventory": cell = (2, 1); break;
                     case "<AzureMobileControls>/confirm": cell = (1, 1); break;
                     case "<AzureMobileControls>/cancel": cell = (0, 1); break;
                     case "<AzureMobileControls>/lift": cell = (2, 0); break;
-                    // One AI coin per collar (red, blue) on a fourth row, each with its collar drawn above it.
+                    // AI controls are initially arranged here, then anchored under the HUD portraits.
                     case "<AzureMobileControls>/familiar": cell = (1, 3); break;
                     case "<AzureMobileControls>/familiarBlue": cell = (0, 3); break;
                     // Map removed (owner, 2026-12-10): tapping the minimap opens the full map.
@@ -467,6 +469,13 @@ namespace AzureDreamsReimagined
             PlaceButtonOnScreen((RectTransform)_cancelButton.transform, cancel);
         }
 
+        // HUD AI coins replace the floating collar controls in the bottom action grid.
+        public void PlaceFamiliarButtons(Rect red, Rect blue)
+        {
+            if (_familiarButton) PlaceButtonOnScreen((RectTransform)_familiarButton.transform, red);
+            if (_familiarBlueButton) PlaceButtonOnScreen((RectTransform)_familiarBlueButton.transform, blue);
+        }
+
         private static void PlaceButtonOnScreen(RectTransform rect, Rect screen)
         {
             var parent = (RectTransform)rect.parent;
@@ -539,24 +548,6 @@ namespace AzureDreamsReimagined
             copy.SetActive(wasActive);
         }
 
-        private static void AddCollarIcon(RectTransform button, string icon)
-        {
-            if (button.Find("Collar icon")) return;
-            var sprite = SettingsGearVisual.IconSprite(icon);
-            if (!sprite) return;
-            var go = new GameObject("Collar icon", typeof(RectTransform), typeof(UnityEngine.UI.Image));
-            go.transform.SetParent(button, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2(.5f, 1f);
-            rect.pivot = new Vector2(.5f, 0f);
-            rect.sizeDelta = new Vector2(52f, 52f);
-            rect.anchoredPosition = new Vector2(0f, 2f);
-            var image = go.GetComponent<UnityEngine.UI.Image>();
-            image.sprite = sprite;
-            image.preserveAspect = true;
-            image.raycastTarget = false;
-        }
-
         public void SetCarrying(bool carrying)
         {
             bool throwing = carrying && !_menu;
@@ -592,7 +583,7 @@ namespace AzureDreamsReimagined
         /// Lowest bottom and highest top (screen pixels, y up) of the visible touch controls, so the
         /// dialogue/log window can stay clear of them. False when nothing is visible.
         /// </summary>
-        public bool TryVisibleControlsBounds(out float bottom, out float top)
+        public bool TryVisibleControlsBounds(out float bottom, out float top, float left = float.NegativeInfinity, float right = float.PositiveInfinity, float highestBottom = float.PositiveInfinity)
         {
             bottom = float.MaxValue; top = float.MinValue;
             if (_hitTargets == null || !isActiveAndEnabled || _hidden) return false;
@@ -603,13 +594,34 @@ namespace AzureDreamsReimagined
                 var target = _hitTargets[i];
                 if (!target || !target.gameObject.activeInHierarchy) continue;
                 target.GetWorldCorners(_corners);
+                float xMin = float.MaxValue, xMax = float.MinValue;
+                float yMin = float.MaxValue, yMax = float.MinValue;
                 for (int c = 0; c < 4; c++)
                 {
-                    float y = RectTransformUtility.WorldToScreenPoint(camera, _corners[c]).y;
-                    bottom = Mathf.Min(bottom, y); top = Mathf.Max(top, y);
+                    Vector2 point = RectTransformUtility.WorldToScreenPoint(camera, _corners[c]);
+                    xMin = Mathf.Min(xMin, point.x); xMax = Mathf.Max(xMax, point.x);
+                    yMin = Mathf.Min(yMin, point.y); yMax = Mathf.Max(yMax, point.y);
                 }
+                if (xMax <= left || xMin >= right || yMin >= highestBottom) continue;
+                bottom = Mathf.Min(bottom, yMin); top = Mathf.Max(top, yMax);
             }
             return top > bottom;
+        }
+
+        internal bool TryLiftScreenRect(out Rect bounds)
+        {
+            bounds = default;
+            if (_hidden || !isActiveAndEnabled || _buttons == null) return false;
+            foreach (var button in _buttons)
+            {
+                if (button.controlPath != "<AzureMobileControls>/lift" || !button.gameObject.activeInHierarchy) continue;
+                ((RectTransform)button.transform).GetWorldCorners(_corners);
+                Vector2 min = RectTransformUtility.WorldToScreenPoint(null, _corners[0]);
+                Vector2 max = RectTransformUtility.WorldToScreenPoint(null, _corners[2]);
+                bounds = UnityEngine.Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+                return true;
+            }
+            return false;
         }
 
         public bool InMenuMode => _menu;
@@ -738,3 +750,4 @@ namespace AzureDreamsReimagined
         }
     }
 }
+

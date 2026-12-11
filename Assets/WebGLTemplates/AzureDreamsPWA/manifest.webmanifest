@@ -3,6 +3,7 @@
     "short_name": "Azure Dreams",
     "start_url": "index.html",
     "display": "fullscreen",
+    "orientation": "landscape",
     "background_color": "#1F1F20",
     "theme_color": "#000",
     "description": "fanmade game",

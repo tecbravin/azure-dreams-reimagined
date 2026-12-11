@@ -4574,3 +4574,170 @@ TownBridgeUv.cs remapeia somente as pontes da captura Monsbaiya: page7clut29634/
 
 ## 2026-12-10 — Cerca do bar somente madeira
 CarpenterFenceUv.cs estende o recorte HD de madeira existente (x36..59,v195..220) para a cerca frontal do bar, centro X92.9..103.1/Z80.9..82.1/Y0..1.45. Identidade confirmada por Doors/placements.json: Interior_20_bar em98,80 e OBJcapturado. Tres materiais page8clut29769/29771/29772. Auditoria OBJ:76triangulos novos (40/24/12);200triangulos carpintaria preservados. Sem alterar blobs/geometria/colisao;Classic restauraUVoriginal. Backup/result ArtExperiments/BarFenceWood. Diff-check PASS; CODE_INDEX regenerado. Graphify falhou uv trampoline. CLIausente; conector responde conectado mas ferramentas de compilacao/Console/captura nao expostas, portanto validacaoEditor pendente. Proximo:previewisolado barClassic/HD e compilarConsole,semPlay/build/saves.
+
+## 2026-12-10 — Apoio dos tres residentes dos caca-niqueis
+SetupCasinoResidents identifica SlotAttendant(coelha),CasinoWoman,CasinoOldMan. Fora do fix anterior da roleta. AlphaDXT5 >=32 medido em57quadros(15+21+21):pivos antigos enterravam9.5..23pxHD. JSONsHD framePivots recalibrados clearance.5px;X/pixels/clipes/ticks/escalas/Classic preservados. Aliasestextuais desses3 removidos se presentes para respeitar metadados proprios. ArtExperiments/CasinoSlotsGrounding Before/result.json; verificacao57apoios e paridade demais camposPASS,diffcheckPASS. SemC#edit/build/Play/saves. ValidacaoEditor/Console/captura pendente:CLIausente/conectorapenasstatus. Proximo:previewisolado15+21+21poses sobrepiso/trocaestilo e conferir na sala slots.
+
+## 2026-12-10 — Selfi novas poses HD
+Kit handoff seguido:3poses7vistas viaimagegen;folha864x864 eposecheck7/7. Instalador compartilhado ganhou selfi;selfy_equipped48->55,2304x2016;48anteriorespixelidenticos,clipes/ticks/pivos/escalas preservados,mipchainPASS. ResidentDialoguePoses SelfiRetail/Selfi0/1mao cintura,2/3coy,4risada;fala padraoSelfi e resetexistente. ArtExperiments/ResidentsNewPosesHD Selfi-README/raw/selfi-poses/result/validation/Before. Classicinalterado. Indice atualizado;Graphifyqueryfalhouuvtrampoline. Compilacao/Console/preview naoexecutados:CLIausente,ferramentasUnityapenasstatus apesarrespostaconectado. SemPlay/build/saves. Proximo:compilar epreviewisolado dialogos/apoio/trocaestilo.
+
+## 2026-12-10 — Selfi poses tambem nos encontros da torre
+Cidade ja coberta por StoryAsk/DefaultTalkPortrait. ShowVisitorLine EventFloor agora aplica pose em _towerEventSelfi pelo retrato atual;reset antes de cada linha,antesDepart eResetVisitorEvent impede pose travada durante saida/troca de falante. Retrato5piscina semnova pose mantemidle. ArtExperiments/ResidentsNewPosesHD/SceneIntegration Before/result;checksestaticos/clipes/diffPASS;EditorcompilacaoConsole naoacessivel (apenasstatus). SemPlay/build/saves.
+
+## 2026-12-10 — Perfil mobile e texto mínimo de 14 px (Claude)
+- **Arte HD em celulares (`DxtSoftwareDecoder.cs`):** os blobs de streaming são DXT1/DXT5, que a GPU de quase todo celular no navegador não lê; antes `StreamedTextures` desligava o streaming e o Redesigned caía no Clássico. Agora, sem suporte a DXT, o blob é decodificado por software para RGBA32 com a mesma cadeia de mips, tamanho e orientação; o orçamento conta o tamanho real (4× DXT5, 8× DXT1). PC continua enviando DXT direto.
+- **`MobileProfile.Active`** (cache de `RuntimeDeviceProfile.IsMobile`): render scale no máximo 2× a grade baixa e nunca acima da tela (era até 8×/2160 linhas; no modo Nativa 1× em vez de 2×), fractal da torre pré-calculado na metade, sem desfoque de diálogo, 30 fps, orçamento de texturas 256 MB, tela sem apagar (`Screen.sleepTimeout` no nativo; Wake Lock pelo `MobileDevice.jslib` no navegador, pedido de novo a cada toque/volta da aba). A oclusão ambiente já era desligada no WebGL/mobile.
+- **Salvar em segundo plano (`TowerGameController.MobileLifecycle.cs`):** `SaveForBackground` grava o progresso da cidade (`PersistTownProgress` + `PlayerPrefs.Save`) ao perder o foco, em `OnApplicationPause` e quando a aba fica oculta/é fechada (`visibilitychange`/`pagehide` no jslib chamam por `SendMessage`). Não salva na torre, no título/prólogo, na volta final nem durante troca de sala; no máximo uma vez por segundo.
+- **Texto mínimo 14 px** (layout virtual 640×480): `MinTextSize` (InventoryLayout.cs). Estilos de 12–13 subiram para 14 (mensagens/log, saves, livro da Weedy, loja de monstros, HP do HUD, aviso de pular); os ajustes automáticos (`InventoryFittedStyle`, `DrawInventoryParagraph`, `ShopWrapStyle`) não encolhem abaixo de 14 e o `CrispFittedStyle` não encolhe abaixo de 14 × escala. Onde o texto não couber ele é cortado em vez de encolher.
+- **Conflito com outra sessão:** a instalação das poses da Selfi passava o `TowerEventNpc` para `ApplyResidentDialoguePose(NPCController…)` e travava a compilação; o parâmetro virou `Component` (o método só usa `GetComponent`).
+- Compila sem erros. `Validation/MobileProfile/Decoder.cs` (compara decodificação por software com a da GPU em blobs reais DXT5/DXT1) preparado; ver resultado no HANDOFF. Backups em `Validation/MobileProfile/Before` e `Validation/MinFont14/Before`. Não testado em celular.
+
+## 2026-12-10 — Wreath fala do Isaac uma vez só (Claude)
+- No original (`select_next_dialogue_line`, porte em `TownHomeDialogueSelector`), depois do 5º andar a Wreath dá o aviso do Isaac (0x80017152, liga a flag 158) e, em todo dia novo até o Koh falar com o Isaac (flag 5214), repete o lembrete 0x800172A3. A pedido do dono, ela fala só uma vez: em `WreathStory` (HomeResidents.cs) a flag 5214 conta como ligada quando a 158 já está, e o seletor segue para os outros assuntos dela. O porte do seletor não mudou. `Validation/WreathIsaacOnce/Validate.cs` passou (3 dias × 2 conversas: uma única fala do Isaac). Backup em `Validation/WreathIsaacOnce/Before`.
+
+## 2026-12-10 — Mia presilha nas poses HD antigas
+36quadros locomocao/acoes receberam presilha laranja igual6novasposes. Imagegenemgradecabecas,extracaoapenasaderecos gerados;blocosDXT5mip0 naoafetados copiados byteexatos. mia.dxt5z unico runtime alterado;JSON/clipes/ticks/pivos/escalas/Classic intactos. Novas6posesmip0inalteradas; mipssuperiores reconstruidos. ArtExperiments/MiaHairClip Before/generated/after/preview/result/README,promptregistrado;previewinspecionado. SemEditor/Console/GPU:CLIausente,toolsapenasstatus;semPlay/build/saves. Proximo:conferiranimacao/trocadeposes noEditor. Reaplicaraposrebuildmia.
+
+## 2026-12-10 — Fur e Cherrl novas poses HD
+Oito poses18vistas imagegen conforme3kitshandoff: Fur5/11,Cherrlxale2/4,enfermeira1/3. Posecheck18/18,folhasinspecionadas. far30->41,cheril_window21->25,cheril39->42;90quadrosanteriorespixelidenticos,clipes/ticks/pivos/escalas preservados,mipsPASS. Installercompartilhado suporta3kits;ResidentDialoguePoses vincula Fur0..4 eCherrl0/1/7/8,FalaDefault/Resetexistente;semforcarroupaestagio. ArtExperiments/ResidentsNewPosesHD Fur-Cherrl-README/raw/folhas/results/Before/fur-cherrl-validation.json. Classicintacto;Graphifyqueryfalhouuvtrampoline,indiceatualizado. EditorcompilacaoConsole/captura naoexecutados:conectorso status/CLIausente. SemPlay/build/saves. Proximo:previewisolado dialogos3bancos/trocaestilo/apoio,checarfontesassincronas.
+
+## 2026-12-10 — Fur/Cherrl poses nas cenas
+Auditoria: FurTalk/FurAsk eCherrlTalk/Ask ja usamStoryAsk->ApplyResidentDialoguePose. Lacuna real:Cherrlantesenfermeira geralmenteusa cheril_bed (RetailResidentBanks.Apply);poses existiam apenascheril_window. Anexadas4mesmasvistas aoHDcheril_bed21->25,semalterarroupa/flags/movimento/pixelsClassic.4bancosagoracobertos;21quadrosbedpixelidenticos eclipes/pivospreservadosPASS. ArtExperiments/ResidentsNewPosesHD fur-cherrl-scene-validation.json,cherrl_bed-result,Before eREADMEcomreproducao. EditorcompilacaoConsole/previewpendentes:toolsso status/CLIausente. SemPlay/build/saves.
+
+
+### 2026-12-10 — SlotAttendant idle sem sanfona (Codex)
+A compensacao 0.93 anterior nao eliminou a diferenca de proporcoes entre desenhos. Idle HD agora segura o mesmo quadro de stand em cada direcao (7/2/7/12), loop48ticks, sem alternar corpo/cabeca. Apenas clip idle do JSON alterado; caminhada/outros clipes, pivos, escalas, arte e Classic intactos. Backup e verificacao estrutural em ArtExperiments/SlotAttendantStableIdle. Offline PASS; nao validado visualmente no Editor/Console (CLI ausente/ferramentas nao expostas), sem Play/build/saves. Proximo: preview isolado idle nas quatro direcoes.
+
+
+### 2026-12-10 — Alpha residual dos atores (Codex)
+Screenshot Vivian deixa linha do tablado aparecer. Medicao DXT5: alpha nao-zero percentis10/25/50/75=214/251/253/253; corpo nao totalmente opaco. ActorSpriteDepth.shader normaliza alpha>=.95 antes tint/fade; sharp premultiplicado divide RGB pelo alpha antes de torna-lo1. Ambos subshaders; bordas suaves, fades, depth/geometry e blobs preservados. ArtExperiments/ActorOpacityFix Before/README. Checks estaticos e matematica de blend; GPU/Console nao disponiveis, nao afirmar oclusao geometrica totalmente corrigida. Proximo:previewisolado Vivian/tablado e fades, semPlay/build/saves.
+
+
+### 2026-12-10 — Oclusao Vivian: profundidade final dos atores (Codex)
+Dono confirmou que normalizar alpha nao resolveu. Causa adicional confirmada em codigo: ActorSpriteDepth ZWriteOff excluia atores da profundidade; AzurePostProcessFeature aplicava AO/DOF/fog apos transparentes com profundidade apenas opaca, permitindo linhas do cenario nos corpos. Agora ZWriteOn com clipalpha.01 nos3retornos fragment, sem recorte no helper; posprocessamento usa attachment final ativa semMSAA via bindingprivado _AzureSceneDepth, shaderEyeDepth le essa textura. CopiaURP0 inalterada para agua. URP atualMSAA1;fallbackfuturoMSAA usaopaque eprecisararesolve. Validacaoestatica7checksPASS/diffcheck;Editor/GPU/Console pendentes, conexao soexpostatus/CLIausente. ArtExperiments/ActorDepthPostFix backups/result/README. Solicitei reconexao eEditorforaPlay; nao afirmar falha visual resolvida. Proximo:compilar,previewVivian/tablado/fades/atores/agua. Graphifyconsultaonline+2agentesread-only,CLIuvtrampolinefalha;semclasseimportantenova,indiceatualizado.
+
+
+### 2026-12-10 — Regressao ZWrite escudo/AuraBike (Codex)
+Usuario reportou flicker aposajusteoclusao. KohSpriteView equipamentos sortingOrderbody+/-1, ActorSpriteDepth compartilhamplano; bike separado masmesmoXZ do rider. GlobalZWriteOn disputa profundidade dessaspartes. Shader ganha _ActorZWrite(default1) nos2subshaders; AwakeActorDepth classificaKoh/bike, conversaooriginalmaterialusa cacheMaterials ouLayeredMaterials, setando0no segundo. Mantem composiçãoantiga deKoh/escudo/bike, NPC/monstros1 eposdepthanterior. SemnovoGetComponentemloop, nemnovaalocacao porframe;caches2limpos. ArtExperiments/ActorLayeredDepthFix backup6staticchecksPASS/result/README. Precisa recriaratores/parareclassificarmateriaisjaexistentes. Compilacao/Console/GPU naoexecutados ferramentasUnitysostatus/CLIausente. Proximo:previewisoladoescudo8direcoes/ataque,bikeparada/movendo,Vivian/tablado/fades. SemPlay/build/saves;CODE_INDEXregenerado,GraphifyCLIuvtrampolinefalhou/connectorconsultado eexplorerread-only.
+
+Atualizacao: classificacao em OnEnable cobre reload; materiais ja ActorSpriteDepth tambem recebem variante ZWrite0 preservando ColorKey. Nao exige reiniciar para fontes ja convertidas se OnEnable foi executado; preview continua pendente.
+
+## 2026-12-10 — Mobile (2ª rodada): nomes, tela cheia, texto maior, pausa, vibração, partículas, escolha de estilo (Claude)
+- **Nomes no celular (`TowerGameController.MobileTextInput.cs` + `Plugins/WebGL/MobileTextInput.jslib`):** no navegador do celular o campo de texto do IMGUI não abre o teclado. `NameField` desenha a caixa (com cursor piscando) e, ao tocar, abre o `window.prompt` do navegador. Usado no nome do Koh (prólogo), do Kewne e no apelido do familiar. Fora do celular no navegador continua o `GUI.TextField`.
+- **Download:** no celular `StreamedTextures.TryPrefetchInBackground` não baixa nada de forma especulativa; a arte é baixada quando a sala/área precisa (o `Prefetch` da sala de destino continua).
+- **Tela cheia/orientação (template `AzureDreamsPWA`):** manifesto com `"orientation": "landscape"`; no celular o primeiro toque entra em tela cheia e trava em paisagem onde o navegador deixa (Android); em retrato aparece "Rotate your device / Gire o aparelho". Backup em `Validation/MobileRound2/Before/WebGLTemplate`.
+- **Texto maior no celular:** `_bodyStyle` 15→17 e `_messageStyle` 14→16 só com `MobileProfile.Active`; os ajustes automáticos reduzem onde não couber (mínimo 14). A escala geral da interface não mudou (a tela virtual tem altura fixa de 480 e os painéis contam com isso).
+- **Pausa em segundo plano:** a música da área (`AzureBgm.jslib`) para quando a aba fica oculta e volta ao reaparecer, a menos que o jogo a tenha pausado; no celular `AudioListener.pause` acompanha foco/pausa.
+- **Vibração (`Haptics.cs`, `Azure_Vibrate`):** dano no Koh (30 ms, 60 ms se ≥25% do HP), crítico (45), Koh subindo de nível (80), toque nos botões virtuais (12). Só no celular; o Safari do iOS não tem a API.
+- **Conversão de textura em partes:** `DxtSoftwareDecoder.Job` decodifica fileiras de blocos até 6 ms por quadro (`StreamedTextures.StepSoftDecode`); a textura só é registrada e avisada (`Ready`) ao terminar. `Validation/MobileProfile/Decoder.cs` passou: igual à decodificação da GPU (média ≤0,33/255) em DXT5 2880×1728 (~140 ms no Editor em 23 partes) e DXT1 1024².
+- **Perfil celular:** sem sombras de nuvens e sem refração da água (espuma e ondulação ficam).
+- **Opção "Partículas" (Efeitos gráficos, `TowerGameController.ParticlesSetting.cs`, `ad_settings_particles`):** padrão ligada no PC e desligada no celular. Desliga poeira/feixes dos interiores, névoa e poeira da torre, vapor (banho/prato), ondas ao nadar, rastros e explosões de magia (com o clarão de luz e o tremor do impacto), faíscas de golpe e poeira da moto. Os FX originais, números de dano e o flash do golpe continuam.
+- **Primeira execução (`TowerGameController.StyleChoice.cs`):** sem estilo salvo (`ad_asset_mode`), antes do vídeo da Konami aparece a escolha Redesigned × Clássico (setas/roda, confirmar, clique ou toque); depois seguem os vídeos. O rótulo do estilo novo passou de "Reimagined" para "Redesigned"/"Redesenhado" (também nas Configurações). O idioma padrão já era inglês (`GameLanguage`).
+- Compila sem erros; MobileTaps, MobileVisibility e MenuWheel passaram. Backups em `Validation/MobileRound2/Before`. Não testado em celular nem em partida.
+
+
+### 2026-12-10 — Selfi civil: proporcoes e separacao da torre (Codex)
+Usuario pediu folha antiga com proporcoesnovas e explicitou cidade semhat/staff, torre equipada. Imagegen6batches3x2refaz33quadroscivil selfy usando anatomianova, depois7posesdialogo civis hand_hip/coy/giggle. Mantem bobazul/tunicaro xadourada/col verde/luvas/botas. Technicalpack registraalturaporvista215/212/214, cabecacentrada eapoio, encodaDXT5mipsbottomup. Runtime selfy33->40,2592x1620mesmodimensionamento/manifest;clipes/ticks33preservados,40pivosalphaDXT5>=32 clearance.5,novoJSONcom3clips. selfy_equipped55quadrosNAOalterado. RetailResidentBanks selfi->selfy (cidade/interiores,ambosestilos); SpawnVisitor torre reaplica selfy_equipped explicitamenteantesTowerEventNpc para manterhat/staff emtodosvisitantes;pool_selfyintacto. ArtExperiments/SelfiProportions README,promptset,generated0..5,cityposes,pack.py,Before,result7checksPASS epreviewcinza40inspecionado. ArteClassicinalterada;selecaoClassiccidadeagoracivil porpedido. Editor/GPU/compileConsolependentes;toolUnityso status/CLIausente. NaoPlay/build/saves. AgentesGraphExplorer/Yaml somenteleitura confirmaramrotas/prefab. CODE_INDEXregenerado;GraphifyCLIuvtrampolinefalhou/conectorconsultado. Instaladoresantigos sobrescrevemesta revisao.
+
+
+### 2026-12-10 — Selfi humana e cidade estatica (Codex)
+Corrige errogeracaoanterior: prompts haviam pedidoelfears semautorizacao; dono reportou e pediu cidadeparada. Imagegen3vistasativas humanas pequenasarredondadas (2frente7lado12costas),preservando outfit/proporcoes. selfy.dxt5z troca3cels,37outrosmip0byteidenticos;DXT5pivos3recalculados. TODOSclipes JSONcivilClassic/HD agora frameunicopordirecao7/2/7/12,60ticksloop, incluindo pose_dialogo/walk; nuncaoscila/trocaposena cidade. Rotacao direcional/interacoesmantidas. Torre selfy_equipped epoolintocados. ArtExperiments/SelfiHumanEars README/prompt/Before/generated/atlas/preview/result; previewcinza3inspecionado. SemC#runtimeedit,Play/build/saves. Editor/Console/GPU pendentes toolsstatusapenas. Instaladoresanteriores sobrescrevem, reaplicarcorrecao.
+
+## 2026-12-10 — Selfi equipada proporcional às poses novas
+Refeitos por imagegen os48quadrosHD antigos de selfy_equipped (36desenhos distintos,12duplicados reutilizados), mantendo chapéu/cajado, orelhas humanas arredondadas e animações da torre. Registro170px/apoio264 e pivos medidos apósDXT5 com0.5px de folga. Sete novasposes48..54 preservadas pixelidenticas e blocosmips0..3 identicos; clipes/ticks/Classic/cidade/piscina intactos. Instalados selfy_equipped.dxt5z e JSON HD. Fontes/backups/pack.py/result/preview em ArtExperiments/SelfiEquippedProportions; preview inspecionada e offlinePASS. Editor/Console/animaçãoGPU pendentes: Unity sóstatus exposto, sem eval/recompile; semPlay/build/saves. Rebuild pelo instaladorantigo sobrescreve: reaplicarpack.
+
+## 2026-12-10 — Cidade espelhada corrigida pela câmera (Claude)
+- **Confirmado:** a captura da cidade (`Monsbaiya.obj`) é a imagem espelhada do original. Com a câmera de jogo (yaw 180, pitch 35) o remake mostra o porquinho à esquerda do restaurante; o original (`community/4.mp4` ~347 s) à direita, com a cerca do bar atrás. Espelhando o render do remake, a cena bate (`Validation/TownMirror/compare.png`, `compare2.png`). A transformação de `BuildTownMap` (X invertido pelo importador + escala Z −64) é uma rotação, então o espelho vem dos dados da captura.
+- **Correção (`TowerGameController.TownMirror.cs`):** só a imagem é espelhada, na cidade aberta (`_area == Town && !_interior && UsingRetailTown`): `ApplyTownMirror` (no `LateUpdate`, depois de `UpdateCameraFollow`) refaz a projeção a cada quadro e inverte o X; enquanto essa câmera renderiza, `GL.invertCulling` fica ligado (callbacks do `RenderPipelineManager`). Coordenadas, portas, moradores, colisões, alturas e saves não mudam. Tudo que usa a matriz da câmera acompanha (WorldToScreenPoint, ScreenPointToRay, brilho dos raros, números flutuantes).
+- **Controles:** `CameraRelativeMovement` inverte o X do direcional e `ReadCameraControls` inverte os giros de 45° (teclas e deslize no celular), para "direita" continuar indo para a direita da tela. O deslize que vira o Koh usa a mesma conversão.
+- **Efeito colateral aceito:** os sprites são espelhados junto com a imagem. Isso mantém o movimento coerente (sprite de lado acompanha a direção na tela); só as poses de frente/costas aparecem com os lados trocados (ex.: mão aberta/fechada do Koh). Interiores, torre e minigames não mudam. Os interiores não foram comparados com o original.
+- Validação fora do Play: `Validation/TownMirror/CullQuad.cs` (plano de face única com `TownNaturalSurface` e URP Unlit: some no espelho sem a inversão, volta com ela, 3364 px nos dois), `Validate.cs` (9: projeção só na cidade aberta, restaurada nos interiores/torre, segue a FOV, direcional invertido, liberação). Comparação final em `compare-final.png`. Backups em `Validation/TownMirror/Before`. Não testado em partida.
+
+## 2026-12-10 — Alvenaria contínua nas pontes da cidade (Codex)
+- TownBridgeUv agora identifica apenas triângulos candidatos de alvenaria por material, ilha UV e limites capturados das três pontes. Duplica os vértices selecionados, cria um submesh HD separado e usa projeção em coordenadas de mundo sobre BridgeMasonry.png, um tile repetível 256x256 derivado de page_11_clut_28682-hd.png. Isso impede vazamento de UV para faces vizinhas e remove o mosaico de atlas das faces de pedra.
+- No modo Classic, os índices originais, UVs e materiais são restaurados. Não muda posições da malha, colisores ou demais materiais. Auditoria da pequena ponte: 128 triângulos de alvenaria isolados (68 page11, 60 page137); tile: 0 diferenças nas 512 amostras de borda. Backup e evidência: ArtExperiments/BridgeAtlasFix/Before/TownBridgeUv.cs e implementation.json.
+- Unity recompile compilou sem erros; não foi feita prévia visual no Editor nem teste em Play Mode.
+
+## 2026-12-10 — Auto-picking
+Settings: Auto-picking padrão ligado, PlayerPrefs ad_settings_auto_picking. SetAutoPicking persiste;
+CheckGroundItemOnArrival retorna antes de consultar/item/coletar/inspecionar quando desligado.
+CompleteTowerCell também respeita a opção nos2coletoreslegados salvage/conversãoouro. Coleta manual,
+armadilhas e elevador preservados. UI teclado/controle/click/touch row8,fecharrow10.
+Validation/AutoPicking Before/Validate.cs/result.json:17checks Editorparado PASS e PlayerPrefs unchanged;
+bluecollar e putbag mutáveis verificados porfonte para não gravar saves.
+
+## 2026-12-10 — Botões na tela
+Settings row9: preferência ad_settings_on_screen_buttons; padrãoWebGL/mobile/previewEditor ligado,
+desktopruntime desligado. Override salvo prevalece; sem preferência, alternânciaGame/Simulator
+segue perfil do dispositivo. MobileControlsWanted exige preferência; aoocultar solta toques viaSetVisible.
+Emmobile mantém infraestrutura de GUI/gestos para não quebrar menus com botões ocultos;
+desktop pode criar/remover overlay ao alternar. Validation/AutoPicking inclui propriedades/defaults/gates.
+Backups Validation/OnScreenButtons/Before; semPlay/build/saves.
+
+## 2026-12-10 — Cores HP na torre
+DrawRetailTowerHud calcula verdeHP>=MaxHP,vermelhoHP*5<=MaxHP (long para limite exato),amarelointermediário.
+DrawTowerHpFill comum para HUDcomatlas e fallback; borda preservada, preenchimento sólido com brilho/sombra.
+Validation/TowerHpColors Before/result.json:9casoslimite offline PASS; runtime compilou viaUnityMCP.
+Sem nova arte necessária, nem alteração de HP/regras de dano.
+
+## 2026-12-10 — Moradores HD nítidos e alinhados
+ArtExperiments/ResidentClarity README/prepare/pack/align/audit/backups/resultados:13artesdistintas,
+303quadros,odori2..4reusam99=16bancos/402quadros. Melhoradetempotexturasharpnessnos13+contatosinspecionados.
+95bancos/1803quadrosidlewalk4/8direcoes comalturaconstante/eixotronco/apoio.5pxHD;
+quadros especiais negativos sópivoY;9pivosresiduaismúsico/gato;âncorasdeitado/ajoelhado preservadas.
+JSONpool_narder separado doaliasnarder para não quebrar maiô. Pixel/clips/ticks/Classic/manifest preservados,
+Mia6/Cherrl6/Cherrl_window4posesnovasmip0intactos. Repetiralignébyteidêntico.
+PréviaEditor/dados finais registrada noHANDOFF; semjogar/build/saves.
+
+## 2026-12-10 — Selfi civil gesticula como retrato
+Osclipes pose_*selfy estavam fixadosna pose neutra porpedidoanterior "sem animação";
+restaurados7gestos33..39,apenasHD; idlewalkcontinuamfixos7/2/7/12. Novaediçãoimagegen cobreorelhascomcabelo,
+semchapéu/cajado. RoteamentoResidentDialoguePoses0/1cintura2/3coy4giggle jáexistia.
+33anterioresmip0identicos;apoio.5px/eixotronco calibrados;Classic/torre/piscinaintactos.
+ArtExperiments/SelfiCityDialogue README/Before/target/generated/pack/result/installed-preview.
+
+- 2026-12-10 — Conferência final de streaming: WebStreamedTextureDeduplication.Deduplicate calcula hashes dos blobs fonte atuais e recopia o canônico antes de Brotli/delta no pós-build. As novas folhas não dependem de um alias antigo. Auditoria final ResidentClarity:100bancos/2360quadros, único apoio negativo é âncora deitada intencional cheril_recovery(-0.5px), excluída da calibração de pés. Nenhuma build gerada.
+
+- 2026-12-10 — Validação final Selfi/Mia: componentes reais Configure em GameObjects inativos, texturas DXT5 explícitas;40/42sprites, pivôs ePPU conferidos;3clipsSelfi e3Mia aceitos. Todos objetos/texturas destruídos;semPlay/preferências alteradas. Evidência ArtExperiments/ResidentClarity/editor-component-result.json. Selfi cidade segue retratos0/1cintura2/3queixo4risada, continua estática fora do diálogo.
+
+## 2026-12-10 — Log compacto mobile e andar abaixo da vida (Codex)
+Somente RuntimeDeviceProfile mobile/previewEditor: log separado de diálogos, largura40% da largura anterior(0.87*0.4tela), fundo10%opacidade, semmoldura/barra lateral, últimaslinhasquebradasajustadasaoespaço. Safearea econtrolesintersectandoacolunaesquerda limitamaltura;botõesdireitosnãoencolhemolog. Andarmovidoabaixodomedidordevida,desktopinalterado. Controller.cs, RetailArt.cs, MobileControlsOverlay.cs;backupValidation/MobileCompactLog/Before. Graphify queryfalhouuvtrampoline;CODE_INDEXatualizado. ValidaçãoEditorpendente.
+
+## 2026-12-10 — Log do celular: uma linha a mais e 10% mais largo (Claude)
+- `CompactMobileLogBounds`/`DrawCompactMobileLog` (TowerGameController.cs): o topo do log compacto do celular sobe uma altura de linha (torre 116 → 116 − linha, cidade 58 → 58 − linha, sem passar da área segura), cabe uma linha a mais (até 5 em vez de 4) e a largura passou de 40% para 44% da janela (10% maior). O PC não muda. Backup em `Validation/MobileLog/Before`. Compila; não visto em aparelho (conferir se o topo não encosta no HUD da torre).
+
+## 2026-12-10 — Moradores ao redor do lago antes da fonte (Codex)
+SpawnFountainTownspeople antes retornava se StoryBuilding(fountain)false. Agora sete moradores existentes aparecem também antes da construção, mantendo IDs, bancos Classic/HD, posições, falas e patrulha circular das duas crianças. Vendedor center_pop/barraca continua exigindo fonte pronta, preservando progressão comercial;guardinterior eFindStoryActor evitamspawneminteriores/duplicatas. Pedido do dono, sem alegação de condição nativa original. BackupValidation/LakeResidents/Before. Editorpendente.
+
+Validação final dos dois itens acima: Unity recompile up_to_date, Editor fora de Play e Console atual0erros0avisos. gitdiffcheck limpo. Não foram geradas builds nem executadas partidas; conferência visual em celular e spawn completo no mapa não realizados. Evidências Validation/MobileCompactLog/result.json eValidation/LakeResidents/result.json.
+
+## 2026-12-10 — Beldo humano HD no andar40 (Codex)
+Causa: UseRetailBeldo descartava HD e RefreshReimaginedPresentation retornava sempre que o bancoBoss estava ativo. Agora mantém/carrega Monsters/HD/Beldo, pré-carrega antes do andar e apresenta HD apenasnaformahumana;8direções,animaçõesnormais e trocaestilo. Specialforms fusion/KewneArm/Sword preservambancoautorado;downloadingtardionãosubstituiespecial. BeldoStandhumanoevitaflashclássico. SharedHd verificaprimeiroSpritevivoantesdereusarcache,poisexitPlaydeixavaSpritesdestruídoscomatlasvivo. 3scripts:MonsterTurnSpriteView.Beldo/Reimagined,TowerGameController.BeldoPrewarm. Validation/BeldoFloor40HD Before/Validate/result. Fixture real EditorPASS8direçõeshumano+2formasespeciais8direções+Classic+roundtrip;compilePASSConsole0erros0avisos. SemPlay/build/saves;GOinativo destruído eArtStylecachememóriarestaurado. AarteHDcombraço/espadanãoestáconcluída,nãoalegarHDintegral da luta;permanece ArtExperiments/BeldoArmHD/README.md(233poses).
+
+## 2026-12-10 — Minimapa logo abaixo do marcador de ouro (Claude)
+- `MinimapPanelRect` (TowerGameController.MiniMap.cs): o minimapa recolhido passou do meio da altura da tela (53%) para logo abaixo da plaquinha de ouro da torre (y 15–50 no layout 640×480, `DrawRetailTowerHud`): 8 px virtuais abaixo dela mais a moldura de 5 px. `DrawMinimap` agora usa o mesmo retângulo (antes repetia a conta), então o desenho e o toque/clique no minimapa sempre coincidem. Mapa aberto (cheio) continua centralizado. Backup em `Validation/MinimapTop/Before`. Compila; não visto em partida.
+
+## 2026-12-10 — Koh sem aparência transparente (passada só de profundidade) (Claude)
+- **Causa:** para o escudo/arma/moto não piscarem, todos os materiais do Koh tinham `_ActorZWrite = 0` (ajuste do Codex). Sem o Koh no mapa de profundidade, o pós-processamento (oclusão ambiente, ligada por padrão; névoa; desfoque dos diálogos) usava a profundidade do cenário atrás dele e desenhava sombras e manchas do fundo por cima do corpo, o que parecia transparência.
+- **Correção:** `ActorSpriteDepth.shader` (subshader URP) ganhou uma segunda passada, `SRPDefaultUnlit`, que só escreve profundidade (`ColorMask 0`, `ZWrite [_ActorDepthPass]`, recorte em alfa 0,5 com o color key do Koh Clássico e o corte de água). Na passada de cor entrou `Offset [_ActorDepthBias]`. `ActorSpriteDepth.cs` dá ao corpo do Koh (`KohSpriteView.BodyRenderer`, fora da moto) um material próprio com a passada ligada, e às outras partes (equipamento, moto) viés −1, para não brigarem com a profundidade do corpo no mesmo plano. `GeneratedSource` mapeia o material gerado de volta ao original, então o corpo troca de variante ao montar e desmontar da moto. Outros atores não mudam.
+- `Validation/KohDepth/Validate.cs` passou (GPU): sem a passada, um sprite atrás desenhado depois cobre metade do corpo; com ela, o corpo aparece inteiro (2304 px); uma parte no mesmo plano, desenhada depois com viés, continua inteira. Backups em `Validation/KohDepth/Before`. Não visto em partida (conferir escudo/arma nas 8 direções e a moto).
+
+## 2026-12-11 — HUD Koh/familiares conforme referência e IA sob retratos (Codex)
+Nova partial PartyVitalsHud:retrato56px,HPatual/máximoabaixo,nomeàdireita,HP/MPsimplessemornamentos;KohsemMP. ReusaKohStatusFaces(KohStatusFace) ecatálogomonstrosgenus/sapo;familiaresindicamsleep/poison/paralysis/blind/confusion/anger/speedporcor/cue,semgerarnovasexpressões. HPverdecheio,amarelo>20%,vermelho<=20%. Sófamiliaresativos;vida primáriausa_familiarHealth/FamiliarMaxHealth. StringsHPcacheadas. RetailArtdeleganovoHUD,reposicionaandar/ouro/settingsy132;logmobileabaixofooter175. MobileControlsOverlayremoveAddCollarIcon/ocultadecorlegada,PlaceFamiliarButtonsancora2moedasIAemrectsscreenabaixoretrato+HP;preservatap/hold/flip/efeitoPress. DesktopsemoverlaymostramesmasmoedasGUI(cliquetoggle,direitocomandos),bloqueiobusy/sono. LimitesdelogignorambotõesHUDqueestãoacimadesuaárea.
+Validation/PartyVitalsHud Before/Preview/Validate/Mobile/result,final-preview.pnginspecionado. Editorparado31checks(layout640/854/1138,cores,status)+4checksRectTransformprefabrealPASS;compilePASSConsole0erros0avisos. Préviafechada/GOstemporáriosdestruídos. SemPlay/build/saves/mobilefísico. Fixtureinicialconfusãofalhouporreusaratorcomsono;testeisoladoéPASS,semfalharuntime. CODE_INDEX514C#;Graphifyqueryfalhouuvtrampoline;graph_explorerleuGRAPH_REPORT/mapadependências.
+
+
+## 2026-12-11 — Ajuste HUD torre: HP sem espacos xxx/xxx, area minima88x24 sempadding e largura medida888/888;IAabaixo comgap. Gearmobile settings ativo celula0,0 ao ladoWait1,0,138x93 igualdemais. Ouro+andar centradosrodape,safeareainferior;gear desktopfallbackrodape,cidadepreservada. CompilePASS/Consoleatual0erros0avisos;preview999/999 tresunidadesinspecionado e5checksOverlayPASS. Validation/PartyHudLayout Before/Preview/Mobile/preview.png. SemPlay/build/saves/aparelhofisico.
+
+- [complete] 2026-12-11 — Scarlet Wand na ferraria: BarryStock Wand subtype6,300G,andar10,mesmo gateflag de Stream7. TesteEditor tabela PASS floor10/preco300,compilePASS semsaves. Validation/ScarletBlacksmith/Before. Ourocompacto:larguramedida6digitos com30pxicone/margem,min96 versus130anterior;10GUIgapautomaticoLift real,bodysemPadding;preview999999inspecionado,regressaoOverlay5checksPASS. Validation/CompactGold. SemPlay/build/aparelho.
+
+
+## 2026-12-11 — Beldo bracoKewne retomado:3geracoesbuiltin;attack2dir1linha rejeitada(.723..788),f141individual aprovado(.8053),dir2f10aprovado(.863),demais4rejeitados(.697..769). prepare.register preservamelhorquadro/candidates;f009restauradodastand2aprovada. Todosguidesporlinha preparados. NenhumBossHDinstalado;proximo:gerarf140/f139/f138 e148/147/146/145individualpelasilhueta,uniformizarstand2 ecompletarlaugh2/fusion/summon eformasword,entaoempacotarinstalarvalidar. Fontes/promptsderivadosREADME/raw/result ArtExperiments/BeldoArmHD. Pillowlocalexigerequire_escalated porpermissao sandbox;comandoverificadorexecutou. Geracoesnaoadotadasnaoruntime.
+
+
+## 2026-12-11 — Minimapa centralizado verticalmente e final Beldo
+- MiniMap.MinimapPanelRect usa Screen.height/2 tambem recolhido; desenho e hitbox compartilham o mesmo retangulo.
+- Beldo humano HD: idle usa 5 cels por direcao (antes2),90ticks/60Hz=1.5s; idle e caminhada usam o clock/ticks do proprio layout, sem espremer ciclo em turno rapido. Demais especies eformasbraco/espada preservadas. Reaplicar idle se regenerar com calm_hd_idle/single_hd_idle.
+- PlayBeldoHomecoming libera musica anterior antes da chuva; PlayAreaMusic bloqueia cueTown durante cena/pendingTown, preserva HeroFinale/KohHouseTheme nasfasesexistentes.
+- VideoInput prioriza creditos, aceita duplotoque tambem durante Prepare/semplayer,ignora hitboxesmobile nessa tela e despacha SkipBeldoCredits antes decomparacoes deplayernull. RegisterVideoDoubleTap compartilha reconhecimento commouse/touch semduplocontar dispositivos.
+- Editorparado:35checksPASS (minimapa3expansoes,guardMusicTown,TouchscreenEnded/recognizerduplo/lento/misto,Skipsemplayer,8direcoes5idles/ticks);BeldoFloor40HD5regressoesPASS;compilePASS/Consoleatual0erros0avisos. Validation/FinaleHudFixes/Before,Validate.cs. O EditMode nao expoe wasReleasedThisFrame para eventosDynamic; fixture usa eventoEditorEnded+mesmoregistrador,nao valida gesto emcelularfisico. SemPlay/build/saves;audio naoouvido epartidafinalnaoreproduzida.

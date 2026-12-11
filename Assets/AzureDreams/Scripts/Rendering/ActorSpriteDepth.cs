@@ -7,6 +7,7 @@ namespace AzureDreamsReimagined.Rendering
     [DefaultExecutionOrder(10000), DisallowMultipleComponent]
     public sealed class ActorSpriteDepth : MonoBehaviour
     {
+        private static readonly int ZWrite=Shader.PropertyToID("_ActorZWrite");
         private static readonly int Anchor=Shader.PropertyToID("_ActorDepthAnchor");
         private static readonly int DepthNormal=Shader.PropertyToID("_ActorDepthNormal");
         private static readonly int FlashId=Shader.PropertyToID("_Flash");
@@ -38,6 +39,16 @@ namespace AzureDreamsReimagined.Rendering
             if(depth) { depth._flash=1f; depth._flashColor=color; }
         }
         private static readonly Dictionary<Material,Material> Materials=new();
+        private static readonly Dictionary<Material,Material> LayeredMaterials=new();
+        // Koh's body: colour still layered (no depth write) but a depth-only pass puts him in the depth
+        // buffer, so AO/fog/DOF stop painting the scenery behind him over his body.
+        private static readonly Dictionary<Material,Material> LayeredBodyMaterials=new();
+        // Generated material -> the renderer's original material (the body/part variant can change).
+        private static readonly Dictionary<Material,Material> GeneratedSource=new();
+        private static readonly int DepthPassId=Shader.PropertyToID("_ActorDepthPass");
+        private static readonly int DepthBiasId=Shader.PropertyToID("_ActorDepthBias");
+        private KohSpriteView _koh;
+        private bool _layeredActor;
         // Object.name allocates a new string on every read; LateUpdate runs per sprite, per frame.
         private static readonly Dictionary<Shader,string> ShaderNames=new();
         private static string ShaderName(Shader shader)
@@ -67,6 +78,14 @@ namespace AzureDreamsReimagined.Rendering
         internal bool OnFacade => _facadeNormal!=Vector3.zero;
 
         // Every depth-corrected actor (Koh, familiars, monsters, residents) also gets its ground shadow.
+        private void OnEnable()
+        {
+            // Koh's hands/equipment and the separate bike/rider cards intentionally overlap.
+            // Their sortingOrder composes the artwork; equal-depth writes would fight that order.
+            _koh=GetComponentInChildren<KohSpriteView>(true);
+            _layeredActor=_koh || GetComponent<AuraBikeSpriteView>();
+        }
+
         private void Awake()
         {
             if(!TryGetComponent<ActorGroundShadow>(out _)) gameObject.AddComponent<ActorGroundShadow>();
@@ -166,23 +185,33 @@ namespace AzureDreamsReimagined.Rendering
                 if(!sprite || !sprite.enabled || !sprite.sprite) continue;
                 var source=sprite.sharedMaterial;
                 if(!source || !source.shader) continue;
+                if(GeneratedSource.TryGetValue(source,out var original) && original) source=original;
                 string shaderName=ShaderName(source.shader);
-                if(shaderName!="AzureDreams/ActorSpriteDepth")
+                bool body=_koh && sprite==_koh.BodyRenderer && !_koh.RidingBike;
+                if(shaderName!="AzureDreams/ActorSpriteDepth" || _layeredActor)
                 {
                     // A SpriteRenderer created at runtime gets the pipeline's default sprite material:
                     // Sprites/Default in Built-in, the 2D Sprite-Unlit/Lit-Default shaders in URP.
-                    if(shaderName!="Sprites/Default" && shaderName!="AzureDreams/KohColorKey" &&
+                    if(shaderName!="AzureDreams/ActorSpriteDepth" && shaderName!="Sprites/Default" && shaderName!="AzureDreams/KohColorKey" &&
                        !shaderName.StartsWith("Universal Render Pipeline/2D/Sprite-",System.StringComparison.Ordinal)) continue;
-                    if(!Materials.TryGetValue(source,out var material) || !material)
+                    var cache=!_layeredActor ? Materials : body ? LayeredBodyMaterials : LayeredMaterials;
+                    if(!cache.TryGetValue(source,out var material) || !material)
                     {
                         var shader=Resources.Load<Shader>("Shaders/ActorSpriteDepth");
                         if(!shader) continue;
                         material=new Material(shader){name=source.name+" (upright depth)",hideFlags=HideFlags.HideAndDontSave};
                         if(source.HasProperty("_Color")) material.SetColor("_Color",source.GetColor("_Color"));
-                        material.SetFloat("_ColorKey",shaderName=="AzureDreams/KohColorKey" ? 1f : 0f);
-                        Materials[source]=material;
+                        material.SetFloat("_ColorKey",shaderName=="AzureDreams/KohColorKey" ? 1f :
+                            source.HasProperty("_ColorKey") ? source.GetFloat("_ColorKey") : 0f);
+                        material.SetFloat(ZWrite,_layeredActor ? 0f : 1f);
+                        material.SetFloat(DepthPassId,body ? 1f : 0f);
+                        // Layered parts test against the body's depth on the same plane: a tiny bias
+                        // keeps the shield/weapon/bike in front of it from z-fighting.
+                        material.SetFloat(DepthBiasId,_layeredActor && !body ? -1f : 0f);
+                        cache[source]=material;
+                        GeneratedSource[material]=source;
                     }
-                    sprite.sharedMaterial=material;
+                    if(sprite.sharedMaterial!=material) sprite.sharedMaterial=material;
                 }
                 sprite.GetPropertyBlock(_properties);
                 _properties.SetVector(Anchor,anchor);
@@ -201,6 +230,11 @@ namespace AzureDreamsReimagined.Rendering
         {
             foreach(var material in Materials.Values) if(material) Destroy(material);
             Materials.Clear();
+            foreach(var material in LayeredMaterials.Values) if(material) Destroy(material);
+            LayeredMaterials.Clear();
+            foreach(var material in LayeredBodyMaterials.Values) if(material) Destroy(material);
+            LayeredBodyMaterials.Clear();
+            GeneratedSource.Clear();
             ShaderNames.Clear();
         }
     }

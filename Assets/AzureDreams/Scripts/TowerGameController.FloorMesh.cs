@@ -183,6 +183,7 @@ namespace AzureDreamsReimagined
 
         private void OnDestroy()
         {
+            ReleaseTownMirror();
             if (_streamedTitleBackground) Destroy(_streamedTitleBackground);
             if (_retailTitleLensMaterial) Destroy(_retailTitleLensMaterial);
             if (_windowSkin) Destroy(_windowSkin);

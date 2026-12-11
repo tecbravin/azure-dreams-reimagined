@@ -14,7 +14,7 @@ namespace AzureDreamsReimagined
 
         private void UpdateDustMotes()
         {
-            bool wanted = AssetMode.IsReimagined && _interior && _player && _area == Area.Town &&
+            bool wanted = ParticlesEnabled && AssetMode.IsReimagined && _interior && _player && _area == Area.Town &&
                 _interior.interiorId is not (PoolOpenRoom or PoolClosedRoom);
             if (!wanted)
             {

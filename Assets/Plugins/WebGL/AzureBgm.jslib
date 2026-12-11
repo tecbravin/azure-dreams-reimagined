@@ -2,7 +2,21 @@ mergeInto(LibraryManager.library, {
   $AzureBgm: {
     audio: null,
     paused: false,
+    hidden: false,
+    watching: false,
     retryOnInput: null,
+    // Music stops while the tab/app is hidden (phones keep playing otherwise) and continues
+    // when it comes back, unless the game itself paused it meanwhile.
+    watchVisibility: function () {
+      if (this.watching) return;
+      this.watching = true;
+      document.addEventListener('visibilitychange', function () {
+        AzureBgm.hidden = document.visibilityState === 'hidden';
+        if (!AzureBgm.audio) return;
+        if (AzureBgm.hidden) { AzureBgm.clearRetry(); AzureBgm.audio.pause(); }
+        else AzureBgm.resume();
+      });
+    },
     clearRetry: function () {
       if (!this.retryOnInput) return;
       window.removeEventListener('pointerdown', this.retryOnInput, true);
@@ -11,7 +25,7 @@ mergeInto(LibraryManager.library, {
     },
     resume: function () {
       var audio = this.audio;
-      if (!audio || this.paused) return;
+      if (!audio || this.paused || this.hidden) return;
       this.clearRetry();
       audio.play().catch(function (error) {
         if (AzureBgm.audio !== audio || AzureBgm.paused) return;
@@ -38,6 +52,7 @@ mergeInto(LibraryManager.library, {
   AzureBgmPlay__deps: ['$AzureBgm'],
   AzureBgmPlay: function (url, volume, loop) {
     AzureBgm.stop();
+    AzureBgm.watchVisibility();
     var audio = new Audio();
     AzureBgm.audio = audio;
     AzureBgm.paused = false;

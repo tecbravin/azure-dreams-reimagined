@@ -25,6 +25,7 @@ namespace AzureDreamsReimagined
             // Independent of the post-processing effects below (works without them).
             DrawInternalResolutionSetting();
             DrawTileReliefSetting();
+            DrawParticlesSetting();
             var effects = _cameraEffects;
             if (!effects)
             {

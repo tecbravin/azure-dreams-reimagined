@@ -323,31 +323,6 @@ namespace AzureDreamsReimagined
             _kohSprite?.PresentAttack(new Vector2(direction.x, direction.z), 0f);
         }
 
-        private IEnumerator BeldoSwordStrike(int generation)
-        {
-            int enemy = BeldoCreatureIndex();
-            if (generation != _beldoGeneration || enemy < 0 || !_player) yield break;
-            var toward = CellPosition(_creatures[enemy].Cell) - _player.transform.position;
-            var facing = toward.sqrMagnitude > 0.001f ? new Vector2(toward.x, toward.z).normalized : Vector2.up;
-            PlayRetailSound(RetailSfx.WeaponSwing);
-            const float swingDuration = 0.56f;
-            bool landed = false;
-            for (float elapsed = 0f; elapsed < swingDuration; elapsed += Time.unscaledDeltaTime)
-            {
-                if (generation != _beldoGeneration) yield break;
-                float progress = elapsed / swingDuration;
-                _kohSprite?.PresentAttack(facing, progress);
-                if (!landed && progress >= 0.5f)
-                {
-                    landed = true;
-                    LandBeldoRescueStrike(enemy);
-                }
-                yield return null;
-            }
-            if (!landed) LandBeldoRescueStrike(enemy);
-            _kohSprite?.PresentAttack(facing, 1f);
-        }
-
         private void LandBeldoRescueStrike(int enemy)
         {
             const int finishingDamage = 999;

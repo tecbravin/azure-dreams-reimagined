@@ -5,7 +5,7 @@ using UnityEngine;
 namespace AzureDreamsReimagined
 {
     /// <summary>
-    /// Floor 40 Beldo drawn from the retail combat bank (Tools/extract_beldo_boss.py), the same in both art modes:
+    /// Floor 40 retains the retail combat bank (Tools/extract_beldo_boss.py) for its special forms:
     /// the HD sheet has neither Kewne's arm nor the sword. Retail keeps one actor with several forms (human, Kewne
     /// fused to the arm, arm and sword) and, while a fused form stands idle, plays its laugh from time to time
     /// (update_multi_form_actor_control).
@@ -49,6 +49,7 @@ namespace AzureDreamsReimagined
         private float _beldoActionStarted, _beldoActionSeconds;
         private float _beldoNextLaugh = -1f, _beldoLaughStarted = -1f;
         private bool _beldoShaking;
+        private bool _beldoShowingHd;
         private Vector3 _beldoShakeOffset;
 
         /// <summary>A story script drives the actor: it never laughs on its own meanwhile.</summary>
@@ -79,7 +80,6 @@ namespace AzureDreamsReimagined
                 sprites[i].name = "Beldo " + cel.pose;
             }
             _renderer = GetComponent<SpriteRenderer>();
-            ReleaseReimaginedFrames();
             SetHdPaletteProperties(false);
             _beldoSprites = sprites;
             _beldoClips = clips;
@@ -88,6 +88,7 @@ namespace AzureDreamsReimagined
             transform.localPosition = position;
             _baseLocalY = position.y;
             BeldoStand(BeldoForm.Human);
+            RefreshReimaginedPresentation(56);
             return true;
         }
 
@@ -116,7 +117,16 @@ namespace AzureDreamsReimagined
             _beldoForm = _beldoFormAfter = form;
             _beldoAction = null;
             _beldoNextLaugh = _beldoLaughStarted = -1f;
-            ShowBeldoFrame(_beldoClips[BeldoStandClip(form)][0], 0f);
+            if (form == BeldoForm.Human && AssetMode.IsReimagined && _hdFrames != null)
+            {
+                SetBeldoHdPresentation(true);
+                PresentReimaginedFrame(4, false, 0f);
+            }
+            else
+            {
+                SetBeldoHdPresentation(false);
+                ShowBeldoFrame(_beldoClips[BeldoStandClip(form)][0], 0f);
+            }
         }
 
         /// <summary>Kewne joins Beldo's arm (animation 153, 40 frames).</summary>
@@ -161,6 +171,7 @@ namespace AzureDreamsReimagined
                 if (elapsed < _beldoActionSeconds)
                 {
                     _beldoNextLaugh = _beldoLaughStarted = -1f;
+                    SetBeldoHdPresentation(false);
                     ShowBeldoFrame(_beldoAction[_beldoAction.Length == 1 ? 0 : direction], elapsed * BeldoTicksPerSecond);
                     return;
                 }
@@ -168,6 +179,14 @@ namespace AzureDreamsReimagined
                 _beldoForm = _beldoFormAfter;
             }
             bool hit = _locomotion && _locomotion.HitProgress < 1f;
+            // The normal HD bank is valid for the human form, including the floor-40 introduction.
+            // Fusion/arm/sword keep their authored bank until matching HD clips are installed.
+            if (_beldoForm == BeldoForm.Human && AssetMode.IsReimagined && _hdFrames != null)
+            {
+                SetBeldoHdPresentation(true);
+                if (PresentReimaginedFrame(octant, hit, 0f)) return;
+            }
+            SetBeldoHdPresentation(false);
             bool acting = !hit && _progress < 1f;
             bool walking = !hit && !acting && _walking;
             bool fused = _beldoForm != BeldoForm.Human;
@@ -204,6 +223,14 @@ namespace AzureDreamsReimagined
                 }
             }
             ShowBeldoFrame(_beldoClips[clip][direction], ticks);
+        }
+
+        private void SetBeldoHdPresentation(bool active)
+        {
+            if (_beldoShowingHd == active) return;
+            _beldoShowingHd = active;
+            SetHdPaletteProperties(active);
+            if (!active) ResetHdIdleBreathing();
         }
 
         private static float BeldoLaughWait() =>

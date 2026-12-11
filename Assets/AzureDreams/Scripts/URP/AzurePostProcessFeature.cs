@@ -106,6 +106,7 @@ namespace AzureDreamsReimagined.URP
 
     sealed class AzurePostProcessPass : ScriptableRenderPass
     {
+        static readonly int CameraDepth = Shader.PropertyToID("_AzureSceneDepth");
         static readonly int SourceTexelSize = Shader.PropertyToID("_AzureSourceTexelSize");
         static readonly int PassParams = Shader.PropertyToID("_AzurePassParams");
         static readonly int EffectFlags = Shader.PropertyToID("_AzureEffectFlags");
@@ -134,6 +135,7 @@ namespace AzureDreamsReimagined.URP
         class PassData
         {
             public TextureHandle source;
+            public TextureHandle depth;
             public Material material;
             public int pass;
             public Vector4 texelSize;
@@ -192,7 +194,14 @@ namespace AzureDreamsReimagined.URP
             desc.depthBufferBits = DepthBits.None;
             desc.msaaSamples = MSAASamples.None;
             int width = desc.width, height = desc.height;
-            TextureHandle depth = _effects && _effects.NeedsDepth ? resources.cameraDepthTexture : TextureHandle.nullHandle;
+            // The opaque-only copy is correct for water, but not for effects applied after actors.
+            // Actors now write their upright depth during transparents. Sample that final attachment
+            // locally without moving the global URP copy (water still needs it before transparents).
+            TextureHandle finalDepth = resources.cameraDepthTexture;
+            if (resources.activeDepthTexture.IsValid() &&
+                renderGraph.GetTextureDesc(resources.activeDepthTexture).msaaSamples == MSAASamples.None)
+                finalDepth = resources.activeDepthTexture;
+            TextureHandle depth = _effects && _effects.NeedsDepth ? finalDepth : TextureHandle.nullHandle;
 
             // 1. Reduce the supersampled scene to the low-resolution grid FIRST (PsxLowResRender),
             //    so the effects below run on the final pixels: their radii mean the same thing at
@@ -360,6 +369,7 @@ namespace AzureDreamsReimagined.URP
         {
             using var builder = renderGraph.AddRasterRenderPass<PassData>(name, out var data, profilingSampler);
             data.source = source;
+            data.depth = depth;
             data.material = material;
             data.pass = pass;
             data.texelSize = new Vector4(1f / sourceWidth, 1f / sourceHeight, sourceWidth, sourceHeight);
@@ -377,7 +387,7 @@ namespace AzureDreamsReimagined.URP
             if (data.hasExtra1) builder.UseTexture(extra1);
             if (depth.IsValid())
             {
-                // SampleSceneDepth reads the global _CameraDepthTexture URP sets after its depth copy.
+                // Declare the exact attachment sampled by this draw, including transparent actors.
                 if (!depth.Equals(source)) builder.UseTexture(depth);
                 builder.UseAllGlobalTextures(true);
             }
@@ -390,6 +400,7 @@ namespace AzureDreamsReimagined.URP
             {
                 if (d.material)
                 {
+                    if (d.depth.IsValid()) context.cmd.SetGlobalTexture(CameraDepth, d.depth);
                     context.cmd.SetGlobalVector(SourceTexelSize, d.texelSize);
                     context.cmd.SetGlobalVector(PassParams, d.passParams);
                     context.cmd.SetGlobalVector(EffectFlags, d.effectFlags);

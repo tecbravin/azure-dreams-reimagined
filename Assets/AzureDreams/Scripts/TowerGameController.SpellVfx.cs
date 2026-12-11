@@ -48,6 +48,7 @@ namespace AzureDreamsReimagined
 
         private static Material SpellParticleMaterial()
         {
+            if (!ParticlesEnabled) return null; // "Particles" off: no trails, bursts or sparks
             if (_spellParticleMaterial) return _spellParticleMaterial;
             var shader = Resources.Load<Shader>("Shaders/DustMote");
             if (!shader) return null;

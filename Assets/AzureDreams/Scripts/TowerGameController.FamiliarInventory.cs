@@ -612,7 +612,8 @@ namespace AzureDreamsReimagined
                 ? T("Name your familiar", "Nome do familiar")
                 : T("Return the familiar to the hut?", "Enviar o familiar ao alojamento?"));
             if (rename)
-                _familiarNameDraft = GUI.TextField(new Rect(panel.x + 12f, panel.y + 38f, 256f, 24f), _familiarNameDraft, 24);
+                _familiarNameDraft = NameField(new Rect(panel.x + 12f, panel.y + 38f, 256f, 24f), _familiarNameDraft, 24, null,
+                    T("Name your familiar", "Nome do familiar"));
             if (CrispButton(new Rect(panel.x + 12f, panel.yMax - 36f, 122f, 24f), T("Confirm", "Confirmar")))
                 ConfirmFamiliarInventoryPrompt();
             if (CrispButton(new Rect(panel.xMax - 134f, panel.yMax - 36f, 122f, 24f), T("Cancel", "Cancelar")))

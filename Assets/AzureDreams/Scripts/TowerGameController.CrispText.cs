@@ -211,7 +211,9 @@ namespace AzureDreamsReimagined
                 bool fitHeight = wrap
                     ? source.CalcHeight(CrispMeasure, virtualRect.width) <= virtualRect.height + 0.5f
                     : virtualSize.y <= virtualRect.height + 0.5f;
-                int minimum = Mathf.Max(1, Mathf.FloorToInt(style.fontSize * 0.7f));
+                // Screen pixels: never below the 14 px virtual floor (MinTextSize) at this scale.
+                int minimum = Mathf.Min(style.fontSize, Mathf.Max(Mathf.FloorToInt(style.fontSize * 0.7f),
+                    Mathf.FloorToInt(MinTextSize * scale)));
                 while (size > minimum && (fitWidth || fitHeight))
                 {
                     var candidate = CrispStyle(source, scale, size);

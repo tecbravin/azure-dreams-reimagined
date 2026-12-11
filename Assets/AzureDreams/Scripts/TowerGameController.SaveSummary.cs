@@ -84,7 +84,7 @@ namespace AzureDreamsReimagined
             var panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f, panelWidth, panelHeight);
             DrawDialogueFrame(panel);
             _saveSlotLabel ??= new GUIStyle(_messageStyle)
-                { fontSize = 12, wordWrap = false, clipping = TextClipping.Clip };
+                { fontSize = MinTextSize, wordWrap = false, clipping = TextClipping.Clip };
             _saveSlotHeading ??= new GUIStyle(_saveSlotLabel) { fontStyle = FontStyle.Bold };
             DrawHudText(new Rect(panel.x + 12f, panel.y + 6f, panel.width - 24f, 22f), title,
                 _saveSlotHeading, dialogue: true);

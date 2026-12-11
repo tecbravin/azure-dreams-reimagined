@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 
 namespace AzureDreamsReimagined
@@ -240,7 +240,7 @@ namespace AzureDreamsReimagined
             BeldoCloseWindow();
             yield return BeldoWait(30);
             yield return Beldo(BeldoPortrait, "Oh my god! I don’t wanna die...!", "Meu Deus! Eu não quero morrer...!");
-            BeldoClearText();
+            BeldoCloseWindow();
             yield return BeldoSwordStrike(scene);
             PlayBeldoVoice(6);
             yield return BeldoWait(48);

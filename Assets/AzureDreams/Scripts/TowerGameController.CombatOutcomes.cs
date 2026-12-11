@@ -67,6 +67,7 @@ namespace AzureDreamsReimagined
         private string PresentTowerCritical(CoreActor target, CoreActor source)
         {
             PlayRetailSound(RetailSfx.Critical);
+            Haptics.Pulse(45);
             _criticalFlashStarted = Time.unscaledTime;
             return T("Critical hit!", "Golpe crítico!");
         }

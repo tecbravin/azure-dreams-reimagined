@@ -150,8 +150,8 @@ namespace AzureDreamsReimagined
 
         private void RefreshReimaginedPresentation(int species)
         {
-            // The floor 40 fight uses Beldo's retail art, which has no HD overlay.
-            if (_beldoSprites != null) return;
+            // Floor 40 also loads the human HD bank; PresentRetailBeldo retains the special forms.
+            if (_beldoSprites != null) species = 56;
             if (IsFrogPresentation) species = 46;
             string speciesName = HdPresentationName(species);
             if (_hdSpecies != species || _hdAssetName != speciesName) ReleaseReimaginedFrames();
@@ -196,6 +196,15 @@ namespace AzureDreamsReimagined
             }
             if (_hdAssetName == "Flame" && !_flameFire) CreateFlameFire();
             SetHdPaletteProperties(true);
+            if (_beldoSprites != null)
+            {
+                _beldoShowingHd = true;
+                if (_beldoForm != BeldoForm.Human || _beldoAction != null)
+                {
+                    SetBeldoHdPresentation(false);
+                    return; // A late HD download must not replace a fusion/arm/sword pose.
+                }
+            }
             int frame = _hdActions[0].directions[4].frames[0];
             _renderer.sprite = _hdFrames[frame];
             PresentUBoatPropeller(frame);
@@ -209,7 +218,8 @@ namespace AzureDreamsReimagined
 
         private static HdShared SharedHdPresentation(string speciesName, Texture2D texture, TextAsset json)
         {
-            if (SharedHd.TryGetValue(speciesName, out var entry) && entry.Atlas == texture && texture) return entry;
+            if (SharedHd.TryGetValue(speciesName, out var entry) && entry.Atlas == texture && texture &&
+                entry.Frames is { Length: > 0 } && entry.Frames[0]) return entry;
             if (entry != null) DestroySharedHd(entry);
             SharedHd.Remove(speciesName);
             var layout = JsonUtility.FromJson<HdLayout>(json.text);
@@ -380,6 +390,13 @@ namespace AzureDreamsReimagined
                 4 => sleepTime * CommunityFramesPerSecond / sequence.frames.Length,
                 _ => AnimationTime * CommunityFramesPerSecond / sequence.frames.Length
             };
+            // Human Beldo: play the complete idle/walk cycle using the sheet's own tick clock.
+            // A fast turn must not squeeze a whole walking cycle into a single short tile step.
+            if (_hdSpecies == 56 && action is 0 or 1)
+            {
+                loop = true;
+                progress = AnimationTime * _hdLayout.ticksPerSecond / Mathf.Max(1, sequence.totalTicks);
+            }
             int frame = HdFrameAt(sequence, progress, loop);
             PresentHdIdleBreathing(action == 0, AnimationTime);
             _renderer.sprite = _hdFrames[frame];

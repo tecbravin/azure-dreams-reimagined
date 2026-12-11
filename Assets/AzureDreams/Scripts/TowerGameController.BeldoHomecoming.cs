@@ -97,6 +97,7 @@ namespace AzureDreamsReimagined
 
         private IEnumerator PlayBeldoHomecoming()
         {
+            ReleaseAreaMusic();
             StartHomecomingRain();
             if (!_interior)
             {

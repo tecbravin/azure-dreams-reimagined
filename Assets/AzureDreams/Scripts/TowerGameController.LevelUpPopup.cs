@@ -67,6 +67,7 @@ namespace AzureDreamsReimagined
         private void ShowLevelUpPopup(GameObject unit)
         {
             if (!unit) return;
+            if (_player && unit == _player) Haptics.Pulse(80);
             if (_levelUpHeights == null) SimulateLevelUpPopup(out _levelUpHeights, out _levelUpScales);
             _levelUpPopups.Add(new LevelUpPopup { Unit = unit, Anchor = unit.transform.position, Started = Time.unscaledTime });
         }

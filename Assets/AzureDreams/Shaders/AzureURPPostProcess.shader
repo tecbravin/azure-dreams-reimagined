@@ -26,6 +26,7 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+        TEXTURE2D_X_FLOAT(_AzureSceneDepth);
         float4 _AzureSourceTexelSize; // 1/w, 1/h, w, h of the source
         float4 _AzurePassParams;      // per pass (AO: radius px, range, blur dir xy)
         float4 _AzureEffectFlags;     // x FXAA allowed, y bloom texture valid, z AO texture valid, w output dither
@@ -47,7 +48,7 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
         float4 SampleSource(float2 uv) { return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv); }
         float3 SampleColor(float2 uv) { return SampleSource(uv).rgb; }
         // URP's scene depth already shares the blit UV orientation, so no manual flip.
-        float EyeDepth(float2 uv) { return LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams); }
+        float EyeDepth(float2 uv) { return LinearEyeDepth(SAMPLE_TEXTURE2D_X(_AzureSceneDepth, sampler_PointClamp, UnityStereoTransformScreenSpaceTex(uv)).r, _ZBufferParams); }
         float GradientNoise(float2 p) { return frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715)))); }
         ENDHLSL
 

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -24,6 +24,12 @@ namespace AzureDreamsReimagined
             void Hold(Object asset) { if (asset) _beldoPrewarmHold.Add(asset); }
             yield return null;
             Hold(MonsterPrefab(BeldoBossSpecies));
+            if (AssetMode.IsReimagined)
+            {
+                yield return null;
+                Hold(AssetMode.Load<Texture2D>("Monsters/HD/Beldo"));
+                Hold(AssetMode.Load<TextAsset>("Monsters/HD/Beldo"));
+            }
             yield return null;
             Hold(AssetMode.Load<Texture2D>(BeldoResources + "Boss"));
             yield return null;

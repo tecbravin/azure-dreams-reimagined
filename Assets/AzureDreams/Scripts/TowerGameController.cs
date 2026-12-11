@@ -521,6 +521,8 @@ namespace AzureDreamsReimagined
         {
             _applicationUnfocused = !focused;
             _focusChangedFrame = Time.frameCount;
+            if (!focused) SaveForBackground();
+            if (MobileProfile.Active) AudioListener.pause = !focused; // area music: AzureBgm pauses on tab hide
             if (!isActiveAndEnabled) return;
 
             _move?.Reset();
@@ -1601,14 +1603,15 @@ namespace AzureDreamsReimagined
                     // Reduced from 17: OpenDyslexic's taller ascent/descent metrics
                     // were overflowing fixed-height row Rects sized for the old font
                     // (e.g. the Inventory list), causing visible top-of-glyph clipping.
-                    fontSize = 15,
+                    // Phones: two sizes up (the fit-to-box loops shrink it back where space is short).
+                    fontSize = MobileProfile.Active ? 17 : 15,
                     padding = new RectOffset(0, 0, 0, 0),
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleLeft,
                     richText = true,
                     normal = { textColor = Color.white }
                 };
-                _messageStyle = new GUIStyle(_bodyStyle) { fontSize = 13, wordWrap = true, fontStyle = FontStyle.Normal };
+                _messageStyle = new GUIStyle(_bodyStyle) { fontSize = MobileProfile.Active ? MinTextSize + 2 : MinTextSize, wordWrap = true, fontStyle = FontStyle.Normal };
                 _dialogueTextStyle = new GUIStyle(_messageStyle) { alignment = TextAnchor.UpperLeft, clipping = TextClipping.Clip };
                 _logLineStyle = new GUIStyle(_messageStyle) { wordWrap = false, clipping = TextClipping.Clip };
                 // Dialogue/log text stays the default white (set above). A couple of
@@ -1707,7 +1710,7 @@ namespace AzureDreamsReimagined
                 return;
             }
             if (_area == Area.Tower)
-                DrawRetailTowerHud(width);
+                DrawRetailTowerHud(width, height);
             else
             {
                 DrawTownMoneyHud(width);
@@ -1858,6 +1861,12 @@ namespace AzureDreamsReimagined
                 return;
             }
 
+            if (UseCompactMobileHud)
+            {
+                DrawCompactMobileLog(width, height, logLineHeight);
+                return;
+            }
+
             var lines = WrapTowerLogLines(_messageStack, textWidth, _logLineStyle);
             if (lines.Count > MaxVisibleMessages)
             {
@@ -1878,6 +1887,53 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < visibleCount; i++)
                 DrawHudText(new Rect(box.x + inset, box.y + padding + i * logLineHeight, textWidth, logLineHeight),
                     lines[_messageLineScroll + i], _logLineStyle, dialogue: true);
+        }
+
+        private bool UseCompactMobileHud => RuntimeDeviceProfile.IsMobile() ||
+            (Application.isEditor && _previewMobileControls);
+
+        // GUI coordinates, including safe-area insets. Keep the log below the top HUD and
+        // above the visible controls; only logs use this layout, never dialogue/choices.
+        private Rect CompactMobileLogBounds(float width, float height, float lineHeight)
+        {
+            var inverse = GUI.matrix.inverse;
+            Rect safe = Screen.safeArea;
+            Vector3 topLeft = inverse.MultiplyPoint3x4(new Vector3(safe.xMin, Screen.height - safe.yMax, 0f));
+            Vector3 bottomRight = inverse.MultiplyPoint3x4(new Vector3(safe.xMax, Screen.height - safe.yMin, 0f));
+            float left = Mathf.Max(8f, topLeft.x + 8f);
+            // One extra line of room above the old top edge (the log was cropping its oldest line).
+            float top = Mathf.Max(topLeft.y + 8f, (_area == Area.Tower ? PartyVitalsFooterY + 43f : 58f) - lineHeight);
+            float bottom = Mathf.Min(height - 8f, bottomRight.y - 8f);
+            float panelWidth = Mathf.Max(1f, Mathf.Min(width * .87f * .44f, bottomRight.x - left - 8f)); // 10% wider than .4
+            // Only controls beneath this column constrain the log (not the buttons on the right).
+            float screenLeft = GUI.matrix.MultiplyPoint3x4(new Vector3(left, 0f, 0f)).x;
+            float screenRight = GUI.matrix.MultiplyPoint3x4(new Vector3(left + panelWidth, 0f, 0f)).x;
+            if (_mobileControls && !_mobileControls.InMenuMode &&
+                _mobileControls.TryVisibleControlsBounds(out _, out float controlsTop, screenLeft, screenRight,
+                    Screen.height - GUI.matrix.MultiplyPoint3x4(new Vector3(0f, top, 0f)).y))
+                bottom = Mathf.Min(bottom, inverse.MultiplyPoint3x4(new Vector3(0f, Screen.height - controlsTop, 0f)).y - 8f);
+            return new Rect(left, top, panelWidth, Mathf.Max(0f, bottom - top));
+        }
+
+        private void DrawCompactMobileLog(float width, float height, float lineHeight)
+        {
+            const float padding = 8f;
+            Rect available = CompactMobileLogBounds(width, height, lineHeight);
+            int capacity = Mathf.Min(MaxVisibleMessages + 1, Mathf.FloorToInt((available.height - padding * 2f) / lineHeight));
+            if (capacity < 1) return;
+            float textWidth = available.width - padding * 2f;
+            var lines = WrapTowerLogLines(_messageStack, textWidth, _logLineStyle);
+            int visible = Mathf.Min(capacity, lines.Count);
+            if (visible == 0) return;
+            var box = new Rect(available.x, available.y, available.width, visible * lineHeight + padding * 2f);
+            var background = WindowDesignSystem.Background;
+            background.a = .10f;
+            DrawHudFill(box, background); // No decorative pole or opaque dialogue frame.
+            // Show the newest wrapped lines; no scroll bar consumes the narrow mobile panel.
+            int first = Mathf.Max(0, lines.Count - visible);
+            for (int i = 0; i < visible; i++)
+                DrawHudText(new Rect(box.x + padding, box.y + padding + i * lineHeight, textWidth, lineHeight),
+                    lines[first + i], _logLineStyle, dialogue: true);
         }
 
         /// <summary>Visible touch controls in GUI coordinates (y down): their top and bottom edges.</summary>

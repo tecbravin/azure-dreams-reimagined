@@ -104,7 +104,7 @@ namespace AzureDreamsReimagined
             _cameraEffects.atmosphereFog = _fogNow;
             _cameraEffects.areaGrade = _gradeNow;
             // Reimagined: soften what lies off the speakers' distance while a story dialogue is open.
-            bool storyDialogue = AssetMode.IsReimagined && zone != AtmosphereZone.Neutral && _storySpeaker && _player && _gameCamera;
+            bool storyDialogue = !MobileProfile.Active && AssetMode.IsReimagined && zone != AtmosphereZone.Neutral && _storySpeaker && _player && _gameCamera;
             _cameraEffects.dialogueDof = Mathf.MoveTowards(_cameraEffects.dialogueDof, storyDialogue ? 1f : 0f, Time.unscaledDeltaTime * 3f);
             if (_player && _gameCamera)
                 _cameraEffects.dialogueFocus = Vector3.Dot(_player.transform.position - _gameCamera.transform.position, _gameCamera.transform.forward);

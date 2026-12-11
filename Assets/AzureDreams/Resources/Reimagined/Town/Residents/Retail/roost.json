@@ -93,5 +93,24 @@
     "generated": "Tools/generate_roost_sprite.py (not an original character)"
   },
   "groundingPixels": 0.0,
-  "pixelsPerUnitScale": 4.5
+  "pixelsPerUnitScale": 4.5,
+  "frameScales": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "framePivots": [
+    {
+      "x": 0.4537037037037037,
+      "y": 0.2330246913580247
+    },
+    {
+      "x": 0.5061728395061729,
+      "y": 0.2330246913580247
+    },
+    {
+      "x": 0.5030864197530864,
+      "y": 0.2330246913580247
+    }
+  ]
 }

@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace AzureDreamsReimagined
@@ -8,10 +8,17 @@ namespace AzureDreamsReimagined
         private const string BgmVolumePref = "ad_settings_bgm";
         private const string SfxVolumePref = "ad_settings_sfx";
         private const string AutorunPref = "ad_settings_autorun";
+        private const string AutoPickingPref = "ad_settings_auto_picking";
+        private const string OnScreenButtonsPref = "ad_settings_on_screen_buttons";
         private const float DefaultMusicVolume = 0.32f;
         private const float MappingRowHeight = 36.4f;
         private float _bgmVolume = 1f, _sfxVolume = 1f;
         private bool _autorun = true;
+        private bool _autoPicking = true;
+        private bool _onScreenButtons, _onScreenButtonsExplicit;
+        private bool OnScreenButtonsDefault => Application.platform == RuntimePlatform.WebGLPlayer ||
+            RuntimeDeviceProfile.IsMobile() || (Application.isEditor && _previewMobileControls);
+        private bool OnScreenButtonsEnabled => _onScreenButtonsExplicit ? _onScreenButtons : OnScreenButtonsDefault;
         private bool _audioSettingsDirty, _settingsOpen, _mappingOpen, _graphicsSettingsOpen;
         private bool _returnTitleConfirmation;
         private int _returnTitleChoice = 1;
@@ -35,6 +42,9 @@ namespace AzureDreamsReimagined
             _bgmVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(BgmVolumePref, 1f));
             _sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxVolumePref, 1f));
             _autorun = PlayerPrefs.GetInt(AutorunPref, 1) != 0;
+            _autoPicking = PlayerPrefs.GetInt(AutoPickingPref, 1) != 0;
+            _onScreenButtonsExplicit = PlayerPrefs.HasKey(OnScreenButtonsPref);
+            _onScreenButtons = PlayerPrefs.GetInt(OnScreenButtonsPref, OnScreenButtonsDefault ? 1 : 0) != 0;
             ApplyAudioSettings();
 
             _attackAction = new InputAction("Attack", InputActionType.Button, "<Keyboard>/f");
@@ -64,6 +74,28 @@ namespace AzureDreamsReimagined
             _autorun = value;
             PlayerPrefs.SetInt(AutorunPref, value ? 1 : 0);
             PlayerPrefs.Save();
+            PlayRetailSound(RetailSfx.Confirm);
+        }
+
+        private void SetAutoPicking(bool value)
+        {
+            if (value == _autoPicking) return;
+            _autoPicking = value;
+            PlayerPrefs.SetInt(AutoPickingPref, value ? 1 : 0);
+            PlayerPrefs.Save();
+            PlayRetailSound(RetailSfx.Confirm);
+        }
+
+        private void SetOnScreenButtons(bool value)
+        {
+            if (_onScreenButtonsExplicit && value == _onScreenButtons) return;
+            _onScreenButtons = value;
+            _onScreenButtonsExplicit = true;
+            PlayerPrefs.SetInt(OnScreenButtonsPref, value ? 1 : 0);
+            PlayerPrefs.Save();
+            if (ShouldShowMobileControls()) InitializeMobileInput();
+            else ReleaseMobileInput();
+            if (_mobileControls) _mobileControls.SetVisible(MobileControlsWanted);
             PlayRetailSound(RetailSfx.Confirm);
         }
 
@@ -192,7 +224,7 @@ namespace AzureDreamsReimagined
             else
             {
                 int previous = _settingsRow;
-                _settingsRow = Mathf.Clamp(_settingsRow + vertical, 0, 8);
+                _settingsRow = Mathf.Clamp(_settingsRow + vertical, 0, 10);
                 // "Return to title screen" is not offered while the title screen is underneath.
                 if (_settingsRow == 7 && !SettingsOfferReturnToTitle)
                     _settingsRow = vertical < 0 ? 6 : 8;
@@ -221,11 +253,13 @@ namespace AzureDreamsReimagined
                     AssetMode.Toggle();
                 }
                 if (_settingsRow == 4 && (horizontal != 0 || confirm)) SetAutorun(!_autorun);
-                if (confirm && _settingsRow >= 5) PlayRetailSound(RetailSfx.Confirm);
+                if (_settingsRow == 8 && (horizontal != 0 || confirm)) SetAutoPicking(!_autoPicking);
+                if (_settingsRow == 9 && (horizontal != 0 || confirm)) SetOnScreenButtons(!OnScreenButtonsEnabled);
+                if (confirm && _settingsRow >= 5 && _settingsRow < 8) PlayRetailSound(RetailSfx.Confirm);
                 if (_settingsRow == 5 && confirm) OpenGraphicsSettings();
                 if (_settingsRow == 6 && confirm) OpenInputMapping();
                 if (_settingsRow == 7 && confirm && SettingsOfferReturnToTitle) OpenReturnTitleConfirmation();
-                if (_settingsRow == 8 && confirm) CloseSettings();
+                if (_settingsRow == 10 && confirm) CloseSettings();
             }
             return true;
         }
@@ -371,11 +405,27 @@ namespace AzureDreamsReimagined
             if (SettingsOfferReturnToTitle && HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row,
                 T("Return to title screen", "Voltar à tela de título"), _settingsRow == 7))
                 OpenReturnTitleConfirmation();
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, "Auto-picking", 180f, _settingsRow == 8,
+                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, _autoPicking ? 0 : 1);
+                HudFormTooltip(row, T("Try to collect tower items when stepping onto them.",
+                    "Tenta coletar itens da torre ao pisar sobre eles."));
+                if (pick >= 0) { _settingsRow = 8; SetAutoPicking(pick == 0); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, T("On-screen buttons", "Botões na tela"), 180f, _settingsRow == 9,
+                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, OnScreenButtonsEnabled ? 0 : 1);
+                HudFormTooltip(row, T("Show touch buttons in town and the tower.",
+                    "Mostra os botões de toque na cidade e na torre."));
+                if (pick >= 0) { _settingsRow = 9; SetOnScreenButtons(pick == 0); }
+            }
             bool closeRow = false;
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                closeRow = HudFormButton(row, string.Empty, _settingsRow == 8, confirmSound: false);
-                if (_settingsRow == 8) DrawHudFocusMarker(row);
+                closeRow = HudFormButton(row, string.Empty, _settingsRow == 10, confirmSound: false);
+                if (_settingsRow == 10) DrawHudFocusMarker(row);
                 DrawDoorIcon(row);
             }
             if (closeRow)

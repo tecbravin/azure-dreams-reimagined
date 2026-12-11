@@ -171,6 +171,9 @@ namespace AzureDreamsReimagined
             return ShowPage(0);
         }
 
+        private const int WreathIsaacMetFlag = 5214; // Ftt_fkoya_isaku_scene00 (Koh met Isaac)
+        private const int WreathIsaacToldFlag = 158;  // Wreath's first Isaac talk
+
         private bool WreathStory(NPCController npc)
         {
             var reputation = TownReputation.Read();
@@ -195,6 +198,10 @@ namespace AzureDreamsReimagined
                     Array.Exists(GeneralStock, item => GeneralStoreOwned(item.Id) > 0),
                 PoolRequestAcceptedFlag => reputation.IsFlagSet(flag) || TownSaveVariables.GetBool(PoolRequestSeen),
                 PoolInvitationFinishedFlag => reputation.IsFlagSet(flag) || PoolRestored,
+                // Owner: Wreath mentions Isaac only once. The original repeats the reminder (0x800172A3)
+                // every new day until Koh meets Isaac (flag 5214); once her first Isaac talk set flag 158,
+                // treat him as already met here so the selector moves on to her other topics.
+                WreathIsaacMetFlag => reputation.IsFlagSet(flag) || reputation.IsFlagSet(WreathIsaacToldFlag),
                 _ => reputation.IsFlagSet(flag)
             };
             uint address = TownHomeDialogueSelector.Select(context, HasFlag, reputation.ApplyOneTimeFlagOperation);
@@ -575,7 +582,7 @@ namespace AzureDreamsReimagined
         private void DrawWeedyBookIndex(Rect panel, string title, string back)
         {
             _weedyIndexHeadingStyle ??= new GUIStyle(_bodyStyle) { alignment = TextAnchor.MiddleCenter };
-            _weedyIndexEntryStyle ??= new GUIStyle(_bodyStyle) { fontSize = 12, alignment = TextAnchor.MiddleLeft };
+            _weedyIndexEntryStyle ??= new GUIStyle(_bodyStyle) { fontSize = MinTextSize, alignment = TextAnchor.MiddleLeft };
             DrawInventoryText(new Rect(panel.x + 12f, panel.y + 10f, panel.width - 24f, 26f),
                 title, _weedyIndexHeadingStyle);
             const float groupWidth = 192f, groupStride = 200f, columnWidth = 94f;

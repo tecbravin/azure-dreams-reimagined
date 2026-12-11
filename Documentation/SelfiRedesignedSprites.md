@@ -8,3 +8,7 @@ Perfil da caminhada gerado separadamente em8poses a partir doidle corrigido para
 
 ## Idle discreto — 2026-11-30
 Somente o idle HD foi alterado a pedido do usuario: repouso3.4s, variacao curta0.133s e retorno0.6s (ciclo4.133s); costas ficam na mesma pose. Nico usa42/43frente,44/45perfil e46costas; Selfi usa0/2perfil,4/6frente,8/10espelho e12costas. Caminhada,demais gestos,PNG,pivos,Classic preservados. Tools/calm_heroine_idle.py e instaladores retem ajuste; backups/GIFs em ArtExperiments/CalmHeroinesIdle. EditorNico384/Selfi64selecoes e8trocas/5guards passaram. Offlinehash/clips preservados/checkersZIP passaram. GPUhistorico continua valido apenaspara geometria PNG inalterada, nao como revisao visualdo novo ritmo. SemPlay/saves.
+
+
+## Revisao 2026-12-10: roupa por area
+A cidade usa agora `RetailResidentBanks/selfy`, sem chapeu/cajado, com33quadrosrefeitos e7posesdialogocivis. A torre aplica explicitamente `selfy_equipped` em SpawnVisitor; mantem55quadrosanteriores. Piscina permanecepool_selfy. Isto substitui a selecao compartilhada descrita anteriormente. Evidencia e prompts: ArtExperiments/SelfiProportions/README.md/result.json. ValidacaoEditorpendente.

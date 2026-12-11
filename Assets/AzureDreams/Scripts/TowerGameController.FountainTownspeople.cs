@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace AzureDreamsReimagined
@@ -9,7 +9,10 @@ namespace AzureDreamsReimagined
         // (TOWN.BIN 0x2CE000) identify narder, kiku, nouhuko, oyaji, der, obasan, ran.
         private void SpawnFountainTownspeople()
         {
-            if(_interior || !StoryBuilding("fountain")) return;
+            if(_interior) return;
+            bool fountainBuilt = StoryBuilding("fountain");
+            // User: populate the lake before the fountain is built as well.
+            // Keep the souvenir business tied to the completed fountain.
             var residents=new (string Id,string Name,Vector2Int Cell)[]
             {
                 ("center_nada",T("Townswoman","Moradora"),new(62,65)),
@@ -23,6 +26,7 @@ namespace AzureDreamsReimagined
             };
             foreach(var resident in residents)
             {
+                if(resident.Id == "center_pop" && !fountainBuilt) continue;
                 if(FindStoryActor(resident.Id)) continue;
                 const float loopRadius=6f; // User: tighten the children's orbit by two tiles.
                 const float kikuAngle=-1.166f;

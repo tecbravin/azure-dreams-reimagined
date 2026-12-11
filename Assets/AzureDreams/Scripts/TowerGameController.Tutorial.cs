@@ -174,7 +174,7 @@ namespace AzureDreamsReimagined
 
             string binding = BindingLabel(_cancel) ?? "Q";
             string label = T($"Skip [{binding}]", $"Pular [{binding}]");
-            _dialogueSkipStyle ??= new GUIStyle(_messageStyle) { fontSize = 12, wordWrap = false };
+            _dialogueSkipStyle ??= new GUIStyle(_messageStyle) { fontSize = MinTextSize, wordWrap = false };
             float labelWidth = CachedTextSize(_dialogueSkipStyle, label).x;
             float rightEdge = width - 50f * (width / Screen.width);
             var labelRect = new Rect(rightEdge - labelWidth - 1f, 31f, labelWidth, 24f);
@@ -245,7 +245,7 @@ namespace AzureDreamsReimagined
                     padding = new RectOffset(7, 7, 3, 3),
                     fixedHeight = 0f
                 };
-                _kewneNameDraft=GUI.TextField(input,_kewneNameDraft,24,_kewneNameInputStyle);
+                _kewneNameDraft=NameField(input,_kewneNameDraft,24,_kewneNameInputStyle,T("Kewne's name","Nome do Kewne"));
                 if (DrawInventoryButton(confirm, T("Confirm", "Confirmar"))) ConfirmKewneName();
                 return;
             }

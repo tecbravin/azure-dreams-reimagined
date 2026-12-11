@@ -239,61 +239,44 @@ namespace AzureDreamsReimagined
             DrawFramePart(new Rect(rect.xMax - cap, rect.y, cap, rect.height), 5, 34, 32, 8, 16, flipX: true);
         }
 
-        private void DrawRetailTowerHud(float width)
-        {
-            int maxHp = KohMaxHealth;
-            int level = Mathf.Max(1, _playerActor.Level);
-            var floor = new Rect(16f, 15f, 74f, 35f);
-            var gold = new Rect(width - 146f, 15f, 130f, 35f);
-            float center = width * 0.5f;
-            var hp = new Rect(center - 49f, 19f, 159f, 31f);
-            var levelDial = new Rect(center - 116f, 12f, 68f, 61f);
-            var gauge = new Rect(hp.x + 4f, hp.yMax + 3f, hp.width - 8f, 14f);
-            DrawRetailHudPlaque(floor);
-            DrawRetailHudPlaque(gold);
-            DrawCornerSettingsButton(new Rect(gold.x - 34f, gold.center.y - 13f, 26f, 26f));
-            DrawRetailHudPlaque(hp);
+        private GUIStyle _compactGoldStyle;
 
-            if (HasRetailHudFrames)
+        private void DrawRetailTowerHud(float width, float height)
+        {
+            DrawPartyVitalsHud(width);
+            var safeBottom = GUI.matrix.inverse.MultiplyPoint(new Vector3(0f, Screen.height - Screen.safeArea.yMin));
+            float footerY = Mathf.Min(height, safeBottom.y) - 43f;
+            _compactGoldStyle ??= new GUIStyle(_bodyStyle) { padding = new RectOffset(), margin = new RectOffset(), wordWrap = false };
+            float goldWidth = Mathf.Max(96f, _compactGoldStyle.CalcSize(new GUIContent("888888")).x + 30f);
+            float groupWidth = 74f + 6f + goldWidth;
+            float groupX = (width - groupWidth) * .5f;
+            if (_mobileControls && OnScreenButtonsEnabled && _mobileControls.TryLiftScreenRect(out var liftScreen))
             {
-                float half = levelDial.width * 0.5f;
-                DrawHudFill(new Rect(levelDial.x + 15f, levelDial.y + 12f, 38f, 38f), new Color(0.015f, 0.045f, 0.15f));
-                DrawFramePart(new Rect(levelDial.x, levelDial.y, half, levelDial.height), 4, 8, 80, 16, 32);
-                DrawFramePart(new Rect(levelDial.x + half, levelDial.y, half, levelDial.height),
-                    4, 8, 80, 16, 32, flipX: true);
-                var color = GUI.color;
-                GUI.color *= new Color(0.48f, 0.48f, 0.48f);
-                DrawFramePart(gauge, 0, 8, 56, 96, 8);
-                GUI.color = color;
-                float fill = Mathf.Clamp01(_health / (float)Mathf.Max(1, maxHp));
-                if (fill > 0f)
-                    DrawFramePart(new Rect(gauge.x, gauge.y, gauge.width * fill, gauge.height), 3, 8, 56, 96 * fill, 8);
+                Vector2 liftMin = GUI.matrix.inverse.MultiplyPoint(new Vector3(liftScreen.xMin, Screen.height - liftScreen.yMax));
+                Vector2 liftMax = GUI.matrix.inverse.MultiplyPoint(new Vector3(liftScreen.xMax, Screen.height - liftScreen.yMin));
+                if (footerY < liftMax.y && footerY + 35f > liftMin.y)
+                    groupX = Mathf.Min(groupX, liftMin.x - 10f - groupWidth);
             }
-            else
-            {
-                DrawHudPanel(levelDial);
-                DrawHudPanel(gauge);
-                float fill = (gauge.width - 4f) * Mathf.Clamp01(_health / (float)Mathf.Max(1, maxHp));
-                DrawHudFill(new Rect(gauge.x + 2f, gauge.y + 2f, fill, gauge.height - 4f), new Color(0.35f, 0.76f, 0.93f));
-            }
+            var floor = new Rect(groupX, footerY, 74f, 35f);
+            var gold = new Rect(floor.xMax + 6f, footerY, goldWidth, 35f);
+            DrawRetailHudPlaque(floor);
             DrawFloorHudText(new Rect(floor.x + 12f, floor.y, 55f, floor.height));
-            float levelInset = level < 10 ? 30f : 26f;
-            DrawHudText(new Rect(levelDial.x + levelInset, levelDial.y + 17f, 40f, 26f), HudLevelText(level), _bodyStyle);
-            DrawHudText(new Rect(levelDial.x + 48f, levelDial.y - 6f, 30f, 23f), T("LV", "NÍV"), _messageStyle);
-            int currentHp = Mathf.Max(0, _health);
-            RefreshHudHpText(currentHp, maxHp);
-            _hpStyle ??= new GUIStyle(_bodyStyle)
-            {
-                fontSize = 12,
-                alignment = TextAnchor.MiddleCenter,
-                wordWrap = false
-            };
-            DrawHudText(new Rect(hp.x + 10f, hp.y, hp.width - 20f, hp.height), _hudHpText, _hpStyle);
+            DrawRetailHudPlaque(gold);
+            if (!_mobileControls || !OnScreenButtonsEnabled)
+                DrawCornerSettingsButton(new Rect(gold.xMax + 8f, footerY, 35f, 35f));
             LoadCornerHudIcons();
             if (_hudGoldIcon)
-                GUI.DrawTexture(new Rect(gold.x + 9f, gold.center.y - 9f, 18f, 18f),
-                    _hudGoldIcon, ScaleMode.ScaleToFit, true);
-            DrawInventoryFittedText(new Rect(gold.x + 32f, gold.y, gold.width - 41f, gold.height), HudLootText(), _bodyStyle);
+                GUI.DrawTexture(new Rect(gold.x + 6f, gold.center.y - 9f, 18f, 18f), _hudGoldIcon, ScaleMode.ScaleToFit, true);
+            DrawInventoryFittedText(new Rect(gold.x + 27f, gold.y, gold.width - 30f, gold.height), HudLootText(), _compactGoldStyle);
+        }
+
+        private static void DrawTowerHpFill(Rect gauge, float fraction, Color color)
+        {
+            if (fraction <= 0f) return;
+            var fill = new Rect(gauge.x + 2f, gauge.y + 2f, (gauge.width - 4f) * fraction, gauge.height - 4f);
+            DrawHudFill(fill, color);
+            DrawHudFill(new Rect(fill.x, fill.y, fill.width, 2f), Color.Lerp(color, Color.white, 0.35f));
+            DrawHudFill(new Rect(fill.x, fill.yMax - 1f, fill.width, 1f), color * new Color(0.6f, 0.6f, 0.6f, 1f));
         }
 
         private static void DrawDialogueFrame(Rect rect, bool dialoguePole = false, bool pageCorner = false)

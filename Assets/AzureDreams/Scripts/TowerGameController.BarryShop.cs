@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using AzureDreams.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -31,6 +31,7 @@ namespace AzureDreamsReimagined
             (ItemKind.Wand, 1, 20, 0),       // Wooden Wand
             (ItemKind.Shield, 1, 100, 0),    // Wood Shield
             (ItemKind.Sword, 2, 100, 0),     // Copper Sword
+            (ItemKind.Wand, 6, 300, 10),     // Scarlet Wand: same unlock/price as Stream (owner, 2026-12-11).
             (ItemKind.Wand, 7, 300, 10),     // Stream Wand
             (ItemKind.Wand, 8, 300, 10),     // Gulf Wand (Gulfwind)
             (ItemKind.Shield, 4, 200, 10),   // Copper Shield

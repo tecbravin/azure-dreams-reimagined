@@ -78,7 +78,7 @@ namespace AzureDreamsReimagined
             Shader.SetGlobalVectorArray(LightColorId, _lightPoolColors);
             Shader.SetGlobalFloat(LightCountId, count);
             // Cloud shadows over the open town (Reimagined only), faded in and out.
-            float cloudTarget = AssetMode.IsReimagined && _area == Area.Town && !_interior ? 1f : 0f;
+            float cloudTarget = AssetMode.IsReimagined && !MobileProfile.Active && _area == Area.Town && !_interior ? 1f : 0f;
             _cloudShadow = Mathf.MoveTowards(_cloudShadow, cloudTarget, Time.unscaledDeltaTime * 2f);
             Shader.SetGlobalFloat(CloudShadowId, _cloudShadow);
             // Reimagined: characters lit by the same pools/clouds; smooth texel seams on close zoom.

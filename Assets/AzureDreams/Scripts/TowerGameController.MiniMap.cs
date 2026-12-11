@@ -238,7 +238,8 @@ namespace AzureDreamsReimagined
             float shortSide = Mathf.Min(Screen.width, Screen.height);
             float sidebarSize = shortSide * 0.20f;
             float mapSize = Mathf.Lerp(sidebarSize, shortSide * 0.76f, expansion);
-            var center = Vector2.Lerp(new Vector2(Screen.width - shortSide * 0.035f - sidebarSize * 0.5f, Screen.height * 0.53f),
+            float sidebarY = Screen.height * .5f;
+            var center = Vector2.Lerp(new Vector2(Screen.width - shortSide * 0.035f - sidebarSize * 0.5f, sidebarY),
                 new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), expansion);
             return new Rect(center.x - mapSize * 0.5f, center.y - mapSize * 0.5f, mapSize, mapSize);
         }
@@ -269,12 +270,9 @@ namespace AzureDreamsReimagined
         {
             if (_area != Area.Tower || KohIsBlind || !_mapTexture || Event.current.type != EventType.Repaint) return;
 
-            float shortSide = Mathf.Min(Screen.width, Screen.height);
-            float sidebarSize = shortSide * 0.20f;
-            float mapSize = Mathf.Lerp(sidebarSize, shortSide * 0.76f, _mapExpansion);
-            var center = Vector2.Lerp(new Vector2(Screen.width - shortSide * 0.035f - sidebarSize * 0.5f, Screen.height * 0.53f),
-                new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), _mapExpansion);
-            var map = new Rect(center.x - mapSize * 0.5f, center.y - mapSize * 0.5f, mapSize, mapSize);
+            var map = MinimapPanelRect(_mapExpansion);
+            float mapSize = map.width;
+            Vector2 center = map.center;
             float opacity = Mathf.Lerp(Mathf.Lerp(0.78f, 0.42f, _mapExpansion), 1f, _mapBlackout);
             Color previousColor = GUI.color;
             GUI.color = Color.white;

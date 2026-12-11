@@ -28,7 +28,7 @@ namespace AzureDreamsReimagined
             return result;
         }
 
-        private GUIStyle InventoryEmphasisStyle(GUIStyle source) => InventoryFitStyle(source,(source.fontSize>0 ? source.fontSize : 13)+4,false);
+        private GUIStyle InventoryEmphasisStyle(GUIStyle source) => InventoryFitStyle(source,Mathf.Max(MinTextSize,source.fontSize>0 ? source.fontSize : MinTextSize)+4,false);
 
         private GUIStyle InventoryFitStyle(GUIStyle source,int size,bool wrap)
         {
@@ -75,19 +75,23 @@ namespace AzureDreamsReimagined
             return size;
         }
 
+        /// <summary>Smallest HUD text size, in the virtual 640x480 layout: no style starts below it and
+        /// the fit-to-box loops never shrink below it (they clip instead).</summary>
+        internal const int MinTextSize=14;
+
         private GUIStyle InventoryFittedStyle(Rect rect,string value,GUIStyle source)
         {
             value ??= string.Empty;
             // Quarter-pixel keys: rect sizes come from float layout math.
             var key=(source,value,Mathf.RoundToInt(rect.width*4f),Mathf.RoundToInt(rect.height*4f));
             if(_inventoryFittedStyles.TryGetValue(key,out var cached)) return cached;
-            int size=source.fontSize>0 ? source.fontSize : 13;
+            int size=Mathf.Max(MinTextSize,source.fontSize>0 ? source.fontSize : MinTextSize);
             GUIStyle fitted;
             _fitMeasureContent.text=value;
             do
             {
                 fitted=InventoryFitStyle(source,size,false);
-                if(size<=7)break;
+                if(size<=MinTextSize)break;
                 var measured=fitted.CalcSize(_fitMeasureContent);
                 if(measured.x<=rect.width && measured.y<=rect.height)break;
                 size--;
@@ -108,14 +112,14 @@ namespace AzureDreamsReimagined
 
         private void DrawInventoryParagraph(Rect rect,string value,int maxLines=4)
         {
-            int size=_messageStyle.fontSize>0 ? _messageStyle.fontSize : 13;
+            int size=Mathf.Max(MinTextSize,_messageStyle.fontSize>0 ? _messageStyle.fontSize : MinTextSize);
             GUIStyle fitted;
             do
             {
                 fitted=InventoryFitStyle(_messageStyle,size,true);
                 float limit=Mathf.Min(rect.height,Mathf.Max(1f,fitted.lineHeight)*maxLines+fitted.padding.vertical);
                 // Cached: this shrink loop used to re-measure the description on every OnGUI event.
-                if(size<=8 || CachedTextHeight(fitted,value,rect.width)<=limit+.1f)break;
+                if(size<=MinTextSize || CachedTextHeight(fitted,value,rect.width)<=limit+.1f)break;
                 size--;
             }while(true);
             rect.height=Mathf.Min(rect.height,Mathf.Max(1f,fitted.lineHeight)*maxLines+fitted.padding.vertical);

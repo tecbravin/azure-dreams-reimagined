@@ -115,6 +115,6 @@ def install(who,plan,frames,records):
     (W/f'{who}-result.json').write_text(json.dumps(result,indent=2));print(json.dumps(result))
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('who',choices=['weedy','mia','wreath','vivian','patty']);parser.add_argument('--install',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('who',choices=['weedy','mia','wreath','vivian','patty','selfi','fur','cherrl','cherrl_nurse']);parser.add_argument('--install',action='store_true');args=parser.parse_args()
     plan,frames,records=prepare(args.who)
     if args.install:install(args.who,plan,frames,records)

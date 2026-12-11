@@ -409,7 +409,7 @@ namespace AzureDreamsReimagined
                 MonsterShopPage.Confirm => T("How about for ", "Que tal por ") + _eggOffers[_monsterShopSelection].Price.sell + "G.",
                 _ => ""
             };
-            _shopDialogueStyle ??= new GUIStyle(_messageStyle) { wordWrap = true, fontSize = 13 };
+            _shopDialogueStyle ??= new GUIStyle(_messageStyle) { wordWrap = true, fontSize = MinTextSize };
             bool confirmPage = _monsterShopPage is MonsterShopPage.ConfirmBuy or MonsterShopPage.Confirm;
             ShopDialogue(new Rect(103, 128, 432, confirmPage ? 112f : 80f), dialogue, _shopDialogueStyle);
             switch (_monsterShopPage)

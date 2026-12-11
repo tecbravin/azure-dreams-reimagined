@@ -23,6 +23,7 @@ namespace AzureDreamsReimagined
         private void ApplyFramePacing()
         {
             Time.maximumDeltaTime = MaxPresentationDeltaTime;
+            ApplyMobileProfile();
         }
 
         // ------------------------------------------------------------------ shader warm-up

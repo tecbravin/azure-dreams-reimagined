@@ -95,6 +95,9 @@ namespace AzureDreamsReimagined
         private Texture2D _bikeRiderAtlas;
         private bool _ridingBike;
         internal void PresentBike(bool riding) => _ridingBike = riding;
+        /// <summary>The body card (ActorSpriteDepth gives it a depth-only pass; equipment stays layered).</summary>
+        internal SpriteRenderer BodyRenderer => _renderer;
+        internal bool RidingBike => _ridingBike;
         // The rider clip alternates two frames every 2 ticks (30 Hz) and the second sits 1 native px lower:
         // that is Koh's vibration on the Aura Bike. Koh keeps 70% of it; the bike takes half of the original.
         private const float BikeShakeKohReduction = 0.3f, BikeShakeBikeShare = 0.5f;

@@ -30,6 +30,7 @@ namespace AzureDreamsReimagined
         internal static SteamPlume Create(string name, Transform parent, Vector3 position, Settings settings,
             bool overTop = false, int sortingOrder = 0)
         {
+            if (!TowerGameController.ParticlesEnabled) return null; // "Particles" graphics option off
             var shader = Resources.Load<Shader>("Shaders/Steam");
             if (!shader) return null;
             var holder = new GameObject(name);

@@ -18,7 +18,7 @@ namespace AzureDreamsReimagined
 
         private void UpdateWaterRipples()
         {
-            bool active = AssetMode.IsReimagined && _poolKohSwimming && _player && InRestoredPool &&
+            bool active = ParticlesEnabled && AssetMode.IsReimagined && _poolKohSwimming && _player && InRestoredPool &&
                 _interior.TryGetPoolWaterHeight(_player.transform.position, out _);
             float now = Time.time;
             if (active && now >= _rippleNext && _interior.TryGetPoolWaterHeight(_player.transform.position, out float water))

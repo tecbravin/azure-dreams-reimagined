@@ -1,95 +1,267 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace AzureDreamsReimagined
 {
-    // Keeps bridge masonry away from roof, ornament and prop islands in Redesigned.
+    // Reimagined bridges use one small seamless masonry tile. Split only the captured masonry
+    // faces into a dedicated submesh so UVs from atlas islands cannot leave colored patches.
+    // Classic keeps the original triangles, materials, UVs and geometry unchanged.
     public sealed class TownBridgeUv : MonoBehaviour
     {
+        private const string MasonryResource = "Town/BridgeMasonry";
+        private const float TileScale = .8f;
+
         private sealed class Patch
         {
             internal MeshFilter filter;
             internal Mesh original, mesh;
-            internal Vector2[] native, wood;
+            internal Material[] originalMaterials;
+            internal Material masonryMaterial;
+            internal int[][] classicTriangles, redesignedTriangles;
+            internal int[] masonryTriangles;
         }
+
+        private static readonly int MainTex = Shader.PropertyToID("_MainTex");
+        private static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
         private readonly List<Patch> _patches = new();
 
         internal void Configure(GameObject town)
         {
-            if (_patches.Count != 0) return;
+            if (_patches.Count != 0 || !town) return;
             foreach (var filter in town.GetComponentsInChildren<MeshFilter>(true))
             {
                 var source = filter.sharedMesh;
                 if (!source || !source.isReadable || !filter.TryGetComponent<Renderer>(out var renderer)) continue;
                 var materials = renderer.sharedMaterials;
-                var vertices = source.vertices;
-                var native = source.uv;
-                var wood = (Vector2[])native.Clone();
-                bool changed = false;
-                for (int sub = 0; sub < source.subMeshCount && sub < materials.Length; sub++)
-                {
-                    if (!materials[sub]) continue;
-                    string name = materials[sub].name.Replace(" (Instance)", "");
-                    bool arch = name == "page_7_clut_29634" || name == "page_7_clut_30019";
-                    bool edge = name == "page_7_clut_29633";
-                    bool bank = name == "page_137_clut_28800" || name == "page_137_clut_28872";
-                    if (!arch && !edge && !bank) continue;
-                    var triangles = source.GetTriangles(sub);
-                    for (int t = 0; t < triangles.Length; t += 3)
+                if (materials.Length < source.subMeshCount) continue;
+
+                Material sourceMasonry = null;
+                for (int i = 0; i < source.subMeshCount && i < materials.Length; i++)
+                    if (IsMasonryMaterial(MaterialName(materials[i])) && materials[i].HasProperty(MainTex))
                     {
-                        bool bridge = true;
-                        for (int k = 0; k < 3; k++)
-                        {
-                            int index = triangles[t+k];
-                            var p = filter.transform.TransformPoint(vertices[index]);
-                            var uv = native[index] * 256f;
-                            // Captured Monsbaiya.obj: two canal spans and the small garden bridge.
-                            bool canal = p.x >= 54.99f && p.x <= 62.01f &&
-                                ((p.z >= 82.49f && p.z <= 85.51f) || (p.z >= 100.49f && p.z <= 103.51f));
-                            bool small = p.x >= 56.99f && p.x <= 60.01f && p.z >= 74.99f && p.z <= 78.01f;
-                            bridge &= (canal || (bank && small)) && p.y >= -1.01f && p.y <= 2.51f &&
-                                (bank ? uv.x >= 64f && uv.x <= 96f && uv.y >= 192f :
-                                 edge ? uv.x >= 128f && uv.x <= 160f && uv.y >= 229f && uv.y <= 239f :
-                                 uv.x >= 160f && uv.x <= 192f && uv.y >= 224f);
-                        }
-                        if (!bridge) continue;
-                        for (int k = 0; k < 3; k++)
-                        {
-                            int i = triangles[t+k];
-                            var uv = native[i] * 256f;
-                            float u = Mathf.Clamp01((uv.x - (bank ? 64.5f : edge ? 128.5f : 160.5f)) / 31f);
-                            float v = Mathf.Clamp01((uv.y - (bank ? 192.5f : edge ? 229.5f : 224.5f)) / (bank ? 63f : edge ? 9f : 31f));
-                            // Clean rectangular masonry crops, inset from adjacent atlas islands.
-                            wood[i] = bank
-                                ? new Vector2(Mathf.Lerp(130f,157f,u), Mathf.Lerp(140f,154f,v)) / 256f
-                                : new Vector2(Mathf.Lerp(162f,189f,u), Mathf.Lerp(195f,220f,v)) / 256f;
-                            changed = true;
-                        }
+                        sourceMasonry = materials[i];
+                        if (MaterialName(materials[i]) == "page_11_clut_28682") break;
                     }
+                if (!sourceMasonry) continue;
+
+                var vertices = source.vertices;
+                var nativeUv = source.uv;
+                if (vertices.Length == 0 || nativeUv.Length != vertices.Length) continue;
+                var classic = new int[source.subMeshCount][];
+                var redesigned = new int[source.subMeshCount][];
+                var stoneIndices = new List<int>();
+                var duplicatedVertices = new List<Vector3>(vertices);
+                var duplicatedUv = new List<Vector2>(nativeUv);
+                var normals = source.normals;
+                var colors = source.colors32;
+                var tangents = source.tangents;
+                var extendedNormals = normals.Length == vertices.Length ? new List<Vector3>(normals) : null;
+                var extendedColors = colors.Length == vertices.Length ? new List<Color32>(colors) : null;
+                var extendedTangents = tangents.Length == vertices.Length ? new List<Vector4>(tangents) : null;
+                var extraUv = new List<Vector4>[7];
+                for (int channel = 1; channel < 8; channel++)
+                {
+                    var values = new List<Vector4>();
+                    source.GetUVs(channel, values);
+                    if (values.Count == vertices.Length) extraUv[channel - 1] = values;
                 }
-                if (!changed) continue;
+
+                bool changed = false;
+                for (int sub = 0; sub < source.subMeshCount; sub++)
+                {
+                    var triangles = source.GetTriangles(sub);
+                    if (source.GetTopology(sub) != MeshTopology.Triangles ||
+                        sub >= materials.Length || !IsMasonryMaterial(MaterialName(materials[sub])))
+                    {
+                        classic[sub] = triangles;
+                        redesigned[sub] = triangles;
+                        continue;
+                    }
+
+                    var classicSubmesh = new List<int>(triangles.Length);
+                    var redesignedSubmesh = new List<int>(triangles.Length);
+                    string materialName = MaterialName(materials[sub]);
+                    for (int t = 0; t + 2 < triangles.Length; t += 3)
+                    {
+                        int a = triangles[t], b = triangles[t + 1], c = triangles[t + 2];
+                        Vector3 wa = filter.transform.TransformPoint(vertices[a]);
+                        Vector3 wb = filter.transform.TransformPoint(vertices[b]);
+                        Vector3 wc = filter.transform.TransformPoint(vertices[c]);
+                        if (!IsBridgeMasonryFace(materialName, wa, wb, wc, nativeUv[a], nativeUv[b], nativeUv[c]))
+                        {
+                            classicSubmesh.Add(a); classicSubmesh.Add(b); classicSubmesh.Add(c);
+                            redesignedSubmesh.Add(a); redesignedSubmesh.Add(b); redesignedSubmesh.Add(c);
+                            continue;
+                        }
+
+                        changed = true;
+                        classicSubmesh.Add(a); classicSubmesh.Add(b); classicSubmesh.Add(c);
+                        Vector3 faceNormal = Vector3.Cross(wb - wa, wc - wa).normalized;
+                        AddMasonryVertex(a, wa, faceNormal, vertices, duplicatedVertices,
+                            duplicatedUv, extendedNormals, extendedColors, extendedTangents, extraUv, stoneIndices);
+                        AddMasonryVertex(b, wb, faceNormal, vertices, duplicatedVertices,
+                            duplicatedUv, extendedNormals, extendedColors, extendedTangents, extraUv, stoneIndices);
+                        AddMasonryVertex(c, wc, faceNormal, vertices, duplicatedVertices,
+                            duplicatedUv, extendedNormals, extendedColors, extendedTangents, extraUv, stoneIndices);
+                    }
+                    classic[sub] = classicSubmesh.ToArray();
+                    redesigned[sub] = redesignedSubmesh.ToArray();
+                }
+                if (!changed || stoneIndices.Count == 0) continue;
+
                 var mesh = Instantiate(source);
-                mesh.name = source.name + " stone bridge UV";
-                _patches.Add(new Patch { filter=filter, original=source, mesh=mesh, native=native, wood=wood });
+                mesh.name = source.name + " continuous bridge masonry";
+                if (duplicatedVertices.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
+                mesh.vertices = duplicatedVertices.ToArray();
+                mesh.uv = duplicatedUv.ToArray();
+                if (extendedNormals != null) mesh.normals = extendedNormals.ToArray();
+                if (extendedColors != null) mesh.colors32 = extendedColors.ToArray();
+                if (extendedTangents != null) mesh.tangents = extendedTangents.ToArray();
+                for (int channel = 1; channel < 8; channel++)
+                    if (extraUv[channel - 1] != null) mesh.SetUVs(channel, extraUv[channel - 1]);
+                mesh.subMeshCount = source.subMeshCount + 1;
+                for (int sub = 0; sub < source.subMeshCount; sub++) mesh.SetTriangles(classic[sub], sub, false);
+                mesh.SetTriangles(Array.Empty<int>(), source.subMeshCount, false);
+                mesh.RecalculateBounds();
+
+                var masonryMaterial = new Material(sourceMasonry)
+                {
+                    name = "Bridge continuous masonry (Reimagined)",
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+                // Keep the catalog from treating this new tile as the original atlas texture.
+                // TownExteriorArtView swaps registered atlas materials; this one is already
+                // bound explicitly from Reimagined/Town/BridgeMasonry by Refresh().
+                masonryMaterial.SetTexture(MainTex, Texture2D.whiteTexture);
+                masonryMaterial.SetTextureOffset(MainTex, Vector2.zero);
+                masonryMaterial.SetTextureScale(MainTex, Vector2.one);
+                var expandedMaterials = new Material[source.subMeshCount + 1];
+                Array.Copy(materials, expandedMaterials, source.subMeshCount);
+                expandedMaterials[expandedMaterials.Length - 1] = masonryMaterial;
+                _patches.Add(new Patch
+                {
+                    filter = filter, original = source, mesh = mesh,
+                    originalMaterials = materials, masonryMaterial = masonryMaterial,
+                    classicTriangles = classic, redesignedTriangles = redesigned,
+                    masonryTriangles = stoneIndices.ToArray()
+                });
                 filter.sharedMesh = mesh;
+                renderer.sharedMaterials = expandedMaterials;
             }
             Refresh();
         }
 
+        private static string MaterialName(Material material) =>
+            material ? material.name.Replace(" (Instance)", "") : string.Empty;
+
+        private static bool IsMasonryMaterial(string name) =>
+            name == "page_7_clut_29633" || name == "page_7_clut_29634" || name == "page_7_clut_30019" ||
+            name == "page_11_clut_28682" || name == "page_137_clut_28800" || name == "page_137_clut_28872";
+
+        private static bool IsBridgeMasonryFace(string material, Vector3 a, Vector3 b, Vector3 c,
+            Vector2 uvA, Vector2 uvB, Vector2 uvC)
+        {
+            if (!InBridge(a) || !InBridge(b) || !InBridge(c)) return false;
+            var normal = Vector3.Cross(b - a, c - a);
+            if (normal.sqrMagnitude < .0001f) return false;
+
+            // Restrict each source atlas to the masonry island identified in the captured UVs.
+            // Page 11 contains the small bridge blockwork; page 7/137 hold canal-bridge stone.
+            float minX = Mathf.Min(uvA.x, Mathf.Min(uvB.x, uvC.x)) * 256f;
+            float maxX = Mathf.Max(uvA.x, Mathf.Max(uvB.x, uvC.x)) * 256f;
+            float minY = Mathf.Min(uvA.y, Mathf.Min(uvB.y, uvC.y)) * 256f;
+            float maxY = Mathf.Max(uvA.y, Mathf.Max(uvB.y, uvC.y)) * 256f;
+            if (material == "page_11_clut_28682")
+                return minX >= 31f && maxX <= 65f && minY >= 159f && maxY <= 256f;
+            if (material == "page_137_clut_28800" || material == "page_137_clut_28872")
+                return minX >= 63f && maxX <= 97f && minY >= 191f && maxY <= 256f;
+            if (material == "page_7_clut_29633")
+                return minX >= 127f && maxX <= 161f && minY >= 228f && maxY <= 240f;
+            return minX >= 159f && maxX <= 193f && minY >= 223f;
+        }
+
+        private static bool InBridge(Vector3 point)
+        {
+            // Captured Monsbaiya.obj: two canal spans and the small garden bridge.
+            bool canal = point.x >= 54.99f && point.x <= 62.01f &&
+                ((point.z >= 82.49f && point.z <= 85.51f) || (point.z >= 100.49f && point.z <= 103.51f));
+            bool small = point.x >= 56.99f && point.x <= 60.01f && point.z >= 74.99f && point.z <= 78.01f;
+            return (canal || small) && point.y >= -1.01f && point.y <= 2.51f;
+        }
+
+        private static void AddMasonryVertex(int sourceIndex, Vector3 world, Vector3 faceNormal,
+            Vector3[] sourceVertices, List<Vector3> vertices, List<Vector2> uv,
+            List<Vector3> normals, List<Color32> colors, List<Vector4> tangents,
+            List<Vector4>[] extraUv, List<int> triangles)
+        {
+            int index = vertices.Count;
+            vertices.Add(sourceVertices[sourceIndex]);
+            uv.Add(ProjectMasonryUv(world, faceNormal));
+            if (normals != null) normals.Add(normals[sourceIndex]);
+            if (colors != null) colors.Add(colors[sourceIndex]);
+            if (tangents != null) tangents.Add(tangents[sourceIndex]);
+            for (int channel = 0; channel < extraUv.Length; channel++)
+                if (extraUv[channel] != null) extraUv[channel].Add(extraUv[channel][sourceIndex]);
+            triangles.Add(index);
+        }
+
+        private static Vector2 ProjectMasonryUv(Vector3 world, Vector3 normal)
+        {
+            Vector2 plane;
+            if (Mathf.Abs(normal.y) >= Mathf.Max(Mathf.Abs(normal.x), Mathf.Abs(normal.z)))
+                plane = new Vector2(world.x, world.z);
+            else if (Mathf.Abs(normal.x) >= Mathf.Abs(normal.z))
+                plane = new Vector2(world.z, world.y);
+            else
+                plane = new Vector2(world.x, world.y);
+            return plane * TileScale;
+        }
+
         private void OnEnable() { AssetMode.Changed += Refresh; Refresh(); }
         private void OnDisable() { AssetMode.Changed -= Refresh; }
+
         private void Refresh()
         {
+            bool redesigned = AssetMode.IsReimagined;
+            Texture2D texture = redesigned ? AssetMode.Load<Texture2D>(MasonryResource) : null;
             foreach (var patch in _patches)
-                if (patch.mesh) patch.mesh.uv = AssetMode.IsReimagined ? patch.wood : patch.native;
+            {
+                if (!patch.mesh) continue;
+                for (int sub = 0; sub < patch.classicTriangles.Length; sub++)
+                    patch.mesh.SetTriangles(redesigned ? patch.redesignedTriangles[sub] : patch.classicTriangles[sub], sub, false);
+                patch.mesh.SetTriangles(redesigned ? patch.masonryTriangles : Array.Empty<int>(), patch.classicTriangles.Length, false);
+                patch.mesh.RecalculateBounds();
+                if (patch.masonryMaterial)
+                {
+                    var masonryTexture = texture ? texture : Texture2D.whiteTexture;
+                    patch.masonryMaterial.SetTexture(MainTex, masonryTexture);
+                    // URP/Lit samples _BaseMap; setting only the legacy alias _MainTex
+                    // leaves the dedicated HD masonry material showing the default gray.
+                    if (patch.masonryMaterial.HasProperty(BaseMap))
+                        patch.masonryMaterial.SetTexture(BaseMap, masonryTexture);
+                }
+            }
         }
+
         private void OnDestroy()
         {
             foreach (var patch in _patches)
             {
-                if (patch.filter && patch.filter.sharedMesh == patch.mesh) patch.filter.sharedMesh = patch.original;
-                if (!patch.mesh) continue;
-                if (Application.isPlaying) Destroy(patch.mesh); else DestroyImmediate(patch.mesh);
+                if (patch.filter && patch.filter.sharedMesh == patch.mesh)
+                {
+                    patch.filter.sharedMesh = patch.original;
+                    if (patch.filter.TryGetComponent<Renderer>(out var renderer)) renderer.sharedMaterials = patch.originalMaterials;
+                }
+                if (patch.mesh)
+                {
+                    if (Application.isPlaying) Destroy(patch.mesh); else DestroyImmediate(patch.mesh);
+                }
+                if (patch.masonryMaterial)
+                {
+                    if (Application.isPlaying) Destroy(patch.masonryMaterial); else DestroyImmediate(patch.masonryMaterial);
+                }
             }
         }
     }

@@ -11,6 +11,9 @@ Shader "AzureDreams/ActorSpriteDepth"
   [HideInInspector] _Flip ("Flip",Vector)=(1,1,1,1)
   [PerRendererData] _AlphaTex ("External alpha",2D)="white" {}
   [PerRendererData] _EnableExternalAlpha ("Enable external alpha",Float)=0
+  [HideInInspector] _ActorZWrite ("Actor depth write",Float)=1
+  [HideInInspector] _ActorDepthPass ("Depth-only pass writes (Koh body)",Float)=0
+  [HideInInspector] _ActorDepthBias ("Depth test bias (layered parts)",Float)=0
   _ColorKey ("Use original Koh color key",Float)=0
   [PerRendererData] _ActorDepthAnchor ("Depth anchor",Vector)=(0,0,0,1)
   [PerRendererData] _ActorDepthNormal ("Facade depth normal",Vector)=(0,0,0,0)
@@ -33,10 +36,11 @@ Shader "AzureDreams/ActorSpriteDepth"
  SubShader
  {
   Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" "CanUseSpriteAtlas"="True" "RenderPipeline"="UniversalPipeline" }
-  Cull Off ZWrite Off Blend One OneMinusSrcAlpha
+  Cull Off ZWrite [_ActorZWrite] Blend One OneMinusSrcAlpha
   Pass
   {
    Tags { "LightMode"="UniversalForward" }
+   Offset [_ActorDepthBias], [_ActorDepthBias]
    HLSLPROGRAM
    #pragma vertex vert
    #pragma fragment frag
@@ -201,8 +205,12 @@ Shader "AzureDreams/ActorSpriteDepth"
      // Premultiplied sharp-bilinear sample (smooth seams when zoomed in, Reimagined).
      color=_MonsterIndexed>.5 ? AzIndexedSample(input.texcoord)
       : AzureSharpSample(TEXTURE2D_ARGS(_MainTex,sampler_MainTex),input.texcoord,_MainTex_TexelSize,true);
+     // Generated/compressed sheets can retain alpha 252/253 throughout solid bodies.
+     // Remove that residual see-through before renderer tint/fades; keep soft silhouettes.
+     if(color.a>=.95h) { color.rgb/=color.a; color.a=1; }
      color*=half4(input.color.rgb*input.color.a,input.color.a);
      color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
+     clip(color.a-.01); // Invisible atlas texels must never occlude other actors.
      return color;
     }
     color=AzSampleSprite(input.texcoord);
@@ -215,10 +223,223 @@ Shader "AzureDreams/ActorSpriteDepth"
     else color.rgb=AzureHdBodyHue(color.rgb,_HdBodyHueShift);
     if(_HdVolume>.5 && _HdSprite>.5) color.rgb=AzHdVolume(color.rgb,input.texcoord);
     if(_UBoatPropeller.z>0) color.rgb=DrawUBoatPropeller(color.rgb,input.texcoord,_UBoatPropeller,_UBoatPropellerTime);
+    // Normalize texture opacity before multiplying the actor's intentional fade.
+    if(color.a>=.95) color.a=1;
     color*=input.color;
     color.rgb*=color.a;
     color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
+    clip(color.a-.01);
     return color;
+   }
+   ENDHLSL
+  }
+  Pass
+  {
+   // Depth only, for actors whose colour pass leaves depth off (Koh: his equipment and bike are layered
+   // by sortingOrder). Without it, AO/fog/DOF read the scenery behind him and paint it over his body.
+   Tags { "LightMode"="SRPDefaultUnlit" }
+   ColorMask 0 ZWrite [_ActorDepthPass] Blend Off
+   HLSLPROGRAM
+   #pragma vertex vert
+   #pragma fragment fragDepth
+   #pragma multi_compile _ PIXELSNAP_ON
+   #pragma multi_compile _ ETC1_EXTERNAL_ALPHA
+   #include "Assets/AzureDreams/Shaders/AzureURP.hlsl"
+   #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
+   #include "Assets/AzureDreams/Shaders/AzureSharpSample.hlsl"
+   #include "Assets/AzureDreams/Shaders/AzureMonsterPalette.hlsl"
+   #include "Assets/AzureDreams/Shaders/AzureHdBodyHue.hlsl"
+   #include "Assets/AzureDreams/Shaders/UBoatPropeller.hlsl"
+   float _AzureActorLight;   // Reimagined: scene lights and cloud shadows also tint the characters
+   float4 _MainTex_TexelSize;
+   CBUFFER_START(UnityPerMaterial)
+   half4 _Color;
+   float _EnableExternalAlpha;
+   float _ColorKey;
+   float4 _ActorDepthAnchor;
+   float4 _ActorDepthNormal;
+   float _Flash, _Breath, _WaterClip;
+   float _HdSprite, _HdBodyHueShift, _HdVariantRecolor, _HdVolume;
+   float _MonsterIndexed, _MonsterPaletteRow;
+   float4 _FlashColor;
+   float4 _UBoatPropeller;
+   float _UBoatPropellerTime;
+   CBUFFER_END
+   
+   TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+   TEXTURE2D(_AlphaTex); SAMPLER(sampler_AlphaTex);
+   TEXTURE2D(_HdVariantMask); SAMPLER(sampler_HdVariantMask);
+   TEXTURE2D(_HdVariantLut); SAMPLER(sampler_HdVariantLut);
+   // Exact genus colours for painted HD monsters (Documentation/MonsterHDColorVariants.md, same maths as
+   // AzureDreams/MonsterVariantRecolor): the mask picks the palette ramp, the LUT maps luminance to the variant's ramp.
+   half3 AzHdVariantRecolor(half3 rgb,float2 uv)
+   {
+    half4 mask=SAMPLE_TEXTURE2D(_HdVariantMask,sampler_HdVariantMask,uv);
+    half luminance=saturate(dot(rgb,half3(.2126,.7152,.0722)));
+    float u=luminance*255.0/256.0+.5/256.0;
+    rgb=lerp(rgb,SAMPLE_TEXTURE2D(_HdVariantLut,sampler_HdVariantLut,float2(u,.875)).rgb,mask.r);
+    rgb=lerp(rgb,SAMPLE_TEXTURE2D(_HdVariantLut,sampler_HdVariantLut,float2(u,.625)).rgb,mask.g);
+    // Manoeva's eye/tongue accents use a third native CLUT family. Existing
+    // two-region monster masks have B=0 and retain their previous result.
+    if(mask.b>.001) rgb=lerp(rgb,SAMPLE_TEXTURE2D(_HdVariantLut,sampler_HdVariantLut,float2(u,.375)).rgb,mask.b);
+    return rgb;
+   }
+   // Same sharp-bilinear as AzureSharpSample, but each of the four taps is a palette index that is
+   // resolved through the monster LUT before blending (blending raw indices would be meaningless).
+   half4 AzIndexedTap(float2 uv)
+   {
+    half4 c=AzMonsterPaletteTexel(SAMPLE_TEXTURE2D_LOD(_MainTex,sampler_MainTex,uv,0),_MonsterPaletteRow);
+    c.rgb*=c.a;
+    return c;
+   }
+   half4 AzIndexedSample(float2 uv)
+   {
+    half4 plain=AzIndexedTap(uv);
+    if(_AzureSharpPixels<.5 || _MainTex_TexelSize.z<1.0) return plain;
+    float2 t=uv*_MainTex_TexelSize.zw;
+    float2 box=fwidth(t);
+    if(max(box.x,box.y)>.7) return plain;
+    box=clamp(box,1e-4,1.0);
+    float2 tx=t-.5*box;
+    float2 p=floor(tx)+smoothstep(1.0-box,1.0,frac(tx));
+    float2 i=floor(p), w=p-i;
+    float2 u00=(i+.5)*_MainTex_TexelSize.xy, u11=(i+1.5)*_MainTex_TexelSize.xy;
+    half4 c00=AzIndexedTap(u00), c10=AzIndexedTap(float2(u11.x,u00.y));
+    half4 c01=AzIndexedTap(float2(u00.x,u11.y)), c11=AzIndexedTap(u11);
+    return lerp(lerp(c00,c10,w.x),lerp(c01,c11,w.x),w.y);
+   }
+   half4 AzSampleSprite(float2 uv)
+   {
+    half4 color=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv);
+    #if ETC1_EXTERNAL_ALPHA
+    half4 alpha=SAMPLE_TEXTURE2D(_AlphaTex,sampler_AlphaTex,uv);
+    color.a=lerp(color.a,alpha.r,_EnableExternalAlpha);
+    #endif
+    return color;
+   }
+
+   // Soft volume from the silhouette alone (no baked art change): a height field from the blurred alpha, light from
+   // above (symmetric, so mirrored frames match) plus a gentle darkening toward the rim. Reimagined HD monsters/familiars.
+   half3 AzHdVolume(half3 rgb,float2 uv)
+   {
+    float2 t=_MainTex_TexelSize.xy;
+    float r1=5.0,r2=14.0;
+    float2 d1=float2(r1,0)*t, d2=float2(0,r1)*t, e1=float2(r2,0)*t, e2=float2(0,r2)*t;
+    float aR=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv+d1).a, aL=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv-d1).a;
+    float aU=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv+d2).a, aD=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv-d2).a;
+    float bR=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv+e1).a, bL=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv-e1).a;
+    float bU=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv+e2).a, bD=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv-e2).a;
+    float gx=(aR-aL)*.5+(bR-bL)*.5, gy=(aU-aD)*.5+(bU-bD)*.5;   // v grows upward in the atlas
+    float3 n=normalize(float3(-gx*1.6,-gy*1.6,1.0));
+    float3 l=normalize(float3(0,.55,.70));
+    float flatShade=l.z;
+    float shade=1.0+.55*(dot(n,l)-flatShade);
+    float inside=(aR+aL+aU+aD+bR+bL+bU+bD)*.125;          // 1 deep inside the body, lower toward the rim
+    shade-=.28*(1.0-inside)*(1.0-inside);
+    return rgb*clamp(shade+.03,.80,1.12);
+   }
+   struct AzVertex { float4 vertex:POSITION; float4 color:COLOR; float2 texcoord:TEXCOORD0; };
+   struct AzPixel { float4 vertex:SV_POSITION; half4 color:COLOR; float2 texcoord:TEXCOORD0; float worldY:TEXCOORD1; };
+   AzPixel vert(AzVertex input)
+   {
+    AzPixel output;
+    float3 position=AzureFlipSprite(input.vertex.xyz);
+    // Idle breathing (monsters, Reimagined): stretch up from the feet (sprite origin), phase per actor.
+    if(_Breath>0) position.y*=1.0+_Breath*sin(_Time.y*2.4+_ActorDepthAnchor.x*1.7+_ActorDepthAnchor.z*2.3);
+    output.vertex=TransformObjectToHClip(position);
+    output.texcoord=input.texcoord;
+    output.worldY=TransformObjectToWorld(position).y;
+    output.color=input.color*_Color*unity_SpriteColor;
+    if(_AzureActorLight>.5)
+    {
+     // Same light pools and cloud shadows as the scenery, sampled at this corner of the sprite.
+     float3 world=TransformObjectToWorld(position);
+     if(_AzureCloudShadow>.001) output.color.rgb*=1.0-AzureCloudShade(world)*.24*_AzureCloudShadow;
+     if(_AzureLightCount>.5) output.color.rgb*=1.0+AzureLightPools(world)*.9;
+    }
+    #ifdef PIXELSNAP_ON
+    float2 halfScreen=_ScreenParams.xy*0.5;
+    output.vertex.xy=round(output.vertex.xy/output.vertex.w*halfScreen)/halfScreen*output.vertex.w;
+    #endif
+    float4 view=mul(UNITY_MATRIX_V,float4(TransformObjectToWorld(position),1));
+    // Keep the camera-facing silhouette; only depth follows the upright body.
+    float3 anchorView=mul(UNITY_MATRIX_V,float4(_ActorDepthAnchor.xyz,1)).xyz;
+    // World up in view space is (V[0].y,V[1].y,V[2].y). Keep the sign of V[1].y: the Reversal trap
+    // rolls the camera 180 degrees, so camera up points down and the plane must tilt the other way.
+    float slope=UNITY_MATRIX_V[2].y/(UNITY_MATRIX_V[1].y<0 ? -max(.25,-UNITY_MATRIX_V[1].y) : max(.25,UNITY_MATRIX_V[1].y));
+    if(dot(_ActorDepthNormal.xyz,_ActorDepthNormal.xyz)>.5)
+    {
+     float3 normalView=mul((float3x3)UNITY_MATRIX_V,_ActorDepthNormal.xyz);
+     float plane=dot(normalView,anchorView);
+     if(unity_OrthoParams.w>.5)
+     {
+      if(abs(normalView.z)>.001)
+       view.z=(plane-dot(normalView.xy,view.xy))/normalView.z;
+     }
+     else
+     {
+      float denominator=dot(normalView,view.xyz/view.z);
+      if(abs(denominator)>.001) view.z=plane/denominator;
+     }
+    }
+    else if(unity_OrthoParams.w>.5)
+     view.z=anchorView.z+(view.y-anchorView.y)*slope;
+    else
+    {
+     float denominator=1-slope*view.y/view.z;
+     view.z=(anchorView.z-slope*anchorView.y)/max(.001,denominator);
+    }
+    float4 depthClip=mul(UNITY_MATRIX_P,view);
+    output.vertex.z=depthClip.z/depthClip.w*output.vertex.w;
+    return output;
+   }
+   half4 frag(AzPixel input):SV_Target
+   {
+    // Wading (town stream): nothing below the water surface.
+    if(_WaterClip>-9999) clip(input.worldY-_WaterClip);
+    half4 color;
+    if(_ColorKey<.5 && _HdSprite<.5)
+    {
+     // Premultiplied sharp-bilinear sample (smooth seams when zoomed in, Reimagined).
+     color=_MonsterIndexed>.5 ? AzIndexedSample(input.texcoord)
+      : AzureSharpSample(TEXTURE2D_ARGS(_MainTex,sampler_MainTex),input.texcoord,_MainTex_TexelSize,true);
+     // Generated/compressed sheets can retain alpha 252/253 throughout solid bodies.
+     // Remove that residual see-through before renderer tint/fades; keep soft silhouettes.
+     if(color.a>=.95h) { color.rgb/=color.a; color.a=1; }
+     color*=half4(input.color.rgb*input.color.a,input.color.a);
+     color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
+     clip(color.a-.01); // Invisible atlas texels must never occlude other actors.
+     return color;
+    }
+    color=AzSampleSprite(input.texcoord);
+    if(_ColorKey>.5)
+    {
+     half3 key=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,float2(.0005,.0005)).rgb;
+     clip(distance(color.rgb,key)-.002);
+    }
+    if(_HdVariantRecolor>.5) color.rgb=AzHdVariantRecolor(color.rgb,input.texcoord);
+    else color.rgb=AzureHdBodyHue(color.rgb,_HdBodyHueShift);
+    if(_HdVolume>.5 && _HdSprite>.5) color.rgb=AzHdVolume(color.rgb,input.texcoord);
+    if(_UBoatPropeller.z>0) color.rgb=DrawUBoatPropeller(color.rgb,input.texcoord,_UBoatPropeller,_UBoatPropellerTime);
+    // Normalize texture opacity before multiplying the actor's intentional fade.
+    if(color.a>=.95) color.a=1;
+    color*=input.color;
+    color.rgb*=color.a;
+    color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
+    clip(color.a-.01);
+    return color;
+   }
+   half4 fragDepth(AzPixel input):SV_Target
+   {
+    if(_WaterClip>-9999) clip(input.worldY-_WaterClip);
+    half4 color=AzSampleSprite(input.texcoord);
+    if(_ColorKey>.5)
+    {
+     half3 key=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,float2(.0005,.0005)).rgb;
+     clip(distance(color.rgb,key)-.002);
+    }
+    clip(color.a*input.color.a-.5);
+    return 0;
    }
    ENDHLSL
   }
@@ -226,7 +447,7 @@ Shader "AzureDreams/ActorSpriteDepth"
  SubShader
  {
   Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" "CanUseSpriteAtlas"="True" }
-  Cull Off Lighting Off ZWrite Off Blend One OneMinusSrcAlpha
+  Cull Off Lighting Off ZWrite [_ActorZWrite] Blend One OneMinusSrcAlpha
   Pass
   {
    CGPROGRAM
@@ -301,8 +522,11 @@ Shader "AzureDreams/ActorSpriteDepth"
     }
     color.rgb=AzureHdBodyHue(color.rgb,_HdBodyHueShift);
     if(_UBoatPropeller.z>0) color.rgb=DrawUBoatPropeller(color.rgb,input.texcoord,_UBoatPropeller,_UBoatPropellerTime);
+    // Normalize texture opacity before multiplying the actor's intentional fade.
+    if(color.a>=.95) color.a=1;
     color*=input.color;
     color.rgb*=color.a;
+    clip(color.a-.01);
     return color;
    }
    ENDCG

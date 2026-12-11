@@ -63,6 +63,8 @@ namespace AzureDreamsReimagined
 
         private void PlayAreaMusic(string cue, bool loop = true)
         {
+            // The victory rain scene owns audio until the reunion/credits finish.
+            if (cue == "Town" && (HomecomingPlaying || (_area == Area.Town && BeldoHomecomingPending))) return;
             if (_playingMusicCue == cue) return;
             StopLevelUpMusic(resumeBackground: false);
             _playingMusicCue = cue;

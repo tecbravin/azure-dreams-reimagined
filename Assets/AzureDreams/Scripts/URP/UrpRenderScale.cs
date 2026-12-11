@@ -74,7 +74,8 @@ namespace AzureDreamsReimagined.URP
                 {
                     // Native mode: supersample against the window (up to 2x2, capped at 2160 lines);
                     // URP's final blit averages it back down to the screen.
-                    scale = Mathf.Clamp(MaxRenderedHeight / camera.pixelHeight, 1f, MaxScale);
+                    scale = AzureDreamsReimagined.MobileProfile.Active ? 1f : // phones: no 2x2 supersampling
+                        Mathf.Clamp(MaxRenderedHeight / camera.pixelHeight, 1f, MaxScale);
                     ditherPixel = scale;
                     break;
                 }
@@ -93,6 +94,10 @@ namespace AzureDreamsReimagined.URP
                 if (lowRes.integerScale)
                     scale = 2f * camera.pixelHeight <= MaxRenderedHeight && sourceHeight * supersampling >= 2f * camera.pixelHeight
                         ? 2f : 1f;
+                // Phones: at most 2x the low-res grid and never above the screen (was up to 8x / 2160
+                // lines, ~10 M shaded pixels a frame on a 1080p phone). The grid itself is unchanged.
+                if (AzureDreamsReimagined.MobileProfile.Active)
+                    scale = Mathf.Clamp(Mathf.Min(sourceHeight * 2f, camera.pixelHeight) / camera.pixelHeight, MinScale, 1f);
                 lowRes.ResolveTarget(camera.pixelWidth, camera.pixelHeight, out _, out int gridHeight);
                 ditherPixel = Mathf.Max(1f, scale * camera.pixelHeight / Mathf.Max(1, gridHeight));
                 break;

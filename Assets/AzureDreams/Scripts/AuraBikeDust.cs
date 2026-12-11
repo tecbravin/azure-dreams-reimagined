@@ -34,7 +34,7 @@ namespace AzureDreamsReimagined
 
         public void Present(Vector3 feet,Vector2 travel,float intensity,float dt)
         {
-            if(!_particles || intensity<=0f || dt<=0f){_remainder=0;return;}
+            if(!_particles || intensity<=0f || dt<=0f || !TowerGameController.ParticlesEnabled){_remainder=0;return;}
             intensity=Mathf.Clamp01(intensity);
             var backward=-new Vector3(travel.x,0,travel.y).normalized;
             var side=new Vector3(-backward.z,0,backward.x);

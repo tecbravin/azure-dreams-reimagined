@@ -23,6 +23,13 @@
       </div>
       <div id="unity-warning"> </div>
     </div>
+    <div id="azure-rotate">Rotate your device<br><span>Gire o aparelho</span></div>
+    <style>
+      #azure-rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #000; color: #fff;
+        font: 600 22px sans-serif; align-items: center; justify-content: center; text-align: center; flex-direction: column; }
+      #azure-rotate span { font-size: 16px; opacity: .7; margin-top: 8px; }
+      @media (orientation: portrait) { body.azure-mobile #azure-rotate { display: flex; } }
+    </style>
     <script>
       window.addEventListener("load", function () {
         if ("serviceWorker" in navigator) {
@@ -99,6 +106,22 @@
         meta.name = 'viewport';
         meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
         document.getElementsByTagName('head')[0].appendChild(meta);
+        // Phones: portrait shows a "rotate" notice; the first touch enters fullscreen and locks
+        // landscape where the browser allows it (Android; iOS Safari ignores both).
+        document.body.classList.add('azure-mobile');
+        var goFullscreen = function () {
+          var root = document.documentElement;
+          var request = root.requestFullscreen || root.webkitRequestFullscreen;
+          if (!document.fullscreenElement && !document.webkitFullscreenElement && request) {
+            try {
+              var p = request.call(root, { navigationUI: 'hide' });
+              if (p && p.then) p.then(function () {
+                if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {});
+              }).catch(function () {});
+            } catch (e) {}
+          }
+        };
+        document.addEventListener('touchend', goFullscreen, { passive: true });
       }
 
 

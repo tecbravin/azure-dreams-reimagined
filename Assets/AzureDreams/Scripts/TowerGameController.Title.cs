@@ -16,7 +16,7 @@ namespace AzureDreamsReimagined
         private GUIStyle _titleOptionStyle;
         private static int TitleMainOptionCount => TitleExitAvailable ? 4 : 3;
 
-        private enum TitlePage { Closed, Opening, Main, Continue, NewGame, Options, Manual, Gallery }
+        private enum TitlePage { Closed, Opening, Main, Continue, NewGame, Options, Manual, Gallery, StyleChoice }
         private const int ManualPageCount = 32;
         private TitlePage _titlePage;
         private int _titleSelection;
@@ -63,6 +63,8 @@ namespace AzureDreamsReimagined
 
         private void ShowTitle(bool skipOpening = false)
         {
+            // First launch: choose Redesigned or Classic before the Konami logo (StyleChoice.cs).
+            if (!skipOpening && NeedsStyleChoice) { OpenStyleChoice(); return; }
             _titleConfirmRow = -1;
             _titleAutosave = HasAutomaticProgress;
             _titleAutomaticSummary = _titleAutosave ? ReadAutomaticSaveSummary() : null;
@@ -210,6 +212,7 @@ namespace AzureDreamsReimagined
             if (_titleConfirmRow >= 0) { TickTitleConfirmation(); return true; }
             bool confirm = ConfirmPressed;
             bool back = (_cancel?.WasPressedThisFrame() == true);
+            if (_titlePage == TitlePage.StyleChoice) return HandleStyleChoiceInput(confirm);
             if (_titlePage == TitlePage.Opening)
             {
                 if (confirm || back || (!_openingPlayer.isPrepared && Time.realtimeSinceStartup > _openingPrepareDeadline))
@@ -397,6 +400,7 @@ namespace AzureDreamsReimagined
         {
             var screen = new Rect(0, 0, width, height);
             GUI.DrawTexture(screen, Texture2D.blackTexture);
+            if (_titlePage == TitlePage.StyleChoice) { DrawStyleChoice(width, height); return; }
             if (_titlePage == TitlePage.Opening)
             {
                 if (_openingPlayer && _openingPlayer.texture)

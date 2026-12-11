@@ -1453,6 +1453,7 @@ namespace AzureDreamsReimagined
             int? element = null, bool shock = false)
         {
             if (damage <= 0) return;
+            if (target == _playerActor) Haptics.Pulse(damage * 4 >= Mathf.Max(1, target.MaxHp) ? 60 : 30);
             string source = TowerCombatName(attacker);
             string name = TowerCombatName(target);
             string amount = DamageLogSpan(damage);
@@ -1591,7 +1592,7 @@ namespace AzureDreamsReimagined
 
         private void CompleteTowerCell()
         {
-            if (_hasLoot && _playerCell == _lootCell)
+            if (_autoPicking && _hasLoot && _playerCell == _lootCell)
             {
                 _towerRun.AddLoot(10 + _floor * 2);
                 _runLoot = _towerRun.RunLoot;
@@ -1606,7 +1607,7 @@ namespace AzureDreamsReimagined
                 }
                 _message = T("You found tower salvage. Return safely to town to keep it.", "Você achou tesouros da torre. Volte em segurança para guardá-los.");
             }
-            if (_demoItemsConvertedToGold && _towerItemTraps == null && _itemMarkers.ContainsKey(_playerCell))
+            if (_autoPicking && _demoItemsConvertedToGold && _towerItemTraps == null && _itemMarkers.ContainsKey(_playerCell))
             {
                 CreditCoinPickup(ItemSystem.ConvertToGold(null));
                 ConsumeFloorMarker(_itemMarkers, _playerCell);

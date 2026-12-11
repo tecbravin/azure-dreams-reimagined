@@ -59,7 +59,7 @@ namespace AzureDreamsReimagined
 
         public void OnPointerEnter(PointerEventData data) { _hovered = true; RefreshTint(); }
         public void OnPointerExit(PointerEventData data) { _hovered = false; RefreshTint(); }
-        public void OnPointerDown(PointerEventData data) { _pressed = true; RefreshTint(); }
+        public void OnPointerDown(PointerEventData data) { _pressed = true; RefreshTint(); Haptics.Pulse(12); }
         public void OnPointerUp(PointerEventData data)
         {
             _pressed = false;

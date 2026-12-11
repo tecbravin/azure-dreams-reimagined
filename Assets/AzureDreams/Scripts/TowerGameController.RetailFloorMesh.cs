@@ -778,6 +778,7 @@ namespace AzureDreamsReimagined
                 lowRes.ResolveTarget(screenWidth, screenHeight, out _, out int lowHeight);
                 target = lowHeight * 2;
             }
+            if (MobileProfile.Active) target /= 2; // phones: the soft fractal backdrop baked at half size
             height = Mathf.Clamp(target, 180, 1080);
             width = Mathf.Max(1, Mathf.RoundToInt(height * (float)screenWidth / screenHeight));
         }

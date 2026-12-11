@@ -70,10 +70,10 @@ namespace AzureDreamsReimagined
             _mobileControls.SetVisible(MobileControlsWanted); // never flash over the title/videos
             root.SetActive(true);
         }
-        private bool MobileControlsWanted => _titlePage == TitlePage.Closed && _prologue == Prologue.Off &&
+        private bool MobileControlsWanted => OnScreenButtonsEnabled && _titlePage == TitlePage.Closed && _prologue == Prologue.Off &&
             !HomecomingPlaying && !IsDialogueWindowActive && // _dialogueLine keeps its last text after a talk ends
             !_settingsOpen; // the settings window is tapped directly; the stick/buttons covered (and ate) its rows
-        private bool ShouldShowMobileControls() => RuntimeDeviceProfile.IsMobile() ||
+        private bool ShouldShowMobileControls() => OnScreenButtonsEnabled || RuntimeDeviceProfile.IsMobile() ||
             (Application.isEditor && _previewMobileControls);
 
         private static void BindTouch(InputAction action, string control)

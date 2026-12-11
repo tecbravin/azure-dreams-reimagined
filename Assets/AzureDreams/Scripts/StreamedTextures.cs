@@ -140,7 +140,8 @@ namespace AzureDreamsReimagined
         public static bool Async => Application.platform == RuntimePlatform.WebGLPlayer ||
                                      PlayerPrefs.GetInt("ad_stream_async", 0) == 1;
 
-        private static long Budget => Application.platform == RuntimePlatform.WebGLPlayer ? 320L << 20 : 3072L << 20;
+        private static long Budget => MobileProfile.Active ? 256L << 20 :
+            Application.platform == RuntimePlatform.WebGLPlayer ? 320L << 20 : 3072L << 20;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetState()
@@ -174,10 +175,14 @@ namespace AzureDreamsReimagined
             _aliasRequest?.Dispose();
             _aliasRequest = null;
             _aliasRetryAt = 0;
+            _softJob = null;
+            _softJobPath = null;
             Ready = null;
         }
 
-        private static bool Supported => _supported ??= SystemInfo.SupportsTextureFormat(TextureFormat.DXT5);
+        // GPUs without S3TC (most phones in a browser) get the same blobs decoded in software
+        // (DxtSoftwareDecoder), so the Redesigned art no longer falls back to Classic there.
+        private static bool Supported => _supported ??= true;
 
         private static void EnsureManifest()
         {
@@ -278,7 +283,8 @@ namespace AzureDreamsReimagined
         /// <summary>Admits one speculative download when ordinary streaming is idle.</summary>
         public static bool TryPrefetchInBackground(string path)
         {
-            if (!Async || !Handles(path)) return true;
+            // Phones: no speculative background downloads (mobile data); art loads when a room needs it.
+            if (!Async || !Handles(path) || MobileProfile.Active) return true;
             string key = CacheKey(path);
             if (HasRequestOrBlob(key)) return true;
             if (IsBusy || _backgroundPending != null || MovementActive && Time.unscaledDeltaTime > .025f) return false;
@@ -620,6 +626,7 @@ namespace AzureDreamsReimagined
                 if (Time.unscaledTime - _uploadDeferredAt < .5f) return;
             }
             _uploadDeferredAt = -1f;
+            if (StepSoftDecode()) return;
 #if UNITY_WEBGL && !UNITY_EDITOR
             if (_brotliPath != null)
             {
@@ -631,7 +638,7 @@ namespace AzureDreamsReimagined
                 if (status == 1)
                 {
                     var raw = new byte[_manifest[finished].rawBytes];
-                    if (AzureHdBrotliTake(raw, raw.Length) == 1) texture = DecodeTexture(finished, raw, isRaw: true);
+                    if (AzureHdBrotliTake(raw, raw.Length) == 1) texture = DecodeTexture(finished, raw, isRaw: true, sliced: true);
                     else DecodeFailed(finished, "HD texture worker returned an unexpected result");
                 }
                 else
@@ -639,7 +646,7 @@ namespace AzureDreamsReimagined
                     AzureHdBrotliCancel();
                     DecodeFailed(finished, "HD texture worker failed or timed out");
                 }
-                FinishDecode(finished, texture);
+                if (_softJobPath != finished) FinishDecode(finished, texture);
                 _nextUploadAt = Time.unscaledTime + (MovementActive ? .2f : .016f);
                 return;
             }
@@ -653,7 +660,8 @@ namespace AzureDreamsReimagined
             _brotliDeadline = Time.unscaledTime + 30f;
             AzureHdBrotliStart(Url("brotli-worker.js"), blob, blob.Length, (int)_manifest[path].rawBytes);
 #else
-            FinishDecode(path, DecodeTexture(path, blob));
+            var decoded = DecodeTexture(path, blob, isRaw: false, sliced: true);
+            if (_softJobPath != path) FinishDecode(path, decoded);
             _nextUploadAt = Time.unscaledTime + (MovementActive ? .2f : .016f);
 #endif
         }
@@ -676,7 +684,7 @@ namespace AzureDreamsReimagined
 
         private static Texture2D DecodeTexture(string path, byte[] blob) => DecodeTexture(path, blob, isRaw: false);
 
-        private static Texture2D DecodeTexture(string path, byte[] blob, bool isRaw)
+        private static Texture2D DecodeTexture(string path, byte[] blob, bool isRaw, bool sliced = false)
         {
             if (!_manifest.TryGetValue(path, out var info)) return null;
             try
@@ -701,27 +709,71 @@ namespace AzureDreamsReimagined
 #endif
                 }
                 if (raw.Length != info.rawBytes) throw new InvalidDataException($"expected {info.rawBytes} bytes, got {raw.Length}");
-                var texture = new Texture2D(info.width, info.height, info.dxt1 ? TextureFormat.DXT1 : TextureFormat.DXT5, info.mips, info.linear)
+                bool native = DxtSoftwareDecoder.NativeSupport;
+                if (!native && sliced)
                 {
-                    // An ExecuteAlways preview can bind this texture while Unity opens a build scene.
-                    hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild,
-                    // Resident banks keep the plain bank name so name-based checks (HasHdResidentArt, atlas reuse) still match.
-                    name = path.StartsWith(ResidentPrefix, StringComparison.Ordinal) ? path.Substring(path.LastIndexOf('/') + 1) : Folder + "/" + path,
-                    filterMode = info.filter,
-                    wrapMode = info.wrap,
-                    // Monster atlases are minified on screen; trilinear mips softened them. Bias toward the sharper level.
-                    mipMapBias = path.StartsWith("Monsters/", StringComparison.Ordinal) ? -0.75f : 0f
-                };
-                texture.LoadRawTextureData(raw);
-                texture.Apply(false, true);
-                Loaded[path] = new Entry { texture = texture, bytes = info.rawBytes, generation = _generation };
-                _loadedBytes += info.rawBytes;
-                return texture;
+                    // Phones: decode over several frames (PumpDecode steps it), register when done.
+                    _softJob = new DxtSoftwareDecoder.Job(raw, info.width, info.height, info.levels, info.dxt1, info.linear);
+                    _softJobPath = path;
+                    return null;
+                }
+                var texture = native
+                    ? new Texture2D(info.width, info.height, info.dxt1 ? TextureFormat.DXT1 : TextureFormat.DXT5, info.mips, info.linear)
+                    : DxtSoftwareDecoder.Decode(raw, info.width, info.height, info.levels, info.dxt1, info.linear);
+                if (native) texture.LoadRawTextureData(raw);
+                return Register(path, info, texture, native);
             }
             catch (Exception exception)
             {
                 DecodeFailed(path, exception.Message);
                 return null;
+            }
+        }
+
+        // Software decode in progress (phones), stepped by PumpDecode within a per-frame time budget.
+        private static DxtSoftwareDecoder.Job _softJob;
+        private static string _softJobPath;
+        private const double SoftDecodeBudgetMs = 6.0;
+
+        /// <summary>Steps the sliced decode; true while it still owns the frame's upload slot.</summary>
+        private static bool StepSoftDecode()
+        {
+            if (_softJob == null) return false;
+            string path = _softJobPath;
+            Texture2D texture = null;
+            try
+            {
+                if (!_softJob.Step(SoftDecodeBudgetMs)) return true;
+                texture = Register(path, _manifest[path], _softJob.Texture, native: false);
+            }
+            catch (Exception exception)
+            {
+                if (_softJob.Texture) UnityEngine.Object.Destroy(_softJob.Texture);
+                DecodeFailed(path, exception.Message);
+            }
+            _softJob = null;
+            _softJobPath = null;
+            FinishDecode(path, texture);
+            return true;
+        }
+
+        private static Texture2D Register(string path, Info info, Texture2D texture, bool native)
+        {
+            {
+                // An ExecuteAlways preview can bind this texture while Unity opens a build scene.
+                texture.hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
+                // Resident banks keep the plain bank name so name-based checks (HasHdResidentArt, atlas reuse) still match.
+                texture.name = path.StartsWith(ResidentPrefix, StringComparison.Ordinal) ? path.Substring(path.LastIndexOf('/') + 1) : Folder + "/" + path;
+                texture.filterMode = info.filter;
+                texture.wrapMode = info.wrap;
+                // Monster atlases are minified on screen; trilinear mips softened them. Bias toward the sharper level.
+                texture.mipMapBias = path.StartsWith("Monsters/", StringComparison.Ordinal) ? -0.75f : 0f;
+                texture.Apply(false, true);
+                // Software-decoded RGBA32 costs 4x DXT5 (8x DXT1): count what the GPU really holds.
+                long bytes = native ? info.rawBytes : info.rawBytes * (info.dxt1 ? 8 : 4);
+                Loaded[path] = new Entry { texture = texture, bytes = bytes, generation = _generation };
+                _loadedBytes += bytes;
+                return texture;
             }
         }
 

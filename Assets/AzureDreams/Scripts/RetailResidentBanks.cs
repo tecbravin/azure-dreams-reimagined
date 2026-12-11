@@ -34,7 +34,7 @@ namespace AzureDreamsReimagined
             ["rhodes_butler"] = "slot80",
             ["shin"] = "sinn",
             ["nico"] = "niko",
-            ["selfi"] = "selfy_equipped",
+            ["selfi"] = "selfy", // Civilian outfit in town; tower visitors explicitly equip her.
             ["patty"] = "paty",
             ["vivian"] = "vivian",
             ["vivian_walk"] = "vivian",

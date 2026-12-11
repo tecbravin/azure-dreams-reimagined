@@ -14,7 +14,7 @@ namespace AzureDreamsReimagined
 
         private void UpdateTowerAmbience()
         {
-            bool wanted = AssetMode.IsReimagined && _area == Area.Tower && _player;
+            bool wanted = ParticlesEnabled && AssetMode.IsReimagined && _area == Area.Tower && _player;
             if (!wanted)
             {
                 if (_towerMist && _towerMist.gameObject.activeSelf) _towerMist.gameObject.SetActive(false);

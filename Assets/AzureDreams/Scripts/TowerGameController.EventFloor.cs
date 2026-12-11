@@ -178,7 +178,9 @@ namespace AzureDreamsReimagined
         private TowerEventNpc SpawnVisitor(GameObject prefab, Vector2Int cell, string character)
         {
             var view = Spawn(prefab, cell, "Floor 2 - " + character);
-            bool retail=character=="Ghosh" && RetailResidentBanks.Apply(view,"ghosh");
+            // The generic NPC id selects town clothes; tower Selfi always has her hat and staff.
+            bool retail=character=="Selfi" ? RetailResidentBanks.ApplyBank(view,"selfy_equipped") :
+                character=="Ghosh" && RetailResidentBanks.Apply(view,"ghosh");
             if (character == "Ghosh" && !retail) UseGhoshFallbackSheet(view);
             var sprite = retail ? null : view.GetComponentInChildren<MonsterTurnSpriteView>();
             view.transform.position = new Vector3(cell.x, TowerGroundY(cell) + (sprite ? 0.55f : 0f), cell.y);
@@ -519,6 +521,7 @@ namespace AzureDreamsReimagined
         private void BeginVisitorDeparture()
         {
             _message = string.Empty;
+            ResetResidentDialoguePose();
             _visitorStage = VisitorStage.Depart;
             _visitorTime = 0f;
         }
@@ -538,6 +541,7 @@ namespace AzureDreamsReimagined
 
         private void ShowVisitorLine()
         {
+            ResetResidentDialoguePose();
             // Floor 2 visitor conversations use the same single-line dialogue
             // presentation as town NPCs, not the tower's combat message history.
             _message = string.Empty;
@@ -574,6 +578,8 @@ namespace AzureDreamsReimagined
                 VisitorSpeaker.Narrator => string.Empty,
                 _ => "Koh"
             }, T(line.English, line.Portuguese), portrait);
+            if (line.Speaker == VisitorSpeaker.Selfi)
+                ApplyResidentDialoguePose(_towerEventSelfi, _visitorPortraitPath);
         }
 
         private Vector3 FrameVisitorEvent(Vector3 playerTarget)
@@ -590,6 +596,7 @@ namespace AzureDreamsReimagined
 
         private void ResetVisitorEvent()
         {
+            ResetResidentDialoguePose();
             _uBoatChaseBusy = false;
             _uBoatChasing = false;
             _uBoatArmed = false;
