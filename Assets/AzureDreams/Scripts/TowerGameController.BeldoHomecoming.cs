@@ -7,7 +7,7 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private const string BeldoHomecomingSeenKey = "tower.beldo_homecoming_seen";
-        private enum HomecomingScene { None, Exterior, Loading, Waiting, Arrival, Reunion, Closing, Credits }
+        private enum HomecomingScene { None, Exterior, Loading, Waiting, Arrival, Reunion, Closing, Credits, Epilogue }
         private HomecomingScene _homecomingScene;
         private Coroutine _homecomingRoutine;
         private GameObject _homecomingCast;
@@ -26,63 +26,78 @@ namespace AzureDreamsReimagined
         private static readonly string[] HomecomingGuests =
         {
             "wreath", "weedy", "nico", "fur", "selfi", "patty", "vivian", "mia", "cherrl",
-            "ghosh", "jorda", "aunt", "grandpa"
+            "ghosh", "jorda", "aunt", "grandpa",
+            // Speakers 35, 36, 46, 52, 53 and 60 of the original scene.
+            "temple_dai", "temple_kicca", "family_uncle", "bar_hunter_1", "bar_hunter_2", "extra_bowling_customer"
         };
 
-        // Adapted reunion dialogue; it does not advance or require any romance quest.
+        // TOWN.BIN 0x41249E–0x412B2A.
         private static readonly (string Speaker, string En, string Pt)[] HomecomingWaitingLines =
         {
-            ("Wreath", "The rain still hasn't stopped... {name}, please come home safely.",
-                "A chuva ainda não parou... {name}, por favor, volte em segurança."),
-            ("Weedy", "Everyone came to wait for my brother. He'll be back, won't he?",
-                "Todo mundo veio esperar pelo meu irmão. Ele vai voltar, não vai?"),
-            ("Nico", "Of course he will. He promised he'd come back.",
-                "Claro que vai. Ele prometeu que voltaria."),
-            ("Ghosh", "Listen... someone is at the door.", "Escutem... tem alguém na porta.")
+            ("Hunter", "In any case, that’s great.\n{name} made it to the top level.", "De qualquer forma, isso é ótimo.\n{name} chegou ao último andar."),
+            ("Hunter", "No kidding.\nIt hurts inside to accept it, but he did make it there first.", "Pois é.\nDói admitir, mas ele chegou lá primeiro."),
+            ("Hunter", "Regardless, it doesn’t mean I’m no longer going treasure hunting at the tower.\nPersonally, I’m committed to continue.",
+                "Mesmo assim, não vou deixar de caçar tesouros na torre.\nEu, pelo menos, vou continuar."),
+            ("Dai", "Aw, man!\nIf only I were ten years younger.", "Ah, cara!\nSe eu fosse dez anos mais novo..."),
+            ("Kicca", "What are you talking about!\nWho was it that went to the tower with that kid’s father, just to wet your pants at the first level and come running home!?",
+                "Do que você está falando?!\nQuem foi que entrou na torre com o pai desse garoto, molhou as calças no primeiro andar e voltou correndo para casa?!"),
+            ("Dai", "What did you say, you poop face!", "O que você disse, sua cara de cocô?!"),
+            ("Kicca", "You picking a fight with me!?", "Está querendo brigar comigo?!"),
+            ("Aunt", "{name}’s late.  It’s already been four half days since the monster ahead of him said [He’s on his way].",
+                "O {name} está demorando. Já faz dois dias que o monstro que veio na frente disse que ele estava a caminho."),
+            ("Weedy", "Hey look outside, a water shower!\nIt’s water, water!", "Ei, olhem lá fora, um chuveiro!\nÉ água, água!"),
+            ("Grandpa", "That’s called rain.\nThat’s right, you’ve never seen rain before.", "Isso se chama chuva.\nÉ verdade, você nunca viu chuva."),
+            ("Grandpa", "I remember, that was...", "Eu me lembro, foi quando..."),
+            ("Wreath", "He’s fine.\nI just know that {name} is okay.", "Ele está bem.\nEu sei que o {name} está bem."),
+            ("Wreath", "I believe...", "Eu acredito..."),
+            ("Wreath", "{name}...?", "{name}...?")
         };
 
-        private static readonly (string Speaker, string En, string Pt)[] HomecomingReunionLines =
+        // 0x412B4F–0x412C4F, 0x412093–0x41233A (only the girlfriends he has), 0x412C83 and 0x41244A.
+        // Ghosh, Jorda and Kewne have no line in the original: theirs are the remake's.
+        private (string Speaker, string En, string Pt)[] BuildHomecomingReunion()
         {
-            ("Weedy", "{name}! You're home!", "{name}! Você voltou!"),
-            ("Wreath", "Welcome home, {name}. We've all been waiting for you.",
-                "Bem-vindo a casa, {name}. Estávamos todos esperando por você."),
-            ("{name}", "I'm home. Beldo is defeated... it's finally over.",
-                "Eu voltei. Beldo foi derrotado... finalmente acabou."),
-            ("Nico", "You made us worry! Don't ever disappear like that again.",
-                "Você deixou todo mundo preocupado! Nunca mais suma desse jeito."),
-            ("Fur", "Come inside. You're soaked! We can hear the whole story once you're warm.",
-                "Entre logo. Você está encharcado! Depois de se aquecer, você conta tudo."),
-            ("Selfi", "I knew you'd make it. Still... I'm glad you're here.",
-                "Eu sabia que você conseguiria. Mesmo assim... que bom que você está aqui."),
-            ("Patty", "There's food for everyone. You must be starving!",
-                "Tem comida para todo mundo. Você deve estar morrendo de fome!"),
-            ("Vivian", "Monsbaiya's hero deserves a proper welcome!",
-                "O herói de Monsbaiya merece uma recepção de verdade!"),
-            ("Mia", "There will be time for the Tower's secrets later. Today, just rest.",
-                "Os segredos da Torre podem esperar. Hoje, apenas descanse."),
-            ("Cherrl", "Thank you for coming back to us, {name}.",
-                "Obrigada por voltar para nós, {name}."),
-            ("Ghosh", "Well... you did it. I'll admit it: I'm glad you're safe.",
-                "Bem... você conseguiu. Eu admito: estou feliz que você esteja bem."),
-            ("Jorda", "May this house always shelter those who return to it.",
-                "Que esta casa sempre acolha aqueles que voltam para ela."),
-            ("Aunt", "Let's get you out of those wet clothes before you catch a cold.",
-                "Vamos tirar essa roupa molhada antes que você pegue um resfriado."),
-            ("Grandpa", "Rain in the desert... and everyone together again. What a day.",
-                "Chuva no deserto... e todos reunidos outra vez. Que dia!"),
-            ("Kewne", "We made it home, {name}.", "Conseguimos voltar para casa, {name}."),
-            ("Wreath", "You don't have to say anything else tonight. You're home.",
-                "Não precisa dizer mais nada esta noite. Você está em casa.")
-        };
+            var lines = new List<(string, string, string)>
+            {
+                ("Customer", "He’s come back!", "Ele voltou!"),
+                ("Uncle", "He has returned!", "Ele retornou!"),
+                ("Hunter", "Hey, you’ve done it!", "Ei, você conseguiu!"),
+                ("Hunter", "All right, you went and did it!", "Isso aí, você foi lá e fez!"),
+                ("Kicca", "Congratulations!", "Parabéns!"),
+                ("Aunt", "Congratulations, {name}!", "Parabéns, {name}!"),
+                ("{name}", "Thank you, everyone", "Obrigado a todos.")
+            };
+            var reputation = TownReputation.Read();
+            void Girl(int flag, string name, string en, string pt) { if (reputation.IsFlagSet(flag)) lines.Add((name, en, pt)); }
+            Girl(5232, "Fur", "{name}!\nYou did well! Congratulations!", "{name}!\nVocê mandou bem! Parabéns!");
+            Girl(5242, "Patty", "{name}!\nCongratulations!\nI’m glad for you!", "{name}!\nParabéns!\nEstou tão feliz por você!");
+            Girl(5234, "Selfi", "Mr. {name}, sir!\nThis is a truly joyful moment!", "Sr. {name}!\nQue momento verdadeiramente feliz!");
+            Girl(5238, "Vivian", "{name}!\nCongratulations.", "{name}!\nParabéns.");
+            Girl(5236, "Mia", "Mr. {name}!\nI’d just like to say congratulations!", "Sr. {name}!\nEu só queria dizer parabéns!");
+            Girl(5240, "Cherrl", "{name}!\nCongratulations, from the bottom of my heart!", "{name}!\nParabéns, do fundo do meu coração!");
+            Girl(5230, "Nico", "{name}!\nCongratulations!  You did it!", "{name}!\nParabéns! Você conseguiu!");
+            lines.Add(("Ghosh", "Well... you did it. I'll admit it: I'm glad you're safe.", "Bem... você conseguiu. Eu admito: estou feliz que você esteja bem."));
+            lines.Add(("Jorda", "May this house always shelter those who return to it.", "Que esta casa sempre acolha aqueles que voltam para ela."));
+            if (!KewneDeparted) lines.Add(("Kewne", "We made it home, {name}.", "Conseguimos voltar para casa, {name}."));
+            lines.Add(("Weedy", "It looks like it’s stopped raining.", "Parece que parou de chover."));
+            // Cherrl when she is his girlfriend; otherwise "another townsperson".
+            lines.Add((reputation.IsFlagSet(5240) ? "Cherrl" : "Aunt", "Hey, the blue sky...", "Olhem, o céu azul..."));
+            return lines.ToArray();
+        }
 
-        // Rejecting Kewne in Beldo's finale removes him from the reunion too.
         private (string Speaker, string En, string Pt)[] _homecomingReunion;
 
         private static bool KewneDeparted => TownRetailScriptFlags.CreatePersistent().IsFlagSet(KewneDepartedFlag);
 
-        private (string Speaker, string En, string Pt)[] HomecomingReunion => _homecomingReunion ??= KewneDeparted
-            ? System.Array.FindAll(HomecomingReunionLines, line => line.Speaker != "Kewne")
-            : HomecomingReunionLines;
+        private (string Speaker, string En, string Pt)[] HomecomingReunion => _homecomingReunion ??= BuildHomecomingReunion();
+
+        // 0x415AA6, shown on black after the credits.
+        private static readonly (string En, string Pt)[] HomecomingEpilogue =
+        {
+            ("As long as you have the will for adventure, the adventures of {name} will not end here.",
+                "Enquanto você tiver vontade de se aventurar, as aventuras de {name} não vão terminar aqui."),
+            ("You can continue your adventures from here on.\nPlease enjoy", "Você pode continuar suas aventuras a partir daqui.\nDivirta-se")
+        };
 
         private void StartBeldoHomecoming(string returnMessage = null)
         {
@@ -149,6 +164,10 @@ namespace AzureDreamsReimagined
             ClearHomecomingCast();
             StopHomecomingRain();
             yield return PlayBeldoCredits();
+            _homecomingLine = 0;
+            _homecomingBlack = 1f;
+            _homecomingScene = HomecomingScene.Epilogue;
+            while (_homecomingScene == HomecomingScene.Epilogue) yield return null;
             TownSaveVariables.SetBool(BeldoHomecomingSeenKey, true);
             TownSaveVariables.SetInt(WreathHomecomingKey, (int)WreathHomecoming.Seen);
             PlayAreaMusic("KohHouseTheme.mp3");
@@ -200,12 +219,14 @@ namespace AzureDreamsReimagined
             var footprint = HouseFootprints[HouseIndex];
             if (HouseIndex == 0)
                 footprint = Rect.MinMaxRect(32f - footprint.xMax, footprint.yMin, 32f - footprint.xMin, footprint.yMax);
-            for (int radius = 1; radius <= 10; radius++)
+            // The level 1 house is small: once the normal spacing is used up, the rest stand closer together.
+            for (int pass = 0; pass < 2; pass++)
+            for (int radius = 1; radius <= (pass == 0 ? 10 : 18); radius++)
             for (int z = -radius; z <= radius; z++)
             for (int x = -radius; x <= radius; x++)
             {
                 if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) != radius) continue;
-                point = new Vector3(_homecomingFocus.x + x * .9f, 0f, _homecomingFocus.z + z * 1.1f);
+                point = new Vector3(_homecomingFocus.x + x * (pass == 0 ? .9f : .45f), 0f, _homecomingFocus.z + z * (pass == 0 ? 1.1f : .55f));
                 var cell = new Vector2Int(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.z));
                 if (IsInHomeBedroom(HouseIndex, cell)) continue;
                 if (point.x < footprint.xMin + .65f || point.x > footprint.xMax - .65f ||
@@ -218,7 +239,7 @@ namespace AzureDreamsReimagined
                 if (HomecomingFurnitureNear(point, HomecomingBodyRadius)) continue;
                 bool occupied = false;
                 foreach (var placed in _homecomingPlaces)
-                    if ((placed - point).sqrMagnitude < .64f) { occupied = true; break; }
+                    if ((placed - point).sqrMagnitude < (pass == 0 ? .64f : .3f)) { occupied = true; break; }
                 if (occupied) continue;
                 _homecomingPlaces.Add(point);
                 return true;
@@ -252,7 +273,7 @@ namespace AzureDreamsReimagined
                 foreach (var resident in _interior.residentPrefabs)
                     if (resident && resident.GetComponent<NPCController>()?.npcId == id) { prefab = resident; break; }
             if (!prefab && id == "jorda") prefab = _prologuePriest;
-            if (!prefab && id is "aunt" or "grandpa") prefab = FindStoryResidentPrefab("dar");
+            if (!prefab) prefab = FindStoryResidentPrefab("dar"); // the retail bank below gives each one its body
             if (!prefab || !TryHomecomingPlace(out var point))
             {
                 Debug.LogWarning("Homecoming guest could not be placed: " + id);
@@ -281,9 +302,21 @@ namespace AzureDreamsReimagined
                 HandleBeldoCreditsSkip();
                 return true;
             }
+            if (_homecomingScene == HomecomingScene.Epilogue)
+            {
+                if (_interact?.WasPressedThisFrame() == true || _cancel?.WasPressedThisFrame() == true) AdvanceHomecomingEpilogue();
+                return true;
+            }
             if ((_homecomingScene is HomecomingScene.Waiting or HomecomingScene.Reunion) && _homecomingBlack <= 0f &&
                 _interact?.WasPressedThisFrame() == true) AdvanceHomecoming();
             return true;
+        }
+
+        private void AdvanceHomecomingEpilogue()
+        {
+            if (_homecomingScene != HomecomingScene.Epilogue) return;
+            if (++_homecomingLine >= HomecomingEpilogue.Length) _homecomingScene = HomecomingScene.Closing;
+            PlayRetailSound(RetailSfx.Confirm);
         }
 
         private void AdvanceHomecoming()
@@ -296,6 +329,16 @@ namespace AzureDreamsReimagined
             PlayRetailSound(RetailSfx.Confirm);
         }
 
+        private static string HomecomingSpeakerLabel(string speaker) => speaker switch
+        {
+            "Hunter" => T("Hunter", "Caçador"),
+            "Customer" => T("Customer", "Cliente"),
+            "Uncle" => T("Uncle", "Tio"),
+            "Aunt" => T("Aunt", "Tia"),
+            "Grandpa" => T("Grandpa", "Vovô"),
+            _ => speaker
+        };
+
         private void DrawBeldoHomecoming(float width, float height)
         {
             if (_homecomingScene == HomecomingScene.Credits)
@@ -304,6 +347,17 @@ namespace AzureDreamsReimagined
                 return;
             }
             var screen = new Rect(0, 0, width, height);
+            if (_homecomingScene == HomecomingScene.Epilogue)
+            {
+                DrawHudFill(screen, Color.black);
+                var page = HomecomingEpilogue[Mathf.Clamp(_homecomingLine, 0, HomecomingEpilogue.Length - 1)];
+                string text = ResolveHeroName(T(page.En, page.Pt));
+                float textHeight = CachedTextHeight(_dialogueTextStyle, text, width * .7f) + 12f;
+                var area = new Rect(width * .15f, (height - textHeight) * .5f, width * .7f, textHeight);
+                DrawHudText(area, text, _dialogueTextStyle);
+                DrawContinuePrompt(new Rect(area.x, area.y, area.width, area.height + 40f), AdvanceHomecomingEpilogue);
+                return;
+            }
             DrawHudFill(screen, new Color(.035f, .055f, .12f, _homecomingScene == HomecomingScene.Exterior ? .40f : .10f));
             if (_homecomingScene == HomecomingScene.Exterior)
                 for (int i = 0; i < 110; i++)
@@ -318,12 +372,12 @@ namespace AzureDreamsReimagined
                 var lines = _homecomingScene == HomecomingScene.Waiting ? HomecomingWaitingLines : HomecomingReunion;
                 var line = lines[Mathf.Clamp(_homecomingLine, 0, lines.Length - 1)];
                 string speaker = ResolveHeroName(line.Speaker);
-                string body = ResolveHeroName(T(line.En, line.Pt));
+                string body = ResolveHeroName(GameLanguage.Dialogue(line.Speaker, line.En, line.Pt));
                 var box = new Rect(width * .065f, height * .73f, width * .87f, height * .23f);
                 // Koh's own lines show his Redesigned portrait (Koh_variant0; no Classic portrait exists).
                 DrawDialoguePortrait(line.Speaker == "{name}" ? ComedyKohPortrait(0) : FindDialoguePortrait(speaker), box);
                 DrawDialogueFrame(box);
-                DrawSpeakerWindow(box, speaker);
+                DrawSpeakerWindow(box, HomecomingSpeakerLabel(speaker));
                 DrawDialogueText(WindowDesignSystem.Content(box, footer: true), body, body);
                 DrawContinuePrompt(box, AdvanceHomecoming);
             }

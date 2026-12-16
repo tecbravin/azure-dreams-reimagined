@@ -67,7 +67,7 @@ namespace AzureDreamsReimagined
             // Monster Loupe reveals live enemies throughout this floor, including off-screen rooms.
             if (_seeMonsters) return true;
             if (!_gameCamera || _towerArrivalPlaying || IsInvisible(enemy.Actor)) return false;
-            if (!FamiliarHasSight(_playerCell, enemy.Cell)) return false;
+            if (!MinimapHasSight(enemy.Cell)) return false;
             // Use a cell-sized body volume: no renderer searches or allocations while drawing UI.
             var body = new Bounds(enemy.View.transform.position + Vector3.up * .5f, Vector3.one);
             return GeometryUtility.TestPlanesAABB(_monsterVisibilityPlanes, body);
@@ -165,18 +165,20 @@ namespace AzureDreamsReimagined
                 if (TrapAt(cell) is { IsRevealed: true, IsRevealedOnMinimap: false } trap &&
                     IsInKohsTrapRoom(cell, roomIndex))
                     trap.Reveal();
-            if (fullFloor) return;
+            if (fullFloor || !_mapProcessedCells.Add(_playerCell)) return;
+            using var terrainMarker = MinimapTerrainMarker.Auto();
+            MinimapTerrainSearches++;
+            bool pixelsChanged = false;
 
-            if (roomIndex >= 0)
+            if (roomIndex >= 0 && _revealedMapRooms.Add(roomIndex))
             {
-                _revealedMapRooms.Add(roomIndex);
                 var room = _towerFloorLayout.Dungeon.Rooms[roomIndex];
                 // Reveal the whole room and its doorway edge immediately on entry.
-                // Repeat when Koh moves so terrain changes cannot leave holes in a known room.
+                // Topology invalidation clears the room cache when the floor changes.
                 for (int y = Mathf.Max(0, room.Y - 1); y < Mathf.Min(size, room.Y + room.Height + 1); y++)
                     for (int x = Mathf.Max(0, room.X - 1); x < Mathf.Min(size, room.X + room.Width + 1); x++)
                         if (IsMinimapWalkable(new Vector2Int(x, y)))
-                            _mapPixels[y * size + x] = MapFloorColor;
+                            pixelsChanged |= RevealMinimapPixel(y * size + x);
             }
 
             // Search along the floor so nearby corridors behind walls stay hidden.
@@ -188,7 +190,7 @@ namespace AzureDreamsReimagined
             {
                 var (cell, steps) = _mapSearch.Dequeue();
                 if (IsMinimapWalkable(cell) && (!UsesManagedTowerLayout || BellRoomAt(cell) < 0))
-                    _mapPixels[cell.y * size + cell.x] = MapFloorColor;
+                    pixelsChanged |= RevealMinimapPixel(cell.y * size + cell.x);
                 if (steps == CorridorRevealSteps) continue;
                 foreach (var direction in MinimapSteps)
                 {
@@ -198,8 +200,13 @@ namespace AzureDreamsReimagined
                 }
             }
 
-            _mapTexture.SetPixels32(_mapPixels);
-            _mapTexture.Apply(false, false);
+            if (pixelsChanged)
+            {
+                using var uploadMarker = MinimapUploadMarker.Auto();
+                _mapTexture.SetPixels32(_mapPixels);
+                _mapTexture.Apply(false, false);
+                MinimapTextureUploads++;
+            }
         }
 
 
@@ -208,8 +215,8 @@ namespace AzureDreamsReimagined
             if (_mapTexture) Destroy(_mapTexture);
             _mapTexture = null;
             _mapPixels = null;
-            _mapLastPlayerCell = null;
-            _revealedMapRooms.Clear();
+            InvalidateMinimapTopology();
+            _mapSight.Clear();
             _revealedMapItems.Clear();
             _seeAllItems = _seeMonsters = _seeElevator = false;
             CloseMinimap();
@@ -233,15 +240,71 @@ namespace AzureDreamsReimagined
         }
 
         // Screen-space (GUI, top-left origin) rectangle of the minimap panel as DrawMinimap places it.
-        private static Rect MinimapPanelRect(float expansion)
+        private Rect MinimapPanelRect(float expansion)
         {
             float shortSide = Mathf.Min(Screen.width, Screen.height);
-            float sidebarSize = shortSide * 0.20f;
-            float mapSize = Mathf.Lerp(sidebarSize, shortSide * 0.76f, expansion);
-            float sidebarY = Screen.height * .5f;
-            var center = Vector2.Lerp(new Vector2(Screen.width - shortSide * 0.035f - sidebarSize * 0.5f, sidebarY),
+            float sidebarSize = shortSide * 0.30f;
+            Rect sidebar = PlaceSidebarMinimap(sidebarSize, shortSide * .035f);
+            float mapSize = Mathf.Lerp(sidebar.width, shortSide * 0.76f, expansion);
+            var center = Vector2.Lerp(sidebar.center,
                 new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), expansion);
             return new Rect(center.x - mapSize * 0.5f, center.y - mapSize * 0.5f, mapSize, mapSize);
+        }
+
+        private Rect _sidebarMapAvoidanceRect;
+        private float _sidebarMapRequestedSize;
+        private Rect _sidebarMapSafeRect;
+
+        private Rect PlaceSidebarMinimap(float size, float margin)
+        {
+            var screenSafe = Screen.safeArea;
+            var safe = new Rect(screenSafe.x, Screen.height - screenSafe.yMax, screenSafe.width, screenSafe.height);
+            if (safe.width <= 0f || safe.height <= 0f) safe = new Rect(0f, 0f, Screen.width, Screen.height);
+            size = Mathf.Min(size, Mathf.Min(safe.width, safe.height));
+            float right = Mathf.Max(safe.xMin, safe.xMax - size - margin);
+            float left = Mathf.Min(safe.xMax - size, safe.xMin + margin);
+            float middleY = Mathf.Clamp(Screen.height * .5f - size * .5f, safe.yMin, safe.yMax - size);
+            var preferred = new Rect(right, middleY, size, size);
+            if (!MinimapOverlapsControls(preferred, 8f)) return preferred;
+            if (Mathf.Approximately(_sidebarMapRequestedSize, size) && _sidebarMapSafeRect == safe &&
+                safe.Contains(_sidebarMapAvoidanceRect.min) && safe.Contains(_sidebarMapAvoidanceRect.max - Vector2.one) &&
+                !MinimapOverlapsControls(_sidebarMapAvoidanceRect, 8f)) return _sidebarMapAvoidanceRect;
+
+            // Search from the right toward the left and retain the closest clear position
+            // to mid-height. Bounds come from the actual controls after size/handedness.
+            Rect best = new Rect(safe.center, Vector2.zero);
+            float bestDistance = float.PositiveInfinity;
+            // Extremely cramped/custom control layouts may have no free square at the
+            // requested size. Fit only in that case; never cover a control as a fallback.
+            for (int fit = 0; fit < 12 && float.IsPositiveInfinity(bestDistance); fit++)
+            {
+                float candidateSize = size * Mathf.Pow(.9f, fit);
+                float candidateRight = Mathf.Max(safe.xMin, safe.xMax - candidateSize - margin);
+                for (int column = 0; column <= 8; column++)
+                    for (int row = 0; row <= 12; row++)
+                    {
+                        var candidate = new Rect(Mathf.Lerp(candidateRight, left, column / 8f),
+                            Mathf.Lerp(safe.yMin, safe.yMax - candidateSize, row / 12f), candidateSize, candidateSize);
+                        if (MinimapOverlapsControls(candidate, 8f)) continue;
+                        float distance = (candidate.center - preferred.center).sqrMagnitude;
+                        if (distance >= bestDistance) continue;
+                        best = candidate;
+                        bestDistance = distance;
+                    }
+            }
+            _sidebarMapAvoidanceRect = best;
+            _sidebarMapRequestedSize = size;
+            _sidebarMapSafeRect = safe;
+            return best;
+        }
+
+        private bool MinimapOverlapsControls(Rect map, float gap)
+        {
+            if (!_mobileControls) return false;
+            return _mobileControls.TryVisibleControlsBounds(out float bottom, out float top,
+                map.xMin - gap, map.xMax + gap, Screen.height - map.yMin + gap) &&
+                bottom < Screen.height - map.yMin + gap &&
+                top > Screen.height - map.yMax - gap;
         }
 
         // A released click/tap this frame while the minimap is visible. Taps on the mobile
@@ -272,6 +335,7 @@ namespace AzureDreamsReimagined
 
             var map = MinimapPanelRect(_mapExpansion);
             float mapSize = map.width;
+            if (mapSize <= 0f) return;
             Vector2 center = map.center;
             float opacity = Mathf.Lerp(Mathf.Lerp(0.78f, 0.42f, _mapExpansion), 1f, _mapBlackout);
             Color previousColor = GUI.color;

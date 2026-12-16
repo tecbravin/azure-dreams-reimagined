@@ -53,7 +53,9 @@ def backup(path):
 def install(who,plan,frames,records):
     from build_streamed_hd_art import bleed,encode_chain
     from fix_minigame_resident_grounding import measure
-    key='Town/Residents/Retail/'+plan['bank'];blob=P/('Assets/StreamingAssets/HdArt/'+key+'.dxt5z')
+    key='Town/Residents/Retail/'+plan['bank']
+    embedded=RES/('BaseGameData/'+key+'.bytes')
+    blob=embedded if embedded.exists() else P/('Assets/StreamingAssets/HdArt/'+key+'.dxt5z')
     meta=RES/('Reimagined/'+key+'.json');info=P/('Validation/HdMove/Info/'+key+'.dxt5z.info')
     old=json.loads(backup(meta).read_text());oldraw=gzip.decompress(backup(blob).read_bytes())
     before=backup(MANIFEST)

@@ -124,6 +124,8 @@ namespace AzureDreamsReimagined
             _homeBathKoh = _homeBathRoom.AddActor(HomeBathKoh[rank], useHdBath ? hdBath : atlas);
             _homeBathKoh.PixelScale = useHdBath ? 3f : 1f;
             _homeBathKoh.Pivot = new Vector2(.5f, 27f / 96f);
+            // Raise Koh above the deeper tub rim without moving the water, camera or retail ordering anchor.
+            if (rank == 2) _homeBathKoh.VerticalOffset = .55f;
             SetHomeBathPose(BathFrontPose);
             _homeBathActors.Clear();
             _homeBathActors.Add(_homeBathKoh);

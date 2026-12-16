@@ -14,14 +14,14 @@ namespace AzureDreamsReimagined
     /// </summary>
     public sealed partial class TowerGameController
     {
-        private static readonly Dictionary<(GUIStyle Source, int Size), GUIStyle> CrispStyles = new();
+        private static readonly CrispStyleCache<(GUIStyle Source, int Size), GUIStyle> CrispStyles = new(4096, 512);
         private static readonly GUIContent CrispContent = new();
 
         private static void CrispLabel(Rect rect, string text) => CrispLabel(rect, text, GUI.skin.label);
 
         private static void CrispLabel(Rect rect, string text, GUIStyle style)
         {
-            CrispContent.text = text;
+            CrispContent.text = GameLanguage.Localize(text);
             CrispContent.image = null;
             CrispContent.tooltip = null;
             CrispLabel(rect, CrispContent, style);
@@ -29,21 +29,22 @@ namespace AzureDreamsReimagined
 
         private static void CrispLabel(Rect rect, GUIContent content, GUIStyle style)
         {
-            // A label only paints (its tooltip is also resolved while painting): Layout and input
+            // Draw directly: GUI.Label allocates a control ID, which would shift the
+            // buttons after it on Repaint only and lose their mouse capture. Layout and input
             // events have nothing to do, so skip them instead of running the label code 2-4x a frame.
             if (Event.current.type != EventType.Repaint || content == null) return;
             if (GUI.color.a * GUI.contentColor.a <= 0.002f) return; // fully faded out: nothing to draw
             style ??= GUI.skin.label;
             if (!TryCrispScale(out float scale))
             {
-                GUI.Label(rect, content, style);
+                style.Draw(rect, content, false, false, false, false);
                 return;
             }
             var matrix = GUI.matrix;
             var screenRect = CrispScreenRect(rect, matrix, scale);
             var crisp = CrispFittedStyle(style, content.text, rect, screenRect, scale);
             GUI.matrix = matrix * Matrix4x4.Scale(new Vector3(1f / scale, 1f / scale, 1f));
-            try { GUI.Label(screenRect, content, crisp); }
+            try { crisp.Draw(screenRect, content, false, false, false, false); }
             finally { GUI.matrix = matrix; }
         }
 
@@ -53,8 +54,9 @@ namespace AzureDreamsReimagined
         /// pixel) in both axes. It used to be (1, 2) virtual pixels scaled by the GUI matrix -
         /// 2 x 4.5 screen pixels on 1080p - which read as a smeared double image under the text.
         /// </summary>
-        private static void CrispShadowLabel(Rect rect, string text, GUIStyle style, Color shadow)
+        private static void CrispShadowLabel(Rect rect, string text, GUIStyle style, Color shadow, bool localize = true)
         {
+            if (localize) text = GameLanguage.Localize(text);
             if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
             if (GUI.color.a * GUI.contentColor.a <= 0.002f) return; // fully faded out: nothing to draw
             style ??= GUI.skin.label;
@@ -67,9 +69,9 @@ namespace AzureDreamsReimagined
                 if (!TryCrispScale(out float scale))
                 {
                     GUI.contentColor = shadow;
-                    GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), CrispContent, style);
+                    style.Draw(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), CrispContent, false, false, false, false);
                     GUI.contentColor = previous;
-                    GUI.Label(rect, CrispContent, style);
+                    style.Draw(rect, CrispContent, false, false, false, false);
                     return;
                 }
                 var matrix = GUI.matrix;
@@ -80,10 +82,10 @@ namespace AzureDreamsReimagined
                 try
                 {
                     GUI.contentColor = shadow;
-                    GUI.Label(new Rect(screenRect.x + offset, screenRect.y + offset, screenRect.width, screenRect.height),
-                        CrispContent, crisp);
+                    crisp.Draw(new Rect(screenRect.x + offset, screenRect.y + offset, screenRect.width, screenRect.height),
+                        CrispContent, false, false, false, false);
                     GUI.contentColor = previous;
-                    GUI.Label(screenRect, CrispContent, crisp);
+                    crisp.Draw(screenRect, CrispContent, false, false, false, false);
                 }
                 finally { GUI.matrix = matrix; }
             }
@@ -103,7 +105,7 @@ namespace AzureDreamsReimagined
         // the label on top with CrispLabel. Where crisp drawing is not safe it is a plain GUI.Button.
         private static readonly GUIContent CrispButtonText = new();
         private static readonly GUIContent CrispButtonChrome = new();
-        private static readonly Dictionary<GUIStyle, GUIStyle> CrispButtonTextStyles = new();
+        private static readonly CrispStyleCache<GUIStyle, GUIStyle> CrispButtonTextStyles = new(1024, 128);
 
         private static bool CrispButton(Rect rect, string text) => CrispButton(rect, text, GUI.skin.button);
 
@@ -111,7 +113,7 @@ namespace AzureDreamsReimagined
 
         private static bool CrispButton(Rect rect, string text, GUIStyle style)
         {
-            CrispButtonText.text = text;
+            CrispButtonText.text = GameLanguage.Localize(text);
             CrispButtonText.image = null;
             CrispButtonText.tooltip = null;
             return CrispButton(rect, CrispButtonText, style);
@@ -137,6 +139,7 @@ namespace AzureDreamsReimagined
         {
             // InputActions own keyboard confirmation. Do not let IMGUI submit a
             // focused button again on Space; text fields still receive their spaces.
+            DrawPointerButtonFeedback(rect, style);
             if (ConsumeMobileGuiTap(rect)) return true;
             var current = Event.current;
             var type = current.type;
@@ -144,7 +147,7 @@ namespace AzureDreamsReimagined
                 type is EventType.KeyDown or EventType.KeyUp;
             if (!space)
             {
-                bool clicked = GUI.Button(rect, content, style);
+                bool clicked = GUI.Button(rect, content, style) && !ListDragSuppressesClick;
                 if (clicked) _mobileTapConsumedFrame = Time.frameCount;
                 return clicked;
             }
@@ -189,9 +192,23 @@ namespace AzureDreamsReimagined
         // exactly at the virtual size (layouts shrink labels until they just fit) can come out a
         // little wider/taller when rasterized at the real size, and its end got clipped. Re-measure
         // at the real size and step the font down until it fits again (cached per text and box).
-        private static readonly Dictionary<(GUIStyle Style, string Text, int Width, int Height, int Size), int> CrispFitSizes = new();
+        private readonly struct CrispFitEntry
+        {
+            internal readonly (GUIStyle Style, string Text, int Width, int Height, int Size) Key;
+            internal readonly int Size;
+
+            internal CrispFitEntry((GUIStyle Style, string Text, int Width, int Height, int Size) key, int size)
+            {
+                Key = key;
+                Size = size;
+            }
+        }
+
+        private static readonly Dictionary<(GUIStyle Style, string Text, int Width, int Height, int Size), LinkedListNode<CrispFitEntry>> CrispFitSizes = new();
+        private static readonly LinkedList<CrispFitEntry> CrispFitLru = new();
         private static readonly GUIContent CrispMeasure = new();
         private const int MaxCrispFitEntries = 4096;
+        private const int CrispFitEvictionBatch = MaxCrispFitEntries / 8;
 
         private static GUIStyle CrispFittedStyle(GUIStyle source, string text, Rect virtualRect, Rect screenRect, float scale)
         {
@@ -199,7 +216,8 @@ namespace AzureDreamsReimagined
             if (string.IsNullOrEmpty(text)) return style;
             int width = Mathf.RoundToInt(screenRect.width), height = Mathf.RoundToInt(screenRect.height);
             var key = (source, text, width, height, style.fontSize);
-            if (!CrispFitSizes.TryGetValue(key, out int size))
+            int size;
+            if (!TryGetCrispFitSize(key, out size))
             {
                 size = style.fontSize;
                 CrispMeasure.text = text;
@@ -211,7 +229,7 @@ namespace AzureDreamsReimagined
                 bool fitHeight = wrap
                     ? source.CalcHeight(CrispMeasure, virtualRect.width) <= virtualRect.height + 0.5f
                     : virtualSize.y <= virtualRect.height + 0.5f;
-                // Screen pixels: never below the 14 px virtual floor (MinTextSize) at this scale.
+                // Screen pixels: never below the virtual minimum (MinTextSize) at this scale.
                 int minimum = Mathf.Min(style.fontSize, Mathf.Max(Mathf.FloorToInt(style.fontSize * 0.7f),
                     Mathf.FloorToInt(MinTextSize * scale)));
                 while (size > minimum && (fitWidth || fitHeight))
@@ -227,10 +245,40 @@ namespace AzureDreamsReimagined
                     if (!overflows) break;
                     size--;
                 }
-                if (CrispFitSizes.Count >= MaxCrispFitEntries) CrispFitSizes.Clear();
-                CrispFitSizes[key] = size;
+                if (CrispFitSizes.Count >= MaxCrispFitEntries) EvictOldestCrispFitEntries();
+                var node = CrispFitLru.AddLast(new CrispFitEntry(key, size));
+                CrispFitSizes[key] = node;
             }
             return size == style.fontSize ? style : CrispStyle(source, scale, size);
+        }
+
+        private static bool TryGetCrispFitSize((GUIStyle Style, string Text, int Width, int Height, int Size) key, out int size)
+        {
+            if (!CrispFitSizes.TryGetValue(key, out var cached))
+            {
+                size = 0;
+                return false;
+            }
+
+            if (cached != CrispFitLru.Last)
+            {
+                CrispFitLru.Remove(cached);
+                CrispFitLru.AddLast(cached);
+            }
+            size = cached.Value.Size;
+            return true;
+        }
+
+        private static void EvictOldestCrispFitEntries()
+        {
+            int count = Mathf.Min(CrispFitEvictionBatch, CrispFitLru.Count);
+            for (int i = 0; i < count; i++)
+            {
+                var oldest = CrispFitLru.First;
+                if (oldest == null) break;
+                CrispFitSizes.Remove(oldest.Value.Key);
+                CrispFitLru.RemoveFirst();
+            }
         }
 
         private static GUIStyle CrispStyle(GUIStyle source, float scale, int sizeOverride = 0)

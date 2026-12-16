@@ -64,7 +64,10 @@ namespace AzureDreamsReimagined
                     _eligible[i] = enabled && _freeStart[i];
                 }
                 _positions[i] = position;
-                if (_freeStart[i] && (position - _origins[i]).sqrMagnitude > slop * slop) Claim(i);
+                // Disabled gesture mode includes prologue/dialogue menus. A small
+                // finger drift there must not claim the touch and suppress the
+                // release consumed by IMGUI dialogue choices/continue buttons.
+                if (enabled && _freeStart[i] && (position - _origins[i]).sqrMagnitude > slop * slop) Claim(i);
                 if (_claimed[i]) _claimedCount++;
                 if (!enabled) _eligible[i] = false;
                 if (!_eligible[i]) continue;

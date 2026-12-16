@@ -152,7 +152,7 @@ namespace AzureDreamsReimagined
         private bool PattyFirstVisit(NPCController npc)
         {
             PattySequence(npc, 0, () => PattyAsk(npc, 0, "Are you hungry? I'll make you something.",
-                    "Está com fome? Vou fazer alguma coisa para você.",
+                    "Está com fome? Vou preparar alguma coisa para você.",
                     (T("Will you? Please!", "Vai mesmo? Por favor!"), () => PattyFirstMealMenu(npc)),
                     (T("No, don’t bother.", "Não, não precisa."), () =>
                         PattyTalk(npc, 0, "If you say so...", "Se você diz..."))),
@@ -207,7 +207,7 @@ namespace AzureDreamsReimagined
         }
 
         private void PattyFirstMealMenu(NPCController npc) =>
-            PattyAsk(npc, 0, "Let's see, what should I make.", "Vamos ver, o que eu devo fazer.",
+            PattyAsk(npc, 0, "Let's see, what should I make.", "Deixa eu ver... o que vou preparar?",
                 (T("I’ll tell you what I’d like.", "Vou dizer o que eu quero."), () => PattySpecialtyMenu(npc)),
                 (T("Anything would be fine.", "Qualquer coisa serve."), () =>
                     PattyTalk(npc, 1, "I can’t stand people who can’t make up their minds.",
@@ -218,8 +218,8 @@ namespace AzureDreamsReimagined
                 (T("Deep Fried Prawns", "Camarões fritos"), () => PattySequence(npc, 0,
                     () => ServePattyFirstMeal(npc, 8),
                     ("I’m glad you chose Deep Fried Prawns.\nI’m pretty good at making this.",
-                        "Que bom que escolheu Camarões Fritos.\nEu sei fazer muito bem esse prato."),
-                    ("Just wait a moment.", "Espere só um momento."))),
+                        "Que bom que escolheu camarões fritos.\nEsse prato eu sei fazer bem!"),
+                    ("Just wait a moment.", "Só um minutinho."))),
                 (T("Crystal curry", "Curry de cristal"), () =>
                     PattyTalk(npc, 0, "Okay, curry it is.", "Certo, então vai ser curry.", () => ServePattyFirstMeal(npc, 5))),
                 (T("Spiral fried rice", "Arroz frito em espiral"), () =>
@@ -237,9 +237,9 @@ namespace AzureDreamsReimagined
 
         // TOWN.BIN 0x56E6CE–0x56EB54.
         private bool PattySecondVisit(NPCController npc) =>
-            PattyVisitChoice(npc, 0, "Hi {name}.\nWelcome.", "Oi, {name}.\nBoas-vindas.",
+            PattyVisitChoice(npc, 0, "Hi {name}.\nWelcome.", "Oi, {name}!\nQue bom que você veio.",
                 () => PattySequence(npc, 0, () => PattySecretInterruption(npc),
-                    ("Please be seated here.", "Por favor, sente-se aqui."),
+                    ("Please be seated here.", "Pode se sentar aqui."),
                     ("{name}, don’t tell anybody about the other day.", "{name}, não conte a ninguém sobre o outro dia.")),
                 () => PattyTalk(npc, 0, "Oh, that’s too bad.", "Ah, que pena."));
 
@@ -247,9 +247,9 @@ namespace AzureDreamsReimagined
         {
             void DiscussSecret() => PattyTalk(npc, 0,
                 "That’s right!  {name}, you and I have a secret that only we know about.",
-                "Isso mesmo! {name}, você e eu temos um segredo que só nós sabemos.", () =>
+                "Isso mesmo! {name}, temos um segredo só nosso.", () =>
                 PattyAsk(npc, 0, "That means we’ve got a secret relationship, what shall we do?",
-                    "Isso quer dizer que temos uma relação secreta. O que vamos fazer?",
+                    "Então a gente tem uma relação secreta... E agora?",
                     (T("What do you mean?", "O que você quer dizer?"), () => PattySecretMealMenu(npc)),
                     (T("Let’s take good care of it!", "Vamos cuidar bem dela!"), () => PattySecretMealMenu(npc))));
             var ghosh = FindPattyGhosh();
@@ -262,14 +262,14 @@ namespace AzureDreamsReimagined
         }
 
         private void PattySecretMealMenu(NPCController npc) =>
-            PattyTalk(npc, 0, "This is exciting.", "Isso é empolgante.",
+            PattyTalk(npc, 0, "This is exciting.", "Que emocionante!",
                 () => OpenPattyMealMenu(npc, PattyChooseMeal,
                     prompt: T("Well, what would you like to eat today?", "Bem, o que você quer comer hoje?")));
 
         // TOWN.BIN 0x56EBBA–0x56F55D.
         private bool PattyThirdVisit(NPCController npc) =>
             PattyVisitChoice(npc, 0, "Oh, hi {name}.", "Ah, oi, {name}.",
-                () => PattyTalk(npc, 0, "Please be seated here.", "Por favor, sente-se aqui.",
+                () => PattyTalk(npc, 0, "Please be seated here.", "Pode se sentar aqui.",
                     () => PattyPersonalOrderScene(npc)),
                 () => PattyTalk(npc, 0, "Aww, that’s a pity.\nWell come again.", "Ah, que pena.\nVolte outra hora."));
 
@@ -301,14 +301,14 @@ namespace AzureDreamsReimagined
         private bool PattyOctopusVisit(NPCController npc) =>
             PattyVisitChoice(npc, 3, "Hi {name}!", "Oi, {name}!",
                 () => PattySequence(npc, 3, () => OpenPattyMealMenu(npc, PattyGhoshScene, 3),
-                    ("Please be seated here.", "Por favor, sente-se aqui."),
+                    ("Please be seated here.", "Pode se sentar aqui."),
                     ("{name}...", "{name}..."),
                     ("You seem much tougher and stronger compared to before you went to the tower.",
                         "Você parece bem mais resistente e forte do que antes de ir à torre."),
                     ("Although from the outside, you haven’t changed much...\nEat lots today now.",
                         "Embora por fora você não tenha mudado muito...\nComa bastante hoje.")),
                 () => PattyTalk(npc, 3, "Aww.  Recently, I’ve wanted to make something for you so badly, {name}.",
-                    "Ah... ultimamente eu queria tanto preparar alguma coisa para você, {name}."));
+                    "Ah... faz tempo que estou com vontade de preparar alguma coisa para você, {name}."));
 
         private void PattySequence(NPCController npc, int portrait, System.Action done,
             params (string English, string Portuguese)[] lines)
@@ -532,7 +532,7 @@ namespace AzureDreamsReimagined
                         {
                             if (PayPattyBill(due))
                                 PattyTalk(npc, 0, "As long as you pay, you’re a customer to us. Please have a seat, right over there.",
-                                    "Se você pagar, é nosso cliente. Por favor, sente-se bem ali.");
+                                    "Pagando, você continua sendo nosso cliente. Pode se sentar ali, por favor.");
                             else PattyTalk(npc, 1, "Get out, please!", "Saia, por favor!");
                         }),
                         (T("I haven’t got enough.", "Não tenho o suficiente."), () =>
@@ -558,7 +558,7 @@ namespace AzureDreamsReimagined
         // TOWN.BIN 0x570C20–0x570D44.
         private void PattyWashDishes(NPCController npc) =>
             PattyTalk(npc, 2, "... you haven’t got the money?\nCome with me!",
-                "... você não tem o dinheiro?\nVenha comigo!", () =>
+                "... está sem dinheiro?\nVem comigo!", () =>
                 StartCoroutine(PlayRestaurantDishEscort(npc, () =>
                 {
                     var koppe = FindStoryActor("coppe");
@@ -582,22 +582,22 @@ namespace AzureDreamsReimagined
             PattyAsk(npc, 0, "Sorry to keep you waiting.\nHere you go.", "Desculpe a demora.\nAqui está.",
                 (T("Yum, Yum, Yum.", "Nhac, nhac, nhac."), () => PattySequence(npc, 0,
                     () => PattyTasteCheck(npc),
-                    ("{name}, you eat it like you really enjoy it.", "{name}, você come como se estivesse gostando de verdade."),
+                    ("{name}, you eat it like you really enjoy it.", "{name}, dá gosto de ver você comendo assim."),
                     ("I love to see a man chug his food down like you do.",
-                        "Eu adoro ver um homem devorar a comida como você faz."),
+                        "Adoro ver um homem comer com esse apetite."),
                     ("Oh, you got some on your cheek. Let me get it for you.",
-                        "Ah, você sujou a bochecha. Deixe-me limpar para você."))),
+                        "Ah, você sujou a bochecha. Deixa eu limpar para você."))),
                 (T("Yum, Oh this is delicious!", "Hum, está delicioso!"), () => PattySequence(npc, 0,
                     () => PattyTasteCheck(npc),
                     ("{name}, you do eat like a gentleman.", "{name}, você come como um verdadeiro cavalheiro."))));
         }
 
         private void PattyTasteCheck(NPCController npc) =>
-            PattyAsk(npc, 0, "How does it taste?", "Como está o gosto?",
+            PattyAsk(npc, 0, "How does it taste?", "O que achou do sabor?",
                 (T("It’s delicious.", "Está delicioso."), () => PattySequence(npc, 0,
                     () => PattyCookingConfession(npc), ("Is it? Great!", "É mesmo? Que ótimo!"))),
                 (T("It’s not too good.", "Não está muito bom."), () =>
-                    PattyAsk(npc, 2, "Really!?\nWhat’s wrong with it?", "Sério!?\nO que há de errado?",
+                    PattyAsk(npc, 2, "Really!?\nWhat’s wrong with it?", "Sério!?\nO que não ficou bom?",
                         (T("I don’t think it has enough salt.", "Acho que ficou com pouco sal."), () =>
                             PattySequence(npc, 0, () => PattyCookingConfession(npc),
                                 ("I see.  I guess you’re used to stronger seasoning in your food.",
@@ -612,17 +612,17 @@ namespace AzureDreamsReimagined
                         ("Oh... my father...?", "Ah... meu pai...?"),
                         ("Yes, of course!", "Sim, claro!"),
                         ("He's appreciated and liked by the people of this city for his great tasting cooking.",
-                            "Ele é apreciado e querido pelas pessoas desta cidade por sua comida saborosa."),
+                            "Todo mundo daqui gosta muito dele e da comida que ele faz."),
                         ("Oh!  I see!", "Ah! Entendi!"),
                         ("So you’re telling me that only knowing the art of cooking is still a very wonderful thing.",
-                            "Então você está dizendo que conhecer a arte de cozinhar já é algo realmente maravilhoso."),
+                            "Então, mesmo que eu só saiba cozinhar, isso já pode ser algo muito especial."),
                         ("Thank you {name}.", "Obrigada, {name}."),
                         ("I wish I could be a chef liked by everyone, just like my father...",
                             "Eu queria poder ser uma cozinheira querida por todos, igual ao meu pai..."),
                         ("Come again when we’re open.", "Volte quando estivermos abertos.")))),
                 ("Cooking is really the only thing I do well...", "Cozinhar é mesmo a única coisa que faço bem..."),
                 ("It's not as if I've got any hobbies, and I'm helping my father everyday from morning to evening...",
-                    "Não é como se eu tivesse algum hobby, e ajudo meu pai todos os dias, da manhã até a noite..."));
+                    "Também não tenho nenhum passatempo... passo o dia inteiro ajudando meu pai."));
         }
 
         private void PattyThirdMealAfter(NPCController npc)
@@ -637,7 +637,7 @@ namespace AzureDreamsReimagined
                     _pattyCheapMealGhoshSeen = true;
                     StartCoroutine(PlayGhoshDeparture(ghosh, Vector3.right));
                     void OnAnswer() => PattyTalk(npc, 1, "Oh no!  He hasn’t paid yet!\nMan!\nAnd I was in such a good mood!",
-                        "Ah, não! Ele ainda não pagou!\nPoxa!\nE eu estava de tão bom humor!", () => PattyThirdMealTasting(npc));
+                        "Ah, não! Ele ainda não pagou!\nPoxa!\nE eu estava tão feliz!", () => PattyThirdMealTasting(npc));
                     PattyAsk(npc, 0, "Huh?  Where’d Ghosh go?", "Hã? Aonde o Ghosh foi?",
                         (T("He left.", "Ele foi embora."), OnAnswer),
                         (T("He’s escaped from reality.", "Ele fugiu da realidade."), OnAnswer));
@@ -665,7 +665,7 @@ namespace AzureDreamsReimagined
             PattyTalk(npc, 3, "Here you are.  I’ve added wieners to your order.",
                 "Aqui está. Acrescentei salsichas ao seu pedido.", () =>
                 PattyAsk(npc, 3, "Look, they’re cut in the shape of an octopus.",
-                    "Olhe, elas foram cortadas em forma de polvo.",
+                    "Olha, cortei as salsichas em formato de polvo.",
                     (T("Thank you", "Obrigado."), () => PattySequence(npc, 3, null,
                         ("I just love to watch you eat, {name}.", "Eu adoro ver você comer, {name}."),
                         ("Take your time.", "Coma com calma."))),
@@ -752,12 +752,12 @@ namespace AzureDreamsReimagined
             void DiscussKoh() => GhoshTalk(ghosh, "But the other day you prepared food for {name}.",
                 "Mas outro dia você preparou comida para o {name}.", () =>
                     PattyTalk(patty, 3, "{name} is different.\nI asked my father to make an exception in {name}’s case.",
-                        "Com o {name} é diferente.\nPedi ao meu pai que abrisse uma exceção para ele.", AskException));
+                        "Para {name}, é diferente.\nPedi ao meu pai uma exceção para esse caso.", AskException));
             GhoshTalk(ghosh, "I’ll pay twice, no, three times.", "Pago o dobro, não, o triplo.", () =>
                 PattySequence(patty, 0, DiscussKoh,
                     ("It’s not the money.", "Não é pelo dinheiro."),
                     ("My cooking is still not at the level where I can serve it to customers.",
-                        "Minha comida ainda não está no nível que eu preciso para servir aos clientes.")));
+                        "Ainda não cozinho bem o bastante para servir meus pratos aos clientes.")));
             _pattyFinalScenePlaying = false;
         }
 
@@ -788,14 +788,14 @@ namespace AzureDreamsReimagined
             PattySequence(npc, 0, null, // TOWN.BIN 0x4177D7–0x417B22.
                 ("Hi {name}!", "Oi, {name}!"),
                 ("Get up, get up!\nIt is the start of today, yet another important day!",
-                    "Levante, levante!\nMais um dia importante está começando!"),
-                ("Don’t let this great day pass with you sleeping in!", "Não deixe esse dia maravilhoso passar dormindo!"),
-                ("Yes, as always, you look swell!", "Sim, você está ótimo, como sempre!"),
+                    "Acorda, acorda!\nMais um dia importante está começando!"),
+                ("Don’t let this great day pass with you sleeping in!", "Não deixa esse dia maravilhoso passar enquanto você dorme!"),
+                ("Yes, as always, you look swell!", "Você está um charme, como sempre!"),
                 ("I envy the other girls.", "Tenho inveja das outras garotas."),
                 ("I wanted myself to be the first girl you see when waking up, {name}.",
-                    "Queria ser a primeira garota que você vê ao acordar, {name}."),
+                    "Queria ser a primeira garota que você visse ao acordar, {name}."),
                 ("To tell you the truth, I want to be here to wake you up everyday,",
-                    "Para falar a verdade, queria vir acordar você todos os dias,"),
+                    "Para falar a verdade, queria estar aqui para acordar você todos os dias,"),
                 ("but my Dad’s store is so busy.", "mas o restaurante do meu pai dá tanto trabalho."),
                 ("I’ll find the time to come again, okay?", "Vou arrumar tempo para vir de novo, tudo bem?"),
                 ("So I want you to visit our store too, {name}.\nBye!",
@@ -884,7 +884,7 @@ namespace AzureDreamsReimagined
                     MiaSequence(npc, 2, () => AdvanceTownStory(route, MiaLibraryFollowUpTwo),
                         ("Oh, hi, how are you?", "Ah, oi, como você está?"),
                         ("Recently, even when I read my favorite books, I'm just not satisfied...",
-                            "Ultimamente, nem os meus livros preferidos me satisfazem..."),
+                            "Ultimamente, nem ler meus livros preferidos tem sido suficiente..."),
                         ("Do you know why, {name}?", "Sabe por quê, {name}?"));
                     return true;
                 }
@@ -892,7 +892,7 @@ namespace AzureDreamsReimagined
                 {
                     MiaSequence(npc, 2, () => AdvanceTownStory(route, MiaFollowStarts),
                         ("Oh, hi, how are you?", "Ah, oi, como você está?"),
-                        ("I think I've found something I like better than books.", "Acho que descobri algo de que gosto mais do que livros."),
+                        ("I think I've found something I like better than books.", "Acho que descobri uma coisa de que gosto mais do que de livros."),
                         ("Do you know what that is, {name}?", "Sabe o que é, {name}?"));
                     return true;
                 }
@@ -943,17 +943,17 @@ namespace AzureDreamsReimagined
         {
             // TOWN.BIN 0x43D14E–0x43D89B.
             MiaSequence(mia, 0, () => MiaAsk(mia, 0,
-                    "Don't you find me kind of boring?", "Você não me acha meio entediante?",
+                    "Don't you find me kind of boring?", "Você não me acha meio sem graça?",
                     (T("No, it's quite interesting.", "Não, é bem interessante."), () => MiaSequence(mia, 2,
                         () => { AdvanceTownStory("mia", MiaBookInterest); MiaWalkOut(mia); },
                         ("Wow,\nI've never met anyone like you before.", "Uau,\nnunca conheci ninguém como você antes."),
                         ("Well, I must be going.", "Bem, preciso ir."))),
-                    (T("You're boring.", "Você é entediante."), () => MiaTalk(mia, 0,
+                    (T("You're boring.", "Você é meio sem graça."), () => MiaTalk(mia, 0,
                         "That's right.\nThat's what everyone says.", "É verdade.\nÉ o que todos dizem."))),
-                ("We meet a lot, don't we. You enjoy books too, don't you?", "Nós nos encontramos bastante, não é? Você também gosta de livros, não gosta?"),
+                ("We meet a lot, don't we. You enjoy books too, don't you?", "A gente se vê bastante, né? Você também gosta de livros?"),
                 ("My favorite books are the novels written by Yuki Katsu.", "Meus livros favoritos são os romances escritos por Yuki Katsu."),
                 ("In his novels,\nI feel I'm actually there!", "Nos romances dele,\nsinto como se estivesse lá!"),
-                ("I just can't put them down!\nThey're so good that...", "Não consigo largá-los!\nSão tão bons que..."),
+                ("I just can't put them down!\nThey're so good that...", "Não consigo parar de ler!\nSão tão bons que..."),
                 ("And then...\nmumble, mumble...", "E então...\nblá, blá, blá..."),
                 ("Oh, I'm sorry.\nI just get so carried away...", "Ah, desculpe.\nÉ que eu me empolgo..."),
                 ("I've been often told that much of what I say doesn't make any sense.",
@@ -973,7 +973,7 @@ namespace AzureDreamsReimagined
                         ("The first time anyone has actually listened to what I have to say.",
                             "É a primeira vez que alguém realmente escuta o que eu tenho a dizer."),
                         ("Well, I've got to go.", "Bom, preciso ir."))),
-                    (T("You're boring.", "Você é entediante."), () => MiaTalk(mia, 0,
+                    (T("You're boring.", "Você é meio sem graça."), () => MiaTalk(mia, 0,
                         "That's right.\nThat's what everyone tells me.", "É verdade.\nÉ o que todos me dizem."))),
                 ("We meet a lot, don't we.\nYou enjoy books too, don't you?", "A gente se encontra bastante, né?\nVocê também gosta de livros?"),
                 ("As I told you before, I enjoy reading novels by Yuki Katsu.", "Como já contei, gosto de ler os romances de Yuki Katsu."),
@@ -990,7 +990,7 @@ namespace AzureDreamsReimagined
             // TOWN.BIN 0x43E4C3–0x43EC16.
             return MiaTalk(mia, 1, "Oh, thank you very much.\nI'm okay.",
                 "Ah, muito obrigada.\nEstou bem.", () => MiaSequence(mia, 2, () => MiaAsk(mia, 0,
-                    "I just said some pretty scary things, didn't I?", "Eu acabei de dizer coisas bem assustadoras, não disse?",
+                    "I just said some pretty scary things, didn't I?", "Acabei de falar umas coisas bem assustadoras, né?",
                     (T("Yeah, it was kind of scary", "Sim, foi meio assustador"), () => MiaTalk(mia, 4,
                         "Oh no, what should I do.\nThat was a big mistake.", "Ah, não. O que eu faço?\nFalei demais.",
                         () => { AdvanceTownStory("mia", MiaAfterGlasses); MiaLeaveUntilTower(mia); })),
@@ -1023,7 +1023,7 @@ namespace AzureDreamsReimagined
                         "!!!\nMr. {name}... you appear to me like a prince on a white horse.",
                         "!!!\nSr. {name}... você me parece um príncipe num cavalo branco.",
                         () => AdvanceTownStory("mia", MiaOpenUp))),
-                    (T("You're boring.", "Você é entediante."), () => MiaTalk(mia, 0,
+                    (T("You're boring.", "Você é meio sem graça."), () => MiaTalk(mia, 0,
                         "That's right.\nBut...\nIt won't get better, will it?", "É verdade.\nMas...\nNão vai melhorar, né?"))),
                 ("So it's Mr. {name}.", "Então é Sr. {name}."),
                 ("The lead character in the novel called Love for Loli is also named {name}.",
@@ -1062,7 +1062,7 @@ namespace AzureDreamsReimagined
             {
                 StoryTalk(mia, "!!!", "!!!",
                     () => MiaTalk(mia, 4, "Why did I say that, the words just slipped out of my mouth.\nI'm so embarrassed...",
-                        "Por que eu disse isso? As palavras simplesmente escaparam.\nQue vergonha...",
+                        "Por que eu falei isso? Escapou sem querer.\nQue vergonha...",
                         () => MiaOpenUpConclusion(mia, true)));
                 ShowTownDialogue(HeroName, "!!!", null);
             }
@@ -1074,7 +1074,7 @@ namespace AzureDreamsReimagined
                 ("You see, there are these bugs, found in the village of Dokoka,\nthat can communicate with each other from a distance.",
                     "Há uns insetos lá na vila de Dokoka que conseguem se comunicar a distância."),
                 ("The tapping device uses these bugs.", "O aparelho de escuta usa esses insetos."),
-                ("Actually, I'm already using one on you, {name}.", "Na verdade, já estou usando um para escutar você, {name}."));
+                ("Actually, I'm already using one on you, {name}.", "Na verdade, já uso um pra ouvir suas conversas, {name}."));
         }
 
         private void MiaOpenUpConclusion(NPCController mia, bool startled) =>
@@ -1088,7 +1088,7 @@ namespace AzureDreamsReimagined
                 return MiaTalk(mia, 2, "I'm afraid to go anyplace where there are a lot of people.",
                     "Tenho medo de ir a lugares cheios de gente.");
             MiaSequence(mia, 2, () => MiaAsk(mia, 2,
-                    "Could you come to the pool with me right now?", "Você poderia vir à piscina comigo agora mesmo?",
+                    "Could you come to the pool with me right now?", "Você pode ir à piscina comigo agora?",
                     (T("I'd be delighted to.", "Eu adoraria."), () => MiaTalk(mia, 2, "I'm so happy.", "Estou tão feliz!", () =>
                     {
                         AdvanceTownStory("mia", MiaPoolDate);
@@ -1144,7 +1144,7 @@ namespace AzureDreamsReimagined
             if (!ghosh)
             {
                 PoolTalk(mia, PoolMiaPortrait, "This was supposed to be a wonderful moment with you, {name}. But now I'm feeling terrible.",
-                    "Este deveria ser um momento maravilhoso com você, {name}. Mas agora estou me sentindo péssima.",
+                    "Era pra ser um momento tão bom com você, {name}. Mas agora estou me sentindo péssima.",
                     () => FinishMiaPoolDate(mia));
                 return;
             }
@@ -1160,8 +1160,8 @@ namespace AzureDreamsReimagined
                                 MiaSequence(mia, 6, () =>
                                     MiaTalk(mia, 6, "Good-bye.", "Até logo.", () => FinishMiaPoolDate(mia)),
                                     ("This was supposed to be a wonderful moment with you, {name}. But now I'm feeling terrible.",
-                                        "Este deveria ser um momento maravilhoso com você, {name}. Mas agora estou me sentindo péssima."),
-                                    ("I'm going home. Could you come with me again please?", "Vou para casa. Você poderia vir comigo de novo, por favor?")),
+                                        "Era pra ser um momento tão bom com você, {name}. Mas agora estou me sentindo péssima."),
+                                    ("I'm going home. Could you come with me again please?", "Vou pra casa. Você pode me acompanhar de novo, por favor?")),
                                 ("At the library? The only woman I met at the library...",
                                     "Na biblioteca? A única mulher que encontrei na biblioteca..."),
                                 ("... was that gloomy girl wearing glasses. !!!",
@@ -1222,23 +1222,25 @@ namespace AzureDreamsReimagined
                 return;
             }
 
+            if (BeforeBeldoMorning) { MiaBeforeBeldo(mia); return; }
+            if (BeldoVisionMorning("mia")) { MiaAfterBeldoVision(mia); return; }
+
             // TOWN.BIN 0x4171AF–0x417531.
             MiaSequence(mia, 0, () => MiaAsk(mia, 2,
                     "Ooooooh, myyyyyy!\nOh, {name}, he's soooo cute when asleep!",
                     "Aaaaai, meu Deus!\nAh, {name}, ele é tão fofo dormindo!",
                     (T("What is it!?", "O que foi!?"), () => MiaTalk(mia, 4,
                         "I...I'm sorry, {name}.\nYou looked so cute while asleep, just like a teddy bear.",
-                        "D-desculpe, {name}.\nVocê estava tão fofo dormindo, feito um ursinho de pelúcia.",
-                        () => MiaWakeUpFlustered(mia))),
+                        "D-desculpe, {name}.\nVocê estava tão fofo dormindo, feito um ursinho de pelúcia.")),
                     (T("Shut up.", "Cale a boca."), () => MiaTalk(mia, 4,
                         "Oh...oh my goodness.\nI'm sorry, so sorry.\nBut I'm glad you've finally gotten up.",
-                        "Ah... meu Deus.\nDesculpe mesmo.\nMas estou feliz que você finalmente tenha acordado.",
-                        () => MiaWakeUpFlustered(mia)))),
+                        "Ah... meu Deus.\nDesculpe mesmo.\nMas que bom que você finalmente acordou."))),
                 ("......\nUmm... Ahh...\nMorning is here.  It's time to get up.",
                     "......\nHum... Ah...\nJá amanheceu. É hora de levantar."),
                 ("Please get up.\n......", "Por favor, levante.\n......"));
         }
 
+        // Said in the living room after she has woken him up (TowerGameController.HomeGirlfriends.cs).
         private void MiaWakeUpFlustered(NPCController mia)
         {
             MiaSequence(mia, 4, null,
@@ -1566,13 +1568,13 @@ namespace AzureDreamsReimagined
             // TOWN.BIN 0x410BA6–0x410E28.
             FurTalk(fur, 3, "Oh, {name}!\n......\nNo, don't look at me.", "Ah, {name}!\n......\nNão, não olhe para mim.", () =>
                 FurAsk(fur, 3, "When you look at me, I think my heart skips a beat.\n... what do you think?",
-                    "Quando você olha para mim, acho que meu coração falha uma batida.\n... o que você acha?",
+                    "Quando você olha pra mim, meu coração até perde o ritmo.\n... o que você acha?",
                     (T("Should I get you a doctor?", "Quer que eu chame um médico?"), () => FurTalk(fur, 0,
                         "Chuckle.\nI like that about you, {name}.\n... but if you're saying that seriously, you've got to have your head examined.",
-                        "He, he.\nÉ disso que eu gosto em você, {name}.\n... mas, se estiver falando sério, precisa examinar essa cabeça.", FurOpenStore)),
+                        "He, he.\nÉ disso que eu gosto em você, {name}.\n... mas, se está falando sério, é melhor mandar examinar essa cabeça.", FurOpenStore)),
                     (T("You're joking again.", "Está brincando de novo."), () => FurTalk(fur, 4,
                         "About forty to fifty percent are.\n... so, what will it be today?",
-                        "Uns quarenta a cinquenta por cento é brincadeira.\n... então, o que vai ser hoje?", FurOpenStore))));
+                        "Uns quarenta ou cinquenta por cento são brincadeira.\n... então, o que vai ser hoje?", FurOpenStore))));
         }
 
         private void GiveFurDumplings(NPCController fur, int inventoryIndex)
@@ -1581,10 +1583,10 @@ namespace AzureDreamsReimagined
             TownSaveVariables.SetBool(FurDumplingsSharedKey, true);
             PersistTownProgress();
             FurSequence(fur, 0, FurOpenStore,
-                ("Really? Thanks. Appreciate it.", "Sério? Obrigada. Agradeço."),
+                ("Really? Thanks. Appreciate it.", "Sério? Obrigada mesmo!"),
                 ("Yay, octopus dumplings. Munch, munch.", "Oba, bolinhos de polvo. Nhac, nhac."),
                 ("For me to receive something from {name}.\nLife never ceases to amaze me.",
-                    "Ganhar alguma coisa do {name}.\nA vida nunca para de me surpreender."),
+                    "Ganhar alguma coisa de {name}.\nA vida não para de me surpreender."),
                 ("Food stand by the windmill.\nHaven't been to one of those in a while.",
                     "Uma barraca de comida perto do moinho.\nFaz tempo que não vou a uma dessas."),
                 ("Back out west, I had this every day.", "Lá no oeste, eu comia isso todo dia."),
@@ -1699,7 +1701,7 @@ namespace AzureDreamsReimagined
 
         private void FurTomboyResolution(NPCController fur) =>
             FurAsk(fur, 3, "Huh?", "Hã?",
-                (T("You're a big-hearted lady, Fur.", "Você é uma mulher de grande coração, Fur."), () => FurMusicBoxReady(fur)),
+                (T("You're a big-hearted lady, Fur.", "Você tem um coração enorme, Fur."), () => FurMusicBoxReady(fur)),
                 (T("I'm a man enough.", "Sou homem de verdade."), () => FurMusicBoxReady(fur)));
 
         private void FurMusicBoxReady(NPCController fur)
@@ -1833,7 +1835,7 @@ namespace AzureDreamsReimagined
 
         private void FurGhoshInsult(NPCController fur) =>
             FurTalk(fur, 1, "... before I can ever dislike you, {name}, you're miserable, so I feel sorry for you.",
-                "... antes que eu consiga antipatizar com você, {name}, sua vida já é tão triste que eu fico com pena.", () =>
+                "... nem dá pra não gostar de você, {name}. Sua vida já é tão triste que eu fico com pena.", () =>
                 FurAsk(fur, 1, "You're ugly, short, look poor, and your father was found lying dead somewhere, and... ohh...",
                     "Você é feio, baixinho, parece pobre, e seu pai foi encontrado morto em algum lugar, e... ah...",
                     (T("Hey that's too much!", "Ei, já é demais!"), () => FurGhoshResponse(fur, true)),
@@ -1843,7 +1845,7 @@ namespace AzureDreamsReimagined
         {
             void DemandApology() => FurTalk(fur, 1, "Shut up.If you're going to go on complaining, get out of the store!  ......",
                 "Cale a boca. Se é para continuar reclamando, saia da loja! ......", () =>
-                    FurTalk(fur, 2, "Done it again.\nI'm such a fool.", "Fiz de novo.\nComo sou tola.", () =>
+                    FurTalk(fur, 2, "Done it again.\nI'm such a fool.", "Fiz de novo.\nComo eu sou boba.", () =>
                         FinishFurGhoshScene(FurPathNone)));
 
             if (defendedKoh)
@@ -1942,7 +1944,7 @@ namespace AzureDreamsReimagined
 
         private bool FurForgivenPath(NPCController fur) =>
             FurAsk(fur, 4, "Welcome.\nHey, looking good as always. Are you here today to shop?\n... or just to see my face?",
-                "Bem-vindo. Você está bonito como sempre. Veio fazer compras... ou só ver meu rosto?",
+                "Bem-vindo. Bonito como sempre. Veio fazer compras... ou só me ver?",
                 (T("I've come to buy.", "Vim comprar."), () => SetGeneralStorePage(GeneralStorePage.Buy)),
                 (T("I've come to sell.", "Vim vender."), FurOpenStore),
                 (T("I've come to see you.", "Vim ver você."), () => FurSeeYouPath(fur)));
@@ -2065,7 +2067,7 @@ namespace AzureDreamsReimagined
             if (TownSaveVariables.GetInt(TownReputation.HighestFloorKey) < 26)
                 return FurWaitingStore(fur);
             return FurAsk(fur, 4, "Welcome.\nHow do you feel being treated like a big man?",
-                "Como você se sente sendo tratado como um homem importante?",
+                "Bem-vindo.\nComo é ser tratado como alguém importante?",
                 (T("I've always been top notch.", "Sempre fui de primeira."), () => FurFinalPages(fur)),
                 (T("It's not a bad feeling.", "Até que é bom."), () => FurFinalStoreChoices(fur)));
         }
@@ -2074,7 +2076,7 @@ namespace AzureDreamsReimagined
         private bool FurWaitingStore(NPCController fur) =>
             FurTalk(fur, 1, "I was waiting for you, {name}.", "Estava esperando você, {name}.", () =>
                 FurTalk(fur, 1, "The highlight of my day is to watch you come in, think thoroughly whether or not a 10G purchase is worthwhile, and decide not to buy it.",
-                    "A melhor parte do meu dia é ver você entrar, pensar muito se vale gastar 10 G e decidir que não vai comprar.", () =>
+                    "A melhor parte do meu dia é ver você entrar, pensar, pensar se vale gastar 10 G e acabar não comprando nada.", () =>
                         FurAsk(fur, 1, "Go ahead, show me again today.", "Vamos lá, faça isso de novo hoje.",
                             (T("I've come to buy.", "Vim comprar."), () => SetGeneralStorePage(GeneralStorePage.Buy)),
                             (T("I've come to sell.", "Vim vender."), FurOpenStore),
@@ -2177,19 +2179,18 @@ namespace AzureDreamsReimagined
                 return;
             }
 
+            if (BeldoVisionMorning("fur")) { FurAfterBeldoVision(fur); return; }
+
             // TOWN.BIN 0x416BDB–0x416FAB.
-            void GoToTheTower() => FurSequence(fur, 0, null,
-                ("You're going to the tower today too, aren't you?\nYou're not the brightest,\nwhich worries me a bit.",
-                    "Vai à torre hoje também, né?\nVocê não é dos mais espertos,\ne isso me preocupa um pouco."),
-                ("Go out and make some cash!", "Vá lá e ganhe um bom dinheiro!"));
+            // Her remark about the tower is said in the living room (TowerGameController.HomeGirlfriends.cs).
             FurTalk(fur, 0, "Good Morning, {name}!\nYou've got to get up!\n......", "Bom dia, {name}!\nÉ hora de levantar!\n......", () =>
                 FurAsk(fur, 1, "Hey! {name}!\nGet up or your brain's going to start melting!\nYou're pretty dull as it is, do you want that to get worse?",
                     "Ei, {name}!\nLevante antes que seu cérebro derreta!\nVocê já é meio lerdo. Quer piorar?",
                     (T("Who are you calling dumb!?", "Quem você está chamando de burro!?"), () => FurTalk(fur, 4,
-                        "Oh!  Were you listening?", "Ah! Estava ouvindo?", GoToTheTower)),
+                        "Oh!  Were you listening?", "Ah! Estava ouvindo?")),
                     (T("Okay, okay, I'll get up.", "Tá bom, já vou levantar."), () => FurTalk(fur, 1,
                         "You realize you've got a cutie like me closing shop and coming here to wake you up,\nand still you continue to sleep!",
-                        "Uma moça linda como eu fecha a loja e vem até aqui acordar você,\ne você ainda fica dormindo!", GoToTheTower))));
+                        "Uma moça linda como eu fecha a loja e vem até aqui acordar você,\ne você ainda fica dormindo!"))));
         }
 
         private void FurWakeUpBeforeBeldo(NPCController fur)

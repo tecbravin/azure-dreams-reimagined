@@ -15,16 +15,17 @@ namespace AzureDreamsReimagined
             if (!_mobileControls || !_mobileControls.Gestures) return false;
             int swipe = _mobileControls.Gestures.ConsumeFacingSwipe();
             if (swipe == 0 || !_player || _ridingAuraBike) return false;
-            Vector2 direction = CameraRelativeMovement(new Vector2(swipe, 0f));
             if (_area == Area.Tower)
             {
                 ResetTowerPushHold();
-                FaceTowerDirection(direction);
+                // Turn one octant relative to Koh, independently of the camera; facing costs no turn.
+                float angle = Mathf.Atan2(_towerFacing.x, _towerFacing.y) + swipe * Mathf.PI / 4f;
+                TryTowerFace(new Vector2Int(Mathf.RoundToInt(Mathf.Sin(angle)), Mathf.RoundToInt(Mathf.Cos(angle))));
             }
             else
             {
                 if (_townFlow && _townFlow.State.Current != TownGameState.State.TownIdle) return false;
-                _townFacing = direction.normalized;
+                _townFacing = CameraRelativeMovement(new Vector2(swipe, 0f)).normalized;
                 _townMomentum = Vector2.zero;
                 if (_kohSprite) _kohSprite.SetFacing(_townFacing);
                 PresentCarry(0f);

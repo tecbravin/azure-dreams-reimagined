@@ -59,7 +59,8 @@ namespace AzureDreamsReimagined
 
         private static readonly string[] PrologueNextCastArt =
         {
-            "Town/Residents/Retail/yoda", "Town/Residents/Retail/wedy"
+            "Town/Residents/Retail/yoda", "Town/Residents/Retail/wedy",
+            "Monsters/HD/Univern", "Monsters/HD/Univern_VariantMask"
         };
 
         private Coroutine _prologuePreload;
@@ -84,6 +85,8 @@ namespace AzureDreamsReimagined
 
         private IEnumerator LoadPrologueCastGroup(List<string> paths, bool birthTextures)
         {
+            // A failed optional download must not prevent the next cast group from starting.
+            double deadline = Time.realtimeSinceStartupAsDouble + 15d;
             bool ready;
             do
             {
@@ -95,9 +98,11 @@ namespace AzureDreamsReimagined
                 }
                 if (AssetMode.IsReimagined)
                     foreach (string path in paths)
-                        if (StreamedTextures.Handles(path)) ready &= StreamedTextures.Get(path);
+                        if (StreamedTextures.Handles(path) && !StreamedTextures.HasTerminalFailure(path))
+                            ready &= path.StartsWith("Media/", System.StringComparison.Ordinal)
+                            ? LeasedPortrait(path) : StreamedTextures.Get(path);
                 if (!ready) yield return null;
-            } while (!ready && ProloguePreloadCanContinue);
+            } while (!ready && ProloguePreloadCanContinue && Time.realtimeSinceStartupAsDouble < deadline);
         }
 
         private IEnumerator PreloadPrologueAssets()
@@ -147,15 +152,14 @@ namespace AzureDreamsReimagined
                 }
             }
 
-            // Films play through the browser's video element: a plain background GET warms the HTTP cache
-            // (only worth doing on the web, and only while the early phases are still on screen).
+            // Only the next film is a candidate for warming the browser HTTP cache.
+            // Later films are fetched by the player when their scenes begin.
             if (Application.platform == RuntimePlatform.WebGLPlayer)
             {
-                foreach (string film in PrologueFilms)
+                yield return WaitProloguePreloadIdle();
+                if (ProloguePreloadCanContinue && IsAngelPhase(_prologue))
                 {
-                    yield return WaitProloguePreloadIdle();
-                    if (!ProloguePreloadCanContinue || !IsAngelPhase(_prologue)) break;
-                    using var request = UnityWebRequest.Get(StreamedMediaUrl("Prologue/" + film));
+                    using var request = UnityWebRequest.Get(StreamedMediaUrl("Prologue/" + PrologueFilms[0]));
                     request.timeout = 60;
                     request.SendWebRequest().priority = -1;
                     while (!request.isDone && ProloguePreloadCanContinue && IsAngelPhase(_prologue)) yield return null;

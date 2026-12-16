@@ -2,7 +2,11 @@ using UnityEngine;
 
 namespace AzureDreamsReimagined
 {
-    /// <summary>Hut aura reconstructed from the owner's original-game capture, not an extracted effect.</summary>
+    /// <summary>
+    /// Presents the Monster Hut's stored-familiar aura. The Classic material is a visual
+    /// reconstruction from the owner's original-game capture; no native effect resource
+    /// or palette pointer has been authenticated yet.
+    /// </summary>
     public sealed class StoredFamiliarAura : MonoBehaviour
     {
         private MeshRenderer _renderer;
@@ -62,7 +66,9 @@ namespace AzureDreamsReimagined
         private void Refresh()
         {
             if (!_renderer) return;
-            var material = AssetMode.IsReimagined ? AssetMode.Load<Material>("Town/MonsterHut/Aura") : null;
+            var material = AssetMode.Load<Material>(AssetMode.IsReimagined
+                ? "Town/MonsterHut/Aura"
+                : "Town/MonsterHut/AuraClassic");
             _renderer.sharedMaterial = material;
             _renderer.enabled = material;
             if (_classic) _classic.enabled = !material;

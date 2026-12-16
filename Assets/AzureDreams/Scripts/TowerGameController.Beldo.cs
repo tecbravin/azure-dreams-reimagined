@@ -448,7 +448,7 @@ namespace AzureDreamsReimagined
                 }
                 return;
             }
-            string line = ResolveHeroName(T(_beldoEnglish, _beldoPortuguese));
+            string line = ResolveHeroName(GameLanguage.Dialogue(_beldoSpeaker, _beldoEnglish, _beldoPortuguese));
             DrawDialogueText(content, line, line);
             DrawContinuePrompt(panel, PressBeldoButton, _beldoAwaiting && Time.unscaledTime >= _beldoVoiceEnds);
         }

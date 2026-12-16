@@ -10,7 +10,7 @@ namespace AzureDreamsReimagined
     ///    in three sets. The sets follow the theater's story (comedy only / Vivian newly dancing / Vivian's
     ///    fans). The flag that selects a set was not decoded, so the set is chosen from Vivian's route
     ///    stage (an inference). Text 0x4BD5D8-0x4BDE6E.
-    ///  - Backup dancers = person slots 70-73 (F_act_odori1..4), banks odori1..4.
+    ///  - Backup dancers: Mie and Kei (slots 39/40) beside Vivian, odori1 and odori2 (70/71) outside.
     /// </summary>
     public sealed partial class TowerGameController
     {
@@ -43,8 +43,9 @@ namespace AzureDreamsReimagined
                 ("theater_mother", T("Woman", "Mulher"), new Vector3(28.5f, 1f, 24.5f)),
                 ("theater_kid_1", T("Kid", "Criança"), new Vector3(29.5f, 1f, 24.5f)),
                 ("theater_kid_2", T("Kid", "Criança"), new Vector3(29.5f, 1.5f, 25.5f)),
+                ("theater_baba", OldLadyName, new Vector3(21.8f, 1f, 24.5f)), // owner request
             };
-            if (TheaterAudienceSet == 0) seats.Add(("theater_romi", T("Old man", "Velho"), new Vector3(21.5f, 1f, 24.5f)));
+            if (TheaterAudienceSet == 0) seats.Add(("theater_romi", T("Old man", "Velho"), new Vector3(20.9f, 1f, 24.5f))); // shares the bench with the old lady
             foreach (var (id, name, position) in seats)
             {
                 if (FindStoryActor(id)) continue;
@@ -61,6 +62,7 @@ namespace AzureDreamsReimagined
         private bool TheaterAudienceTalk(NPCController npc)
         {
             if (StoryRoom != TheaterRoom || npc == null || !npc.npcId.StartsWith("theater_")) return false;
+            if (npc.npcId == "theater_baba") return ForgottenResidentTalk(npc);
             var aniki = FindStoryActor("theater_aniki");
             var otouto = FindStoryActor("theater_otouto");
             var hunter = FindStoryActor("theater_hunter");
@@ -193,9 +195,11 @@ namespace AzureDreamsReimagined
             {
                 string id = "theater_dancer_" + (i + 1);
                 var position = _theaterStage + offsets[i];
-                SpawnStoryResident("monster_shop_hunter", id, T("Dancer", "Dançarina"), default, position);
+                SpawnStoryResident("monster_shop_hunter", id, i == 1 ? "Mie" : i == 2 ? "Kei" : T("Dancer", "Dançarina"), default, position);
                 var dancer = FindStoryActor(id);
                 if (!dancer) continue;
+                // odori1 gold, odori2 red; Mie (blue) and Kei (green) keep their own colours.
+                if (i is 0 or 3) dancer.GetComponent<RetailTownResidentSpriteView>()?.SetTheaterCostume(i == 3 ? 1 : 0);
                 dancer.transform.position = position;
                 dancer.enabled = false;
                 _theaterDancers.Add((dancer, offsets[i]));

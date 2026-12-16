@@ -31,8 +31,18 @@ namespace AzureDreamsReimagined
             ShowCombatPopup(unit, damage.ToString(), loud ? new Color(1f, .82f, .2f) : new Color(1f, .12f, .12f), loud ? 1.45f : 1f);
         }
 
+        private void ShowItemRecovery(AzureDreams.Core.ActorRecord target, int hp, int mp)
+        {
+            if (hp <= 0 && mp <= 0) return;
+            var view = (_carriedFamiliar && target == _familiarActor) || target == _carriedMonster.Actor
+                ? _carriedView : TowerViewOf(target);
+            if (!view) return;
+            if (hp > 0) ShowCombatPopup(view, hp.ToString(), new Color(.30f, 1f, .35f), 1f, mp > 0 ? -.24f : 0f);
+            if (mp > 0) ShowCombatPopup(view, mp.ToString(), new Color(.32f, .68f, 1f), 1f, hp > 0 ? .24f : 0f);
+        }
+
         /// <summary>Text popup over a unit with the damage-number motion (numbers, the original "MISS!!").</summary>
-        private void ShowCombatPopup(GameObject unit, string text, Color color, float scale)
+        private void ShowCombatPopup(GameObject unit, string text, Color color, float scale, float horizontalOffset = 0f)
         {
             if (!unit || !_gameCamera) return;
             var feet = unit.transform.position - Vector3.up * TownActorFootOffset;
@@ -63,9 +73,10 @@ namespace AzureDreamsReimagined
             foreach (var number in _damageNumbers)
                 if (Time.unscaledTime - number.Started < DamageNumberSeconds &&
                     (number.Feet - feet).sqrMagnitude < .1f) simultaneous++;
+            var offset = _gameCamera.transform.right * horizontalOffset;
             _damageNumbers.Add(new DamageNumber
             {
-                Head = head, Feet = feet, Started = Time.unscaledTime,
+                Head = head + offset, Feet = feet + offset, Started = Time.unscaledTime,
                 Side = simultaneous == 0 ? 0f : (simultaneous % 2 == 0 ? -1f : 1f) * .25f,
                 Label = new GUIContent(text), Color = color, Scale = scale
             });
@@ -95,7 +106,7 @@ namespace AzureDreamsReimagined
             for (int i = _damageNumbers.Count - 1; i >= 0; i--)
                 if (now - _damageNumbers[i].Started >= DamageNumberSeconds) _damageNumbers.RemoveAt(i);
             DrawCriticalFlash();
-            if (_area != Area.Tower || !_gameCamera || (_damageNumbers.Count == 0 && _levelUpPopups.Count == 0)) return;
+            if (!_gameCamera || (_damageNumbers.Count == 0 && (_area != Area.Tower || _levelUpPopups.Count == 0))) return;
             // Do not inherit the window label's background or draw a black outline.
             _damageNumberStyle ??= new GUIStyle
             {
@@ -127,7 +138,7 @@ namespace AzureDreamsReimagined
                 _damageNumberStyle.normal.textColor = new Color(number.Color.r, number.Color.g, number.Color.b, alpha);
                 CrispLabel(rect, number.Label, _damageNumberStyle);
             }
-            DrawLevelUpPopups();
+            if (_area == Area.Tower) DrawLevelUpPopups();
             GUI.color = previousColor;
         }
     }

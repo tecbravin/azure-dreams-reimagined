@@ -749,7 +749,9 @@ namespace AzureDreamsReimagined
         // entered. He now stands there until the day after he thanked Koh (or until he does), then the
         // theater is open and he is inside (theater_fon).
         private const string FonTheaterDoorDayKey = StoryPrefix + "fon.theaterDoorDay";
-        private bool FonGuardsTheaterDoor => !TownSaveVariables.GetBool(StoryPrefix + "fon.theaterDoorThanked") ||
+        // The day is stored when he first appears: he leaves after Koh's next tower trip even if the thanks
+        // were skipped (they used to be saved only after the last page, so skipping kept him there forever).
+        private bool FonGuardsTheaterDoor => !TownSaveVariables.HasValue(FonTheaterDoorDayKey) ||
             StoryDay <= TownSaveVariables.GetInt(FonTheaterDoorDayKey, -1);
 
         private bool FonTheaterDoorStory(NPCController npc)
@@ -757,12 +759,9 @@ namespace AzureDreamsReimagined
             if (TownSaveVariables.GetBool(StoryPrefix + "fon.theaterDoorThanked"))
                 return FonTalk(npc, "We will finish the preparation soon so look forward to it, won’t you?",
                     "Terminaremos os preparativos em breve. Está ansioso, não está?");
-            return FonTalkSequence(npc, () =>
-                {
-                    TownSaveVariables.SetBool(StoryPrefix + "fon.theaterDoorThanked", true);
-                    TownSaveVariables.SetInt(FonTheaterDoorDayKey, StoryDay);
-                    PersistTownProgress();
-                },
+            TownSaveVariables.SetBool(StoryPrefix + "fon.theaterDoorThanked", true);
+            PersistTownProgress();
+            return FonTalkSequence(npc, null,
                 new FonStoryLine("Hey, {name}! Hey, {name}!\nThank you ! I just love it!",
                     "Ei, {name}! Ei, {name}!\nObrigado! Adorei!"),
                 new FonStoryLine("You built such a magnificant theater for me!", "Você construiu um teatro tão magnífico para mim!"),
@@ -1008,7 +1007,61 @@ namespace AzureDreamsReimagined
             OpenBarryServices();
         }
 
-        private void OpenBarryServices() => SetBarryShopPage(BarryShopPage.Services);
+        private const int BarryCharityGold = 100;
+
+        // Every Barry conversation ends here, so the gift comes after his usual lines.
+        private void OpenBarryServices()
+        {
+            var barry = FindStoryActor("barry");
+            if (!barry || !KohNeedsBarrySword())
+            {
+                SetBarryShopPage(BarryShopPage.Services);
+                return;
+            }
+            StoryTalk(barry, "It's dangerous to go alone. Take this.", "É perigoso ir sozinho. Leve isso.", () =>
+            {
+                if (!barry || OwnedKewneName() is not { } kewne)
+                {
+                    GiveBarrySword();
+                    return;
+                }
+                StoryTalk(barry, "Alone? Can't he see me right here? How rude!",
+                    "Sozinho? Ele não está me vendo aqui, não? Que desaforado!", KewneFace(6), GiveBarrySword);
+                _dialogueSpeaker = kewne; // Kewne answers from Koh's side of the counter
+            });
+        }
+
+        // Owner request (not original): nearly broke and without a sword in the bag or at home.
+        private bool KohNeedsBarrySword()
+        {
+            static bool KohSword(AzureDreams.Core.DungeonItemEntry item) => item != null && item.Kind == AzureDreams.Core.ItemSystem.Kind.Sword && !IsTrollWeapon(item);
+            if (_gold >= BarryCharityGold || !_townInventory.HasSpace() ||
+                _townInventory.TotalItems + FamiliarInventoryCount >= Inventory.SlotCapacity) return false;
+            foreach (var item in _townInventory.DungeonItems) if (KohSword(item)) return false;
+            foreach (var item in _townStorage.DungeonItems) if (KohSword(item)) return false;
+            return true;
+        }
+
+        private string OwnedKewneName()
+        {
+            if (_familiarDefinition && IsKewneRecord(_familiarDefinition, _familiarActor)) return FamiliarDisplayName;
+            var reserve = _bagFamiliars.Find(familiar => IsKewneRecord(familiar.Definition, familiar.Actor));
+            return reserve?.Name;
+        }
+
+        private void GiveBarrySword()
+        {
+            const byte ironSword = 3;
+            if (KohNeedsBarrySword())
+            {
+                var sword = AzureDreams.Core.ItemSystem.CreateFloorItem(ironSword, AzureDreams.Core.ItemSystem.Kind.Sword, 0);
+                _townInventory.AddDungeonItem(sword);
+                PlayRetailSound(RetailSfx.Equip);
+                _message = T($"Received {InventoryItemName(sword)}!", $"Recebeu {InventoryItemName(sword)}!");
+                PersistTownProgress();
+            }
+            SetBarryShopPage(BarryShopPage.Services);
+        }
 
         private bool TryConstructionStory(NPCController npc)
         {
@@ -1063,6 +1116,7 @@ namespace AzureDreamsReimagined
         {
             if (StoryBuilding("theater") && FonGuardsTheaterDoor)
             {
+                if (!TownSaveVariables.HasValue(FonTheaterDoorDayKey)) TownSaveVariables.SetInt(FonTheaterDoorDayKey, StoryDay);
                 // Use the placed lot, rather than the theater's default coordinates:
                 // a player may choose a different construction lot for the building.
                 var theater = _builtTownLots.Find(project => project.Id == "theater") ??
@@ -1272,46 +1326,58 @@ namespace AzureDreamsReimagined
         private void DrawCarpenter()
         {
             if (!_constructionOpen || !InCarpenterShop) return;
-            DrawHudPanel(new Rect(85, 86, 470, 301));
-            ShopTitle(new Rect(103, 101, 432, 24), T("Carpenter · Tonka", "Carpintaria · Tonka"));
+            DrawHudPanel(new Rect(85, 62, 470, 362));
+            ShopTitle(new Rect(103, 77, 432, 32), T("Carpenter · Tonka", "Carpintaria · Tonka"));
+            const float promptX = 103f;
+            const float promptWidth = 432f;
+            var promptStyle = InventoryFitStyle(_messageStyle,
+                Mathf.Max(MinTextSize, _messageStyle.fontSize), true);
             if (_constructionConfirm)
             {
                 var project = _availableConstructionProjects[_constructionRow];
-                CrispLabel(new Rect(103, 140, 432, 50), _constructionMessage ??
-                    T($"For that, you’d be looking at about {project.Price}G.", $"Para isso, ficaria em cerca de {project.Price}G."));
-                if (CrispButton(new Rect(103, 212, 215, 26), T("I’m buying.", "Vou pagar."))) ConfirmConstruction();
-                if (CrispButton(new Rect(320, 212, 215, 26), T("Naw, forget it.", "Não, esqueça."))) BackFromCarpenter();
+                string message = _constructionMessage ??
+                    T($"For that, you’d be looking at about {project.Price}G.", $"Para isso, ficaria em cerca de {project.Price}G.");
+                float messageHeight = Mathf.Max(68f, CachedTextHeight(promptStyle, message, promptWidth) + 12f);
+                DrawInventoryText(new Rect(promptX, 123, promptWidth, messageHeight), message, promptStyle);
+                float buttonY = 123f + messageHeight + 12f;
+                const float buttonHeight = 40f;
+                if (DrawInventoryButton(new Rect(103, buttonY, 215, buttonHeight), T("I’m buying.", "Vou pagar."))) ConfirmConstruction();
+                if (DrawInventoryButton(new Rect(320, buttonY, 215, buttonHeight), T("Naw, forget it.", "Não, esqueça."))) BackFromCarpenter();
                 return;
             }
             if (_constructionChoosingLot)
             {
-                CrispLabel(new Rect(103, 139, 432, 38), _constructionMessage ??
-                    T("Where in the city do you want it built?", "Onde na cidade você quer que eu construa?"));
+                string lotPrompt = _constructionMessage ??
+                    T("Where in the city do you want it built?", "Onde na cidade você quer que eu construa?");
+                float lotPromptHeight = Mathf.Max(52f, CachedTextHeight(promptStyle, lotPrompt, promptWidth) + 16f);
+                DrawInventoryText(new Rect(promptX, 123, promptWidth, lotPromptHeight), lotPrompt, promptStyle);
                 for (int i = 0; i < _availableConstructionLots.Count; i++)
                 {
                     var lot = _availableConstructionLots[i];
-                    if (CrispButton(new Rect(103, 195 + i * 28, 432, 25),
+                    if (DrawInventoryButton(new Rect(103, 123 + lotPromptHeight + 10 + i * 34, 432, 30),
                         (i == _constructionLotRow ? "› " : "") + lot.Name))
                     { SelectConstructionLot(i); break; }
                 }
-                if (ShopBackButton(new Rect(416, 350, 119, 26))) BackFromCarpenter();
+                if (ShopBackButton(new Rect(416, 386, 119, 28))) BackFromCarpenter();
                 return;
             }
             string prompt = _availableConstructionProjects.Count > 0 ? T("So what do you want me to build?", "Então, o que você quer que eu construa?") :
                 T("No projects are available.", "Nenhuma obra disponível.");
-            CrispLabel(new Rect(103, 139, 432, 38), _constructionMessage ?? prompt);
+            string promptText = _constructionMessage ?? prompt;
+            float promptHeight = Mathf.Max(50f, CachedTextHeight(promptStyle, promptText, promptWidth) + 16f);
+            DrawInventoryText(new Rect(promptX, 123, promptWidth, promptHeight), promptText, promptStyle);
             int first = _constructionRow / ConstructionRows * ConstructionRows;
             for (int i = first; i < Mathf.Min(first + ConstructionRows, _availableConstructionProjects.Count); i++)
             {
                 var project = _availableConstructionProjects[i];
-                if (CrispButton(new Rect(103, 195 + (i - first) * 28, 432, 25),
+                if (DrawInventoryButton(new Rect(103, 123 + promptHeight + 10 + (i - first) * 34, 432, 30),
                     (i == _constructionRow ? "› " : "") + project.Name + $"   {project.Price} G"))
                 { ChooseConstruction(i); break; }
             }
-            if (first > 0 && ShopArrowButton(new Rect(103, 350, 110, 26), true)) _constructionRow = first - ConstructionRows;
+            if (first > 0 && ShopArrowButton(new Rect(103, 386, 110, 28), true)) _constructionRow = first - ConstructionRows;
             if (first + ConstructionRows < _availableConstructionProjects.Count &&
-                ShopArrowButton(new Rect(218, 350, 110, 26), false)) _constructionRow = first + ConstructionRows;
-            if (ShopBackButton(new Rect(416, 350, 119, 26))) BackFromCarpenter();
+                ShopArrowButton(new Rect(218, 386, 110, 28), false)) _constructionRow = first + ConstructionRows;
+            if (ShopBackButton(new Rect(416, 386, 119, 28))) BackFromCarpenter();
         }
 
         private void ResetConstructionView()
@@ -1341,17 +1407,17 @@ namespace AzureDreamsReimagined
                 if (!data) continue;
                 var placedProject = PlaceProjectOnSavedLot(project);
                 _builtTownLots.Add(placedProject);
-                if (placedProject.Footprint.width > 0 && placedProject.Id != "fountain") _townBuildings.Add(placedProject.Footprint);
+                if (placedProject.Footprint.width > 0 && placedProject.Id != "fountain") AddTownBuilding(placedProject.Footprint);
                 // The final house upgrade has a raised east wing. Its collision must
                 // cover the complete captured exterior, not just the small centre
                 // section, otherwise Koh can walk through the visible extension.
-                if (placedProject.Id == "home_2") _townBuildings.Add(Rect.MinMaxRect(58f, 50f, 62f, 57f));
+                if (placedProject.Id == "home_2") AddTownBuilding(Rect.MinMaxRect(58f, 50f, 62f, 57f));
                 // Level 2 yard: the well and the two flower planters beside the house are solid.
                 if (placedProject.Id == "home_1")
                 {
-                    _townBuildings.Add(Rect.MinMaxRect(52f, 55f, 54f, 57f));
-                    _townBuildings.Add(Rect.MinMaxRect(51f, 51f, 52f, 53f));
-                    _townBuildings.Add(Rect.MinMaxRect(60f, 51f, 61f, 53f));
+                    AddTownBuilding(Rect.MinMaxRect(52f, 55f, 54f, 57f));
+                    AddTownBuilding(Rect.MinMaxRect(51f, 51f, 52f, 53f));
+                    AddTownBuilding(Rect.MinMaxRect(60f, 51f, 61f, 53f));
                 }
                 CreateConstructionMesh(RetailTownObjectRoot(town.transform.parent), shader, data, placedProject);
             }

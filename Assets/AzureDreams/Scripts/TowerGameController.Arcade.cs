@@ -23,6 +23,7 @@ namespace AzureDreamsReimagined
         private int _arcadeSpawned, _arcadeScore, _arcadeMisses, _arcadeMenuChoice, _arcadePattern;
         private bool _arcadeNewRecord;
         private bool _arcadeSwingHit;
+        private bool _arcadeCancelReleasePending;
         private Material _arcadeInkMaterial;
         private bool InArcade => _interior && _interior.interiorId is ArcadeMoleRoom or ArcadeBattingRoom;
         private bool ArcadeBatting => _interior && _interior.interiorId == ArcadeBattingRoom;
@@ -170,14 +171,29 @@ namespace AzureDreamsReimagined
         private bool HandleArcadeInput()
         {
             if (_arcadePhase == ArcadePhase.Closed) return TryArcadePassage();
-            // Town dialogue owns input while confirming cancellation.
-            if (_storyChoices != null) return false;
+            // Keep the match paused and own the route while its stop prompt is open.
+            // Releasing the opening press prevents it from cancelling its own prompt.
+            if (_storyChoices != null)
+            {
+                if (_arcadeCancelReleasePending)
+                {
+                    if (_cancel?.IsPressed() != true && _interact?.IsPressed() != true)
+                        _arcadeCancelReleasePending = false;
+                    return true;
+                }
+                HandleTownStory();
+                return true;
+            }
+            _arcadeCancelReleasePending = false;
             if (_cancel?.WasPressedThisFrame() == true)
             {
                 if (_arcadePhase == ArcadePhase.Results) EndArcadeGame();
-                else StoryAsk(FindStoryActor("arcade_attendant"), "Stop playing?", "Parar de jogar?",
-                    (T("Keep playing", "Continuar jogando"), () => { }),
-                    (T("Stop", "Parar"), EndArcadeGame));
+                else
+                {
+                    _arcadeCancelReleasePending = StoryAsk(FindStoryActor("arcade_attendant"), "Stop playing?", "Parar de jogar?",
+                        (T("Keep playing", "Continuar jogando"), () => { }),
+                        (T("Stop", "Parar"), EndArcadeGame));
+                }
                 return true;
             }
             if (_arcadePhase == ArcadePhase.Results)
@@ -205,7 +221,7 @@ namespace AzureDreamsReimagined
                 return;
             }
             _arcadeSwing += dt;
-            if (_attackAction?.WasPressedThisFrame() == true && _arcadeSwing >= .36f)
+            if (_interact?.WasPressedThisFrame() == true && _arcadeSwing >= .36f)
             {
                 _arcadeSwing = 0;
                 _arcadeSwingHit = false;
@@ -443,6 +459,7 @@ namespace AzureDreamsReimagined
             Array.Clear(_arcadeInk, 0, _arcadeInk.Length);
             Array.Clear(_arcadeTakopoos, 0, _arcadeTakopoos.Length);
             _arcadePhase = ArcadePhase.Closed;
+            _arcadeCancelReleasePending = false;
             if (restorePlayer)
             {
                 _kohSprite?.SetFacing(_townFacing);
@@ -466,30 +483,46 @@ namespace AzureDreamsReimagined
         {
             if (_arcadePhase == ArcadePhase.Closed || _storyChoices != null) return false;
             string title = ArcadeBatting ? T("Takopoo batting center", "Rebatidas dos Takopoos") : T("Hit the Mole", "Acerte a Toupeira");
-            var hud = new Rect(12, height - 72, Mathf.Min(390, width - 24), 60);
+            var body = InventoryFitStyle(_bodyStyle, _bodyStyle.fontSize, true);
+            var message = InventoryFitStyle(_messageStyle, _messageStyle.fontSize, true);
+            string score = T($"Score {_arcadeScore}  ·  Best {TownSaveVariables.GetInt(ArcadeScoreKey + ".best")}  ·  {_arcadeSpawned}/30", $"Pontos {_arcadeScore}  ·  Recorde {TownSaveVariables.GetInt(ArcadeScoreKey + ".best")}  ·  {_arcadeSpawned}/30");
+            float hudWidth = Mathf.Min(480f, width - 24f);
+            float titleHeight = Mathf.Max(36f, CachedTextHeight(body, title, hudWidth - 24f) + 8f);
+            float scoreHeight = Mathf.Max(36f, CachedTextHeight(message, score, hudWidth - 24f) + 8f);
+            float hudHeight = titleHeight + scoreHeight + 32f;
+            var hud = new Rect(12, height - hudHeight - 12f, hudWidth, hudHeight);
             DrawDialogueFrame(hud);
-            DrawHudText(new Rect(hud.x + 12, hud.y + 4, hud.width - 24, 22), title, _bodyStyle);
-            DrawHudText(new Rect(hud.x + 12, hud.y + 28, hud.width - 24, 24),
-                T($"Score {_arcadeScore}  ·  Best {TownSaveVariables.GetInt(ArcadeScoreKey + ".best")}  ·  {_arcadeSpawned}/30", $"Pontos {_arcadeScore}  ·  Recorde {TownSaveVariables.GetInt(ArcadeScoreKey + ".best")}  ·  {_arcadeSpawned}/30"), _messageStyle);
-            string attack = BindingLabel(_attackAction) ?? "Attack";
+            var content = WindowDesignSystem.Content(hud);
+            DrawHudText(new Rect(content.x, content.y, content.width, titleHeight), title, body);
+            DrawHudText(new Rect(content.x, content.y + titleHeight + 8f, content.width, scoreHeight), score, message);
+            string attack = BindingLabel(_interact) ?? "OK";
             string cancel = BindingLabel(_cancel) ?? "Q";
             string controls = ArcadeBatting ? T($"Up/down: move · {attack}: hit · {cancel}: stop", $"Cima/baixo: mover · {attack}: rebater · {cancel}: parar") :
                 T($"Move · {attack}: attack · {BindingLabel(_liftAction)}: jump", $"Mover · {attack}: atacar · {BindingLabel(_liftAction)}: pular");
             // Controls are explained before the match; keep the active HUD off the arena.
             if (_arcadePhase == ArcadePhase.Countdown)
             {
-                var countdown = new Rect((width - 160) / 2, height * .35f, 160, 56);
+                string ready = T("Ready, set, ", "Preparar, ") + Mathf.Max(1, Mathf.CeilToInt(3 - _arcadeClock));
+                float countdownWidth = Mathf.Min(width - 32f, 340f);
+                float countdownHeight = Mathf.Max(88f, CachedTextHeight(body, ready, countdownWidth - 24f) + 40f);
+                var countdown = new Rect((width - countdownWidth) / 2, height * .30f, countdownWidth, countdownHeight);
                 DrawDialogueFrame(countdown);
-                DrawHudText(new Rect(countdown.x + 10, countdown.y + 12, 140, 35), T("Ready, set, ", "Preparar, ") + Mathf.Max(1, Mathf.CeilToInt(3 - _arcadeClock)), _bodyStyle);
+                DrawHudText(WindowDesignSystem.Content(countdown), ready, body);
             }
             if (_arcadePhase == ArcadePhase.Results)
             {
-                var box = new Rect((width - 380) / 2, (height - 230) / 2, 380, 230);
-                DrawDialogueFrame(box);
-                DrawHudText(new Rect(box.x + 16, box.y + 16, 348, 28), _arcadeNewRecord ? T("New record!", "Novo recorde!") : T("Results", "Resultado"), _bodyStyle);
-                DrawHudText(new Rect(box.x + 16, box.y + 52, 348, 65), T($"Score: {_arcadeScore}\nMissed: {_arcadeMisses}", $"Pontos: {_arcadeScore}\nErros: {_arcadeMisses}"), _messageStyle);
-                if (CrispButton(new Rect(box.x + 16, box.y + 128, 348, 32), (_arcadeMenuChoice == 0 ? "› " : "") + T("Play again", "Jogar novamente"))) { _arcadeMenuChoice = 0; SelectArcadeResult(); }
-                if (CrispButton(new Rect(box.x + 16, box.y + 168, 348, 32), (_arcadeMenuChoice == 1 ? "› " : "") + T("Return", "Voltar"))) EndArcadeGame();
+                string heading = _arcadeNewRecord ? T("New record!", "Novo recorde!") : T("Results", "Resultado");
+                string result = T($"Score: {_arcadeScore}\nMissed: {_arcadeMisses}", $"Pontos: {_arcadeScore}\nErros: {_arcadeMisses}");
+                float boxWidth = Mathf.Min(width - 32f, 480f);
+                float boxHeight = Mathf.Min(height - 24f, Mathf.Max(300f,
+                    CachedTextHeight(body, heading, boxWidth - 24f) + CachedTextHeight(message, result, boxWidth - 24f) + 196f));
+                var box = new Rect((width - boxWidth) / 2, (height - boxHeight) / 2, boxWidth, boxHeight);
+                BeginHudPanelMenu("arcade-results", box);
+                HudMenuLabel(heading, body, wrap: true);
+                HudMenuLabel(result, message, wrap: true);
+                if (HudMenuButton((_arcadeMenuChoice == 0 ? "› " : "") + T("Play again", "Jogar novamente"), _arcadeMenuChoice == 0, 44f)) { _arcadeMenuChoice = 0; SelectArcadeResult(); }
+                if (HudMenuButton((_arcadeMenuChoice == 1 ? "› " : "") + T("Return", "Voltar"), _arcadeMenuChoice == 1, 44f)) EndArcadeGame();
+                EndHudPanelMenu();
             }
             return true;
         }

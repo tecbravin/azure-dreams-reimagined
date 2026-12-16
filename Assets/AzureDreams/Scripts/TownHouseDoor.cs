@@ -70,6 +70,17 @@ namespace AzureDreamsReimagined
             _styleRenderer.SetPropertyBlock(_styleProperties);
         }
 
+        internal Rect FacadeCollisionBounds
+        {
+            get
+            {
+                var threshold = Threshold;
+                float halfWidth = Mathf.Max(0f, _leaf ? _leaf.localScale.x * .5f : .52f);
+                return Rect.MinMaxRect(threshold.x - halfWidth, threshold.z - .022f,
+                    threshold.x + halfWidth, threshold.z + .022f);
+            }
+        }
+
         internal bool BlocksFacade(Vector3 point, float radius)
         {
             if (IsPassable) return false;

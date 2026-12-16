@@ -194,7 +194,10 @@ def sources():
 
 
 def dest_for(png):
-    return OUT / (png.relative_to(RES).with_suffix("").as_posix() + EXT)
+    key = png.relative_to(RES).with_suffix("").as_posix()
+    embedded = ROOT / "Assets/AzureDreams/Resources/BaseGameData" / (key + ".bytes")
+    # Preserve the packaging decision when running the generic art exporter again.
+    return embedded if embedded.exists() else OUT / (key + EXT)
 
 
 def convert(png):
@@ -209,7 +212,7 @@ def convert(png):
     tmp = dest.with_suffix(".tmp")
     tmp.write_bytes(blob)
     tmp.replace(dest)
-    info = INFO / dest.relative_to(OUT).with_name(dest.name + ".info")
+    info = INFO / (png.relative_to(RES).with_suffix("").as_posix() + EXT + ".info")
     info.parent.mkdir(parents=True, exist_ok=True)
     info.write_text(
         "%d\t%d\t%d\t%d\t%d\t%d" % (arr.shape[1], arr.shape[0], st["mip"], st["filter"], st["wrap"], 0 if st["srgb"] else 1))

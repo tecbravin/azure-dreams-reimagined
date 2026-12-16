@@ -78,21 +78,24 @@ namespace AzureDreamsReimagined
         // TOWN.BIN 0x4E1814–0x4E1F15. Bet reacts to Koh's latest race.
         private bool RaceBetDialogue(NPCController npc)
         {
+            int best = TownSaveVariables.GetInt(RaceTotalWon);
+            var boast = BetBoast(($"I've won {BetRacePrize} G, you've won {best} G.", $"Já ganhei {BetRacePrize}G, você ganhou {best}G."), best > BetRacePrize);
+            void Boast() => TownDialogueSequence(npc, null, null, boast);
             int place = TownSaveVariables.GetInt(RaceLastPlace);
             if (place == 1)
-                return TownDialogueSequence(npc, null, null,
+                return TownDialogueSequence(npc, null, Boast,
                     ("Yesss! You’re the best!\nYou’re going to be huge some day.", "Isso! Você é o melhor!\nAinda vai ser alguém importante."),
                     ("At the same time, this shows my gambler instincts are not that rusty after all.",
                         "Ao mesmo tempo, isso mostra que meus instintos de apostador não estão tão enferrujados."),
                     ("Thanks, bro.\nNow I can return home with my head high.", "Obrigado, irmão.\nAgora posso voltar para casa de cabeça erguida."));
             if (place > 1)
-                return TownDialogueSequence(npc, null, null,
+                return TownDialogueSequence(npc, null, Boast,
                     ("It’s okay, bro.\nA person cannot grow until he knows the humiliation of losing.\nDon’t worry about it!",
                         "Tudo bem, irmão.\nUma pessoa só cresce quando conhece a humilhação de perder.\nNão se preocupe!"),
                     ("All the cash I had didn’t amount to much anyway.\n......sniff......",
                         "Todo o dinheiro que eu tinha nem era tanto assim.\n......snif......"),
                     ("...sniff...weep... boo hooo, awwwwww!", "...snif...snif... buááá, aaah!"));
-            return TownDialogueSequence(npc, null, null,
+            return TownDialogueSequence(npc, null, Boast,
                 ("Whew.\nMe,of all people, to lose again.", "Ufa.\nLogo eu, perder de novo."),
                 ("The problem with that last race was not with the monsters! It was the jockey that was shameful!",
                     "O problema da última corrida não foram os monstros! O jóquei é que foi uma vergonha!"),

@@ -34,6 +34,7 @@ namespace AzureDreamsReimagined
             private readonly int _width, _height, _levels;
             private readonly bool _dxt1;
             private int _level, _blockRow, _offset;
+            private readonly Stopwatch _clock = new();
             public Texture2D Texture { get; }
             public bool Done => _level >= _levels;
 
@@ -46,7 +47,8 @@ namespace AzureDreamsReimagined
             /// <summary>Decodes block rows until the time budget runs out. Returns true when finished.</summary>
             public bool Step(double budgetMilliseconds)
             {
-                var clock = Stopwatch.StartNew();
+                var clock = _clock;
+                clock.Restart();
                 while (!Done)
                 {
                     int w = Math.Max(1, _width >> _level), h = Math.Max(1, _height >> _level);

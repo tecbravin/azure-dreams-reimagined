@@ -1,4 +1,7 @@
 mergeInto(LibraryManager.library, {
+  Azure_SetGameLanguage: function (code) {
+    try { localStorage.setItem('azure-game-language', UTF8ToString(code)); } catch (e) {}
+  },
   Azure_IsMobileDevice: function () {
     var n = navigator;
     // iPadOS can request a desktop UA; touch support alone would misclassify Windows laptops.

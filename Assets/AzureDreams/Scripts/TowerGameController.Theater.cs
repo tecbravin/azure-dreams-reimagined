@@ -106,8 +106,14 @@ namespace AzureDreamsReimagined
                 return FonComedyInvitation(npc);
             if (TheaterAudienceTalk(npc)) return true;
             if (npc.npcId == "vivian")
-                return VivianAsk(npc, 1, "Did you see me on stage?", "Você me viu no palco?",
+            {
+                // Menu of the remake (the original starts the show on its own). "Did you see me on stage?" belongs
+                // after the dance, so only her greeting is used here.
+                bool close = StoryStage("vivian") >= 11;
+                return VivianAsk(npc, close ? 1 : 0, close ? "You made it!  I'm so glad." : "Oh, {name}.",
+                    close ? "Você veio! Que bom." : "Ah, {name}.",
                     (T("Watch the dance", "Ver a dança"), () => WatchVivian(npc)), (T("Later", "Depois"), null));
+            }
             return false;
         }
 
@@ -178,8 +184,12 @@ namespace AzureDreamsReimagined
                 return;
             }
             int stage = StoryStage("vivian");
-            int dialogueStage = StoryNewDay("vivian") ? stage : StoryComplete;
-            BeginTheaterAct(TheaterAct.Dance, host, dancer, () => VivianTheaterPerformance(dancer, dialogueStage));
+            // Every show ends with its own scene (Mie and Kei, then Vivian). Another show on the same day repeats the
+            // scene already seen and does not advance her story.
+            _vivianShowAdvances = StoryNewDay("vivian");
+            int scene = _vivianShowAdvances ? stage : stage switch { 6 => 5, 10 => 9, 11 => 10, _ => stage };
+            BeginTheaterAct(TheaterAct.Dance, host, dancer, () =>
+                PlayDancersAfterShow(dancer, scene, () => VivianTheaterPerformance(dancer, scene)));
         }
 
         private void BeginTheaterAct(TheaterAct act, NPCController host, NPCController performer, Action afterDance = null)
@@ -785,31 +795,50 @@ namespace AzureDreamsReimagined
                 text = _comedyMistakes < 3 ? T("Thank you very much, we love you!", "Muito obrigado, adoramos vocês!")
                     : T("Three bonks! The show is over.", "Três pancadas! Fim do espetáculo.");
             }
-            var box = StandardDialogueRect(width, height);
+            const float inset = WindowDesignSystem.Padding;
+            const float gap = 12f;
+            bool answerButtons = _theaterAnswerReady && _comedyBeat == ComedyBeat.FonLine;
+            string agree = WithInteractHint("Agree", "Concordar");
+            string refute = T("Talk back", "Retrucar") + $" [{BindingLabel(_cancel) ?? "Q"}]";
+            var choiceStyle = InventoryFitStyle(_bodyStyle, 20, true);
+            float boxWidth = width * .87f;
+            float textWidth = boxWidth - inset * 2f;
+            float buttonWidth = (textWidth - gap) * .5f;
+            float buttonHeight = Mathf.Max(48f, Mathf.Max(
+                CachedTextHeight(choiceStyle, agree, buttonWidth - 10f),
+                CachedTextHeight(choiceStyle, refute, buttonWidth - 10f)) + 16f);
+            float answerHeight = answerButtons ? buttonHeight + gap + 11f : 0f;
+            float messageHeight = string.IsNullOrEmpty(text) ? 44f :
+                Mathf.Max(44f, CachedTextHeight(_dialogueTextStyle, text, textWidth) + 16f);
+            float requestedHeight = inset * 2f + messageHeight + answerHeight + WindowDesignSystem.Footer;
+            var box = StandardDialogueRect(width, height, Mathf.Min(height * .80f, requestedHeight));
+            var content = WindowDesignSystem.Content(box, footer: true);
             if (!string.IsNullOrEmpty(text))
             {
                 DrawDialogueFrame(box, dialoguePole: true);
                 DrawComedyPortrait(box, speaker);
                 DrawSpeakerWindow(box, speaker);
-                // Use the whole box unless the answer buttons are showing underneath.
-                bool answerButtons = _theaterAnswerReady && _comedyBeat == ComedyBeat.FonLine;
-                float textHeight = answerButtons ? box.height - 76f : box.height - 16f - WindowDesignSystem.Footer;
-                DrawDialogueText(new Rect(box.x + 12f, box.y + 8f, box.width - 24f, textHeight), text, text);
+                DrawDialogueText(new Rect(content.x, content.y, content.width,
+                    content.height - answerHeight), text, text);
             }
             else if (_comedySilentReaction && AssetMode.IsReimagined)
                 DrawDialoguePortrait(ComedyKohPortrait(2), box, rightAligned: true);
-            DrawHudText(new Rect(width - 190f, 12f, 178f, 22f),
-                T($"Bonks: {_comedyMistakes}/3", $"Pancadas: {_comedyMistakes}/3"), _bodyStyle);
-            if (_theaterAnswerReady && _comedyBeat == ComedyBeat.FonLine)
+            string bonks = T($"Bonks: {_comedyMistakes}/3", $"Pancadas: {_comedyMistakes}/3");
+            var counterStyle = InventoryFitStyle(_bodyStyle, MinTextSize, true);
+            float counterWidth = Mathf.Min(width - 24f, 240f);
+            DrawHudText(new Rect(width - counterWidth - 12f, 12f, counterWidth,
+                Mathf.Max(40f, CachedTextHeight(counterStyle, bonks, counterWidth) + 8f)), bonks, counterStyle);
+            if (answerButtons)
             {
                 float timeLeft = Mathf.Clamp01(1f - (Time.unscaledTime - _comedyBeatStarted) / _comedyBeatLength);
-                DrawHudFill(new Rect(box.x + 12f, box.yMax - 68f, (box.width - 24f) * timeLeft, 3f),
+                float buttonY = content.yMax - buttonHeight;
+                DrawHudFill(new Rect(content.x, buttonY - 11f, content.width * timeLeft, 3f),
                     new Color(0.9f, 0.67f, 0.25f));
-                float button = (box.width - 32f) * 0.5f;
-                if (CrispButton(new Rect(box.x + 12f, box.yMax - 60f, button, 25f), "× " + WithInteractHint("Agree", "Concordar")))
+                if (DrawInventoryButton(new Rect(content.x, buttonY, buttonWidth, buttonHeight), agree,
+                    textStyle: choiceStyle, fitText: false))
                     AnswerComedyLine(true, true);
-                if (CrispButton(new Rect(box.xMax - button - 12f, box.yMax - 60f, button, 25f),
-                    "○ " + T("Talk back", "Retrucar") + $" [{BindingLabel(_cancel) ?? "Esc"}]"))
+                if (DrawInventoryButton(new Rect(content.x + buttonWidth + gap, buttonY, buttonWidth, buttonHeight), refute,
+                    textStyle: choiceStyle, fitText: false))
                     AnswerComedyLine(true, false);
             }
             if (_theaterAct == TheaterAct.Results && !closing) DrawContinuePrompt(box, FinishComedyDialogue);

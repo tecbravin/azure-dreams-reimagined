@@ -92,5 +92,6 @@
  "source": {
   "generated": "Tools/generate_roost_sprite.py (not an original character)"
  },
- "groundingPixels": 0.0
+ "groundingPixels": 0.0,
+ "frameOpaqueTopPixels": [62,62,62]
 }

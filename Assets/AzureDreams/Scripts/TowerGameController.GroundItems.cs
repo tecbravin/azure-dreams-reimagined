@@ -1,4 +1,4 @@
-﻿using AzureDreams.Core;
+using AzureDreams.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -111,6 +111,7 @@ namespace AzureDreamsReimagined
                             IsTruthGlasses(item) ? ItemTargetMode.Identify : ItemTargetMode.Recharge);
                     else if (item.Kind != ItemKind.Sand || SandUpgradeTarget(item) != null)
                         ScheduleInventoryAction(() => UseGroundItem(cell));
+                    else ReportNoAppropriateEquipment();
                     break;
                 case GroundItemAction.Lift:
                     if (_carriedView) _message = T("Your hands are full.", "Suas mãos estão ocupadas.");
@@ -308,19 +309,33 @@ namespace AzureDreamsReimagined
                 Mathf.SmoothStep(0f, 1f, progress));
         }
 
+        private GUIStyle _groundItemTitleStyle;
+        private float _groundItemActionsTop;
+
         private void DrawGroundItemPrompt(float width, float height)
         {
             if (!_groundItemPrompt.HasValue) return;
             var item = ItemUnderKoh(_groundItemPrompt.Value);
             if (item == null) return;
-            var panel = new Rect(width * 0.5f - 145f, height * 0.5f - 60f, 290f,
-                _groundItemActionsOpen ? (CanRearmUnderKoh ? 204f : 172f) : 62f);
+            const float inset = 14f;
+            float panelWidth = Mathf.Min(480f, width - 32f);
+            _groundItemTitleStyle ??= new GUIStyle(InventoryNameStyle(item)) { wordWrap = true, clipping = TextClipping.Overflow };
+            var sourceStyle = InventoryNameStyle(item);
+            _groundItemTitleStyle.font = sourceStyle.font;
+            _groundItemTitleStyle.fontSize = Mathf.Max(MinTextSize, sourceStyle.fontSize);
+            _groundItemTitleStyle.normal.textColor = sourceStyle.normal.textColor;
+            string name = InventoryItemName(item);
+            float titleHeight = Mathf.Max(36f, _groundItemTitleStyle.CalcHeight(new GUIContent(name), panelWidth - inset * 2f - 24f) + 8f);
+            _groundItemActionsTop = inset + titleHeight + 10f;
+            int rows = _groundItemActionsOpen ? (CanRearmUnderKoh ? 5 : 4) : 1;
+            float panelHeight = _groundItemActionsTop + rows * 44f + inset;
+            var panel = new Rect((width - panelWidth) * .5f, Mathf.Max(12f, (height - panelHeight) * .5f), panelWidth, panelHeight);
             DrawDialogueFrame(panel);
-            var title = DrawEquipmentCurseIcon(new Rect(panel.x + 10f, panel.y + 6f, panel.width - 20f, 23f), item);
-            DrawHudText(title, InventoryItemName(item), InventoryNameStyle(item));
+            var title = DrawEquipmentCurseIcon(new Rect(panel.x + inset, panel.y + inset, panel.width - inset * 2f, titleHeight), item);
+            DrawHudText(title, name, _groundItemTitleStyle);
             if (!_groundItemActionsOpen)
             {
-                if (CrispButton(new Rect(panel.x + 10f, panel.y + 31f, panel.width - 20f, 24f), WithInteractHint("Actions", "Ações")))
+                if (CrispButton(new Rect(panel.x + inset, panel.y + _groundItemActionsTop, panel.width - inset * 2f, 40f), WithInteractHint("Actions", "Ações")))
                     _groundItemActionsOpen = true;
                 return;
             }
@@ -335,7 +350,7 @@ namespace AzureDreamsReimagined
         private void DrawGroundItemAction(Rect panel, GroundItemAction action, string label)
         {
             if (!_groundItemPrompt.HasValue) return;
-            if (CrispButton(new Rect(panel.x + 10f, panel.y + 32f + (int)action * 32f, panel.width - 20f, 28f),
+            if (CrispButton(new Rect(panel.x + 14f, panel.y + _groundItemActionsTop + (int)action * 44f, panel.width - 28f, 40f),
                 (_groundItemSelection == action ? "> " : "") + label))
                 ExecuteGroundItemAction(action);
         }

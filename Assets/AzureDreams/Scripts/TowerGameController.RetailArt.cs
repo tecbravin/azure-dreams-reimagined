@@ -53,7 +53,7 @@ namespace AzureDreamsReimagined
                     _musicBoxInventorySprite = CreateInventoryIconSprite(box, "Tower/MusicBox");
                 if (_musicBoxInventorySprite) return _musicBoxInventorySprite;
             }
-            if (kind == Items.Kind.Herb && subtype == ShopMedicinalHerbSubtype) subtype = 1;
+            if (kind == Items.Kind.Herb && subtype is ShopMedicinalHerbSubtype or BundledHerbsSubtype) subtype = 1;
             int slot = GroundIconSlot(kind, subtype);
             string name = ItemIconName(kind, subtype, slot);
             var supplied = name == null ? null : allowRedesigned ? SuppliedItemSprite(name) : OriginalSuppliedItemSprite(name);
@@ -164,7 +164,7 @@ namespace AzureDreamsReimagined
         {
             const float groundEggScale = 1.5f;
             float sizeMultiplier = item.Kind == MonsterEgg.Kind ? groundEggScale : 1f;
-            int subtype = item.Kind == Items.Kind.Herb && item.Subtype == ShopMedicinalHerbSubtype ? 1 : item.Subtype;
+            int subtype = item.Kind == Items.Kind.Herb && item.Subtype is ShopMedicinalHerbSubtype or BundledHerbsSubtype ? 1 : item.Subtype;
             string iconName = ItemIconName(item.Kind, subtype, GroundIconSlot(item.Kind, subtype));
             if (item.Kind == MonsterEgg.Kind)
             {
@@ -250,20 +250,14 @@ namespace AzureDreamsReimagined
             float goldWidth = Mathf.Max(96f, _compactGoldStyle.CalcSize(new GUIContent("888888")).x + 30f);
             float groupWidth = 74f + 6f + goldWidth;
             float groupX = (width - groupWidth) * .5f;
-            if (_mobileControls && OnScreenButtonsEnabled && _mobileControls.TryLiftScreenRect(out var liftScreen))
-            {
-                Vector2 liftMin = GUI.matrix.inverse.MultiplyPoint(new Vector3(liftScreen.xMin, Screen.height - liftScreen.yMax));
-                Vector2 liftMax = GUI.matrix.inverse.MultiplyPoint(new Vector3(liftScreen.xMax, Screen.height - liftScreen.yMin));
-                if (footerY < liftMax.y && footerY + 35f > liftMin.y)
-                    groupX = Mathf.Min(groupX, liftMin.x - 10f - groupWidth);
-            }
+            // The footer stays centered when the virtual controls switch handedness.
             var floor = new Rect(groupX, footerY, 74f, 35f);
             var gold = new Rect(floor.xMax + 6f, footerY, goldWidth, 35f);
             DrawRetailHudPlaque(floor);
             DrawFloorHudText(new Rect(floor.x + 12f, floor.y, 55f, floor.height));
             DrawRetailHudPlaque(gold);
             if (!_mobileControls || !OnScreenButtonsEnabled)
-                DrawCornerSettingsButton(new Rect(gold.xMax + 8f, footerY, 35f, 35f));
+                DrawCornerSettingsButton(new Rect(gold.xMax + 8f, footerY - 17.5f, 52.5f, 52.5f));
             LoadCornerHudIcons();
             if (_hudGoldIcon)
                 GUI.DrawTexture(new Rect(gold.x + 6f, gold.center.y - 9f, 18f, 18f), _hudGoldIcon, ScaleMode.ScaleToFit, true);

@@ -79,7 +79,7 @@ namespace AzureDreamsReimagined
                 _paletteProperties.SetTexture(MonsterPalettes.PaletteLutId, lut);
                 _paletteProperties.SetFloat(MonsterPalettes.PaletteRowId, MonsterPalettes.PaletteRow(_paletteRowOverride ?? _paletteVariant));
             }
-            target.SetPropertyBlock(_paletteProperties);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(target, _paletteProperties);
         }
 
         /// <summary>Lets a temporary copy of the body (dodge after-image) show the same colours.</summary>
@@ -90,7 +90,7 @@ namespace AzureDreamsReimagined
             source.GetPropertyBlock(block);
             if (block.GetFloat(MonsterPalettes.IndexedId) < .5f) return;
             copy.sharedMaterial = source.sharedMaterial;
-            copy.SetPropertyBlock(block);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(copy, block);
         }
     }
 }

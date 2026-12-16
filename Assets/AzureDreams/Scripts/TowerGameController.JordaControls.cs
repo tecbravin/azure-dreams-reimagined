@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace AzureDreamsReimagined
@@ -30,16 +30,16 @@ namespace AzureDreamsReimagined
             return cue switch
             {
                 BlessingCue.ControlsConfirm => ("Jorda",
-                    $"Press {confirm} to confirm and {cancel} to cancel. {attack} lets you attack whatever is in front of you. You can hold a direction to try pushing a monster, but be careful: it may fight back!",
+                    string.Format(T("Press {0} to confirm and {1} to cancel. {2} lets you attack whatever is in front of you. You can hold a direction to try pushing a monster, but be careful: it may fight back!", null), confirm, cancel, attack),
                     $"Aperte {confirm} para confirmar e {cancel} para cancelar. {attack} permite atacar o que estiver à sua frente. Você pode segurar o direcional para tentar empurrar um monstro, mas cuidado que ele pode revidar!"),
                 BlessingCue.ControlsLift => ("Jorda",
-                    $"Press {lift} to lift items and even lighter monsters. While holding an item, {attack} throws it and {lift} puts it back on the ground. Hold {face} to face any direction without moving.\n\nPress {skip} to pass your turn. This lets monsters approach so you can attack them. Or just rest for a while. Ho ho ho!",
+                    string.Format(T("Press {0} to lift items and even lighter monsters. While holding an item, {1} throws it and {0} puts it back on the ground. Hold {2} to face any direction without moving.\n\nPress {3} to pass your turn. This lets monsters approach so you can attack them. Or just rest for a while. Ho ho ho!", null), lift, attack, face, skip),
                     $"Pressione {lift} para levantar itens e até monstros mais leves. Com um item nas mãos, {attack} irá arremessá-lo e {lift} colocá-lo de volta no chão. Segure {face} para se virar na direção que quiser sem se mover.\n\nAperte {skip} para passar o turno, isso permite deixar que os monstros se aproximem para que você ataque. Ou só para descansar um pouco. Ho ho ho!"),
                 BlessingCue.ControlsInventory => ("Jorda",
-                    $"{inventory} opens your inventory to equip and use items. {map} expands your minimap. {settings} opens settings so you can make everything comfortable for you.",
+                    string.Format(T("{0} opens your inventory to equip and use items. {1} expands your minimap. {2} opens settings so you can make everything comfortable for you.", null), inventory, map, settings),
                     $"{inventory} abre seu inventário para equipar e usar seus itens. {map} expande seu minimapa. {settings} permite abrir as configurações para deixar tudo confortável para você."),
                 BlessingCue.ControlsCamera => ("Jorda",
-                    $"Hold {run} to run faster. You can also press {left} and {right} to rotate the camera, or {zoomIn} and {zoomOut} to zoom in or out.",
+                    string.Format(T("Hold {0} to run faster. You can also press {1} and {2} to rotate the camera, or {3} and {4} to zoom in or out.", null), run, left, right, zoomIn, zoomOut),
                     $"Com {run} você consegue correr mais rápido. E se quiser melhorar sua câmera, pode apertar {left} e {right} para girar a câmera ou {zoomIn} e {zoomOut} para aproximar ou afastar a câmera."),
                 _ => BlessingPages[_prologueLine].Dialogue
             };

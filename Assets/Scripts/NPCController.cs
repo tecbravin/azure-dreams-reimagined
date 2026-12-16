@@ -72,6 +72,25 @@ namespace AzureDreamsReimagined
             return x * x + z * z < radius * radius;
         }
 
+        // Broad phase only; BlocksTownMovement remains the authoritative test.
+        internal bool TryTownCollisionBounds(out Rect bounds)
+        {
+            var position = transform.position;
+            var extent = Vector2.one * .5f;
+            if (_townCollisionHalfExtents.x > 0f && _townCollisionHalfExtents.y > 0f)
+            {
+                // The narrow test flattens the offset before inverse rotation. A tilted
+                // actor may have an unbounded projection; keep it in the linear fallback.
+                if (Mathf.Abs(Vector3.Dot(transform.up, Vector3.up)) < .9999f)
+                { bounds = default; return false; }
+                var right = transform.right; var forward = transform.forward;
+                extent = new Vector2(Mathf.Abs(right.x) * _townCollisionHalfExtents.x + Mathf.Abs(forward.x) * _townCollisionHalfExtents.y,
+                    Mathf.Abs(right.z) * _townCollisionHalfExtents.x + Mathf.Abs(forward.z) * _townCollisionHalfExtents.y);
+            }
+            bounds = Rect.MinMaxRect(position.x - extent.x, position.z - extent.y, position.x + extent.x, position.z + extent.y);
+            return true;
+        }
+
         public void ConfigureConversation(TownGameState state)
         {
             CancelDialogue();

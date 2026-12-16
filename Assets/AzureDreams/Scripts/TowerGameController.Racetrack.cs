@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using AzureDreams.Core;
 
@@ -7,6 +7,7 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private const string RaceLobby = "Interior_0a_racetrack_entrance";
+        private const string RaceTotalWon = "racetrack.total_won"; // every payout added up
         private const string RaceCourse = "Interior_37_racetrack_course";
         private const string RaceCourseMusicCue = "MonsterRaceCourse.mp3";
         private const string RaceTicketWinner = "racetrack.ticket_winner";
@@ -82,7 +83,7 @@ namespace AzureDreamsReimagined
                 npc.GetComponent<CharacterStats>().displayName = RaceNames[i];
                 npc.ConfigureConversation(_townFlow.State);
                 _townPeople.Add(npc);
-                _npcCells.Add(cell);
+                AddNpcCell(cell);
             }
         }
 
@@ -112,15 +113,26 @@ namespace AzureDreamsReimagined
             foreach (var collider in horse.GetComponentsInChildren<Collider>()) collider.enabled = false;
         }
 
+        private float _raceSkipHeld;
         private bool HandleRacetrackInput()
         {
             if (_raceScreen == RaceScreen.Closed) return false;
             if (_raceScreen == RaceScreen.Loading) return true;
             if (_raceScreen is RaceScreen.Countdown or RaceScreen.Racing)
             {
+                _raceSkipHeld = _liftAction?.IsPressed() == true ? _raceSkipHeld + Time.unscaledDeltaTime : 0f;
+                if (_raceSkipHeld >= 3f && _race != null)
+                {
+                    _raceSkipHeld = 0f;
+                    for (int i = 0; i < 31000 && !_race.Finished; i++) _race.Tick(default);
+                    _raceScreen = RaceScreen.Racing;
+                    FinishNyuelRace();
+                    return true;
+                }
                 TickNyuelRace(Mathf.Min(0.1f, Time.unscaledDeltaTime));
                 return true;
             }
+            _raceSkipHeld = 0f;
             if (_raceScreen == RaceScreen.Results && Time.unscaledTime < _raceResultsReadyAt) return true;
             if (_cancel?.WasPressedThisFrame() == true)
             {
@@ -264,7 +276,7 @@ namespace AzureDreamsReimagined
             if (_race == null) return;
             _raceForwardPressed |= _interact?.WasPressedThisFrame() == true;
             _raceBackPressed |= _cancel?.WasPressedThisFrame() == true;
-            _raceJumpPressed |= _attackAction?.WasPressedThisFrame() == true;
+            _raceJumpPressed |= _inventoryAction?.WasPressedThisFrame() == true;
             const float step = 1f / NyuelRaceSimulation.TicksPerSecond;
             _raceTickClock += dt;
             while (_raceTickClock >= step && !_race.Finished)
@@ -310,6 +322,7 @@ namespace AzureDreamsReimagined
                 long prize = (long)tickets * RaceTicketPrice * Mathf.Max(0, TownSaveVariables.GetInt(RaceTicketOdds));
                 _racePrize = (int)System.Math.Clamp(prize, 0L, (long)int.MaxValue - _gold);
                 _gold += _racePrize;
+                AddTotalWon(RaceTotalWon, _racePrize);
             }
             // Consume both winning and losing tickets before persisting the result.
             // Results cannot be settled twice or carried into another race.
@@ -405,15 +418,15 @@ namespace AzureDreamsReimagined
         private void DrawRaceHud(float width, float height)
         {
             if (_race == null) return;
-            const float row = 22f, padding = WindowDesignSystem.Padding;
+            const float row = 44f, padding = WindowDesignSystem.Padding;
             int focus = _raceSpectating ? 0 : -1;
             if (_raceSpectating)
                 for (int i = 1; i < _nyuelRacers.Length; i++)
                     if (_race.Standing(i) < _race.Standing(focus)) focus = i;
             var horse = _race.Horses[Mathf.Max(0, focus)];
             int lap = Mathf.Min(horse.Laps + 1, NyuelRaceSimulation.LapCount);
-            int rows = _raceSpectating ? 3 : 2 + NyuelRaceSimulation.LapCount;
-            var panel = new Rect(18f, 18f, 230f, padding * 2f + rows * row);
+            int rows = (_raceSpectating ? 3 : 2 + NyuelRaceSimulation.LapCount) + 1;
+            var panel = new Rect(18f, 18f, Mathf.Min(width - 36f, 360f), padding * 2f + rows * row);
             DrawDialogueFrame(panel);
             var line = WindowDesignSystem.Content(panel);
             line.height = row;
@@ -442,19 +455,25 @@ namespace AzureDreamsReimagined
                 }
             }
 
+            Row(T($"Hold [{BindingLabel(_liftAction)}] 3s to skip", $"Segure [{BindingLabel(_liftAction)}] 3s para pular"), _messageStyle);
+            if (_raceSkipHeld > 0f)
+                DrawHudText(new Rect(panel.xMax + 8f, panel.y, 100f, 44f), $"{Mathf.Clamp01(_raceSkipHeld / 3f):P0}", _messageStyle);
             if (_raceScreen == RaceScreen.Countdown)
             {
                 int seconds = Mathf.Max(1, Mathf.CeilToInt(_race.CountdownTicks / (float)NyuelRaceSimulation.TicksPerSecond));
-                var count = new Rect((width - 180f) * 0.5f, height * 0.18f, 180f, 44f);
+                string countdownText = T($"Ready… {seconds}", $"Preparar… {seconds}");
+                float countdownWidth = Mathf.Min(width - 32f, 320f);
+                float countdownHeight = Mathf.Max(76f, CachedTextHeight(_bodyStyle, countdownText, countdownWidth - padding * 2f) + padding * 2f + 16f);
+                var count = new Rect((width - countdownWidth) * 0.5f, height * 0.18f, countdownWidth, countdownHeight);
                 DrawDialogueFrame(count);
-                DrawHudText(WindowDesignSystem.Content(count), T($"Ready… {seconds}", $"Preparar… {seconds}"), _bodyStyle);
+                DrawHudText(WindowDesignSystem.Content(count), countdownText, _bodyStyle);
             }
             if (_raceSpectating || (_raceScreen == RaceScreen.Racing && Time.unscaledTime >= _raceHintUntil)) return;
             string left = BindingLabel(_move, direction: 3) ?? "A";
             string right = BindingLabel(_move, direction: 4) ?? "D";
-            string jump = BindingLabel(_attackAction) ?? "F";
+            string jump = BindingLabel(_inventoryAction) ?? "I";
             string hint = T($"[{InteractKey}] forward (tap to trot faster) · [{CancelKey}] back · [{jump}] jump · [{left}/{right}] steer",
-                $"[{InteractKey}] avançar (toque repetido: mais rápido) · [{CancelKey}] recuar · [{jump}] pular · [{left}/{right}] virar");
+                $"[{InteractKey}] avançar (toque repetido: mais rápido) · [{CancelKey}] ré · [{jump}] pular · [{left}/{right}] virar");
             float boxWidth = Mathf.Min(width - 24f, 520f);
             float textHeight = CachedTextHeight(_messageStyle, hint, boxWidth - padding * 2f);
             var box = new Rect((width - boxWidth) * 0.5f, height - textHeight - padding * 2f - 18f,

@@ -71,8 +71,7 @@ namespace AzureDreamsReimagined
                 _playerCell = new Vector2Int(Mathf.RoundToInt(water.x), Mathf.RoundToInt(water.z));
                 _kohSprite?.SetAirborne(false);
                 UpdateKohPoolSwimming(actor.transform.position);
-                PlayRetailSound(RetailSfx.Jump);
-                StartCoroutine(PlayPoolSlideSplash(_poolSlideVersion, water));
+                StartCoroutine(PlayPoolSlideSplash(_poolSlideVersion, water, slideSound: false));
                 _message = T("(Splash.)", "(Tchibum.)");
                 yield return new WaitForSecondsRealtime(1.4f);
             }

@@ -171,9 +171,10 @@ namespace AzureDreamsReimagined
                 }
             }
             _generated.Add(town);
+            // Read the intact grass tile before construction cuts its source mesh.
+            RemoveHalWell(town);
             ApplyTownConstruction(town);
             RepairCherrlWindowFacade(town);
-            RemoveHalWell(town);
             ApplyTownGroundDetail(town);
             ApplyTownFlowers(town);
             BuildTownPlanterSoil(town);
@@ -186,7 +187,8 @@ namespace AzureDreamsReimagined
             town.AddComponent<CarpenterFenceUv>().Configure(town);
             town.AddComponent<TownWellRimUv>().Configure(town);
             town.AddComponent<TownBridgeUv>().Configure(town);
-            town.AddComponent<TownExteriorArtView>().Configure(gameObject);
+            town.AddComponent<TownExteriorArtView>().Configure(gameObject,
+                town.transform.parent ? town.transform.parent.Find("Cherrl window facade repair") : null);
             _gateCell = new Vector2Int(64, 25);
         }
 
@@ -559,7 +561,12 @@ namespace AzureDreamsReimagined
         private Vector3 RetailTownActorPosition(Vector3 position, float offset)
         {
             float fountainGround = FountainSurface(position, 1.01f);
-            position.y = (float.IsNegativeInfinity(fountainGround) ? RetailTownHeight(position) : fountainGround) + offset;
+            float ground = float.IsNegativeInfinity(fountainGround) ? RetailTownHeight(position) : fountainGround;
+            // Both changing-room recesses are holes (-128 sentinel) in the native
+            // collision grid. Scripted bathers use the deck height, not the void.
+            if (InRestoredPool && ground <= -127f && position.x >= 18f && position.x <= 24.5f &&
+                position.z >= 12f && position.z <= 15f) ground = 1f;
+            position.y = ground + offset;
             return position;
         }
     }

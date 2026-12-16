@@ -51,7 +51,7 @@ namespace AzureDreamsReimagined
                     SpawnInteriorDisplayMonster("town_silver_nyuel_" + i, MonsterSpecies.NYUEL,
                         position, new Vector2(0.12f, 0.15f), i == 0 ? 0.2f : 1.1f, outdoors: true);
                     // They are solid: Koh cannot walk through them (they only shuffle a few centimetres).
-                    _townBuildings.Add(new Rect(position.x - 0.5f, position.z - 0.4f, 1f, 0.8f));
+                    AddTownBuilding(new Rect(position.x - 0.5f, position.z - 0.4f, 1f, 0.8f));
                     break;
                 }
             }

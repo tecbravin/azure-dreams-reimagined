@@ -13,7 +13,8 @@ namespace AzureDreamsReimagined
         private int _hudLootValue = int.MinValue;
         private string _hudLootText;
         private int _hudFloorValue = int.MinValue;
-        private bool _hudFloorPortuguese, _hudFloorSecondTower;
+        private string _hudFloorLanguage;
+        private bool _hudFloorSecondTower;
         private string _hudFloorText;
 
         private string HudLevelText(int level)
@@ -65,13 +66,13 @@ namespace AzureDreamsReimagined
 
         private string CachedHudFloorText()
         {
-            bool portuguese = GameLanguage.Portuguese;
+            string language = GameLanguage.CurrentCode;
             bool secondTower = InSecondTower;
-            if (_hudFloorText == null || _floor != _hudFloorValue || portuguese != _hudFloorPortuguese ||
+            if (_hudFloorText == null || _floor != _hudFloorValue || language != _hudFloorLanguage ||
                 secondTower != _hudFloorSecondTower)
             {
                 _hudFloorValue = _floor;
-                _hudFloorPortuguese = portuguese;
+                _hudFloorLanguage = language;
                 _hudFloorSecondTower = secondTower;
                 _hudFloorText = HudFloorText;
             }

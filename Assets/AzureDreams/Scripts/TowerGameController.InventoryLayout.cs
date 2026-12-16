@@ -12,11 +12,11 @@ namespace AzureDreamsReimagined
             const float gap=10f, descriptionHeight=112f;
             float totalWidth=Mathf.Min(900f,width-32f);
             float column=(totalWidth-gap)*.5f;
-            float strip=76f;
+            float strip=56f;
             float mainHeight=Mathf.Max(120f,Mathf.Min(300f,height-32f-descriptionHeight-strip));
             float totalHeight=mainHeight+strip+descriptionHeight;
             float x=(width-totalWidth)*.5f,y=(height-totalHeight)*.5f;
-            return (new Rect(x,y,column,mainHeight),new Rect(x+column+gap,y,column,Mathf.Min(mainHeight,222f)),
+            return (new Rect(x,y,column,mainHeight),new Rect(x+column+gap,y,column,mainHeight),
                 new Rect(x,y+mainHeight+strip,totalWidth,descriptionHeight));
         }
 
@@ -32,6 +32,7 @@ namespace AzureDreamsReimagined
 
         private GUIStyle InventoryFitStyle(GUIStyle source,int size,bool wrap)
         {
+            size = Mathf.Max(MinTextSize, size);
             var key=(source,size,wrap);
             if(!_inventoryFitStyles.TryGetValue(key,out var result))
                 _inventoryFitStyles[key]=result=new GUIStyle(source){fontSize=size,wordWrap=wrap,clipping=TextClipping.Clip,alignment=wrap ? TextAnchor.UpperLeft : source.alignment};
@@ -40,16 +41,33 @@ namespace AzureDreamsReimagined
 
         // OnGUI runs at least twice per frame (Layout + Repaint) and every label used to
         // re-measure its text with CalcSize in a shrinking loop. The fitted style only depends
-        // on (style, text, box size), so remember it. Bounded: cleared when it grows too big.
+        // on (style, text, box size), so remember it. Bounded: evict a batch of old entries when full.
         private const int MaxFittedStyleCacheEntries=4096;
-        private readonly Dictionary<(GUIStyle Source,string Value,int Width,int Height),GUIStyle> _inventoryFittedStyles=new();
+        private sealed class HudMeasurementCache<TKey, TValue>
+        {
+            private readonly Dictionary<TKey, TValue> _entries = new();
+            private readonly Queue<TKey> _insertionOrder = new();
+
+            internal bool TryGetValue(TKey key, out TValue value) => _entries.TryGetValue(key, out value);
+
+            internal void Add(TKey key, TValue value)
+            {
+                if (_entries.Count >= MaxFittedStyleCacheEntries)
+                    for (int i = 0; i < 512; i++)
+                        _entries.Remove(_insertionOrder.Dequeue());
+                _entries.Add(key, value);
+                _insertionOrder.Enqueue(key);
+            }
+        }
+
+        private readonly HudMeasurementCache<(GUIStyle Source,string Value,int Width,int Height),GUIStyle> _inventoryFittedStyles=new();
         private readonly GUIContent _fitMeasureContent=new();
 
         // Cached text measurements for OnGUI code that measured the same string on every
         // event (Layout + Repaint + input, i.e. several times per frame): dialogue/log height,
         // speaker window, story choices... Keyed by style, text and quarter-pixel width.
-        private readonly Dictionary<(GUIStyle Style,string Text,int Width),float> _textHeightCache=new();
-        private readonly Dictionary<(GUIStyle Style,string Text),Vector2> _textSizeCache=new();
+        private readonly HudMeasurementCache<(GUIStyle Style,string Text,int Width),float> _textHeightCache=new();
+        private readonly HudMeasurementCache<(GUIStyle Style,string Text),Vector2> _textSizeCache=new();
 
         private float CachedTextHeight(GUIStyle style,string text,float width)
         {
@@ -58,8 +76,7 @@ namespace AzureDreamsReimagined
             if(_textHeightCache.TryGetValue(key,out float height)) return height;
             _fitMeasureContent.text=text;
             height=style.CalcHeight(_fitMeasureContent,width);
-            if(_textHeightCache.Count>=MaxFittedStyleCacheEntries) _textHeightCache.Clear();
-            _textHeightCache[key]=height;
+            _textHeightCache.Add(key, height);
             return height;
         }
 
@@ -70,14 +87,13 @@ namespace AzureDreamsReimagined
             if(_textSizeCache.TryGetValue(key,out var size)) return size;
             _fitMeasureContent.text=text;
             size=style.CalcSize(_fitMeasureContent);
-            if(_textSizeCache.Count>=MaxFittedStyleCacheEntries) _textSizeCache.Clear();
-            _textSizeCache[key]=size;
+            _textSizeCache.Add(key, size);
             return size;
         }
 
         /// <summary>Smallest HUD text size, in the virtual 640x480 layout: no style starts below it and
         /// the fit-to-box loops never shrink below it (they clip instead).</summary>
-        internal const int MinTextSize=14;
+        internal const int MinTextSize=16;
 
         private GUIStyle InventoryFittedStyle(Rect rect,string value,GUIStyle source)
         {
@@ -96,8 +112,7 @@ namespace AzureDreamsReimagined
                 if(measured.x<=rect.width && measured.y<=rect.height)break;
                 size--;
             }while(true);
-            if(_inventoryFittedStyles.Count>=MaxFittedStyleCacheEntries) _inventoryFittedStyles.Clear();
-            _inventoryFittedStyles[key]=fitted;
+            _inventoryFittedStyles.Add(key, fitted);
             return fitted;
         }
 

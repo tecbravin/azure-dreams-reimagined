@@ -15,7 +15,7 @@ namespace AzureDreamsReimagined.Editor
     {
         private static readonly string[] DeferredFields =
         {
-            "_creaturePrefab", "_creatureDefinition", "_kewnePrefab", "_kewneDefinition",
+            "_creaturePrefab", "_creatureDefinition",
             "_pulunpaPrefab", "_noisePrefab", "_trollPrefab", "_baloonPrefab", "_flamePrefab", "_cyclonePrefab",
             "_floorTwoGhosh", "_kohStatusFaces", "_kewneMenuPortrait", "_kewneStatusSheet", "_monsterMechanics"
         };

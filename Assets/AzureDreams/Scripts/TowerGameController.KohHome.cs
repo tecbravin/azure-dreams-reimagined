@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using AzureDreams.Core;
 using UnityEngine;
@@ -50,13 +50,14 @@ namespace AzureDreamsReimagined
         private static readonly Rect HutFootprint = Rect.MinMaxRect(20f, 8f, 29f, 17f);
         private readonly List<GameObject> _hutViews = new();
         private int _homePanel;
-        private const float HutFusionRowHeight = 30f;
+        private const float HutFusionRowHeight = 38f;
         private const float HutFusionListHeight = 118f;
         private readonly List<(int Slot, BagFamiliar Familiar)> _hutFusionCandidates = new();
         private BagFamiliar _hutFusionSource;
         private FusionPreview _hutFusionPreview;
         private int _hutFusionTarget = -1;
         private Vector2 _hutFusionScroll;
+        private Vector2 _hutFusionDetailsScroll;
         private int HutIndex => _interior ? Array.IndexOf(HutScenes, _interior.interiorId) : -1;
         private bool InHomeHut => HutIndex >= 0;
         private int HouseIndex => _interior ? Array.IndexOf(HomeScenes, _interior.interiorId) : -1;
@@ -168,8 +169,7 @@ namespace AzureDreamsReimagined
                     !ApproachingPoolDoor(door.Threshold, before, after)) continue;
                 var outside = door.Threshold + Vector3.forward * 1.5f;
                 outside.y = TownTerrainHeight(outside) + TownActorFootOffset;
-                StartCoroutine(LoadInterior(PoolRestored ? PoolOpenRoom : PoolClosedRoom,
-                    outside, spawnAboveExitMarker: true));
+                StartCoroutine(EnterPoolFromTown(outside));
                 return;
             }
 
@@ -496,14 +496,14 @@ namespace AzureDreamsReimagined
             }
             // HUD form in place of a GUILayout area + scroll view (their clip kept the text blurry).
             // The whole panel scrolls as one list; rows outside the viewport are skipped.
-            var hutPanel = new Rect(128, 72, 384, 336);
+            var hutPanel = new Rect((width - 560f) * .5f, (height - 420f) * .5f, 560f, 420f);
             DrawDialogueFrame(hutPanel);
             BeginHudForm(WindowDesignSystem.Content(hutPanel, footer: true), _hutEggScroll.y, _hutFormHeight);
             void Line(string text, GUIStyle style, float rightInset = 0f)
             {
-                if (HudFormRow(26f, out var row)) DrawInventoryText(new Rect(row.x, row.y, row.width - rightInset, row.height), text, style);
+                if (HudFormRow(60f, out var row)) DrawInventoryText(new Rect(row.x, row.y, row.width - rightInset, row.height), text, style);
             }
-            bool Button(string label) => HudFormRow(30f, out var row) && HudFormButton(row, label, confirmSound: false);
+            bool Button(string label) => HudFormRow(48f, out var row) && HudFormButton(row, label, confirmSound: false);
             Line(T("Monster hut", "Alojamento de monstros") + T(" - slot ", " - vaga ") + $"{_hutSlot + 1}/{HutPads.Length}", _bodyStyle, 30f);
             Line(_familiarDefinition ? T("Traveling with Koh: ", "Viajando com Koh: ") + _familiarDefinition.DisplayName : T("No traveling familiar", "Sem acompanhante"), _messageStyle);
             bool changed = false;
@@ -612,18 +612,18 @@ namespace AzureDreamsReimagined
 
         private void DrawHutFusion(float width, float height)
         {
-            float panelWidth = Mathf.Min(420f, width - 24f);
-            const float panelHeight = 422f;
+            float panelWidth = Mathf.Min(600f, width - 24f);
+            float panelHeight = Mathf.Min(456f, height - 24f);
             var panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f, panelWidth, panelHeight);
             DrawDialogueFrame(panel);
             float x = panel.x + 12f, innerWidth = panel.width - 24f;
-            DrawInventoryFittedText(new Rect(x, panel.y + 9f, innerWidth - 24f, 24f),
+            DrawInventoryFittedText(new Rect(x, panel.y + 9f, innerWidth - 24f, 34f),
                 T("Choose a stored familiar", "Escolha um familiar guardado"), _bodyStyle);
             DrawHutCloseButton(panel);
-            DrawInventoryFittedText(new Rect(x, panel.y + 37f, innerWidth, 22f),
+            DrawInventoryFittedText(new Rect(x, panel.y + 47f, innerWidth, 34f),
                 T($"First familiar: {_hutFusionSource.Name}", $"Primeiro familiar: {_hutFusionSource.Name}"), _messageStyle);
 
-            var list = new Rect(x, panel.y + 65f, innerWidth, HutFusionListHeight);
+            var list = new Rect(x, panel.y + 87f, innerWidth, HutFusionListHeight);
             if (_hutFusionCandidates.Count == 0)
                 DrawInventoryParagraph(list, T("There are no other familiars in the hut.", "Não há outro familiar no alojamento."));
             else
@@ -641,23 +641,29 @@ namespace AzureDreamsReimagined
                 _hutFusionScroll.y = EndHudForm(out _, HutFusionRowHeight);
             }
 
+            var details = new Rect(x, panel.y + 218f, innerWidth, Mathf.Max(32f, panel.height - 270f));
+            BeginHudForm(details, _hutFusionDetailsScroll.y, 212f);
             var preview = _hutFusionPreview;
             if (preview != null)
             {
-                DrawFusionResultHeader(new Rect(x, panel.y + 192f, innerWidth, 44f), preview);
-                DrawFusionResultStatsChart(new Rect(x, panel.y + 242f, innerWidth, 98f), preview.Result);
-                DrawInventoryParagraph(new Rect(x, panel.y + 345f, innerWidth, 36f),
+                if (HudFormRow(60f, out var header)) DrawFusionResultHeader(header, preview);
+                if (HudFormRow(100f, out var stats)) DrawFusionResultStatsChart(stats, preview.Result);
+                if (HudFormRow(60f, out var talents)) DrawInventoryParagraph(talents,
                     DescribeTalents(preview.Result), 2);
-                if (DrawInventoryFittedButton(new Rect(x, panel.yMax - 36f, (innerWidth - 8f) * 0.5f, 26f),
-                    WithInteractHint("Confirm fusion", "Confirmar fusão")))
-                    ConfirmHutFusion();
             }
             else if (_hutFusionTarget >= 0)
             {
-                DrawInventoryParagraph(new Rect(x, panel.y + 192f, innerWidth, 60f),
+                if (HudFormRow(60f, out var unavailable)) DrawInventoryParagraph(unavailable,
                     T("These familiars cannot fuse.", "Esses familiares não podem se fundir."));
             }
-            if (DrawInventoryFittedButton(new Rect(panel.center.x + 4f, panel.yMax - 36f, (innerWidth - 8f) * 0.5f, 26f),
+            _hutFusionDetailsScroll.y = EndHudForm(out _);
+            if (preview != null)
+            {
+                if (DrawInventoryFittedButton(new Rect(x, panel.yMax - 42f, (innerWidth - 8f) * 0.5f, 34f),
+                    WithInteractHint("Confirm fusion", "Confirmar fusão")))
+                    ConfirmHutFusion();
+            }
+            if (DrawInventoryFittedButton(new Rect(panel.center.x + 4f, panel.yMax - 42f, (innerWidth - 8f) * 0.5f, 34f),
                 WithCancelHint("Back", "Voltar")))
                 _homePanel = 2;
         }
@@ -689,12 +695,12 @@ namespace AzureDreamsReimagined
             }
 
             var stored = _hutStatusActor;
-            var panel = new Rect(176f, 80f, 288f, 290f);
+            var panel = new Rect(176f, 40f, 288f, 400f);
             DrawDialogueFrame(panel);
             string nickname = HutFamiliarNickname(slot);
-            DrawActorStatus(panel, string.IsNullOrEmpty(nickname) ? definition.DisplayName : nickname, stored, true,
+            DrawActorStatus(new Rect(panel.x, panel.y, panel.width, 292f), string.IsNullOrEmpty(nickname) ? definition.DisplayName : nickname, stored, true,
                 stored.Hp, stored.MaxHp, stored.CurrentAttack, stored.CurrentDefense);
-            DrawHudText(new Rect(panel.x + 10f, panel.y + 208f, panel.width - 20f, 46f),
+            DrawHudText(new Rect(panel.x + 10f, panel.y + 296f, panel.width - 20f, 56f),
                 T("Talents: ", "Talentos: ") + DescribeTalents(stored), _messageStyle);
 
             bool confirm = _hutStatusConfirm && Event.current.type == EventType.Repaint;
@@ -721,7 +727,11 @@ namespace AzureDreamsReimagined
                 RefreshInventoryCommands();
                 SaveHutRoster(roster);
             }
-            DrawHutCloseButton(panel);
+            if (DrawStatusCloseButton(panel))
+            {
+                PlayRetailSound(RetailSfx.Cancel);
+                _homePanel = 0;
+            }
         }
 
         private void DrawHutCloseButton(Rect panel)

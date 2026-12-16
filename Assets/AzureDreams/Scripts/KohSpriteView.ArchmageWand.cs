@@ -17,7 +17,7 @@ namespace AzureDreamsReimagined
             _archmageGemProperties ??= new MaterialPropertyBlock();
             _rightWeapon.GetPropertyBlock(_archmageGemProperties);
             _archmageGemProperties.SetFloat(ArchmageRuby, _archmageWandEquipped ? 1f : 0f);
-            _rightWeapon.SetPropertyBlock(_archmageGemProperties);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_rightWeapon, _archmageGemProperties);
             _archmageTintRenderer = _rightWeapon;
             _archmageTintApplied = _archmageWandEquipped;
         }

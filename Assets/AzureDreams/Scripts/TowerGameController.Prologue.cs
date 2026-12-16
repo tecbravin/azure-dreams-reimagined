@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Video;
@@ -491,11 +491,13 @@ namespace AzureDreamsReimagined
                 foreach (string direction in new[] { "Front", "Side" })
                     StreamMediaSprite($"Title/RainCast/{actor}{direction}", 48f);
             yield return LoadPrologueBedroom();
-            float deadline = Time.unscaledTime + 3f;
-            while (_prologueHomeLoaded && Time.unscaledTime < deadline &&
+            double deadline = Time.realtimeSinceStartupAsDouble + StreamedRevealGraceSeconds;
+            while (_prologueHomeLoaded && Time.realtimeSinceStartupAsDouble < deadline &&
                    (!StreamMediaSprite("Title/WreathResting", 96f) || !StreamMediaSprite("Title/Newborn", 96f) ||
+                    !StreamPortrait(WreathBirthPortrait) ||
                     (_prologueBabyCry && _prologueBabyCry.loadState == AudioDataLoadState.Loading) ||
-                    (waitForGuyArt && !StreamedTextures.IsLoaded(PrologueGuyArt))))
+                    (waitForGuyArt && !StreamedTextures.IsLoaded(PrologueGuyArt) &&
+                     !StreamedTextures.HasTerminalFailure(PrologueGuyArt))))
                 yield return null;
             if (_prologueHomeLoaded)
             {
@@ -576,6 +578,11 @@ namespace AzureDreamsReimagined
             var prefab = id == "jorda" && _prologuePriest ? _prologuePriest : FindStoryResidentPrefab(id);
             if (!prefab) return null;
             var actor = Instantiate(prefab, new Vector3(point.x, TownTerrainHeight(point), point.z), Quaternion.identity, _prologueCast.transform);
+            // Scripted cast bypasses SpawnActor, which normally installs upright billboard depth.
+            // Without it a camera-facing head can intersect the house behind the actor's feet.
+            if (!actor.TryGetComponent<Rendering.ActorSpriteDepth>(out var depth))
+                depth = actor.AddComponent<Rendering.ActorSpriteDepth>();
+            depth.SetInterior(_interior);
             // Jorda's dedicated prologue prefab bypasses the normal town bank route.
             // HD bank yoda retains F_act_yoda's native tables (TOWN.BIN0x47ea8).
             if ((id == "jorda" || id == "nico") && AssetMode.IsReimagined) RetailResidentBanks.Apply(actor, id);
@@ -952,7 +959,7 @@ namespace AzureDreamsReimagined
             float nameRowHeight = editingName ? PrologueNameRowHeight() : 0f;
             var choices = PrologueChoices();
             string name = _prologue <= Prologue.Farewell ? _prologueName : HeroName;
-            string body = line.HasValue ? T(line.Value.En, line.Value.Pt).Replace("{name}", name) :
+            string body = line.HasValue ? GameLanguage.Dialogue(line.Value.Speaker, line.Value.En, line.Value.Pt).Replace("{name}", name) :
                 editingName ? T("Have you decided on a name?", "Já escolheu um nome?") :
                 T($"So you will be {_prologueName}. Is that okay?", $"Então seu nome será {_prologueName}. Tudo bem?");
             float controlsHeight = editingName ? nameRowHeight + 10f : choices.First != null ?
@@ -1264,7 +1271,14 @@ namespace AzureDreamsReimagined
             DrawDialoguePortrait(portrait, box, scale: portraitScale);
             if (speaker == "Jorda") DrawJordaBlink(portrait, box, _prologueStarted);
             DrawDialogueFrame(box, dialoguePole: true);
-            DrawSpeakerWindow(box, T(speaker, speaker switch { "Angel" => "Anjo", "Aunt" => "Tia", "Grandpa" => "Vovô", _ => speaker }));
+            // Translate role labels, while leaving the player's chosen name intact.
+            DrawSpeakerWindow(box, speaker switch
+            {
+                "Angel" => T("Angel", "Anjo"),
+                "Aunt" => T("Aunt", "Tia"),
+                "Grandpa" => T("Grandpa", "Vovô"),
+                _ => speaker
+            });
             DrawDialogueText(new Rect(box.x + 13f, box.y + 8f, box.width - 26f, box.height - 16f - controlsHeight - WindowDesignSystem.Footer), line, fullLine ?? line);
         }
     }

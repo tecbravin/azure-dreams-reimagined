@@ -49,6 +49,7 @@ namespace AzureDreamsReimagined
             string report = null;
             foreach (var (attacker, target) in _turnEvasions)
             {
+                if (IsUnseenMonsterFight(attacker, target)) continue;
                 var view = TowerViewOf(target);
                 if (view && !IsSubmerged(target))
                 {

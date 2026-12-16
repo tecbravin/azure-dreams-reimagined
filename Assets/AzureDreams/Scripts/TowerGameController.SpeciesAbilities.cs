@@ -361,7 +361,7 @@ namespace AzureDreamsReimagined
         {
             var actor = creature.Actor;
             if (!CanCastMagic(actor) || !NeedsHealing(creature.Health, actor.MaxHp, actor.Level)) return false;
-            int spell = UnitProfile(actor.Species)?.nativeSpellId ?? 0;
+            int spell = WildSpell(actor);
             int family = SpellFamily(spell);
             if (family is not (8 or 9)) return false;
             int cost = NativeSpellCost(spell);
@@ -476,7 +476,7 @@ namespace AzureDreamsReimagined
         {
             int index = _iceBlocks.FindIndex(block => block.cell == cell);
             if (index < 0) return;
-            _walls.Remove(cell);
+            RemoveTowerWall(cell);
             SpawnFx(AssetMode.Load<GameObject>("FX/FX_Water"), CellPosition(cell) + Vector3.up * 0.5f);
             RemoveGenerated(_iceBlocks[index].view);
             _iceBlocks.RemoveAt(index);
@@ -491,6 +491,7 @@ namespace AzureDreamsReimagined
             if (enemy < 0 || !CanStrike(from, cell) ||
                 !QueueSpeciesAbility(actor, view, direction, mp, sound, false, null)) return false;
             if (message != null) AddSpeciesMessage($"{TowerCombatName(actor)} {message}");
+            if (actor.Species == (byte)MonsterSpecies.KILLER) BeginKillerPresentation(view, direction);
             int attack = actor == _familiarActor ? FamiliarWeaponDamage() : actor.CurrentAttack;
             byte savedLuck = actor.Luck;
             try
@@ -559,8 +560,7 @@ namespace AzureDreamsReimagined
         private bool RefusesByAnorexia(DungeonItemEntry item, ActorRecord actor)
         {
             if (item == null || actor == null || !Combat.HasStatus(actor, StatusId.ANOREXIA) ||
-                !(item.Kind is ItemKind.Herb or ItemKind.Fruit or ItemKind.Seed || item.Kind == MonsterEgg.Kind ||
-                  IsMeat(item))) return false;
+                item.Kind == ItemKind.Ball || (IsTrollWeapon(item) && IsTroll(actor))) return false;
             _message = T("The familiar has no appetite and refuses it.", "O familiar está sem apetite e recusa.");
             return true;
         }
@@ -796,6 +796,8 @@ namespace AzureDreamsReimagined
 
         private void ResolveSpeciesEffects()
         {
+            // Presentation must release offsets even when the caster died and its callback is skipped.
+            ClearSpecialEffectPresentations(cancel: true);
             foreach (var (caster, effect) in _pendingSpeciesEffects)
                 if (caster.Hp > 0) effect();
             _pendingSpeciesEffects.Clear();

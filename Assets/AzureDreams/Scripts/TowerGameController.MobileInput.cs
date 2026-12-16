@@ -14,11 +14,26 @@ namespace AzureDreamsReimagined
         // One release is consumed by one GUI target; do not depend on legacy mouse emulation.
         private static int _mobileTapFrame = -1, _mobileTapConsumedFrame = -1;
         private static Vector2 _mobileTapPosition;
+        private bool _settingsOpeningPointer;
+        private int _settingsOpeningPointerFrame = -1;
+
+        private bool BlockSettingsOpeningPointer()
+        {
+            if (!_settingsOpeningPointer) return false;
+            _settingsOpeningPointerFrame = Time.frameCount;
+            _mobileTapConsumedFrame = Time.frameCount;
+            _settingsOpeningPointer = Mouse.current?.leftButton.isPressed == true ||
+                Touchscreen.current?.primaryTouch.press.isPressed == true;
+            return true;
+        }
         private void CaptureMobileGuiTap()
         {
+            if (BlockSettingsOpeningPointer()) return;
+            SampleListTouch();
+            if (ListDragSuppressesClick) return;
             // Bath dialogue already handles pointer-down (including text reveal).
-            if (!_mobileControls || _homeBathDialogue || _applicationUnfocused ||
-                (_mobileControls.Gestures && _mobileControls.Gestures.SuppressTap)) return;
+            if ((!_mobileControls && !UseCompactMobileHud) || _homeBathDialogue || _applicationUnfocused ||
+                (_mobileControls && _mobileControls.Gestures && _mobileControls.Gestures.SuppressTap)) return;
             var touch = Touchscreen.current?.primaryTouch;
             Vector2 point;
             if (touch != null && touch.press.wasReleasedThisFrame)
@@ -26,13 +41,13 @@ namespace AzureDreamsReimagined
             else if (touch?.press.isPressed != true && Mouse.current?.leftButton.wasReleasedThisFrame == true)
                 point = Mouse.current.position.ReadValue();
             else return;
-            if (_mobileControls.BlocksScreenPoint(point)) return;
+            if (_mobileControls && _mobileControls.BlocksScreenPoint(point)) return;
             _mobileTapFrame = Time.frameCount;
             _mobileTapPosition = new Vector2(point.x, UnityEngine.Device.Screen.height - point.y);
         }
         private static bool ConsumeMobileGuiTap(Rect rect, bool anywhere = false)
         {
-            if (!GUI.enabled || Event.current.type != EventType.Repaint ||
+            if (ListDragSuppressesClick || !GUI.enabled || Event.current.type != EventType.Repaint ||
                 _mobileTapFrame != Time.frameCount || _mobileTapConsumedFrame == Time.frameCount) return false;
             Vector2 point = GUI.matrix.inverse.MultiplyPoint3x4(_mobileTapPosition);
             if (!anywhere && !rect.Contains(point)) return false;
@@ -66,14 +81,32 @@ namespace AzureDreamsReimagined
                 ? Instantiate(prefab, root.transform, false).GetComponent<MobileControlsOverlay>()
                 : root.AddComponent<MobileControlsOverlay>();
             _mobileControls.Build(T, _mobileControlsTowerLayout);
+            _mobileControls.SetControlVisibility(OnScreenJoystickEnabled, OnScreenButtonsEnabled);
+            _mobileControls.ApplyUserPreferences();
             RefreshMobileBikeButton();
             _mobileControls.SetVisible(MobileControlsWanted); // never flash over the title/videos
             root.SetActive(true);
         }
-        private bool MobileControlsWanted => OnScreenButtonsEnabled && _titlePage == TitlePage.Closed && _prologue == Prologue.Off &&
+        // Shop rows and page arrows are clicked directly. The gameplay stick sits
+        // over the previous-page arrow, so hide its visual AND pointer hit targets.
+        private bool ShopTouchMenuOpen => _barryPage != BarryShopPage.Closed ||
+            _generalStorePage != GeneralStorePage.Closed ||
+            _monsterShopPage != MonsterShopPage.Closed || _constructionOpen || _octopusDumplingStallOpen;
+
+        private bool HideControlsForTowerTransition => _elevatorAscending || _goUpTransition || _goDownTransition ||
+            _returnMagicPlaying || _towerArrivalPlaying || _towerMoviePlaying;
+
+        private void HideTowerTransitionControls()
+        {
+            // Called at animation start as well as the regular visibility gate, so a
+            // transition begun after RefreshMobileInput cannot show one extra frame.
+            if (_mobileControls) _mobileControls.SetVisible(false);
+        }
+
+        private bool MobileControlsWanted => !_towerReturnCover && !_wakingInBed && !HideControlsForTowerTransition && !ShopTouchMenuOpen && OnScreenControlsEnabled && _titlePage == TitlePage.Closed && _prologue == Prologue.Off &&
             !HomecomingPlaying && !IsDialogueWindowActive && // _dialogueLine keeps its last text after a talk ends
             !_settingsOpen; // the settings window is tapped directly; the stick/buttons covered (and ate) its rows
-        private bool ShouldShowMobileControls() => OnScreenButtonsEnabled || RuntimeDeviceProfile.IsMobile() ||
+        private bool ShouldShowMobileControls() => OnScreenControlsEnabled || RuntimeDeviceProfile.IsMobile() ||
             (Application.isEditor && _previewMobileControls);
 
         private static void BindTouch(InputAction action, string control)
@@ -107,6 +140,7 @@ namespace AzureDreamsReimagined
             RefreshMobileBikeButton();
             // Touch controls only during play in town or the tower: never over the title, opening videos,
             // prologue, ending or credits, and hidden while a dialogue is open (shown again when it ends).
+            _mobileControls.SetControlVisibility(OnScreenJoystickEnabled, OnScreenButtonsEnabled);
             _mobileControls.SetVisible(MobileControlsWanted);
             _mobileControls.SetInventoryButtonPlacement(_inventoryOpen && _inventoryMenu == InventoryMenu.Closed &&
                 _familiarReplacement == null && !_familiarPrompt.HasValue && !_itemTargetSource.HasValue &&
@@ -121,7 +155,7 @@ namespace AzureDreamsReimagined
         private bool TryMobileSliderPointer(int control, Rect hit, out Vector2 point)
         {
             point = default;
-            if (!_mobileControls || Event.current.type != EventType.Repaint) return false;
+            if ((!_mobileControls && !UseCompactMobileHud) || Event.current.type != EventType.Repaint) return false;
             var screen = Touchscreen.current;
             if (_applicationUnfocused || !GUI.enabled || screen == null)
             { _mobileSliderControl = 0; return false; }
@@ -134,7 +168,7 @@ namespace AzureDreamsReimagined
                 var gui = (Vector2)GUI.matrix.inverse.MultiplyPoint3x4(
                     new Vector2(pixels.x, UnityEngine.Device.Screen.height - pixels.y));
                 if (_mobileSliderControl == 0 && touch.press.wasPressedThisFrame &&
-                    hit.Contains(gui) && !_mobileControls.BlocksScreenPoint(pixels))
+                    hit.Contains(gui) && (!_mobileControls || !_mobileControls.BlocksScreenPoint(pixels)))
                 {
                     _mobileSliderControl = control;
                     _mobileSliderTouchId = id;
@@ -176,9 +210,9 @@ namespace AzureDreamsReimagined
         private void RefreshMobileBikeButton()
         {
             // Same action is Wait in the tower and summon-bike in town. The
-            // constant purchase key avoids allocating a concatenated string each frame.
+            // purchase cache follows the active town save.
             _mobileControls.SetWaitBikeVisible(_area == Area.Tower ||
-                TownSaveVariables.GetInt(GeneralStorePurchases + ".aura_bike") > 0);
+                (!_interior && TownSaveVariables.OwnsAuraBike));
         }
 
         private bool TryMobileBindingLabel(InputAction action, out string label)

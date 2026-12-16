@@ -4614,5 +4614,6 @@
   ],
   "note": "Original native commands and repeated direction pointers; no invented poses."
  },
- "groundingPixels": 4.0
+ "groundingPixels": 4.0,
+ "frameOpaqueTopPixels": [76,75,75,75,75,76,76,77,76,76,77,75,75,76,75,75,76,75,75,76,75,75,76,75,75,76,75,75,76,75,75,76,75,75,76,77,77,76,76,77,76,76,77,76,76,77,76,77,77,76,75,74,74,73,74,73,74,73,74,73]
 }

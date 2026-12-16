@@ -92,6 +92,7 @@ namespace AzureDreamsReimagined
             {
                 _towerItemTraps.PopulateRetailFloorItems();
                 _towerItemTraps.AddEquipmentToGeneratedLoot();
+                PlaceSkippedTutorialStarterGear();
                 if (InSecondTower) ApplySecondTowerLoot();
                 bool cherrlHerbActive = TownSaveVariables.GetInt(StoryPrefix + "cherrl.stage") >= CherrlHerbAvailable;
                 _towerItemTraps.ConfigureCherrlHealingHerb(!cherrlHerbActive ||
@@ -108,10 +109,11 @@ namespace AzureDreamsReimagined
                 ApplyWindCrystalFindProtection();
                 _towerItemTraps.SpawnTraps((4 + _floor) / 2);
             }
-            _npcCells.Clear();
+            ResetTownNpcCellCache();
+            ClearNpcCells();
             for (int y = 0; y < _towerFloorLayout.SideLength; y++)
                 for (int x = 0; x < _towerFloorLayout.SideLength; x++)
-                    if (!_towerFloorLayout.IsWalkable(x, y)) _walls.Add(new Vector2Int(x, y));
+                    if (!_towerFloorLayout.IsWalkable(x, y)) AddTowerWall(new Vector2Int(x, y));
 
             BuildManagedFloorMeshes();
             _playerCell = _towerFloorLayout.StairsDownCell;
@@ -155,6 +157,9 @@ namespace AzureDreamsReimagined
                     SpawnManagedCreature(cell, carriesWaterMedal ? AzureDreams.Core.MonsterSpecies.PICKET : species,
                         carriesWaterMedal);
                 }
+                if (TryRollGoldenPicketFloorSpawn() && TryFindManagedCreatureCell(false, out var goldenPicketCell))
+                    SpawnManagedCreature(goldenPicketCell, AzureDreams.Core.MonsterSpecies.PICKET,
+                        levelOverride: _floor, goldenPicket: true);
                 _turnsUntilReinforcement = RetailSpawnInterval();
             }
             PreloadFloorMonsterArt();
@@ -171,7 +176,7 @@ namespace AzureDreamsReimagined
                     if (_towerItemTraps.TrapAt(cell) != null) CreateTrapMarker(cell);
                 }
             PlanMonsterDen();
-            if (CanAscendFromFloor) CreateTowerElevator();
+            if (CanUseFloorElevator) CreateTowerElevator();
             if (_floor == 2) CreateSecondTowerElevator();
             ConfigurePlayerView();
             InitializeTowerEvents();
@@ -220,6 +225,55 @@ namespace AzureDreamsReimagined
             foreach (var item in _townStorage.DungeonItems)
                 if (item.Kind == kind && item.Subtype == subtype) return true;
             return false;
+        }
+
+        private bool TryRollGoldenPicketFloorSpawn()
+        {
+            // One floor-level roll, only in the first tower. The blue quest Picket and
+            // Beldo's floor keep their authored encounters unchanged.
+            if (_area != Area.Tower || InSecondTower || InTowerTutorial || _towerRun?.Rng == null ||
+                _floor is 1 or 2 or TowerFloorRules.BeldoFloor ||
+                !TowerFloorRules.AllowsRandomMonsters(_floor)) return false;
+            return RollSpawnRange(200) == 0;
+        }
+
+        private string DropGoldenPicketReward(CreatureState creature)
+        {
+            if (!creature.GoldenPicket || creature.Actor?.Species != (byte)AzureDreams.Core.MonsterSpecies.PICKET ||
+                _towerRun?.Rng == null) return null;
+
+            // Exclusive 100-way table: 40% 5,000 G, followed by six 10% item bands.
+            int roll = RollSpawnRange(100);
+            AzureDreams.Core.DungeonItemEntry reward = roll < 40
+                ? new AzureDreams.Core.DungeonItemEntry(AzureDreams.Core.ItemSystem.Id.GoldCoin,
+                    AzureDreams.Core.ItemSystem.Kind.Coin, 50, 10)
+                : roll < 50 ? AzureDreams.Core.ItemSystem.CreateFloorItem(7, AzureDreams.Core.ItemSystem.Kind.Fruit, 0)
+                : roll < 60 ? TowerItemTrapManager.CreateTowerEquipment(AzureDreams.Core.ItemSystem.Kind.Wand,
+                    ArchmageWandSubtype, _towerRun.Rng.Next() & 0x3ff)
+                : roll < 70 ? TowerItemTrapManager.CreateTowerEquipment(AzureDreams.Core.ItemSystem.Kind.Sword,
+                    DarkSword, _towerRun.Rng.Next() & 0x3ff)
+                : roll < 80 ? TowerItemTrapManager.CreateTowerEquipment(AzureDreams.Core.ItemSystem.Kind.Sword,
+                    10, _towerRun.Rng.Next() & 0x3ff) // Holy Sword
+                : roll < 90 ? TowerItemTrapManager.CreateTowerEquipment(AzureDreams.Core.ItemSystem.Kind.Sword,
+                    1, _towerRun.Rng.Next() & 0x3ff) // Gold Sword
+                : TowerItemTrapManager.CreateTowerEquipment(AzureDreams.Core.ItemSystem.Kind.Wand,
+                    AzureDreams.Core.ItemSystem.Id.TrainedWand, _towerRun.Rng.Next() & 0x3ff);
+
+            string itemName = InventoryItemName(reward);
+            if (_towerItemTraps != null && DropTowerReward(creature.Cell, reward))
+                return T($"Golden Picket dropped {itemName}!", $"O Picket dourado deixou {itemName}!");
+
+            // The legacy fallback floor has no item grid. Preserve the reward there rather
+            // than creating an uncollectible marker; generated retail floors always drop it.
+            if (reward.Kind == AzureDreams.Core.ItemSystem.Kind.Coin)
+            {
+                _towerRun.AddLoot(5000);
+                _runLoot = _towerRun.RunLoot;
+                return T("Golden Picket dropped 5,000 G!", "O Picket dourado deixou 5.000 G!");
+            }
+            _runInventory ??= new Inventory();
+            _runInventory.AddDungeonItem(reward);
+            return T($"Golden Picket dropped {itemName}!", $"O Picket dourado deixou {itemName}!");
         }
 
         private bool ShouldPlaceGurusOilPot()
@@ -281,20 +335,23 @@ namespace AzureDreamsReimagined
         }
 
         private GameObject SpawnManagedCreature(Vector2Int cell, AzureDreams.Core.MonsterSpecies species,
-            bool carriesWaterMedal = false, int? levelOverride = null, bool allowSpawnSleep = true, GameObject visual = null)
+            bool carriesWaterMedal = false, int? levelOverride = null, bool allowSpawnSleep = true, GameObject visual = null,
+            bool goldenPicket = false)
         {
-            string label = carriesWaterMedal ? "Blue Picket" : species == BeldoBossSpecies ? "Beldo" : species.ToString();
+            string label = carriesWaterMedal ? "Blue Picket" : goldenPicket ? "Golden Picket" : species == BeldoBossSpecies ? "Beldo" : species.ToString();
             string name = $"Tower creature: {label} - generated floor";
             var palette = carriesWaterMedal ? MonsterPaletteVariant.Water : MonsterPaletteVariant.Enemy;
             var actor = CreateTowerEnemy(species, levelOverride, allowSpawnSleep);
             var view = SpawnActor(visual ? visual : MonsterPrefab(species), cell, name, species: (int)species, palette: palette,
                 actionAtlas: EnemyTrollActionAtlas(actor));
+            if (goldenPicket) view.GetComponentInChildren<MonsterTurnSpriteView>(true)?.SetGoldenPalette();
             SetActorCell(actor, cell);
             var creature = new CreatureState
             {
                 Cell = cell,
                 Actor = actor,
                 CarriesWaterMedal = carriesWaterMedal,
+                GoldenPicket = goldenPicket,
                 Health = actor.MaxHp,
                 View = view,
                 Locomotion = ConfigureLocomotion(view),
@@ -304,6 +361,45 @@ namespace AzureDreamsReimagined
             _creatures.Add(creature);
             MaybeSpawnInvisible(creature);
             return view;
+        }
+
+        private bool TrySpawnGoldenPicketLegacy()
+        {
+            if (!TryRollGoldenPicketFloorSpawn()) return false;
+            var candidates = new List<Vector2Int>();
+            for (int x = 1; x < MapSize - 1; x++)
+            for (int y = 1; y < MapSize - 1; y++)
+            {
+                var cell = new Vector2Int(x, y);
+                if (_walls.Contains(cell) || cell == _playerCell || cell == _stairCell ||
+                    (_familiar && cell == _familiarCell) ||
+                    _thrownEggs.Exists(ally => ally.View && ally.Cell == cell)) continue;
+                bool occupied = false;
+                foreach (var other in _creatures)
+                    if (cell == other.Cell) { occupied = true; break; }
+                if (!occupied) candidates.Add(cell);
+            }
+            if (candidates.Count == 0) return false;
+            var selected = candidates[RollSpawnRange(candidates.Count)];
+            const AzureDreams.Core.MonsterSpecies picket = AzureDreams.Core.MonsterSpecies.PICKET;
+            var actor = CreateTowerEnemy(picket, levelOverride: _floor);
+            var view = SpawnActor(MonsterPrefab(picket), selected, "Tower creature: Golden Picket - editable floor",
+                species: (int)picket);
+            view.GetComponentInChildren<MonsterTurnSpriteView>(true)?.SetGoldenPalette();
+            var state = new CreatureState
+            {
+                Cell = selected,
+                Actor = actor,
+                Health = actor.MaxHp,
+                View = view,
+                GoldenPicket = true,
+                Locomotion = ConfigureLocomotion(view),
+                Animation = view.GetComponentInChildren<AzureDreamsReimagined.Rendering.PsxSpriteRenderer>(),
+            };
+            Animate(state.Animation, false);
+            _creatures.Add(state);
+            MaybeSpawnInvisible(state);
+            return true;
         }
 
         private void DropWaterMedal(Vector2Int origin)

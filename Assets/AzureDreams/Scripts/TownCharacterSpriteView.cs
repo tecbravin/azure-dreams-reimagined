@@ -57,11 +57,11 @@ namespace AzureDreamsReimagined
             string bank = id switch { "youngnico" => "YoungNico", "youngkoh" => "YoungKoh", _ => null };
             if (bank == null) return false;
             string path = "Town/Residents/Prologue/" + bank;
-            var atlas = AssetMode.Load<Texture2D>(path);
-            var animations = AssetMode.Load<TextAsset>(path);
-            if (!atlas || !animations) return false;
             var view = GetComponent<RetailTownResidentSpriteView>();
             if (!view) view = gameObject.AddComponent<RetailTownResidentSpriteView>();
+            var atlas = AssetMode.LoadForOwner<Texture2D>(path, view);
+            var animations = AssetMode.LoadForOwner<TextAsset>(path, view);
+            if (!atlas || !animations) return false;
             view.Configure(atlas, animations, Mathf.Max(1f, _pixelsPerUnit));
             GetComponent<ActorLocomotionView>()?.UseRetailTownSprite(view);
             return true;

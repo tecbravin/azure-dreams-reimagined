@@ -253,7 +253,7 @@ namespace AzureDreamsReimagined
                 var b = HomeLayoutPoint(_homeGoodsRank, new Vector3(furnishing.examine.xMax, 0f, furnishing.examine.yMax));
                 furnishing.solid = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.z, b.z), Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z));
                 furnishing.hasSolid = true;
-                _townBuildings.Add(furnishing.solid);
+                AddTownBuilding(furnishing.solid);
             }
             _homeFurnishings.Add(furnishing);
         }
@@ -262,7 +262,7 @@ namespace AzureDreamsReimagined
         {
             foreach (var furnishing in _homeFurnishings)
             {
-                if (furnishing.hasSolid) _townBuildings.Remove(furnishing.solid);
+                if (furnishing.hasSolid) RemoveTownBuilding(furnishing.solid);
                 if (!furnishing.view) continue;
                 _generated.Remove(furnishing.view.gameObject);
                 Destroy(furnishing.view.gameObject);

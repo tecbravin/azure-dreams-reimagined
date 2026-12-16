@@ -14,10 +14,13 @@ namespace AzureDreamsReimagined
         private bool _elevatorDeclined;
         private bool _saveAtElevator;
         private int _checkpointSelection;
+        private GUIStyle _checkpointQuestionStyle;
+        private GUIContent _checkpointQuestionContent;
 
         private bool HandleCheckpointInput()
         {
             if (_checkpointMenu == CheckpointMenu.Closed) return false;
+            if (HandleSecondTowerExitMenuInput()) return true;
             if ((_cancel?.WasPressedThisFrame() == true)) CancelCheckpointMenu();
             else if (_checkpointMenu == CheckpointMenu.SaveBeforeAscend)
             {
@@ -78,8 +81,7 @@ namespace AzureDreamsReimagined
         {
             PlayRetailSound(RetailSfx.Confirm);
             _checkpointSelection = slot;
-            var saved = SaveSystem.ReadSlot(slot);
-            if (saved == null) WriteCheckpoint(slot);
+            if (!SaveSystem.SlotHasData(slot)) WriteCheckpoint(slot);
             else _checkpointMenu = CheckpointMenu.Overwrite;
         }
 
@@ -157,6 +159,7 @@ namespace AzureDreamsReimagined
                 rng = _saveAtElevator ? unchecked((int)_towerRun.Rng.Seed) : 0,
                 loot = _saveAtElevator ? _towerRun.RunLoot : 0,
                 turns = _saveAtElevator ? _completedTowerTurns : 0,
+                windCrystalCharge = _saveAtElevator ? WindCrystalChargeRemaining : 0,
                 generated = _useGeneratedTowerFloors, starterJoined = _saveAtElevator && _starterJoinedThisRun
             });
             if (_saveAtElevator) AscendFromElevator();
@@ -199,6 +202,7 @@ namespace AzureDreamsReimagined
             _interior = null;
             if (interior.IsValid() && interior.isLoaded && interior != gameObject.scene)
                 yield return SceneManager.UnloadSceneAsync(interior);
+            ResetWindCrystalCharge();
             _thrownEggs.Clear();
             _mpProtection.Clear();
             _doubleMpCost.Clear();
@@ -255,6 +259,7 @@ namespace AzureDreamsReimagined
                 _towerRun.AddLoot(data.loot);
                 _runLoot = data.loot;
                 _completedTowerTurns = data.turns;
+                RestoreWindCrystalCharge(data.windCrystalCharge);
                 RestoreActor(_playerActor, data.actor);
                 _health = _playerActor.Hp;
                 _towerRun.SetHealth(_health);
@@ -292,26 +297,31 @@ namespace AzureDreamsReimagined
             _message = T($"You reach {TowerFloorLabel(_floor)}.", $"Você chega ao {TowerFloorLabel(_floor)}.");
             AddKewneFloorHint();
             AddFallenKewneHint();
+            TryPlayTowerTopMovie();
         }
 
         private void DrawCheckpointMenu(float width, float height)
         {
             if (_checkpointMenu == CheckpointMenu.Closed) return;
+            if (DrawSecondTowerExitMenu(width, height)) return;
             if (_checkpointMenu == CheckpointMenu.SaveSlots)
             {
                 DrawSaveSlotList(width, height, T("Save game", "Salvar jogo"),
                     _checkpointSlots, _checkpointSelection, false, SelectCheckpoint, CancelCheckpointMenu);
                 return;
             }
-            var rect = new Rect(width * 0.5f - 180, height * 0.5f - 100, 360, 200);
+            float panelWidth = Mathf.Min(width - 24f, 500f);
+            float panelHeight = Mathf.Min(height - 24f, 248f);
+            var rect = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f,
+                panelWidth, panelHeight);
             DrawDialogueFrame(rect);
             // HUD controls in place of a GUILayout area (its clip kept the text stretched/blurry).
             var content = WindowDesignSystem.Content(rect, footer: true);
-            var row = new Rect(content.x, content.y, content.width, 28f);
+            var row = new Rect(content.x, content.y, content.width, 40f);
             bool Button(string label)
             {
                 bool clicked = HudFormButton(row, label, confirmSound: false);
-                row.y += row.height + 6f;
+                row.y += row.height + 8f;
                 return clicked;
             }
             string question = _checkpointMenu switch
@@ -320,9 +330,14 @@ namespace AzureDreamsReimagined
                 CheckpointMenu.SaveBeforeAscend => T("Save before going up?", "Quer salvar antes de subir?"),
                 _ => T("Overwrite this saved game?", "Quer substituir este jogo salvo?"),
             };
-            DrawInventoryText(row, question, _bodyStyle);
-            row.y += row.height + 6f;
-            row.height = 30f;
+            _checkpointQuestionStyle ??= new GUIStyle(_bodyStyle)
+                { wordWrap = true, alignment = TextAnchor.MiddleCenter };
+            _checkpointQuestionContent ??= new GUIContent();
+            _checkpointQuestionContent.text = question;
+            row.height = Mathf.Max(38f, _checkpointQuestionStyle.CalcHeight(_checkpointQuestionContent, row.width) + 8f);
+            DrawInventoryText(row, question, _checkpointQuestionStyle);
+            row.y += row.height + 10f;
+            row.height = 38f;
             switch (_checkpointMenu)
             {
                 case CheckpointMenu.Ascend:

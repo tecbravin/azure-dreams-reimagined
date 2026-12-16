@@ -20,9 +20,13 @@ Shader "AzureDreams/ActorSpriteDepth"
   [PerRendererData] _Flash ("Hit flash",Float)=0
   [PerRendererData] _FlashColor ("Flash tint",Color)=(1,0.16,0.12,1)
   [PerRendererData] _Breath ("Idle breathing",Float)=0
+  [PerRendererData] _FaceFill ("Face fill",Vector)=(0,0,0,0)
+  [PerRendererData] _IgnoreCloudShadow ("Ignore cloud shadow",Float)=0
   [PerRendererData] _WaterClip ("Water surface clip height",Float)=-10000
   [PerRendererData] _HdSprite ("Painted HD sprite",Float)=0
   [PerRendererData] _HdVolume ("Soft volume shading for HD monsters/familiars",Float)=0
+  [PerRendererData] _ResidentCostumeFrame ("Theater sprite frame UV",Vector)=(0,0,1,1)
+  [PerRendererData] _ResidentCostume ("Theater costume enabled / hue",Vector)=(0,0,0,0)
   [PerRendererData] _HdBodyHueShift ("HD green body hue shift",Float)=0
   [PerRendererData] _HdVariantRecolor ("HD palette-ramp recolour (mask + LUT)",Float)=0
   [PerRendererData] _HdVariantMask ("HD variant mask (RGB ramps A/B/C)",2D)="black" {}
@@ -60,8 +64,10 @@ Shader "AzureDreams/ActorSpriteDepth"
    float _ColorKey;
    float4 _ActorDepthAnchor;
    float4 _ActorDepthNormal;
-   float _Flash, _Breath, _WaterClip;
+   float4 _FaceFill;
+   float _Flash, _Breath, _WaterClip, _IgnoreCloudShadow;
    float _HdSprite, _HdBodyHueShift, _HdVariantRecolor, _HdVolume;
+   float4 _ResidentCostume, _ResidentCostumeFrame;
    float _MonsterIndexed, _MonsterPaletteRow;
    float4 _FlashColor;
    float4 _UBoatPropeller;
@@ -140,6 +146,17 @@ Shader "AzureDreams/ActorSpriteDepth"
     shade-=.28*(1.0-inside)*(1.0-inside);
     return rgb*clamp(shade+.03,.80,1.12);
    }
+   // Lift warm midtones in the face area of selected resident banks, preserving
+   // dark linework, highlights and the rest of the costume.
+   half3 AzFaceFill(half3 rgb, float2 uv)
+   {
+    if(_FaceFill.z<.5) return rgb;
+    float y=(uv.y-_FaceFill.x)*_FaceFill.y;
+    float face=smoothstep(.65,.71,y)*(1-smoothstep(.86,.91,y));
+    half skin=smoothstep(.035,.14,rgb.r-rgb.b)*smoothstep(.008,.065,rgb.g-rgb.b);
+    half mid=smoothstep(.075,.22,rgb.r)*(1-smoothstep(.74,.98,rgb.r));
+    return saturate(rgb + half3(.12,.11,.09)*(face*skin*mid));
+   }
    struct AzVertex { float4 vertex:POSITION; float4 color:COLOR; float2 texcoord:TEXCOORD0; };
    struct AzPixel { float4 vertex:SV_POSITION; half4 color:COLOR; float2 texcoord:TEXCOORD0; float worldY:TEXCOORD1; };
    AzPixel vert(AzVertex input)
@@ -156,7 +173,7 @@ Shader "AzureDreams/ActorSpriteDepth"
     {
      // Same light pools and cloud shadows as the scenery, sampled at this corner of the sprite.
      float3 world=TransformObjectToWorld(position);
-     if(_AzureCloudShadow>.001) output.color.rgb*=1.0-AzureCloudShade(world)*.24*_AzureCloudShadow;
+     if(_IgnoreCloudShadow<.5 && _AzureCloudShadow>.001) output.color.rgb*=1.0-AzureCloudShade(world)*.24*_AzureCloudShadow;
      if(_AzureLightCount>.5) output.color.rgb*=1.0+AzureLightPools(world)*.9;
     }
     #ifdef PIXELSNAP_ON
@@ -208,6 +225,8 @@ Shader "AzureDreams/ActorSpriteDepth"
      // Generated/compressed sheets can retain alpha 252/253 throughout solid bodies.
      // Remove that residual see-through before renderer tint/fades; keep soft silhouettes.
      if(color.a>=.95h) { color.rgb/=color.a; color.a=1; }
+     color.rgb=AzureResidentCostume(color.rgb,_ResidentCostume,input.texcoord,_ResidentCostumeFrame);
+     color.rgb=AzFaceFill(color.rgb,input.texcoord);
      color*=half4(input.color.rgb*input.color.a,input.color.a);
      color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
      clip(color.a-.01); // Invisible atlas texels must never occlude other actors.
@@ -225,6 +244,8 @@ Shader "AzureDreams/ActorSpriteDepth"
     if(_UBoatPropeller.z>0) color.rgb=DrawUBoatPropeller(color.rgb,input.texcoord,_UBoatPropeller,_UBoatPropellerTime);
     // Normalize texture opacity before multiplying the actor's intentional fade.
     if(color.a>=.95) color.a=1;
+    color.rgb=AzureResidentCostume(color.rgb,_ResidentCostume,input.texcoord,_ResidentCostumeFrame);
+     color.rgb=AzFaceFill(color.rgb,input.texcoord);
     color*=input.color;
     color.rgb*=color.a;
     color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
@@ -258,8 +279,10 @@ Shader "AzureDreams/ActorSpriteDepth"
    float _ColorKey;
    float4 _ActorDepthAnchor;
    float4 _ActorDepthNormal;
-   float _Flash, _Breath, _WaterClip;
+   float4 _FaceFill;
+   float _Flash, _Breath, _WaterClip, _IgnoreCloudShadow;
    float _HdSprite, _HdBodyHueShift, _HdVariantRecolor, _HdVolume;
+   float4 _ResidentCostume, _ResidentCostumeFrame;
    float _MonsterIndexed, _MonsterPaletteRow;
    float4 _FlashColor;
    float4 _UBoatPropeller;
@@ -338,6 +361,17 @@ Shader "AzureDreams/ActorSpriteDepth"
     shade-=.28*(1.0-inside)*(1.0-inside);
     return rgb*clamp(shade+.03,.80,1.12);
    }
+   // Lift warm midtones in the face area of selected resident banks, preserving
+   // dark linework, highlights and the rest of the costume.
+   half3 AzFaceFill(half3 rgb, float2 uv)
+   {
+    if(_FaceFill.z<.5) return rgb;
+    float y=(uv.y-_FaceFill.x)*_FaceFill.y;
+    float face=smoothstep(.65,.71,y)*(1-smoothstep(.86,.91,y));
+    half skin=smoothstep(.035,.14,rgb.r-rgb.b)*smoothstep(.008,.065,rgb.g-rgb.b);
+    half mid=smoothstep(.075,.22,rgb.r)*(1-smoothstep(.74,.98,rgb.r));
+    return saturate(rgb + half3(.12,.11,.09)*(face*skin*mid));
+   }
    struct AzVertex { float4 vertex:POSITION; float4 color:COLOR; float2 texcoord:TEXCOORD0; };
    struct AzPixel { float4 vertex:SV_POSITION; half4 color:COLOR; float2 texcoord:TEXCOORD0; float worldY:TEXCOORD1; };
    AzPixel vert(AzVertex input)
@@ -354,7 +388,7 @@ Shader "AzureDreams/ActorSpriteDepth"
     {
      // Same light pools and cloud shadows as the scenery, sampled at this corner of the sprite.
      float3 world=TransformObjectToWorld(position);
-     if(_AzureCloudShadow>.001) output.color.rgb*=1.0-AzureCloudShade(world)*.24*_AzureCloudShadow;
+     if(_IgnoreCloudShadow<.5 && _AzureCloudShadow>.001) output.color.rgb*=1.0-AzureCloudShade(world)*.24*_AzureCloudShadow;
      if(_AzureLightCount>.5) output.color.rgb*=1.0+AzureLightPools(world)*.9;
     }
     #ifdef PIXELSNAP_ON
@@ -406,6 +440,8 @@ Shader "AzureDreams/ActorSpriteDepth"
      // Generated/compressed sheets can retain alpha 252/253 throughout solid bodies.
      // Remove that residual see-through before renderer tint/fades; keep soft silhouettes.
      if(color.a>=.95h) { color.rgb/=color.a; color.a=1; }
+     color.rgb=AzureResidentCostume(color.rgb,_ResidentCostume,input.texcoord,_ResidentCostumeFrame);
+     color.rgb=AzFaceFill(color.rgb,input.texcoord);
      color*=half4(input.color.rgb*input.color.a,input.color.a);
      color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
      clip(color.a-.01); // Invisible atlas texels must never occlude other actors.
@@ -423,6 +459,8 @@ Shader "AzureDreams/ActorSpriteDepth"
     if(_UBoatPropeller.z>0) color.rgb=DrawUBoatPropeller(color.rgb,input.texcoord,_UBoatPropeller,_UBoatPropellerTime);
     // Normalize texture opacity before multiplying the actor's intentional fade.
     if(color.a>=.95) color.a=1;
+    color.rgb=AzureResidentCostume(color.rgb,_ResidentCostume,input.texcoord,_ResidentCostumeFrame);
+     color.rgb=AzFaceFill(color.rgb,input.texcoord);
     color*=input.color;
     color.rgb*=color.a;
     color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
@@ -459,6 +497,7 @@ Shader "AzureDreams/ActorSpriteDepth"
    #include "Assets/AzureDreams/Shaders/AzureHdBodyHue.hlsl"
    #include "Assets/AzureDreams/Shaders/UBoatPropeller.hlsl"
    float _HdBodyHueShift;
+   float4 _ResidentCostume, _ResidentCostumeFrame;
    float _MonsterIndexed, _MonsterPaletteRow;
    sampler2D _MonsterPaletteLut;
    float4 _ActorDepthAnchor;
@@ -521,6 +560,7 @@ Shader "AzureDreams/ActorSpriteDepth"
      clip(distance(color.rgb,key)-.002);
     }
     color.rgb=AzureHdBodyHue(color.rgb,_HdBodyHueShift);
+    color.rgb=AzureResidentCostume(color.rgb,_ResidentCostume,input.texcoord,_ResidentCostumeFrame);
     if(_UBoatPropeller.z>0) color.rgb=DrawUBoatPropeller(color.rgb,input.texcoord,_UBoatPropeller,_UBoatPropellerTime);
     // Normalize texture opacity before multiplying the actor's intentional fade.
     if(color.a>=.95) color.a=1;

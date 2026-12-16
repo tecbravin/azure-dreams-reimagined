@@ -37,7 +37,7 @@ namespace AzureDreamsReimagined
                 _properties.SetTexture("_BaseMap", _definition.AlbedoTexture);
                 _properties.SetTexture("_MainTex", _definition.AlbedoTexture);
             }
-            _bodyRenderer.SetPropertyBlock(_properties);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_bodyRenderer, _properties);
         }
     }
 }

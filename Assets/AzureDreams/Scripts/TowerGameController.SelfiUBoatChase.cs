@@ -30,14 +30,18 @@ namespace AzureDreamsReimagined
             _visitorFocus.y = 0f;
             _visitorStage = VisitorStage.Dialogue;
             SpawnUBoatNearKoh();
-            PlayAreaMusic(SelfiMusicCue);
+            PlayAreaMusic(TowerMusicCue(_floor));
             ShowVisitorLine();
             return true;
         }
 
         private void SpawnUBoatNearKoh()
         {
-            foreach (var step in VisitorSteps)
+            var behind = -_towerFacing;
+            var spawnSteps = new System.Collections.Generic.List<Vector2Int> { behind };
+            foreach (var candidate in VisitorSteps)
+                if (candidate != behind) spawnSteps.Add(candidate);
+            foreach (var step in spawnSteps)
             {
                 var near = _playerCell + step;
                 var cell = near + step;
@@ -74,8 +78,8 @@ namespace AzureDreamsReimagined
             _uBoatChaseBusy = true;
             _message = string.Empty;
             _dialogueLine = null;
-            yield return beat;
-            _uBoatChaseBusy = false;
+            try { yield return beat; }
+            finally { _uBoatChaseBusy = false; }
             if (_visitorStage == VisitorStage.Dialogue) ShowVisitorLine();
         }
 
@@ -108,20 +112,19 @@ namespace AzureDreamsReimagined
         }
 
         // Koh runs two cells away from the U-Boat, and it follows.
-        private IEnumerator KohFleesUBoat()
+        private IEnumerator KohFleesUBoat(int distance = 2)
         {
-            for (int i = 0; i < 2; i++)
+            var route = new System.Collections.Generic.List<Vector2Int>();
+            var visited = new System.Collections.Generic.HashSet<Vector2Int> { _playerCell };
+            var longest = new System.Collections.Generic.List<Vector2Int>();
+            int budget = 20000;
+            if (!BuildUBoatFlightRoute(_playerCell, distance, route, longest, visited, ref budget))
+                route = longest;
+            for (int i = 0; i < route.Count; i++)
             {
                 int index = UBoatIndex();
-                var away = index < 0 ? Vector2Int.down : _playerCell - _creatures[index].Cell;
-                var step = new Vector2Int(System.Math.Sign(away.x), System.Math.Sign(away.y));
-                if (!CanTowerStep(_playerCell, step) || BellCellOccupied(_playerCell + step))
-                {
-                    // Cornered: try sideways.
-                    var side = new Vector2Int(-step.y, step.x);
-                    step = CanTowerStep(_playerCell, side) && !BellCellOccupied(_playerCell + side) ? side : Vector2Int.zero;
-                }
-                if (step == Vector2Int.zero) break;
+                if (!_player || !IsUBoatChase || index < 0) yield break;
+                var step = route[i] - _playerCell;
                 var from = _playerCell;
                 var kohTo = from + step;
                 TryTowerFace(step);
@@ -130,6 +133,8 @@ namespace AzureDreamsReimagined
                 for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
                 {
                     _player.transform.position = Vector3.Lerp(CellPosition(from), CellPosition(kohTo), t / 0.3f);
+                    _visitorFocus = _player.transform.position;
+                    _visitorFocus.y = 0f;
                     _playerLocomotion?.Present(new Vector3(step.x, 0f, step.y), t * 6f, true, true);
                     yield return null;
                 }
@@ -142,13 +147,39 @@ namespace AzureDreamsReimagined
             yield return new WaitForSecondsRealtime(0.15f);
         }
 
-        // After "Woahhhhh...!" the dialogue closes and Koh runs free across the map with the U-Boat on his heels.
-        // As in the original, Selfi only shows up when he comes back through the place where the event began.
+        // User-authored staging: seek a continuous 50-cell escape, never through walls/actors.
+        private bool BuildUBoatFlightRoute(Vector2Int cell, int remaining,
+            System.Collections.Generic.List<Vector2Int> route,
+            System.Collections.Generic.List<Vector2Int> longest,
+            System.Collections.Generic.HashSet<Vector2Int> visited, ref int budget)
+        {
+            if (remaining == 0) return true;
+            if (route.Count > longest.Count) { longest.Clear(); longest.AddRange(route); }
+            if (--budget <= 0) return false;
+            foreach (var step in UBoatSteps)
+            {
+                var next = cell + step;
+                if (visited.Contains(next) || !CanTowerStep(cell, step) || BellCellOccupied(next)) continue;
+                visited.Add(next);
+                route.Add(next);
+                if (BuildUBoatFlightRoute(next, remaining - 1, route, longest, visited, ref budget)) return true;
+                route.RemoveAt(route.Count - 1);
+                visited.Remove(next);
+            }
+            return false;
+        }
+
+        // User-requested automatic pursuit: two opening cells plus 48 here.
+        // Selfi intervenes at the end; no return-to-start or player input required.
         private IEnumerator BeginUBoatPursuit()
         {
-            _uBoatChasing = true;
+            // Keep the scene in Dialogue so gameplay cannot resume mid-pursuit.
+            yield return KohFleesUBoat(48);
+            if (!_player || !IsUBoatChase) yield break;
+            yield return SelfiLeapsInFront();
+            _uBoatChasing = false;
             _uBoatArmed = false;
-            _visitorStage = VisitorStage.Waiting;
+            _visitorStage = VisitorStage.Dialogue;
             _message = string.Empty;
             _dialogueLine = null;
             yield return null;
@@ -224,6 +255,7 @@ namespace AzureDreamsReimagined
                 var start = land + side * 3.2f - toBoat * 0.5f;
                 land.y = start.y = kohPosition.y;
                 _towerEventSelfi.gameObject.SetActive(true);
+                PlayAreaMusic(SelfiMusicCue);
                 _towerEventSelfi.transform.position = start;
                 _towerEventSelfi.Face(land);
                 _visitorFocus = Vector3.Lerp(kohPosition, land, 0.5f);
@@ -245,7 +277,18 @@ namespace AzureDreamsReimagined
             if (index >= 0 && _creatures[index].View)
             {
                 var creature = _creatures[index];
-                PlayRetailSound(RetailSfx.Spell);
+                if (_towerEventSelfi)
+                {
+                    var strikeStart = _towerEventSelfi.transform.position;
+                    for (float t = 0f; t < 0.2f; t += Time.unscaledDeltaTime)
+                    {
+                        if (!_towerEventSelfi) yield break;
+                        _towerEventSelfi.transform.position = strikeStart + toBoat * (Mathf.Sin(t / 0.2f * Mathf.PI) * 0.4f);
+                        yield return null;
+                    }
+                    _towerEventSelfi.transform.position = strikeStart;
+                }
+                PlayRetailSound(RetailSfx.Hit);
                 SpawnFx(_fxMagic, creature.View.transform.position);
                 yield return new WaitForSecondsRealtime(0.3f);
                 if (creature.View) ActorSpriteDepthFlash(creature.View);

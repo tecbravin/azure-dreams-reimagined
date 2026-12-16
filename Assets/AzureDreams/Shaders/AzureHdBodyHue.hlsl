@@ -14,4 +14,29 @@ float3 AzureHdBodyHue(float3 color, float shift)
     float3 mapped = lerp(1.0, wheel, delta / max(maximum, .0001)) * maximum;
     return lerp(color, mapped, mask);
 }
+// Opt-in costume palette: select yellow/olive cloth, preserving skin, hair,
+// white trim, alpha, shading and the actor's independent damage/status tint.
+float3 AzureResidentCostume(float3 color, float4 costume, float2 uv, float4 frame)
+{
+    if (costume.x < .5) return color;
+    float maximum = max(color.r, max(color.g, color.b));
+    float minimum = min(color.r, min(color.g, color.b));
+    float delta = maximum - minimum;
+    float saturation = delta / max(maximum, .0001);
+    float hue = maximum == color.r ? (color.g-color.b)/max(delta,.0001) :
+        maximum == color.g ? 2+(color.b-color.r)/max(delta,.0001) : 4+(color.r-color.g)/max(delta,.0001);
+    hue = frac(hue/6.0);
+    float localY = (uv.y-frame.y)*frame.w;
+    if (costume.x > 1.5) // black hair: red/orange hair above costume.y; skin is less saturated
+    {
+        float redness = 1 - smoothstep(.075, .09, min(hue, 1 - hue));
+        float hairMask = smoothstep(costume.y, costume.y + .02, localY) * redness * smoothstep(.5, .62, saturation);
+        return lerp(color, maximum * .36 * float3(.88, .92, 1.06) + .01, hairMask);
+    }
+    float belowHead = 1-smoothstep(.48,.54,localY);
+    float mask = belowHead * smoothstep(.085,.105,hue) * (1-smoothstep(.26,.31,hue)) * smoothstep(.1,.25,saturation);
+    float target = frac(costume.y + (hue-.11)*.3);
+    float3 wheel = saturate(abs(frac(target+float3(0,2.0/3.0,1.0/3.0))*6-3)-1);
+    return lerp(color, lerp(1.0,wheel,saturation)*maximum, mask);
+}
 #endif

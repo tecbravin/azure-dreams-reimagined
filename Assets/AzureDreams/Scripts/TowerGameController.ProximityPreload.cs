@@ -10,6 +10,11 @@ namespace AzureDreamsReimagined
         private string _nearbyPreloadRoom;
         private float _nextPreloadFocusCheck;
         private bool _nearbyRoomCatalogReady;
+        private Vector3 _nearbyPreloadEntrance;
+        private bool _nearbyPreloadEntranceValid;
+
+        internal static bool ShouldSwitchPreloadRoom(float currentSquared, float candidateSquared) =>
+            currentSquared > 22f * 22f || Mathf.Sqrt(Mathf.Max(0f, candidateSquared)) + 2f <= Mathf.Sqrt(Mathf.Max(0f, currentSquared));
 
         private void EnsureNearbyRoomCatalog()
         {
@@ -57,31 +62,36 @@ namespace AzureDreamsReimagined
             _nextPreloadFocusCheck = Time.unscaledTime + .5f;
             EnsureNearbyRoomCatalog();
             string nearest = null;
+            Vector3 entrance = default;
+            float best = 18f * 18f;
             if (_player && AssetMode.IsReimagined)
             {
                 if (_interior) nearest = _interior.interiorId;
                 else
                 {
                     var position = _player.transform.position;
-                    float best = 18f * 18f;
                     foreach (var (door, room) in _facadeInteriors)
                     {
                         if (!door) continue;
                         float distance = HorizontalDistanceSquared(position, door.Threshold);
                         if (distance >= best) continue;
-                        best = distance; nearest = room == "KohHome" ? CurrentHomeScene() : room;
+                        entrance = door.Threshold; best = distance; nearest = room == "KohHome" ? CurrentHomeScene() : room;
                     }
                     foreach (var project in _builtTownLots)
                     {
                         if (project.Interior == null) continue;
                         float distance = HorizontalDistanceSquared(position, new Vector3(project.Entrance.x, 0f, project.Entrance.y));
                         if (distance >= best) continue;
-                        best = distance; nearest = project.Interior == "KohHome" ? CurrentHomeScene() : project.Interior;
+                        entrance = new Vector3(project.Entrance.x, 0f, project.Entrance.y); best = distance; nearest = project.Interior == "KohHome" ? CurrentHomeScene() : project.Interior;
                     }
                     if (_homeEntranceDoor && HorizontalDistanceSquared(position, _homeEntranceDoor.Threshold) < best)
-                        nearest = CurrentHomeScene();
+                        { nearest = CurrentHomeScene(); entrance = _homeEntranceDoor.Threshold; best = HorizontalDistanceSquared(position, entrance); }
                 }
             }
+            if (!_interior && _player && _nearbyPreloadEntranceValid && nearest != _nearbyPreloadRoom &&
+                !ShouldSwitchPreloadRoom(HorizontalDistanceSquared(_player.transform.position, _nearbyPreloadEntrance), nearest == null ? float.PositiveInfinity : best)) return;
+            _nearbyPreloadEntrance = entrance;
+            _nearbyPreloadEntranceValid = !_interior && nearest != null;
             if (nearest == _nearbyPreloadRoom) return;
             _nearbyPreloadRoom = nearest;
             _nextTownInteriorPath = 0;

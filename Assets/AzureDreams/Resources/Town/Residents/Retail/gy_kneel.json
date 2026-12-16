@@ -85,5 +85,6 @@
     }
    ]
   }
- ]
+ ],
+ "frameOpaqueTopPixels": [64]
 }

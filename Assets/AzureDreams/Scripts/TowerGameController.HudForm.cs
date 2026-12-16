@@ -90,7 +90,8 @@ namespace AzureDreamsReimagined
                 e.Use();
             }
             if (max > 0f) _formScroll = DrawHudScrollbar(_formScroll, max, contentHeight);
-            if (rowStep > 0f) _formScroll = Mathf.Round(_formScroll / rowStep) * rowStep;
+            _formScroll = DragHudList(_formViewport, _formScroll, max);
+            if (rowStep > 0f && !_listTouchHeld) _formScroll = Mathf.Round(_formScroll / rowStep) * rowStep;
             return Mathf.Clamp(_formScroll, 0f, max);
         }
 
@@ -247,6 +248,9 @@ namespace AzureDreamsReimagined
         private void HudFormTooltip(Rect rect, string tooltip)
         {
             if (rect.Contains(Event.current.mousePosition)) _hudFormTooltip = tooltip;
+            if (!ListDragSuppressesClick && _mobileTapFrame == Time.frameCount &&
+                rect.Contains(GUI.matrix.inverse.MultiplyPoint3x4(_mobileTapPosition)))
+                _touchSettingsTooltip = tooltip;
         }
 
         private string _hudFormTooltip;

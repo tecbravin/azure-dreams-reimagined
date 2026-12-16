@@ -137,9 +137,21 @@ namespace AzureDreamsReimagined
             {
                 PresentEntranceWalk(actor, finish, forward, duration, false);
                 Animate(_playerAnimation, false);
-                _townDoorOpening = false;
-                ResetEntranceCamera();
-                if (trigger.TryActivate(actor) && _area == Area.Tower) yield break;
+                // The gate animation is finished. Display its fully opaque cover
+                // before preparing the exact embedded destination assets.
+                _entranceFade = 1f;
+                yield return null;
+                try
+                {
+                    yield return PrepareTowerDestinationAssets();
+                    if (isActiveAndEnabled && _townDoorOpening && actor && trigger)
+                    {
+                        _townDoorOpening = false;
+                        ResetEntranceCamera();
+                        if (trigger.TryActivate(actor) && _area == Area.Tower) yield break;
+                    }
+                }
+                finally { ClearDestinationPreload(); }
             }
 
             if (actor && actor == _player) actor.transform.position = start;
@@ -246,7 +258,34 @@ namespace AzureDreamsReimagined
         {
             _message = string.Empty;
             _towerArrivalPlaying = true;
+            HideTowerTransitionControls();
             _entranceFade = 1f;
+            double destinationDeadline = TakeTowerDestinationDeadline();
+            if (StreamedTextures.Async && AssetMode.IsReimagined)
+            {
+                double deadline = destinationDeadline;
+                var art = new System.Collections.Generic.List<string>();
+                foreach (var creature in _creatures)
+                    if (creature.Actor != null)
+                        MonsterTurnSpriteView.CollectStreamedHdPresentation(creature.Actor.Species, art);
+                const string kewneArt = "Monsters/HD/Kewne";
+                if (_familiar && StreamedTextures.Handles(kewneArt)) art.Add(kewneArt);
+                if (InTowerTutorial)
+                {
+                    const string firstPortrait = "Media/Reimagined/Portraits/Dialogue/Kewne_variant6_frame0";
+                    if (StreamedTextures.Handles(firstPortrait))
+                    {
+                        LeasedPortrait(firstPortrait);
+                        art.Add(firstPortrait);
+                    }
+                }
+                while (_towerArrivalPlaying && AssetMode.IsReimagined &&
+                       Time.realtimeSinceStartupAsDouble < deadline && HasUnreadyArrivalArt(art))
+                    yield return null;
+                if (!_towerArrivalPlaying) yield break;
+                if (AssetMode.IsReimagined && HasUnreadyArrivalArt(art))
+                    HoldInitialTowerMonsterArt();
+            }
             LoadEntranceDoorSound();
             var actor = _player;
             var door = _innerTowerDoor;

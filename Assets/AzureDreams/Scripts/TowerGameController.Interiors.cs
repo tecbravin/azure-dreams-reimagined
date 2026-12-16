@@ -15,12 +15,45 @@ namespace AzureDreamsReimagined
         private bool AtBlacksmithCounter => _interior && _interior.interiorId == BlacksmithInterior && _player &&
             Rect.MinMaxRect(13f, 12.25f, 18f, 13.5f).Contains(new Vector2(_player.transform.position.x, _player.transform.position.z));
         private bool _changingInterior, _interiorMenu;
+        private uint _interiorTransitionGeneration;
+        private AsyncOperation _interiorLoadOperation;
         private Vector3 _outsidePosition;
         private Vector2 _outsideFacing;
         private bool _spawnAboveInteriorExitMarker;
         [Serializable] private sealed class InteriorEntry { public string id, label, labelPtBr; }
         [Serializable] private sealed class InteriorCatalog { public InteriorEntry[] entries; }
         private InteriorCatalog _interiorCatalog;
+
+        private uint BeginInteriorTransition()
+        {
+            unchecked { _interiorTransitionGeneration++; }
+            if (_interiorTransitionGeneration == 0) _interiorTransitionGeneration = 1;
+            _changingInterior = true;
+            return _interiorTransitionGeneration;
+        }
+
+        private void FinishInteriorTransition(uint generation, bool towerReturn)
+        {
+            // A stale coroutine must never unlock controls or reveal a newer transition.
+            if (generation != _interiorTransitionGeneration) return;
+            if (towerReturn && !_towerReturnRevealing && (_towerReturnCover || _fadeToBlack > 0f) && isActiveAndEnabled)
+                StartCoroutine(FadeInAfterTowerReturn(0.5f));
+            RevealAfterDoor();
+            _changingInterior = false;
+        }
+
+        // Called by TowerGameController.OnDisable. StopCoroutine is not guaranteed to
+        // drive an iterator through its finally block, so the owner also invalidates it.
+        private void CancelInteriorTransition()
+        {
+            unchecked { _interiorTransitionGeneration++; }
+            if (_interiorTransitionGeneration == 0) _interiorTransitionGeneration = 1;
+            var pendingLoad = _interiorLoadOperation;
+            _interiorLoadOperation = null;
+            if (pendingLoad != null && !pendingLoad.isDone) pendingLoad.allowSceneActivation = true;
+            _changingInterior = false;
+            RevealAfterDoor();
+        }
         private bool HandleInteriorInput()
         {
             if (_changingInterior) return true;
@@ -72,7 +105,7 @@ namespace AzureDreamsReimagined
                 // Coming back from the Tower (collapse or return magic) the screen stays black until Koh
                 // lies in his bed (PlayWakeUp). Nothing carried may block the trip home: otherwise Koh
                 // was left in the freshly built town outside the gate.
-                _fadeToBlack = 1f;
+                CoverTowerReturn();
                 _heldTownPot = null;
                 _carriedItem = null;
                 // A transition still finishing gets a moment; a stale flag must not leave Koh outside.
@@ -89,64 +122,68 @@ namespace AzureDreamsReimagined
             }
             // Decided before the screen state is reset below: a scene that is already black keeps its timing.
             bool doorFade = !returnedFromTower.HasValue && id != RaceCourse && UsesDoorFade();
-            _changingInterior = true;
-            // Every entrance from the town places Koh inside the doorway, beyond
-            // the blue return marker. Interior-to-interior travel and the wake-up
-            // sequence keep their authored arrival positions.
-            bool enteringFromTownDoor = _area == Area.Town && !_interior &&
-                _prologue == Prologue.Off && !returnedFromTower.HasValue;
-            _spawnAboveInteriorExitMarker = spawnAboveExitMarker || enteringFromTownDoor;
-            if (!towerReturn) _fadeToBlack = 0f;
-            if (!_interior)
+            uint transitionGeneration = BeginInteriorTransition();
+            AsyncOperation load = null;
+            try
             {
-                _outsidePosition = facadeExit ?? _player.transform.position;
-                _outsideFacing = facadeExit.HasValue ? Vector2.up : _townFacing;
-            }
-            var previous = _interior ? _interior.gameObject.scene : default;
-            // Start loading immediately, while the screen darkens. The old fixed two-second fade delayed
-            // every doorway transition before Unity even began loading the room.
-            if (doorFade) BeginDoorFadeOut();
-            var load = SceneManager.LoadSceneAsync(path, LoadSceneMode.Additive);
-            if (AssetMode.IsReimagined)
-            {
-                string activity = id switch
+                // Every entrance from the town places Koh inside the doorway, beyond
+                // the blue return marker. Interior-to-interior travel and the wake-up
+                // sequence keep their authored arrival positions.
+                bool enteringFromTownDoor = _area == Area.Town && !_interior &&
+                    _prologue == Prologue.Off && !returnedFromTower.HasValue;
+                _spawnAboveInteriorExitMarker = spawnAboveExitMarker || enteringFromTownDoor;
+                if (!towerReturn) _fadeToBlack = 0f;
+                if (!_interior)
                 {
-                    RestaurantRoom => "Town/Restaurant/",
-                    BowlingInterior => "Town/Minigames/Bowling",
-                    GymRoom => "Town/Minigames/Gym",
-                    ArcadeMoleRoom => "Town/Minigames/Soilclaw",
-                    ArcadeBattingRoom => "Town/Minigames/Takopoo",
-                    CasinoRoom => "Town/Minigames/Slot",
-                    CasinoRouletteRoom => "Town/Minigames/Roulette",
-                    _ => null
-                };
-                StreamedTextures.PrioritizeRoom("Town/InteriorObjects/" + id + "/", activity);
+                    _outsidePosition = facadeExit ?? _player.transform.position;
+                    _outsideFacing = facadeExit.HasValue ? Vector2.up : _townFacing;
+                }
+                var previous = _interior ? _interior.gameObject.scene : default;
+                // Start loading immediately, while the screen darkens. The old fixed two-second fade delayed
+                // every doorway transition before Unity even began loading the room.
+                if (doorFade) BeginDoorFadeOut();
+                load = SceneManager.LoadSceneAsync(path, LoadSceneMode.Additive);
+                _interiorLoadOperation = load;
+                if (load == null) yield break;
+                PrioritizeInteriorTextures(id);
+                if (doorFade)
+                {
+                    load.allowSceneActivation = false;
+                    while (DoorStillDarkening) yield return null;
+                    load.allowSceneActivation = true;
+                }
+                yield return load;
+                var loaded = SceneManager.GetSceneByPath(path);
+                TownInteriorScene room = null;
+                foreach (var root in loaded.GetRootGameObjects())
+                    if (root.TryGetComponent(out TownInteriorScene candidate)) { room = candidate; break; }
+                if (room)
+                {
+                    // Restore default framing before the home is adopted and the wake-up scene starts.
+                    if (returnedFromTower.HasValue) _cameraZoom = 1f;
+                    AdoptInterior(room);
+                    // ClearGenerated advances the cache generation during adoption.
+                    PrioritizeInteriorTextures(id);
+                }
+                else { _message = T("Interior metadata missing.", "Dados do interior ausentes."); yield return SceneManager.UnloadSceneAsync(loaded); }
+                if (room && previous.IsValid() && previous != loaded) yield return SceneManager.UnloadSceneAsync(previous);
+                if (room && (doorFade || towerReturn) && StreamedTextures.Async && AssetMode.IsReimagined)
+                {
+                    double deadline = Time.realtimeSinceStartupAsDouble + StreamedRevealGraceSeconds;
+                    while (room && room == _interior && AssetMode.IsReimagined &&
+                           Time.realtimeSinceStartupAsDouble < deadline && room.HasPendingInteriorSurfaces)
+                        yield return null;
+                    if (room && room == _interior && AssetMode.IsReimagined) room.FinishInteriorSurfaceTransition();
+                }
+                if (room && returnedFromTower.HasValue && HouseIndex >= 0)
+                    yield return PlayWakeUp(returnedFromTower.Value, returnMessage);
             }
-            if (doorFade)
+            finally
             {
-                load.allowSceneActivation = false;
-                while (DoorStillDarkening) yield return null;
-                load.allowSceneActivation = true;
+                if (load != null && !load.isDone) load.allowSceneActivation = true;
+                if (ReferenceEquals(_interiorLoadOperation, load)) _interiorLoadOperation = null;
+                FinishInteriorTransition(transitionGeneration, towerReturn);
             }
-            yield return load;
-            var loaded = SceneManager.GetSceneByPath(path);
-            TownInteriorScene room = null;
-            foreach (var root in loaded.GetRootGameObjects())
-                if (root.TryGetComponent(out TownInteriorScene candidate)) { room = candidate; break; }
-            if (room)
-            {
-                // Restore default framing before the home is adopted and the wake-up scene starts.
-                if (returnedFromTower.HasValue) _cameraZoom = 1f;
-                AdoptInterior(room);
-            }
-            else { _message = T("Interior metadata missing.", "Dados do interior ausentes."); yield return SceneManager.UnloadSceneAsync(loaded); }
-            if (room && previous.IsValid() && previous != loaded) yield return SceneManager.UnloadSceneAsync(previous);
-            if (room && returnedFromTower.HasValue && HouseIndex >= 0)
-                yield return PlayWakeUp(returnedFromTower.Value, returnMessage);
-            // Any route that did not reach the bed (no home layout, no free cell) must not stay black.
-            if (towerReturn && !_towerReturnRevealing && _fadeToBlack > 0f) StartCoroutine(FadeInAfterTowerReturn(0.5f));
-            RevealAfterDoor();
-            _changingInterior = false;
         }
         private static byte[] ReadInteriorHeights(TownInteriorScene room)
         {
@@ -172,6 +209,25 @@ namespace AzureDreamsReimagined
             // Interior layouts use the town's 128x128 little-endian height grid.
             return new byte[RetailTownSize * RetailTownSize * 2];
         }
+        private static void PrioritizeInteriorTextures(string id)
+        {
+            if (AssetMode.IsReimagined)
+            {
+                string activity = id switch
+                {
+                    RestaurantRoom => "Town/Restaurant/",
+                    BowlingInterior => "Town/Minigames/Bowling",
+                    GymRoom => "Town/Minigames/Gym",
+                    ArcadeMoleRoom => "Town/Minigames/Soilclaw",
+                    ArcadeBattingRoom => "Town/Minigames/Takopoo",
+                    CasinoRoom => "Town/Minigames/Slot",
+                    CasinoRouletteRoom => "Town/Minigames/Roulette",
+                    _ => null
+                };
+                StreamedTextures.PrioritizeRoom("Town/InteriorObjects/" + id + "/", activity);
+            }
+        }
+
         private void AdoptInterior(TownInteriorScene room)
         {
             // Copy the binary height map before ClearGenerated destroys transient
@@ -185,6 +241,7 @@ namespace AzureDreamsReimagined
             if (_prologue == Prologue.Off)
                 PlayAreaMusic(room.interiorId switch
                 {
+                    FortuneHouseInterior => FortuneTellerMusicCue,
                     NicoHouse => "NicoTheme.mp3",
                     GeneralStoreInterior => "FurTheme.mp3",
                     RhodesHouse => "GhoshTheme.mp3",
@@ -205,7 +262,7 @@ namespace AzureDreamsReimagined
                     _ => "Town"
                 });
             _townHeights = interiorHeights;
-            _townBuildings.AddRange(room.CollisionFootprints());
+            AddTownBuildings(room.CollisionFootprints());
             AddRestaurantEntranceWallCollision(room);
             AddInteriorColliders(room);
             Vector3 entry = InMonsterShop ? CellPosition(MonsterShopExit) : HomeEntry(room);
@@ -239,6 +296,7 @@ namespace AzureDreamsReimagined
             SetupRestoredPoolInterior();
             CacheHomeFloorPlan();
             SetupKohHomeInterior();
+            SpawnHomeGirlfriends(); // after the furniture, which they keep clear of
             SetupMonsterShop();
             SetupCasino();
             SetupTempleCollision();
@@ -249,6 +307,7 @@ namespace AzureDreamsReimagined
             SetupGym();
             SetupNativeInteriorProps();
             SetupFortuneHouse();
+            SpawnForgottenInteriorResidents(room.interiorId);
             if (room.interiorId == BlacksmithInterior)
             {
                 PlaceBlacksmithVase("Pot_Brown", new Vector3(13.25f, 0f, 9.5f));
@@ -316,7 +375,7 @@ namespace AzureDreamsReimagined
                 {
                     // The captured altars occupy Z 10-11 / 11-12. Stand in the
                     // half-tile aisle behind them, rather than in the nave.
-                    position = CellPosition(cell) + Vector3.forward * .5f;
+                    position = CellPosition(cell) + Vector3.forward * .85f;
                     // Yoda's cels extend six pixels below the bank's origin.
                     position = RetailTownActorPosition(position,6f/RetailTownResidentSpriteView.TownPixelsPerUnit);
                 }
@@ -324,7 +383,8 @@ namespace AzureDreamsReimagined
                     (seated || templeJorda || barCounterNpc || tonkaAtCounter || TownPositionOpen(position, feetHeight: position.y));
                 if (!useAuthoredCell)
                 {
-                    cell = FindInteriorResidentCell();
+                    cell = room.interiorId == HomeScenes[2] && placedId == "wreath"
+                        ? FindHouseThreeWreathCell() : FindInteriorResidentCell();
                     if (cell.x < 0) continue;
                     position = RetailTownActorPosition(CellPosition(cell), 0f);
                 }
@@ -359,7 +419,7 @@ namespace AzureDreamsReimagined
                     progress = instance.AddComponent<TownDialogueProgress>();
                 if (npc.npcId != "wreath") progress.Prepare(npc);
                 _townPeople.Add(npc);
-                _npcCells.Add(cell);
+                AddNpcCell(cell);
             }
 
             // Wreath and Weedy are permanent residents of Koh's home. Keep them
@@ -414,8 +474,9 @@ namespace AzureDreamsReimagined
             if (!prefab) prefab = FindStoryResidentPrefab(npcId);
             if (!prefab) return;
 
-            Vector2Int cell = new(-1, -1);
-            if (room.residentPrefabs != null && room.residentCells != null)
+            bool houseThreeWreath = room.interiorId == HomeScenes[2] && npcId == "wreath";
+            Vector2Int cell = houseThreeWreath ? FindHouseThreeWreathCell() : new(-1, -1);
+            if (!houseThreeWreath && room.residentPrefabs != null && room.residentCells != null)
                 for (int i = 0; i < room.residentPrefabs.Length && i < room.residentCells.Length; i++)
                     if (room.residentPrefabs[i] == prefab && room.residentCells[i].x >= 0 &&
                         room.MapLayoutCell(room.residentCells[i]) != _playerCell &&
@@ -424,7 +485,7 @@ namespace AzureDreamsReimagined
                         cell = room.MapLayoutCell(room.residentCells[i]);
                         break;
                     }
-            if (cell.x < 0) cell = FindInteriorResidentCell();
+            if (cell.x < 0 && !houseThreeWreath) cell = FindInteriorResidentCell();
             if (cell.x < 0) return;
 
             var instance = Spawn(prefab, cell, prefab.name);
@@ -435,7 +496,22 @@ namespace AzureDreamsReimagined
                 progress = instance.AddComponent<TownDialogueProgress>();
             if (npcId != "wreath") progress.Prepare(npc);
             _townPeople.Add(npc);
-            _npcCells.Add(cell);
+            AddNpcCell(cell);
+        }
+
+        private Vector2Int FindHouseThreeWreathCell()
+        {
+            if (TownResidentPlacementCatalog.TryGetInteriorCell(HomeScenes[2], "wreath", 0, out var preferred) &&
+                StoryResidentCellOpen(preferred)) return preferred;
+
+            // Restrict fallback to the main room, clear of the bedroom doorway at X22/Z16.
+            for (int z = 11; z <= 15; z++)
+                for (int x = 25; x <= 30; x++)
+                {
+                    var candidate = new Vector2Int(x, z);
+                    if (StoryResidentCellOpen(candidate)) return candidate;
+                }
+            return new(-1, -1);
         }
 
         private Vector2Int FindInteriorResidentCell()
@@ -496,6 +572,7 @@ namespace AzureDreamsReimagined
                 StartCoroutine(LoadInterior(CurrentHomeScene()));
                 return true;
             }
+            if (TryStartHomeFarewell()) return true;
             StartCoroutine(LeaveInterior()); return true;
         }
         private IEnumerator LeaveInterior()
@@ -503,28 +580,33 @@ namespace AzureDreamsReimagined
             if (_changingInterior || !_interior || _carriedItem != null) yield break;
             if (BlockPoolExitInSwimwear()) yield break;
             bool doorFade = UsesDoorFade();
-            _changingInterior = true;
-            if (doorFade)
+            uint transitionGeneration = BeginInteriorTransition();
+            try
             {
-                BeginDoorFadeOut();
-                while (DoorStillDarkening) yield return null;
-                if (!_interior) { RevealAfterDoor(); _changingInterior = false; yield break; }
+                if (doorFade)
+                {
+                    BeginDoorFadeOut();
+                    while (DoorStillDarkening) yield return null;
+                    if (!_interior) yield break;
+                }
+                var scene = _interior.gameObject.scene;
+                _interior = null;
+                _homePanel = 0;
+                EnterTown();
+                if (_outsidePosition != Vector3.zero)
+                {
+                    _player.transform.position = _outsidePosition;
+                    _playerCell = new Vector2Int(Mathf.RoundToInt(_outsidePosition.x), Mathf.RoundToInt(_outsidePosition.z));
+                    _townFacing = _outsideFacing;
+                    if (_kohSprite) _kohSprite.SetFacing(_townFacing);
+                    UpdateCameraFollow(snap: true);
+                }
+                yield return SceneManager.UnloadSceneAsync(scene);
             }
-            var scene = _interior.gameObject.scene;
-            _interior = null;
-            _homePanel = 0;
-            EnterTown();
-            if (_outsidePosition != Vector3.zero)
+            finally
             {
-                _player.transform.position = _outsidePosition;
-                _playerCell = new Vector2Int(Mathf.RoundToInt(_outsidePosition.x), Mathf.RoundToInt(_outsidePosition.z));
-                _townFacing = _outsideFacing;
-                if (_kohSprite) _kohSprite.SetFacing(_townFacing);
-                UpdateCameraFollow(snap: true);
+                FinishInteriorTransition(transitionGeneration, towerReturn: false);
             }
-            yield return SceneManager.UnloadSceneAsync(scene);
-            RevealAfterDoor();
-            _changingInterior = false;
         }
     }
 }

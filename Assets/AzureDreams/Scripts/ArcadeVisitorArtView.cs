@@ -74,8 +74,9 @@ namespace AzureDreamsReimagined
                 return;
             }
 
-            var atlas = AssetMode.Load<Texture2D>(ResidentArtPath);
-            var animations = AssetMode.Load<TextAsset>(ResidentArtPath);
+            EnsureResidentRoot();
+            var atlas = AssetMode.LoadForOwner<Texture2D>(ResidentArtPath, _residentView);
+            var animations = AssetMode.LoadForOwner<TextAsset>(ResidentArtPath, _residentView);
             // Keep the captured model visible if generation/import has not supplied both files.
             if (!atlas || !animations)
             {
@@ -94,7 +95,7 @@ namespace AzureDreamsReimagined
             _artRoot.gameObject.SetActive(true);
         }
 
-        private void EnsureResidentView(Texture2D atlas, TextAsset animations)
+        private void EnsureResidentRoot()
         {
             if (!_artRoot)
             {
@@ -106,8 +107,13 @@ namespace AzureDreamsReimagined
                 _residentView = _artRoot.gameObject.AddComponent<RetailTownResidentSpriteView>();
             }
 
+        }
+
+        private void EnsureResidentView(Texture2D atlas, TextAsset animations)
+        {
+            EnsureResidentRoot();
             _artRoot.gameObject.SetActive(false);
-            _residentView.Configure(atlas, animations);
+            _residentView.ConfigureArt(atlas, animations, RetailTownResidentSpriteView.TownPixelsPerUnit, ResidentArtPath);
         }
 
         private void RestoreClassic()

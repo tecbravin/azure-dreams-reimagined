@@ -134,7 +134,8 @@ namespace AzureDreamsReimagined
         {
             foreach (var renderer in town.GetComponentsInChildren<Renderer>(true))
                 foreach (var material in renderer.sharedMaterials)
-                    if (material && material.name.Replace(" (Instance)", "") == materialName && material.mainTexture is Texture2D texture)
+                    if (material && material.mainTexture is Texture2D texture &&
+                        (material.name.Replace(" (Instance)", "") == materialName || texture.name == materialName))
                         return texture;
             return null;
         }

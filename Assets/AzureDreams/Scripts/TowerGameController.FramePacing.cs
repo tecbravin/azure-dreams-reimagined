@@ -32,6 +32,7 @@ namespace AzureDreamsReimagined
         // the first spell, the first FX, the fusion glow, a new tower tileset... Drawing each
         // one once into a tiny off-screen target forces that work during the title instead.
         private const int WarmUpDrawsPerFrame = 6;
+        private const double WarmUpFrameBudget = 0.002;
 
         // Shaders that are created from code (Shader.Find / Resources) and so are not
         // necessarily referenced by any material loaded at startup.
@@ -95,11 +96,15 @@ namespace AzureDreamsReimagined
             // Every material already loaded (scene, serialized prefabs: tower tiles, NPCs...),
             // one per shader + keyword combination; then the code-created shaders and FX.
             // The scan builds a keyword string per material: spread it over frames so the title does not hitch.
-            int scanned = 0;
+            double deadline = Time.realtimeSinceStartupAsDouble + WarmUpFrameBudget;
             foreach (var material in Resources.FindObjectsOfTypeAll<Material>())
             {
                 Consider(material);
-                if (++scanned % 120 == 0) yield return null;
+                if (Time.realtimeSinceStartupAsDouble >= deadline)
+                {
+                    yield return null;
+                    deadline = Time.realtimeSinceStartupAsDouble + WarmUpFrameBudget;
+                }
             }
             foreach (var path in WarmUpShaderResources) ConsiderShader(AssetMode.Load<Shader>(path));
             foreach (var shaderName in WarmUpShaderNames) ConsiderShader(Shader.Find(shaderName));
@@ -121,17 +126,26 @@ namespace AzureDreamsReimagined
             var commands = new CommandBuffer { name = "Azure Dreams shader warm-up" };
             try
             {
-                for (int i = 0; i < materials.Count; i += WarmUpDrawsPerFrame)
+                int index = 0;
+                while (index < materials.Count)
                 {
-                    commands.Clear();
-                    commands.SetRenderTarget(target);
-                    commands.ClearRenderTarget(true, true, Color.clear);
-                    commands.SetViewProjectionMatrices(Matrix4x4.identity, Matrix4x4.identity);
-                    int end = Mathf.Min(materials.Count, i + WarmUpDrawsPerFrame);
-                    for (int m = i; m < end; m++)
-                        if (materials[m]) commands.DrawMesh(mesh, Matrix4x4.identity, materials[m], 0, -1); // all passes
-                    try { Graphics.ExecuteCommandBuffer(commands); }
-                    catch (System.Exception error) { Debug.LogWarning($"Shader warm-up skipped a batch: {error.Message}"); }
+                    double drawDeadline = Time.realtimeSinceStartupAsDouble + WarmUpFrameBudget;
+                    int drawn = 0;
+                    do
+                    {
+                        var material = materials[index++];
+                        if (!material) continue;
+                        commands.Clear();
+                        commands.SetRenderTarget(target);
+                        commands.ClearRenderTarget(true, true, Color.clear);
+                        commands.SetViewProjectionMatrices(Matrix4x4.identity, Matrix4x4.identity);
+                        commands.DrawMesh(mesh, Matrix4x4.identity, material, 0, -1);
+                        try { Graphics.ExecuteCommandBuffer(commands); }
+                        catch (System.Exception error) { Debug.LogWarning($"Shader warm-up skipped a material: {error.Message}"); }
+                        drawn++;
+                    }
+                    while (index < materials.Count && drawn < WarmUpDrawsPerFrame &&
+                        Time.realtimeSinceStartupAsDouble < drawDeadline);
                     yield return null;
                 }
             }

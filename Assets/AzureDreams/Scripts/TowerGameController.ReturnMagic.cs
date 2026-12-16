@@ -19,8 +19,10 @@ namespace AzureDreamsReimagined
 
         private void StartReturnMagic()
         {
+            ResetWindCrystalCharge();
             ReleaseReturnMagic();
             _returnMagicPlaying = true;
+            HideTowerTransitionControls();
             _returnMagicRoutine = StartCoroutine(PlayReturnMagic());
         }
 

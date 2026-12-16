@@ -5,7 +5,7 @@ const cachePrefix = product + "shell-v2:" + scope + ":";
 const cacheName = cachePrefix + "{{{ PRODUCT_VERSION }}}";
 const shellPaths = new Set([
     "./", "index.html", "Build/{{{ LOADER_FILENAME }}}",
-    "TemplateData/style.css", "TemplateData/favicon.ico", "manifest.webmanifest"
+    "mobile-startup.js", "TemplateData/style.css", "TemplateData/favicon.ico", "manifest.webmanifest"
 ].map(path => new URL(path, scope).href));
 
 self.addEventListener("install", event => {

@@ -22,6 +22,10 @@ namespace AzureDreamsReimagined
         }
         private readonly PartyHpLabel[] _partyHpLabels = { new(), new(), new() };
         private GUIStyle _partyHpLabelStyle;
+        private readonly GUIContent _partyHpMeasure = new("888/888");
+        private float _partyHpWidth;
+        private int _partyHpFontSize;
+        private Font _partyHpFont;
 
         private static Rect PartyVitalsSlot(float width, int slot)
         {
@@ -41,7 +45,7 @@ namespace AzureDreamsReimagined
                 DrawPartyVitalsUnit(PartyVitalsSlot(width, slot), _blueCollarAlly.Actor,
                     _blueCollarFamiliar?.Name ?? TowerCombatName(_blueCollarAlly.Actor), false,
                     _blueCollarAlly.Actor.Hp, _blueCollarAlly.Actor.MaxHp, 2);
-            if (_mobileControls && OnScreenButtonsEnabled && Event.current.type == EventType.Repaint)
+            if (!HideControlsForTowerTransition && _mobileControls && OnScreenButtonsEnabled && Event.current.type == EventType.Repaint)
             {
                 Rect red = PartyQuickAiRect(PartyVitalsSlot(width, 1));
                 Rect blue = PartyQuickAiRect(PartyVitalsSlot(width, slot));
@@ -53,6 +57,7 @@ namespace AzureDreamsReimagined
 
         private void DrawPartyQuickAi(Rect card, ActorRecord actor, int collar)
         {
+            if (HideControlsForTowerTransition) return;
             // On-screen mobile controls keep their original tap/hold handlers, press effect and coin flip.
             if (_mobileControls && OnScreenButtonsEnabled) return;
             Rect button = PartyQuickAiRect(card);
@@ -62,7 +67,7 @@ namespace AzureDreamsReimagined
             else DrawInventoryFittedText(button, CollarWaiting(actor) ? "II" : ">", _bodyStyle);
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && !_turnBusy && !KohIsAsleep;
-            if (GUI.Button(button, GUIContent.none, GUIStyle.none) || ConsumeMobileGuiTap(button))
+            if (PointerButton(button, GUIContent.none, GUIStyle.none))
                 ToggleCollarMovementOverride(collar);
             if (GUI.enabled && Event.current.type == EventType.MouseDown && Event.current.button == 1 && button.Contains(Event.current.mousePosition))
             {
@@ -97,16 +102,37 @@ namespace AzureDreamsReimagined
                     }
                 }
             }
+            bool canOpen = !_turnBusy && !_inventoryOpen && _inventoryMenu == InventoryMenu.Closed &&
+                !_settingsOpen && !IsDialogueWindowActive && !_applicationUnfocused;
+            bool wasEnabled = GUI.enabled;
+            GUI.enabled = wasEnabled && canOpen;
+            if (PointerButton(portrait, GUIContent.none, GUIStyle.none))
+            {
+                if (koh)
+                {
+                    OpenInventoryItems();
+                    PlayRetailSound(RetailSfx.Confirm);
+                }
+                else OpenCollarCommands(cache);
+            }
+            GUI.enabled = wasEnabled;
             _partyHpLabelStyle ??= new GUIStyle(_messageStyle) { alignment = TextAnchor.MiddleCenter, wordWrap = false, padding = new RectOffset(), margin = new RectOffset() };
-            float hpWidth = Mathf.Max(88f, _partyHpLabelStyle.CalcSize(new GUIContent("888/888")).x + 8f);
+            _partyHpLabelStyle.fontSize = _messageStyle.fontSize;
+            _partyHpLabelStyle.font = _messageStyle.font;
+            if (_partyHpWidth <= 0f || _partyHpFontSize != _partyHpLabelStyle.fontSize || _partyHpFont != _partyHpLabelStyle.font)
+            {
+                _partyHpFontSize = _partyHpLabelStyle.fontSize; _partyHpFont = _partyHpLabelStyle.font;
+                _partyHpWidth = Mathf.Max(88f, _partyHpLabelStyle.CalcSize(_partyHpMeasure).x + 8f);
+            }
+            float hpWidth = _partyHpWidth;
             float hpHeight = Mathf.Max(24f, _partyHpLabelStyle.lineHeight + 4f);
             DrawInventoryFittedText(new Rect(portrait.center.x - hpWidth * .5f, portrait.yMax, hpWidth, hpHeight),
                 _partyHpLabels[cache].Get(Mathf.Max(0, hp), Mathf.Max(1, maxHp)), _partyHpLabelStyle);
             float left = portrait.xMax + 8f, barWidth = card.xMax - left;
             DrawInventoryFittedText(new Rect(left, card.y - 2f, barWidth, 24f), name, _bodyStyle);
-            DrawPartyVitalsBar(new Rect(left, card.y + 26f, barWidth, 12f), hp, maxHp, PartyHpColor(hp, maxHp));
+            DrawPartyVitalsBar(new Rect(left, card.y + 26f, barWidth, 12f), PartyGaugeFraction(cache, actor, false, hp, maxHp, Time.unscaledTime), PartyHpColor(hp, maxHp));
             if (!koh)
-                DrawPartyVitalsBar(new Rect(left, card.y + 44f, barWidth, 10f), actor.CurrentMp, actor.MaxMp,
+                DrawPartyVitalsBar(new Rect(left, card.y + 44f, barWidth, 10f), PartyGaugeFraction(cache, actor, true, actor.CurrentMp, actor.MaxMp, Time.unscaledTime),
                     new Color(.35f, .80f, 1f));
             if (!koh && actor.Hp > 0) DrawPartyQuickAi(card, actor, cache);
         }
@@ -118,9 +144,11 @@ namespace AzureDreamsReimagined
                 var frog = FamiliarStatusTexture("Tower/portrait_koh_frog");
                 if (frog) GUI.DrawTexture(portrait, frog, ScaleMode.ScaleToFit, true);
             }
+            else if (KohHastePortrait() is { } haste)
+                GUI.DrawTexture(portrait, haste, ScaleMode.ScaleToFit, true);
             else if (KohStatusFacesTexture() is { } faces)
             {
-                int face = KohStatusFace();
+                int face = Mathf.Min(9, KohStatusFace());
                 GUI.DrawTextureWithTexCoords(portrait, faces,
                     new Rect(face % 5 / 5f, 1f - (face / 5 + 1) * .5f, .2f, .5f));
             }
@@ -130,11 +158,10 @@ namespace AzureDreamsReimagined
             ? new Color(.15f, .82f, .25f) : (long)hp * 5 <= maxHp
                 ? new Color(.94f, .12f, .10f) : new Color(1f, .80f, .10f);
 
-        private static void DrawPartyVitalsBar(Rect bar, int value, int max, Color color)
+        private static void DrawPartyVitalsBar(Rect bar, float fraction, Color color)
         {
             DrawHudFill(bar, new Color(.02f, .03f, .05f, .55f));
             DrawHudBorder(bar, color, 1f);
-            float fraction = Mathf.Clamp01(value / (float)Mathf.Max(1, max));
             DrawHudFill(new Rect(bar.x + 2f, bar.y + 2f, Mathf.Max(0f, bar.width - 4f) * fraction, bar.height - 4f), color);
         }
 

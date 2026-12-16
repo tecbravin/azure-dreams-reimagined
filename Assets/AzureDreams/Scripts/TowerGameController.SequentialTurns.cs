@@ -90,14 +90,14 @@ namespace AzureDreamsReimagined
                 if (_creatures[i].View && CreatureTurnOrigin(_creatures[i]) != CellPosition(_creatures[i].Cell)) return true;
             // Damage may lack a view in isolated tests or during a streamed sprite swap.
             return _pendingPlayerDamage != 0 || _pendingFamiliarDamage != 0 || _pendingBlueCollarDamage != 0 ||
-                _creatureHits.Count > 0;
+                HasSeenCreatureHit();
         }
         private bool SequentialPhaseHasEffects() =>
             _monsterSpriteActions.Count > 0 || _kewneActions.Count > 0 || _spellCues.Count > 0 ||
             _pendingEnemyThefts.Count > 0 || _pendingSpeciesEffects.Count > 0 ||
             _pendingIceBoulders.Count > 0 || _pendingRocks.Count > 0 ||
             _pendingPlayerDamage != 0 || _pendingFamiliarDamage != 0 || _pendingBlueCollarDamage != 0 ||
-            _creatureHits.Count > 0;
+            HasSeenCreatureHit();
 
         // Use tile distance and include both collars: a monster beside a lagging familiar is still nearby.
         private bool HasNearbyPartyMonster(Vector2Int kohDestination)

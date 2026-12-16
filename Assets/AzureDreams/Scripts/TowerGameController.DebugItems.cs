@@ -261,7 +261,7 @@ namespace AzureDreamsReimagined
                 return false;
             }
 
-            var compare = CultureInfo.GetCultureInfo(GameLanguage.Portuguese ? "pt-BR" : "en").CompareInfo;
+            var compare = CultureInfo.GetCultureInfo(GameLanguage.CurrentCode).CompareInfo;
             _debugItems.Sort((a, b) =>
             {
                 int byName = compare.Compare(a.label, b.label, CompareOptions.IgnoreCase);

@@ -146,7 +146,9 @@ namespace AzureDreamsReimagined
             AnimateTrapMarkerEffects();
             UpdateTownKewne();
             PresentFamiliarEquipment();
-            if (_kohSprite) _kohSprite.PresentLift(_heldTownPot || _carriedView || _pickupView || HoldingBowlingBall || _cherrlWalkCarrying);
+            TickTownLiftAttempt();
+            if (_kohSprite) _kohSprite.PresentLift(_heldTownPot || _carriedView || _pickupView || HoldingBowlingBall || _cherrlWalkCarrying || _betGiftEgg);
+            if (_betGiftEgg) PlaceHeldView(_betGiftEgg);
             PresentBowlingBallInHand();
             UpdateCherrlWalkCarry();
             PresentGroundPickup();
@@ -248,6 +250,7 @@ namespace AzureDreamsReimagined
         private void UpdateTownKewne()
         {
             bool hasKewne = _area == Area.Town && _homeBathRank < 0 && !HomecomingPlaying && !DoorSwapping && !_wakingInBed && !_cherrlWalkActive &&
+                !(InRestoredPool && MiaStage() == MiaPoolDate) &&
                 _theaterAct is not (TheaterAct.Comedy or TheaterAct.Results) &&
                 !_wakeUpVisitor && !_wakeUpVisitorArriving && !_wakeUpVisitorLeaving &&
                 !InRaceCourse && _arcadePhase == ArcadePhase.Closed && _player && _kewnePrefab && _familiarDefinition &&

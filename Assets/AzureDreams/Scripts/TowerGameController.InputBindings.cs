@@ -102,8 +102,8 @@ namespace AzureDreamsReimagined
         private bool HandleBindingCapture()
         {
             if (_rebindingRow < 0) return false;
-            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) { _rebindingRow = -1; return true; }
-            if (Time.unscaledTime >= _bindingCaptureDeadline) { _rebindingRow = -1; return true; }
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) { _rebindingRow = -1; PlayRetailSound(RetailSfx.Cancel); return true; }
+            if (Time.unscaledTime >= _bindingCaptureDeadline) { _rebindingRow = -1; PlayRetailSound(RetailSfx.Cancel); return true; }
             if (Time.frameCount <= _rebindStartFrame) return true;
             if (!_bindingCaptureArmed) { _bindingCaptureArmed = !CaptureDeviceHeld(); return true; }
             InputControl candidate = null;

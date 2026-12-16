@@ -14,6 +14,13 @@ namespace AzureDreamsReimagined
         private const string Prefix = "ad_town_";
         private const string KnownKeys = Prefix + "__known_keys";
 
+        internal const string AuraBikePurchaseKey = "home.general_store_purchases.aura_bike";
+        private static bool? _ownsAuraBike;
+        internal static bool OwnsAuraBike => _ownsAuraBike ??= GetInt(AuraBikePurchaseKey) > 0;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetAuraBikeCache() => _ownsAuraBike = null;
+
         public static int Gold
         {
             get => GetInt("gold");
@@ -34,13 +41,13 @@ namespace AzureDreamsReimagined
             if (!string.IsNullOrWhiteSpace(itemId)) SetInt("item_" + itemId, Mathf.Max(0, count));
         }
 
-        public static void SetInt(string key, int value) { Track(key); PlayerPrefs.SetInt(Prefix + key, value); }
+        public static void SetInt(string key, int value) { if (key == AuraBikePurchaseKey) ResetAuraBikeCache(); Track(key); PlayerPrefs.SetInt(Prefix + key, value); }
         public static int GetInt(string key, int defaultValue = 0) => PlayerPrefs.GetInt(Prefix + key, defaultValue);
 
-        public static void SetFloat(string key, float value) { Track(key); PlayerPrefs.SetFloat(Prefix + key, value); }
+        public static void SetFloat(string key, float value) { if (key == AuraBikePurchaseKey) ResetAuraBikeCache(); Track(key); PlayerPrefs.SetFloat(Prefix + key, value); }
         public static float GetFloat(string key, float defaultValue = 0f) => PlayerPrefs.GetFloat(Prefix + key, defaultValue);
 
-        public static void SetString(string key, string value) { Track(key); PlayerPrefs.SetString(Prefix + key, value ?? string.Empty); }
+        public static void SetString(string key, string value) { if (key == AuraBikePurchaseKey) ResetAuraBikeCache(); Track(key); PlayerPrefs.SetString(Prefix + key, value ?? string.Empty); }
         public static string GetString(string key, string defaultValue = "") => PlayerPrefs.GetString(Prefix + key, defaultValue);
 
         public static void SetBool(string key, bool value) => SetInt(key, value ? 1 : 0);
@@ -52,6 +59,7 @@ namespace AzureDreamsReimagined
         public static void Save() => PlayerPrefs.Save();
         public static void Clear()
         {
+            ResetAuraBikeCache();
             string[] tracked = PlayerPrefs.GetString(KnownKeys, string.Empty).Split('|');
             foreach (string key in tracked)
                 if (!string.IsNullOrEmpty(key)) PlayerPrefs.DeleteKey(Prefix + key);

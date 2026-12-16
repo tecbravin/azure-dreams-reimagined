@@ -69,23 +69,41 @@ namespace AzureDreamsReimagined
 
         private void OnEnable()
         {
-            AssetMode.Changed += RefreshReimaginedPresentation;
+            AssetMode.Changed += OnMonsterArtStyleChanged;
             StreamedTextures.Ready += OnStreamedTextureReady;
             RefreshReimaginedPresentation();
         }
 
         private void OnDisable()
         {
-            AssetMode.Changed -= RefreshReimaginedPresentation;
+            EndKillerSpecial();
+            ReleaseKillerNativeFrames();
+            AssetMode.Changed -= OnMonsterArtStyleChanged;
             StreamedTextures.Ready -= OnStreamedTextureReady;
             HideFlameFire();
             ResetHdIdleBreathing();
         }
 
-        // A streamed HD atlas or variant mask finished downloading: switch from the Classic art.
+        private bool _holdCurrentStreamedArt;
+
+        internal void KeepCurrentArtUntilStyleChanges() => _holdCurrentStreamedArt = true;
+
+        private void OnMonsterArtStyleChanged()
+        {
+            _holdCurrentStreamedArt = false;
+            RefreshReimaginedPresentation();
+        }
+
+        private string _requestedHdAtlasPath;
+        private string _requestedHdMaskPath;
+
+        // A completed atlas only invalidates actors that can actually use it.
         private void OnStreamedTextureReady(string path)
         {
-            if (_hdSpecies != 0 && path.StartsWith("Monsters/HD/", StringComparison.Ordinal)) RefreshReimaginedPresentation();
+            if (_holdCurrentStreamedArt) return;
+            if (path == _requestedHdAtlasPath || path == _requestedHdMaskPath ||
+                (_beldoSprites != null && path == "Tower/Retail/Beldo/BossHD"))
+                RefreshReimaginedPresentation();
         }
 
         // RGB story actors such as Beldo have no genus palette entry. Initialize
@@ -156,16 +174,34 @@ namespace AzureDreamsReimagined
             string speciesName = HdPresentationName(species);
             if (_hdSpecies != species || _hdAssetName != speciesName) ReleaseReimaginedFrames();
             _hdSpecies = species;
+            if (speciesName == null)
+            {
+                _requestedHdAtlasPath = null;
+                _requestedHdMaskPath = null;
+            }
+            else if (_requestedHdAtlasPath == null ||
+                     !string.Equals(_requestedHdAtlasPath, "Monsters/HD/" + speciesName, StringComparison.Ordinal))
+            {
+                _requestedHdAtlasPath = "Monsters/HD/" + speciesName;
+                _requestedHdMaskPath = _requestedHdAtlasPath + "_VariantMask";
+            }
             if (!_renderer) _renderer = GetComponent<SpriteRenderer>();
             // Locomotion may be attached by SpawnActor after this view's Awake.
             _locomotion = GetComponentInParent<ActorLocomotionView>();
             if (!_renderer) return;
+            if (_beldoSprites != null && AssetMode.IsReimagined) TryLoadBeldoHdBank();
             if (speciesName == null || (_frogAtlas && !IsFrogPresentation) || !AssetMode.IsReimagined)
             {
                 bool wasHd = _hdFrames != null;
                 ReleaseReimaginedFrames();
                 SetHdPaletteProperties(false);
                 ResolveDeferredClassicPalette();
+                if (_beldoSprites != null)
+                {
+                    SetBeldoHdPresentation(false);
+                    PresentRetailBeldo(CurrentBeldoOctant());
+                    return;
+                }
                 if (wasHd)
                 {
                     var idle = CommunityFrames("idle", 0);
@@ -201,8 +237,10 @@ namespace AzureDreamsReimagined
                 _beldoShowingHd = true;
                 if (_beldoForm != BeldoForm.Human || _beldoAction != null)
                 {
-                    SetBeldoHdPresentation(false);
-                    return; // A late HD download must not replace a fusion/arm/sword pose.
+                    // Re-evaluate the current fused form/action as soon as either HD bank arrives.
+                    // If BossHD is incomplete or missing, PresentRetailBeldo keeps the retail bank.
+                    PresentRetailBeldo(CurrentBeldoOctant());
+                    return;
                 }
             }
             int frame = _hdActions[0].directions[4].frames[0];
@@ -260,6 +298,26 @@ namespace AzureDreamsReimagined
             }
             string name = HdSpeciesName(species);
             if (name != null) PreloadHdNamed(name);
+        }
+
+        internal static void CollectStreamedHdPresentation(int species, List<string> paths)
+        {
+            if (species == 22)
+            {
+                Add("TrollUnarmed");
+                Add("TrollSword");
+                Add("TrollHammer");
+                Add("TrollBow");
+            }
+            else if (HdSpeciesName(species) is { } name) Add(name);
+
+            void Add(string name)
+            {
+                string atlas = "Monsters/HD/" + name;
+                if (StreamedTextures.Handles(atlas)) paths.Add(atlas);
+                string mask = atlas + "_VariantMask";
+                if (StreamedTextures.Handles(mask)) paths.Add(mask);
+            }
         }
 
         private static void PreloadHdNamed(string name)
@@ -354,7 +412,7 @@ namespace AzureDreamsReimagined
             }
             _hdProperties.SetFloat(HdVariantRecolorId, recolor ? 1f : 0f);
             _hdProperties.SetFloat(HdBodyHueId, recolor ? 0f : hue);
-            _renderer.SetPropertyBlock(_hdProperties);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, _hdProperties);
             if (!active) ApplyPaletteProperties(_paletteRowOverride); // back to the Classic sheet: restore its palette lookup
         }
 
@@ -419,7 +477,7 @@ namespace AzureDreamsReimagined
             _renderer.GetPropertyBlock(_hdProperties);
             _hdProperties.SetVector(UBoatPropellerId, anchor);
             if (!_defeated) _hdProperties.SetFloat(UBoatPropellerTimeId, AnimationTime);
-            _renderer.SetPropertyBlock(_hdProperties);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, _hdProperties);
         }
 
         private bool TryBeginReimaginedDefeat(out float duration)
@@ -448,7 +506,7 @@ namespace AzureDreamsReimagined
                 _hdProperties ??= new MaterialPropertyBlock();
                 _renderer.GetPropertyBlock(_hdProperties);
                 _hdProperties.SetVector(UBoatPropellerId, Vector4.zero);
-                _renderer.SetPropertyBlock(_hdProperties);
+                AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, _hdProperties);
             }
             _propellerFrame = -1;
             _hdFrames = null;

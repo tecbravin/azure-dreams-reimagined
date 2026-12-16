@@ -44,16 +44,27 @@ namespace AzureDreamsReimagined
             }
 
             _gallerySelection = Mathf.Clamp(_gallerySelection, 0, files.Length - 1);
-            if (HudFormButton(new Rect(area.x, y, 40f, rowHeight), "‹", confirmSound: false))
+            // Three digits on both sides, so the counter and the arrows never move between pages.
+            string position = $"{_gallerySelection + 1:000}/{files.Length:000}";
+            float counterWidth = Mathf.Ceil(CachedTextSize(_bodyStyle, "888/888").x) + 4f;
+            var previous = new Rect(area.x, y, 40f, rowHeight);
+            var counter = new Rect(previous.xMax + 8f, y, counterWidth, rowHeight);
+            var next = new Rect(counter.xMax + 8f, y, 40f, rowHeight);
+            bool goBack = HudFormButton(previous, string.Empty, confirmSound: false);
+            DrawArrowIcon(previous, left: true);
+            if (goBack)
                 _gallerySelection = (_gallerySelection + files.Length - 1) % files.Length;
-            DrawInventoryText(new Rect(area.x + 46f, y, 84f, rowHeight), $"{_gallerySelection + 1} / {files.Length}", _bodyStyle);
-            if (HudFormButton(new Rect(area.x + 134f, y, 40f, rowHeight), "›", confirmSound: false))
+            _galleryCounterStyle ??= new GUIStyle(_bodyStyle) { alignment = TextAnchor.MiddleCenter, wordWrap = false, padding = new RectOffset() };
+            DrawInventoryText(counter, position, _galleryCounterStyle);
+            bool goForward = HudFormButton(next, string.Empty, confirmSound: false);
+            DrawArrowIcon(next, left: false);
+            if (goForward)
                 _gallerySelection = (_gallerySelection + 1) % files.Length;
             string path = files[_gallerySelection];
             const float downloadWidth = 120f;
-            DrawInventoryText(new Rect(area.x + 184f, y, area.width - 184f - downloadWidth - 8f, rowHeight), Path.GetFileName(path), _bodyStyle);
+            DrawInventoryText(new Rect(next.xMax + 10f, y, area.xMax - downloadWidth - 8f - next.xMax - 10f, rowHeight), Path.GetFileName(path), _bodyStyle);
             using (new GalleryButtonState(_galleryDownloading))
-                if (HudFormButton(new Rect(area.xMax - downloadWidth, y, downloadWidth, rowHeight), T("Download", "Baixar"), confirmSound: false))
+                if (HudFormButton(new Rect(area.xMax - downloadWidth, y, downloadWidth, rowHeight), _galleryDownloading ? T("Downloading", "Baixando") : T("Download", "Baixar"), confirmSound: false))
                     StartCoroutine(DownloadGalleryFile(path));
             y += rowHeight + gap;
             if (!string.IsNullOrEmpty(_galleryDownloadStatus))
@@ -65,6 +76,8 @@ namespace AzureDreamsReimagined
             if (image && Event.current.type == EventType.Repaint)
                 GUI.DrawTexture(new Rect(area.x, y, area.width, Mathf.Max(1f, area.yMax - y)), image, ScaleMode.ScaleToFit);
         }
+
+        private GUIStyle _galleryCounterStyle;
 
         private static string[][] ReadGalleryFiles()
         {
@@ -86,13 +99,13 @@ namespace AzureDreamsReimagined
         {
             _galleryDownloading = true;
             _galleryDownloadStatus = null;
-            byte[] bytes = null;
+            byte[] bytes = ReadBaseGamePngBytes(path);
             string failure = null;
             // The redesigned portraits are no longer shipped as PNG files (only 0-byte placeholders keep their
             // names in the index): the original PNG is rebuilt from the streamed DXT5 texture.
             string blobKey = path.StartsWith("Reimagined/Portraits/", StringComparison.Ordinal) &&
                              path.EndsWith(".png", StringComparison.Ordinal) ? "Media/" + path[..^4] : null;
-            if (blobKey != null && StreamedTextures.Handles(blobKey))
+            if (bytes == null && blobKey != null && StreamedTextures.Handles(blobKey))
             {
                 Texture2D streamed = null;
                 for (float waited = 0f; waited < 20f && !(streamed = StreamedTextures.Get(blobKey)); waited += 0.1f)

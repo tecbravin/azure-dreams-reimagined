@@ -1239,5 +1239,6 @@
   ],
   "note": "Native side-view child clips retain their repeated direction pointers. No invented front/back frames."
  },
- "groundingPixels": 3.0
+ "groundingPixels": 3.0,
+ "frameOpaqueTopPixels": [70,70,70,70,70,70,70,70,70,70,69,70,71]
 }

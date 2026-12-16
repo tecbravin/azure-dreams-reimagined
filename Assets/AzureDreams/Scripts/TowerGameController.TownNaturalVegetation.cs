@@ -6,9 +6,6 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
-        [Serializable] private sealed class TownVegetationCatalog { public TownVegetationPlacement[] plants; }
-        [Serializable] private struct TownVegetationPlacement { public float x, z, height, radius; public int kind; }
-
         private Material NewTownSurface(string label, int kind, Color tint, bool vertexColors = false)
         {
             var shader = AssetMode.Load<Shader>("Shaders/TownNaturalSurface");
@@ -23,12 +20,13 @@ namespace AzureDreamsReimagined
 
         private void BuildNaturalTownVegetation(GameObject town)
         {
+            TownStaticPreparationCache.SetStyle(AssetMode.IsReimagined);
             if (!AssetMode.IsReimagined) return;
             var data = AssetMode.Load<TextAsset>("Town/Vegetation/placements");
             var painted = AssetMode.Load<Texture2D>("Town/Vegetation/BushAndTiered");
             if (!data || !painted) return;
-            var catalog = JsonUtility.FromJson<TownVegetationCatalog>(data.text);
-            if (catalog?.plants == null) return;
+            var plants = TownStaticPreparationCache.GetPlacements(data, AssetMode.IsReimagined);
+            if (plants == null) return;
             var bark = NewTownSurface("Natural town bark", 0, Color.white, true);
             var leaves = NewTownSurface("Natural town leaves", 1, Color.white, true);
             var tiered = NewTownSurface("Tiered town leaves", 1, Color.white, true);
@@ -76,7 +74,7 @@ namespace AzureDreamsReimagined
                             var c = filter.transform.TransformPoint(vertices[indices[i+2]]);
                             var center = (Vector3.Min(a, Vector3.Min(b,c)) + Vector3.Max(a, Vector3.Max(b,c))) * .5f;
                             bool replace = false;
-                            foreach (var plant in catalog.plants)
+                            foreach (var plant in plants)
                                 if (plant.kind == 0 && Mathf.Abs(center.x-plant.x)<.1f && Mathf.Abs(center.z-plant.z)<.1f)
                                 { replace = true; break; }
                             if (replace) continue;
@@ -96,14 +94,15 @@ namespace AzureDreamsReimagined
             // vegetation culled, and world positions (used by the wind and the painted colour) are unchanged.
             const float blockSize = 32f;
             var blocks = new Dictionary<(int x, int z, Material material), List<CombineInstance>>();
-            var pieces = new List<Mesh>();
-            foreach (var plant in catalog.plants)
+            var transientPlantMeshes = new List<Mesh>(plants.Length);
+            for (int i = 0; i < plants.Length; i++)
             {
+                var plant = plants[i];
                 if (IsBuiltLot(new Vector2(plant.x,plant.z))) continue;
-                int seed = Mathf.RoundToInt(plant.x)*173 + Mathf.RoundToInt(plant.z)*997;
-                var mesh = plant.kind == 0 ? TownNaturalTreeMesh.Build(plant.height,plant.radius,seed) :
-                    TownNaturalTreeMesh.BuildShrub(plant.height,plant.radius,seed,plant.kind == 2);
-                pieces.Add(mesh);
+                var mesh = TownStaticPreparationCache.GetOrBuildPlantMesh(data, AssetMode.IsReimagined,
+                    plants, i, out bool cachedPlantMesh);
+                if (!mesh) continue;
+                if (!cachedPlantMesh) transientPlantMeshes.Add(mesh);
                 var place = Matrix4x4.Translate(new Vector3(plant.x, 0f, plant.z));
                 for (int sub = 0; sub < 2; sub++)
                 {
@@ -130,9 +129,12 @@ namespace AzureDreamsReimagined
                 view.AddComponent<MeshFilter>().sharedMesh = combined;
                 view.AddComponent<MeshRenderer>().sharedMaterial = block.Key.material;
             }
-            foreach (var piece in pieces)
-                if (Application.isPlaying) Destroy(piece);
-                else DestroyImmediate(piece);
+            foreach (var piece in transientPlantMeshes)
+                if (piece)
+                {
+                    if (Application.isPlaying) Destroy(piece);
+                    else DestroyImmediate(piece);
+                }
         }
     }
 }

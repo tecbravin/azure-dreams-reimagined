@@ -79,7 +79,7 @@ namespace AzureDreamsReimagined
             {
                 RefreshNearbyInteriorPreload();
                 if (AssetMode.IsReimagined && _townInteriorPaths != null && _nextTownInteriorPath < _townInteriorPaths.Length &&
-                    !FirstFloorForegroundBusy && StreamedTextures.TryPrefetchInBackground(_townInteriorPaths[_nextTownInteriorPath]))
+                    !FirstFloorForegroundBusy && StreamedTextures.TryPrefetchNearbyInBackground(_townInteriorPaths[_nextTownInteriorPath]))
                     _nextTownInteriorPath++;
                 yield return null;
             }
@@ -94,7 +94,7 @@ namespace AzureDreamsReimagined
             _groundItemIconLoader != null || WalkingDuringSlowFrame;
 
         private bool WalkingDuringSlowFrame => _move != null && _move.ReadValue<Vector2>().sqrMagnitude > .01f &&
-            Time.unscaledDeltaTime > .025f;
+            StreamedTextures.IsSlowStreamingFrame(Time.unscaledDeltaTime, Application.targetFrameRate);
 
         private bool NearbyRoomNeedsPreload => _townInteriorPaths != null && _nextTownInteriorPath < _townInteriorPaths.Length;
 

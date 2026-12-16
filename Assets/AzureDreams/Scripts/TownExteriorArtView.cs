@@ -10,6 +10,7 @@ namespace AzureDreamsReimagined
         {
             internal Renderer renderer;
             internal int index;
+            internal bool sharedHd;
             internal int authoredAtlasSize;
             internal string resource;
             internal MaterialPropertyBlock original, active;
@@ -24,7 +25,7 @@ namespace AzureDreamsReimagined
         private bool _configured;
         private float _nextNearbyCheck;
 
-        public void Configure(GameObject exteriorRoot)
+        public void Configure(GameObject exteriorRoot, Transform sharedHdRoot = null)
         {
             if (_configured || !exteriorRoot) return;
             var catalog = AssetMode.Load<BuildingExteriorArtCatalog>("Town/BuildingExteriors/Catalog");
@@ -52,7 +53,8 @@ namespace AzureDreamsReimagined
                     else renderer.GetPropertyBlock(active, i);
                     var bounds = SurfaceBounds(renderer, mesh, i);
                     _bindings.Add(new Binding { renderer = renderer, index = i, resource = resource, bounds = bounds,
-                        authoredAtlasSize = native.width, original = original, active = active });
+                        authoredAtlasSize = native.width, original = original, active = active,
+                        sharedHd = sharedHdRoot && renderer.transform.IsChildOf(sharedHdRoot) });
                     StreamedTextures.RegisterLocation(resource, bounds);
                 }
             }
@@ -78,10 +80,27 @@ namespace AzureDreamsReimagined
 
         private void Update()
         {
-            if (!StreamedTextures.Async || !AssetMode.IsReimagined || Time.unscaledTime < _nextNearbyCheck) return;
+            if (!StreamedTextures.Async || Time.unscaledTime < _nextNearbyCheck) return;
             _nextNearbyCheck = Time.unscaledTime + .5f;
             for (int i = 0; i < _bindings.Count; i++)
-                if (!_bindings[i].applied) ApplyBinding(_bindings[i]);
+            {
+                var binding = _bindings[i];
+                if (!binding.sharedHd && !AssetMode.IsReimagined) continue;
+                // Load within 28 tiles; keep until 40 to avoid churn at the boundary.
+                if (binding.applied && !StreamedTextures.NearFocus(binding.bounds, 40f)) RestoreDistantBinding(binding);
+                if (!binding.applied) ApplyBinding(binding);
+            }
+        }
+
+        private void RestoreDistantBinding(Binding binding)
+        {
+            Texture2D detached = binding.applied;
+            Restore(binding);
+            // Aliased logical paths may share one atlas; retain the lease while any
+            // other property block still uses that same texture instance.
+            for (int i = 0; i < _bindings.Count; i++)
+                if (_bindings[i].applied && _bindings[i].applied == detached) return;
+            StreamedTextures.ReleaseOwnerPath(binding.resource, this);
         }
 
         private void OnEnable()
@@ -101,22 +120,28 @@ namespace AzureDreamsReimagined
         // A streamed exterior texture finished downloading: apply just the bindings that use it.
         private void OnStreamedTextureReady(string path)
         {
-            if (!AssetMode.IsReimagined || !path.StartsWith("Town/BuildingExteriors/", System.StringComparison.Ordinal)) return;
+            if (!path.StartsWith("Town/BuildingExteriors/", System.StringComparison.Ordinal)) return;
             for (int i = 0; i < _bindings.Count; i++)
-                if (_bindings[i].resource == path) ApplyBinding(_bindings[i]);
+                if (_bindings[i].resource == path && (_bindings[i].sharedHd || AssetMode.IsReimagined))
+                    ApplyBinding(_bindings[i]);
         }
 
         private void RefreshStyle()
         {
-            if (!AssetMode.IsReimagined) { Restore(); return; }
-            for (int i = 0; i < _bindings.Count; i++) ApplyBinding(_bindings[i]);
+            for (int i = 0; i < _bindings.Count; i++)
+            {
+                var binding = _bindings[i];
+                if (binding.sharedHd || AssetMode.IsReimagined) ApplyBinding(binding);
+                else if (binding.applied) RestoreDistantBinding(binding);
+            }
         }
 
-        private static void ApplyBinding(Binding binding)
+        private void ApplyBinding(Binding binding)
         {
             if (!binding.renderer) return;
             if (StreamedTextures.Async && !binding.applied && !StreamedTextures.NearFocus(binding.bounds, 28f)) return;
-            var texture = AssetMode.Load<Texture2D>(binding.resource);
+            var texture = binding.sharedHd ? StreamedTextures.GetForOwner(binding.resource, this) :
+                AssetMode.LoadForOwner<Texture2D>(binding.resource, this);
             if (!texture) { Restore(binding); return; }
             if (binding.applied == texture) return;
             binding.applied = texture;
@@ -130,6 +155,8 @@ namespace AzureDreamsReimagined
         private void Restore()
         {
             for (int i = 0; i < _bindings.Count; i++) Restore(_bindings[i]);
+            // Property blocks no longer reference streamed art before releasing its lease.
+            StreamedTextures.ReleaseOwner(this);
         }
 
         private static void Restore(Binding binding)

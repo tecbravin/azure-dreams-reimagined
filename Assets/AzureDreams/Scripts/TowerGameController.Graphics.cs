@@ -26,6 +26,7 @@ namespace AzureDreamsReimagined
             DrawInternalResolutionSetting();
             DrawTileReliefSetting();
             DrawParticlesSetting();
+            DrawMobilePreferences();
             var effects = _cameraEffects;
             if (!effects)
             {
@@ -108,8 +109,12 @@ namespace AzureDreamsReimagined
             effects.ApplyPsxVertexGlobals();
         }
 
-        private bool GraphicsToggle(string label, bool value) =>
-            HudFormRow(SettingsRowHeight, out var row) ? HudFormToggle(row, label, value) : value;
+        private bool GraphicsToggle(string label, bool value)
+        {
+            if (!HudFormRow(SettingsRowHeight, out var row)) return value;
+            HudFormTooltip(row, GraphicsOptionDescription(label));
+            return HudFormToggle(row, label, value);
+        }
 
         private bool GraphicsEffect(string label, bool enabled, ref float intensity)
         {
@@ -122,6 +127,7 @@ namespace AzureDreamsReimagined
         private float GraphicsSlider(string label, float value, float min, float max, bool integer = false)
         {
             if (!HudFormRow(SettingsRowHeight, out var row, GraphicsIndent)) return value;
+            HudFormTooltip(row, GraphicsOptionDescription(label));
             return HudFormSlider(row, label, value, min, max,
                 integer ? Mathf.RoundToInt(value).ToString() : value.ToString("0.00"), 170f);
         }

@@ -135,7 +135,7 @@ namespace AzureDreamsReimagined
         {
             yield return PlayStoryWalk(ghosh,RetailTownActorPosition(CherrlWalkGhoshExit,0f),2f);
             if (version != _cherrlWalkVersion || !cherrl || !_player) yield break;
-            ghosh.gameObject.SetActive(false);
+            if (ghosh) ghosh.gameObject.SetActive(false);
             TownRetailScriptFlags.CreatePersistent().SetBit(4069); // native F_gosh0000 (0xFE5)
             for(float t=0;t<.5f;t+=Time.unscaledDeltaTime) { _fadeToBlack=t/.5f; yield return null; }
             if (version != _cherrlWalkVersion || !cherrl || !_player) yield break;
@@ -164,9 +164,9 @@ namespace AzureDreamsReimagined
             }
             if(version!=_cherrlWalkVersion || !_player)yield break;
             _player.transform.position=destination;
-            _cherrlWalkTransitioning=true;
-            yield return LoadInterior(CherrlHospital);
-            _cherrlWalkTransitioning=false;
+            _cherrlWalkTransitioning = true;
+            try { yield return LoadInterior(CherrlHospital); }
+            finally { _cherrlWalkTransitioning = false; }
             if(version!=_cherrlWalkVersion || StoryRoom!=CherrlHospital) { ResetCherrlWalk(); yield break; }
             TownSaveVariables.SetBool(CherrlWalkCompletedKey,true);
             PersistTownProgress();
@@ -175,24 +175,29 @@ namespace AzureDreamsReimagined
         }
 
         // Inside the hospital: Cherrl in a bed, her mother worried at her side (original lines, TOWN.BIN
-        // 0x661361-0x66157E: Cherrl 0x0D, mother 0x1A). Bed: the cot at X12-14 / Z12-16 of the captured
-        // hospital mesh. Then Hush's assessment as before.
+        // 0x661361-0x66157E: Cherrl 0x0D, mother 0x1A). The clinic mesh has a mattress at
+        // Y0.5 in the X13-15 / Z12-14 bay, clear of the plant at X12 / Z14.
         private void CherrlHospitalBedScene()
         {
-            var bed=RetailTownActorPosition(new Vector3(13f,0f,14f),0f);
+            var bed = new Vector3(14f, .55f, 13.25f);
             var cherrl=FindStoryActor("cherrl");
-            if(!cherrl){ SpawnStoryResident("cherrl","cherrl","Cherrl",default,bed); cherrl=FindStoryActor("cherrl"); }
+            if(!cherrl){ SpawnStoryResident("cherrl","cherrl","Cherrl",new Vector2Int(14, 13),bed); cherrl=FindStoryActor("cherrl"); }
             if(cherrl)
             {
-                cherrl.transform.position=bed+Vector3.up*.5f;
-                RetailResidentBanks.ApplyBank(cherrl.gameObject,"cheril_bed");
+                cherrl.gameObject.SetActive(true);
+                cherrl.transform.position = bed;
+                // The recovery bank holds Cherrl in its seated pose, so it reads as her resting
+                // on the clinic mattress instead of standing beside it with Chappy.
+                RetailResidentBanks.ApplyBank(cherrl.gameObject,"cheril_recovery");
                 cherrl.enabled=false;
             }
             var nadia=FindStoryActor("nadia");
             var side=RetailTownActorPosition(new Vector3(15.2f,0f,14.3f),0f);
-            if(!nadia){ SpawnStoryResident("dar","nadia","Nadia",default,side); nadia=FindStoryActor("nadia"); }
+            if(!nadia){ SpawnStoryResident(FindStoryResidentPrefab("nadia") ? "nadia" : "dar",
+                "nadia", "Nadia", new Vector2Int(15, 14), side); nadia=FindStoryActor("nadia"); }
             if(nadia)
             {
+                nadia.gameObject.SetActive(true);
                 nadia.transform.position=side;
                 nadia.transform.rotation=Quaternion.LookRotation(Vector3.left);
                 nadia.enabled=false;
@@ -201,12 +206,12 @@ namespace AzureDreamsReimagined
             var hush=FindStoryActor("hush");
             void Assessment(){ if(hush)CherrlWalkAssessment(hush); else AdvanceTownStory("cherrl",CherrlHerbAvailable); }
             if(!cherrl){ Assessment(); return; }
-            CherrlTalkSequence(cherrl,()=>StoryAsk(cherrl,"Phew...\nI think I'm getting tired.","Ufa...\nAcho que estou ficando cansada.",
+            CherrlTalkSequence(cherrl,()=>StoryAsk(cherrl,"Phew...\nI think I'm getting tired.","Ufa...\nAcho que estou ficando cansada.", CherrlPortrait(0),
                     (T("Get some sleep.","Durma um pouco."),Goodnight),(T("All right, see you later.","Tudo bem, até mais tarde."),Goodnight)),
                 new CherrlStoryLine(0,"I'm really sorry, {name}.\nI'm always causing trouble for\nyou.","Sinto muito, {name}.\nEstou sempre dando trabalho\npara você."),
                 new CherrlStoryLine(0,"But I'm still very happy.\n... even if it was for a short\nwhile, my dream did come true.",
                     "Mas estou muito feliz.\n... mesmo que tenha sido por pouco\ntempo, meu sonho se realizou."));
-            void Goodnight()=>StoryTalk(cherrl,"Okay.\nSee you again, {name}.","Está bem.\nAté a próxima, {name}.",()=>
+            void Goodnight()=>CherrlTalk(cherrl, 0, "Okay.\nSee you again, {name}.","Está bem.\nAté a próxima, {name}.",()=>
             {
                 if(nadia) StoryTalk(nadia,"It is not unusual for Cherrl to\nfaint.\nDo not feel guilty about it.",
                     "Não é raro a Cherrl\ndesmaiar.\nNão se sinta culpado.",()=>{ TownSaveVariables.SetBool(CherrlWalkApologyKey,true); PersistTownProgress(); Assessment(); });

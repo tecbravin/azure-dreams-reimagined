@@ -17,7 +17,7 @@ namespace AzureDreamsReimagined
             if (id == "mia" && MiaGoneToday) return;
             var prefab = FindStoryResidentPrefab(prefabId);
             if (!prefab) return;
-            if (_interior)
+            if (_interior && !(placedPosition.HasValue && cell != default))
             {
                 if (TownResidentPlacementCatalog.TryGetInteriorCell(_interior.interiorId, id, 0, out var authoredCell))
                     cell = _interior.MapLayoutCell(authoredCell);
@@ -89,7 +89,7 @@ namespace AzureDreamsReimagined
             }
             else npc.dialogueLines = new[] { T("Come back another day.", "Volte outro dia.") };
             _townPeople.Add(npc);
-            _npcCells.Add(cell);
+            AddNpcCell(cell);
         }
 
         private static bool IsSilverResident(string id) =>
@@ -131,6 +131,7 @@ namespace AzureDreamsReimagined
             if (!UsingRetailTown) return;
             SpawnConstructionResidents();
             SpawnFountainTownspeople();
+            SpawnForgottenTownResidents();
             SpawnStoryResident("isaac", "isaac", "Isaac",
                 TownResidentPlacementCatalog.GetTownCells("isaac")[0]);
             _outdoorSelfi = null;
@@ -139,7 +140,7 @@ namespace AzureDreamsReimagined
                 if (!StoryResidentCellOpen(cell) ||
                     !TownPositionOpen(CellPosition(cell), radius: 0.55f)) continue;
                 int count = _townPeople.Count;
-                SpawnStoryResident("selfi", "selfi", "Selfi", cell);
+                if (!SelfiHomeAfterEggToday) SpawnStoryResident("selfi", "selfi", "Selfi", cell);
                 if (_townPeople.Count > count) _outdoorSelfi = _townPeople[count];
                 break;
             }
@@ -147,9 +148,8 @@ namespace AzureDreamsReimagined
             if (nicoStage is NicoFirstDonation or NicoSecondDonation or NicoFountainTalk ||
                 (nicoStage == NicoAfterSelfiEgg && SelfiGaveKohEgg && StoryNewDay("nico")))
                 SpawnStoryResident("nico", "nico", "Nico", TownResidentPlacementCatalog.GetTownCells("nico")[0]);
-            if ((nicoStage == NicoCheroIntroduction && StoryNewDay("nico")) ||
-                nicoStage is NicoGhoshConfrontation or NicoCheroOpinion or StoryComplete)
-                SpawnStoryResident("monster_shop_hunter", "chero", "Chero", TownResidentPlacementCatalog.GetTownCells("chero")[0]);
+            // Chero appears freely only after Nico's event; the scene itself owns its cast below.
+            if (CheroEventCompleted) SpawnNicoChero();
             if (nicoStage is NicoGhoshConfrontation or NicoCheroOpinion)
                 SpawnNicoFountainCast();
             if (nicoStage == NicoHouseGuard)
@@ -179,6 +179,8 @@ namespace AzureDreamsReimagined
         {
             if (room == BarRoom && OkamiBarClosed) return npc.npcId == "okami";
             if (npc.npcId == "selfi" && room == RhodesHouse) return false;
+            // Bet already plays here as the gambler; this copy only repeated her restaurant lines.
+            if (npc.npcId == "bet" && room == BowlingInterior) return false;
             if (npc.npcId == "mia" && MiaGoneToday) return false;
             if (room == RestaurantRoom && npc.npcId != "patty" && PattyAloneInRestaurant) return false;
             if (npc.npcId == "cherrl" && room == CherrlHouse)

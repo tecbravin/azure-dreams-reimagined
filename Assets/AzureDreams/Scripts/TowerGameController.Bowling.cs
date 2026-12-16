@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace AzureDreamsReimagined
@@ -55,8 +57,12 @@ namespace AzureDreamsReimagined
         private float BowlingCenter => BowlingLaneCenters[_bowlingLane];
         private bool HoldingBowlingBall => _bowlingPhase is BowlingPhase.Position or BowlingPhase.Aim or BowlingPhase.Spin;
 
+        // Farthest view while a game is on; the player's own zoom comes back afterwards.
+        private float _bowlingPreviousZoom = 1f;
+
         private void ResetBowling()
         {
+            if (_bowlingPositioned) _cameraZoom = _bowlingPreviousZoom;
             _bowlingPhase = BowlingPhase.Closed;
             _bowlingPositioned = false;
             _bowlingGuide = null;
@@ -81,6 +87,7 @@ namespace AzureDreamsReimagined
                     }
                     // The bowling gambler is Bet: her field sprite here, her HD portrait in FindDialoguePortrait.
                     if (gambler) RetailResidentBanks.ApplyBank(npc.gameObject, "bet");
+                    if (attendant) npc.GetComponent<RetailTownResidentSpriteView>()?.SetBlackHair();
                 }
                 npc.dialogueLines = attendant ? new[]
                 {
@@ -90,7 +97,7 @@ namespace AzureDreamsReimagined
                 {
                     T("I've done this game enough to know it inside out.", "Já joguei tanto que conheço o jogo de trás para frente."),
                     T("I'm pretty good when it comes to placing bets.", "Sou muito bom quando o assunto é apostar.")
-                } : new[]
+                }.Concat(BowlingBetBoast()).ToArray() : new[]
                 {
                     T($"{HeroName}, this bowling center is really fun, isn't it?", $"{HeroName}, este boliche é bem divertido, não acha?"),
                     npc.npcId == "hush"
@@ -205,6 +212,8 @@ namespace AzureDreamsReimagined
         {
             _bowlingReturnPosition = _player.transform.position;
             _bowlingFacing = _townFacing;
+            if (!_bowlingPositioned) _bowlingPreviousZoom = _cameraZoom;
+            _cameraZoom = 1.8f; // farthest view allowed by ReadCameraZoom
             _bowlingPositioned = true;
             _bowlingFrame = 0;
             _bowlingScore = 0;
@@ -235,6 +244,7 @@ namespace AzureDreamsReimagined
                 _playerCell = new Vector2Int(Mathf.RoundToInt(_bowlingReturnPosition.x), Mathf.RoundToInt(_bowlingReturnPosition.z));
                 _townFacing = _bowlingFacing;
                 if (_kohSprite) _kohSprite.SetFacing(_townFacing);
+                _cameraZoom = _bowlingPreviousZoom;
                 _bowlingPositioned = false;
             }
             SetBowlingPhase(BowlingPhase.Closed);
@@ -311,8 +321,23 @@ namespace AzureDreamsReimagined
             }
         }
 
+        private const string BowlingBestKey = "bowling.best";
+
+        private static IEnumerable<string> BowlingBetBoast()
+        {
+            int best = TownSaveVariables.GetInt(BowlingBestKey);
+            return BetBoast(($"My record is {BetBowlingRecord} pins, yours is {best}.",
+                $"O meu recorde são {BetBowlingRecord} pinos, o seu é {best}."), best > BetBowlingRecord)
+                .Select(line => T(line.English, line.Portuguese));
+        }
+
         private void ShowBowlingResults()
         {
+            if (_bowlingScore > TownSaveVariables.GetInt(BowlingBestKey))
+            {
+                TownSaveVariables.SetInt(BowlingBestKey, _bowlingScore);
+                PersistTownProgress();
+            }
             var gambler = _townPeople.Find(person => person && person.npcId == "bowling_gambler");
             if (gambler)
             {
@@ -322,7 +347,7 @@ namespace AzureDreamsReimagined
                     : _bowlingScore >= 32
                         ? T($"{_bowlingScore} pins! Not bad at all.", $"{_bowlingScore} pinos! Nada mal.")
                         : T("Well, good try. But you've got promise.", "Boa tentativa. Você tem potencial.");
-                gambler.dialogueLines = new[] { reaction };
+                gambler.dialogueLines = new[] { reaction }.Concat(BowlingBetBoast()).ToArray();
             }
             SetBowlingPhase(BowlingPhase.Results);
         }
@@ -418,7 +443,7 @@ namespace AzureDreamsReimagined
             if (_bowlingBallStopped && (_bowlingSettleRemaining -= dt) <= 0f)
             {
                 _bowlingScore += _bowlingKnocked;
-                if (_bowlingKnocked == BowlingPinCount) PlayRetailSound(RetailSfx.Confirm);
+                if (_bowlingKnocked == BowlingPinCount) PlayRetailSound(RetailSfx.Restore); // the original record/prize jingle
                 SetBowlingPhase(BowlingPhase.Score);
             }
         }
@@ -438,39 +463,48 @@ namespace AzureDreamsReimagined
             return ActiveBowlingLane.Ball.transform.position - Vector3.forward * 0.5f;
         }
 
+        private GUIStyle _bowlingActionStyle;
+
         private bool DrawBowling(float width, float height)
         {
             if (_bowlingPhase == BowlingPhase.Closed) return false;
             if (_bowlingPhase is BowlingPhase.Menu or BowlingPhase.Rules)
             {
-                // The rules page is a long paragraph: taller panel so it fits with its button.
-                float panelHeight = _bowlingPhase == BowlingPhase.Rules ? Mathf.Min(height - 24f, 270f) : 230f;
-                var panel = new Rect(width * 0.5f - 205f, (height - panelHeight) * 0.5f, 410f, panelHeight);
+                bool rulesPage = _bowlingPhase == BowlingPhase.Rules;
+                string title = T("Bowling Center", "Salão de boliche");
+                string intro = rulesPage
+                    ? T("Pick up the living ball. Move left or right to choose where to bowl. Confirm when the black line points where you want the ball to go, then confirm again to set the spin. Each of the eight layouts gives you one roll.",
+                        "Pegue a bola viva. Mova-se para a esquerda ou direita para escolher de onde jogar. Confirme quando a linha preta apontar para onde quer lançar. Confirme de novo para definir o efeito. Você tem um lançamento em cada uma das oito formações.")
+                    : T("Welcome to the bowling center. Do you want to try Bowling?", "Bem-vindo ao salão de boliche. Quer jogar?");
+                // Narrow panel with wrapped text; its height follows the text so every line is shown.
+                float panelWidth = Mathf.Min(width - 32f, rulesPage ? 440f : 360f);
+                float textWidth = panelWidth - WindowDesignSystem.Padding * 2f - 16f;
+                float textHeight = CachedTextHeight(InventoryFitStyle(_bodyStyle, _bodyStyle.fontSize, true), title, textWidth) +
+                    CachedTextHeight(InventoryFitStyle(_messageStyle, _messageStyle.fontSize, true), intro, textWidth);
+                float panelHeight = Mathf.Min(height - 24f, textHeight + (rulesPage ? 44f : 3f * 44f) + 5f * HudRowGap +
+                    WindowDesignSystem.Padding * 2f + WindowDesignSystem.Footer + 20f);
+                var panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f, panelWidth, panelHeight);
                 BeginHudPanelMenu("bowling", panel);
-                HudMenuLabel(T("Bowling Center", "Salão de boliche"), _bodyStyle);
+                HudMenuLabel(title, _bodyStyle, wrap: true);
+                HudMenuLabel(intro, wrap: true);
                 if (_bowlingPhase == BowlingPhase.Menu)
                 {
-                    HudMenuLabel(T("Welcome to the bowling center. Do you want to try Bowling?",
-                        "Bem-vindo ao salão de boliche. Quer jogar?"), wrap: true);
                     DrawBowlingChoice(0, T("Yes, let me try.", "Sim, quero jogar."));
                     DrawBowlingChoice(1, T("Explain the game.", "Explique as regras."));
                     DrawBowlingChoice(2, T("No, not today.", "Não, hoje não."));
                 }
                 else
                 {
-                    HudMenuLabel(T("Pick up the living ball. Move left or right to choose where to bowl. Confirm when the black line points where you want the ball to go, then confirm again to set the spin. Each of the eight layouts gives you one roll.",
-                        "Pegue a bola viva. Mova-se para a esquerda ou direita para escolher de onde jogar. Confirme quando a linha preta apontar para onde quer lançar. Confirme de novo para definir o efeito. Você tem um lançamento em cada uma das oito formações."), wrap: true);
-                    if (HudMenuButton(WithInteractHint("Back", "Voltar"))) AdvanceBowling();
+                    if (HudMenuButton(WithInteractHint("Back", "Voltar"), height: 44f)) AdvanceBowling();
                 }
                 EndHudPanelMenu();
                 return true;
             }
 
-            var hud = new Rect(16f, 18f, 350f, 120f);
-            DrawDialogueFrame(hud);
-            DrawHudText(new Rect(hud.x + 11f, hud.y + 5f, hud.width - 22f, 23f),
-                T($"Frame {Mathf.Min(_bowlingFrame + 1, 8)}/8   ·   Pins: {_bowlingScore}/64",
-                    $"Rodada {Mathf.Min(_bowlingFrame + 1, 8)}/8   ·   Pinos: {_bowlingScore}/64"), _bodyStyle);
+            var body = InventoryFitStyle(_bodyStyle, _bodyStyle.fontSize, true);
+            var message = InventoryFitStyle(_messageStyle, _messageStyle.fontSize, true);
+            string score = T($"Frame {Mathf.Min(_bowlingFrame + 1, 8)}/8\nPins: {_bowlingScore}/64",
+                $"Rodada {Mathf.Min(_bowlingFrame + 1, 8)}/8\nPinos: {_bowlingScore}/64");
             string prompt = _bowlingPhase switch
             {
                 BowlingPhase.Pickup => T("Pick up the ball", "Pegar a bola"),
@@ -482,23 +516,38 @@ namespace AzureDreamsReimagined
                 BowlingPhase.Score => T($"{_bowlingKnocked} pins. Continue", $"{_bowlingKnocked} pinos. Continuar"),
                 _ => T("Finish game", "Encerrar partida")
             };
+            string action = _bowlingPhase == BowlingPhase.Rolling ? prompt : $"{prompt} [{InteractKey}]";
+            // Narrow box: long instructions break into lines instead of stretching across the lane.
+            _bowlingActionStyle ??= new GUIStyle(GUI.skin.button) { padding = new RectOffset(10, 10, 6, 6) };
+            _bowlingActionStyle.font = message.font;
+            _bowlingActionStyle.fontSize = message.fontSize;
+            _bowlingActionStyle.wordWrap = true;
+            _bowlingActionStyle.alignment = TextAnchor.MiddleCenter;
+            float hudWidth = Mathf.Min(width - 32f, 280f);
+            float scoreHeight = CachedTextHeight(body, score, hudWidth - 24f) + 8f;
+            float actionHeight = Mathf.Max(44f, CachedTextHeight(message, action, hudWidth - 24f - 24f) + 16f);
+            float spinHeight = _bowlingPhase == BowlingPhase.Spin ? 28f : 0f;
+            var hud = new Rect(16f, 18f, hudWidth, scoreHeight + actionHeight + spinHeight + 32f);
+            DrawDialogueFrame(hud);
+            var content = WindowDesignSystem.Content(hud);
+            DrawHudText(new Rect(content.x, content.y, content.width, scoreHeight), score, body);
             if (_bowlingPhase == BowlingPhase.Spin)
             {
-                var bar = new Rect(hud.x + 13f, hud.y + 34f, hud.width - 26f, 10f);
+                var bar = new Rect(content.x, content.y + scoreHeight + 6f, content.width, 10f);
                 DrawHudFill(bar, new Color(0.17f, 0.24f, 0.35f));
                 DrawHudFill(new Rect(bar.center.x + _bowlingSpin * (bar.width * 0.5f - 5f) - 3f, bar.y - 2f, 6f, 14f),
                     new Color(0.98f, 0.76f, 0.31f));
             }
             if (_bowlingPhase == BowlingPhase.Rolling)
-                DrawHudText(new Rect(hud.x + 11f, hud.y + 54f, hud.width - 22f, 26f), prompt, _messageStyle);
-            else if (CrispButton(new Rect(hud.x + 11f, hud.y + 55f, hud.width - 22f, 27f), $"{prompt} [{InteractKey}]"))
+                DrawHudText(new Rect(content.x, content.y + scoreHeight + spinHeight + 8f, content.width, actionHeight), action, message);
+            else if (CrispButton(new Rect(content.x, content.y + scoreHeight + spinHeight + 8f, content.width, actionHeight), action, _bowlingActionStyle))
                 AdvanceBowling();
             return true;
         }
 
         private void DrawBowlingChoice(int index, string label)
         {
-            if (!HudMenuButton((_bowlingMenuChoice == index ? "› " : "") + label, _bowlingMenuChoice == index, 28f)) return;
+            if (!HudMenuButton((_bowlingMenuChoice == index ? "› " : "") + label, _bowlingMenuChoice == index, 44f)) return;
             _bowlingMenuChoice = index;
             AdvanceBowling();
         }

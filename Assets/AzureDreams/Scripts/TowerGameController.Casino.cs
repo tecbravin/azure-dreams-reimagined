@@ -381,13 +381,16 @@ namespace AzureDreamsReimagined
                                 StoryTalk(npc, "Good luck.", "Boa sorte."))));
                 // TOWN.BIN 0x46403C (speaker 0x31).
                 case "casino_gambler":
+                    int bestWin = TownSaveVariables.GetInt(CasinoTotalWonKey);
+                    var boast = BetBoast(($"I've won {BetCasinoPrize} G, you've won {bestWin} G.", $"Já ganhei {BetCasinoPrize}G, você ganhou {bestWin}G."), bestWin > BetCasinoPrize);
+                    void Boast() => TownDialogueSequence(npc, null, null, boast);
                     if (TownSaveVariables.GetBool(CasinoGamblerKey))
-                        return StoryTalk(npc, "Hey, brother, how’s it going?", "E aí, mano, como vão as coisas?");
+                        return StoryTalk(npc, "Hey, brother, how’s it going?", "E aí, mano, como vão as coisas?", Boast);
                     TownSaveVariables.SetBool(CasinoGamblerKey, true);
                     PersistTownProgress();
                     return StoryTalk(npc, "I’m a gambler.", "Eu sou um apostador.", () =>
                         StoryAsk(npc, "Yo, brother.\nYou wanna bet all your assets\nwith me?", "Ei, mano.\nQuer apostar tudo o que tem\ncomigo?",
-                            (T("Sure.", "Claro."), () => TownDialogueSequence(npc, null, null,
+                            (T("Sure.", "Claro."), () => TownDialogueSequence(npc, null, Boast,
                                 ($"What!?  You’ve got\n{_gold} G", $"O quê!? Você tem\n{_gold} G"),
                                 ("Hmmm.", "Hmmm."),
                                 ("I was going to place a bet\nwith you, but I haven’t got\nthat kinda money today.",
@@ -395,7 +398,7 @@ namespace AzureDreamsReimagined
                                 ("I’m gonna do you a favor and\npostpone my bet until the next\ntime we meet.",
                                     "Vou te fazer um favor e deixar\na aposta para a próxima vez\nque a gente se encontrar."),
                                 ("Consider yourself lucky,\nbrother.", "Pode se considerar sortudo,\nmano."))),
-                            (T("No way.", "De jeito nenhum."), () => StoryTalk(npc, "What a coward.", "Que covarde."))));
+                            (T("No way.", "De jeito nenhum."), () => StoryTalk(npc, "What a coward.", "Que covarde.", Boast))));
                 // TOWN.BIN 0x4643B4 (speaker 0x2C).
                 case "casino_loser":
                     return TownDialogueSequence(npc, null, null,
@@ -536,7 +539,7 @@ namespace AzureDreamsReimagined
                 if (step > 0 && _rouletteBet < 10000 && _gold >= 100) { _gold -= 100; _rouletteBet += 100; PlayRetailSound(RetailSfx.Cursor); UpdateBetStacks(); }
                 else if (step < 0 && _rouletteBet >= 100) { _gold += 100; _rouletteBet -= 100; PlayRetailSound(RetailSfx.Cursor); UpdateBetStacks(); }
                 if (_cancel?.WasPressedThisFrame() == true) EndRoulette(refund: true);
-                else if (_interact?.WasPressedThisFrame() == true && _rouletteBet > 0) BeginRouletteRun();
+                else if (_interact?.WasPressedThisFrame() == true) BeginRouletteRun();
             }
             else if (_rouletteMode == RouletteMode.Ready && _wheelPhase == 2 && _interact?.WasPressedThisFrame() == true)
                 RouletteJump();
@@ -622,6 +625,11 @@ namespace AzureDreamsReimagined
         private int _casinoTickCount;
 
         private int SlotSymbol(int reel, int row) => SlotStrips[reel * 12 + (row + _slotReels[reel].Offset) % 12];
+
+        private const string CasinoTotalWonKey = "casino.total_won"; // prize coins actually picked up
+
+        private static void AddTotalWon(string key, int amount) =>
+            TownSaveVariables.SetInt(key, (int)System.Math.Min((long)TownSaveVariables.GetInt(key) + amount, int.MaxValue));
 
         private void ResolveSlotMachine()
         {
@@ -713,6 +721,12 @@ namespace AzureDreamsReimagined
 
         private void BeginRouletteRun()
         {
+            if (_rouletteBet <= 0)
+            {
+                _message = T("Place a bet first.", "Faça uma aposta primeiro.");
+                PlayRetailSound(RetailSfx.LiftFail);
+                return;
+            }
             // update_betting_effect state 3/11/12: Koh moves to the diving
             // board while the wheel spins up.
             _rouletteKoh = _player.transform.position;
@@ -941,6 +955,7 @@ namespace AzureDreamsReimagined
                     int value = CoinValues[coin.Denomination];
                     _gold = (int)Mathf.Min((long)_gold + value, int.MaxValue);
                     _casinoPrizeTotal = Mathf.Min(_casinoPrizeTotal + value, 999999);
+                    AddTotalWon(CasinoTotalWonKey, value);
                     PlayRetailSound(RetailSfx.CoinPickup);
                     PersistTownProgress();
                     gone = true;
@@ -1004,17 +1019,21 @@ namespace AzureDreamsReimagined
                             hint = WithInteractHint($"Bet on x{6 / (pad + 1)}", $"Apostar no x{6 / (pad + 1)}");
             }
 
+            float casinoWidth = Mathf.Min(width - 32f, 520f);
+            float hintHeight = hint == null ? 0f : CachedTextHeight(_messageStyle, hint, casinoWidth - 24f) + 24f;
+            float panelHeight = panelText == null ? 0f : CachedTextHeight(_messageStyle, panelText, casinoWidth - 24f) + 24f;
+            float bottom = height - 18f;
             if (panelText != null)
             {
-                var box = new Rect(width * 0.5f - 210f, height - 150f, 420f, 62f);
+                var box = new Rect((width - casinoWidth) * .5f, bottom - panelHeight - hintHeight - 8f, casinoWidth, panelHeight);
                 DrawDialogueFrame(box);
                 DrawHudText(new Rect(box.x + 12f, box.y + 6f, box.width - 24f, box.height - 12f), panelText, _messageStyle);
             }
             if (hint != null)
             {
-                var box = new Rect((width - 360f) * 0.5f, height * 0.66f, 360f, 32f);
+                var box = new Rect((width - casinoWidth) * .5f, bottom - hintHeight, casinoWidth, hintHeight);
                 DrawDialogueFrame(box);
-                DrawHudText(new Rect(box.x + 9f, box.y + 4f, box.width - 18f, 24f), hint, _messageStyle);
+                DrawHudText(new Rect(box.x + 12f, box.y + 12f, box.width - 24f, box.height - 24f), hint, _messageStyle);
             }
             return false;
         }

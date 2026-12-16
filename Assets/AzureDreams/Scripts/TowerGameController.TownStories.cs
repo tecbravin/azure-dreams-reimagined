@@ -24,7 +24,7 @@ namespace AzureDreamsReimagined
         private const string PoolClosedRoom = "Interior_0d_pool_quest_not_done";
         private const string PoolOpenRoom = "Interior_0d_pool_quest_done";
         private const string CasinoRoom = "Interior_2b_casino_1";
-        private const string MiaGlassesObjectId = "mia_glasses";
+        internal const string MiaGlassesObjectId = "mia_glasses";
         private const int MiaFirstBook = 0;
         private const int MiaBookInterest = 1;
         private const int MiaBookAmused = 2;
@@ -200,12 +200,15 @@ namespace AzureDreamsReimagined
         private bool StoryAsk(NPCController npc, string en, string pt, string portraitPath,
             params (string Label, Action Apply)[] choices)
         {
+            // Delayed choices can outlive a resident rebuilt during a scene
+            // transition. Unity's destroyed-object check must precede access.
+            if (!npc) return false;
             ResetNicoDialoguePose();
             ResetResidentDialoguePose();
             if (npc && AssetMode.IsReimagined)
                 portraitPath = npc.npcId switch
                 {
-                    "bet" or "arcade_bet" or "race_bet" or "casino_gambler" or "bowling_gambler" => "Dialogue/Bet_variant0_frame0",
+                    "bet" or "arcade_bet" or "race_bet" or "casino_gambler" or "bowling_gambler" or "carpenter_bet" => "Dialogue/Bet_variant0_frame0",
                     "rhodes_butler" => "Dialogue/Butler_variant0_frame0",
                     "roost" => "Dialogue/Roost_variant0_frame0",
                     "hush" => "Dialogue/drhush_variant0_frame0",
@@ -371,8 +374,17 @@ namespace AzureDreamsReimagined
             ResetResidentDialoguePose();
             _shielaChargeOpen = false;
             bool closingChangingRoom = _storySpeaker && _storySpeaker == _poolChangingRoomSpeaker;
+            bool closingMemoir = _storySpeaker &&
+                _storySpeaker.TryGetComponent<TownObject>(out var storyObject) && storyObject.objectId == SilverflameMemoirObjectId;
             _storySpeaker = null;
             _storyChoices = null;
+            if (closingMemoir)
+            {
+                _dialogueLine = _dialogueSpeaker = null;
+                _visibleDialogue = string.Empty;
+                if (_townFlow && _townFlow.State.Current == TownGameState.State.TownDialogue)
+                    _townFlow.State.TrySet(TownGameState.State.TownIdle);
+            }
             _storyPortraitPath = null;
             _storyPortraitFrameDurations = null;
             _message = string.Empty;
@@ -405,7 +417,13 @@ namespace AzureDreamsReimagined
         private bool HandleTownStory()
         {
             if (!_storySpeaker || _storyChoices == null) return false;
-            if (_cancel?.WasPressedThisFrame() == true) { CloseStoryPrompt(); return true; }
+            if (_cancel?.WasPressedThisFrame() == true)
+            {
+                // A scripted rose-scene page must retain its continuation when skipped.
+                if (_vivianRoseScenePlaying && _storyChoices.Length == 1) PickStoryChoice(0);
+                else CloseStoryPrompt();
+                return true;
+            }
             if (InputAvailable)
             {
                 int step = (MenuDirectionPressed(2) ? 1 : 0) - (MenuDirectionPressed(1) ? 1 : 0);
@@ -422,6 +440,9 @@ namespace AzureDreamsReimagined
 
         private float MeasureStoryChoices(float width)
         {
+            if (_storyChoices.Length == 2)
+                return 2f * Mathf.Max(StoryChoiceRowHeight(_storyChoices[0].Label, width),
+                    StoryChoiceRowHeight(_storyChoices[1].Label, width));
             float height = 0f;
             foreach (var choice in _storyChoices) height += StoryChoiceRowHeight(choice.Label, width);
             return height;
@@ -429,13 +450,24 @@ namespace AzureDreamsReimagined
 
         private float StoryChoiceRowHeight(string label, float width)
         {
-            _storyChoiceStyle ??= new GUIStyle(_dialogueTextStyle) { alignment = TextAnchor.MiddleLeft };
-            return Mathf.Max(DialogueChoiceRowHeight, CachedTextHeight(_storyChoiceStyle, label, width - 10f) + 6f);
+            _storyChoiceStyle ??= new GUIStyle(_dialogueTextStyle)
+                { fontSize = 20, wordWrap = true, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(0, 0, 4, 4) };
+            return Mathf.Max(DialogueChoiceRowHeight, CachedTextHeight(_storyChoiceStyle, label, Mathf.Max(1f, width - 10f)) + 10f);
         }
 
         private void DrawStoryChoices(Rect viewport)
         {
             float contentHeight = MeasureStoryChoices(viewport.width);
+            if (_storyChoices.Length == 2 && contentHeight <= viewport.height + .01f)
+            {
+                float half = viewport.height * .5f;
+                var first = new Rect(viewport.x, viewport.y, viewport.width, half - 2f);
+                var second = new Rect(viewport.x, viewport.y + half, viewport.width, half - 2f);
+                int choice = DrawInventoryButton(first, _storyChoices[0].Label, _storyChoice == 0, _storyChoiceStyle, fitText: false) ? 0 :
+                    DrawInventoryButton(second, _storyChoices[1].Label, _storyChoice == 1, _storyChoiceStyle, fitText: false) ? 1 : -1;
+                if (choice >= 0) PickStoryChoice(choice);
+                return;
+            }
             bool scroll = contentHeight > viewport.height;
             float rowWidth = scroll ? viewport.width - (HudScrollbarWidth + 6f) : viewport.width;
             if (scroll) contentHeight = MeasureStoryChoices(rowWidth);
@@ -459,7 +491,7 @@ namespace AzureDreamsReimagined
                 string label = _storyChoices[i].Label;
                 if (!HudFormRow(StoryChoiceRowHeight(label, rowWidth), out var row, gap: 0f)) continue;
                 row.height -= 2f;
-                if (DrawInventoryButton(row, label, i == _storyChoice, _storyChoiceStyle)) picked = i;
+                if (DrawInventoryButton(row, label, i == _storyChoice, _storyChoiceStyle, fitText: false)) picked = i;
             }
             _storyScroll.y = EndHudForm(out _);
             if (picked >= 0) PickStoryChoice(picked);
@@ -467,10 +499,12 @@ namespace AzureDreamsReimagined
 
         private bool TryTownStory(NPCController npc)
         {
+            if (HomeGirlfriendTalk(npc)) return true;
+            if (ForgottenResidentTalk(npc)) return true;
             if (TryConstructionStory(npc) || PoolService(npc)) return true;
             return npc.npcId switch
             {
-                "center_nada" or "center_hear" or "center_jacof" or "center_pop" or
+                "center_nada" or "center_hear" or "center_miru" or "center_jacof" or "center_pop" or
                     "center_uncle" or "center_aunt" or "center_aunt_2" => FountainResidentTalk(npc),
                 "nico" or "nico_dad" or "chero" or "nico_fountain" or "nico_ghosh" or "nico_door_ghosh" or
                     "nico_library" or "nico_theater" => NicoStory(npc),
@@ -479,6 +513,7 @@ namespace AzureDreamsReimagined
                 "ghosh" when StoryRoom == RhodesHouse => GhoshHouseTalk(npc),
                 "patty_ghosh" when StoryRoom == RestaurantRoom => RestaurantGhoshRepeat(npc),
                 // TOWN.BIN 0x6A3320: he stays in the bar after Vivian's dance and repeats his reaction.
+                "vivian_roses_ghosh" when StoryRoom == TheaterRoom => VivianRoseGuestTalk(npc),
                 "vivian_bar_ghosh" when StoryRoom == BarRoom =>
                     GhoshTalk(npc, "This is great...", "Isso é ótimo..."),
                 "isaac" => IsaacStory(npc),
@@ -608,37 +643,23 @@ namespace AzureDreamsReimagined
         {
             var flags = TownRetailScriptFlags.CreatePersistent();
             if (flags.IsFlagSet(WindmillQuestCompleteFlag))
-                return StoryTalk(npc,
+                return IsaacHarvest(npc, () => StoryTalk(npc,
                     "The windmills are working thanks to you. If it's not too much to ask, could you also help Roost? He helps provide food for all of Monsbaya.",
                     "Os moinhos estão funcionando graças a você. Se não for pedir demais, poderia ajudar o Roost também? Ele ajuda a fornecer comida para toda Monsbaya.",
                     () => StoryTalk(npc,
                         "He is not a run-of-the-mill farmer, he is out standing in his field.",
-                        "Ele não é um fazendeiro qualquer: é um destaque no campo."));
+                        "Ele não é um fazendeiro qualquer: é um destaque no campo.")));
             if (!flags.IsFlagSet(IsaacAcceptedFlag) &&
                 TownSaveVariables.GetInt(TownReputation.HighestFloorKey) < IsaacQuestFloor)
                 return StoryTalk(npc, "I look after the windmills here.", "Eu cuido dos moinhos daqui.");
 
             if (!flags.IsFlagSet(IsaacAcceptedFlag))
             {
-                flags.SetBit(IsaacMetFlag);
-                PersistTownProgress();
-                return StoryTalk(npc, "The magic pot produces Guru's oil on its own.",
-                    "O pote mágico produz o óleo do Guru por conta própria.", () =>
-                    StoryAsk(npc, "I heard there was another pot on the 15th floor of the Tower. Could you get it for me?",
-                        "Ouvi dizer que há outro pote no 15º andar da Torre. Você pode buscá-lo para mim?",
-                        (T("I'll go and get it for you.", "Vou buscar para você."), () =>
-                        {
-                            flags.SetBit(IsaacAcceptedFlag);
-                            AdvanceTownStory("windmills", 1);
-                            StoryTalk(npc, "Thanks. Look for it on the 15th floor.",
-                                "Obrigado. Procure no 15º andar.");
-                        }),
-                        (T("Maybe later", "Talvez depois"), null)));
+                return IsaacOriginalRequest(npc, flags);
             }
 
             if (FindStoryItem(QuestItemKind, GurusOilPotId) < 0)
-                return StoryTalk(npc, "I heard there was another pot on the 15th floor of the Tower. Could you get it for me?",
-                    "Ouvi dizer que há outro pote no 15º andar da Torre. Você pode buscá-lo para mim?");
+                return StoryTalk(npc, "I’m counting on you for Guru’s oil pot!", "Conto com você para buscar o pote de óleo do Guru!");
 
             return StoryAsk(npc, "Is that Guru's oil pot? May I have it?",
                 "Esse é o Pote de Óleo do Guru? Pode me entregar?",
@@ -648,8 +669,8 @@ namespace AzureDreamsReimagined
                     if (pot < 0 || !_townInventory.ConsumeDungeonItem(pot, QuestItemKind)) return;
                     flags.SetBit(WindmillQuestCompleteFlag);
                     AdvanceTownStory("windmills", StoryComplete);
-                    StoryTalk(npc, "Thank you! Now I can get the windmills running again.",
-                        "Obrigado! Agora posso pôr os moinhos para funcionar de novo.");
+                    StoryTalk(npc, "Thank you, {name}.\nWe will get a big harvest this year for sure.",
+                        "Obrigado, {name}.\nEste ano a colheita vai ser farta, com certeza.");
                 }),
                 (T("Keep it for now", "Guardar por enquanto"), null));
         }
@@ -697,7 +718,8 @@ namespace AzureDreamsReimagined
             return variant >= 0 && variant < CherrlPortraitFrameDurations.Length ? CherrlPortraitFrameDurations[variant] : null;
         }
 
-        private static string CherrlPortrait(int expression) => $"{CherrlPortraitPrefix}{expression}_frame0";
+        private static string CherrlPortrait(int expression) =>
+            $"{CherrlPortraitPrefix}{(expression is 7 or 8 && !RetailResidentBanks.CherrlWearsNurseOutfit() ? 0 : expression)}_frame0";
 
         private bool CherrlTalk(NPCController npc, int expression, string en, string pt, Action next = null) =>
             StoryTalk(npc, en, pt, CherrlPortrait(expression), next);
@@ -899,7 +921,11 @@ namespace AzureDreamsReimagined
             { AdvanceTownStory(route,CherrlWalkRequest); stage=CherrlWalkRequest; }
 
             if (doctor && stage == CherrlWalkRequest && StoryRoom == CherrlHospital && TownSaveVariables.GetBool(CherrlWalkCompletedKey))
-                return CherrlWalkAssessment(npc);
+            {
+                if (TownSaveVariables.GetBool(CherrlWalkApologyKey)) return CherrlWalkAssessment(npc);
+                CherrlHospitalBedScene();
+                return true;
+            }
 
             if (doctor && StoryRoom == CherrlHospital &&
                 stage == CherrlHospitalAbsence && StoryNewDay(route))
@@ -1065,7 +1091,7 @@ namespace AzureDreamsReimagined
                         "Gosto quando dizem que sou fofa.\nAté mais do que bonita. Parece mais carinhoso.", ThankKoh)),
                     (T("That's a beautiful name.", "Que nome bonito."), () => CherrlTalk(cherrl, 0, "Really?", "Sério?", ThankKoh))),
                 new CherrlStoryLine(0, "{name}.... It's {name}, right?\nThis is {name}, Chuppie.",
-                    "{name}... É {name}, né?\nEste é o {name}, Chuppie."));
+                    "{name}... É {name}, né?\nEsse é {name}, Chuppie."));
         }
 
         private bool CherrlFriendshipQuestion(NPCController cherrl)
@@ -1081,7 +1107,7 @@ namespace AzureDreamsReimagined
                 "Ah! Você tem razão.\nAmizade não se compra com presentes.", AskAgain);
             return CherrlTalkSequence(cherrl, () => CherrlAsk(cherrl, 0,
                     "I'm probably quite boring to you, but I'll give you anything you want in this room.",
-                    "Provavelmente sou meio chata para você, mas posso dar qualquer coisa que quiser neste quarto.",
+                    "Talvez você me ache meio sem graça, mas pode pegar o que quiser neste quarto.",
                     (T("I'm already your friend.", "Já sou seu amigo."), FriendshipIsFree),
                     (T("Did I give you anything?", "Eu dei alguma coisa para você?"), FriendshipIsFree),
                     (T("I want you.", "Eu quero você."), () => CherrlTalk(cherrl, 0, "What?", "O quê?", AskAgain))),
@@ -1142,6 +1168,7 @@ namespace AzureDreamsReimagined
             if (TownSaveVariables.GetBool(CherrlWalkCompletedKey) && StoryStage("cherrl") == CherrlHerbAvailable)
                 return NadiaAsk(nadia, "It is not unusual for Cherrl to faint.\nDo not feel guilty about it.",
                     "A Cherrl desmaia às vezes.\nNão se sinta culpado.", (T("Continue", "Continuar"), null));
+            if (StoryStage("cherrl") >= CherrlHomeRecovery) return NadiaCuredTalk(nadia);
             return NadiaAsk(nadia, "If time permits,\nplease, make yourself at home.",
                 "Se tiver tempo,\nfique à vontade.", (T("Continue", "Continuar"), null));
         }
@@ -1160,7 +1187,7 @@ namespace AzureDreamsReimagined
                         (T("Continue", "Continuar"), ContinueVisit)))));
             void Explain() => NadiaAsk(cherrl,
                 "Oh, {name}.  I'm sorry.\nWhenever I have to go out, she will sometimes act in this manner.\n{name} is here to see you.  I have to get going now.",
-                "Ah, {name}, desculpe.\nÀs vezes ela fica assim quando preciso sair.\nO {name} veio ver você. Preciso ir agora.",
+                "Ah, {name}, desculpe.\nÀs vezes ela fica assim quando preciso sair.\n{name} veio ver você. Tenho que ir agora.",
                 (T("Continue", "Continuar"), AskKoh));
             void AskAboutClothes() => CherrlTalk(cherrl, 0, "Then,\nwhat if I want to get changed?", "E se eu quiser trocar de roupa?", () =>
                 NadiaAsk(cherrl, "You can get changed yourself.", "Você consegue se trocar sozinha.", (T("Continue", "Continuar"), Explain)));
@@ -1174,14 +1201,14 @@ namespace AzureDreamsReimagined
             void Rest() => CherrlRestConversation(cherrl, () => AdvanceTownStory("cherrl", CherrlWalkRequest));
             CherrlTalkSequence(cherrl, () => CherrlAsk(cherrl, 0,
                 "I'm all alone.\nUnless I take a selfish attitude toward my mother, sometimes I'm not even certain whether or not I'm alive.",
-                "Estou completamente sozinha.\nSe eu não agir de forma egoísta com a minha mãe, às vezes nem sei se estou viva.",
+                "Estou sozinha.\nSe eu não for um pouco egoísta com a minha mãe, às vezes sinto que nem estou viva.",
                 (T("I came through this window.", "Eu entrei por esta janela."), () => CherrlTalkSequence(cherrl, Rest,
                     new CherrlStoryLine(0, "Hey, that's right.\nBy throwing Chuppie out the window, I was able to meet you, {name}.",
                         "Ei, é verdade.\nFoi porque joguei o Chuppie pela janela que conheci você, {name}."),
                     new CherrlStoryLine(0, "By taking action myself to do something about the outside world, I accomplished something!",
-                        "Quando fiz alguma coisa por conta própria pelo mundo lá fora, consegui mudar alguma coisa!"),
+                        "Quando finalmente fiz algo sozinha lá fora, senti que tinha mudado alguma coisa!"),
                     new CherrlStoryLine(0, "It's not that I could only look at the outside world, but rather I would only look at the outside world, that's what you mean, right {name}?",
-                        "Eu podia fazer mais do que só olhar para o mundo lá fora. Era eu que ficava só olhando. É isso, {name}?"))),
+                        "Não era só olhar o mundo lá fora... eu é que ficava só olhando, né, {name}?"))),
                 (T("Still, no good to be selfish.", "Ainda assim, ser egoísta não ajuda."), () => CherrlTalk(cherrl, 0,
                     "I know that!\nI know that, but... I can't help it.", "Eu sei!\nEu sei, mas... não consigo evitar.", Rest))),
                 new CherrlStoryLine(0, "I know myself.\nBut I'm here sleeping in bed all day.\nAll I have is this rectangular window.",
@@ -1189,14 +1216,14 @@ namespace AzureDreamsReimagined
                 new CherrlStoryLine(0, "Outside this window I can see the big blue sky and all those people walking around.",
                     "Por esta janela consigo ver o grande céu azul e todas aquelas pessoas caminhando."),
                 new CherrlStoryLine(0, "All I can do is...\nwatch the scenery that appears on this window.",
-                    "Tudo que consigo fazer é observar a paisagem que aparece nesta janela."));
+                    "Só consigo ficar olhando a paisagem por esta janela."));
         }
 
         private bool CherrlWalkInvitation(NPCController cherrl) =>
             CherrlTalk(cherrl, 0, "{name}, I have a favor to ask.\nI... I want to hold hands with you and walk outside.",
-                "{name}, queria pedir um favor.\nEu... queria dar a mão para você e caminhar lá fora.", () =>
+                "{name}, queria pedir um favor.\nEu... queria segurar sua mão e dar uma volta lá fora.", () =>
                     CherrlAsk(cherrl, 0, "Just for a little bit out in the front.\nI'll be sure to tell you as soon as I get tired.",
-                        "Só um pouquinho aqui na frente.\nPrometo avisar assim que me cansar.",
+                        "Só até ali na frente.\nPrometo avisar assim que cansar.",
                         (T("Okay. Deal.", "Está bem. Combinado."), () => CherrlWalkToHospital(cherrl)),
                         (T("No, I can't allow that.", "Não posso deixar."), () => CherrlTalk(cherrl, 0,
                             "Yeah, I guess you're right.\nJust a fragment of my imagination.\n... don't worry about it.",
@@ -1370,6 +1397,19 @@ namespace AzureDreamsReimagined
 
         private void CherrlWakeUpStory(NPCController cherrl)
         {
+            // TOWN.BIN0x417E98-0x417FFF: original morning greeting, before the
+            // separate hospital block0x418010. The non-nursing route keeps these
+            // source lines and ends here; no invented hospital dialogue or nurse art.
+            if (!RetailResidentBanks.CherrlWearsNurseOutfit())
+            {
+                RetailResidentBanks.ApplyBank(cherrl.gameObject, "cheril_bed");
+                CherrlTalkSequence(cherrl, null,
+                    new CherrlStoryLine(5, "Hi there, {name}.\nMorning's here, time to get up.", "Oi, {name}.\nJá amanheceu. Hora de levantar."),
+                    new CherrlStoryLine(5, "There, open your eyes, and sit upright.\nThere, well done.", "Isso, abra os olhos e sente.\nMuito bem."),
+                    new CherrlStoryLine(5, "Good morning, {name}.\nWow, your hair's standing on end, well, as always I guess.",
+                        "Bom dia, {name}.\nNossa, seu cabelo está todo arrepiado... como sempre, acho."));
+                return;
+            }
             // TOWN.BIN 0x417E98–0x418531. The first line selects the nurse portrait (7).
             void HospitalDuty() => CherrlTalkSequence(cherrl, null,
                 new CherrlStoryLine(7, "I told Dr. Hush that I was coming here to see you, {name}.\nSo there's nothing to worry about.",
@@ -1439,7 +1479,12 @@ namespace AzureDreamsReimagined
                     (T("Yes.", "Sim."), Confirm), (T("Ask yourself that question.", "Faça essa pergunta a você mesma."), Confirm))),
                 (T("It doesn't suit you.", "Isso não combina com você."), () => CherrlTalk(cherrl, 0,
                     "Yeah, I guess you're right.\nJust a fragment of my imagination.",
-                    "É, acho que tem razão.\nFoi só coisa da minha imaginação.", () => AdvanceTownStory("cherrl", CherrlHomeRecovery))));
+                    "É, acho que tem razão.\nFoi só coisa da minha imaginação.", () =>
+                    {
+                        TownRetailScriptFlags.CreatePersistent().ClearBit(CherrlNurseFlag);
+                        AdvanceTownStory("cherrl", CherrlHomeRecovery);
+                        RetailResidentBanks.Apply(cherrl.gameObject, "cherrl");
+                    })));
             return CherrlTalkSequence(cherrl, Decide,
                 new CherrlStoryLine(0, "Hi {name}!\nLook at me!  Look at me!", "Oi, {name}!\nOlhe para mim! Olhe!"),
                 new CherrlStoryLine(0, "See, and I feel terrific.\nI can't believe it.\nIt's not a dream, is it?",
@@ -1455,35 +1500,37 @@ namespace AzureDreamsReimagined
 
         private bool CherrlHomeDreamConversation(NPCController cherrl)
         {
+            RetailResidentBanks.ApplyBank(cherrl.gameObject, "cheril_bed");
             // TOWN.BIN 0x66212B–0x662705, recovery without the nursing route.
-            void WishKohLuck() => CherrlTalk(cherrl, 0, "I hope your dream comes true.\nNow it's my turn to cheer you on, {name}.",
+            void WishKohLuck() => CherrlTalk(cherrl, 5, "I hope your dream comes true.\nNow it's my turn to cheer you on, {name}.",
                 "Espero que seu sonho se realize.\nAgora é minha vez de torcer por você, {name}.",
                 () => AdvanceTownStory("cherrl", CherrlHomeMascot));
-            return CherrlTalk(cherrl, 0, "Hi {name}!\nLook at me!  Look at me!\nSee, and I feel terrific.",
+            return CherrlTalk(cherrl, 5, "Hi {name}!\nLook at me!  Look at me!\nSee, and I feel terrific.",
                 "Oi, {name}!\nOlhe para mim! Olhe!\nViu? Estou me sentindo ótima.", () =>
-                    CherrlAsk(cherrl, 0, "{name}, what is your dream?", "{name}, qual é o seu sonho?",
+                    CherrlAsk(cherrl, 5, "{name}, what is your dream?", "{name}, qual é o seu sonho?",
                         (T("I wanna be stronger.", "Quero ficar mais forte."), () => CherrlTalkSequence(cherrl, WishKohLuck,
-                            new CherrlStoryLine(0, "That's right.\nYou are very strong, {name}.\nEven though you don't look so strong.\nIt's amazing.",
+                            new CherrlStoryLine(5, "That's right.\nYou are very strong, {name}.\nEven though you don't look so strong.\nIt's amazing.",
                                 "É verdade.\nVocê é muito forte, {name}.\nMesmo sem parecer tão forte.\nÉ incrível."),
-                            new CherrlStoryLine(0, "But, even though you don't look strong,\nI can feel your strength.",
+                            new CherrlStoryLine(5, "But, even though you don't look strong,\nI can feel your strength.",
                                 "Mesmo sem você parecer forte,\neu consigo sentir a sua força."),
-                            new CherrlStoryLine(0, "Huh?  Am I making sense?\nWell, I'm saying what I feel...\nanyway, good luck.",
+                            new CherrlStoryLine(5, "Huh?  Am I making sense?\nWell, I'm saying what I feel...\nanyway, good luck.",
                                 "Hã? Isso faz sentido?\nSó estou dizendo o que sinto...\nEnfim, boa sorte."))),
                         (T("Collect all monsters.", "Colecionar todos os monstros."), () => CherrlTalkSequence(cherrl, WishKohLuck,
-                            new CherrlStoryLine(0, "Right.\nLet me see them when you get them all.", "Está bem.\nMostre todos quando conseguir."),
-                            new CherrlStoryLine(0, "To tell you the truth, {name}, before I met you, I always imagined monster tamers to be very scary people.",
+                            new CherrlStoryLine(5, "Right.\nLet me see them when you get them all.", "Está bem.\nMostre todos quando conseguir."),
+                            new CherrlStoryLine(5, "To tell you the truth, {name}, before I met you, I always imagined monster tamers to be very scary people.",
                                 "Para dizer a verdade, {name}, antes de conhecer você, eu achava que domadores de monstros eram assustadores."),
-                            new CherrlStoryLine(0, "But when I imagine you taming those monsters, {name}, it's kinda cute.",
+                            new CherrlStoryLine(5, "But when I imagine you taming those monsters, {name}, it's kinda cute.",
                                 "Mas, quando imagino você domando aqueles monstros, {name}, até que é fofo."))),
-                        (T("Super model.", "Ser supermodelo."), () => CherrlTalk(cherrl, 0,
+                        (T("Super model.", "Ser supermodelo."), () => CherrlTalk(cherrl, 5,
                             "Oh... really...\nI... don't really want you to try hard at that... but...",
                             "Ah... sério...\nEu... preferia que você não se esforçasse tanto para isso... mas...", WishKohLuck))));
         }
 
         private bool CherrlMascotConversation(NPCController cherrl)
         {
+            RetailResidentBanks.ApplyBank(cherrl.gameObject, "cheril_bed");
             // TOWN.BIN 0x66285A–0x662D69.
-            void TakeMascot() => CherrlTalk(cherrl, 0, "Come again.\nI'm so happy whenever I can see you, {name}.",
+            void TakeMascot() => CherrlTalk(cherrl, 5, "Come again.\nI'm so happy whenever I can see you, {name}.",
                 "Volte sempre.\nFico tão feliz quando vejo você, {name}.", () =>
                 {
                     TownSaveVariables.SetBool(CherrlMascotReceivedKey, true);
@@ -1496,26 +1543,26 @@ namespace AzureDreamsReimagined
                 CherrlMascotMemories(cherrl, () => CompleteCherrlStory(false));
                 return true;
             }
-            return CherrlTalkSequence(cherrl, () => CherrlAsk(cherrl, 0,
+            return CherrlTalkSequence(cherrl, () => CherrlAsk(cherrl, 5,
                     "I want you to have this one,\nthe {name} mascot No. 1!", "Quero que fique com este,\no mascote {name} número 1!",
                     (T("Thanks!", "Obrigado!"), TakeMascot),
-                    (T("I don't want it.", "Não quero."), () => CherrlTalk(cherrl, 0,
+                    (T("I don't want it.", "Não quero."), () => CherrlTalk(cherrl, 5,
                         "No, that's not acceptable.\nIn order for it to sell, the person himself has got to keep it on him.",
                         "Não, assim não dá.\nPara vender, a própria pessoa precisa carregar um consigo.", TakeMascot))),
-                new CherrlStoryLine(0, "Hi!  Welcome!\nLook here.", "Oi! Bem-vindo!\nVeja só."),
-                new CherrlStoryLine(0, "You're now a top notch hunter and popular amongst the people of this town, right {name}?",
+                new CherrlStoryLine(5, "Hi!  Welcome!\nLook here.", "Oi! Bem-vindo!\nVeja só."),
+                new CherrlStoryLine(5, "You're now a top notch hunter and popular amongst the people of this town, right {name}?",
                     "Agora você é um caçador de primeira e é popular na cidade, né, {name}?"),
-                new CherrlStoryLine(0, "I'm sure a doll that looks exactly like you would sell.",
+                new CherrlStoryLine(5, "I'm sure a doll that looks exactly like you would sell.",
                     "Tenho certeza de que um boneco igualzinho a você faria sucesso."),
-                new CherrlStoryLine(0, "This way, it would generate income for your mother, and besides, I enjoy making these.",
+                new CherrlStoryLine(5, "This way, it would generate income for your mother, and besides, I enjoy making these.",
                     "Assim sua mãe ganharia algum dinheiro. Além disso, eu gosto de fazer esses bonecos."));
         }
 
         private void CherrlMascotMemories(NPCController cherrl, Action next) =>
-            CherrlTalkSequence(cherrl, () => CherrlSkyDream(cherrl, 0, next),
-                new CherrlStoryLine(0, "Hi!  Welcome!\nI was making your mascot doll again, {name}.",
+            CherrlTalkSequence(cherrl, () => CherrlSkyDream(cherrl, 5, next),
+                new CherrlStoryLine(5, "Hi!  Welcome!\nI was making your mascot doll again, {name}.",
                     "Oi! Bem-vindo!\nEu estava fazendo mais um mascote seu, {name}."),
-                new CherrlStoryLine(0, "This window is my store.\nIt's selling pretty well.\n......\nIt's amazing.",
+                new CherrlStoryLine(5, "This window is my store.\nIt's selling pretty well.\n......\nIt's amazing.",
                     "Esta janela é a minha loja.\nEstá vendendo muito bem.\n......\nÉ incrível."));
 
         private bool CherrlSkyDream(NPCController cherrl, int portrait, Action next)
@@ -1566,36 +1613,36 @@ namespace AzureDreamsReimagined
                 TownSaveVariables.SetInt(CherrlHouseConversationKey, (visit + 1) % 4);
                 PersistTownProgress();
             }
-            return CherrlTalk(cherrl, 0, "Hi!  Welcome!", "Oi! Bem-vindo!", () =>
+            return CherrlTalk(cherrl, 5, "Hi!  Welcome!", "Oi! Bem-vindo!", () =>
             {
                 switch (visit)
                 {
                     case 0:
-                        CherrlAsk(cherrl, 0, "How's the hunting work coming along?", "Como vai o trabalho de caçador?",
-                            (T("Swell.", "Muito bem."), () => CherrlTalk(cherrl, 0, "That's great.\nKeep up the good work.", "Que bom.\nContinue assim.", Next)),
-                            (T("Not so good.", "Não muito bem."), () => CherrlTalk(cherrl, 0,
+                        CherrlAsk(cherrl, 5, "How's the hunting work coming along?", "Como vai o trabalho de caçador?",
+                            (T("Swell.", "Muito bem."), () => CherrlTalk(cherrl, 5, "That's great.\nKeep up the good work.", "Que bom.\nContinue assim.", Next)),
+                            (T("Not so good.", "Não muito bem."), () => CherrlTalk(cherrl, 5,
                                 "Out of all people, {name}, you who encouraged me should not be feeling down yourself!\nGive it your best shot!",
                                 "Logo você que me animou, {name}, não devia ficar desanimado!\nDê o seu melhor!", Next)));
                         break;
                     case 1:
-                        void Answer() => CherrlTalk(cherrl, 0, "Because I met you, {name}!", "Porque encontrei você, {name}!", Next);
-                        CherrlAsk(cherrl, 0, "Today looks to be a wonderful day.", "Parece que hoje vai ser um dia lindo.",
+                        void Answer() => CherrlTalk(cherrl, 5, "Because I met you, {name}!", "Porque encontrei você, {name}!", Next);
+                        CherrlAsk(cherrl, 5, "Today looks to be a wonderful day.", "Parece que hoje vai ser um dia lindo.",
                             (T("You think so?", "Você acha?"), Answer), (T("Why?", "Por quê?"), Answer));
                         break;
                     case 2 when TownSaveVariables.GetBool(CherrlMascotReceivedKey):
-                        void Laugh() => CherrlTalk(cherrl, 0, "giggle.", "He, he.", Next);
-                        CherrlTalk(cherrl, 0, "{name}.  Your character doll is selling like hotcakes.\nMother's delighted too.",
+                        void Laugh() => CherrlTalk(cherrl, 5, "giggle.", "He, he.", Next);
+                        CherrlTalk(cherrl, 5, "{name}.  Your character doll is selling like hotcakes.\nMother's delighted too.",
                             "{name}, seu boneco está vendendo que nem pão quente.\nMinha mãe também está adorando.", () =>
-                                CherrlAsk(cherrl, 0, "This also is due to you {name}.\nTo me, you're almost God.",
+                                CherrlAsk(cherrl, 5, "This also is due to you {name}.\nTo me, you're almost God.",
                                     "Isso também é graças a você, {name}.\nPara mim, você é quase um deus.",
                                     (T("You're exaggerating!", "Você está exagerando!"), Laugh),
                                     (T("Almost? No, I'm the God!", "Quase? Eu sou um deus!"), Laugh)));
                         break;
                     default:
                         CherrlTalkSequence(cherrl, Next,
-                            new CherrlStoryLine(0, "I truly believe I am lucky because you come to see me so often!",
+                            new CherrlStoryLine(5, "I truly believe I am lucky because you come to see me so often!",
                                 "Acho mesmo que tenho sorte por você vir me ver tantas vezes!"),
-                            new CherrlStoryLine(0, "Whenever you have the time, come and see me.\nBecause, well... I worry.",
+                            new CherrlStoryLine(5, "Whenever you have the time, come and see me.\nBecause, well... I worry.",
                                 "Quando tiver tempo, venha me ver.\nÉ que... eu fico preocupada."));
                         break;
                 }
@@ -1634,7 +1681,7 @@ namespace AzureDreamsReimagined
                     }),
                     (T("I'm injured.", "Estou ferido."), () => TownTalkSequence(hush, () => CherrlTreatsScratch(cherrl),
                         new TownStoryLine("It's only a scratch.", "É só um arranhão."),
-                        new TownStoryLine("Cherrl, would you look after {name} for me?", "Cherrl, pode cuidar do {name} para mim?"))),
+                        new TownStoryLine("Cherrl, would you look after {name} for me?", "Cherrl, pode cuidar de {name} para mim?"))),
                     (T("I've come to see Cherrl.", "Vim ver a Cherrl."), () => CherrlTalkSequence(cherrl, () =>
                             AdvanceTownStory("cherrl", CherrlHospitalAbsence),
                         new CherrlStoryLine(7, "Ohh, {name}.", "Ah, {name}."),
@@ -1779,7 +1826,10 @@ namespace AzureDreamsReimagined
                 return true;
             }
             if (stage == 7 && StoryNewDay(route) && StoryRoom == TheaterRoom)
-                return VivianStageFrightConversation(npc);
+            {
+                PlayDancersAfterShow(npc, 7, () => VivianStageFrightConversation(npc));
+                return true;
+            }
             if (stage == 7 && StoryRoom == TheaterRoom)
                 return VivianTalk(npc, 2, "They're doing better without me...", "Eles estão se saindo melhor sem mim...");
             return false;
@@ -1859,13 +1909,13 @@ namespace AzureDreamsReimagined
         {
             VivianSequence(vivian, 0, () => VivianAsk(vivian, 0,
                     "{name}, have you ever felt like a gorilla escaping from its cage?",
-                    "{name}, você já se sentiu como um gorila escapando da jaula?",
-                    (T("You calling me a gorilla?", "Você está me chamando de gorila?"), () => VivianTalk(vivian, 0,
-                        "Was it that obvious? Sorry.", "Foi tão óbvio assim? Desculpe.", () => VivianDreamQuestion(vivian))),
+                    "{name}, já se sentiu como um gorila escapando da jaula?",
+                    (T("You calling me a gorilla?", "Tá me chamando de gorila?"), () => VivianTalk(vivian, 0,
+                        "Was it that obvious? Sorry.", "Foi tão na cara assim? Desculpe.", () => VivianDreamQuestion(vivian))),
                     (T("Yes I have.", "Sim, já senti."), () => VivianTalk(vivian, 0,
-                        "Then you'd know how it feels like.", "Então você sabe como é essa sensação.", () => VivianDreamQuestion(vivian)))),
-                ("You've got great sense when it comes to dancing.", "Você leva jeito para apreciar dança."),
-                ("You know, when I get up on that stage, my body feels lighter.", "Sabe, quando subo no palco, meu corpo fica mais leve."),
+                        "Then you'd know how it feels like.", "Então você sabe como é se sentir assim.", () => VivianDreamQuestion(vivian)))),
+                ("You've got great sense when it comes to dancing.", "Você entende mesmo de dança."),
+                ("You know, when I get up on that stage, my body feels lighter.", "Sabe? Quando subo no palco, meu corpo fica mais leve."),
                 ("I'm like a bird escaping from its cage.", "Fico como um pássaro escapando da gaiola."));
         }
 
@@ -1876,7 +1926,7 @@ namespace AzureDreamsReimagined
                     "That's why your eyes reflect hope.\nYou know, I've got a dream too.",
                     "É por isso que seus olhos brilham de esperança.\nSabe, eu também tenho um sonho.", () => VivianDreamSpeech(vivian))),
                 (T("... no I don't.", "... não tenho."), () => VivianSequence(vivian, 0, () => VivianDreamSpeech(vivian),
-                    ("Really?\nBut you've got those eyes that reflect hope.", "Sério?\nMas seus olhos brilham de esperança."),
+                    ("Really?\nBut you've got those eyes that reflect hope.", "Sério?\nSeus olhos mostram que você ainda tem esperança."),
                     ("Well, I've got a dream.", "Bom, eu tenho um sonho."))));
         }
 
@@ -1885,10 +1935,10 @@ namespace AzureDreamsReimagined
             VivianSequence(vivian, 0, () => AdvanceTownStory("vivian", 4),
                 ("My dream is to dance on an enormous stage.", "Meu sonho é dançar num palco enorme."),
                 ("But although I've been to several cities, not one of them has a decent theater.",
-                    "Mas, embora eu tenha ido a várias cidades, nenhuma delas tinha um teatro decente."),
+                    "Mas viajei por várias cidades, e nenhuma tinha um teatro decente."),
                 ("Rumors had it that the city of Haruka had one, but it's gone.", "Diziam que a cidade de Haruka tinha um, mas ele desapareceu."),
                 ("It's a pity to have a dream but not the chance.\nMaybe I should start traveling again.",
-                    "É uma pena ter um sonho e não ter a oportunidade de realizá-lo.\nTalvez eu deva voltar a viajar."));
+                    "É triste ter um sonho e não conseguir realizá-lo.\nTalvez eu volte a viajar."));
         }
 
         private bool VivianCasinoDream(NPCController vivian)
@@ -1898,11 +1948,11 @@ namespace AzureDreamsReimagined
                     (T("Yes I have.", "Sim, já ouvi."), () => VivianSequence(vivian, 0, null,
                         ("They're real fun, aren't they.", "São muito divertidos, né?"),
                         ("There was one point where I forgot about work and stayed there day in and day out.",
-                            "Teve uma época em que esqueci do trabalho e ficava lá dia após dia."))),
+                            "Teve uma época em que eu esquecia do trabalho e passava os dias lá."))),
                     (T("No I haven't", "Não, nunca ouvi"), () => VivianSequence(vivian, 0, null,
                         ("They're a lot of fun.\nI even took out a loan...", "São muito divertidos.\nAté fiz um empréstimo..."),
                         ("Woops, I'm telling you too much,\nthat's pretty embarrassing, isn't it.",
-                            "Opa, já falei demais.\nQue vergonha, né?")))),
+                            "Opa, falei demais.\nQue vergonha, né?")))),
                 ("I use to live in the city of Haruka.", "Eu morava na cidade de Haruka."),
                 ("That city had what they called a Casino.", "Aquela cidade tinha o que eles chamavam de Cassino."));
             return true;
@@ -1950,7 +2000,7 @@ namespace AzureDreamsReimagined
                     VivianCasinoQuestions(vivian);
                 },
                 ("Yes, yes.\nCome on, come on, aaaah,\nawww, almost.", "Isso, isso.\nVai, vai, aaaah...\nPuxa, quase."),
-                ("Oh, {name}.\nIt seems this city also has a casino.", "Oi, {name}.\nParece que esta cidade também tem um cassino."),
+                ("Oh, {name}.\nIt seems this city also has a casino.", "Oi, {name}.\nPelo visto também tem cassino por aqui."),
                 ("I couldn't quit at the casino in the city of Haruka...", "Eu não conseguia sair do cassino em Haruka..."),
                 ("but it's even more fun here.\nIt's just great!", "mas aqui é ainda mais divertido.\nÉ ótimo!"));
             return true;
@@ -1959,7 +2009,7 @@ namespace AzureDreamsReimagined
         private void VivianCasinoQuestions(NPCController vivian) =>
             VivianAsk(vivian, 0,
                     "It's so fun here, working for a living just doesn't seem to make sense.",
-                    "É tão divertido aqui que trabalhar para ganhar a vida nem parece fazer sentido.",
+                    "Aqui é tão divertido que nem me dá vontade de trabalhar.",
                     (T("Don't you have to work?", "Você não precisa trabalhar?"), () => VivianCasinoWorkQuestion(vivian)),
                     (T("Do you have money?", "Você tem dinheiro?"), () => VivianCasinoMoneyQuestion(vivian)));
 
@@ -1979,7 +2029,7 @@ namespace AzureDreamsReimagined
         private bool VivianCasinoLoanQuestion(NPCController vivian, string english, string portuguese)
         {
             var refusal = AtCasinoSlots
-                ? T("Sorry. But not for gamble.", "Desculpe. Para apostar, não.")
+                ? T("Sorry. But not for gamble.", "Foi mal. Mas pra apostar, não.")
                 : T("I don't have cash right now.", "Estou sem dinheiro agora.");
             return VivianAsk(vivian, 0, english, portuguese,
                 (T("No way.", "De jeito nenhum."), () => VivianTalk(vivian, 2, "You're so stingy", "Que mão de vaca!", () =>
@@ -2111,8 +2161,8 @@ namespace AzureDreamsReimagined
             int portrait = stage >= 11 ? 1 : 0;
             var greeting = stage switch
             {
-                9 => ("Oh, {name}, you came.", "Ah, {name}, você veio."),
-                10 => ("Oh, {name}, I'm so happy that you came.", "Ah, {name}, que bom que você veio."),
+                9 => ("Oh, {name}, you came.", "Ah, {name}, você veio mesmo!"),
+                10 => ("Oh, {name}, I'm so happy that you came.", "Ah, {name}, que bom que você veio!"),
                 >= 11 => ("You made it!  I'm so glad.", "Você veio! Que bom."),
                 _ => ("Oh, {name}.", "Ah, {name}.")
             };
@@ -2137,9 +2187,12 @@ namespace AzureDreamsReimagined
                 string nextShow = stage == 5
                     ? "But I'm sure I'll show you better dancing next time."
                     : "But I'll be sure to show you much better dancing the next time.";
+                string nextShowPt = stage == 5
+                    ? "Mas tenho certeza de que da próxima vez vou dançar melhor."
+                    : "Mas da próxima vez eu vou dançar muito melhor, pode ter certeza.";
                 VivianTalk(vivian, portrait, "Thank you.", "Obrigada.", () =>
                     VivianAsk(vivian, portrait, "I'm not that good yet.\n" + nextShow,
-                        "Ainda não sou tão boa.\nVou dançar ainda melhor da próxima vez.",
+                        "Ainda não sou tão boa.\n" + nextShowPt,
                         (T("Sure, I look forward to it.", "Claro, vou esperar pela próxima."), () => VivianTalk(vivian, portrait,
                             "Thanks.", "Obrigada.", () => CompleteVivianStory(stage))),
                         (T("You are a great dancer!", "Você é uma ótima dançarina!"), () => VivianFirstTheaterPraise(vivian, stage, portrait))));
@@ -2148,18 +2201,22 @@ namespace AzureDreamsReimagined
 
             if (stage >= 10)
             {
-                VivianTalk(vivian, portrait, "If I knew you were coming ahead of time, {name}, I could have danced better.\nThat's too bad.",
-                    "Se eu soubesse que você vinha, {name}, teria dançado melhor.\nQue pena.", () => CompleteVivianStory(stage));
+                const string sooner = "If I knew you were coming ahead of time, {name}, I could have danced better.\nThat's too bad.";
+                const string soonerPt = "Se eu soubesse que você vinha, {name}, teria dançado melhor.\nQue pena.";
+                // Only the 0x4BC53D version is followed by Koh's "[????]".
+                if (stage == 10) VivianAsk(vivian, portrait, sooner, soonerPt, ("????", () => CompleteVivianStory(stage)));
+                else VivianTalk(vivian, portrait, sooner, soonerPt, () => CompleteVivianStory(stage));
                 return;
             }
 
-            VivianTalk(vivian, portrait, "Thank you.\nAnd for the other...\nThank you.",
-                "Obrigada.\nE pela outra coisa...\nObrigada.", () =>
+            // 0x4BBDCD: Koh answers "[????]" before she goes on.
+            VivianAsk(vivian, portrait, "Thank you.\nAnd for the other...\nThank you.",
+                "Obrigada.\nE pela outra coisa...\nObrigada.", ("????", () =>
                 VivianAsk(vivian, portrait, "I'll be sure to show you a much better show next time.",
                     "Vou fazer um espetáculo bem melhor da próxima vez.",
                     (T("Sure, I look forward to it.", "Claro, vou esperar pela próxima."), () => VivianTalk(vivian, portrait,
                         "Thanks.", "Obrigada.", () => CompleteVivianStory(stage))),
-                    (T("What was the 2nd thanks for?", "Pelo que foi o segundo agradecimento?"), () => VivianSecondTheaterThanks(vivian, stage, portrait))));
+                    (T("What was the 2nd thanks for?", "Pelo que foi o segundo agradecimento?"), () => VivianSecondTheaterThanks(vivian, stage, portrait)))));
         }
 
         private void VivianFirstTheaterPraise(NPCController vivian, int stage, int portrait)
@@ -2172,13 +2229,15 @@ namespace AzureDreamsReimagined
 
         private void VivianSecondTheaterThanks(NPCController vivian, int stage, int portrait)
         {
-            VivianTalk(vivian, portrait, "Not for your words of praise, but for you yourself.",
-                "Foi por você mesmo, não pelos elogios.", () => CompleteVivianStory(stage));
+            VivianAsk(vivian, portrait, "Not for your words of praise, but for you yourself.",
+                "Não foi pelos elogios, foi por você mesmo.", ("?????", () => CompleteVivianStory(stage)));
         }
+
+        private bool _vivianShowAdvances;
 
         private void CompleteVivianStory(int stage)
         {
-            if (stage >= StoryComplete) return;
+            if (stage >= StoryComplete || !_vivianShowAdvances) return;
             if (stage is 5 or 6)
             {
                 AdvanceTownStory("vivian", stage + 1);
@@ -2243,13 +2302,27 @@ namespace AzureDreamsReimagined
                         "Não estou feliz em ir com você... mas quero ver a Vivian dançar.", () => GhoshTalk(ghosh,
                             "Hey, guys! Wait for me!", "Ei, pessoal! Esperem por mim!", ReturnVivianToBar)))),
                 ("To the Bar!?\nDance at the Bar!?\nI'd love to dance.", "Ao bar!?\nDançar no bar!?\nEu adoraria."),
-                ("But will Madam allow me to dance there?", "Mas a Madame vai deixar eu dançar lá?"));
+                ("But will Madam allow me to dance there?", "Mas será que a Madame vai deixar eu dançar lá?"));
         }
 
         private void ReturnVivianToBar()
         {
             AdvanceTownStory("vivian", 8);
             StartCoroutine(LoadInterior(BarRoom));
+        }
+
+        private bool VivianRoseGuestTalk(NPCController ghosh)
+        {
+            var vivian = FindStoryActor("vivian");
+            if (StoryStage("vivian") == 9 && !TownSaveVariables.GetBool(VivianRoseSceneKey) && vivian)
+            {
+                StartCoroutine(PlayVivianRoseScene(vivian));
+                return true;
+            }
+            // Same departure line as the scripted scene; never expose the generic prefab fallback.
+            return GhoshTalk(ghosh, "Unfortunately, I must be going, as I have other plans today.",
+                "Infelizmente preciso ir, pois tenho outros planos hoje.",
+                () => { if (ghosh) StartCoroutine(PlayGhoshDeparture(ghosh, Vector3.right)); });
         }
 
         private IEnumerator PlayVivianRoseScene(NPCController vivian)
@@ -2414,8 +2487,7 @@ namespace AzureDreamsReimagined
                     void Arrival() => VivianTalk(vivian, 0, "Wait for me at the pool side.", "Espere por mim na beira da piscina.",
                         () => ChangePoolOutfit(vivian, AtPoolside));
                     var wotta = FindStoryActor("wookie");
-                    if (wotta) StoryTalk(wotta, "Have lots of fun!", "Divirta-se bastante!", Arrival);
-                    else Arrival();
+                    WottaGreetsDate(wotta, Arrival);
                     return true;
                 }
                 AtPoolside();

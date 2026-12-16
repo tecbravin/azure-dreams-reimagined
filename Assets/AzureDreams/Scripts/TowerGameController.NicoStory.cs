@@ -75,11 +75,11 @@ namespace AzureDreamsReimagined
             if (npc.npcId == "nico_library" && StoryRoom == LibraryRoom) return NicoLibraryConversation(npc);
             if (npc.npcId == "nico_theater" && StoryRoom == TheaterRoom)
                 return NicoPages(npc, NicoNeutral, null,
-                    ("I hear that {name} made this theater.", "Ouvi dizer que foi o {name} quem construiu este teatro."),
+                    ("I hear that {name} made this theater.", "Ouvi dizer que foi {name} quem construiu este teatro."),
                     ("Yup! It certainly has the smell of culture to it.", "Sim! Isto aqui tem mesmo cheiro de cultura."),
                     ("I truly hope this will bring more comfort to the people of this city.",
                         "Espero de verdade que isto traga mais conforto para o pessoal da cidade."),
-                    ("Man, {name} really is a cultural kind of guy.", "O {name} é mesmo um sujeito culto."));
+                    ("Man, {name} really is a cultural kind of guy.", "Poxa, {name} entende mesmo de cultura."));
 
             if (StoryRoom.Length == 0)
             {
@@ -187,14 +187,14 @@ namespace AzureDreamsReimagined
                         "{name}! Como você é insensível! Podia aprender uma coisa ou duas com o Ghosh.",
                         () => NicoTownCultureChoice(nico)))),
                 ("Hey, {name}.  Didn’t realize you were here.", "Ei, {name}. Não tinha percebido que você estava aqui."),
-                ("This city is full of dust, it makes me sick.", "Esta cidade é cheia de poeira. Não aguento mais."),
+                ("This city is full of dust, it makes me sick.", "Essa cidade vive coberta de poeira. Não aguento mais."),
                 ("It hasn’t got one bit of culture attached to it.", "Aqui não tem um pingo de cultura."),
                 ("I still remember your dad telling us all kinds of stories when we were wee kids.",
-                    "Ainda lembro do seu pai contando todo tipo de história quando éramos pequenos."),
+                    "Eu ainda lembro das histórias que seu pai contava pra gente, quando éramos pequenos."),
                 ("When he used to tell us about his adventures to get to this city Monsbaiya, the city by the tower.",
-                    "Ele contava as aventuras da viagem até Monsbaiya, a cidade ao pé da torre."),
+                    "Ele contava as aventuras da viagem até Monsbaiya, a cidade aos pés da torre."),
                 ("More than any of the stories of his courage, I enjoyed his story about a city he passed along the way.",
-                    "Mais do que as histórias sobre a coragem dele, eu gostava da história de uma cidade por onde ele passou."),
+                    "Mais do que as histórias de coragem dele, eu gostava daquela cidade por onde passou."),
                 ("In the city would be a park where the people would come to rest.",
                     "Nessa cidade, havia um parque onde as pessoas iam descansar."),
                 ("In the park would be a fountain, always spurting clear water into the air.",
@@ -210,25 +210,25 @@ namespace AzureDreamsReimagined
                         (T("You should be more feminine.", "Você devia ser mais feminina."), () => NicoPages(nico, NicoFlustered,
                             () => AdvanceTownStory("nico", NicoFirstDonation),
                             ("Whatever. You know you’re the only one that doesn’t see me as a woman!",
-                                "Tanto faz. Você é o único que não me vê como mulher!"),
+                        "Tanto faz! Você é o único que não me vê como mulher!"),
                             ("All the other guys tell me I’m cute.", "Todos os outros rapazes dizem que sou bonita."))),
                         (T("I’m plenty cultural as it is.", "Já sou culto o bastante."), () => NicoTalk(nico, NicoPlayful,
                             "If you consider yourself plenty cultural, {name}, then I would be considered plenty feminine.",
-                            "Se você se considera culto o bastante, {name}, então eu sou feminina o bastante.",
+                            "Se você já se acha culto o bastante, {name}, então eu também sou feminina o bastante.",
                             () => AdvanceTownStory("nico", NicoFirstDonation)))),
                     ("People here have trouble just getting by on their day to day lives, either emotionally or financially.",
                         "O pessoal daqui mal consegue dar conta do dia a dia, seja por problemas pessoais ou por falta de dinheiro."),
                     ("That’s why I sometimes volunteer in fund raising.", "Por isso às vezes ajudo a arrecadar doações."),
                     ("If each of us could contribute even just a little, we could make this city that much more cultural.",
-                        "Se cada um ajudasse um pouquinho, poderíamos tornar esta cidade muito mais culta."));
+                        "Se cada um ajudasse um pouquinho, dava pra deixar essa cidade bem mais culta."));
             }
 
             NicoAsk(nico, NicoNeutral, "Wouldn’t you like to see this city become a better place, {name}?",
-                "Você não gostaria que esta cidade se tornasse um lugar melhor, {name}?",
+                "Você não queria ver essa cidade ficar melhor, {name}?",
                 (T("Well, of course.", "Claro que sim."), Explain),
                 (T("Doesn’t matter.", "Tanto faz."), () => NicoTalk(nico, NicoNeutral,
                     "Right!? But at the same time, the people of this city don’t have the luxury to be as elegant.",
-                    "Pois é! Só que o pessoal desta cidade não pode se dar ao luxo de ser tão elegante.", Explain)));
+                    "Pois é! Só que o pessoal daqui não tem como viver com tanta elegância.", Explain)));
         }
 
         // TOWN.BIN 0x2CF804 selects the collection-box portrait before the donation menu.
@@ -333,7 +333,7 @@ namespace AzureDreamsReimagined
         // TOWN.BIN 0x2D2009–0x2D2498.
         private bool NicoFountainCelebration(NPCController nico) =>
             NicoPages(nico, NicoNeutral, () => NicoAsk(nico, NicoNeutral,
-                    "We owe it to Ghosh and {name} mostly.", "Devemos isso principalmente ao Ghosh e ao {name}.",
+                    "We owe it to Ghosh and {name} mostly.", "Devemos isso principalmente ao Ghosh e a {name}.",
                     (T("That’s good.", "Que bom."), () => NicoTalk(nico, NicoNeutral,
                         "Yes.", "Sim.", () => GhoshFountainCelebration(nico))),
                     (T("Yes, you owe it to me.", "Sim, deve isso a mim."), () => NicoTalk(nico, NicoPlayful,
@@ -388,7 +388,7 @@ namespace AzureDreamsReimagined
                         (T("Thank you for what?", "Obrigada pelo quê?"), () => NicoTalk(nico, NicoFlustered,
                             "I don’t know... whatever.", "Não sei... tanto faz.", done)),
                         (T("You’re welcome.", "De nada."), () => NicoTalk(nico, NicoPlayful, "Ha, ha.", "Ha, ha.", done)))),
-                _ => NicoTalk(nico, NicoPlayful, "{name} is very cultured.", "O {name} é muito culto.", done)
+                _ => NicoTalk(nico, NicoPlayful, "{name} is very cultured.", "{name} entende bastante de cultura.", done)
             };
         }
 
@@ -529,6 +529,7 @@ namespace AzureDreamsReimagined
 
         private bool NicoHouseSmallTalk(NPCController nico, int stage)
         {
+            if (stage == StoryComplete && NicoCultureTalk(nico)) return true;
             if (stage == StoryComplete)
                 return NicoAsk(nico, NicoPlayful, "{name}, which do you prefer, girls or adventures?",
                     "{name}, o que você prefere, garotas ou aventuras?",
@@ -669,17 +670,8 @@ namespace AzureDreamsReimagined
             }
 
             // TOWN.BIN 0x415BE9–0x416057, 0x4160EB–0x41635E.
-            NicoPages(nico, NicoNeutral, () => NicoAsk(nico, NicoNeutral, "Are you going to the tower today too?",
-                    "Você vai à torre hoje também?",
-                    (T("Yes I’m going", "Sim, eu vou."), () => NicoPages(nico, NicoNeutral, null,
-                        ("Is that so, well, be careful.", "É mesmo? Bom, tome cuidado."),
-                        ("Don’t exhaust yourself.", "Não se esgote."),
-                        ("Don’t give up, but at the same time be careful right to the end.",
-                            "Não desista, mas tome cuidado até o fim."),
-                        ("I do worry about you.", "Eu me preocupo mesmo com você."))),
-                    (T("I’m not going", "Não vou."), () => NicoTalk(nico, NicoPlayful,
-                        "That’s great! You’ve got to get some rest once in a while.",
-                        "Que bom! Você precisa descansar de vez em quando.", () => WeedyHomeReply("Yup!", "Isso!")))),
+            // Her question about the tower comes later, in the living room (TowerGameController.HomeGirlfriends.cs).
+            NicoPages(nico, NicoNeutral, null,
                 ("Hey, {name}!", "Ei, {name}!"),
                 ("Get up. What’s keeping you in bed for so long.", "Levante. Por que está demorando tanto para sair da cama?"),
                 ("That’s no good. You sleeeeepy head!", "Assim não dá, seu dorminhoco!"));

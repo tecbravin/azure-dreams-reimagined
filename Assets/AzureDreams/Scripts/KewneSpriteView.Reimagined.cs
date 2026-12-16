@@ -121,7 +121,7 @@ namespace AzureDreamsReimagined
             _hdProperties ??= new MaterialPropertyBlock();
             _renderer.GetPropertyBlock(_hdProperties);
             _hdProperties.SetFloat(HdSpriteId, active ? 1f : 0f);
-            _renderer.SetPropertyBlock(_hdProperties);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, _hdProperties);
         }
 
         private static bool ValidateHdLayout(HdLayout layout, Texture2D atlas)

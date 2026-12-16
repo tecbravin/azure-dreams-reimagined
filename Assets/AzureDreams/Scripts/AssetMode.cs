@@ -130,6 +130,31 @@ namespace AzureDreamsReimagined
             return LoadLocal<T>(alias);
         }
 
+        /// <summary>Loads streamed textures under an explicit owner lease; legacy callers remain pinned for safety.</summary>
+        public static T LoadForOwner<T>(string path, Object owner) where T : Object
+        {
+            // Matching layout JSON must not silently acquire a legacy texture pin.
+            if (IsReimagined && owner && !string.IsNullOrEmpty(path) && typeof(T) == typeof(TextAsset) &&
+                StreamedTextures.IsArtRefreshPath(path))
+            {
+                string atlasKey = path.EndsWith("/Animations", StringComparison.Ordinal)
+                    ? path.Substring(0, path.Length - "/Animations".Length) + "/Sprites" : path;
+                if (StreamedTextures.Handles(atlasKey))
+                    return StreamedTextures.GetForOwner(atlasKey, owner)
+                        ? LoadLocal<T>(OverlayFolder + "/" + path) ?? LoadLocal<T>(path) : LoadLocal<T>(path);
+            }
+            if (IsReimagined && owner && !string.IsNullOrEmpty(path) && typeof(T) == typeof(Texture2D) && StreamedTextures.Handles(path))
+            {
+                var streamed = StreamedTextures.GetForOwner(path, owner) as T;
+                if (streamed) return streamed;
+                var fallback = LoadLocal<T>(path);
+                if (fallback) return fallback;
+                string fallbackAlias = ResolveArchivedTextureAlias(path);
+                return fallbackAlias == null ? null : LoadLocal<T>(fallbackAlias);
+            }
+            return Load<T>(path);
+        }
+
         private static readonly System.Collections.Generic.HashSet<Object> PrologueResources = new();
 
         internal static T LoadLocal<T>(string path) where T : Object

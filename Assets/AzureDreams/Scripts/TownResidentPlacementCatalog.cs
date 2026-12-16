@@ -36,7 +36,7 @@ namespace AzureDreamsReimagined
             new("Interior_01_koh_house_1", "weedy", 0, 17, 11),
             new("Interior_02_koh_house_2", "wreath", 0, 33, 12),
             new("Interior_02_koh_house_2", "weedy", 0, 26, 12),
-            new("Interior_03_koh_house_3", "wreath", 0, 53, 12),
+            new("Interior_03_koh_house_3", "wreath", 0, 26, 13),
             new("Interior_03_koh_house_3", "weedy", 0, 46, 15),
             new("Interior_06_casino_2", "fur", 0, 20, 9),
             // Three tiles down-screen (+Z), one right (-X) from the attendant.

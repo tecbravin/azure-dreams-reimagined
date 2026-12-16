@@ -17,7 +17,7 @@ namespace AzureDreamsReimagined
         private void AddRestaurantEntranceWallCollision(TownInteriorScene room)
         {
             if (!room || room.interiorId != "Interior_0e_restaurant") return;
-            _townBuildings.AddRange(RestaurantEntranceWall);
+            AddTownBuildings(RestaurantEntranceWall);
         }
     }
 }

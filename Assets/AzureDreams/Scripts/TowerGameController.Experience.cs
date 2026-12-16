@@ -452,13 +452,18 @@ namespace AzureDreamsReimagined
             string killer = TowerCombatName(finisher);
             finisher.Experience = Math.Max(finisher.Experience,
                 ExperienceThresholds[ClampActorLevel(finisher.Level) - 1]);
-            int health = monster.Health;
+            int health = monster.Health, level = finisher.Level;
             AddExperience(finisher, reward, ref health);
+            // Owner rule for the second tower: a level gained from another monster restores all HP.
+            bool raised = InSecondTower && finisher.Level > level;
+            if (raised) health = finisher.MaxHp;
             monster.Health = health;
             finisher.Hp = StatByte(health);
             _creatures[index] = monster;
-            return T($"{killer} defeats {defeatedName} and gains {reward} XP.",
+            string report = T($"{killer} defeats {defeatedName} and gains {reward} XP.",
                 $"{killer} derrota {defeatedName} e ganha {reward} XP.");
+            return raised ? JoinTowerMessages(report, T($"{killer} reaches level {finisher.Level} and recovers all HP!",
+                $"{killer} chegou ao nível {finisher.Level} e recuperou todos os PV!")) : report;
         }
 
         private string DescribeDefeatAndGrantExperience(ActorRecord defeated, ActorRecord finisher)

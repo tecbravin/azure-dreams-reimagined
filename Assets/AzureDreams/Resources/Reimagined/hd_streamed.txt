@@ -17,6 +17,8 @@ Media/Reimagined/Portraits/Dialogue/Cherrl_variant2_frame0	1256	1256	1	2	1	0	0
 Media/Reimagined/Portraits/Dialogue/Cherrl_variant2_frame1	1256	1256	1	2	1	0	0
 Media/Reimagined/Portraits/Dialogue/Cherrl_variant2_frame2	1256	1256	1	2	1	0	0
 Media/Reimagined/Portraits/Dialogue/Cherrl_variant3_frame0	1256	1256	1	2	1	0	0
+Media/Reimagined/Portraits/Dialogue/Cherrl_variant5_frame0	1024	1024	1	2	1	0
+Media/Reimagined/Portraits/Dialogue/Cherrl_variant5_frame1	1024	1024	1	2	1	0
 Media/Reimagined/Portraits/Dialogue/Cherrl_variant6_frame0	1256	1256	1	2	1	0	0
 Media/Reimagined/Portraits/Dialogue/Cherrl_variant6_frame1	1256	1256	1	2	1	0	0
 Media/Reimagined/Portraits/Dialogue/Cherrl_variant6_frame2	1256	1256	1	2	1	0	0
@@ -306,7 +308,7 @@ Monsters/HD/Weadog	2880	2304	1	2	1	0	0
 Monsters/HD/Weadog_VariantMask	1440	1152	1	2	1	1	0
 Monsters/HD/Zu	2880	2304	1	2	1	0	0
 Monsters/HD/Zu_VariantMask	1440	1152	1	2	1	1	0
-Town/AuraBike/Bike	2048	4096	1	2	1	0	0
+Tower/Retail/Beldo/BossHD	4096	2012	0	1	1	0
 Town/BuildingExteriors/005e4c22f9b4e3bfed907d523dfa00415df8186e98bf553afdec94ae4aace6b4	1024	1024	1	2	1	0	1
 Town/BuildingExteriors/018135512d50e5869816db4be3e0f579504a67599d21721186885a46d44a016a	1024	1024	1	2	1	0	0
 Town/BuildingExteriors/019d66becc789c76b753d6227103ad01571e4af371c0bbff77fb7016b91b8731	1024	1024	1	2	1	0	1
@@ -1999,6 +2001,7 @@ Town/Residents/Retail/silver	2592	972	1	2	1	0	0
 Town/Residents/Retail/sinn	2592	972	1	2	1	0	0
 Town/Residents/Retail/slot79	2592	972	1	2	1	0	0
 Town/Residents/Retail/slot80	2592	972	1	2	1	0	0
+Town/Residents/Retail/slot81	2592	648	1	2	1	0	0
 Town/Residents/Retail/slot82	2592	972	1	2	1	0	0
 Town/Residents/Retail/sun	2592	972	1	2	1	0	0
 Town/Residents/Retail/tonka	2592	972	1	2	1	0	0

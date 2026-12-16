@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using AzureDreams.Core;
 using UnityEngine;
 
@@ -47,8 +47,8 @@ namespace AzureDreamsReimagined
             npc.npcId = "roost";
             npc.ConfigureConversation(_townFlow.State);
             _townPeople.Add(npc);
-            _npcCells.Add(cell);
-            _townBuildings.Add(new Rect(cell.x - .38f, cell.y - .30f, .76f, .60f));
+            AddNpcCell(cell);
+            AddTownBuilding(new Rect(cell.x - .38f, cell.y - .30f, .76f, .60f));
 
             // Pixel-art sprite bank (Tools/generate_roost_sprite.py): idle in 4 directions.
             RetailResidentBanks.ApplyBank(root, "roost");

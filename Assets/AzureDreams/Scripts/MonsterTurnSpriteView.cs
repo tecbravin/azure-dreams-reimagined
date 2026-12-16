@@ -59,6 +59,12 @@ namespace AzureDreamsReimagined
         private bool _ghostApplied;
         // Stealth invisibility: translucent instead of hidden (retail fades the colour, +0xA6 flag).
         public void SetGhost(float alpha) => _ghost = Mathf.Clamp01(alpha);
+
+        internal void SetGoldenPalette()
+        {
+            _awakeColor = new Color(1f, 0.84f, 0.3f, 1f);
+            if (_renderer) _renderer.color = _awakeColor;
+        }
         private float _sleepStartedAt;
         private float _defeatStartedAt;
 
@@ -488,6 +494,7 @@ namespace AzureDreamsReimagined
 
         internal void BeginAction(Vector2Int direction, bool casting)
         {
+            EndKillerSpecial();
             if (_defeated) return;
             _direction = direction;
             _casting = casting;
@@ -548,7 +555,8 @@ namespace AzureDreamsReimagined
         private void LateUpdate()
         {
             if (!_renderer || (_frames == null && _communityFrames.Count == 0 && _beldoSprites == null)) return;
-            var camera = Camera.main;
+            if (!Rendering.ActorVisualBudget.IsVisible(_renderer, transform.position)) return;
+            var camera = Rendering.ActorVisualBudget.Camera;
             float angle = Mathf.Atan2(_direction.x, _direction.y) * Mathf.Rad2Deg;
             if (camera) angle -= camera.transform.eulerAngles.y;
             int octant = Mathf.RoundToInt(angle / 45f) & 7;
@@ -659,6 +667,8 @@ namespace AzureDreamsReimagined
                 transform.localPosition += localOffset - _previousLunge;
                 _previousLunge = localOffset;
             }
+            if (!hit) PresentKillerSpecial(_progress);
+            else EndKillerSpecial();
         }
 
         internal bool CycloneView => IsCyclone;

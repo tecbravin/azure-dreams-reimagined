@@ -82,7 +82,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < rawCount + herbCount; i++) _inventoryOrder.Add(i);
             if (_inventoryAlphabetical)
             {
-                var compare = System.Globalization.CultureInfo.GetCultureInfo(GameLanguage.Portuguese ? "pt-BR" : "en").CompareInfo;
+                var compare = System.Globalization.CultureInfo.GetCultureInfo(GameLanguage.CurrentCode).CompareInfo;
                 string Name(int i) => i < rawCount ? InventoryItemName(_inventoryEntries[i]) : T("Medicinal Herb", "Erva medicinal");
                 _inventoryOrder.Sort((left, right) =>
                 {
@@ -110,14 +110,13 @@ namespace AzureDreamsReimagined
                 ItemKind.Fruit => true,
                 // The Acid Rain ball can never be handed to a familiar.
                 ItemKind.Ball => !IsAcidRainBall(item),
-                ItemKind.Sword => IsTrollWeapon(item),
-                _ => IsMeat(item)
+                _ => !IsKeptFromFamiliar(item)
             };
 
         private bool CanGiveToFamiliar(DungeonItemEntry item) =>
-            (_area==Area.Town && _bagFamiliars.Exists(f=>GiveRecipientAvailable(f.Actor) && (!IsTrollWeapon(item)||IsTroll(f.Actor)))) ||
+            (_area==Area.Town && _bagFamiliars.Exists(f=>GiveRecipientAvailable(f.Actor))) ||
             (_area == Area.Town && _familiarDefinition && item != null &&
-                (item.Kind != ItemKind.Ball || TeachesFamiliar(item)) && (!IsTrollWeapon(item) || IsTroll(_familiarActor))) ||
+                (item.Kind != ItemKind.Ball || TeachesFamiliar(item))) ||
             _familiar != null ||
             (item != null && IsGiveableToFamiliar(item) && CanFeedCarriedFamiliar(item)) ||
             (IsTrollWeapon(item) && IsTroll(_blueCollarAlly?.Actor));
@@ -191,9 +190,9 @@ namespace AzureDreamsReimagined
             {
                 bool canAct = (curesImmobilization || !ItemImmobilized(_playerActor)) &&
                     !SlowBlocksAction(_playerActor) && (!familiarCasting || !SlowBlocksAction(_familiarActor));
-                // Wind Crystal departs before actor planning: no enemy/familiar gets an action,
+                // First-tower Wind Crystal departs before actor planning: no enemy/familiar gets an action,
                 // movement, MP expense or deferred command on the departure turn.
-                if (canAct && windCrystal)
+                if (canAct && windCrystal && !InSecondTower)
                 {
                     if (_turnBusy || _returnMagicPlaying) return false;
                     action();
@@ -245,6 +244,7 @@ namespace AzureDreamsReimagined
             _sacredTiles.Clear();
             _demoItemsConvertedToGold = false;
             _returnWithCrystal = false;
+            if (_area != Area.Tower) ResetWindCrystalCharge();
             _reflectionTurns = _holyBellTurns = 0;
             foreach (var timer in new[] { _mpProtection, _doubleMpCost })
             {
@@ -408,7 +408,7 @@ namespace AzureDreamsReimagined
                 return;
             }
             bool usingSand = item.Kind == ItemKind.Sand;
-            if (usingSand && SandUpgradeTarget(item) == null) return;
+            if (usingSand && SandUpgradeTarget(item) == null) { ReportNoAppropriateEquipment(); return; }
             bool curesImmobilization = !giving && item.Kind == ItemKind.Herb &&
                 (item.Subtype == 5 || (item.Subtype == 4 && Combat.HasStatus(_playerActor, StatusId.SLEEP)));
             ScheduleInventoryAction(() =>
@@ -455,7 +455,7 @@ namespace AzureDreamsReimagined
                     !inventory.ConsumeDungeonItem(sourceIndex, ItemKind.Scroll)) return;
             }
 
-            actor.Hp = StatByte(Mathf.Max(1, (current ? FamiliarMaxHealth : actor.MaxHp) * 3 / 10));
+            actor.Hp = StatByte((current ? FamiliarMaxHealth : actor.MaxHp) / 2 + 1);
             PlayRetailSound(RetailSfx.Restore);
             string name = reserve?.Name ?? FamiliarDisplayName;
             if (current)

@@ -13,6 +13,9 @@ namespace AzureDreamsReimagined
         private const int BarryRowsPerPage = 5;
         private const byte ShopMedicinalHerbSubtype = 15;
         private const int ShopMedicinalHerbPrice = 20;
+        // Owner's item (2026-12-15), inspired by the disc's unused "Bundled Medicinal": a Medicinal Herb that heals 100.
+        private const byte BundledHerbsSubtype = 16;
+        private const int BundledHerbsPrice = 100;
         private const int HushMedicinalHerbPrice = 15;
         private static readonly (byte Kind, byte Subtype, int Price) ShopMedicinalHerb =
             (ItemKind.Herb, ShopMedicinalHerbSubtype, HushMedicinalHerbPrice);
@@ -28,6 +31,7 @@ namespace AzureDreamsReimagined
         {
             (ItemKind.Sword, 3, 200, 0),
             (ItemKind.Herb, ShopMedicinalHerbSubtype, ShopMedicinalHerbPrice, 0),
+            (ItemKind.Herb, BundledHerbsSubtype, BundledHerbsPrice, 0),
             (ItemKind.Wand, 1, 20, 0),       // Wooden Wand
             (ItemKind.Shield, 1, 100, 0),    // Wood Shield
             (ItemKind.Sword, 2, 100, 0),     // Copper Sword
@@ -213,7 +217,7 @@ namespace AzureDreamsReimagined
         {
             var stock = StockOffer(index);
             if (stock.Kind == ItemKind.Herb)
-                return new DungeonItemEntry(stock.Subtype, stock.Kind, 20, 0);
+                return new DungeonItemEntry(stock.Subtype, stock.Kind, (sbyte)(stock.Subtype == BundledHerbsSubtype ? 100 : 20), 0);
             return ItemSystem.CreateFloorItem(stock.Subtype, stock.Kind, 0);
         }
 
@@ -248,6 +252,7 @@ namespace AzureDreamsReimagined
                     CurrentItemResalePrice(items[offer.Index]) != offer.Price || _gold > int.MaxValue - offer.Price ||
                     !_townInventory.ConsumeDungeonItem(offer.Index, offer.Item.Kind)) return;
                 _gold += offer.Price;
+                OnTownItemSold(offer.Item.Kind, offer.Item.Subtype);
             }
 
             PersistTownProgress();

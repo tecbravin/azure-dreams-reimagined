@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace AzureDreamsReimagined
@@ -33,6 +33,16 @@ namespace AzureDreamsReimagined
             ["library_reader_man"] = "nouhuko",
             ["rhodes_butler"] = "slot80",
             ["shin"] = "sinn",
+            ["windmill_shin"] = "sinn",
+            ["windmill_farmer"] = "nouhuko",
+            ["temple_romi"] = "romi",
+            ["temple_aunt"] = "obasan",
+            ["temple_dai"] = "dai",
+            ["temple_kicca"] = "kicca",
+            ["library_dai"] = "dai",
+            ["library_kicca"] = "kicca",
+            ["library_hal"] = "hal",
+            ["family_uncle"] = "ozisan", // speaker 46, TOWN.BIN 0x66C147
             ["nico"] = "niko",
             ["selfi"] = "selfy", // Civilian outfit in town; tower visitors explicitly equip her.
             ["patty"] = "paty",
@@ -58,6 +68,7 @@ namespace AzureDreamsReimagined
             ["race_bet"] = "bet",
             ["arcade_bet"] = "bet",
             ["bowling_gambler"] = "bet",
+            ["carpenter_bet"] = "bet",
             // Arcade attendant: speaker 0x2B in the arcade scripts (TOWN.BIN 0x4B2059 / 0x4B4011) = person slot 43,
             // F_act_setumeiin ("explainer").
             ["arcade_attendant"] = "setumeiin",
@@ -121,9 +132,24 @@ namespace AzureDreamsReimagined
             ["theater_kid_1"] = "miru",
             ["theater_kid_2"] = "kiku",
             ["theater_dancer_1"] = "odori1",
-            ["theater_dancer_2"] = "odori2",
-            ["theater_dancer_3"] = "odori3",
-            ["theater_dancer_4"] = "odori4",
+            // The original stage is Vivian, Mie, Kei, odori1 and odori2 (records at TOWN.BIN 0x4A2034).
+            ["theater_dancer_2"] = "mie",
+            ["theater_dancer_3"] = "kei",
+            ["theater_dancer_4"] = "odori2",
+            ["mie"] = "mie",
+            ["kei"] = "kei",
+            ["ett"] = "ett",
+            // On the disc but never placed by the original (TowerGameController.ForgottenResidents.cs).
+            ["extra_casino_bunny"] = "slot81",
+            ["extra_clinic_aunt"] = "obasan",
+            ["extra_stall_aunt"] = "obasan",
+            ["extra_clinic_hunter"] = "hunter4",
+            ["extra_smith_hunter"] = "hunter4",
+            ["extra_fountain_baba"] = "baba",
+            ["theater_baba"] = "baba",
+            ["extra_stall_customer"] = "kyaku",
+            ["extra_arcade_customer"] = "kyaku",
+            ["extra_bowling_customer"] = "kyaku",
             ["pool_heckler_little"] = "pool_otouto",
             ["nico_dad"] = "nikotiti",
             ["grandpa"] = "gigi",
@@ -165,18 +191,24 @@ namespace AzureDreamsReimagined
         private const int CherrlNurseDebutStage = 10;
         private const int CherrlNurseFlag = 4605; // Fp_cheriru_kangofu
 
-        internal static bool CherrlWearsNurseOutfit() =>
-            TownSaveVariables.GetInt("town.story.cherrl.stage") >= CherrlNurseDebutStage &&
-            TownRetailScriptFlags.CreatePersistent().IsFlagSet(CherrlNurseFlag);
+        internal static bool CherrlWearsNurseOutfit()
+        {
+            int stage = TownSaveVariables.GetInt("town.story.cherrl.stage");
+            // Stages13/14 are the home/mascot branch, not later nursing stages.
+            // Also repair presentation in older saves carrying a stale nursing flag.
+            return (stage is >= CherrlNurseDebutStage and <= 12 || stage == 100) &&
+                TownRetailScriptFlags.CreatePersistent().IsFlagSet(CherrlNurseFlag);
+        }
 
         internal static bool ApplyBank(GameObject instance, string bank)
         {
             if (!instance || string.IsNullOrEmpty(bank)) return false;
             string path = Folder + bank;
-            var atlas = AssetMode.Load<Texture2D>(path);
-            var data = AssetMode.Load<TextAsset>(path);
-            if (!atlas || !data) return false;
             var retail = instance.GetComponent<RetailTownResidentSpriteView>();
+            if (!retail) retail = instance.AddComponent<RetailTownResidentSpriteView>();
+            var atlas = AssetMode.LoadForOwner<Texture2D>(path, retail);
+            var data = AssetMode.LoadForOwner<TextAsset>(path, retail);
+            if (!atlas || !data) return false;
             if (retail && retail.UsesArt(atlas, data, path)) return true;
             if (!RetailTownResidentSpriteView.HasHdResidentArt(bank) || !AssetMode.IsReimagined) atlas.filterMode = FilterMode.Point;
 
@@ -193,6 +225,12 @@ namespace AzureDreamsReimagined
 
             if (!retail) retail = instance.AddComponent<RetailTownResidentSpriteView>();
             retail.ConfigureArt(atlas, data, RetailTownResidentSpriteView.TownPixelsPerUnit, path);
+            if (instance.TryGetComponent<Rendering.ActorSpriteDepth>(out var depth))
+            {
+                depth.SoftenFaceShadows = bank is "cheril_bed" or "cheril_window" or "cheril_recovery" or "nerdia";
+                depth.IgnoreCloudShadow = depth.SoftenFaceShadows || bank is "cheril" or "pool_cheril" or
+                    "obasan" or "pool_obasan" or "pool_gigi";
+            }
             if (instance.TryGetComponent<ActorLocomotionView>(out var locomotion))
                 locomotion.UseRetailTownSprite(retail);
             return true;

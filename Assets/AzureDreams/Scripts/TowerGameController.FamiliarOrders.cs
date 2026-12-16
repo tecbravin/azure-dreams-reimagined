@@ -96,7 +96,7 @@ namespace AzureDreamsReimagined
             int world = System.Array.IndexOf(FormationDirections, FormationWorldOffset(screen));
             if (world < 0) return false;
             bool blue = actor == _blueCollarAlly?.Actor;
-            return ((world - KohFormationFacing) & 7) != CollarFormationDirection(!blue);
+            return FormationSlotAvailable((world - KohFormationFacing) & 7, CollarFormationDirection(!blue), HasBlueCollar);
         }
 
         private void OpenFamiliarFormation(ActorRecord actor)
@@ -356,9 +356,11 @@ namespace AzureDreamsReimagined
             // Koh in the centre.
             var koh = new Rect(centre.x - size * .5f, centre.y - size * .5f, size, size);
             DrawDialogueFrame(koh);
-            if (KohStatusFacesTexture() is { } faces)
+            if (KohHastePortrait() is { } haste)
+                GUI.DrawTexture(new Rect(koh.x + 4f, koh.y + 4f, size - 8f, size - 8f), haste, ScaleMode.ScaleToFit, true);
+            else if (KohStatusFacesTexture() is { } faces)
             {
-                int face = KohStatusFace();
+                int face = Mathf.Min(9, KohStatusFace());
                 GUI.DrawTextureWithTexCoords(new Rect(koh.x + 4f, koh.y + 4f, size - 8f, size - 8f), faces,
                     new Rect(face % 5 * 32 / 160f, 1f - (face / 5 * 32 + 32f) / 64f, 32f / 160f, .5f));
             }
@@ -453,10 +455,8 @@ namespace AzureDreamsReimagined
             if (_familiarOrderPicker != FamiliarOrderPicker.Fusion || preview == null)
                 DrawActorStatus(stats, blue ? _blueCollarFamiliar.Name : FamiliarDisplayName, actor, true,
                     blue ? actor.Hp : _familiarHealth, actor.MaxHp, actor.CurrentAttack, actor.CurrentDefense);
-            if (!_mobileControls) DrawInventoryText(new Rect(stats.x + 10f, stats.yMax + 6f, stats.width - 20f, 23f),
-                _familiarOrderPicker == FamiliarOrderPicker.None
-                    ? InventoryCharacterHint
-                    : WithInteractHint("Confirm", "Confirmar") + "   " + WithCancelHint("Back", "Voltar"), _messageStyle);
+            if (!_mobileControls) DrawFamiliarMenuHelp(new Rect(stats.x + 10f, stats.yMax + 6f, stats.width - 20f,
+                Mathf.Max(0f, _familiarMenuHeight - stats.yMax - 18f)), FamiliarControlsHelp);
 
             var orders = OrdersFor(actor);
             if (_familiarOrderPicker == FamiliarOrderPicker.Fusion)
@@ -537,8 +537,9 @@ namespace AzureDreamsReimagined
                     if (!IsFamiliarLost(actor)) OpenFamiliarOrderPicker(actor);
                 }
             }
-            DrawInventoryText(new Rect(panel.x + 10f, panel.y + 44f + orderCount * 30f, panel.width - 20f, 38f),
-                FamiliarAiLabel(actor == _familiarActor && _familiarWaiting ? FamiliarAi.Wait : orders.Ai), _messageStyle);
+            DrawFamiliarMenuHelp(new Rect(panel.x + 10f, panel.y + 44f + orderCount * 30f, panel.width - 20f,
+                Mathf.Max(0f, _familiarMenuHeight - panel.y - 52f - orderCount * 30f)),
+                FamiliarAiLabel(actor == _familiarActor && _familiarWaiting ? FamiliarAi.Wait : orders.Ai));
         }
 
         private (Vector2Int Step, int Attack) PlanFamiliarTurn(ActorRecord actor, GameObject view, Vector2Int from,
@@ -741,7 +742,7 @@ namespace AzureDreamsReimagined
 
         private bool FamiliarOrderCellOpen(ActorRecord actor, Vector2Int cell, Vector2Int kohDestination,
             Vector2Int? reserved, Vector2Int? otherDestination, bool avoidTraps = true) =>
-            cell != kohDestination && cell != reserved && cell != otherDestination && cell != _stairCell &&
+            cell != kohDestination && cell != reserved && cell != otherDestination && cell != _stairCell && !IsSacredTile(cell) &&
             (!_familiar || actor == _familiarActor || cell != _familiarCell) && !CreatureClaims(cell) &&
             !_thrownEggs.Exists(ally => ally.Actor != actor && ally.View && ally.Cell == cell) &&
             (!avoidTraps || !IsRevealedActiveTrap(cell));
@@ -836,8 +837,10 @@ namespace AzureDreamsReimagined
                 var direction = cell == from ? _towerFacing : cell - from;
                 QueueMonsterSpriteAction(view, direction, casting: true);
                 int element = UnitElement(actor);
-                QueueSpellCue(spell, element, from, cell);
-                _spellImpactAction += () => ResolveCrystalBall(spell, element, actor, target, from, cell, direction, from, level);
+                bool reflected = target != actor && MonsterMirrorActive(target);
+                QueueSpellCue(spell, element, from, reflected ? from : cell, reflected ? cell : null);
+                _spellImpactAction += () => ResolveCrystalBall(spell, element, actor, reflected ? actor : target, from,
+                    reflected ? from : cell, direction, from, level);
                 return true;
             }
         }

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using AzureDreams.Core;
 using UnityEngine;
 
@@ -87,7 +87,7 @@ namespace AzureDreamsReimagined
                 view.Face(Vector2.down);
                 view.SetDowned(true);
             }
-            _npcCells.Add(_fallenKewneCell);
+            AddNpcCell(_fallenKewneCell);
         }
 
         private bool TryFindFallenKewneCell(Vector2Int home, out Vector2Int cell)
@@ -120,7 +120,7 @@ namespace AzureDreamsReimagined
             thrown = false;
             if (!_fallenKewne || _fallenKewneRevived || _carriedItem == null ||
                 _carriedItem.Kind is not (ItemKind.Herb or ItemKind.Fruit)) return false;
-            if (!_npcCells.Remove(_fallenKewneCell)) return false;
+            if (!RemoveNpcCell(_fallenKewneCell)) return false;
             bool reaches = false;
             Vector3 end = CellPosition(_fallenKewneCell) -
                 new Vector3(direction.x, 0f, direction.y).normalized * 0.33f;
@@ -147,7 +147,7 @@ namespace AzureDreamsReimagined
                 else
                     thrown = ThrowInventoryItem(_fallenKewneActor, _fallenKewneCell, _fallenKewneCell, end);
             }
-            _npcCells.Add(_fallenKewneCell);
+            AddNpcCell(_fallenKewneCell);
             return reaches;
         }
 
@@ -239,7 +239,7 @@ namespace AzureDreamsReimagined
             TownSaveVariables.SetString(DepartedKewneRecordKey, "");
             PlayRetailSound(RetailSfx.Summon);
             SpawnFx(_fxMagic, CellPosition(_fallenKewneCell));
-            _npcCells.Remove(_fallenKewneCell);
+            RemoveNpcCell(_fallenKewneCell);
             RemoveGenerated(_fallenKewne);
             ResetFallenKewne();
             RefreshInventoryCommands();

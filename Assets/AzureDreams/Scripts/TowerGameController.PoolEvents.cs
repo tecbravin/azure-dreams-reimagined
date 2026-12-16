@@ -42,8 +42,7 @@ namespace AzureDreamsReimagined
         {
             if (!npc) return false;
             var bank = PoolSwimsuitBank(npc.npcId);
-            var atlas = bank == null ? null : AssetMode.Load<Texture2D>(RetailResidentBanks.Folder + bank);
-            return atlas && npc.GetComponent<RetailTownResidentSpriteView>() is { } view && view.UsesAtlas(atlas)
+            return bank != null && npc.GetComponent<RetailTownResidentSpriteView>() is { } view && view.UsesResidentPath(RetailResidentBanks.Folder + bank)
                 || npc.TryGetComponent<PoolAttireView>(out _);
         }
 
@@ -64,7 +63,8 @@ namespace AzureDreamsReimagined
                 if (MiaStage() == MiaPoolDate && FindStoryActor("mia") is { } mia)
                 {
                     _poolEntrySceneChecked = true;
-                    return MiaPoolConversation(mia);
+                    WottaGreetsDate(FindStoryActor("wookie"), () => MiaPoolConversation(mia));
+                    return true;
                 }
                 if (TownSaveVariables.GetInt(VivianPoolDateKey) == 1)
                 {
@@ -103,11 +103,32 @@ namespace AzureDreamsReimagined
             if (!npc) yield break;
             // The northern deck (Z=15) skirts the water rectangle X18..29/Z18..30.
             var lane = new Vector3(npc.transform.position.x, npc.transform.position.y, 15f);
-            yield return PlayStoryWalk(npc, lane, Mathf.Max(.15f, Vector3.Distance(npc.transform.position, lane) / 3.5f));
+            yield return PoolOutfitWalkLeg(npc, lane);
             if (!npc) yield break;
             lane = new Vector3(destination.x, destination.y, 15f);
-            yield return PlayStoryWalk(npc, lane, Mathf.Max(.15f, Vector3.Distance(npc.transform.position, lane) / 3.5f));
-            if (npc) yield return PlayStoryWalk(npc, destination, Mathf.Max(.15f, Vector3.Distance(npc.transform.position, destination) / 3.5f));
+            yield return PoolOutfitWalkLeg(npc, lane);
+            if (npc) yield return PoolOutfitWalkLeg(npc, destination);
+        }
+
+        private IEnumerator PoolOutfitWalkLeg(NPCController npc, Vector3 target)
+        {
+            if (!npc) yield break;
+            // Keep the dialogue actor alive/enabled throughout the clothing change.
+            // PlayStoryWalk disables NPCController, whose OnDisable cancels dialogue.
+            var view = npc.GetComponent<ActorLocomotionView>();
+            var from = npc.transform.position;
+            var direction = target - from;
+            direction.y = 0f;
+            float duration = Mathf.Max(.15f, direction.magnitude / 3.5f);
+            for (float elapsed = 0f; npc && InRestoredPool && elapsed < duration; elapsed += Time.unscaledDeltaTime)
+            {
+                npc.transform.position = Vector3.Lerp(from, target, elapsed / duration);
+                view?.Present(direction, elapsed * 4f, true);
+                yield return null;
+            }
+            if (!npc) yield break;
+            if (InRestoredPool) npc.transform.position = target;
+            view?.Present(direction, 0f, false);
         }
 
         private IEnumerator PlayPoolOutfitChange(NPCController npc, Action next, Vector3? returnTo = null)
@@ -118,22 +139,36 @@ namespace AzureDreamsReimagined
             // each at X20 and X22). Koh uses the X20 one; the women go through the other door.
             bool male = npc.npcId.Contains("ghosh") || npc.npcId == "wookie";
             var changing = new Vector3(male ? PoolChangingRoomPosition.x : PoolWomenChangingRoomX, home.y, PoolChangingRoomPosition.z);
+            Renderer[] hidden = null;
+            bool[] wasEnabled = null;
             try
             {
                 yield return PoolDeckWalk(npc, changing);
                 if (!npc || !InRestoredPool) yield break;
-                npc.gameObject.SetActive(false);
+                // Hide only Mia/the bather's presentation. Deactivating the NPC also
+                // cancels dialogue and fires unrelated OnDisable handlers mid-scene.
+                hidden = npc.GetComponentsInChildren<Renderer>(true);
+                wasEnabled = new bool[hidden.Length];
+                for (int i = 0; i < hidden.Length; i++)
+                {
+                    wasEnabled[i] = hidden[i].enabled;
+                    hidden[i].enabled = false;
+                }
                 yield return new WaitForSecondsRealtime(.35f);
                 if (!npc || !InRestoredPool) yield break;
+                for (int i = 0; i < hidden.Length; i++)
+                    if (hidden[i]) hidden[i].enabled = wasEnabled[i];
+                hidden = null;
                 ApplyPoolPresentation(npc);
-                npc.gameObject.SetActive(true);
                 yield return PoolDeckWalk(npc, home);
                 if (npc && _player)
                     npc.GetComponent<ActorLocomotionView>()?.Present(_player.transform.position - npc.transform.position, 0f, false);
             }
             finally
             {
-                if (npc) npc.gameObject.SetActive(true);
+                if (hidden != null)
+                    for (int i = 0; i < hidden.Length; i++)
+                        if (hidden[i]) hidden[i].enabled = wasEnabled[i];
                 _poolSceneAnimating = false;
             }
             if (npc && InRestoredPool) next?.Invoke();
@@ -142,7 +177,9 @@ namespace AzureDreamsReimagined
         // Mia's pool date (TOWN.BIN 0x536A0A–0x536E39): the command blocks between the lines are not decoded. After
         // changing she walks over to Koh (MiaPoolConversation) and, after "I'm so excited.", both walk together to
         // screen-left (+X) along the north deck (Z 15), where Ghosh then shows up (user description).
-        private Vector3 MiaBesideKoh() => _player ? _player.transform.position + Vector3.right : Vector3.zero;
+        private Vector3 MiaBesideKoh() => _player
+            ? new Vector3(_player.transform.position.x, 1f, Mathf.Max(15f, _player.transform.position.z) + 1f)
+            : Vector3.zero;
 
         private IEnumerator PlayMiaPoolWalkTogether(NPCController mia)
         {
@@ -151,27 +188,40 @@ namespace AzureDreamsReimagined
             try
             {
                 var kohStart = _player.transform.position;
-                var legs = new[] { new Vector3(kohStart.x, 0f, 15f), new Vector3(Mathf.Max(kohStart.x, 22.5f), 0f, 15f) };
+                // Interior camera faces -Z: world +X is screen-left. Both walk
+                // horizontally, on parallel lanes, rather than Mia leading Koh.
+                var legs = new[] { new Vector3(kohStart.x, 0f, Mathf.Max(15f, kohStart.z)),
+                    new Vector3(Mathf.Max(kohStart.x + 3.5f, 22.5f), 0f, Mathf.Max(15f, kohStart.z)) };
+                var miaLocomotion = mia.GetComponent<ActorLocomotionView>();
+                _townFacing = Vector2.right;
+                _kohSprite?.SetFacing(_townFacing);
                 foreach (var leg in legs)
                 {
                     var kohFrom = _player.transform.position;
                     var kohTo = RetailTownActorPosition(leg, TownActorFootOffset);
                     float duration = Mathf.Max(.2f, Vector3.Distance(new Vector3(kohFrom.x, 0f, kohFrom.z), leg) / 2.2f);
-                    var miaTo = RetailTownActorPosition(leg + Vector3.right, 0f);
-                    if (mia) StartCoroutine(PlayStoryWalk(mia, miaTo, duration));
+                    var miaFrom = mia.transform.position;
+                    var miaTo = RetailTownActorPosition(leg + Vector3.forward, 0f);
                     var direction = kohTo - kohFrom; direction.y = 0f;
                     for (float t = 0f; t < duration && _player; t += Time.unscaledDeltaTime)
                     {
                         _player.transform.position = Vector3.Lerp(kohFrom, kohTo, t / duration);
+                        if (mia)
+                        {
+                            mia.transform.position = Vector3.Lerp(miaFrom, miaTo, t / duration);
+                            miaLocomotion?.Present(Vector3.right, t * 4f, true);
+                        }
                         _playerLocomotion?.Present(direction, t * 4f, true);
                         UpdateCameraFollow(snap: false);
                         yield return null;
                     }
                     if (!_player) yield break;
                     _player.transform.position = kohTo;
+                    if (mia) mia.transform.position = miaTo;
                     _playerCell = new Vector2Int(Mathf.RoundToInt(kohTo.x), Mathf.RoundToInt(kohTo.z));
                 }
                 _playerLocomotion?.Present(Vector3.right, 0f, false);
+                if (mia) miaLocomotion?.Present(Vector3.right, 0f, false);
                 _townFacing = new Vector2(1f, 0f);
                 _kohSprite?.SetFacing(_townFacing);
                 yield return new WaitForSecondsRealtime(.25f);

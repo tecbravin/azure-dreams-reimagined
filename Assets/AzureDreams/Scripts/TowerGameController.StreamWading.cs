@@ -16,6 +16,10 @@ namespace AzureDreamsReimagined
         private readonly Dictionary<int, float> _townWaterSurface = new();
         private int _townWaterScanCount = -1;
         private float _wadeDepth;
+        private bool _wasWading;
+        private float _lastWaterWalkCycle, _waterStepDistance;
+        private const float WaterStride = .7f;
+        private AudioClip _townSplashClip;
 
         private void UpdateStreamWading()
         {
@@ -37,9 +41,24 @@ namespace AzureDreamsReimagined
                     surface = water;
                 }
             }
+            bool wading = !float.IsNaN(surface);
+            // The walk cycle only advances by actual horizontal movement, including partial
+            // moves against obstacles. A stationary actor or a blocked input cannot splash.
+            float walked = Mathf.Max(0f, (_townWalkCycle - _lastWaterWalkCycle) / .65f);
+            _lastWaterWalkCycle = _townWalkCycle;
+            if (wading && _wasWading) _waterStepDistance += walked;
+            else _waterStepDistance = 0f;
+            if (wading && (!_wasWading || _waterStepDistance >= WaterStride))
+            {
+                _waterStepDistance %= WaterStride;
+                if (!_townSplashClip) _townSplashClip = AssetMode.Load<AudioClip>("Sfx/Town/WaterStep");
+                if (_townSplashClip) PlayRetailClip(_townSplashClip, .65f);
+            }
+            _wasWading = wading;
             _wadeDepth = Mathf.MoveTowards(_wadeDepth, target, Time.deltaTime * 2.5f);
             if (_kohSprite) _kohSprite.WadeDepth = _wadeDepth;
-            if (_player) ActorSpriteDepth.SetWaterClip(_player, !float.IsNaN(surface) ? surface : float.NaN);
+            if (_player) ActorSpriteDepth.SetWaterClip(_player,
+                outdoors ? surface : _kohSprite ? _kohSprite.SwimWaterline : float.NaN);
         }
 
         private void ScanTownWater()

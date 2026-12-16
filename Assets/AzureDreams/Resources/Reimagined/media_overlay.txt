@@ -53,6 +53,7 @@ Music/CherrlTheme.ogg
 Music/DanceAtPub.ogg
 Music/EntranceOfComedians.ogg
 Music/ExitComedians.ogg
+Music/FortuneTeller.mp3	*
 Music/FurTheme.ogg
 Music/GhoshTheme.ogg
 Music/HeroFinale.ogg
@@ -99,6 +100,8 @@ Portraits/Dialogue/Cherrl_variant2_frame0.png
 Portraits/Dialogue/Cherrl_variant2_frame1.png
 Portraits/Dialogue/Cherrl_variant2_frame2.png
 Portraits/Dialogue/Cherrl_variant3_frame0.png
+Portraits/Dialogue/Cherrl_variant5_frame0.png
+Portraits/Dialogue/Cherrl_variant5_frame1.png
 Portraits/Dialogue/Cherrl_variant6_frame0.png
 Portraits/Dialogue/Cherrl_variant6_frame1.png
 Portraits/Dialogue/Cherrl_variant6_frame2.png

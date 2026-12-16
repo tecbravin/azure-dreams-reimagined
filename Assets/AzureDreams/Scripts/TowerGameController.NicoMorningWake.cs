@@ -19,7 +19,20 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private bool _nicoPowWake;
-        private bool _nicoPowHoldKoh, _nicoPunchLanded;
+        private bool _nicoPowHoldKoh, _nicoPunchLanded, _nicoMorningPowPlaying;
+
+        // LoadInterior awaits PlayWakeUp, whose Nico branch awaits a dialogue choice.
+        // Route only that dialogue before the loading gate; never allow free movement here.
+        private bool HandleWakeUpLoadingDialogue()
+        {
+            if (!WakeUpLoadingDialogueReady) return false;
+            HandleTownStory();
+            return true;
+        }
+
+        private bool WakeUpLoadingDialogueReady => _changingInterior && _wakingInBed &&
+            _nicoPowHoldKoh && !_wakeUpVisitorArriving && !_wakeUpVisitorLeaving &&
+            _storySpeaker && _storyChoices != null;
 
         private static bool RollNicoMorningCall() => Random.value < 0.5f;
 
@@ -31,25 +44,43 @@ namespace AzureDreamsReimagined
 
         private IEnumerator NicoMorningPow(NPCController nico)
         {
-            if (nico)
+            if (_nicoMorningPowPlaying) yield break;
+            int version = _weedyWakeUpVersion;
+            var room = _interior;
+            bool CurrentVisit() => version == _weedyWakeUpVersion && room == _interior && nico && _wakeUpVisitor == nico;
+            NPCController CurrentNico() => CurrentVisit() ? nico : null;
+            if (!CurrentVisit()) yield break;
+            _nicoMorningPowPlaying = true;
+            _wakeUpVisitorArriving = true;
+            try
             {
                 var view = nico.GetComponent<RetailTownResidentSpriteView>();
                 if (view) view.PlayClip("action_07"); // both fists over her head and down (bank of slot 11)
                 yield return new WaitForSecondsRealtime(0.32f);
+                if (!CurrentVisit()) yield break;
                 PlayRetailSound(RetailSfx.Punch);
                 ShakeCamera(0.1f, 0.25f);
                 if (_player) Rendering.ActorSpriteDepth.Flash(_player);
                 _nicoPunchLanded = true; // Koh may rise now
                 yield return new WaitForSecondsRealtime(0.15f);
+                if (!CurrentVisit()) yield break;
                 if (view) view.PlayClip("action_08");
             }
-            _nicoPunchLanded = true; // also covers a missing Nico view
-            NicoTalk(nico, NicoPlayful, "Pow!", "Paf!", () => WeedyHomeReply("Yup!", "Isso!", () => NicoAsk(nico, NicoNeutral,
+            finally
+            {
+                if (version == _weedyWakeUpVersion)
+                {
+                    _nicoMorningPowPlaying = false;
+                    _wakeUpVisitorArriving = false;
+                }
+            }
+            if (!CurrentVisit()) yield break;
+            NicoTalk(CurrentNico(), NicoPlayful, "Pow!", "Paf!", () => WeedyHomeReply("Yup!", "Isso!", () => NicoAsk(CurrentNico(), NicoNeutral,
                 "{name}!", "{name}!",
-                (T("Good Morning. Nico.", "Bom dia, Nico."), () => NicoHighNoon(nico)),
+                (T("Good Morning. Nico.", "Bom dia, Nico."), () => NicoHighNoon(CurrentNico())),
                 (T("Can’t you be bit more gentle?", "Não dá para ter um pouco mais de cuidado?"), () =>
-                    NicoTalk(nico, NicoPlayful, "I can’t help my tomboy\nattitude, so there!", "É meu jeito de moleca,\ne pronto!",
-                        () => NicoHighNoon(nico))))));
+                    NicoTalk(CurrentNico(), NicoPlayful, "I can’t help my tomboy\nattitude, so there!", "É meu jeito de moleca,\ne pronto!",
+                        () => NicoHighNoon(CurrentNico())))), leaveAfterReply: false));
         }
 
         private void NicoHighNoon(NPCController nico) =>

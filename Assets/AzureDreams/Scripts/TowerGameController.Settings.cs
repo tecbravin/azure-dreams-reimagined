@@ -21,6 +21,7 @@ namespace AzureDreamsReimagined
         private bool OnScreenButtonsEnabled => _onScreenButtonsExplicit ? _onScreenButtons : OnScreenButtonsDefault;
         private bool _audioSettingsDirty, _settingsOpen, _mappingOpen, _graphicsSettingsOpen;
         private bool _returnTitleConfirmation;
+        private bool _settingsToggleNeedsRelease;
         private int _returnTitleChoice = 1;
         private int _settingsRow, _mappingRow, _rebindingRow = -1, _rebindStartFrame;
         private string _mappingNotice;
@@ -39,12 +40,14 @@ namespace AzureDreamsReimagined
 
         private void InitializeSettings()
         {
+            GameLanguage.Initialize();
             _bgmVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(BgmVolumePref, 1f));
             _sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxVolumePref, 1f));
             _autorun = PlayerPrefs.GetInt(AutorunPref, 1) != 0;
             _autoPicking = PlayerPrefs.GetInt(AutoPickingPref, 1) != 0;
             _onScreenButtonsExplicit = PlayerPrefs.HasKey(OnScreenButtonsPref);
             _onScreenButtons = PlayerPrefs.GetInt(OnScreenButtonsPref, OnScreenButtonsDefault ? 1 : 0) != 0;
+            InitializeOnScreenJoystick();
             ApplyAudioSettings();
 
             _attackAction = new InputAction("Attack", InputActionType.Button, "<Keyboard>/f");
@@ -93,9 +96,7 @@ namespace AzureDreamsReimagined
             _onScreenButtonsExplicit = true;
             PlayerPrefs.SetInt(OnScreenButtonsPref, value ? 1 : 0);
             PlayerPrefs.Save();
-            if (ShouldShowMobileControls()) InitializeMobileInput();
-            else ReleaseMobileInput();
-            if (_mobileControls) _mobileControls.SetVisible(MobileControlsWanted);
+            ApplyOnScreenControlSettings();
             PlayRetailSound(RetailSfx.Confirm);
         }
 
@@ -147,7 +148,14 @@ namespace AzureDreamsReimagined
         {
             _returnTitleConfirmation = false;
             _settingsOpen = true;
+            _settingsToggleNeedsRelease = true;
+            _settingsOpeningPointer = Mouse.current?.leftButton.isPressed == true ||
+                Touchscreen.current?.primaryTouch.press.isPressed == true;
+            _settingsOpeningPointerFrame = Time.frameCount;
+            _mobileTapConsumedFrame = Time.frameCount;
             _settingsRow = 0;
+            _touchSettingsTooltip = null;
+            _settingsTooltipPage = -1;
             _settingsScroll = Vector2.zero;
             _towerInteractPending = false;
             ResetTowerPushHold();
@@ -167,17 +175,31 @@ namespace AzureDreamsReimagined
             FinishJordaControlsMapping();
         }
 
+        private bool ConsumeSettingsTogglePress(bool pressed, bool held, bool pointerHeld)
+        {
+            if (!_settingsToggleNeedsRelease) return pressed;
+            if (!pressed && !held && !pointerHeld) _settingsToggleNeedsRelease = false;
+            return false;
+        }
+
         private bool HandleSettingsInput()
         {
             if (HandleBindingCapture()) return true;
+            bool settingsPressed = _settingsAction?.WasPressedThisFrame() == true;
+            // Hiding on-screen controls releases their shared event buffer. Intermediate
+            // states can replay the gear bit: require a quiet release before toggling again.
+            bool pointerHeld = Mouse.current?.leftButton.isPressed == true ||
+                Touchscreen.current?.primaryTouch.press.isPressed == true;
+            settingsPressed = ConsumeSettingsTogglePress(settingsPressed,
+                _settingsAction?.IsPressed() == true, pointerHeld);
             if (!_settingsOpen)
             {
-                if (_settingsAction?.WasPressedThisFrame() != true) return false;
+                if (!settingsPressed) return false;
                 OpenSettings();
                 PlayRetailSound(RetailSfx.Confirm);
                 return true;
             }
-            if (_settingsAction?.WasPressedThisFrame() == true) { PlayRetailSound(RetailSfx.Cancel); CloseSettings(); return true; }
+            if (settingsPressed) { PlayRetailSound(RetailSfx.Cancel); CloseSettings(); return true; }
             if ((_cancel?.WasPressedThisFrame() == true))
             {
                 PlayRetailSound(RetailSfx.Cancel);
@@ -212,6 +234,7 @@ namespace AzureDreamsReimagined
                 {
                     int previous = _mappingRow;
                     _mappingRow = Mathf.Clamp(_mappingRow + vertical, 0, _inputMapping.Entries.Count + 3);
+                    if (UseCompactMobileHud && _mappingRow == _inputMapping.Entries.Count) _mappingRow += vertical;
                     _mappingScroll.y = Mathf.Max(0, _mappingRow - 1) * MappingRowHeight;
                     if (_mappingRow != previous) PlayRetailSound(RetailSfx.Cursor);
                 }
@@ -224,10 +247,10 @@ namespace AzureDreamsReimagined
             else
             {
                 int previous = _settingsRow;
-                _settingsRow = Mathf.Clamp(_settingsRow + vertical, 0, 10);
+                _settingsRow = Mathf.Clamp(_settingsRow + vertical, 0, 11);
                 // "Return to title screen" is not offered while the title screen is underneath.
-                if (_settingsRow == 7 && !SettingsOfferReturnToTitle)
-                    _settingsRow = vertical < 0 ? 6 : 8;
+                if (_settingsRow == 10 && !SettingsOfferReturnToTitle)
+                    _settingsRow = vertical < 0 ? 9 : 11;
                 // Scrolling (only when the row is off screen) is done when drawing: forcing the scroll
                 // here moved every row up whenever the cursor passed Autorun, even if all rows fit.
                 if (_settingsRow != previous) PlayRetailSound(RetailSfx.Cursor);
@@ -245,7 +268,7 @@ namespace AzureDreamsReimagined
                 if (_settingsRow == 2 && (horizontal != 0 || confirm))
                 {
                     PlayRetailSound(RetailSfx.Confirm);
-                    GameLanguage.Select(GameLanguage.Portuguese ? "en" : "pt-BR");
+                    GameLanguage.Cycle(horizontal != 0 ? horizontal : 1);
                 }
                 if (_settingsRow == 3 && (horizontal != 0 || confirm))
                 {
@@ -253,13 +276,14 @@ namespace AzureDreamsReimagined
                     AssetMode.Toggle();
                 }
                 if (_settingsRow == 4 && (horizontal != 0 || confirm)) SetAutorun(!_autorun);
-                if (_settingsRow == 8 && (horizontal != 0 || confirm)) SetAutoPicking(!_autoPicking);
-                if (_settingsRow == 9 && (horizontal != 0 || confirm)) SetOnScreenButtons(!OnScreenButtonsEnabled);
-                if (confirm && _settingsRow >= 5 && _settingsRow < 8) PlayRetailSound(RetailSfx.Confirm);
+                if (_settingsRow == 7 && (horizontal != 0 || confirm)) SetAutoPicking(!_autoPicking);
+                if (_settingsRow == 8 && (horizontal != 0 || confirm)) SetOnScreenButtons(!OnScreenButtonsEnabled);
+                if (_settingsRow == 9 && (horizontal != 0 || confirm)) SetOnScreenJoystick(!OnScreenJoystickEnabled);
+                if (confirm && (_settingsRow == 5 || _settingsRow == 6 || _settingsRow == 10 && SettingsOfferReturnToTitle)) PlayRetailSound(RetailSfx.Confirm);
                 if (_settingsRow == 5 && confirm) OpenGraphicsSettings();
                 if (_settingsRow == 6 && confirm) OpenInputMapping();
-                if (_settingsRow == 7 && confirm && SettingsOfferReturnToTitle) OpenReturnTitleConfirmation();
-                if (_settingsRow == 10 && confirm) CloseSettings();
+                if (_settingsRow == 10 && confirm && SettingsOfferReturnToTitle) OpenReturnTitleConfirmation();
+                if (_settingsRow == 11 && confirm) CloseSettings();
             }
             return true;
         }
@@ -274,8 +298,10 @@ namespace AzureDreamsReimagined
         private void OpenInputMapping()
         {
             _settingsRow = 6;
+            if (UseCompactMobileHud && UnityEngine.InputSystem.Gamepad.current == null) return;
+            _touchSettingsTooltip = null;
             _mappingOpen = true;
-            _mappingDevice = _usingGamepad ? PlayerInputMapping.Device.Gamepad : PlayerInputMapping.Device.KeyboardMouse;
+            _mappingDevice = (UseCompactMobileHud || _usingGamepad) ? PlayerInputMapping.Device.Gamepad : PlayerInputMapping.Device.KeyboardMouse;
             _mappingRow = 0;
             _mappingScroll = Vector2.zero;
             _mappingNotice = null;
@@ -306,6 +332,7 @@ namespace AzureDreamsReimagined
         private int _lastMappingActionRow;
         private void SwitchMappingDevice()
         {
+            if (UseCompactMobileHud) { _mappingDevice = PlayerInputMapping.Device.Gamepad; return; }
             _mappingDevice = _mappingDevice == PlayerInputMapping.Device.Gamepad ? PlayerInputMapping.Device.KeyboardMouse : PlayerInputMapping.Device.Gamepad;
             _mappingNotice = null;
         }
@@ -325,6 +352,14 @@ namespace AzureDreamsReimagined
 
         private void DrawSettingsPanel(float width, float height)
         {
+            // The city gear occupies the same corner as this panel's close door.
+            // Its opening gesture belongs to the gear through pointer-up, even after
+            // the on-screen canvas hides and no longer blocks that screen point.
+            if (Event.current.isMouse && (_settingsOpeningPointer || _settingsOpeningPointerFrame == Time.frameCount))
+            {
+                Event.current.Use();
+                return;
+            }
             if (_returnTitleConfirmation)
             {
                 DrawReturnTitleConfirmation(width, height);
@@ -341,6 +376,8 @@ namespace AzureDreamsReimagined
                 CloseSettings();
                 return;
             }
+            int tooltipPage = _mappingOpen ? 2 : _graphicsSettingsOpen ? 1 : 0;
+            if (_settingsTooltipPage != tooltipPage) { _touchSettingsTooltip = null; _settingsTooltipPage = tooltipPage; }
             _hudFormTooltip = null;
             var area = new Rect(panel.x + 24f, panel.y + 18f, panel.width - 48f, panel.height - 36f - WindowDesignSystem.Footer);
             string heading = _mappingOpen ? T("Input Mapping", "Mapeamento de controles") :
@@ -349,7 +386,7 @@ namespace AzureDreamsReimagined
             _settingsLineStyle ??= new GUIStyle(_bodyStyle) { wordWrap = false, alignment = TextAnchor.MiddleLeft };
             _settingsContentWidth = area.width;
             DrawHudText(new Rect(area.x, area.y, area.width, 30f), heading, _settingsHeadingStyle, dialogue: true);
-            var body = new Rect(area.x, area.y + 36f, area.width, area.height - 36f);
+            var body = new Rect(area.x, area.y + 36f, area.width, area.height - 36f - (UseCompactMobileHud ? 82f : 0f));
             if (_mappingOpen) DrawInputMappingRows(body);
             else if (_graphicsSettingsOpen)
             {
@@ -376,12 +413,16 @@ namespace AzureDreamsReimagined
             if (HudFormRow(SettingsRowHeight, out var row))
                 SetAudioSettings(DrawVolumeSlider(row, 0, T("BGM", "Música"), _bgmVolume), _sfxVolume);
             if (HudFormRow(SettingsRowHeight, out row))
+                {
                 SetAudioSettings(_bgmVolume, DrawVolumeSlider(row, 1, T("SFX", "Efeitos sonoros"), _sfxVolume));
+                HudFormTooltip(row,T("Sound effect volume.", "Volume dos efeitos sonoros."));
+            }
             if (HudFormRow(SettingsRowHeight, out row))
             {
                 int pick = HudFormChoice(row, T("Language", "Idioma"), 180f, _settingsRow == 2,
-                    new[] { "English", "Português (Brasil)" }, GameLanguage.Portuguese ? 1 : 0);
-                if (pick >= 0) { _settingsRow = 2; GameLanguage.Select(pick == 0 ? "en" : "pt-BR"); }
+                    new[] { GameLanguage.DisplayName }, 0);
+                HudFormTooltip(row, T("Choose the language used by menus and dialogue.", "Escolhe o idioma dos menus e diálogos."));
+                if (pick >= 0) { _settingsRow = 2; GameLanguage.Cycle(1); }
             }
             if (HudFormRow(SettingsRowHeight, out row))
             {
@@ -400,32 +441,40 @@ namespace AzureDreamsReimagined
             }
             if (HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row, T("Graphics Effects", "Efeitos gráficos"), _settingsRow == 5))
                 OpenGraphicsSettings();
-            if (HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row, T("Input Mapping", "Mapeamento de controles"), _settingsRow == 6))
+            if (HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row, (UseCompactMobileHud && UnityEngine.InputSystem.Gamepad.current == null ? T("Connect a gamepad to map buttons", "Conecte um controle para mapear botões") : T("Input Mapping", "Mapeamento de controles")), _settingsRow == 6))
                 OpenInputMapping();
-            if (SettingsOfferReturnToTitle && HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row,
-                T("Return to title screen", "Voltar à tela de título"), _settingsRow == 7))
-                OpenReturnTitleConfirmation();
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                int pick = HudFormChoice(row, "Auto-picking", 180f, _settingsRow == 8,
+                int pick = HudFormChoice(row, T("Auto-picking", "Auto-picking"), 180f, _settingsRow == 7,
                     new[] { T("On", "Ligado"), T("Off", "Desligado") }, _autoPicking ? 0 : 1);
                 HudFormTooltip(row, T("Try to collect tower items when stepping onto them.",
                     "Tenta coletar itens da torre ao pisar sobre eles."));
-                if (pick >= 0) { _settingsRow = 8; SetAutoPicking(pick == 0); }
+                if (pick >= 0) { _settingsRow = 7; SetAutoPicking(pick == 0); }
             }
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                int pick = HudFormChoice(row, T("On-screen buttons", "Botões na tela"), 180f, _settingsRow == 9,
+                int pick = HudFormChoice(row, T("On-screen buttons", "Botões na tela"), 180f, _settingsRow == 8,
                     new[] { T("On", "Ligado"), T("Off", "Desligado") }, OnScreenButtonsEnabled ? 0 : 1);
-                HudFormTooltip(row, T("Show touch buttons in town and the tower.",
-                    "Mostra os botões de toque na cidade e na torre."));
-                if (pick >= 0) { _settingsRow = 9; SetOnScreenButtons(pick == 0); }
+                HudFormTooltip(row, T("Show action buttons independently of the movement joystick.",
+                    "Mostra os botões de ação independentemente do direcional de movimento."));
+                if (pick >= 0) { _settingsRow = 8; SetOnScreenButtons(pick == 0); }
             }
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, T("On-screen joystick", "Joystick na tela"), 180f, _settingsRow == 9,
+                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, OnScreenJoystickEnabled ? 0 : 1);
+                HudFormTooltip(row, T("Show the movement joystick independently of the other touch buttons.",
+                    "Mostra o direcional de movimento independentemente dos outros botões de toque."));
+                if (pick >= 0) { _settingsRow = 9; SetOnScreenJoystick(pick == 0); }
+            }
+            if (SettingsOfferReturnToTitle && HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row,
+                T("Return to title screen", "Voltar à tela de título"), _settingsRow == 10))
+                OpenReturnTitleConfirmation();
             bool closeRow = false;
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                closeRow = HudFormButton(row, string.Empty, _settingsRow == 10, confirmSound: false);
-                if (_settingsRow == 10) DrawHudFocusMarker(row);
+                closeRow = HudFormButton(row, string.Empty, _settingsRow == 11, confirmSound: false);
+                if (_settingsRow == 11) DrawHudFocusMarker(row);
                 DrawDoorIcon(row);
             }
             if (closeRow)
@@ -444,7 +493,7 @@ namespace AzureDreamsReimagined
             if (_settingsRowShown == _settingsRow) return;
             _settingsRowShown = _settingsRow;
             const float step = SettingsRowHeight + HudRowGap;
-            int visual = _settingsRow > 7 && !SettingsOfferReturnToTitle ? _settingsRow - 1 : _settingsRow;
+            int visual = _settingsRow > 10 && !SettingsOfferReturnToTitle ? _settingsRow - 1 : _settingsRow;
             float top = visual * step, bottom = top + SettingsRowHeight;
             float scroll = Mathf.Clamp(_settingsScroll.y, Mathf.Max(0f, bottom - viewportHeight), top);
             float max = Mathf.Max(0f, _settingsContentHeight - viewportHeight);
@@ -461,7 +510,7 @@ namespace AzureDreamsReimagined
 
         private void OpenReturnTitleConfirmation()
         {
-            _settingsRow = 7;
+            _settingsRow = 10;
             _returnTitleChoice = 1;
             _returnTitleConfirmation = true;
         }
@@ -495,7 +544,8 @@ namespace AzureDreamsReimagined
 
         private void DrawSettingsTooltip(float width, float height)
         {
-            string tooltip = !string.IsNullOrEmpty(_hudFormTooltip) ? _hudFormTooltip : GUI.tooltip;
+            string tooltip = UseCompactMobileHud ? (_touchSettingsTooltip ?? _hudFormTooltip) :
+                (!string.IsNullOrEmpty(_hudFormTooltip) ? _hudFormTooltip : GUI.tooltip);
             if (string.IsNullOrEmpty(tooltip) || tooltip == T("Close", "Fechar")) return;
             _settingsTooltipStyle ??= new GUIStyle(_messageStyle) { wordWrap = true, alignment = TextAnchor.UpperLeft };
             float boxWidth = Mathf.Min(560f, width - 48f);
@@ -516,13 +566,23 @@ namespace AzureDreamsReimagined
         private void DrawInputMappingRows(Rect body)
         {
             if (_inputMapping == null) return;
+            if (UseCompactMobileHud)
+            {
+                _mappingDevice = PlayerInputMapping.Device.Gamepad;
+                if (UnityEngine.InputSystem.Gamepad.current == null)
+                {
+                    _rebindingRow = -1;
+                    HudFormLabel(body, T("Connect a gamepad to configure controls.", "Conecte um controle para configurar os botões."));
+                    return;
+                }
+            }
             int count = _inputMapping.Entries.Count;
             if (_mappingRow < count) _lastMappingActionRow = _mappingRow;
             float half = (body.width - 6f) * .5f;
             GUI.enabled = _rebindingRow < 0;
-            if (HudFormButton(new Rect(body.x, body.y, half, 28f), T("Keyboard / mouse", "Teclado / mouse"), _mappingDevice == PlayerInputMapping.Device.KeyboardMouse))
+            if (!UseCompactMobileHud && HudFormButton(new Rect(body.x, body.y, half, 28f), T("Keyboard / mouse", "Teclado / mouse"), _mappingDevice == PlayerInputMapping.Device.KeyboardMouse))
                 _mappingDevice = PlayerInputMapping.Device.KeyboardMouse;
-            if (HudFormButton(new Rect(body.x + half + 6f, body.y, half, 28f), T("Gamepad", "Controle"), _mappingDevice == PlayerInputMapping.Device.Gamepad))
+            if (HudFormButton(new Rect(UseCompactMobileHud ? body.x : body.x + half + 6f, body.y, UseCompactMobileHud ? body.width : half, 28f), T("Gamepad", "Controle"), _mappingDevice == PlayerInputMapping.Device.Gamepad))
                 _mappingDevice = PlayerInputMapping.Device.Gamepad;
             GUI.enabled = true;
             HudFormLabel(new Rect(body.x, body.y + 30f, body.width, 28f), _mappingNotice ?? (_rebindingRow >= 0
@@ -547,7 +607,7 @@ namespace AzureDreamsReimagined
                 }
             }
             GUI.enabled = _rebindingRow < 0;
-            if (HudFormRow(SettingsRowHeight, out var deviceRow) && HudFormButton(deviceRow, T("Switch device", "Alternar dispositivo"), _mappingRow == count)) SwitchMappingDevice();
+            if (!UseCompactMobileHud && HudFormRow(SettingsRowHeight, out var deviceRow) && HudFormButton(deviceRow, T("Switch device", "Alternar dispositivo"), _mappingRow == count)) SwitchMappingDevice();
             if (HudFormRow(SettingsRowHeight, out var clearRow) && HudFormButton(clearRow, T("Clear selected slot", "Limpar atalho selecionado"), _mappingRow == count + 1)) ClearMappedSlot(_lastMappingActionRow, _mappingSlot);
             if (HudFormRow(SettingsRowHeight, out var restoreRow) && HudFormButton(restoreRow, T("Restore this device", "Restaurar este dispositivo"), _mappingRow == count + 2)) RestoreDefaultBindings();
             if (HudFormRow(SettingsRowHeight, out var backRow))

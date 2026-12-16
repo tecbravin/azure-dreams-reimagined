@@ -17,7 +17,7 @@ namespace AzureDreamsReimagined
             bool credits = _homecomingScene == HomecomingScene.Credits;
             bool titleAscent = !credits && _titlePage == TitlePage.Main &&
                 Time.unscaledTime - _titleMainStarted < TitleMenuArrivalSeconds;
-            VideoPlayer video = credits ? _beldoCreditsPlayer : _titlePage == TitlePage.Opening ? _openingPlayer :
+            VideoPlayer video = credits ? _beldoCreditsPlayer : _towerMoviePlaying ? _towerMoviePlayer : _titlePage == TitlePage.Opening ? _openingPlayer :
                 _prologue is Prologue.BirthFilm or Prologue.StormFilm or Prologue.TowerFilm or Prologue.TimeSkipFilm
                     ? _prologuePlayer : _homecomingScene == HomecomingScene.Credits ? _beldoCreditsPlayer : null;
             // Reset between clips, including opening clips reusing the same player.
@@ -44,6 +44,7 @@ namespace AzureDreamsReimagined
             if (titleAscent)
                 _titleMainStarted = Time.unscaledTime - TitleMenuArrivalSeconds - 1f;
             else if (credits) SkipBeldoCredits();
+            else if (_towerMoviePlaying) _towerMovieFinished = true;
             else if (video == _openingPlayer) AdvanceOpening(video);
             else if (video == _prologuePlayer) _prologueFilmSkipRequested = true;
             else SkipBeldoCredits();

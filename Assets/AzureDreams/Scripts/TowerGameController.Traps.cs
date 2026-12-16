@@ -52,6 +52,7 @@ namespace AzureDreamsReimagined
         private System.Collections.IEnumerator PlayGoUpTransition()
         {
             _goUpTransition = true;
+            HideTowerTransitionControls();
             var kohOrigin = _player ? _player.transform.position : Vector3.zero;
             StartCoroutine(AnimateKohTrapMotion(true));
             try
@@ -82,6 +83,7 @@ namespace AzureDreamsReimagined
         private System.Collections.IEnumerator PlayGoDownTransition()
         {
             _goDownTransition = true;
+            HideTowerTransitionControls();
             var kohOrigin = _player ? _player.transform.position : Vector3.zero;
             StartCoroutine(AnimateKohTrapMotion(false));
             try

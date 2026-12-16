@@ -25,7 +25,7 @@ namespace AzureDreamsReimagined
         private bool _quickTowerStep;
         private bool _towerRunningStep;
         // Step length as a fraction of _turnDuration. Exploration steps keep this pace on any terrain.
-        private const float QuietStepFactor = 0.5f;
+        private const float QuietStepFactor = 0.5f / 0.85f; // 15% slower quiet walking (duration is inverse speed).
         private const float RunStepFactor = 0.35f;
         // Time the last step spent past its end; a held (chained) step starts that far in.
         private float _turnCarry;
@@ -72,7 +72,7 @@ namespace AzureDreamsReimagined
         }
         private const float TownAirAccelerationRate = 3f;
         private const float TownActorRadius = 0.30f;
-        private const float TownActorFootOffset = 0.55f;
+        internal const float TownActorFootOffset = 0.55f;
         private bool _kohCollapsePlaying;
 
         private System.Collections.IEnumerator PlayKohCollapse()
@@ -115,6 +115,7 @@ namespace AzureDreamsReimagined
 
         private void MoveInTown(Vector2 input, float deltaTime, bool running)
         {
+            if (TownLiftAttemptActive) return;
             if (_area != Area.Town || !_player || deltaTime <= 0f || float.IsNaN(deltaTime)) return;
             if (_townFlow && _townFlow.State.Current != TownGameState.State.TownIdle) return;
             if (TickHomeSlide(input, deltaTime)) return;
@@ -165,6 +166,8 @@ namespace AzureDreamsReimagined
             }
             // A descending jump can enter over the lid and land in the same frame.
             float clearance = Mathf.Max(startFeet, feet);
+            // Pushing can move a resident; take the snapshot after those mutations.
+            using var collisionBatch = BeginTownCollisionBatch();
             // Small substeps avoid tunnelling through NPCs/walls after a long frame.
             int count = Mathf.Max(1, Mathf.CeilToInt(move.magnitude / 0.1f));
             for (int i = 0; i < count; i++)
@@ -248,7 +251,7 @@ namespace AzureDreamsReimagined
             if (!float.IsNegativeInfinity(wheelOrigin) && !float.IsNegativeInfinity(wheelNext) &&
                 feetHeight >= wheelOrigin - .01f && wheelNext <= feetHeight + .4f)
                 feetHeight = Mathf.Max(feetHeight, wheelNext);
-            return TownPositionOpen(destination, feetHeight);
+            return TownPositionOpen(destination, FountainRimStepHeight(destination, feetHeight));
         }
 
         private float TownObstacleTop(Vector3 position, float radius, Transform ignored = null)
@@ -261,7 +264,11 @@ namespace AzureDreamsReimagined
         }
 
         private bool TownPositionOpen(Vector3 position, float feetHeight = float.NegativeInfinity,
-            Transform ignored = null, float radius = TownActorRadius)
+            Transform ignored = null, float radius = TownActorRadius) =>
+            TownPositionOpenCore(position, feetHeight, ignored, radius, null);
+
+        private bool TownPositionOpenCore(Vector3 position, float feetHeight, Transform ignored,
+            float radius, Transform ignoredPartner)
         {
             if (InMonsterShop && !Rect.MinMaxRect(9f, 9f, 22f, 18f).Contains(new Vector2(position.x, position.z))) return false;
             if (_interior && !WithinKohHome(position)) return false;
@@ -271,9 +278,7 @@ namespace AzureDreamsReimagined
             }
             else if (position.x < 0.75f || position.z < 0.75f || position.x > MapSize - 1.75f || position.z > MapSize - 1.75f)
                 return false;
-            foreach (var cell in _walls)
-                if (Mathf.Abs(position.x - cell.x) < 0.5f + radius && Mathf.Abs(position.z - cell.y) < 0.5f + radius)
-                    return false;
+            if (TownWallCellsBlock(position, radius)) return false;
             if (_townPeople.Count == 0)
             {
                 foreach (var cell in _npcCells)
@@ -282,19 +287,11 @@ namespace AzureDreamsReimagined
             }
             else
             {
-                foreach (var npc in _townPeople)
-                {
-                    if (!npc || !npc.isActiveAndEnabled || npc.transform == ignored) continue;
-                    if (npc.BlocksTownMovement(position, radius)) return false;
-                }
+                if (TownPeopleBlock(position, radius, ignored, ignoredPartner)) return false;
             }
             if (RoostBlumeBlocks(position, radius, ignored) || RoostSnowmanBlocks(position, radius, ignored) || TshirtStallBlocks(position, radius)) return false;
-            foreach (var door in _townFacadeDoors)
-                if (door && door.BlocksFacade(position, radius)) return false;
-            foreach (var rectangle in _townBuildings)
-                if (_townLowColliders.TryGetValue(rectangle, out float lowTop) && feetHeight >= lowTop) continue;
-                else if (float.IsNegativeInfinity(HomeRoofGround(position)) && position.x > rectangle.xMin - radius && position.x < rectangle.xMax + radius &&
-                    position.z > rectangle.yMin - radius && position.z < rectangle.yMax + radius) return false;
+            if (TownDoorsBlock(position, radius)) return false;
+            if (TownBuildingsBlock(position, radius, feetHeight)) return false;
             return TownObstacleTop(position, radius, ignored) <= feetHeight + TownGroundTolerance;
         }
 
@@ -308,12 +305,12 @@ namespace AzureDreamsReimagined
         private readonly List<(KewneSpriteView View, Vector2Int Direction, int? TargetHeight, bool Party)> _kewneActions = new();
 
         private void QueueMonsterSpriteAction(GameObject actor, Vector2Int direction, bool casting = false, int? targetHeight = null,
-            RetailSfx? sound = null)
+            RetailSfx? sound = null, bool silent = false)
         {
             if (!actor) return;
             var view = actor.GetComponentInChildren<MonsterTurnSpriteView>(); // one hierarchy search per action
             bool cycloneDash = !casting && view is { CycloneView: true };
-            PlayRetailSound(sound ?? (casting ? RetailSfx.Spell : cycloneDash ? RetailSfx.CycloneDash : RetailSfx.MonsterAttack));
+            if (!silent) PlayRetailSound(sound ?? (casting ? RetailSfx.Spell : cycloneDash ? RetailSfx.CycloneDash : RetailSfx.MonsterAttack));
             if ((casting || targetHeight.HasValue) && actor.TryGetComponent<KewneSpriteView>(out var kewne))
             {
                 _kewneActions.Add((kewne, direction, targetHeight, IsPartyFamiliarView(kewne)));
@@ -401,6 +398,7 @@ namespace AzureDreamsReimagined
             _kohMixingThisTurn = false;
             _monsterSpriteActions.Clear();
             _monsterSpriteActionParty.Clear();
+            ClearSpecialEffectPresentations(cancel: true);
             PresentKewneActions(1f);
             _pendingPlayerDamage = 0;
             _pendingFamiliarDamage = _pendingBlueCollarDamage = 0;
@@ -408,6 +406,7 @@ namespace AzureDreamsReimagined
             _pendingAttackDowns.Clear();
             _creatureDamage.Clear();
             _creatureHits.Clear();
+            _huntedThisPhase.Clear();
             _finishingBlows.Clear();
             _turnDamageMessages.Clear();
             _speciesActionMessages = null;
@@ -483,6 +482,9 @@ namespace AzureDreamsReimagined
                 var kohActedCell = destination;
                 bool aware = UpdateAwareness(cs.Actor, cs.Cell, kohActedCell) || soloOpponent;
                 bool hasTarget = TryChooseEnemyTarget(cs, kohActedCell, soloOpponent, out var chosen, out var targetCell);
+                // Second tower: another monster may be the target (HuntsMonsters).
+                int prey = hasTarget ? CreatureIndexOf(chosen) : -1;
+                bool preySeen = prey < 0 || SeesMonsterFight(cs.Cell) || SeesMonsterFight(targetCell);
                 bool targetFamiliar = hasTarget && chosen == _familiarActor;
                 bool targetBlue = hasTarget && _blueCollarAlly != null && chosen == _blueCollarAlly.Actor;
                 bool confused = Combat.HasStatus(cs.Actor, StatusId.CONFUSION);
@@ -518,7 +520,7 @@ namespace AzureDreamsReimagined
                 // A monster that stole an item runs from Koh with its own movement. It holds its ground
                 // when there is no better place to go, and only fights if that leaves it cornered.
                 bool thiefCornered = false;
-                if (carryingStolenItem && !skipsAction && !fleeing && !confused && !blind)
+                if (carryingStolenItem && !skipsAction && !fleeing && !confused && !blind && !_huntedThisPhase.Contains(cs.Actor))
                 {
                     if (TryPlanThiefEscape(cs, kohActedCell, summonCell, out var escape, out var followUp))
                     {
@@ -543,6 +545,11 @@ namespace AzureDreamsReimagined
                 _speciesHasEngageTarget = hasTarget;
                 if (!carryingStolenItem && (TryEnemySpeciesAction(cs, canAct, aware, kohActedCell) ||
                     (canAct && TryWildSpeciesAbility(cs, aware, hasTarget ? chosen : null, targetCell, kohActedCell))))
+                {
+                    AddIntent(cs.Actor, Vector2Int.zero, CoreTurns.PriorityMonster);
+                    continue;
+                }
+                if (canAct && hasTarget && !carryingStolenItem && TryHiddenSupportSpell(cs, chosen, targetCell))
                 {
                     AddIntent(cs.Actor, Vector2Int.zero, CoreTurns.PriorityMonster);
                     continue;
@@ -585,13 +592,15 @@ namespace AzureDreamsReimagined
                 if (attack || cast) RevertManoevaDisguise(cs.Actor);
                 if (cast)
                 {
-                    var target = targetBlue ? _blueCollarAlly.Actor : targetFamiliar ? _familiarActor : _playerActor;
-                    QueueMonsterSpriteAction(cs.View, targetCell - cs.Cell, casting: true);
+                    var target = prey >= 0 ? chosen : targetBlue ? _blueCollarAlly.Actor : targetFamiliar ? _familiarActor : _playerActor;
+                    if (prey >= 0) _huntedThisPhase.Add(chosen);
+                    if (preySeen) QueueMonsterSpriteAction(cs.View, targetCell - cs.Cell, casting: true);
                     bool spinning = spellId == 0;
                     SpendMonsterMp(cs.Actor, spinning ? 256 : NativeSpellCost(spellId));
                     bool reflected = !spinning && ReflectMonsterSpell(target);
-                    QueueSpellCue(spellId, UnitElement(cs.Actor), cs.Cell, reflected ? cs.Cell : targetCell,
-                        reflected ? targetCell : null);
+                    if (preySeen)
+                        QueueSpellCue(spellId, UnitElement(cs.Actor), cs.Cell, reflected ? cs.Cell : targetCell,
+                            reflected ? targetCell : null);
                     if (spellStatus != 0)
                     {
                         _pendingMonsterStatuses.Add((cs.Actor, reflected ? cs.Actor : target, targetCell, spellStatus, reflected));
@@ -600,6 +609,7 @@ namespace AzureDreamsReimagined
                     int damage = SpellOrImpactDamage(reflected ? cs.Actor : target, spellPower,
                         EffectiveSpellLevel(cs.Actor, cs.Actor.Level), UnitElement(cs.Actor), cs.Actor);
                     if (reflected) QueueCreatureDamage(target, ci, damage, element: UnitElement(cs.Actor));
+                    else if (prey >= 0) QueueCreatureDamage(cs.Actor, prey, damage, element: UnitElement(cs.Actor));
                     else
                     {
                         if (ActiveCombatShield(target)?.Subtype == LiveShield) ApplyLiveShield(target, cs.Actor, damage);
@@ -613,8 +623,12 @@ namespace AzureDreamsReimagined
                 else if (attack)
                 {
                     var direction = confused ? RollTowerDirection(allowDiagonals: true) : targetCell - cs.Cell;
+                    string messagesBefore = _speciesActionMessages;
                     var strike = PrepareWildStrike(cs, aware, confused);
-                    QueueMonsterSpriteAction(cs.View, direction, sound: strike.Sound != 0 ? (RetailSfx)strike.Sound : null);
+                    if (!confused && !preySeen) _speciesActionMessages = messagesBefore;
+                    if (confused || preySeen) QueueMonsterSpriteAction(cs.View, direction, sound: strike.Sound != 0 ? (RetailSfx)strike.Sound : null);
+                    if (cs.Actor.Species == (byte)MonsterSpecies.KILLER && strike.Mp == PsychedMp * 256)
+                        BeginKillerPresentation(cs.View, direction);
                     SpendMonsterMp(cs.Actor, strike.Mp);
                     if (confused)
                     {
@@ -630,6 +644,13 @@ namespace AzureDreamsReimagined
                     }
                     int enemyAttack = cs.Actor.CurrentAttack > 0 ? cs.Actor.CurrentAttack : (_creatureDefinition ? _creatureDefinition.AttackDamage : 2);
                     int damage = Mathf.Max(1, enemyAttack * strike.Num / strike.Den);
+                    if (prey >= 0 && !confused)
+                    {
+                        _huntedThisPhase.Add(chosen);
+                        QueueCreatureDamage(cs.Actor, prey,
+                            WithItemCombatEffects(cs.Actor, damage, chosen, cs.Cell, targetCell), contact: true);
+                        continue;
+                    }
                     var target = targetBlue ? _blueCollarAlly.Actor : targetFamiliar ? _familiarActor : _playerActor;
                     damage = WithItemCombatEffects(cs.Actor, damage, target, cs.Cell, targetCell);
                     if (targetBlue) _pendingBlueCollarDamage += damage;
@@ -789,18 +810,9 @@ namespace AzureDreamsReimagined
 
         private (int Power, sbyte Status, int Spell) PrepareMonsterSpell(CoreActor actor, Vector2Int from, Vector2Int target)
         {
-            if (IsTroll(actor) || MonsterExhausted(actor)) return default;
-            var mind = MindOf(actor);
-            // ability_eligibility.c: actor flags14 bit0x10000 latches this 1/4 gate once.
-            if (!mind.SpellGateRolled)
-            {
-                mind.SpellGateRolled = true;
-                mind.SpellGateEnabled = TileDistance(from, _playerCell) < 17 &&
-                    RollActorRange(4) == 0 && !Combat.HasStatus(actor, StatusId.MAGIC_BIND);
-            }
-            if (!mind.SpellGateEnabled || !CanCastMagic(actor)) return default;
-            // Preserve innate-only wild spells; hidden spells remain sealed until fusion.
-            int spell = UnitProfile(actor.Species)?.nativeSpellId ?? 0;
+            if ((IsTroll(actor) && !InSecondTower) || MonsterExhausted(actor) || !WildSpellGate(actor, from)) return default;
+            // Hidden spells stay sealed until fusion, except in the second tower.
+            int spell = WildSpell(actor);
             if (spell <= 0 || spell >= WildSpellRange.Length || WildSpellEffect[spell] >= 0x12) return default;
             int power = DirectSpellPower(spell);
             sbyte status = DirectSpellStatus(spell);
@@ -917,7 +929,7 @@ namespace AzureDreamsReimagined
                 }
                 if (!CanTowerStep(from, step) || !CanClimbTowerHeight(original, next) || next == summonCell ||
                     (actor != _playerActor && (next == _stairCell ||
-                    (intent.Priority == CoreTurns.PriorityMonster && IsSacredTile(next))))) continue;
+                    IsSacredTile(next)))) continue;
                 if (AnyIntentActorAt(next) || AnyThrownEggViewAt(next)) continue;
                 SetActorCell(actor, next);
                 if (turned) _thiefMidCells[actor] = from;
@@ -995,6 +1007,7 @@ namespace AzureDreamsReimagined
         }
         private void AddIntent(CoreActor actor, Vector2Int step, int priority)
         {
+            if (priority == CoreTurns.PriorityMonster && _huntedThisPhase.Contains(actor)) step = Vector2Int.zero;
             if (actor != null) _turnIntentIndex.TryAdd(actor, _turnIntents.Count);
             _turnIntents.Add(new CoreTurns.Intent { Actor = actor, Action = step == Vector2Int.zero ? CoreAction.Wait : CoreAction.Move,
                 DeltaX = step.x, DeltaY = step.y, Priority = priority });
@@ -1107,7 +1120,10 @@ namespace AzureDreamsReimagined
             // Koh keeps his pace; follow-up groups use half the presentation time.
             if (_towerActionPhase != TowerActionPhase.Koh) duration *= 0.5f;
             if (_pendingEnemyThefts.Count > 0) duration = Mathf.Max(duration, TheftDashSeconds);
+            if (_failedLiftTurn && _towerActionPhase == TowerActionPhase.Koh) duration = Mathf.Max(duration, .28f);
+            duration = Mathf.Max(duration, _specialPresentationDuration);
             float t = Mathf.Clamp01(_turnElapsed / Mathf.Max(0.02f, duration));
+            if (_failedLiftTurn && _kohSprite) _kohSprite.PresentLiftAttempt(t);
             float familiarT = FamiliarPresentationProgress(_turnElapsed, duration);
             if (_player)
             {
@@ -1127,6 +1143,7 @@ namespace AzureDreamsReimagined
                 if (view) view.PresentAction(_monsterSpriteActionParty[vi] ? familiarT : t);
             }
             PresentKewneActions(t, familiarT);
+            PresentSpecialEffects(t);
             if (_kohAttacking && _kohSprite) _kohSprite.PresentAttack(_towerFacing, t);
             if (_towerPushing && _kohSprite)
                 _kohSprite.PresentPush(_towerPushDirection, t < 1f ? HeldPushPose : 0f);
@@ -1140,6 +1157,7 @@ namespace AzureDreamsReimagined
                 : t;
             PresentCarry(releaseProgress);
             if (t < 1f || familiarT < 1f || releaseProgress < 1f) return;
+            if (_failedLiftTurn) ClearLiftAttempt();
             float stepLength = _familiarActsAfterKoh ? duration * 2f : duration;
             _turnCarry = explorationStep ? Mathf.Clamp(_turnElapsed - stepLength, 0f,
                 Mathf.Min(deltaTime, _turnDuration * RunStepFactor * 0.5f)) : 0f;
@@ -1157,6 +1175,7 @@ namespace AzureDreamsReimagined
                 foreach (var reserve in _bagFamiliars) TickMovementSpeed(reserve.Actor);
                 foreach (var ally in _thrownEggs) TickItemStatuses(ally.Actor);
                 if (_reflectionTurns > 0) _reflectionTurns--;
+                TickMonsterMirrors();
                 if (_holyBellTurns > 0) _holyBellTurns--;
                 TickIceBlocks();
                 TickSacredTiles();
@@ -1181,12 +1200,19 @@ namespace AzureDreamsReimagined
             // Apply this phase's effects before planning the next actor group.
             if (_pendingUseItem && _runInventory != null && _runInventory.RemoveItem(_pendingUseItem))
             {
+                int hp = _health, maxHp = _playerActor.MaxHp;
                 if (_pendingUseItem == _potionItem)
                 {
                     PlayRetailSound(RetailSfx.Eat);
                     ApplyMedicinalHerb(_playerActor);
                 }
                 else AdjustItemHealth(_playerActor, _pendingUseItem.Value);
+                ShowItemRecovery(_playerActor, _health - hp, 0);
+                if (_playerActor.MaxHp > maxHp)
+                {
+                    PlayRetailSound(RetailSfx.AttributeIncrease);
+                    AppendItemAttributeGain(HeroName, T("maximum HP", "vida máxima"), _playerActor.MaxHp - maxHp);
+                }
             }
             _pendingUseItem = null;
             ResolveEnemyThefts();
@@ -1277,18 +1303,21 @@ namespace AzureDreamsReimagined
                     FinishGhoshDuel(creature, !lostGhoshDuel);
                 else if (!_revertedActors.Remove(creature.Actor))
                 {
+                    _finishingBlows.TryGetValue(creature.Actor, out var finisher);
+                    bool unseen = !SeesMonsterFight(creature.Cell) && IsUnseenMonsterFight(finisher.Actor, creature.Actor);
                     // update_actor_defeat_removal: 0x806 for Ifrit/Manoeva, 0x805 otherwise;
                     // Baloon's own defeat callback plays its pop (0x807).
-                    PlayRetailSound(MonsterDefeatPresenter.IsBaloon(creature.Actor.Species) ? RetailSfx.BaloonPop :
+                    if (!unseen) PlayRetailSound(MonsterDefeatPresenter.IsBaloon(creature.Actor.Species) ? RetailSfx.BaloonPop :
                         MonsterDefeatPresenter.UsesAlternateCue(creature.Actor.Species) ? RetailSfx.MonsterDefeatAlt :
                         RetailSfx.MonsterDefeat);
                     if (creature.CarriesWaterMedal) DropWaterMedal(creature.Cell);
+                    if (creature.GoldenPicket && creature.Actor.Species == (byte)MonsterSpecies.PICKET)
+                        defeats = JoinTowerMessages(defeats, DropGoldenPicketReward(creature));
                     DropEnemyStolenItem(creature.Actor, creature.Cell);
                     // Viper carregando um ovo (TryViperGrabEgg): cai de volta no chao ao ser derrotada.
                     DropViperCarriedEgg(creature.Actor, creature.Cell);
-                    _finishingBlows.TryGetValue(creature.Actor, out var finisher);
                     string defeat = DescribeDefeatAndGrantExperience(creature.Actor, finisher.Actor);
-                    defeats = JoinTowerMessages(defeats, defeat);
+                    if (!unseen) defeats = JoinTowerMessages(defeats, defeat);
                     if (finisher.Wand == MoneyWand)
                         defeats = JoinTowerMessages(defeats, DropMoneyWandCoins(creature));
                     if (_floor == TowerFloorRules.BeldoFloor && creature.Actor.Species == (byte)BeldoBossSpecies)
@@ -1343,6 +1372,19 @@ namespace AzureDreamsReimagined
                 CompleteEggWarming();
             }
             CompleteThrownEggTurn();
+            // Let this whole turn (including deferred familiar/item completion) finish
+            // before a charged second-tower crystal takes Koh home.
+            if (FinalTowerActionPhase)
+            {
+                TickWindCrystalCharge();
+                if (_returnWithCrystal)
+                {
+                    _returnWithCrystal = false;
+                    PublishTowerTurnReport(damage, defeats, messageBeforeResolution);
+                    StartReturnMagic();
+                    return;
+                }
+            }
             if (!FinalTowerActionPhase)
             {
                 PublishTowerTurnReport(damage, defeats, messageBeforeResolution);
@@ -1413,6 +1455,10 @@ namespace AzureDreamsReimagined
         // Retail prepare_quarter_damage_return shifts the negative HP delta by two bits.
         private void QueueKrakenShock(CoreActor attacker, CoreActor defender, int damage)
         {
+            // Earth Shield (retail shield subtype 10) grounds Kraken's
+            // electrical contact retaliation; it does not negate Burning Skin.
+            if (defender.Species == (byte)MonsterSpecies.KRAKEN && ActiveCombatShield(attacker)?.Subtype == 10)
+                return;
             bool burningSkin = defender == _playerActor && KohHasSet(EquipmentSet.BurningSkin);
             if (damage <= 0 || (defender.Species != (byte)MonsterSpecies.KRAKEN && !burningSkin) || BlocksDamage(attacker) ||
                 (attacker == _playerActor && !IsFrog(attacker) && CombatGear(attacker, false)?.Kind == ItemSystem.Kind.Wand))
@@ -1489,6 +1535,7 @@ namespace AzureDreamsReimagined
             {
                 if (hit.target == _playerActor && _testInvulnerable) continue;
                 if (hit.needsActiveFamiliar && !_familiar) continue;
+                if (IsUnseenMonsterFight(hit.source, hit.target)) continue;
                 bool critical = hit.isAttack && IsTowerCritical(hit.source, hit.target);
                 if (critical) report = JoinTowerMessages(report, PresentTowerCritical(hit.target, hit.source));
                 if (hit.isAttack) PlayRetailSound(RetailSfx.Hit);
@@ -1614,9 +1661,9 @@ namespace AzureDreamsReimagined
             }
             CheckGroundItemOnArrival();
             if (InTowerTutorial) CheckTutorialSpot();
-            if (_playerCell == _stairCell && CanAscendFromFloor && !_elevatorDeclined && !_carriedView && !ItemImmobilized(_playerActor))
-                _checkpointMenu = CheckpointMenu.Ascend;
-            else if (_playerCell == _stairCell && InSecondTower && AtSecondTowerTop)
+            if (_playerCell == _stairCell && CanUseFloorElevator && !_elevatorDeclined && !_carriedView && !ItemImmobilized(_playerActor))
+                OpenFloorElevatorMenu();
+            else if (_playerCell == _stairCell && !CanUseFloorElevator && InSecondTower && AtSecondTowerTop)
                 ShowNoMoreFloors();
             else if (OnSecondTowerElevator && !ItemImmobilized(_playerActor))
                 TrySecondTowerElevator(fromInteract: false);
@@ -1630,6 +1677,10 @@ namespace AzureDreamsReimagined
         }
         private void CancelTurn()
         {
+            ClearSpecialEffectPresentations(cancel: true);
+            _pendingSpeciesEffects.Clear();
+            ClearTowerActionBuffer();
+            ClearLiftAttempt();
             _towerActionPhase = TowerActionPhase.Koh;
             _quickMonsterPhasePending = false;
             _sequentialMixCaster = null;

@@ -10,6 +10,7 @@ namespace AzureDreamsReimagined
     /// </summary>
     public sealed partial class TowerGameController
     {
+        private const double StreamedRevealGraceSeconds = 2d;
         private const float DoorFadeOutSeconds = 0.22f;
         private const float DoorFadeInSeconds = 0.4f;
         // A loading hitch must not swallow the fade: one frame never advances it by more than this.

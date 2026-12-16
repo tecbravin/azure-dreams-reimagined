@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -211,6 +211,17 @@ namespace AzureDreamsReimagined.Editor
                 });
             }
 
+            // Essential presentation must remain in the player, including dependencies
+            // of its prefabs/materials, rather than entering either downloadable pack.
+            var embedded = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string guid in AssetDatabase.FindAssets(string.Empty, new[] { ResourceRoot.TrimEnd('/') }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid).Replace('\\', '/');
+                if (AssetDatabase.IsValidFolder(path) || !IsBaseGameAsset(path)) continue;
+                embedded.Add(path);
+                foreach (string dependency in AssetDatabase.GetDependencies(path, true)) embedded.Add(dependency);
+            }
+            candidates.RemoveAll(candidate => embedded.Contains(candidate.AssetPath));
             candidates.Sort((a, b) => string.CompareOrdinal(a.ResourcePath, b.ResourcePath));
             var duplicateAddresses = candidates.GroupBy(c => c.Pack + "/" + c.Address, StringComparer.Ordinal)
                 .Where(group => group.Count() > 1).Select(group => group.Key).ToArray();
@@ -226,6 +237,32 @@ namespace AzureDreamsReimagined.Editor
                 throw new InvalidOperationException("A logical Resources key resolves to multiple assets of the same type: " +
                     string.Join(", ", duplicateTypedKeys));
             return candidates;
+        }
+
+        private static bool IsBaseGameAsset(string path)
+        {
+            string key = path.StartsWith(ResourceRoot, StringComparison.Ordinal) ? path[ResourceRoot.Length..] : path;
+            if (key.StartsWith("Reimagined/", StringComparison.Ordinal)) key = key[11..];
+            if (key.StartsWith("BaseGameData/", StringComparison.Ordinal) ||
+                key.StartsWith("BaseGameMedia/", StringComparison.Ordinal)) return true;
+            if (key.IndexOf("portrait", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                key.IndexOf("StatusSheet", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                key.IndexOf("KohStatusFaces", StringComparison.OrdinalIgnoreCase) >= 0) return false;
+            return key.StartsWith("UI/", StringComparison.Ordinal) ||
+                key.StartsWith("Monsters/NativeEffects/", StringComparison.Ordinal) ||
+                key.StartsWith("BaseGameData/", StringComparison.Ordinal) ||
+                key.StartsWith("Town/Residents/", StringComparison.Ordinal) ||
+                key.StartsWith("Town/Vegetation/", StringComparison.Ordinal) ||
+                key.StartsWith("Town/Critters/", StringComparison.Ordinal) ||
+                key.StartsWith("Town/Retail/Construction/Textures/page_12_clut_3238", StringComparison.Ordinal) ||
+                key.StartsWith("Town/Retail/Construction/Textures/page_44_clut_3239", StringComparison.Ordinal) ||
+                key.StartsWith("Tower/Entrance/", StringComparison.Ordinal) ||
+                key.StartsWith("Tower/Familiar_", StringComparison.Ordinal) ||
+                key.StartsWith("Tower/RetailHudFrames.", StringComparison.Ordinal) ||
+                key.StartsWith("Tower/GroundItemIcons.", StringComparison.Ordinal) ||
+                key.StartsWith("Town/Tower_Gate.", StringComparison.Ordinal) ||
+                key.IndexOf("Kewne", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                key.IndexOf("Hikewne", StringComparison.OrdinalIgnoreCase) < 0;
         }
 
         private static string[] FindLoadableTypes(string assetPath, Type mainType)

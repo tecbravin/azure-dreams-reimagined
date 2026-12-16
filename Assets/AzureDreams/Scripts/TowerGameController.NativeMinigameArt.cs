@@ -11,12 +11,12 @@ namespace AzureDreamsReimagined
             // F_act_kimani/kimotouto (slots41/42) share the native Kim gym clips.
             // The two aliases contain identical Classic Kim data and distinct HD art.
             if (asset == "Kim") asset = id == "gym_kim_big" ? "KimBig" : id == "gym_kim_little" ? "KimLittle" : asset;
-            var atlas = AssetMode.Load<Texture2D>("Town/Residents/" + asset);
-            var animations = AssetMode.Load<TextAsset>("Town/Residents/" + asset);
-            if (!atlas || !animations) throw new InvalidOperationException("Missing original resident: " + asset);
-            foreach (var renderer in npc.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
             var sprite = npc.GetComponent<RetailTownResidentSpriteView>();
             if (!sprite) sprite = npc.gameObject.AddComponent<RetailTownResidentSpriteView>();
+            var atlas = AssetMode.LoadForOwner<Texture2D>("Town/Residents/" + asset, sprite);
+            var animations = AssetMode.LoadForOwner<TextAsset>("Town/Residents/" + asset, sprite);
+            if (!atlas || !animations) throw new InvalidOperationException("Missing original resident: " + asset);
+            foreach (var renderer in npc.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
             npc.transform.localScale = Vector3.one;
             sprite.Configure(atlas, animations);
             npc.GetComponent<ActorLocomotionView>()?.UseRetailTownSprite(sprite);

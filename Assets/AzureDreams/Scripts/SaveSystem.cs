@@ -32,6 +32,7 @@ namespace AzureDreamsReimagined
             public bool familiarDefeated, generated, starterJoined;
             public bool familiarInBag;
             public int blueCollarRosterSlot;
+            public int windCrystalCharge; // remaining turns; absent in older saves means inactive
             public FamiliarOrder primaryFamiliarOrder;
             public FamiliarOrder[] reserveFamiliarOrders;
             public string towerHatchedNickname;
@@ -59,6 +60,13 @@ namespace AzureDreamsReimagined
             }
         }
 
+        // The second tower uses internal floors 41..140 (TowerGameController.SecondTowerTopFloor).
+        private const int HighestSavedFloor = 140;
+
+        /// <summary>Something is stored there, even if ReadSlot cannot use it: never overwrite it silently.</summary>
+        internal static bool SlotHasData(int slot) =>
+            !string.IsNullOrEmpty(PlayerPrefs.GetString("ad_checkpoint_" + slot, string.Empty));
+
         internal static Checkpoint ReadSlot(int slot)
         {
             if (slot < 0 || slot >= SlotCount) return null;
@@ -67,7 +75,7 @@ namespace AzureDreamsReimagined
             try
             {
                 var data = JsonUtility.FromJson<Checkpoint>(json);
-                return data != null && data.townLevel >= 1 && data.floor is >= 0 and <= 40 ? data : null;
+                return data != null && data.townLevel >= 1 && data.floor is >= 0 and <= HighestSavedFloor ? data : null;
             }
             catch (ArgumentException) { return null; }
         }

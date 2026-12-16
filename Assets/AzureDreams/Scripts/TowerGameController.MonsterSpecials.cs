@@ -9,7 +9,7 @@ namespace AzureDreamsReimagined
     // Odds, costs and conditions come from the decomp (Documentation/MonsterTraitsAndAbilities.md).
     // Stealth invisibility (stealth/start_actor_reaction_step.c, update_entity_callbacks_and_floor.c): lasts until the
     // floor's monsters are revealed (Monster Loupe / Star Glasses); attacking or damage do not reveal it.
-    // No dedicated rocket-punch projectile art.
+    // Rocket-punch effect: native animation entry0x3F, rendered by GolemRocketPunchView.
     public sealed partial class TowerGameController
     {
         private const int BerserkNum = 1, BerserkDen = 1;
@@ -125,9 +125,12 @@ namespace AzureDreamsReimagined
 
         private bool QueueGolemPunch(ActorRecord caster, GameObject view, Vector2Int from, Vector2Int direction)
         {
+            direction = new Vector2Int(Math.Sign(direction.x), Math.Sign(direction.y));
             if (direction == Vector2Int.zero || !HasTowerPassage(from, direction)) return false;
-            return QueueSpeciesAbility(caster, view, direction, GolemPunchMp, 0x808, true,
-                () => ResolveGolemPunch(caster, direction));
+            if (!QueueSpeciesAbility(caster, view, direction, GolemPunchMp, 0x808, true,
+                () => ResolveGolemPunch(caster, direction))) return false;
+            BeginGolemPresentation(view, from, direction);
+            return true;
         }
 
         private void ResolveGolemPunch(ActorRecord caster, Vector2Int direction)

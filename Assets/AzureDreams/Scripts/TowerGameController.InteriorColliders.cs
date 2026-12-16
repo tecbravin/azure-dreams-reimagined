@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -48,6 +48,11 @@ namespace AzureDreamsReimagined
                 Rect.MinMaxRect(22f, 14f, 23f, 18f),
                 Rect.MinMaxRect(17.12f, 11.19f, 17.88f, 11.88f),
                 Rect.MinMaxRect(21.12f, 11.19f, 21.88f, 11.88f),
+            }),
+            // Racetrack lobby. The doorway to the horse yard stays closed (owner request).
+            [RaceLobby] = new(Rect.MinMaxRect(18f, 9f, 27f, 17f), new[]
+            {
+                Rect.MinMaxRect(21f, 11f, 24f, 12f), // ticket desk
             }),
             ["Interior_08_gym"] = new(Rect.MinMaxRect(9f, 9f, 19f, 18f), Array.Empty<Rect>()),
             ["Interior_09_arcade_1"] = new(Rect.MinMaxRect(9f, 9f, 16f, 18f), new[]
@@ -168,10 +173,12 @@ namespace AzureDreamsReimagined
             ["Interior_18_cherrl_house"] = new(Rect.MinMaxRect(9f, 9f, 21f, 18.5f), new[]
             {
                 Rect.MinMaxRect(9.5f, 12f, 11f, 15.5f),
-                // Lamp cabinet and table fitted to the captured meshes (Interior_18 geometry.json): the table is
-                // x15-17.5 / z13-15.5, the old rect started at x13 and left an invisible wall 2 tiles wide beside it.
-                Rect.MinMaxRect(14.1f, 11.1f, 15.9f, 12.0f),
-                Rect.MinMaxRect(15.1f, 13.1f, 17.4f, 15.4f),
+                // Interior_18 geometry.json: tabletop surfaces33/34, cabinet24/25;
+                // planter bases38/39. Keep the blocked footprint on the actual mesh.
+                Rect.MinMaxRect(14f, 11f, 16f, 12f),
+                Rect.MinMaxRect(15f, 13f, 18f, 15f),
+                Rect.MinMaxRect(18.140608f, 13.140608f, 18.859392f, 13.859392f),
+                Rect.MinMaxRect(9.140608f, 16.140608f, 9.859392f, 16.859392f),
                 Rect.MinMaxRect(12f, 17f, 13.5f, 18.5f),
             }),
             ["Interior_20_bar"] = new(Rect.MinMaxRect(9f, 9f, 26f, 20f), new[]
@@ -227,18 +234,30 @@ namespace AzureDreamsReimagined
 
         private void AddInteriorColliders(TownInteriorScene room)
         {
-            if (room && InteriorExtraSolids.TryGetValue(room.interiorId, out var extra)) _townBuildings.AddRange(extra);
+            if (room && InteriorExtraSolids.TryGetValue(room.interiorId, out var extra)) AddTownBuildings(extra);
             if (!room || !InteriorColliderRooms.TryGetValue(room.interiorId, out var solids)) return;
             const float depth = 6f;
             var floor = solids.Floor;
-            _townBuildings.Add(Rect.MinMaxRect(floor.xMin - depth, floor.yMin - depth, floor.xMax + depth, floor.yMin));
-            _townBuildings.Add(Rect.MinMaxRect(floor.xMin - depth, floor.yMax, floor.xMax + depth, floor.yMax + depth));
-            _townBuildings.Add(Rect.MinMaxRect(floor.xMin - depth, floor.yMin, floor.xMin, floor.yMax));
-            _townBuildings.Add(Rect.MinMaxRect(floor.xMax, floor.yMin, floor.xMax + depth, floor.yMax));
-            _townBuildings.AddRange(solids.Furniture);
+            AddTownBuilding(Rect.MinMaxRect(floor.xMin - depth, floor.yMin - depth, floor.xMax + depth, floor.yMin));
+            AddTownBuilding(Rect.MinMaxRect(floor.xMin - depth, floor.yMax, floor.xMax + depth, floor.yMax + depth));
+            AddTownBuilding(Rect.MinMaxRect(floor.xMin - depth, floor.yMin, floor.xMin, floor.yMax));
+            AddTownBuilding(Rect.MinMaxRect(floor.xMax, floor.yMin, floor.xMax + depth, floor.yMax));
+            AddTownBuildings(solids.Furniture);
             // The bar counter is waist high: Koh can jump over it (the other bar solids stay full height).
             if (room.interiorId == BarRoom) _townLowColliders[BarCounterCollider] = 1f;
-            if (room.interiorId == DrHalHouse && !StoryBuilding("library")) _townBuildings.Add(HalExtraBookcases);
+            // Clinic beds (deck .5) and the doctor's desk (.75) are low: Koh can hop onto them instead of
+            // meeting an invisible wall above the furniture. Walking into them still stops him.
+            if (room.interiorId is "Interior_0f_hospital" or "Interior_10_hospital_2")
+                foreach (var piece in solids.Furniture)
+                {
+                    var middle = new Vector3(piece.center.x, 0f, piece.center.y);
+                    // The height grid already carries the bed decks and the desk; smaller pieces come from the mesh.
+                    float top = Mathf.Max(TownTerrainHeight(middle), room.FurnitureTop(middle, .05f));
+                    if (top is > .1f and < 1f) _townLowColliders[piece] = top;
+                }
+            if (room.interiorId == CherrlHouse)
+                _townLowColliders[Rect.MinMaxRect(15f, 13f, 18f, 15f)] = .7500032f;
+            if (room.interiorId == DrHalHouse && !StoryBuilding("library")) AddTownBuilding(HalExtraBookcases);
         }
     }
 }

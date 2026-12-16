@@ -141,7 +141,10 @@ namespace AzureDreamsReimagined
             if (count > 0)
             {
                 int previousRow = _inventoryMenuRow;
-                _inventoryMenuRow = Mathf.Clamp(_inventoryMenuRow + vertical, 0, count - 1);
+                _inventoryMenuRow = RootFamiliar is { } rootActor
+                    ? NextFamiliarMenuRow(_inventoryMenuRow, vertical, count, TrollCanUnequip(rootActor) ? 3 : 2,
+                        FamiliarFusionAvailable)
+                    : Mathf.Clamp(_inventoryMenuRow + vertical, 0, count - 1);
                 if (_inventoryMenuRow != previousRow) PlayRetailSound(RetailSfx.Cursor);
                 if (_interact?.WasPressedThisFrame() == true) SelectInventoryMenuRow(_inventoryMenuRow);
             }
@@ -265,10 +268,9 @@ namespace AzureDreamsReimagined
         private bool TryOpenElevatorFromGround()
         {
             if (_carriedView || _turnBusy) return false;
-            if (CanAscendFromFloor && _playerCell == _stairCell)
+            if (CanUseFloorElevator && _playerCell == _stairCell)
             {
-                _ascendToSecondTower = false;
-                _checkpointMenu = CheckpointMenu.Ascend;
+                OpenFloorElevatorMenu();
                 return true;
             }
             return TrySecondTowerElevator(fromInteract: true);
@@ -279,13 +281,13 @@ namespace AzureDreamsReimagined
             var actor = CommandableFamiliar(_commandCollar);
             if (_turnBusy || actor == null) return;
             var from = CommandFamiliarCell;
-            if (_selectedManualOrder == ManualOrder.Assist && FamiliarMixSpell(actor) == 0) return;
-            if (ManualOrderNeedsDirection(actor, _selectedManualOrder) && !InsideMap(from + _commandDirection)) return;
+            if (_selectedManualOrder == ManualOrder.Assist && FamiliarMixSpell(actor) == 0) { PlayRetailSound(RetailSfx.LiftFail); return; }
+            if (ManualOrderNeedsDirection(actor, _selectedManualOrder) && !InsideMap(from + _commandDirection)) { PlayRetailSound(RetailSfx.LiftFail); return; }
             if (_selectedManualOrder == ManualOrder.Species &&
                 (!HasSpeciesCommand(actor) || (IsDirectionalSpecies(actor) &&
-                    !CanAimSpecies(actor, from, _commandDirection)))) return;
+                    !CanAimSpecies(actor, from, _commandDirection)))) { PlayRetailSound(RetailSfx.LiftFail); return; }
             if (_selectedManualOrder == ManualOrder.Move &&
-                !CanMoveCommandedFamiliar(actor, from, _commandDirection, _playerCell, null, DraftRedDestination)) return;
+                !CanMoveCommandedFamiliar(actor, from, _commandDirection, _playerCell, null, DraftRedDestination)) { PlayRetailSound(RetailSfx.LiftFail); return; }
             PlayRetailSound(RetailSfx.Confirm);
             if (_commandCollar == 1 && CommandableFamiliar(2) != null && !_commandSingleCollar)
             {
@@ -345,23 +347,30 @@ namespace AzureDreamsReimagined
                 DrawManualDirection(width, height);
                 return true;
             }
+            _familiarMenuHeight = height;
             int count = InventoryMenuRowCount();
             bool choosingCommand = _inventoryMenu == InventoryMenu.Commands;
             float headerHeight = choosingCommand ? 28f : 0f;
             var panel = new Rect(18f, height * 0.20f, choosingCommand ? Mathf.Min(390f, width - 36f) : 185f,
                 count == 0 ? 62f : 16f + headerHeight + count * 30f);
             if (_familiarOrderPicker is FamiliarOrderPicker.Formation or FamiliarOrderPicker.Fusion)
-                panel.height = Mathf.Max(panel.height, 190f);
+                panel.height = Mathf.Max(panel.height, 200f);
             else if (_familiarOrderPicker == FamiliarOrderPicker.Ai)
                 panel.height = Mathf.Max(panel.height, FamiliarAiPanelHeight);
             DrawDialogueFrame(panel);
             if (choosingCommand && CommandableFamiliar(_commandCollar) != null)
                 DrawInventoryFittedText(new Rect(panel.x + 8f, panel.y + 6f, panel.width - 16f, 24f),
                     CommandFamiliarLabel(), _bodyStyle);
-            float statusWidth = Mathf.Min(228f, width - panel.xMax - 36f);
+            float statusWidth = Mathf.Min(320f, width - panel.xMax - 36f);
             if (statusWidth >= 140f)
             {
-                var status = new Rect(width - statusWidth - 18f, panel.y, statusWidth, Mathf.Min(280f,height-panel.y-40f));
+                string controlsHelp = RootFamiliar != null && _familiarOrderPicker != FamiliarOrderPicker.None
+                    ? FamiliarControlsHelp : _inventoryMenu == InventoryMenu.Main
+                        ? T("Left/Right: character", "Esq./Dir.: personagem") : InventoryCharacterHint;
+                float helpHeight = !_mobileControls && _inventoryMenu != InventoryMenu.Ground
+                    ? FamiliarMenuHelpHeight(controlsHelp, statusWidth - 20f) : 0f;
+                var status = new Rect(width - statusWidth - 18f, panel.y, statusWidth,
+                    Mathf.Min(380f, Mathf.Max(0f, height - panel.y - helpHeight - 22f)));
                 DrawDialogueFrame(status);
                 if (RootFamiliar is { } familiar && _familiarOrderPicker != FamiliarOrderPicker.None)
                 {
@@ -371,10 +380,7 @@ namespace AzureDreamsReimagined
                 DrawInventoryActorStatus(status, InventoryActorRow(choosingCommand ? _commandCollar : _inventoryActorSlot));
                 // The character hint means nothing on the Ground page (it is about the tile under Koh).
                 if (!choosingCommand && !_mobileControls && _inventoryMenu != InventoryMenu.Ground)
-                    DrawInventoryText(new Rect(status.x + 10f, status.yMax + 3f, status.width - 20f, 22f),
-                        _inventoryMenu == InventoryMenu.Main
-                            ? T("Left/Right: character", "Esq./Dir.: personagem")
-                            : InventoryCharacterHint, _messageStyle);
+                    DrawFamiliarMenuHelp(new Rect(status.x + 10f, status.yMax + 3f, status.width - 20f, helpHeight), controlsHelp);
             }
             if (count == 0)
                 DrawInventoryText(new Rect(panel.x + 8f, panel.y + 8f, panel.width - 16f, 46f),
@@ -398,8 +404,7 @@ namespace AzureDreamsReimagined
                 else if (rootFamiliar is { } familiarActor)
                     GUI.enabled = enabled && !IsFamiliarLost(familiarActor) &&
                         (row != (TrollCanUnequip(familiarActor) ? 3 : 2) ||
-                        (HasBlueCollar && _familiar && _blueCollarAlly?.View && !IsFamiliarLost(_familiarActor) &&
-                        !IsFamiliarLost(_blueCollarAlly.Actor)));
+                        FamiliarFusionAvailable);
                 if (_inventoryMenu == InventoryMenu.Commands && CommandOrderAt(row) is ManualOrder.Magic or ManualOrder.Assist)
                     GUI.enabled = enabled && CommandSpellAt(row) != 0 &&
                         (CommandOrderAt(row) != ManualOrder.Assist || MixtureFor(CommandSpellAt(row)).Type != Mixture.None);
@@ -437,13 +442,15 @@ namespace AzureDreamsReimagined
                         return;
                     }
                 }
-            var hint = new Rect(18f, 76f, 232f, 62f);
+            string controls = WithInteractHint(SpellCommandLabel(_selectedManualOrder, _selectedCommandSpell),
+                SpellCommandLabel(_selectedManualOrder, _selectedCommandSpell)) + "   " + WithCancelHint("Back", "Voltar");
+            float hintWidth = Mathf.Min(390f, width - 36f);
+            float controlsHeight = !_mobileControls ? FamiliarMenuHelpHeight(controls, hintWidth - 16f) : 0f;
+            var hint = new Rect(18f, 76f, hintWidth, 36f + controlsHeight);
             DrawDialogueFrame(hint);
             DrawInventoryFittedText(new Rect(hint.x + 8f, hint.y + 5f, hint.width - 16f, 24f),
                 CommandFamiliarLabel(), _bodyStyle);
-            if (!_mobileControls) DrawInventoryFittedText(new Rect(hint.x + 8f, hint.y + 31f, hint.width - 16f, 23f),
-                WithInteractHint(SpellCommandLabel(_selectedManualOrder, _selectedCommandSpell), SpellCommandLabel(_selectedManualOrder, _selectedCommandSpell)) +
-                "   " + WithCancelHint("Back", "Voltar"), _messageStyle);
+            if (!_mobileControls) DrawFamiliarMenuHelp(new Rect(hint.x + 8f, hint.y + 31f, hint.width - 16f, controlsHeight), controls);
         }
 
         private (Vector2Int Step, int Attack) PlanManualFamiliarOrder(ActorRecord actor, GameObject view, Vector2Int from,

@@ -189,8 +189,14 @@ namespace AzureDreamsReimagined
             if (landed) StartCoroutine(PlayPoolSlideSplash(version, landing));
         }
 
-        private IEnumerator PlayPoolSlideSplash(int version, Vector3 landing)
+        private AudioClip _poolSplashClip;
+
+        private IEnumerator PlayPoolSlideSplash(int version, Vector3 landing, bool slideSound = true)
         {
+            if (version != _poolSlideVersion || !_player) yield break;
+            if (!_poolSplashClip) _poolSplashClip = AssetMode.Load<AudioClip>("Sfx/Town/PoolSplash");
+            if (slideSound && _poolSplashClip) PlayRetailClip(_poolSplashClip, .65f);
+
             var objects = new List<GameObject>();
             var drops = new SpriteRenderer[12];
             try

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 
 namespace AzureDreamsReimagined
@@ -37,7 +37,7 @@ namespace AzureDreamsReimagined
                 for (int x = -1; x <= 1; x++)
                 {
                     var closed = BeldoSealCell + new Vector2Int(x, y);
-                    _walls.Add(closed);
+                    AddTowerWall(closed);
                     _towerFloorLayout.CloseCell(closed);
                 }
             CreateBeldoSeal();

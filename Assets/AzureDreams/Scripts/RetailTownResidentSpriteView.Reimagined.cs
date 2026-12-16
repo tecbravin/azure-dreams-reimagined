@@ -21,21 +21,23 @@ namespace AzureDreamsReimagined
         // Jorda/Fon: TOWN.BIN initializers0x47ea8/0x49698; native tables remain in JSON.
         // Silver: F_act_silver TOWN.BIN0x4eaf0, tables0x800d6c4c/6c54; blue Grandpa art requested by owner.
         // Elders: F_act_gigi TOWN.BIN0x49740 and F_act_obasan0x4d314; native tables retained in JSON.
-        internal static bool HasHdResidentArt(string bank) => bank is "pool_narder" or "niko" or "selfy_equipped" or "paty" or "vivian" or "far" or "cheril" or "mia" or "gosh" or "cheril_window" or "cheril_bed" or "cheril_recovery" or "gy" or "gy_kneel" or "rees" or "wedy" or "YoungNico" or "YoungKoh" or "gigi" or "obasan" or "silver" or "yoda" or "fon" or "mamonoya" or "koppe" or "bary" or "kimani" or "kimotouto" or "KimBig" or "KimLittle" or "tonka" or "pen" or "serohiki" or "aniki" or "ayasii" or "baba" or "bet" or "brten" or "dai" or "der" or "ethrk" or "ett" or "hal" or "hunter1" or "hunter2" or "hunter3" or "hunter4" or "hunter5" or "hush" or "kei" or "kicca" or "kiku" or "kyaku" or "mie" or "min" or "miru" or "nako" or "narder" or "neko" or "nerdia" or "nikotiti" or "nouhuko" or "obasan2" or "odori1" or "odori2" or "odori3" or "odori4" or "okami" or "otouto" or "oyaji" or "ozisan" or "pool_aniki" or "pool_baba" or "pool_bary" or "pool_cheril" or "pool_far" or "pool_gigi" or "pool_gosh" or "pool_hunter1" or "pool_kiku" or "pool_kimani" or "pool_kimotouto" or "pool_mia" or "pool_miru" or "pool_niko" or "pool_obasan" or "pool_otouto" or "pool_oyaji" or "pool_paty" or "pool_selfy" or "pool_slot83" or "pool_slot84" or "pool_vivian" or "ran" or "romi" or "roost" or "selfy" or "setumeiin" or "sinn" or "slot79" or "slot80" or "slot82" or "sun" or "wata" or "ArcadeBoy" or "ArcadeGirl" or "CasinoWoman" or "CasinoOldMan" or "CasinoLoser" or "CasinoGambler" or "RouletteAttendant" or "CasinoBroke" or "SlotAttendant";
+        // Casino blue-haired bunny slot81: TOWN.BIN0x47e18, tables0x800d52b4/52bc;15cels/native clips retained.
+        internal static bool HasHdResidentArt(string bank) => bank is "pool_narder" or "niko" or "selfy_equipped" or "paty" or "vivian" or "far" or "cheril" or "mia" or "gosh" or "cheril_window" or "cheril_bed" or "cheril_recovery" or "gy" or "gy_kneel" or "rees" or "wedy" or "YoungNico" or "YoungKoh" or "gigi" or "obasan" or "silver" or "yoda" or "fon" or "mamonoya" or "koppe" or "bary" or "kimani" or "kimotouto" or "KimBig" or "KimLittle" or "tonka" or "pen" or "serohiki" or "aniki" or "ayasii" or "baba" or "bet" or "brten" or "dai" or "der" or "ethrk" or "ett" or "hal" or "hunter1" or "hunter2" or "hunter3" or "hunter4" or "hunter5" or "hush" or "kei" or "kicca" or "kiku" or "kyaku" or "mie" or "min" or "miru" or "nako" or "narder" or "neko" or "nerdia" or "nikotiti" or "nouhuko" or "obasan2" or "odori1" or "odori2" or "odori3" or "odori4" or "okami" or "otouto" or "oyaji" or "ozisan" or "pool_aniki" or "pool_baba" or "pool_bary" or "pool_cheril" or "pool_far" or "pool_gigi" or "pool_gosh" or "pool_hunter1" or "pool_kiku" or "pool_kimani" or "pool_kimotouto" or "pool_mia" or "pool_miru" or "pool_niko" or "pool_obasan" or "pool_otouto" or "pool_oyaji" or "pool_paty" or "pool_selfy" or "pool_slot83" or "pool_slot84" or "pool_vivian" or "ran" or "romi" or "roost" or "selfy" or "setumeiin" or "sinn" or "slot79" or "slot80" or "slot81" or "slot82" or "sun" or "wata" or "ArcadeBoy" or "ArcadeGirl" or "CasinoWoman" or "CasinoOldMan" or "CasinoLoser" or "CasinoGambler" or "RouletteAttendant" or "CasinoBroke" or "SlotAttendant";
         internal static string ResidentArtPath(string bank) => bank is "YoungNico" or "YoungKoh"
             ? "Town/Residents/Prologue/" + bank : bank is "KimBig" or "KimLittle" or "ArcadeBoy" or "ArcadeGirl" or "CasinoWoman" or "CasinoOldMan" or "CasinoLoser" or "CasinoGambler" or "RouletteAttendant" or "CasinoBroke" or "SlotAttendant"
             ? "Town/Residents/" + bank : HasHdResidentArt(bank)
             ? "Town/Residents/Retail/" + bank : null;
-        private void OnEnable() { AssetMode.ArtChanged += ReloadResidentArt; StreamedTextures.Ready += OnResidentReady; }
-        private void OnDisable() { AssetMode.ArtChanged -= ReloadResidentArt; StreamedTextures.Ready -= OnResidentReady; }
+        private void OnEnable() { AssetMode.ArtChanged += ReloadResidentArt; StreamedTextures.Ready += OnResidentReady; ResumeResidentArt(); }
+        private void OnDisable() { AssetMode.ArtChanged -= ReloadResidentArt; StreamedTextures.Ready -= OnResidentReady; SuspendResidentArt(); }
         private void OnResidentReady(string path) { if (!this || path == _residentArtPath) ReloadResidentArt(); }
 
         private void ResolveResidentArtAssets()
         {
             string path = _residentArtPath ??= _atlas ? ResidentArtPath(_atlas.name) : null;
             if (path == null) return;
-            var atlas = AssetMode.Load<Texture2D>(path);
-            var data = AssetMode.Load<TextAsset>(path);
+            if (_residentArtSuspended) return;
+            var atlas = AssetMode.LoadForOwner<Texture2D>(path, this);
+            var data = AssetMode.LoadForOwner<TextAsset>(path, this);
             if (!atlas || !data) return;
             _atlas = atlas;
             _animationData = data;
@@ -46,10 +48,11 @@ namespace AzureDreamsReimagined
             // A destroyed view whose OnDisable never ran (DestroyImmediate on an object that was never enabled by
             // Unity) must not keep receiving style events.
             if (!this) { AssetMode.ArtChanged -= ReloadResidentArt; StreamedTextures.Ready -= OnResidentReady; return; }
+            if (_residentArtSuspended) return;
             string path = _residentArtPath;
             if (path == null || _frames == null) return;
-            var atlas = AssetMode.Load<Texture2D>(path);
-            var data = AssetMode.Load<TextAsset>(path);
+            var atlas = AssetMode.LoadForOwner<Texture2D>(path, this);
+            var data = AssetMode.LoadForOwner<TextAsset>(path, this);
             if (!atlas || !data || atlas == _atlas) return;
             int direction = _presentedDirection;
             string clip = _clip?.key;
@@ -67,11 +70,75 @@ namespace AzureDreamsReimagined
             if (_renderer)
             {
                 if (material) _renderer.sharedMaterial = material;
-                _renderer.SetPropertyBlock(properties);
+                AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, properties);
+                ApplyTheaterCostume(true);
                 _renderer.transform.rotation = rotation;
                 SetSeated(_seated);
                 PresentFrame(Mathf.Clamp(direction, 0, _clip.directions.Length - 1));
             }
+            if (!AssetMode.IsReimagined) StreamedTextures.ReleaseOwner(this);
+        }
+
+        private bool _residentArtSuspended;
+        private float _nextResidentLeaseCheck;
+
+        private void SuspendResidentArt()
+        {
+            if (_residentArtSuspended || _residentArtPath == null || _frames == null) return;
+            _residentArtSuspended = true;
+            if (_renderer) _renderer.sprite = null;
+            foreach (var frame in _frames) if (frame) ReleaseFieldObject(frame);
+            _frames = null; _atlas = null;
+            StreamedTextures.ReleaseOwner(this);
+        }
+
+        private void ResumeResidentArt()
+        {
+            if (!_residentArtSuspended) return;
+            string clip = _clip?.key;
+            double ticks = _ticks;
+            bool explicitClip = _explicitClip, moving = _moving;
+            _residentArtSuspended = false;
+            Awake();
+            if (clip != null) SelectClip(clip);
+            _ticks = ticks; _explicitClip = explicitClip; _moving = moving;
+            _lastPosition = transform.position;
+        }
+
+        private bool TickResidentLease()
+        {
+            // Returning to camera/proximity cannot wait for the slower eviction check.
+            if (_residentArtSuspended)
+            {
+                var bounds = new Bounds(transform.position, Vector3.one * 4f);
+                if (!MobileProfile.Active || !AssetMode.IsReimagined || !StreamedTextures.HasOutdoorFocus ||
+                    StreamedTextures.NearFocus(bounds, 22f) || Rendering.ActorVisualBudget.IsVisible(bounds)) ResumeResidentArt();
+            }
+            if (Time.unscaledTime >= _nextResidentLeaseCheck)
+            {
+                _nextResidentLeaseCheck = Time.unscaledTime + .25f;
+                var bounds = new Bounds(transform.position, Vector3.one * 4f);
+                bool far = MobileProfile.Active && AssetMode.IsReimagined && StreamedTextures.HasOutdoorFocus &&
+                    !StreamedTextures.NearFocus(bounds, _residentArtSuspended ? 22f : 28f) &&
+                    !Rendering.ActorVisualBudget.IsVisible(bounds);
+                if (far) SuspendResidentArt(); else ResumeResidentArt();
+                if (!_residentArtSuspended && _residentArtPath != null)
+                    StreamedTextures.RegisterLocation(_residentArtPath, bounds);
+            }
+            if (_residentArtSuspended && _bank != null)
+            {
+                var displacement = transform.position - _lastPosition;
+                _lastPosition = transform.position; displacement.y = 0f;
+                if (!_explicitClip)
+                {
+                    bool displaced = displacement.sqrMagnitude > .000001f && displacement.sqrMagnitude < 1f;
+                    if (displaced && !_moving) transform.rotation = Quaternion.LookRotation(displacement, Vector3.up);
+                    SelectClip(_moving || displaced ? "walk" : "idle");
+                }
+                float rate = _residentArtPath == "Town/Residents/Retail/wedy" && _clip?.key == "idle" ? .5f : 1f;
+                _ticks += Time.deltaTime * _bank.ticksPerSecond * rate;
+            }
+            return !_residentArtSuspended;
         }
 
         private static void ReleaseFieldObject(Object value)

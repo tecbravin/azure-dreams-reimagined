@@ -58,7 +58,13 @@ namespace AzureDreamsReimagined
         private bool ShopArrowButton(Rect rect, bool left)
         {
             bool clicked = CrispButton(rect, string.Empty, GUI.skin.button);
-            if (Event.current.type != EventType.Repaint) return clicked;
+            DrawArrowIcon(rect, left);
+            return clicked;
+        }
+
+        private static void DrawArrowIcon(Rect rect, bool left)
+        {
+            if (Event.current.type != EventType.Repaint) return;
             float h = Mathf.Min(rect.height - 8f, 16f);
             float nudge = Mathf.Sin(Time.unscaledTime * 6f) * 3f * (left ? -1f : 1f);
             float cx = rect.center.x + nudge, cy = rect.center.y;
@@ -74,7 +80,6 @@ namespace AzureDreamsReimagined
                 float x = left ? cx - 8f + i * 2f : cx + 8f - i * 2f - 2f;
                 Fill(new Rect(x, cy - span * 0.5f, 2f, span));
             }
-            return clicked;
         }
 
         private bool ShopBackButton(Rect rect)

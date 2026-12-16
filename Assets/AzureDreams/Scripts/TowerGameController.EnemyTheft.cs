@@ -29,7 +29,7 @@ namespace AzureDreamsReimagined
             // Retail select_creature_action_and_target: empty-handed, next to Koh,
             // roll_actor_flag_once(..., 2), then special action 0x8009.
             if (!canAct || creature.Actor.Species != (byte)MonsterSpecies.PICKET ||
-                creature.CarriesWaterMedal || _enemyStolenItems.ContainsKey(creature.Actor) ||
+                creature.CarriesWaterMedal || creature.GoldenPicket || _enemyStolenItems.ContainsKey(creature.Actor) ||
                 SpeciesDistance(creature.Cell, kohCell) != 1 || IsSacredTile(kohCell) ||
                 !CanTowerStep(creature.Cell, kohCell - creature.Cell) ||
                 !RollSpeciesAiOnce(creature.Actor, 2)) return false;

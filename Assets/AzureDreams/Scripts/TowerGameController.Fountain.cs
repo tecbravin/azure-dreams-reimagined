@@ -11,6 +11,9 @@ namespace AzureDreamsReimagined
         // stands knee-deep (surface - FountainWadeDepth), so he can jump in over the rim and out again.
         private readonly Dictionary<Vector2Int, List<FountainFace>> _fountainWater = new();
         private const float FountainWadeDepth = 0.35f;
+        // Measured on Construction/fountain.bytes: the basin rim rises from Y1 to Y1.5.
+        private const float FountainRimHeight = 1.5f;
+        private const float FountainRimStep = .5f;
         private struct FountainFace
         {
             public Vector3 A, B, C;
@@ -30,7 +33,7 @@ namespace AzureDreamsReimagined
             _fountainCollisionRoot=root;
             _fountainFaces.Clear();
             _fountainWater.Clear();
-            root.AddComponent<MeshCollider>().sharedMesh=mesh;
+            var solidIndices = new List<int>();
             var vertices=mesh.vertices;
             var materials=root.TryGetComponent<MeshRenderer>(out var meshRenderer) ? meshRenderer.sharedMaterials : null;
             for(int sub=0;sub<mesh.subMeshCount;sub++)
@@ -39,6 +42,7 @@ namespace AzureDreamsReimagined
             bool water=texture is "page_44_clut_32390" or "page_44_clut_32448";
             bool jet=texture=="page_44_clut_32448";
             var indices=mesh.GetTriangles(sub);
+            if (!water) solidIndices.AddRange(indices);
             for(int i=0;i<indices.Length;i+=3)
             {
                 var face=new FountainFace { A=root.transform.TransformPoint(vertices[indices[i]]), B=root.transform.TransformPoint(vertices[indices[i+1]]), C=root.transform.TransformPoint(vertices[indices[i+2]]) };
@@ -56,6 +60,12 @@ namespace AzureDreamsReimagined
                 }
             }
             }
+
+            var solidMesh = new Mesh { name = "Fountain stone collision", indexFormat = mesh.indexFormat };
+            solidMesh.vertices = vertices;
+            solidMesh.SetTriangles(solidIndices, 0);
+            _constructionGeometry.Add(solidMesh);
+            root.AddComponent<MeshCollider>().sharedMesh = solidMesh;
         }
 
         /// <summary>Surface height of the fountain's basin water at a point, or -infinity.</summary>
@@ -95,15 +105,32 @@ namespace AzureDreamsReimagined
             return top <= 1.01f ? float.NegativeInfinity : top;
         }
 
-        private bool FountainWalkwayOpen(Vector3 point,float radius)
+        private float FountainRimStepHeight(Vector3 destination, float feetHeight)
         {
-            float ground=FountainSurface(point,1.01f);
-            if(float.IsNegativeInfinity(ground)||ground<-.75f)return false;
-            for(int i=0;i<4;i++)
+            if (feetHeight < .9f - TownGroundTolerance || !_fountainCollisionRoot || _interior)
+                return feetHeight;
+            // Only the ring around the fountain basin is a step. The centre pedestal and
+            // nearby raised planters continue to use their own solid triangles.
+            Vector2 fromCentre = new(destination.x - 63.5f, destination.z - 71.5f);
+            if (fromCentre.sqrMagnitude > 3.6f * 3.6f) return feetHeight;
+            float rim = FountainObstacleTop(destination, TownActorRadius);
+            return rim <= FountainRimHeight + TownGroundTolerance &&
+                (rim <= feetHeight + FountainRimStep + TownGroundTolerance ||
+                 feetHeight >= 1.25f - FountainWadeDepth - TownGroundTolerance &&
+                 !float.IsNegativeInfinity(FountainWaterSurface(destination)))
+                ? Mathf.Max(feetHeight, rim) : feetHeight;
+        }
+
+        private bool FountainWalkwayOpen(Vector3 point, float radius)
+        {
+            float ground = FountainSurface(point, FountainRimHeight + TownGroundTolerance);
+            if (float.IsNegativeInfinity(ground) || ground < -.75f) return false;
+            for (int i = 0; i < 4; i++)
             {
-                float angle=i*Mathf.PI*.5f;
-                float side=FountainSurface(point+new Vector3(Mathf.Cos(angle)*radius,0f,Mathf.Sin(angle)*radius),1.01f);
-                if(float.IsNegativeInfinity(side)||side<-.75f)return false;
+                float angle = i * Mathf.PI * .5f;
+                float side = FountainSurface(point + new Vector3(Mathf.Cos(angle) * radius, 0f,
+                    Mathf.Sin(angle) * radius), FountainRimHeight + TownGroundTolerance);
+                if (float.IsNegativeInfinity(side) || side < -.75f) return false;
             }
             return true;
         }

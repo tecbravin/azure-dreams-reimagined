@@ -1009,5 +1009,6 @@
    1
   ]
  },
- "groundingPixels": 5.0
+ "groundingPixels": 5.0,
+ "frameOpaqueTopPixels": [60,61,62,61,60,63,64,61,61,62,61,61,63,64,62,62,63,62,61,64,64]
 }

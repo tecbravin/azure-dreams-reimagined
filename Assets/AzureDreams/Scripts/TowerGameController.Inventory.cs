@@ -52,6 +52,7 @@ namespace AzureDreamsReimagined
             }
             if (_itemTargets.Count == 0)
             {
+                if (mode == ItemTargetMode.Recharge) { ReportNoAppropriateEquipment(); return; }
                 _message = mode switch
                 {
                     ItemTargetMode.Restore => T("No familiar has 0 HP.", "Nenhum familiar está com 0 PV."),
@@ -163,6 +164,7 @@ namespace AzureDreamsReimagined
             _familiarStatus = false;
             _inventoryPage = Mathf.Clamp(page, 0, Mathf.Max(0, OccupiedInventoryPageCount - 1));
             ClampInventorySelection(FirstItemRowOnPage);
+            if (UseCompactMobileHud) _mobileInventoryScroll = _inventoryPage * InventoryRowsPerPage * _mobileInventoryRowHeight;
             if (_inventoryPage != previousPage) PlayRetailSound(RetailSfx.Cursor);
         }
 
@@ -333,15 +335,33 @@ namespace AzureDreamsReimagined
                     T("Items", "Itens") + $" {count}/{Inventory.SlotCapacity}") + $"   {_gold} G", InventoryEmphasisStyle(_bodyStyle));
             if (!_familiarStatus && _itemCommandIndex < 0 && itemCount > 1 && DrawInventoryFittedButton(
                 new Rect(items.xMax - 136, items.y + 6, 92, 24), T("Sort", "Ordenar"))) SortInventory();
-            DrawCornerSettingsButton(new Rect(items.xMax-36f,items.y+6f,26f,26f));
+            DrawCornerSettingsButton(new Rect(items.xMax-49f,items.y+6f,39f,39f));
             DrawInventoryTabs(items);
             int first = _familiarStatus ? Mathf.Max(0, _inventoryOffset) / InventoryRowsPerPage * InventoryRowsPerPage :
                 FirstItemRowOnPage;
             int end = _familiarStatus ? FamiliarInventoryCount : count;
-            for (int i = first; i < first + InventoryRowsPerPage; i++)
+            bool touchList = UseCompactMobileHud && !_familiarStatus;
+            float touchRowHeight = (items.height-80f-WindowDesignSystem.Footer)/InventoryRowsPerPage;
+            if (touchList)
+            {
+                first = FamiliarInventoryCount;
+                _mobileInventoryRowHeight = touchRowHeight;
+                if (_mobileInventorySelectionShown != _inventoryOffset)
+                {
+                    _mobileInventorySelectionShown = _inventoryOffset;
+                    float top = Mathf.Max(0,_inventoryOffset-first)*touchRowHeight;
+                    if (top < _mobileInventoryScroll) _mobileInventoryScroll = top;
+                    else if (top+touchRowHeight > _mobileInventoryScroll+touchRowHeight*InventoryRowsPerPage)
+                        _mobileInventoryScroll = top+touchRowHeight-touchRowHeight*InventoryRowsPerPage;
+                }
+                BeginHudForm(new Rect(items.x+10f, items.y+73f, panelWidth-20f, touchRowHeight*InventoryRowsPerPage),
+                    _mobileInventoryScroll, (end-first)*touchRowHeight);
+            }
+            for (int i = first; i < (touchList ? end : first + InventoryRowsPerPage); i++)
             {
                 float rowHeight=(items.height-80f-WindowDesignSystem.Footer)/InventoryRowsPerPage;
                 var row = new Rect(items.x + 10f, items.y + 73f + (i - first) * rowHeight, panelWidth - 20f, rowHeight-2f);
+                if (touchList && !HudFormRow(rowHeight-2f, out row, gap: 2f)) continue;
                 if (i >= end)
                 {
                     if (!_familiarStatus)
@@ -389,6 +409,7 @@ namespace AzureDreamsReimagined
                     OpenItemCommands(); // items and familiars open their action submenu (mobile too)
                 }
             }
+            if (touchList) _mobileInventoryScroll = EndHudForm(out _, touchRowHeight);
             float descriptionY = layout.Description.y;
             var shortcuts = new Rect(items.x,items.yMax+10f,items.width,56f);
             // Mobile: no empty frame here, only the Confirm/Cancel touch buttons.
@@ -430,8 +451,6 @@ namespace AzureDreamsReimagined
             DrawItemCommands(width, height);
         }
 
-        private bool _drawingInventoryStats;
-
         private ActorRecord DrawInventoryActorStatus(Rect panel, int actorRow)
         {
             bool familiar = actorRow <= FamiliarInventoryRow;
@@ -440,15 +459,14 @@ namespace AzureDreamsReimagined
             string name = familiar ? reserve?.Name ?? FamiliarDisplayName : "Koh";
             var body = _bodyStyle;
             var message = _messageStyle;
-            _bodyStyle = InventoryFitStyle(body,body.fontSize+6,false);
-            _messageStyle = InventoryFitStyle(message,message.fontSize+6,false);
-            _drawingInventoryStats=true;
+            _bodyStyle = InventoryFitStyle(body,Mathf.Max(MinTextSize, body.fontSize),false);
+            _messageStyle = InventoryFitStyle(message,Mathf.Max(MinTextSize, message.fontSize),false);
             try { DrawActorStatus(panel, name, actor, familiar,
                 reserve?.Actor.Hp ?? (familiar ? _familiarHealth : _health),
                 reserve?.Actor.MaxHp ?? (familiar ? FamiliarMaxHealth : KohMaxHealth),
                 reserve?.Actor.CurrentAttack ?? (familiar ? FamiliarWeaponDamage() : _playerActor.CurrentAttack),
                 actor?.CurrentDefense ?? 0); }
-            finally { _bodyStyle=body; _messageStyle=message; _drawingInventoryStats=false; }
+            finally { _bodyStyle=body; _messageStyle=message; }
             return actor;
         }
 
@@ -544,7 +562,7 @@ namespace AzureDreamsReimagined
         private void DrawInventoryText(Rect rect, string value, GUIStyle style) =>
             DrawHudText(rect, value, style, dialogue: true);
 
-        private bool DrawInventoryButton(Rect rect, string value, bool selected = false, GUIStyle textStyle = null)
+        private bool DrawInventoryButton(Rect rect, string value, bool selected = false, GUIStyle textStyle = null, bool fitText = true)
         {
             if (Event.current.type == EventType.Repaint)
             {
@@ -556,7 +574,7 @@ namespace AzureDreamsReimagined
             }
             bool clicked = CrispButton(rect, GUIContent.none, GUIStyle.none);
             var text = new Rect(rect.x + 5f, rect.y, rect.width - 10f, rect.height);
-            DrawInventoryText(text, value, InventoryFittedStyle(text, value, textStyle ?? _bodyStyle));
+            DrawInventoryText(text, value, fitText ? InventoryFittedStyle(text, value, textStyle ?? _bodyStyle) : textStyle ?? _bodyStyle);
             return clicked;
         }
 
@@ -626,76 +644,190 @@ namespace AzureDreamsReimagined
                 pixels.width / texture.width, pixels.height / texture.height));
         }
 
-        private void DrawActorStatus(Rect stats, string name, ActorRecord actor, bool familiar,
+        private void DrawActorStatus(Rect panel, string name, ActorRecord actor, bool familiar,
             int health, int maxHp, int attack, int defense)
         {
-            if (familiar && actor != null)
+            if ((_inventoryOpen || _inventoryMenu != InventoryMenu.Closed) && DrawStatusCloseButton(panel))
             {
-                DrawFamiliarStatus(stats, name, actor, health, maxHp, attack, defense);
+                _inventoryOpen = false;
+                _inventoryMenu = InventoryMenu.Closed;
+                _itemCommandIndex = -1;
+                _familiarOrderPicker = FamiliarOrderPicker.None;
+                _fusionPreview = null;
+                _redOrderDraft = null;
+                PlayRetailSound(RetailSfx.Cancel);
                 return;
             }
             if (actor == null)
             {
-                DrawInventoryFittedText(new Rect(stats.x + 10f, stats.y + 6f, stats.width - 20f, 22f), name, _bodyStyle);
+                DrawInventoryFittedText(new Rect(panel.x + 12f, panel.y + 12f, panel.width - 24f, 40f), name, _bodyStyle);
                 return;
             }
-            bool large = _drawingInventoryStats || stats.height >= 260f;
-            float left = stats.x + 10f, top = stats.y + 8f, width = stats.width - 20f;
-            if (Event.current.type == EventType.Repaint)
+            // Reserve real font height (including accents/descenders) instead of the former
+            // 17/19px rectangles. Current/maximum stats share a row; no scrolling is used.
+            var textStyle = InventoryFitStyle(_messageStyle, Mathf.Max(MinTextSize, _messageStyle.fontSize), false);
+            var headingStyle = InventoryFitStyle(_bodyStyle, Mathf.Max(MinTextSize, _bodyStyle.fontSize), true);
+            float rowHeight = Mathf.Max(26f, CachedTextHeight(textStyle, "Ágj 999/999", 280f) + 2f);
+            var viewport = new Rect(panel.x + 8f, panel.y + 8f, Mathf.Max(1f, panel.width - 16f), Mathf.Max(1f, panel.height - 16f));
+            float width = viewport.width;
+            float nameX = familiar ? 97.25f : 72f;
+            string species = familiar ? FindEggSpecies(actor.Species)?.name ?? ((MonsterSpecies)actor.Species).ToString() : T("TAMER", "DOMADOR");
+            if (familiar && actor.Species == 0) species = name;
+            string displayName = familiar ? ((actor.Flags14 & LevaFusionProtection) != 0 ? name + " [Leva]" : name) : HeroName;
+            string level = T("LV ", "NÍV ") + Mathf.Max(1, actor.Level);
+            float levelWidth = Mathf.Max(86f, CachedTextSize(textStyle, level).x + 12f);
+            float nameHeight = Mathf.Max(rowHeight, CachedTextHeight(headingStyle, displayName, width - nameX - 38f) + 2f);
+            float speciesWidth = Mathf.Max(60f, width - 72f - levelWidth - 10f);
+            float speciesHeight = Mathf.Max(rowHeight, CachedTextHeight(headingStyle, species.ToUpperInvariant(), speciesWidth) + 2f);
+            float headerHeight = Mathf.Max(60f, nameHeight + speciesHeight) + 6f;
+            bool heldFruit = familiar && HasLevaFruit(actor);
+            bool hasHeldItem = familiar && (actor.Weapon != null || heldFruit);
+            string setName = familiar ? null : EquipmentSetLabel(ActiveEquipmentSet());
+            float heldHeight = hasHeldItem ? Mathf.Max(rowHeight, CachedTextHeight(headingStyle,
+                actor.Weapon != null ? InventoryItemName(actor.Weapon) : T("Leva Fruit", "Fruta Leva"), width - 26f) + 2f) : 0f;
+            float setHeight = string.IsNullOrEmpty(setName) ? 0f : Mathf.Max(rowHeight, CachedTextHeight(headingStyle, setName, width) + 2f);
+            float spellRowHeight = rowHeight;
+            int spellCount = familiar ? PrepareStatusSpells(actor) : 0;
+            if (familiar)
             {
-                var portrait = new Rect(left, top, 48f, 48f);
-                if (IsFrog(actor))
-                {
-                    var frogPortrait = FamiliarStatusTexture("Tower/portrait_koh_frog");
-                    if (frogPortrait) GUI.DrawTexture(portrait, frogPortrait, ScaleMode.ScaleToFit);
-                }
-                else if (KohStatusFacesTexture() is { } kohFaces)
-                {
-                    int face = KohStatusFace();
-                    int x = face % 5 * 32;
-                    int y = face / 5 * 32;
-                    GUI.DrawTextureWithTexCoords(portrait, kohFaces,
-                        new Rect(x / 160f, 1f - (y + 32f) / 64f, 32f / 160f, 0.5f));
-                }
+                float spellLevelWidth = Mathf.Max(64f, CachedTextSize(textStyle, T("LV ", "NÍV ") + "99").x + 6f);
+                foreach (var spell in _statusSpells)
+                    spellRowHeight = Mathf.Max(spellRowHeight, CachedTextHeight(headingStyle,
+                        GameLanguage.Localize(FamiliarSpellNames[SpellFamily(spell.Id)]), width - spellLevelWidth - 35f) + 2f);
             }
-            DrawInventoryFittedText(new Rect(left + 53f, top, width - 53f, large ? 30f : 20f), HeroName, large ? InventoryEmphasisStyle(_bodyStyle) : _bodyStyle);
-            DrawInventoryFittedText(new Rect(left + 53f, top + (large ? 28f : 23f), width - 105f, large ? 24f : 20f), T("TAMER", "DOMADOR"), _messageStyle);
-            DrawInventoryFittedText(new Rect(left + width - 48f, top + (large ? 28f : 23f), 48f, large ? 24f : 20f),
-                T("LV ", "NÍV ") + Mathf.Max(1, actor.Level), _messageStyle);
-            DrawInventoryFittedText(new Rect(left, top + 50f, 50f, 33f), T("HLTH", "VIDA"), _bodyStyle);
-            DrawFamiliarStatusIcon(new Rect(left + 50f, top + 51f, 14f, 14f), "hp");
-            DrawInventoryFittedText(new Rect(left + 68f, top + (large ? 54f : 49f), width - 68f, large ? 28f : 17f),
-                T("HP ", "PV ") + $"{Mathf.Max(0, health)} / {maxHp}", large ? InventoryEmphasisStyle(_messageStyle) : _messageStyle);
-
-            var inventory = CarriedInventory;
-            float shieldX = left + (width + 49f) * 0.5f;
-            DrawGear(new Rect(left + 50f, top + (large ? 84f : 67f), 14f, 14f), false);
-            DrawGear(new Rect(shieldX, top + (large ? 84f : 67f), 14f, 14f), true);
-            DrawStatusAttributes(left, top, width, actor, attack, defense, large);
-            // Equipment Set bonus: shown under EXP, where a familiar's spell slot would be.
-            string setName = EquipmentSetLabel(ActiveEquipmentSet());
-            if (!string.IsNullOrEmpty(setName))
+            float contentHeight = headerHeight + rowHeight * (familiar ? 3f : 4f) + heldHeight + setHeight +
+                (familiar ? spellRowHeight * Mathf.Max(1, spellCount) : 0f);
+            bool compactSpells = familiar && spellCount > 1 && contentHeight > viewport.height;
+            float spellGridRowHeight = rowHeight;
+            if (compactSpells)
+                foreach (var spell in _statusSpells)
+                    spellGridRowHeight = Mathf.Max(spellGridRowHeight, CachedTextHeight(headingStyle,
+                        GameLanguage.Localize(FamiliarSpellNames[SpellFamily(spell.Id)]) + " " + Mathf.Clamp(spell.Level, 1, 99),
+                        (width - 12f) * .5f - 23f) + 2f);
+            var previousMatrix = GUI.matrix;
+            GUI.matrix = previousMatrix * Matrix4x4.Translate(new Vector3(viewport.x, viewport.y, 0f));
+            try
             {
-                float setHeight = large ? 26f : 17f;
-                float setY = Mathf.Min(top + (large ? 196f : 137f), stats.yMax - setHeight - 2f);
-                DrawInventoryFittedText(new Rect(left, setY, width, setHeight), setName, large ? InventoryEmphasisStyle(_messageStyle) : _messageStyle);
-            }
-
-            void DrawGear(Rect iconRect, bool shield)
-            {
-                var equipped = inventory?.EquippedItem(PlayerEquipped, shield);
+                var portrait = new Rect(0f, 0f, 60f, 60f); // 48 * 1.25
                 if (Event.current.type == EventType.Repaint)
                 {
-                    var icon = equipped == null ? ItemDisplaySprite(shield ? ItemKind.Shield : ItemKind.Sword, 1) :
-                        ItemDisplaySprite(equipped);
-                    if (icon) DrawItemSprite(iconRect, icon);
+                    if (familiar)
+                    {
+                        var color = GUI.color;
+                        if (Combat.HasStatus(actor, StatusId.ANGER)) GUI.color = color * new Color(1f, .62f, .62f);
+                        DrawFamiliarStatusPortrait(portrait, actor, species);
+                        GUI.color = color;
+                    }
+                    else if (IsFrog(actor))
+                    {
+                        var frog = FamiliarStatusTexture("Tower/portrait_koh_frog");
+                        if (frog) GUI.DrawTexture(portrait, frog, ScaleMode.ScaleToFit);
+                    }
+                    else if (KohHastePortrait() is { } haste)
+                        GUI.DrawTexture(portrait, haste, ScaleMode.ScaleToFit, true);
+                    else if (KohStatusFacesTexture() is { } faces)
+                    {
+                        int face = Mathf.Min(9, KohStatusFace()), x = face % 5 * 32, y = face / 5 * 32;
+                        GUI.DrawTextureWithTexCoords(portrait, faces, new Rect(x / 160f, 1f - (y + 32f) / 64f, .2f, .5f));
+                    }
                 }
-                int strength = IsFrog(actor) ? 0 : shield ? PlayerShieldDefense() : EquipmentBonus(inventory, PlayerEquipped, false);
-                DrawInventoryFittedText(new Rect(iconRect.xMax + 4f, iconRect.y - 1f, 40f, large ? 22f : 17f), strength.ToString(), large ? InventoryEmphasisStyle(_messageStyle) : _messageStyle);
+                if (familiar) DrawFamiliarStatusIcon(new Rect(72f, 5f, 21.25f, 21.25f), FamiliarGenusIcon(UnitElement(actor)));
+                DrawHudText(new Rect(nameX, 0f, width - nameX - 38f, nameHeight), displayName, headingStyle, dialogue: true);
+                DrawHudText(new Rect(72f, nameHeight, speciesWidth, speciesHeight), species.ToUpperInvariant(), headingStyle, dialogue: true);
+                DrawInventoryFittedText(new Rect(width - levelWidth, nameHeight, levelWidth, speciesHeight), level, textStyle);
+                float nextY = headerHeight;
+                if (familiar)
+                {
+                    DrawVital(0f, "hp", $"{Mathf.Max(0, health)}/{maxHp}", width * .5f - 8f);
+                    DrawVital(width * .5f + 8f, "mp", $"{actor.CurrentMp}/{actor.MaxMp}", width * .5f - 8f);
+                    nextY += rowHeight;
+                }
+                else
+                {
+                    DrawVital(0f, "hp", T("HP ", "PV ") + $"{Mathf.Max(0, health)}/{maxHp}", width);
+                    nextY += rowHeight;
+                    DrawGear(0f, false);
+                    DrawGear(width * .5f, true);
+                    nextY += rowHeight;
+                }
+                DrawPair(T("ATK", "ATQ"), $"{attack}/{actor.EffectiveAttack}", "DEF",
+                    $"{(IsFrog(actor) ? Mathf.Max(1, defense / 2) : defense)}/{actor.EffectiveDefense}");
+                float expWidth = Mathf.Max(52f, CachedTextSize(textStyle, "EXP").x + 12f);
+                DrawInventoryFittedText(new Rect(0f, nextY, expWidth, rowHeight), "EXP", textStyle);
+                DrawExperienceStars(new Rect(expWidth, nextY + (rowHeight - 16.25f) * .5f, width - expWidth, 16.25f), ExperienceHalfStars(actor.Level, actor.Experience));
+                nextY += rowHeight;
+                if (hasHeldItem)
+                {
+                    var held = actor.Weapon ?? new DungeonItemEntry(4, ItemKind.Fruit, 0, 0);
+                    DrawInventoryItemIcon(new Rect(0f, nextY + (rowHeight - 17.5f) * .5f, 17.5f, 17.5f), held);
+                    DrawHudText(new Rect(26f, nextY, width - 26f, heldHeight), actor.Weapon != null ? InventoryItemName(actor.Weapon) : T("Leva Fruit", "Fruta Leva"), headingStyle, dialogue: true);
+                    nextY += heldHeight;
+                }
+                if (compactSpells)
+                {
+                    float columnWidth = (width - 12f) * .5f;
+                    for (int i = 0; i < _statusSpells.Count; i++)
+                    {
+                        var spell = _statusSpells[i];
+                        float x = (i % 2) * (columnWidth + 12f), y = nextY + (i / 2) * spellGridRowHeight;
+                        int element = spell.Id == 49 ? Element.Water : (spell.Id - 1) % 3 == 0 ? Element.Fire :
+                            (spell.Id - 1) % 3 == 1 ? Element.Water : Element.Wind;
+                        DrawFamiliarStatusIcon(new Rect(x, y + 4f, 16.25f, 16.25f), FamiliarGenusIcon(element));
+                        DrawHudText(new Rect(x + 23f, y, columnWidth - 23f, spellGridRowHeight),
+                            GameLanguage.Localize(FamiliarSpellNames[SpellFamily(spell.Id)]) + " " + Mathf.Clamp(spell.Level, 1, 99), headingStyle, dialogue: true);
+                    }
+                }
+                else if (familiar) DrawFamiliarSpells(new Rect(0f, nextY, width, spellRowHeight * Mathf.Max(1, spellCount)), actor);
+                else if (!string.IsNullOrEmpty(setName)) DrawHudText(new Rect(0f, nextY, width, setHeight), setName, headingStyle, dialogue: true);
+
+                void DrawVital(float x, string icon, string value, float available)
+                {
+                    DrawFamiliarStatusIcon(new Rect(x, nextY + (rowHeight - 17.5f) * .5f, 17.5f, 17.5f), icon);
+                    DrawInventoryFittedText(new Rect(x + 23f, nextY, available - 23f, rowHeight), value, textStyle);
+                }
+                void DrawGear(float x, bool shield)
+                {
+                    var equipped = CarriedInventory?.EquippedItem(PlayerEquipped, shield);
+                    var rect = new Rect(x, nextY + (rowHeight - 17.5f) * .5f, 17.5f, 17.5f);
+                    if (Event.current.type == EventType.Repaint)
+                    {
+                        var icon = equipped == null ? ItemDisplaySprite(shield ? ItemKind.Shield : ItemKind.Sword, 1) : ItemDisplaySprite(equipped);
+                        if (icon) DrawItemSprite(rect, icon);
+                    }
+                    int strength = IsFrog(actor) ? 0 : shield ? PlayerShieldDefense() : EquipmentBonus(CarriedInventory, PlayerEquipped, false);
+                    DrawInventoryFittedText(new Rect(x + 26f, nextY, width * .5f - 36f, rowHeight), strength.ToString(), textStyle);
+                }
+                void DrawPair(string a, string av, string b, string bv)
+                {
+                    float column = (width - 12f) * .5f;
+                    DrawInventoryFittedText(new Rect(0f, nextY, column, rowHeight), a + " " + av, textStyle);
+                    DrawInventoryFittedText(new Rect(column + 12f, nextY, column, rowHeight), b + " " + bv, textStyle);
+                    nextY += rowHeight;
+                }
             }
+            finally { GUI.matrix = previousMatrix; }
         }
 
         private readonly Dictionary<string, Texture2D> _familiarStatusTextures = new();
+
+        private bool DrawStatusCloseButton(Rect panel)
+        {
+            var button = new Rect(panel.xMax - 38f, panel.y + 4f, 34f, 34f);
+            bool clicked = PointerButton(button, GUIContent.none, GUIStyle.none);
+            if (Event.current.type == EventType.Repaint)
+            {
+                var matrix = GUI.matrix;
+                try
+                {
+                    GUIUtility.RotateAroundPivot(45f, GUIUtility.GUIToScreenPoint(button.center));
+                    var red = new Color(1f, .16f, .13f, 1f);
+                    DrawHudFill(new Rect(button.center.x - 10f, button.center.y - 2f, 20f, 4f), red);
+                    DrawHudFill(new Rect(button.center.x - 2f, button.center.y - 10f, 4f, 20f), red);
+                }
+                finally { GUI.matrix = matrix; }
+            }
+            return clicked;
+        }
 
         private Texture2D FamiliarStatusTexture(string path)
         {
@@ -710,74 +842,8 @@ namespace AzureDreamsReimagined
             return FamiliarStatusTexture("Tower/KohStatusFaces") ?? _kohStatusFaces;
         }
 
-        private void DrawFamiliarStatus(Rect panel, string name, ActorRecord actor, int health, int maxHp, int attack, int defense)
-        {
-            bool large = _drawingInventoryStats || panel.height >= 260f;
-            float left = panel.x + 10f, width = panel.width - 20f, top = panel.y + 8f;
-            string species = FindEggSpecies(actor.Species)?.name ?? ((MonsterSpecies)actor.Species).ToString();
-            if (actor.Species == 0) species = name;
-            int genus = UnitElement(actor);
-            var portrait = new Rect(left, top, 48f, 48f);
-            if (Event.current.type == EventType.Repaint)
-            {
-                var color = GUI.color;
-                if (Combat.HasStatus(actor, StatusId.ANGER)) GUI.color = color * new Color(1f, 0.62f, 0.62f);
-                DrawFamiliarStatusPortrait(portrait, actor, species);
-                GUI.color = color;
-            }
-            DrawFamiliarStatusIcon(new Rect(left + 53f, top + 2f, 17f, 17f), FamiliarGenusIcon(genus));
-            string displayName = (actor.Flags14 & LevaFusionProtection) != 0 ? name + " [Leva]" : name;
-            DrawInventoryFittedText(new Rect(left + 74f, top, width - 74f, large ? 30f : 20f), displayName, large ? InventoryEmphasisStyle(_bodyStyle) : _bodyStyle);
-            DrawInventoryFittedText(new Rect(left + 53f, top + (large ? 28f : 23f), width - 105f, large ? 24f : 20f), species.ToUpperInvariant(), _messageStyle);
-            DrawInventoryFittedText(new Rect(left + width - 48f, top + (large ? 28f : 23f), 48f, large ? 24f : 20f),
-                T("LV ", "NÍV ") + Mathf.Max(1, actor.Level), _messageStyle);
-
-            if (!large) DrawInventoryFittedText(new Rect(left, top + 51f, 51f, 34f), T("HLTH", "VIDA"), _bodyStyle);
-            DrawFamiliarStatusIcon(new Rect(left + (large ? 2f : 50f), top + (large ? 60f : 52f), 14f, 14f), "hp");
-            DrawFamiliarStatusIcon(new Rect(left + (large ? 2f : 50f), top + (large ? 88f : 69f), 14f, 14f), "mp");
-            DrawInventoryFittedText(new Rect(left + (large ? 20f : 68f), top + (large ? 54f : 49f), large ? width*.52f-30f : width-68f, large ? 28f : 17f),
-                T("HP ", "PV ") + $"{Mathf.Max(0, health)} / {maxHp}", large ? InventoryEmphasisStyle(_messageStyle) : _messageStyle);
-            DrawInventoryFittedText(new Rect(left + (large ? 20f : 68f), top + (large ? 82f : 66f), large ? width*.52f-30f : width-68f, large ? 28f : 17f),
-                T("MP ", "PM ") + $"{actor.CurrentMp} / {actor.MaxMp}", large ? InventoryEmphasisStyle(_messageStyle) : _messageStyle);
-
-            DrawStatusAttributes(left, top+(large ? 22f : 0f), width, actor, attack, defense, large);
-
-            var heldWeapon = actor.Weapon;
-            bool heldFruit = HasLevaFruit(actor);
-            bool hasHeldItem = heldWeapon != null || heldFruit;
-            if (hasHeldItem)
-            {
-                var held = heldWeapon ?? new DungeonItemEntry(4, ItemKind.Fruit, 0, 0);
-                DrawInventoryItemIcon(new Rect(left+(large ? width*.52f : 0f), top + (large ? 54f : 136f), 14f, 14f), held);
-                DrawInventoryFittedText(new Rect(left+(large ? width*.52f : 0f)+18f, top+(large ? 52f : 135f), large ? width*.48f-18f : width-18f,large ? 24f : 16f),
-                    heldWeapon != null ? InventoryItemName(heldWeapon) : T("Leva Fruit", "Fruta Leva"), _messageStyle);
-            }
-            var spells = large
-                ? new Rect(left+width*.52f,top+(hasHeldItem ? 78f : 54f),width*.48f,54f)
-                : new Rect(left-5f,top+(hasHeldItem ? 154f : 138f),width+10f,hasHeldItem ? 41f : 57f);
-            if (!large) DrawDialogueFrame(spells);
-            DrawFamiliarSpells(spells, actor);
-        }
-
-        private void DrawStatusAttributes(float left, float top, float width, ActorRecord actor, int attack, int defense, bool large = false)
-        {
-            var style = large ? InventoryEmphasisStyle(_messageStyle) : _messageStyle;
-            float columnWidth=width*(large ? .34f : .5f);
-            float defenseX=left+width*(large ? .39f : .5f);
-            float rowHeight=large ? 28f : 17f;
-            DrawValue(left,top+(large ? 110f : 85f),T("ATK","ATQ"),attack);
-            DrawValue(defenseX,top+(large ? 110f : 85f),"DEF",IsFrog(actor) ? Mathf.Max(1,defense/2) : defense);
-            DrawValue(left,top+(large ? 138f : 102f),T("MAX","MÁX"),actor.EffectiveAttack);
-            DrawValue(defenseX,top+(large ? 138f : 102f),T("MAX","MÁX"),actor.EffectiveDefense);
-            void DrawValue(float x,float y,string label,int value)
-            {
-                float numberWidth=columnWidth*.4f;
-                DrawInventoryFittedText(new Rect(x,y,columnWidth-numberWidth,rowHeight),label,style);
-                DrawInventoryFittedText(new Rect(x+columnWidth-numberWidth,y,numberWidth,rowHeight),value.ToString(),InventoryNumberStyle(style));
-            }
-            DrawInventoryFittedText(new Rect(left, top + (large ? 166f : 119f), 45f, large ? 24f : 16f), "EXP", _messageStyle);
-            DrawExperienceStars(new Rect(left + 48f, top + (large ? 172f : 120f), width - 48f, 13f), ExperienceHalfStars(actor.Level, actor.Experience));
-        }
+        private void DrawFamiliarStatus(Rect panel, string name, ActorRecord actor, int health, int maxHp, int attack, int defense) =>
+            DrawActorStatus(panel, name, actor, true, health, maxHp, attack, defense);
 
         private Texture2D _monsterPortraitSheet;
         private MonsterStatusPortraitCatalog _monsterStatusPortraits;
@@ -848,7 +914,7 @@ namespace AzureDreamsReimagined
             if (Event.current.type != EventType.Repaint) return;
             var texture = FamiliarStatusTexture("Tower/Familiar_exp_star");
             if (!texture) return;
-            float step = Mathf.Min(15f, rect.width / 10f);
+            float step = Mathf.Min(18.75f, rect.width / 10f);
             float size = Mathf.Min(rect.height, step);
             var previous = GUI.color;
             for (int star = 0; star < 10; star++)
@@ -884,32 +950,49 @@ namespace AzureDreamsReimagined
             "DeForth", "LoBlind", "LoBind", "LoSleep", "LoDown", "LoGrave", "Dark Wave", "Acid Rain"
         };
 
-        private void DrawFamiliarSpells(Rect panel, ActorRecord actor)
+        private readonly List<(int Id, int Level)> _statusSpells = new(3);
+
+        private int PrepareStatusSpells(ActorRecord actor)
         {
-            int row = 0;
-            var shown = new HashSet<int>();
+            _statusSpells.Clear();
             if (actor.Spells != null)
                 foreach (var spell in actor.Spells)
-                    if (spell != null) DrawSpell(spell.SpellId, spell.StoredLevel);
+                    if (spell != null) Add(spell.SpellId, spell.StoredLevel);
             for (int slot = 0; slot < 3; slot++)
             {
                 int offset = 8 + slot * 3;
-                DrawSpell(actor.U8(offset), actor.U8(offset + 1));
+                Add(actor.U8(offset), actor.U8(offset + 1));
             }
-            if (row == 0) DrawSpell(UnitProfile(actor.Species)?.nativeSpellId ?? 0, actor.Level);
-            if (row == 0) DrawInventoryFittedText(new Rect(panel.x + 6f, panel.y + 6f, panel.width - 12f, _drawingInventoryStats ? 21f : 17f),
-                T("No spells", "Sem magias"), _messageStyle);
+            if (_statusSpells.Count == 0) Add(UnitProfile(actor.Species)?.nativeSpellId ?? 0, actor.Level);
+            return _statusSpells.Count;
 
-            void DrawSpell(int id, int level)
+            void Add(int id, int level)
             {
                 int family = SpellFamily(id);
-                if (row >= 3 || family < 0 || !shown.Add(family)) return;
-                float y = panel.y + 2f + row++ * (_drawingInventoryStats ? 17f : panel.height < 50f ? 12f : 16f);
+                if (_statusSpells.Count >= 3 || family < 0) return;
+                foreach (var existing in _statusSpells)
+                    if (SpellFamily(existing.Id) == family) return;
+                _statusSpells.Add((id, level));
+            }
+        }
+
+        private void DrawFamiliarSpells(Rect panel, ActorRecord actor)
+        {
+            int count = PrepareStatusSpells(actor);
+            var style = InventoryFitStyle(_messageStyle, Mathf.Max(MinTextSize, _messageStyle.fontSize), false);
+            float rowHeight = panel.height / Mathf.Max(1, count);
+            float levelWidth = Mathf.Max(64f, CachedTextSize(style, T("LV ", "NÍV ") + "99").x + 6f);
+            if (count == 0) DrawInventoryFittedText(new Rect(panel.x, panel.y, panel.width, rowHeight), T("No spells", "Sem magias"), style);
+            for (int row = 0; row < count; row++)
+            {
+                var spell = _statusSpells[row];
+                int id = spell.Id;
+                float y = panel.y + row * rowHeight;
                 int element = id == 49 ? Element.Water : (id - 1) % 3 == 0 ? Element.Fire :
                     (id - 1) % 3 == 1 ? Element.Water : Element.Wind;
-                DrawFamiliarStatusIcon(new Rect(panel.x + 6f, y + 1f, 13f, 13f), FamiliarGenusIcon(element));
-                DrawInventoryFittedText(new Rect(panel.x + 23f, y, panel.width - 73f, _drawingInventoryStats ? 19f : 16f), FamiliarSpellNames[family], _messageStyle);
-                DrawInventoryFittedText(new Rect(panel.xMax - 47f, y, 43f, _drawingInventoryStats ? 19f : 16f), T("LV ", "NÍV ") + Mathf.Clamp(level, 1, 99), _messageStyle);
+                DrawFamiliarStatusIcon(new Rect(panel.x, y + (rowHeight - 16.25f) * .5f, 16.25f, 16.25f), FamiliarGenusIcon(element));
+                DrawHudText(new Rect(panel.x + 25f, y, panel.width - levelWidth - 35f, rowHeight), FamiliarSpellNames[SpellFamily(id)], InventoryFitStyle(style, style.fontSize, true), dialogue: true);
+                DrawInventoryFittedText(new Rect(panel.xMax - levelWidth, y, levelWidth, rowHeight), T("LV ", "NÍV ") + Mathf.Clamp(spell.Level, 1, 99), style);
             }
         }
 
@@ -923,9 +1006,13 @@ namespace AzureDreamsReimagined
             if (KohIsConfused) return 6;
             if (Combat.HasStatus(_playerActor, StatusId.ANGER)) return 8;
             int speed = MovementSpeedTurns(_playerActor);
-            if (speed != 0) return speed > 0 ? 9 : 3;
-            return 1;
+            if (speed != 0) return speed > 0 ? 10 : 3;
+            // Status effects above take precedence over the low-health expression.
+            return (long)Mathf.Max(0, _health) * 10 <= (long)Mathf.Max(1, KohMaxHealth) * 3 ? 1 : 9;
         }
+
+        private Texture2D KohHastePortrait() => !AssetMode.IsClassic && KohStatusFace() == 10
+            ? FamiliarStatusTexture("Tower/StatusPortraits/portrait_koh_haste") : null;
 
         private string ItemDescription(DungeonItemEntry item)
         {

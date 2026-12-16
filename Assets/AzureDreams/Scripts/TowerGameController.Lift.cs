@@ -37,25 +37,24 @@ namespace AzureDreamsReimagined
             if (_carriedView) return ReleaseCarriedObject(_towerFacing, false);
 
             var front = _playerCell + _towerFacing;
-            if (_npcCells.Contains(front)) return false;
+            if (_npcCells.Contains(front)) return FailTowerLift();
             int index = CreatureAt(front);
             if (index < 0) index = CreatureAt(_playerCell);
             bool familiar = index < 0 && _familiar && (_familiarCell == front || _familiarCell == _playerCell);
             if (index >= 0 || familiar)
             {
                 var actor = familiar ? _familiarActor : _creatures[index].Actor;
-                if (IsSubmerged(actor)) return false;
+                if (IsSubmerged(actor)) return FailTowerLift();
                 if (!IsLiftable(actor.Species))
                 {
                     _message = T("That monster is too heavy to lift.", "Esse monstro é pesado demais para levantar.");
-                    return false;
+                    return FailTowerLift();
                 }
                 // Use the run RNG. Awake hostile monsters resist one attempt in four.
                 if (!familiar && !MonsterExhausted(actor) && !Combat.HasStatus(actor, StatusId.SLEEP) && _towerRun.Rng.Next() % 4 == 0)
                 {
-                    PlayRetailSound(RetailSfx.LiftFail);
                     _message = T("The monster resists your lift.", "O monstro resiste.");
-                    return TryTowerAction(Vector2Int.zero);
+                    return FailTowerLift();
                 }
                 if (familiar)
                 {
@@ -77,7 +76,7 @@ namespace AzureDreamsReimagined
             }
             else if (!TakeFloorObject(front) && !TakeFloorObject(_playerCell))
             {
-                return false;
+                return FailTowerLift();
             }
 
             PlayRetailSound(RetailSfx.Lift);
@@ -425,6 +424,7 @@ namespace AzureDreamsReimagined
 
         private void ResetCarry()
         {
+            ClearLiftAttempt();
             _carriedView = _releasedView = _salvageMarker = null;
             _carriedMonster = default;
             _carriedItem = null;

@@ -10,6 +10,12 @@ namespace AzureDreamsReimagined
     {
         private TownEventController _townFlow;
         private readonly List<NPCController> _townPeople = new List<NPCController>();
+        private readonly Dictionary<NPCController, Vector2Int> _townNpcCellsByActor = new Dictionary<NPCController, Vector2Int>();
+        private readonly Dictionary<Vector2Int, int> _townNpcCellOccupants = new Dictionary<Vector2Int, int>();
+        private readonly HashSet<Vector2Int> _townNpcBaselineCells = new HashSet<Vector2Int>();
+        private readonly HashSet<NPCController> _townNpcActorsSeen = new HashSet<NPCController>();
+        private readonly List<NPCController> _townNpcActorsToRemove = new List<NPCController>();
+        private bool _townNpcCellCacheInitialized;
         private NPCController _activeTownNpc;
         private readonly List<TownObject> _townObjects = new List<TownObject>();
         private bool _enteringViaTrigger;
@@ -198,6 +204,11 @@ namespace AzureDreamsReimagined
         {
             if (value is TownObject.InteractionEvent e && e.Source && e.Source.transform.IsChildOf(transform) && e.Actor == _player)
             {
+                if (e.ObjectId == SilverflameMemoirObjectId && StoryRoom == LibraryRoom)
+                {
+                    OpenSilverflameMemoir(e.Source.GetComponent<NPCController>());
+                    return;
+                }
                 if (e.ObjectId == MiaGlassesObjectId)
                 {
                     RecordMiaGlassesPickup(e.Source);
@@ -277,7 +288,7 @@ namespace AzureDreamsReimagined
                 fountain.objectId = "town_fountain";
                 fountain.message = "Your vitality and magic are restored.";
                 _townObjects.Add(fountain);
-                _townBuildings.Add(new Rect(fountainObject.transform.position.x - 0.45f, fountainObject.transform.position.z - 0.45f, 0.9f, 0.9f));
+                AddTownBuilding(new Rect(fountainObject.transform.position.x - 0.45f, fountainObject.transform.position.z - 0.45f, 0.9f, 0.9f));
             }
             // Monsbaiya's captured mesh already supplies the sign and its original texture.
             GameObject signObject;
@@ -306,7 +317,7 @@ namespace AzureDreamsReimagined
                 ? T("The Monster Tower lies beyond this gate.", "A Torre dos Monstros fica além deste portão.")
                 : T("Tower gate: east. Return safely to bank your salvage.", "Portão da torre: leste. Volte em segurança para guardar seus itens.");
             _townObjects.Add(sign);
-            _townBuildings.Add(new Rect(signObject.transform.position.x - 0.36f, signObject.transform.position.z - 0.055f, 0.72f, 0.11f));
+            AddTownBuilding(new Rect(signObject.transform.position.x - 0.36f, signObject.transform.position.z - 0.055f, 0.72f, 0.11f));
             if (!UsingRetailTown)
             {
                 var chestObject = CreateTownAssetOrFallback("Town_Empty_Chest", "Town Empty Chest", new Vector3(3, 0f, 6),
@@ -316,7 +327,7 @@ namespace AzureDreamsReimagined
                 chest.objectId = "town_empty_chest";
                 chest.message = "The storage chest is empty.";
                 _townObjects.Add(chest);
-                _townBuildings.Add(new Rect(chestObject.transform.position.x - 0.35f, chestObject.transform.position.z - 0.26f, 0.70f, 0.52f));
+                AddTownBuilding(new Rect(chestObject.transform.position.x - 0.35f, chestObject.transform.position.z - 0.26f, 0.70f, 0.52f));
             }
             if (UsingRetailTown)
             {
@@ -364,6 +375,7 @@ namespace AzureDreamsReimagined
             if (_activeTownNpc) _activeTownNpc.CancelDialogue();
             _activeTownNpc = null;
             _townPeople.Clear();
+            ResetTownNpcCellCache();
             ResetWeedyBook();
             ResetMonsterShop();
             SetBarryShopPage(BarryShopPage.Closed);
@@ -576,11 +588,85 @@ namespace AzureDreamsReimagined
 
         private void RefreshTownNpcCells()
         {
-            if (_townPeople.Count == 0) return;
-            _npcCells.Clear();
+            if (_townPeople.Count == 0)
+            {
+                if (!_townNpcCellCacheInitialized) return;
+                _townNpcActorsToRemove.Clear();
+                foreach (var tracked in _townNpcCellsByActor) _townNpcActorsToRemove.Add(tracked.Key);
+                for (int i = 0; i < _townNpcActorsToRemove.Count; i++)
+                    UntrackTownNpcCell(_townNpcActorsToRemove[i]);
+                _townNpcCellCacheInitialized = false;
+                return;
+            }
+            if (!_townNpcCellCacheInitialized)
+            {
+                _townNpcBaselineCells.Clear();
+                for (int i = 0; i < _npcCells.Count; i++) _townNpcBaselineCells.Add(_npcCells[i]);
+                _townNpcCellOccupants.Clear();
+                _townNpcCellsByActor.Clear();
+                _townNpcCellCacheInitialized = true;
+            }
+
+            _townNpcActorsSeen.Clear();
             foreach (var npc in _townPeople)
-                if (npc && npc.isActiveAndEnabled)
-                    _npcCells.Add(new Vector2Int(Mathf.RoundToInt(npc.transform.position.x), Mathf.RoundToInt(npc.transform.position.z)));
+            {
+                if (!npc || !npc.isActiveAndEnabled) continue;
+                _townNpcActorsSeen.Add(npc);
+                var cell = new Vector2Int(Mathf.RoundToInt(npc.transform.position.x), Mathf.RoundToInt(npc.transform.position.z));
+                TrackTownNpcCell(npc, cell);
+            }
+
+            _townNpcActorsToRemove.Clear();
+            foreach (var tracked in _townNpcCellsByActor)
+                if (!_townNpcActorsSeen.Contains(tracked.Key)) _townNpcActorsToRemove.Add(tracked.Key);
+            for (int i = 0; i < _townNpcActorsToRemove.Count; i++)
+                UntrackTownNpcCell(_townNpcActorsToRemove[i]);
+        }
+
+        private void TrackTownNpcCell(NPCController actor, Vector2Int cell)
+        {
+            if (_townNpcCellsByActor.TryGetValue(actor, out var previous))
+            {
+                if (previous == cell) return;
+                RemoveTownNpcCellOccupant(previous);
+                _townNpcCellsByActor[actor] = cell;
+            }
+            else _townNpcCellsByActor.Add(actor, cell);
+
+            _townNpcCellOccupants.TryGetValue(cell, out int occupants);
+            _townNpcCellOccupants[cell] = occupants + 1;
+            if (occupants == 0) AddNpcCell(cell);
+        }
+
+        private void UntrackTownNpcCell(NPCController actor)
+        {
+            if (!_townNpcCellsByActor.TryGetValue(actor, out var cell)) return;
+            _townNpcCellsByActor.Remove(actor);
+            RemoveTownNpcCellOccupant(cell);
+        }
+
+        private void RemoveTownNpcCellOccupant(Vector2Int cell)
+        {
+            if (!_townNpcCellOccupants.TryGetValue(cell, out int occupants)) return;
+            if (occupants > 1)
+            {
+                _townNpcCellOccupants[cell] = occupants - 1;
+                return;
+            }
+
+            _townNpcCellOccupants.Remove(cell);
+            if (!_townNpcBaselineCells.Contains(cell)) RemoveNpcCell(cell);
+        }
+
+        private void ResetTownNpcCellCache()
+        {
+            ClearTownCollisionSnapshot();
+            _townNpcCellsByActor.Clear();
+            _townNpcCellOccupants.Clear();
+            _townNpcBaselineCells.Clear();
+            _townNpcActorsSeen.Clear();
+            _townNpcActorsToRemove.Clear();
+            _townNpcCellCacheInitialized = false;
         }
     }
 }

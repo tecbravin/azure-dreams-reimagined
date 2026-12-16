@@ -69,7 +69,7 @@ namespace AzureDreamsReimagined
             _townObjects.Add(interaction);
             // One solid block from the counter front to the back wall: nobody can step behind the counter,
             // while the stand interaction (radius from the root) still reaches Shin across it.
-            _townBuildings.Add(new Rect(center.x - 2.05f, center.z - 3.1f, 4.1f, 3.3f));
+            AddTownBuilding(new Rect(center.x - 2.05f, center.z - 3.1f, 4.1f, 3.3f));
         }
 
         private const int TakoyakiGiftFlag = 4811; // F_takoyaki_morau

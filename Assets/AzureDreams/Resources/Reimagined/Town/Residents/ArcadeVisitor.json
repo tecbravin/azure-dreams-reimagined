@@ -1010,5 +1010,6 @@
     ]
   },
   "groundingPixels": 18.0,
-  "pixelsPerUnitScale": 4.5
+  "pixelsPerUnitScale": 4.5,
+  "frameOpaqueTopPixels": [317,312,315,315,317,311,317,315,310,311,311,311,315,321,321,317,317,315,312,312,317]
 }

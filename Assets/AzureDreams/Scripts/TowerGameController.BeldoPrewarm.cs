@@ -36,6 +36,13 @@ namespace AzureDreamsReimagined
             Hold(AssetMode.Load<TextAsset>(BeldoResources + "Boss"));
             if (destinationFloor == TowerFloorRules.BeldoFloor)
             {
+                if (AssetMode.IsReimagined)
+                {
+                    yield return null;
+                    Hold(AssetMode.Load<Texture2D>(BeldoResources + "BossHD"));
+                    yield return null;
+                    Hold(AssetMode.Load<TextAsset>(BeldoResources + "BossHD"));
+                }
                 yield return null;
                 Hold(AssetMode.Load<Texture2D>(BeldoResources + "Symbol"));
                 yield return null;

@@ -87,6 +87,8 @@ namespace AzureDreamsReimagined.Rendering
         private void LateUpdate()
         {
             if (ContactOverride) { SetVisible(false, false); return; }
+            if (!ActorVisualBudget.IsVisible(new Bounds(transform.position, Vector3.one * 6f)))
+            { SetVisible(false, false); return; }
             if (--_rescan <= 0 || !SourceVisible) FindSource();
             bool reimagined = AssetMode.IsReimagined;
             if (!SourceVisible || (_depth && _depth.OnFacade) || (!reimagined && !(ClassicShadowsAllowed?.Invoke() ?? true)))
@@ -196,7 +198,7 @@ namespace AzureDreamsReimagined.Rendering
                     _properties ??= new MaterialPropertyBlock();
                     _silhouette.GetPropertyBlock(_properties);
                     _properties.SetFloat(ColorKeyId, colorKey);
-                    _silhouette.SetPropertyBlock(_properties);
+                    ActorSpriteDepth.SetExternalPropertyBlock(_silhouette, _properties);
                     _silTexture = silTexture; _silColorKey = colorKey;
                 }
             }

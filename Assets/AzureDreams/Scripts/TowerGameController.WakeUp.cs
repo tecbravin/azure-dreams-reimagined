@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -54,7 +54,7 @@ namespace AzureDreamsReimagined
         private Vector3 _wakeUpApproachStart;
         private bool _wakeUpVisitorLeaving;
         private bool _wakeUpVisitorArriving;
-        // The visitor already stands at the foot of the bed while Koh sleeps; the talk starts once he is up.
+        // Talk waits for both visitors to reach the bedside.
         private bool _wakeUpKohUp;
 
         private void SetKohInBed(bool lying)
@@ -81,6 +81,14 @@ namespace AzureDreamsReimagined
         }
 
         private bool _towerReturnRevealing;
+        private bool _towerReturnCover;
+
+        private void CoverTowerReturn()
+        {
+            _towerReturnCover = true;
+            _fadeToBlack = 1f;
+            _mobileControls?.SetVisible(false);
+        }
 
         private IEnumerator FadeInAfterTowerReturn(float seconds)
         {
@@ -90,7 +98,9 @@ namespace AzureDreamsReimagined
             {
                 // Wait one frame so the bed pose and camera snap are rendered before the screen opens.
                 yield return null;
-                float start = _fadeToBlack;
+                float start = _towerReturnCover ? 1f : _fadeToBlack;
+                _fadeToBlack = start;
+                _towerReturnCover = false;
                 for (float elapsed = 0f; elapsed < seconds; elapsed += Time.unscaledDeltaTime)
                 {
                     _fadeToBlack = Mathf.Lerp(start, 0f, elapsed / seconds);
@@ -105,20 +115,20 @@ namespace AzureDreamsReimagined
         {
             var bed = HomeLayoutCell(HouseIndex, WakeUpBeds[HouseIndex]);
             var exit = FindWakeUpCell(bed, MattressHeight);
-            if (exit.x < 0)
-            {
-                _message = returnMessage;
-                yield break;
-            }
+            // If the bedroom is obstructed, still stage the bed pose first and
+            // use the room's already validated arrival position after waking.
+            bool hasExit = exit.x >= 0;
+            if (!hasExit) exit = _playerCell;
 
             Vector3 bedPosition = CellPosition(bed);
             bedPosition.y = MattressHeight + TownActorFootOffset;
-            var standingPosition = RetailTownActorPosition(CellPosition(exit), TownActorFootOffset);
+            var standingPosition = hasExit
+                ? RetailTownActorPosition(CellPosition(exit), TownActorFootOffset) : _player.transform.position;
 
             _message = string.Empty;
             _player.transform.position = bedPosition;
             _playerCell = bed;
-            _townFacing = new Vector2(exit.x - bed.x, exit.y - bed.y);
+            _townFacing = hasExit ? new Vector2(exit.x - bed.x, exit.y - bed.y) : Vector2.up;
             if (_kohSprite) _kohSprite.SetFacing(_townFacing);
             SetKohInBed(true);
             StartFirstFloorPreload();
@@ -127,8 +137,8 @@ namespace AzureDreamsReimagined
             StartCoroutine(FadeInAfterTowerReturn(0.6f));
             // Place the morning visitor at the foot of the bed before Koh gets up (no walk in from the door).
             _wakeUpKohUp = false;
-            var visitorCell = FindWakeUpCell(exit, MattressHeight);
-            bool visiting = visitorCell.x >= 0 && TryStartWakeUpVisit(visitorCell, survived, returnMessage);
+            var visitorCell = hasExit ? FindWakeUpCell(exit, MattressHeight) : exit;
+            bool visiting = hasExit && visitorCell.x >= 0 && TryStartWakeUpVisit(visitorCell, survived, returnMessage);
             yield return new WaitForSecondsRealtime(0.85f);
             if (visiting && _nicoPowHoldKoh)
             {
@@ -173,6 +183,7 @@ namespace AzureDreamsReimagined
         private bool TryStartWakeUpVisit(Vector2Int cell, bool survived, string returnMessage)
         {
             _wakeUpVisitorLeaving = false;
+            BeginHomeGirlfriendsMorning();
             var reputation = TownReputation.Read();
             bool nicoThanks = StoryStage("nico") == NicoSecondDonation && !TownSaveVariables.GetBool(NicoWakeUpSeen) &&
                 !reputation.IsFlagSet(TownReputation.NicoWakeUpFlag);
@@ -192,8 +203,7 @@ namespace AzureDreamsReimagined
                 };
                 entry = TownRetailStoryEventSelector.SelectCompletedEntry(reputation, selection, WakeUpSelection);
                 if (entry != 0) TownSaveVariables.SetInt(TownReputation.WakeCursorKey, selection.EntryIndex);
-                if (entry != 0 && (survived || WakeUpVisitors[entry].Id != "vivian") &&
-                    (WakeUpVisitors[entry].Id != "cherrl" || reputation.IsFlagSet(CherrlNurseFlag)))
+                if (entry != 0 && (survived || WakeUpVisitors[entry].Id != "vivian"))
                 {
                     visitor = WakeUpVisitors[entry];
                     english = visitor.English;
@@ -209,7 +219,7 @@ namespace AzureDreamsReimagined
             bool motherStoryMorning = reputation.IsFlagSet(WreathBeldoVisionSeenFlag) || TownSaveVariables.GetBool(BeldoClearedKey);
             if (familyVisit && !motherStoryMorning && (familyCursor & 1) != 0) visitor = WeedyWakeUpVisitor;
             // Before her route is complete, Nico also comes to wake Koh up with a blow (TOWN.BIN 0x41965C).
-            _nicoPowWake = familyVisit && !motherStoryMorning && StoryStage("nico") < StoryComplete && RollNicoMorningCall();
+            _nicoPowWake = survived && familyVisit && !motherStoryMorning && StoryStage("nico") < StoryComplete && RollNicoMorningCall();
             if (_nicoPowWake) visitor = WakeUpVisitors[1];
             // Koh stays in bed until Nico's blow lands (see PlayWakeUp / NicoMorningPow).
             _nicoPowHoldKoh = _nicoPowWake;
@@ -237,7 +247,6 @@ namespace AzureDreamsReimagined
             var doorway = CellPosition(HomeLayoutCell(HouseIndex, BedroomDoors[HouseIndex]));
             doorway = RetailTownActorPosition(doorway, 0f);
             _wakeUpApproachStart = doorway;
-            // Already at the foot of the bed when the scene starts; the doorway is only used to leave.
             npc.transform.position = destination;
             Vector3 towardBed = _player.transform.position - destination;
             towardBed.y = 0f;
@@ -258,6 +267,15 @@ namespace AzureDreamsReimagined
             TownSaveVariables.SetInt(TownReputation.WakeEntryKey, entry);
             TownSaveVariables.Save();
             _wakeUpVisitorArriving = true;
+            bool beldoCleared = TownSaveVariables.GetBool(BeldoClearedKey);
+            bool specialNico = nicoThanks || nicoConfession ||
+                (!beldoCleared && (TownSaveVariables.GetInt(TownReputation.HighestFloorKey) >= 39 ||
+                    (TownRetailScriptFlags.CreatePersistent().IsFlagSet(NicoAfterBeldoVisionFlag) &&
+                     !TownSaveVariables.GetBool(NicoTowerReportSeenKey))));
+            if (ShouldAccompanyWakeUp(npc.npcId, survived, _nicoPowWake, specialNico, beldoCleared))
+                PrepareWeedyWakeUpCompanion(npc);
+            else ResetWeedyWakeUpCompanion();
+            if (_weedyWakeUpCompanion) npc.transform.position = doorway;
             StartCoroutine(PlayWakeUpVisitorArrival(npc, destination, english, portuguese, portraitPath, survived,
                 nicoThanks, nicoConfession));
             return true;
@@ -267,15 +285,16 @@ namespace AzureDreamsReimagined
             string portuguese, string portraitPath, bool survived, bool nicoThanks, bool nicoConfession)
         {
             if (!npc) { _wakeUpVisitorArriving = false; yield break; }
-            while (!_wakeUpKohUp && !_nicoPowHoldKoh && npc) yield return null;
+            var room = _interior;
+            yield return WalkWakeUpVisitorsTogether(npc, destination);
+            if (!npc || room != _interior) yield break;
+            while (!_wakeUpKohUp && !_nicoPowHoldKoh && npc && room == _interior) yield return null;
+            if (room != _interior) yield break;
             _wakeUpVisitorArriving = false;
-            if (npc)
-            {
-                _townFacing = new Vector2(npc.transform.position.x - _player.transform.position.x,
-                    npc.transform.position.z - _player.transform.position.z);
-                if (_kohSprite && _townFacing.sqrMagnitude > 0.0001f) _kohSprite.SetFacing(_townFacing);
-            }
             if (!npc) yield break;
+            _townFacing = new Vector2(npc.transform.position.x - _player.transform.position.x,
+                npc.transform.position.z - _player.transform.position.z);
+            if (_kohSprite && _townFacing.sqrMagnitude > 0.0001f) _kohSprite.SetFacing(_townFacing);
             Vector3 facing = _player.transform.position - npc.transform.position;
             facing.y = 0f;
             npc.GetComponent<ActorLocomotionView>()?.Present(facing, 0f, false);
@@ -306,6 +325,8 @@ namespace AzureDreamsReimagined
         private IEnumerator WalkWakeUpVisitor(NPCController npc, Vector3 target)
         {
             if (!npc) yield break;
+            int version = _weedyWakeUpVersion;
+            var room = _interior;
             var start = Vector2Int.RoundToInt(new Vector2(npc.transform.position.x, npc.transform.position.z));
             var goal = Vector2Int.RoundToInt(new Vector2(target.x, target.z));
             var queue = new Queue<Vector2Int>();
@@ -321,7 +342,12 @@ namespace AzureDreamsReimagined
                     var next = cell + step;
                     if (previous.ContainsKey(next)) continue;
                     var point = CellPosition(next);
-                    if (!TownPositionOpen(point, TownTerrainHeight(point), npc.transform)) continue;
+                    // Paired visitors share a narrow doorway; their paths may follow
+                    // one another without treating the other visitor as permanent furniture.
+                    Transform partner = npc == _weedyWakeUpCompanion
+                        ? (_wakeUpVisitor ? _wakeUpVisitor.transform : null)
+                        : (_weedyWakeUpCompanion ? _weedyWakeUpCompanion.transform : null);
+                    if (!TownPositionOpenCore(point, TownTerrainHeight(point), npc.transform, TownActorRadius, partner)) continue;
                     previous[next] = cell;
                     queue.Enqueue(next);
                 }
@@ -336,7 +362,7 @@ namespace AzureDreamsReimagined
             var locomotion = npc.GetComponent<ActorLocomotionView>();
             foreach (var point in route)
             {
-                while (npc && Vector3.Distance(npc.transform.position, point) > 0.01f)
+                while (npc && version == _weedyWakeUpVersion && room == _interior && Vector3.Distance(npc.transform.position, point) > 0.01f)
                 {
                     var direction = point - npc.transform.position;
                     direction.y = 0f;
@@ -346,23 +372,26 @@ namespace AzureDreamsReimagined
                     npc.transform.position = Vector3.MoveTowards(npc.transform.position, point, 5.0625f * Time.unscaledDeltaTime);
                     yield return null;
                 }
-                if (!npc) yield break;
+                if (!npc || version != _weedyWakeUpVersion || room != _interior) yield break;
             }
             locomotion?.Present(npc.transform.forward, 0f, false);
         }
 
         private void FinishWakeUpVisit()
         {
-            if (!_wakeUpVisitor || _wakeUpVisitorLeaving) return;
+            if (!_wakeUpVisitor || _wakeUpVisitorLeaving || _weedyWakeUpTransition || _nicoMorningPowPlaying) return;
             StartCoroutine(PlayWakeUpVisitorDeparture(_wakeUpVisitor));
         }
 
         private IEnumerator PlayWakeUpVisitorDeparture(NPCController npc)
         {
             _wakeUpVisitorLeaving = true;
+            if (_weedyWakeUpAtBedside) yield return ReturnWeedyWakeUpCompanion();
             yield return WalkWakeUpVisitor(npc, _wakeUpApproachStart);
+            if (_wakeUpVisitor != npc) yield break;
             if (_wakeUpVisitorIsResident)
                 yield return WalkWakeUpVisitor(npc, _wakeUpResidentPosition);
+            if (_wakeUpVisitor != npc) yield break;
             if (!_wakeUpVisitor)
             {
                 _wakeUpVisitorLeaving = false;
@@ -380,6 +409,7 @@ namespace AzureDreamsReimagined
                 RemoveGenerated(_wakeUpVisitor.gameObject);
             }
             _wakeUpVisitor = null;
+            ResetWeedyWakeUpCompanion();
             _message = _wakeUpReturnMessage ?? string.Empty;
             _wakeUpReturnMessage = null;
             _wakeUpVisitorLeaving = false;

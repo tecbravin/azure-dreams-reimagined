@@ -12,6 +12,7 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private const string SelfiMusicCue = "SelfiTheme.mp3";
+        private const string FortuneTellerMusicCue = "FortuneTeller";
         // Classic plays Media/Music/<cue>.ogg, rendered from the disc's own KDT sequences and VAB
         // instruments (Tools/adsnd).  Reimagined prefers Media/Reimagined/Music/<cue>.ogg|.mp3 (see
         // AssetMode).  Location and event rules keep using their original cue names; a ".mp3" suffix on
@@ -48,6 +49,8 @@ namespace AzureDreamsReimagined
         {
             bool mp3 = cue.EndsWith(".mp3", System.StringComparison.Ordinal);
             string baseCue = mp3 ? cue[..^4] : cue;
+            // Owner-supplied Redesigned-only track; the original room retains the town theme.
+            if (baseCue == FortuneTellerMusicCue && !AssetMode.IsReimagined) return "Music/Town.ogg";
             if (AssetMode.IsReimagined)
                 foreach (string extension in MusicExtensions)
                 {

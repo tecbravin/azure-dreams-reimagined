@@ -1,0 +1,3340 @@
+{
+  "provenance": "New translations from the remake English strings, 2026-12-11. Not extracted PAL text. Official DE/FR source files unavailable locally.",
+  "entries": [
+    {
+      "en": "Defaults restored for this device.",
+      "de": "Standardbelegung für dieses Gerät wiederhergestellt.",
+      "fr": "Commandes par défaut rétablies pour cet appareil."
+    },
+    {
+      "en": "Close",
+      "de": "Schließen",
+      "fr": "Fermer"
+    },
+    {
+      "en": "Input Mapping",
+      "de": "Tastenbelegung",
+      "fr": "Configuration des commandes"
+    },
+    {
+      "en": "Graphics Effects",
+      "de": "Grafikeffekte",
+      "fr": "Effets graphiques"
+    },
+    {
+      "en": "Settings",
+      "de": "Einstellungen",
+      "fr": "Paramètres"
+    },
+    {
+      "en": "BGM",
+      "de": "Musik",
+      "fr": "Musique"
+    },
+    {
+      "en": "SFX",
+      "de": "Soundeffekte",
+      "fr": "Effets sonores"
+    },
+    {
+      "en": "Sound effect volume.",
+      "de": "Lautstärke der Soundeffekte.",
+      "fr": "Volume des effets sonores."
+    },
+    {
+      "en": "Language",
+      "de": "Sprache",
+      "fr": "Langue"
+    },
+    {
+      "en": "Choose the language used by menus and dialogue.",
+      "de": "Sprache für Menüs und Dialoge wählen.",
+      "fr": "Choisir la langue des menus et des dialogues."
+    },
+    {
+      "en": "Game style",
+      "de": "Spielstil",
+      "fr": "Style du jeu"
+    },
+    {
+      "en": "Autorun",
+      "de": "Automatisch laufen",
+      "fr": "Course automatique"
+    },
+    {
+      "en": "On",
+      "de": "Ein",
+      "fr": "Activé"
+    },
+    {
+      "en": "Off",
+      "de": "Aus",
+      "fr": "Désactivé"
+    },
+    {
+      "en": "Connect a gamepad to map buttons",
+      "de": "Controller zur Tastenbelegung verbinden",
+      "fr": "Connectez une manette pour configurer les touches"
+    },
+    {
+      "en": "Try to collect tower items when stepping onto them.",
+      "de": "Gegenstände im Turm beim Betreten des Feldes aufheben.",
+      "fr": "Ramasser les objets de la tour en marchant dessus."
+    },
+    {
+      "en": "On-screen buttons",
+      "de": "Bildschirmtasten",
+      "fr": "Boutons à l'écran"
+    },
+    {
+      "en": "Show touch buttons in town and the tower.",
+      "de": "Touch-Tasten in der Stadt und im Turm anzeigen.",
+      "fr": "Afficher les boutons tactiles en ville et dans la tour."
+    },
+    {
+      "en": "Return to title screen",
+      "de": "Zum Titelbildschirm",
+      "fr": "Retour à l'écran titre"
+    },
+    {
+      "en": "Return to title screen?",
+      "de": "Zum Titelbildschirm zurückkehren?",
+      "fr": "Revenir à l'écran titre ?"
+    },
+    {
+      "en": "Unsaved progress may be lost.",
+      "de": "Nicht gespeicherter Fortschritt kann verloren gehen.",
+      "fr": "La progression non sauvegardée risque d'être perdue."
+    },
+    {
+      "en": "Yes",
+      "de": "Ja",
+      "fr": "Oui"
+    },
+    {
+      "en": "No",
+      "de": "Nein",
+      "fr": "Non"
+    },
+    {
+      "en": "Sets the game's appearance and music to the PSX version or recreated versions.",
+      "de": "Grafik und Musik der PSX-Version oder der Neugestaltung wählen.",
+      "fr": "Choisir les graphismes et la musique PSX ou les versions recréées."
+    },
+    {
+      "en": "If on, Koh runs in town. Hold the Run button to walk.",
+      "de": "Koh läuft in der Stadt automatisch. Lauftaste halten, um zu gehen.",
+      "fr": "Koh court automatiquement en ville. Maintenez la touche de course pour marcher."
+    },
+    {
+      "en": "Connect a gamepad to configure controls.",
+      "de": "Controller verbinden, um die Tasten zu belegen.",
+      "fr": "Connectez une manette pour configurer les commandes."
+    },
+    {
+      "en": "Keyboard / mouse",
+      "de": "Tastatur / Maus",
+      "fr": "Clavier / souris"
+    },
+    {
+      "en": "Gamepad",
+      "de": "Controller",
+      "fr": "Manette"
+    },
+    {
+      "en": "Release, then press a button (10s). Esc cancels.",
+      "de": "Loslassen, dann eine Taste drücken (10 s). Esc bricht ab.",
+      "fr": "Relâchez, puis appuyez sur une touche (10 s). Échap annule."
+    },
+    {
+      "en": "Choose slot 1 or 2. Left/right switches slots.",
+      "de": "Platz 1 oder 2 wählen. Links/rechts wechselt den Platz.",
+      "fr": "Choisissez l'emplacement 1 ou 2. Gauche/droite change d'emplacement."
+    },
+    {
+      "en": "Switch device",
+      "de": "Gerät wechseln",
+      "fr": "Changer d'appareil"
+    },
+    {
+      "en": "Clear selected slot",
+      "de": "Gewählten Platz leeren",
+      "fr": "Effacer l'emplacement sélectionné"
+    },
+    {
+      "en": "Restore this device",
+      "de": "Gerät zurücksetzen",
+      "fr": "Réinitialiser cet appareil"
+    },
+    {
+      "en": "Graphics effects are unavailable.",
+      "de": "Grafikeffekte sind nicht verfügbar.",
+      "fr": "Les effets graphiques sont indisponibles."
+    },
+    {
+      "en": "The post-processing shader is unavailable.",
+      "de": "Der Nachbearbeitungs-Shader ist nicht verfügbar.",
+      "fr": "Le shader de post-traitement est indisponible."
+    },
+    {
+      "en": "Post-processing",
+      "de": "Nachbearbeitung",
+      "fr": "Post-traitement"
+    },
+    {
+      "en": "Pixel Art Preset",
+      "de": "Pixel-Art-Vorgabe",
+      "fr": "Préréglage pixel art"
+    },
+    {
+      "en": "Low resolution (point filter)",
+      "de": "Niedrige Auflösung (Punktfilter)",
+      "fr": "Basse résolution (filtre ponctuel)"
+    },
+    {
+      "en": "Pixel height",
+      "de": "Pixelhöhe",
+      "fr": "Hauteur en pixels"
+    },
+    {
+      "en": "PS1 color quantization",
+      "de": "PS1-Farbreduktion",
+      "fr": "Quantification des couleurs PS1"
+    },
+    {
+      "en": "Bits per channel",
+      "de": "Bits pro Kanal",
+      "fr": "Bits par canal"
+    },
+    {
+      "en": "Dithering",
+      "de": "Dithering",
+      "fr": "Tramage"
+    },
+    {
+      "en": "CRT scanlines",
+      "de": "CRT-Bildzeilen",
+      "fr": "Lignes de balayage CRT"
+    },
+    {
+      "en": "Intensity",
+      "de": "Stärke",
+      "fr": "Intensité"
+    },
+    {
+      "en": "PS1 vertex snapping",
+      "de": "PS1-Vertexraster",
+      "fr": "Alignement des sommets PS1"
+    },
+    {
+      "en": "Snap resolution",
+      "de": "Rasterauflösung",
+      "fr": "Résolution d'alignement"
+    },
+    {
+      "en": "PS1 affine texture warp",
+      "de": "Affine PS1-Texturverzerrung",
+      "fr": "Déformation affine des textures PS1"
+    },
+    {
+      "en": "Warp strength",
+      "de": "Verzerrungsstärke",
+      "fr": "Intensité de la déformation"
+    },
+    {
+      "en": "FXAA (Native resolution only)",
+      "de": "FXAA (nur native Auflösung)",
+      "fr": "FXAA (résolution native uniquement)"
+    },
+    {
+      "en": "Bloom",
+      "de": "Leuchteffekt",
+      "fr": "Halo lumineux"
+    },
+    {
+      "en": "Threshold",
+      "de": "Schwellenwert",
+      "fr": "Seuil"
+    },
+    {
+      "en": "Color grading",
+      "de": "Farbkorrektur",
+      "fr": "Étalonnage des couleurs"
+    },
+    {
+      "en": "Temperature",
+      "de": "Temperatur",
+      "fr": "Température"
+    },
+    {
+      "en": "Tint",
+      "de": "Farbton",
+      "fr": "Teinte"
+    },
+    {
+      "en": "Saturation",
+      "de": "Sättigung",
+      "fr": "Saturation"
+    },
+    {
+      "en": "Contrast",
+      "de": "Kontrast",
+      "fr": "Contraste"
+    },
+    {
+      "en": "Vignette",
+      "de": "Vignettierung",
+      "fr": "Vignettage"
+    },
+    {
+      "en": "Ambient occlusion",
+      "de": "Umgebungsverdeckung",
+      "fr": "Occlusion ambiante"
+    },
+    {
+      "en": "Depth of field",
+      "de": "Tiefenschärfe",
+      "fr": "Profondeur de champ"
+    },
+    {
+      "en": "Focal distance",
+      "de": "Fokusdistanz",
+      "fr": "Distance de mise au point"
+    },
+    {
+      "en": "Chromatic aberration",
+      "de": "Chromatische Aberration",
+      "fr": "Aberration chromatique"
+    },
+    {
+      "en": "Film grain",
+      "de": "Filmkorn",
+      "fr": "Grain de pellicule"
+    },
+    {
+      "en": "Reset to preset",
+      "de": "Vorgabe wiederherstellen",
+      "fr": "Rétablir le préréglage"
+    },
+    {
+      "en": "Continue",
+      "de": "Fortsetzen",
+      "fr": "Continuer"
+    },
+    {
+      "en": "Start a new game?",
+      "de": "Neues Spiel starten?",
+      "fr": "Commencer une nouvelle partie ?"
+    },
+    {
+      "en": "This replaces automatic progress. Numbered saves are kept.",
+      "de": "Der automatische Spielstand wird ersetzt. Nummerierte Spielstände bleiben erhalten.",
+      "fr": "La sauvegarde automatique sera remplacée. Les sauvegardes numérotées seront conservées."
+    },
+    {
+      "en": "Start new game",
+      "de": "Neues Spiel starten",
+      "fr": "Commencer une nouvelle partie"
+    },
+    {
+      "en": "Options",
+      "de": "Optionen",
+      "fr": "Options"
+    },
+    {
+      "en": "Manual",
+      "de": "Handbuch",
+      "fr": "Manuel"
+    },
+    {
+      "en": "New Game",
+      "de": "Neues Spiel",
+      "fr": "Nouvelle partie"
+    },
+    {
+      "en": "Exit",
+      "de": "Beenden",
+      "fr": "Quitter"
+    },
+    {
+      "en": "Game Manual (English)",
+      "de": "Spielhandbuch (Englisch)",
+      "fr": "Manuel du jeu (anglais)"
+    },
+    {
+      "en": "Portrait Gallery",
+      "de": "Porträtgalerie",
+      "fr": "Galerie de portraits"
+    },
+    {
+      "en": "Zoom",
+      "de": "Zoom",
+      "fr": "Zoom"
+    },
+    {
+      "en": "Some HD art failed to load.",
+      "de": "Einige HD-Grafiken konnten nicht geladen werden.",
+      "fr": "Certains graphismes HD n'ont pas pu être chargés."
+    },
+    {
+      "en": "Retry download",
+      "de": "Download wiederholen",
+      "fr": "Réessayer le téléchargement"
+    },
+    {
+      "en": "Stay",
+      "de": "Bleiben",
+      "fr": "Rester"
+    },
+    {
+      "en": "Follow",
+      "de": "Folgen",
+      "fr": "Suivre"
+    },
+    {
+      "en": "Prefer magic",
+      "de": "Magie bevorzugen",
+      "fr": "Privilégier la magie"
+    },
+    {
+      "en": "Attack directly",
+      "de": "Direkt angreifen",
+      "fr": "Attaquer directement"
+    },
+    {
+      "en": "Attack aggressively",
+      "de": "Aggressiv angreifen",
+      "fr": "Attaquer agressivement"
+    },
+    {
+      "en": "Mix Magic",
+      "de": "Mischmagie",
+      "fr": "Magie combinée"
+    },
+    {
+      "en": "Mix magic",
+      "de": "Mischmagie",
+      "fr": "Magie combinée"
+    },
+    {
+      "en": "Familiars will wait here.",
+      "de": "Die Begleiter warten hier.",
+      "fr": "Les familiers attendront ici."
+    },
+    {
+      "en": "Familiars will follow you.",
+      "de": "Die Begleiter folgen dir.",
+      "fr": "Les familiers vous suivront."
+    },
+    {
+      "en": "Fusion",
+      "de": "Fusion",
+      "fr": "Fusion"
+    },
+    {
+      "en": "Summon both familiars first.",
+      "de": "Zuerst beide Begleiter beschwören.",
+      "fr": "Invoquez d'abord les deux familiers."
+    },
+    {
+      "en": "Both familiars must be near Koh.",
+      "de": "Beide Begleiter müssen bei Koh sein.",
+      "fr": "Les deux familiers doivent être près de Koh."
+    },
+    {
+      "en": "These familiars cannot fuse.",
+      "de": "Diese Begleiter können nicht fusionieren.",
+      "fr": "Ces familiers ne peuvent pas fusionner."
+    },
+    {
+      "en": "The other familiar will be absorbed.",
+      "de": "Der andere Begleiter wird absorbiert.",
+      "fr": "L'autre familier sera absorbé."
+    },
+    {
+      "en": "Confirm fusion",
+      "de": "Fusion bestätigen",
+      "fr": "Confirmer la fusion"
+    },
+    {
+      "en": "Back",
+      "de": "Zurück",
+      "fr": "Retour"
+    },
+    {
+      "en": "Position",
+      "de": "Position",
+      "fr": "Position"
+    },
+    {
+      "en": "Change AI",
+      "de": "KI ändern",
+      "fr": "Changer l'IA"
+    },
+    {
+      "en": "Familiar 2",
+      "de": "Begleiter 2",
+      "fr": "Familier 2"
+    },
+    {
+      "en": "Familiar 1",
+      "de": "Begleiter 1",
+      "fr": "Familier 1"
+    },
+    {
+      "en": "Attack",
+      "de": "Angreifen",
+      "fr": "Attaquer"
+    },
+    {
+      "en": "Use magic",
+      "de": "Magie einsetzen",
+      "fr": "Utiliser la magie"
+    },
+    {
+      "en": "Move",
+      "de": "Bewegen",
+      "fr": "Déplacer"
+    },
+    {
+      "en": "Scout (16 MP)",
+      "de": "Erkunden (16 MP)",
+      "fr": "Explorer (16 PM)"
+    },
+    {
+      "en": "Wait",
+      "de": "Warten",
+      "fr": "Attendre"
+    },
+    {
+      "en": "Left/Right: character",
+      "de": "Links/rechts: Charakter",
+      "fr": "Gauche/droite : personnage"
+    },
+    {
+      "en": "Nothing to use here.",
+      "de": "Hier gibt es nichts zu benutzen.",
+      "fr": "Rien à utiliser ici."
+    },
+    {
+      "en": "Items",
+      "de": "Gegenstände",
+      "fr": "Objets"
+    },
+    {
+      "en": "Command",
+      "de": "Befehl",
+      "fr": "Ordre"
+    },
+    {
+      "en": "Ground",
+      "de": "Boden",
+      "fr": "Sol"
+    },
+    {
+      "en": "Rearm",
+      "de": "Wieder scharfmachen",
+      "fr": "Réarmer"
+    },
+    {
+      "en": "Not enough MP to scout.",
+      "de": "Nicht genug MP zum Erkunden.",
+      "fr": "Pas assez de PM pour explorer."
+    },
+    {
+      "en": "There is nothing to revert.",
+      "de": "Nichts kann zurückverwandelt werden.",
+      "fr": "Rien à rétablir."
+    },
+    {
+      "en": "The familiar could not place the obstacle.",
+      "de": "Der Begleiter konnte das Hindernis nicht platzieren.",
+      "fr": "Le familier n'a pas pu placer l'obstacle."
+    },
+    {
+      "en": "No images in this folder.",
+      "de": "Keine Bilder in diesem Ordner.",
+      "fr": "Aucune image dans ce dossier."
+    },
+    {
+      "en": "Downloading",
+      "de": "Wird heruntergeladen",
+      "fr": "Téléchargement en cours"
+    },
+    {
+      "en": "Download",
+      "de": "Herunterladen",
+      "fr": "Télécharger"
+    },
+    {
+      "en": "Download failed.",
+      "de": "Download fehlgeschlagen.",
+      "fr": "Échec du téléchargement."
+    },
+    {
+      "en": "Touch button size",
+      "de": "Größe der Touch-Tasten",
+      "fr": "Taille des boutons tactiles"
+    },
+    {
+      "en": "Resize the touch buttons and their spacing.",
+      "de": "Größe und Abstände der Touch-Tasten anpassen.",
+      "fr": "Ajuster la taille et l'espacement des boutons tactiles."
+    },
+    {
+      "en": "Touch button opacity",
+      "de": "Deckkraft der Touch-Tasten",
+      "fr": "Opacité des boutons tactiles"
+    },
+    {
+      "en": "Lower values make touch controls more transparent.",
+      "de": "Niedrige Werte machen die Touch-Tasten durchsichtiger.",
+      "fr": "Les valeurs basses rendent les commandes tactiles plus transparentes."
+    },
+    {
+      "en": "Left-handed controls",
+      "de": "Linkshändersteuerung",
+      "fr": "Commandes pour gauchers"
+    },
+    {
+      "en": "Place movement on the right and actions on the left.",
+      "de": "Bewegung rechts und Aktionen links platzieren.",
+      "fr": "Placer le déplacement à droite et les actions à gauche."
+    },
+    {
+      "en": "Frame rate",
+      "de": "Bildrate",
+      "fr": "Fréquence d'images"
+    },
+    {
+      "en": "30 saves battery. 60 is smoother but may use more battery and produce more heat.",
+      "de": "30 spart Akku. 60 ist flüssiger, kann aber mehr Akku verbrauchen und mehr Wärme erzeugen.",
+      "fr": "30 économise la batterie. 60 est plus fluide, mais peut consommer davantage et chauffer plus."
+    },
+    {
+      "en": "Enable screen effects. Disabling them reduces GPU work.",
+      "de": "Bildschirmeffekte aktivieren. Ausschalten entlastet die GPU.",
+      "fr": "Activer les effets d'écran. Les désactiver réduit la charge du GPU."
+    },
+    {
+      "en": "Adds a glow around bright areas.",
+      "de": "Fügt hellen Bereichen einen Leuchtschein hinzu.",
+      "fr": "Ajoute un halo autour des zones lumineuses."
+    },
+    {
+      "en": "Blurs objects outside the focus distance.",
+      "de": "Lässt Objekte außerhalb der Fokusdistanz unscharf erscheinen.",
+      "fr": "Floute les objets hors de la distance de mise au point."
+    },
+    {
+      "en": "Adds contact shadows around nearby surfaces.",
+      "de": "Fügt Kontaktschatten zwischen nahen Flächen hinzu.",
+      "fr": "Ajoute des ombres de contact entre les surfaces proches."
+    },
+    {
+      "en": "Darkens the edges of the screen.",
+      "de": "Dunkelt die Bildschirmränder ab.",
+      "fr": "Assombrit les bords de l'écran."
+    },
+    {
+      "en": "Adds fine film-like noise.",
+      "de": "Fügt feines Filmrauschen hinzu.",
+      "fr": "Ajoute un bruit fin semblable au grain de pellicule."
+    },
+    {
+      "en": "Separates color channels near screen edges.",
+      "de": "Trennt Farbkanäle an den Bildschirmrändern.",
+      "fr": "Sépare les canaux de couleur près des bords de l'écran."
+    },
+    {
+      "en": "Smooths jagged edges at native resolution.",
+      "de": "Glättet gezackte Kanten bei nativer Auflösung.",
+      "fr": "Lisse les contours irréguliers en résolution native."
+    },
+    {
+      "en": "Adjusts the overall color palette.",
+      "de": "Passt die gesamte Farbpalette an.",
+      "fr": "Ajuste la palette générale des couleurs."
+    },
+    {
+      "en": "Native",
+      "de": "Nativ",
+      "fr": "Native"
+    },
+    {
+      "en": "Internal resolution",
+      "de": "Interne Auflösung",
+      "fr": "Résolution interne"
+    },
+    {
+      "en": "240p (original)",
+      "de": "240p (Original)",
+      "fr": "240p (originale)"
+    },
+    {
+      "en": "Original PS1 pixels, smoothed with 8x8 supersampling.",
+      "de": "Originale PS1-Pixel, geglättet durch 8x8-Supersampling.",
+      "fr": "Pixels PS1 d'origine, lissés par suréchantillonnage 8x8."
+    },
+    {
+      "en": "Finer pixel grid fitted to the screen (all pixels the same size): no shimmer.",
+      "de": "Feineres, an den Bildschirm angepasstes Pixelraster: gleich große Pixel ohne Flimmern.",
+      "fr": "Grille de pixels plus fine adaptée à l'écran : pixels de même taille, sans scintillement."
+    },
+    {
+      "en": "Full screen resolution with 2x2 supersampling (no pixel look).",
+      "de": "Volle Bildschirmauflösung mit 2x2-Supersampling (ohne Pixellook).",
+      "fr": "Résolution de l'écran avec suréchantillonnage 2x2 (sans aspect pixelisé)."
+    },
+    {
+      "en": "Particles",
+      "de": "Partikel",
+      "fr": "Particules"
+    },
+    {
+      "en": "Tower tile relief and soft edges",
+      "de": "Turmbodenrelief und weiche Kanten",
+      "fr": "Relief des dalles de la tour et bords adoucis"
+    },
+    {
+      "en": "Confirm",
+      "de": "Bestätigen",
+      "fr": "Confirmer"
+    },
+    {
+      "en": "Cancel",
+      "de": "Abbrechen",
+      "fr": "Annuler"
+    },
+    {
+      "en": "Lift",
+      "de": "Aufheben",
+      "fr": "Soulever"
+    },
+    {
+      "en": "Throw",
+      "de": "Werfen",
+      "fr": "Lancer"
+    },
+    {
+      "en": "Run",
+      "de": "Laufen",
+      "fr": "Courir"
+    },
+    {
+      "en": "Jump",
+      "de": "Springen",
+      "fr": "Sauter"
+    },
+    {
+      "en": "Face",
+      "de": "Drehen",
+      "fr": "Se tourner"
+    },
+    {
+      "en": "Map",
+      "de": "Karte",
+      "fr": "Carte"
+    },
+    {
+      "en": "Bike",
+      "de": "Motorrad",
+      "fr": "Moto"
+    },
+    {
+      "en": "Menu",
+      "de": "Optionen",
+      "fr": "Options"
+    },
+    {
+      "en": "OK",
+      "de": "OK",
+      "fr": "OK"
+    },
+    {
+      "en": "Up",
+      "de": "Oben",
+      "fr": "Haut"
+    },
+    {
+      "en": "Down",
+      "de": "Unten",
+      "fr": "Bas"
+    },
+    {
+      "en": "Left",
+      "de": "Links",
+      "fr": "Gauche"
+    },
+    {
+      "en": "Right",
+      "de": "Rechts",
+      "fr": "Droite"
+    },
+    {
+      "en": "Camera left",
+      "de": "Kamera links",
+      "fr": "Caméra à gauche"
+    },
+    {
+      "en": "Camera right",
+      "de": "Kamera rechts",
+      "fr": "Caméra à droite"
+    },
+    {
+      "en": "Zoom in",
+      "de": "Heranzoomen",
+      "fr": "Zoom avant"
+    },
+    {
+      "en": "Zoom out",
+      "de": "Herauszoomen",
+      "fr": "Zoom arrière"
+    },
+    {
+      "en": "Wait / Bike",
+      "de": "Warten / Motorrad",
+      "fr": "Attendre / Moto"
+    },
+    {
+      "en": "Auto-picking",
+      "de": "Automatisch aufheben",
+      "fr": "Ramassage automatique"
+    },
+    {
+      "en": "No spells",
+      "de": "Keine Zauber",
+      "fr": "Aucun sort"
+    },
+    {
+      "en": "TAMER",
+      "de": "BÄNDIGER",
+      "fr": "DRESSEUR"
+    },
+    {
+      "en": "HLTH",
+      "de": "LEBEN",
+      "fr": "VIE"
+    },
+    {
+      "en": "HP ",
+      "de": "HP ",
+      "fr": "PV "
+    },
+    {
+      "en": "MP ",
+      "de": "MP ",
+      "fr": "PM "
+    },
+    {
+      "en": "LV ",
+      "de": "ST. ",
+      "fr": "NIV. "
+    },
+    {
+      "en": "ATK",
+      "de": "ANG",
+      "fr": "ATQ"
+    },
+    {
+      "en": "DEF",
+      "de": "ABW",
+      "fr": "DÉF"
+    },
+    {
+      "en": "MAX",
+      "de": "MAX",
+      "fr": "MAX"
+    },
+    {
+      "en": "Talents: ",
+      "de": "Talente: ",
+      "fr": "Talents : "
+    },
+    {
+      "en": "Familiar actions",
+      "de": "Begleiteraktionen",
+      "fr": "Actions du familier"
+    },
+    {
+      "en": "Use",
+      "de": "Benutzen",
+      "fr": "Utiliser"
+    },
+    {
+      "en": "Equip",
+      "de": "Ausrüsten",
+      "fr": "Équiper"
+    },
+    {
+      "en": "Unequip",
+      "de": "Ablegen",
+      "fr": "Déséquiper"
+    },
+    {
+      "en": "Drop",
+      "de": "Ablegen",
+      "fr": "Poser"
+    },
+    {
+      "en": "Sort",
+      "de": "Sortieren",
+      "fr": "Trier"
+    },
+    {
+      "en": "Buy",
+      "de": "Kaufen",
+      "fr": "Acheter"
+    },
+    {
+      "en": "Sell",
+      "de": "Verkaufen",
+      "fr": "Vendre"
+    },
+    {
+      "en": "Save",
+      "de": "Speichern",
+      "fr": "Sauvegarder"
+    },
+    {
+      "en": "Load",
+      "de": "Laden",
+      "fr": "Charger"
+    },
+    {
+      "en": "Empty",
+      "de": "Leer",
+      "fr": "Vide"
+    },
+    {
+      "en": "Name",
+      "de": "Name",
+      "fr": "Nom"
+    },
+    {
+      "en": "No appropriate equipment.",
+      "de": "Keine passende Ausrüstung.",
+      "fr": "Aucun équipement approprié."
+    },
+    {
+      "en": "The crystal is charging.",
+      "de": "Der Kristall lädt sich auf.",
+      "fr": "Le cristal se charge."
+    },
+    {
+      "en": "Archmage Wand",
+      "de": "Erzmagierstab",
+      "fr": "Baguette d'archimage"
+    },
+    {
+      "en": "Wand of a powerful wizard of old. Still has some power. ATK 1.",
+      "de": "Stab eines mächtigen Magiers aus alter Zeit. Er besitzt noch etwas Macht. ANG 1.",
+      "fr": "Baguette d'un puissant sorcier d'autrefois. Elle conserve un peu de pouvoir. ATQ 1."
+    },
+    {
+      "en": "Stench Trap",
+      "de": "Gestankfalle",
+      "fr": "Piège puant"
+    },
+    {
+      "en": "Stench",
+      "de": "Gestank",
+      "fr": "Puanteur"
+    },
+    {
+      "en": "English",
+      "de": "English",
+      "fr": "English"
+    },
+    {
+      "en": "Português (Brasil)",
+      "de": "Português (Brasil)",
+      "fr": "Português (Brasil)"
+    },
+    {
+      "en": "Deutsch",
+      "de": "Deutsch",
+      "fr": "Deutsch"
+    },
+    {
+      "en": "Français",
+      "de": "Français",
+      "fr": "Français"
+    },
+    {
+      "en": "Adds a pattern to soften color banding.",
+      "de": "Fügt ein Muster gegen sichtbare Farbabstufungen hinzu.",
+      "fr": "Ajoute un motif pour atténuer les bandes de couleur."
+    },
+    {
+      "en": "Adds depth and soft edges to tower floor tiles.",
+      "de": "Verleiht Turmbodenplatten Tiefe und weiche Kanten.",
+      "fr": "Ajoute du relief et des bords adoucis aux dalles de la tour."
+    },
+    {
+      "en": "Adds horizontal lines like a CRT display.",
+      "de": "Fügt horizontale Zeilen wie auf einem Röhrenbildschirm hinzu.",
+      "fr": "Ajoute des lignes horizontales comme sur un écran CRT."
+    },
+    {
+      "en": "Adjust color vividness.",
+      "de": "Leuchtkraft der Farben anpassen.",
+      "fr": "Ajuster l'intensité des couleurs."
+    },
+    {
+      "en": "Adjust the difference between light and dark.",
+      "de": "Unterschied zwischen Hell und Dunkel anpassen.",
+      "fr": "Ajuster la différence entre les tons clairs et sombres."
+    },
+    {
+      "en": "Adjust the strength of this effect: ",
+      "de": "Stärke dieses Effekts anpassen: ",
+      "fr": "Ajuster l'intensité de cet effet : "
+    },
+    {
+      "en": "Decorative mist, dust and sparks. Turn off to reduce GPU work.",
+      "de": "Dekorativer Nebel, Staub und Funken. Ausschalten entlastet die GPU.",
+      "fr": "Brume, poussière et étincelles décoratives. Désactiver pour réduire la charge du GPU."
+    },
+    {
+      "en": "Keep one button for this action.",
+      "de": "Mindestens eine Taste für diese Aktion behalten.",
+      "fr": "Conserver une touche pour cette action."
+    },
+    {
+      "en": "Lower values make vertex snapping more visible.",
+      "de": "Niedrige Werte verstärken das sichtbare Vertexraster.",
+      "fr": "Les valeurs basses rendent l'alignement des sommets plus visible."
+    },
+    {
+      "en": "Minimum brightness that receives bloom.",
+      "de": "Mindesthelligkeit für den Leuchteffekt.",
+      "fr": "Luminosité minimale produisant un halo."
+    },
+    {
+      "en": "More bits preserve more color tones.",
+      "de": "Mehr Bits erhalten mehr Farbtöne.",
+      "fr": "Plus de bits préservent davantage de nuances."
+    },
+    {
+      "en": "Number of vertical pixels in the low resolution image.",
+      "de": "Anzahl vertikaler Pixel bei niedriger Auflösung.",
+      "fr": "Nombre de pixels verticaux de l'image basse résolution."
+    },
+    {
+      "en": "Reduces the number of color tones.",
+      "de": "Verringert die Anzahl der Farbtöne.",
+      "fr": "Réduit le nombre de nuances."
+    },
+    {
+      "en": "Renders at lower resolution with sharp pixels.",
+      "de": "Rendert in niedriger Auflösung mit scharfen Pixeln.",
+      "fr": "Affiche en basse résolution avec des pixels nets."
+    },
+    {
+      "en": "Reproduces the PS1 texture distortion.",
+      "de": "Bildet die PS1-Texturverzerrung nach.",
+      "fr": "Reproduit la déformation des textures PS1."
+    },
+    {
+      "en": "Set the distance at which objects remain sharp.",
+      "de": "Entfernung einstellen, in der Objekte scharf bleiben.",
+      "fr": "Régler la distance à laquelle les objets restent nets."
+    },
+    {
+      "en": "Shift the image between green and magenta.",
+      "de": "Bild zwischen Grün und Magenta verschieben.",
+      "fr": "Faire varier l'image entre le vert et le magenta."
+    },
+    {
+      "en": "Shift the image towards cool blue or warm orange.",
+      "de": "Bild zu kühlem Blau oder warmem Orange verschieben.",
+      "fr": "Faire varier l'image vers le bleu froid ou l'orange chaud."
+    },
+    {
+      "en": "Snaps geometry to a coarse grid for the PS1 look.",
+      "de": "Richtet Geometrie für den PS1-Look an einem groben Raster aus.",
+      "fr": "Aligne la géométrie sur une grille grossière pour un aspect PS1."
+    },
+    {
+      "en": "Interact / confirm / face",
+      "de": "Interagieren / bestätigen / drehen",
+      "fr": "Interagir / confirmer / se tourner"
+    },
+    {
+      "en": "Cancel / town jump",
+      "de": "Abbrechen / Stadtsprung",
+      "fr": "Annuler / sauter en ville"
+    },
+    {
+      "en": "Lift / sort / arcade jump",
+      "de": "Aufheben / sortieren / Arcade-Sprung",
+      "fr": "Soulever / trier / sauter à l'arcade"
+    },
+    {
+      "en": "Attack / throw / race jump",
+      "de": "Angreifen / werfen / Rennsprung",
+      "fr": "Attaquer / lancer / sauter en course"
+    },
+    {
+      "en": "Inventory",
+      "de": "Inventar",
+      "fr": "Inventaire"
+    },
+    {
+      "en": "Familiar follow / wait",
+      "de": "Begleiter folgen / warten",
+      "fr": "Familier suivre / attendre"
+    },
+    {
+      "en": "Face without moving",
+      "de": "Drehen ohne Bewegung",
+      "fr": "Se tourner sans bouger"
+    },
+    {
+      "en": "Pass turn / summon bike",
+      "de": "Zug aussetzen / Motorrad rufen",
+      "fr": "Passer le tour / appeler la moto"
+    },
+    {
+      "en": "Camera rotate left",
+      "de": "Kamera nach links drehen",
+      "fr": "Tourner la caméra à gauche"
+    },
+    {
+      "en": "Camera rotate right",
+      "de": "Kamera nach rechts drehen",
+      "fr": "Tourner la caméra à droite"
+    },
+    {
+      "en": "Up / down / left / right",
+      "de": "Oben / unten / links / rechts",
+      "fr": "Haut / bas / gauche / droite"
+    },
+    {
+      "en": "Save game",
+      "de": "Spiel speichern",
+      "fr": "Sauvegarder la partie"
+    },
+    {
+      "en": "Load game",
+      "de": "Spiel laden",
+      "fr": "Charger une partie"
+    },
+    {
+      "en": "Delete",
+      "de": "Löschen",
+      "fr": "Supprimer"
+    },
+    {
+      "en": "Are you sure?",
+      "de": "Bist du sicher?",
+      "fr": "Confirmer ?"
+    },
+    {
+      "en": "Pass turn / summon AuraBike",
+      "de": "Zug aussetzen / AuraBike rufen",
+      "fr": "Passer le tour / appeler l'AuraBike"
+    },
+    {
+      "en": "Rotate camera left",
+      "de": "Kamera nach links drehen",
+      "fr": "Tourner la caméra à gauche"
+    },
+    {
+      "en": "Rotate camera right",
+      "de": "Kamera nach rechts drehen",
+      "fr": "Tourner la caméra à droite"
+    },
+    {
+      "en": "Move Up",
+      "de": "Nach oben bewegen",
+      "fr": "Déplacer vers le haut"
+    },
+    {
+      "en": "Move Down",
+      "de": "Nach unten bewegen",
+      "fr": "Déplacer vers le bas"
+    },
+    {
+      "en": "Move Left",
+      "de": "Nach links bewegen",
+      "fr": "Déplacer vers la gauche"
+    },
+    {
+      "en": "Move Right",
+      "de": "Nach rechts bewegen",
+      "fr": "Déplacer vers la droite"
+    },
+    {
+      "en": "Fire",
+      "de": "Feuer",
+      "fr": "Feu"
+    },
+    {
+      "en": "Water",
+      "de": "Wasser",
+      "fr": "Eau"
+    },
+    {
+      "en": "Wind",
+      "de": "Wind",
+      "fr": "Vent"
+    },
+    {
+      "en": "None",
+      "de": "Keine",
+      "fr": "Aucun"
+    },
+    {
+      "en": "Healthy",
+      "de": "Gesund",
+      "fr": "En bonne santé"
+    },
+    {
+      "en": "Poison",
+      "de": "Gift",
+      "fr": "Poison"
+    },
+    {
+      "en": "Sleep",
+      "de": "Schlaf",
+      "fr": "Sommeil"
+    },
+    {
+      "en": "Confusion",
+      "de": "Verwirrung",
+      "fr": "Confusion"
+    },
+    {
+      "en": "Paralysis",
+      "de": "Lähmung",
+      "fr": "Paralysie"
+    },
+    {
+      "en": "Blind",
+      "de": "Blind",
+      "fr": "Aveugle"
+    },
+    {
+      "en": "Cursed",
+      "de": "Verflucht",
+      "fr": "Maudit"
+    },
+    {
+      "en": "Leva Fruit",
+      "de": "Leva-Frucht",
+      "fr": "Fruit Leva"
+    },
+    {
+      "en": "Confirm name",
+      "de": "Namen bestätigen",
+      "fr": "Confirmer le nom"
+    },
+    {
+      "en": "Repeat",
+      "de": "Wiederholen",
+      "fr": "Répéter"
+    },
+    {
+      "en": "Did you understand everything so far?",
+      "de": "Hast du bis hierhin alles verstanden?",
+      "fr": "Avez-vous tout compris jusqu'ici ?"
+    },
+    {
+      "en": "Do you know how to move around?",
+      "de": "Weißt du, wie du dich bewegst?",
+      "fr": "Savez-vous comment vous déplacer ?"
+    },
+    {
+      "en": "Very good. You must have practiced already.",
+      "de": "Sehr gut. Du hast bestimmt schon geübt.",
+      "fr": "Très bien. Vous avez déjà dû vous entraîner."
+    },
+    {
+      "en": "Do you want to change the controls now?",
+      "de": "Möchtest du die Steuerung jetzt ändern?",
+      "fr": "Voulez-vous modifier les commandes maintenant ?"
+    },
+    {
+      "en": "Press {0} to confirm and {1} to cancel. {2} lets you attack whatever is in front of you. You can hold a direction to try pushing a monster, but be careful: it may fight back!",
+      "de": "Drücke {0} zum Bestätigen und {1} zum Abbrechen. Mit {2} greifst du an, was vor dir steht. Halte eine Richtung, um ein Monster zu schieben. Aber Vorsicht: Es kann sich wehren!",
+      "fr": "Appuyez sur {0} pour confirmer et sur {1} pour annuler. {2} permet d’attaquer ce qui se trouve devant vous. Maintenez une direction pour tenter de pousser un monstre, mais attention : il peut riposter !"
+    },
+    {
+      "en": "Press {0} to lift items and even lighter monsters. While holding an item, {1} throws it and {0} puts it back on the ground. Hold {2} to face any direction without moving.\n\nPress {3} to pass your turn. This lets monsters approach so you can attack them. Or just rest for a while. Ho ho ho!",
+      "de": "Mit {0} hebst du Gegenstände und sogar leichte Monster hoch. Beim Tragen wirfst du mit {1} und setzt mit {0} wieder ab. Halte {2}, um dich ohne Bewegung zu drehen.\n\nMit {3} setzt du einen Zug aus. So können Monster näher kommen, damit du sie angreifst. Oder du ruhst dich etwas aus. Ho ho ho!",
+      "fr": "Appuyez sur {0} pour soulever des objets et même des monstres légers. En portant un objet, {1} le lance et {0} le repose. Maintenez {2} pour vous tourner sans bouger.\n\nAppuyez sur {3} pour passer votre tour. Les monstres pourront ainsi s’approcher avant votre attaque. Ou reposez-vous un peu. Ho ho ho !"
+    },
+    {
+      "en": "{0} opens your inventory to equip and use items. {1} expands your minimap. {2} opens settings so you can make everything comfortable for you.",
+      "de": "{0} öffnet dein Inventar, um Gegenstände auszurüsten und zu benutzen. {1} vergrößert die Minikarte. Mit {2} öffnest du die Einstellungen, um alles nach deinen Wünschen anzupassen.",
+      "fr": "{0} ouvre l’inventaire pour équiper et utiliser vos objets. {1} agrandit la minicarte. {2} ouvre les paramètres pour tout ajuster à votre convenance."
+    },
+    {
+      "en": "Hold {0} to run faster. You can also press {1} and {2} to rotate the camera, or {3} and {4} to zoom in or out.",
+      "de": "Halte {0}, um schneller zu laufen. Mit {1} und {2} drehst du die Kamera. Mit {3} und {4} zoomst du hinein oder heraus.",
+      "fr": "Maintenez {0} pour courir plus vite. Appuyez sur {1} et {2} pour tourner la caméra, ou sur {3} et {4} pour rapprocher ou éloigner la vue."
+    },
+    {
+      "en": "Very good, you must have practiced already.",
+      "de": "Sehr gut, du hast bestimmt schon geübt.",
+      "fr": "Très bien, vous avez déjà dû vous entraîner."
+    },
+    {
+      "en": "Do you understand everything so far?",
+      "de": "Hast du bis hierhin alles verstanden ?",
+      "fr": "Avez-vous tout compris jusqu’ici ?"
+    },
+    {
+      "en": "That's a lot, but you can review anything you forget in the menu. Would you like to change the controls now?",
+      "de": "Das ist viel, aber im Menü kannst du alles nachlesen. Möchtest du die Steuerung jetzt ändern ?",
+      "fr": "Cela fait beaucoup, mais le menu vous permet de revoir ce que vous oubliez. Voulez-vous modifier les commandes maintenant ?"
+    },
+    {
+      "en": "Redesigned",
+      "de": "Neugestaltet",
+      "fr": "Recréé"
+    },
+    {
+      "en": "Classic",
+      "de": "Klassisch",
+      "fr": "Classique"
+    },
+    {
+      "en": "On-screen joystick",
+      "de": "Bildschirm-Joystick",
+      "fr": "Joystick à l’écran"
+    },
+    {
+      "en": "Show the movement joystick independently of the other touch buttons.",
+      "de": "Zeigt den Bewegungsjoystick unabhängig von den anderen Touch-Tasten an.",
+      "fr": "Affiche le joystick de déplacement indépendamment des autres boutons tactiles."
+    },
+    {
+      "en": "Show action buttons independently of the movement joystick.",
+      "de": "Zeigt Aktionstasten unabhängig vom Bewegungsjoystick an.",
+      "fr": "Affiche les boutons d’action indépendamment du joystick de déplacement."
+    },
+    {
+      "en": "Thank thee, thank thee.",
+      "de": "Danke schön, danke schön.",
+      "fr": "Merci à toi. Merci.",
+      "official": true
+    },
+    {
+      "en": "I heard from the priest that you were the reason behind the Temple being rebuilt.",
+      "de": "Ich hörte vom Priester, daß Du für den Bau des Tempels gesorgt hast.",
+      "fr": "Le prêtre m’a dit que c’était grâce à toi que le temple avait été reconstruit.",
+      "official": true
+    },
+    {
+      "en": "With a temple as exotic as this one, I’m proud to be a resident of this town.",
+      "de": "Bei einem so exotischen Tempel bin ich stolz, in dieser Stadt zu wohnen.",
+      "fr": "Avec un temple aussi exotique, je suis fière d’habiter cette ville.",
+      "official": true
+    },
+    {
+      "en": "I hear Mr. {name} just came along and donated this great temple.",
+      "de": "Wie ich höre, kam Herr {name} und stiftete diesen wunderbaren Tempel.",
+      "fr": "J’ai entendu dire que Mr {name} était venu et avait fait don de ce grand temple.",
+      "official": true
+    },
+    {
+      "en": "I wonder what kind of extraordinary person this man is?",
+      "de": "Ich möchte wissen, welch’ ungewöhnliche Persönlichkeit dieser Mann ist.",
+      "fr": "Je me demande quelle personne extraordinaire a pu faire une chose aussi remarquable.",
+      "official": true
+    },
+    {
+      "en": "This is certainly a feat to be proud about.",
+      "de": "Auf diese Tat kann man sicherlich stolz sein.",
+      "fr": "C’est un magnifique bâtiment dont on peut être fier.",
+      "official": true
+    },
+    {
+      "en": "Think about it. {name}, out of all people, to make something as magnificent as this.",
+      "de": "Wenn man bedenkt. Von allen Menschen hat {name} für so etwas Herrliches gesorgt.",
+      "fr": "Quand je pense, {name}, que tu as fait construire une merveille comme ça !",
+      "official": true
+    },
+    {
+      "en": "You never know.",
+      "de": "Man weiß nie.",
+      "fr": "La vie réserve des surprises.",
+      "official": true
+    },
+    {
+      "en": "Okay, okay.\nDon’t rush me like that.",
+      "de": "Schon gut, schon gut. Treib’ mich nicht so an.",
+      "fr": "D’accord. Ne me bouscule pas comme ça, enfin !",
+      "official": true
+    },
+    {
+      "en": "What are you saying!",
+      "de": "Was sagst Du da?",
+      "fr": "Qu’est-ce que tu chantes !",
+      "official": true
+    },
+    {
+      "en": "You don’t consider yourself pure hearted enough to become a monk, do you?",
+      "de": "Du hältst Dich nicht für rein genug, um ein Mönch zu werden, nicht wahr?",
+      "fr": "Tu ne penses quand même pas être assez pur pour devenir moine, hein ?",
+      "official": true
+    },
+    {
+      "en": "Stop wasting time and get going to work.\nCome on, go to work!",
+      "de": "Vergeude Deine Zeit nicht weiter und geh’ an die Arbeit. Also los, arbeite!",
+      "fr": "Arrête de dire des bêtises et va travailler. Allez, au boulot !",
+      "official": true
+    },
+    {
+      "en": "So I see the temple has been rebuilt.\nIt looks great.",
+      "de": "Wie ich sehe, wurde der Tempel neu gebaut. Er sieht wunderbar aus.",
+      "fr": "A ce que je vois, le temple a été reconstruit. Il est superbe.",
+      "official": true
+    },
+    {
+      "en": "Looking this spectacular, it makes me want to become a monk myself.",
+      "de": "Bei diesem Anblick möchte ich glatt selber Mönch werden.",
+      "fr": "En regardant cette splendeur, j’ai envie de me faire moine.",
+      "official": true
+    },
+    {
+      "en": "You built this library yourself, didn’t you, {name}. Thanks.",
+      "de": "Du hast diese Bibliothek selbst errichtet, nicht wahr {name}? Danke.",
+      "fr": "Tu as fait construire cette bibliothèque, n’est-ce pas, {name}. Merci.",
+      "official": true
+    },
+    {
+      "en": "Dai keeps spending his money on gambling, so we can never afford books.",
+      "de": "Dai gibt sein Geld für Wetteinsätze aus, und so können wir uns nie Bücher leisten.",
+      "fr": "Dai n’arrête pas de dépenser son argent au jeu et c’est pourquoi nous ne pouvons pas nous permettre d’acheter des livres."
+    },
+    {
+      "en": "But I’ve always loved literature.\nEspecially romance novels.",
+      "de": "Aber ich mochte immer Literatur, besonders phantastische Romane.",
+      "fr": "Mais j’ai toujours adoré la littérature, surtout les romans d’amour."
+    },
+    {
+      "en": "Thanks to this library, I can now get back to reading my favorite books.",
+      "de": "Dank dieser Bibliothek kann ich jetzt wieder meine Lieblingsbücher lesen.",
+      "fr": "Grâce à cette bibliothèque, je vais pouvoir me remettre à lire mes livres préférés."
+    },
+    {
+      "en": "Once again, thanks a whole bunch.",
+      "de": "Noch einmal vielen, vielen Dank.",
+      "fr": "Une fois encore, je tiens à te remercier du fond du coeur."
+    },
+    {
+      "en": "What are you talking about. Brains don’t fit your image.",
+      "de": "Was sagst Du da? Verstand paßt nicht zu Deinem Image.",
+      "fr": "De quoi parles-tu ? Les choses cérébrales ne collent pas à ta personnalité.",
+      "official": true
+    },
+    {
+      "en": "Don’t dream nonsense and get going to work.",
+      "de": "Träume nicht sinnlos herum, sondern gehe an die Arbeit.",
+      "fr": "Arrête de rêver de choses absurdes et remets-toi au travail.",
+      "official": true
+    },
+    {
+      "en": "You’re a popular fellow. Just like me during my younger years.",
+      "de": "Du bist beliebt. Wie ich, in meinen jüngeren Jahren.",
+      "fr": "Tu es très populaire. Comme moi, à ton âge !",
+      "official": true
+    },
+    {
+      "en": "Sometimes a person must move on, even if it means throwing away everything else in life.",
+      "de": "Manchmal muß man weiter, auch wenn man dazu alles andere im Leben aufgeben muß.",
+      "fr": "Parfois, on doit tourner la page même si cela sous-entend de faire des sacrifices.",
+      "official": true
+    },
+    {
+      "en": "{name}, now is such a time for you.",
+      "de": "{name}, diese Zeit ist jetzt für Dich gekommen.",
+      "fr": "{name}, tu es maintenant dans cette situation.",
+      "official": true
+    },
+    {
+      "en": "{name}, don’t give up!",
+      "de": "{name}, gib nicht auf!",
+      "fr": "{name}, ne laisse pas tomber !",
+      "official": true
+    },
+    {
+      "en": "Give it your best shot!",
+      "de": "Gib Dein Bestes!",
+      "fr": "Donne tout ce que tu as !"
+    },
+    {
+      "en": "How are you!  {name}!\nHow are you feeling!",
+      "de": "Wie geht’s, {name}? Wie fühlst Du Dich?",
+      "fr": "Comment tu vas, {name} ! Qu’est-ce tu racontes !?",
+      "official": true
+    },
+    {
+      "en": "You look in great shape! Ha ha ha!\nGive it your best shot!",
+      "de": "Du siehst großartig aus! Ha ha ha! Gib Dein Bestes!",
+      "fr": "Tu as l’air en pleine forme ! Ah, ah, ah ! Fais de ton mieux !",
+      "official": true
+    },
+    {
+      "en": "Father! Honey!\nDinner is ready!",
+      "de": "Vater! Liebling! Das Essen ist fertig!",
+      "fr": "Père ! Chéri ! Le dîner est prêt !",
+      "official": true
+    },
+    {
+      "en": "What’s for dinner today?",
+      "de": "Was gibt es heute?",
+      "fr": "Qu’est-ce qu’il y a à manger, aujourd’hui ?",
+      "official": true
+    },
+    {
+      "en": "Won’t you join us for dinner, {name}?",
+      "de": "Möchtest Du mitessen, {name}?",
+      "fr": "Tu te joins à nous pour le dîner, {name} ?",
+      "official": true
+    },
+    {
+      "en": "I’d love to.",
+      "de": "Gerne.",
+      "fr": "Avec plaisir.",
+      "official": true
+    },
+    {
+      "en": "No, you’d better not.\nYou’ll get sick.",
+      "de": "Nein, besser nicht. Du wirst krank werden.",
+      "fr": "Non, tu devrais pas. Tu vas être malade.",
+      "official": true
+    },
+    {
+      "en": "What do you mean by that!?\nNo dinner for you tonight!",
+      "de": "Was meinst Du damit!? Für Dich kein Abendbrot heute!",
+      "fr": "Qu’est-ce que tu veux dire ?! Tu seras privé de dîner, ce soir !",
+      "official": true
+    },
+    {
+      "en": "I’m eating at home.",
+      "de": "Ich esse zu Hause.",
+      "fr": "Je suis attendu chez moi.",
+      "official": true
+    },
+    {
+      "en": "I can’t complain, Wreath’s cooking is so delicious.",
+      "de": "Beschweren kann ich mich nicht. Wreath kocht wunderbar.",
+      "fr": "Je peux pas me plaindre. Wreath cuisine si bien !",
+      "official": true
+    },
+    {
+      "en": " and ",
+      "de": " und ",
+      "fr": " et"
+    },
+    {
+      "en": "{name}, you’re incredible.\nWon’t you become my son!?",
+      "de": "{name}, Du bist unglaublich. Warum bist Du nicht mein Sohn?",
+      "fr": "{name} tu es incroyable. Tu veux pas devenir mon fils !?",
+      "official": true
+    },
+    {
+      "en": "Sure, why not?",
+      "de": "Sicher, warum nicht?",
+      "fr": "Oui, pourquoi pas ?",
+      "official": true
+    },
+    {
+      "en": "What do you mean by that!?\nWhy don’t you make dinner tonight!?",
+      "de": "Was meinst Du damit!? Warum kochst Du heute nicht!?",
+      "fr": "Qu’est-ce que tu insinues !? Pourquoi tu prépares pas le dîner, ce soir !?",
+      "official": true
+    },
+    {
+      "en": "You’re worried about Wreath.\nYou are a great kid, you know.",
+      "de": "Du sorgst Dich um Wreath. Du bist großartig, weißt Du?",
+      "fr": "Tu t’inquiètes pour Wreath. Tu es un bon garçon, tu sais !",
+      "official": true
+    },
+    {
+      "en": "You really had talent, didn’t you?",
+      "de": "Du hattest wirklich Talent, nicht wahr?",
+      "fr": "Tu as vraiment du talent, pas vrai ?",
+      "official": true
+    },
+    {
+      "en": "Incredible!",
+      "de": "Unglaublich!",
+      "fr": "Incroyable !",
+      "official": true
+    },
+    {
+      "en": "Hey kid.\nDo you like fat women?",
+      "de": "Heh, Junge. Magst Du Vollschlanke?",
+      "fr": "Hé, mon petit, tu aimes les grosses femmes ?",
+      "official": true
+    },
+    {
+      "en": "Doesn’t matter to me.",
+      "de": "Ist mir gleich.",
+      "fr": "Cela m’est égal.",
+      "official": true
+    },
+    {
+      "en": "No, you’d better not.\nLies will get you nowhere in life!",
+      "de": "Nein, lieber nicht. Mit Lügen kommst Du nicht weit im Leben!",
+      "fr": "Non, je te les conseille pas. Et les mensonges ne te mèneront à rien dans la vie !",
+      "official": true
+    },
+    {
+      "en": "What do you mean by that!?\nAre you saying that {name} is telling a lie?",
+      "de": "Was soll das heißen!? Meinst Du, {name} lügt?",
+      "fr": "Que veux-tu dire par là ?! Est-ce que tu insinues que {name} est un menteur ?",
+      "official": true
+    },
+    {
+      "en": "Then I’d better start losing weight.",
+      "de": "Dann fange ich besser mit Diät an.",
+      "fr": "Dans ce cas, je ferais mieux de perdre du poids.",
+      "official": true
+    },
+    {
+      "en": "Yes, if only I were 20 kilos lighter...",
+      "de": "Ja, wenn ich nur 20 Kilo leichter wäre ...",
+      "fr": "Si seulement je pesais 20 kilos de moins...",
+      "official": true
+    },
+    {
+      "en": "Hey kid.  Do you like older women?",
+      "de": "Heh, Junge. Magst Du ältere Frauen?",
+      "fr": "Hé, mon petit. Tu aimes les femmes âgées ?",
+      "official": true
+    },
+    {
+      "en": "Age is not a factor.",
+      "de": "Alter ist nicht wichtig.",
+      "fr": "L’âge m’est égal.",
+      "official": true
+    },
+    {
+      "en": "No, you’d better not.\nWives and carpets are better new!",
+      "de": "Nein, lieber nicht. Frauen und Teppiche hat man besser neu!",
+      "fr": "Mon pauvre ! Les femmes, c’est comme la moquette, elles sont bien que jeunes !",
+      "official": true
+    },
+    {
+      "en": "They also say wives and wine get better with age.",
+      "de": "Man sagt aber auch, Frauen und Wein reifen.",
+      "fr": "On dit aussi que les femmes et le vin se bonifient avec l’âge.",
+      "official": true
+    },
+    {
+      "en": "The older the wiser...",
+      "de": "Je älter, desto weiser ...",
+      "fr": "Plus on vieillit, et plus on est sage...",
+      "official": true
+    },
+    {
+      "en": "......(got to be careful of what you say).",
+      "de": "......(Vorsicht bei der Antwort).",
+      "fr": "......(fais attention à ce que tu dis)."
+    },
+    {
+      "en": "I know, you’d prefer someone younger...",
+      "de": "Ich weiß, Du möchtest eine Jüngere ...",
+      "fr": "Je sais bien que tu préfères les jeunes femmes...",
+      "official": true
+    },
+    {
+      "en": "Yes, if only I were twenty years younger...",
+      "de": "Ja, wenn ich nur zwanzig Jahre jünger wäre ...",
+      "fr": "Si seulement j’avais vingt ans de moins...",
+      "official": true
+    },
+    {
+      "en": "Magnificent.",
+      "de": "Hervorragend.",
+      "fr": "C’est extraordinaire !",
+      "official": true
+    },
+    {
+      "en": "Absolutely not!",
+      "de": "Auf keinen Fall!",
+      "fr": "Pas question !",
+      "official": true
+    },
+    {
+      "en": "Whyyyy!?",
+      "de": "Warum!?",
+      "fr": "Pourquoi !?",
+      "official": true
+    },
+    {
+      "en": "Well if it isn’t Mr. {name}.\nYou didn’t enter from the back door today.",
+      "de": "Wenn das man nicht Herr {name} ist. Heute kommen Sie gar nicht durch die Hintertür.",
+      "fr": "Ben, si c’est pas M. {name}. Tu n’es pas entré par la ptite porte, aujourd’hui.",
+      "official": true
+    },
+    {
+      "en": "Oh right.  You’re an adult now.\nSo now you can legally drink, right?",
+      "de": "Ach ja. Sie sind ja jetzt erwachsen. Da können Sie legal einen heben, nicht?",
+      "fr": "Ah ! Tu es adulte, maintenant. T’as le droit de boire, hein ?",
+      "official": true
+    },
+    {
+      "en": "No way!",
+      "de": "Auf keinen Fall!",
+      "fr": "Pas question !"
+    },
+    {
+      "en": "By the way...\nI hear Ghosh is really friendly with the dancers.",
+      "de": "Übrigens ... Wie ich höre, ist Ghosh echt nett zu den Tänzerinnen.",
+      "fr": "Au fait... On m’a dit que Ghosh était au mieux avec les danseurs et danseuses.",
+      "official": true
+    },
+    {
+      "en": "By the way...\nevery time I meet Ghosh, he hands me a rose.",
+      "de": "Übrigens ... Ghosh gibt mir immer eine Rose, wenn wir uns treffen.",
+      "fr": "Au fait... A chaque fois que je rencontre Ghosh, il me remet une rose.",
+      "official": true
+    },
+    {
+      "en": "That’s pretty cultural, isn’t it?",
+      "de": "Er ist sehr kulturvoll, nicht wahr?",
+      "fr": "C’est très culturel, n’est-ce pas ?",
+      "official": true
+    },
+    {
+      "en": "Hey, {name}.",
+      "de": "Heh, {name}.",
+      "fr": "Hé, {name}.",
+      "official": true
+    },
+    {
+      "en": "Is that so, well,\nIf time permits, please, make yourself at home.",
+      "de": "Na, wenn es so ist. Machen Sie es sich bequem, wenn es die Zeit erlaubt.",
+      "fr": "Bon. Si tu en as le temps, je te prie de faire comme chez toi.",
+      "official": true
+    },
+    {
+      "en": "Uh, um...!?",
+      "de": "Ah, ähm ...!?",
+      "fr": "Hein !?",
+      "official": true
+    },
+    {
+      "en": "No.  Cherrl is still...",
+      "de": "Nein. Cherrl ist noch ...",
+      "fr": "Non, Cherrl est encore...",
+      "official": true
+    },
+    {
+      "en": "I’m going to the pool",
+      "de": "Ich gehe zum Pool.",
+      "fr": "Je vais à la piscine.",
+      "official": true
+    },
+    {
+      "en": "If you haven’t got the money, get out of here.",
+      "de": "Wenn Du das Geld nicht hast, mußt Du wieder gehen.",
+      "fr": "Si tu n’as pas d’argent, sors d’ici tout de suite.",
+      "official": true
+    },
+    {
+      "en": "I’m not going in",
+      "de": "Ich gehe nicht hinein.",
+      "fr": "Je n’y vais pas.",
+      "official": true
+    },
+    {
+      "en": "Then get out of here.",
+      "de": "Dann ’raus hier.",
+      "fr": "Alors pars d’ici.",
+      "official": true
+    },
+    {
+      "en": "Hey, {name}!\nYou sold the Water Medal, didn’t you?",
+      "de": "Heh, {name}! Du hast die Wassermedaille verkauft, nicht wahr?",
+      "fr": "Hé, {name} ! Tu as vendu la Médaille d’eau, pas vrai ?",
+      "official": true
+    },
+    {
+      "en": "It cost me 5000 G to buy it back.",
+      "de": "Es kostet mich 5000 G, sie zurückzukaufen.",
+      "fr": "J’ai dû casquer 5000 Golds pour la racheter.",
+      "official": true
+    },
+    {
+      "en": "Oh mannnn!\nFrom now on, I’m charging only you 1000 G for admission!",
+      "de": "Oh, Mannnn! Von nun an mußt nur Du 1000 G für den Eintritt bezahlen!",
+      "fr": "Oh la la ! Dorénavant, tu devras payer 1000 Golds pour pouvoir entrer!",
+      "official": true
+    },
+    {
+      "en": "Wow!  You’ve brought a girl today.",
+      "de": "Wow! Du hast heute ein Mädchen mitgebracht.",
+      "fr": "Ouah ! T’es venu avec une fille aujourd’hui.",
+      "official": true
+    },
+    {
+      "en": "Way to go, {name}.  Gotta keep a close eye on you.  Enjoy your precious time with her.",
+      "de": "Na ja, {name}, ich werde auf Dich aufpassen müssen. Genieße Deine kostbare Zeit mit ihr.",
+      "fr": "A la vitesse où vont les choses, {name}, il va falloir que je te surveille de près. Profite bien de ton temps avec elle."
+    },
+    {
+      "en": "My friend!  Eternal friend!",
+      "de": "Mein Freund! Ein Freund für alle Zeiten!",
+      "fr": "Mon ami ! Mon cher ami, pour toujours !",
+      "official": true
+    },
+    {
+      "en": "God, may you bless this person with happiness for the rest of his life!",
+      "de": "Gott, bitte segne ihn für den Rest seines Lebens!",
+      "fr": "Dieu, faites que chaque jour de la vie de cet homme soit un jour heureux !",
+      "official": true
+    },
+    {
+      "en": "You call yourself a man!?",
+      "de": "Du willst ein Mann sein!?",
+      "fr": "Et tu crois être un homme !?",
+      "official": true
+    },
+    {
+      "en": "Leave it to me!",
+      "de": "Überlaß es nur mir!",
+      "fr": "Je m’en charge !",
+      "official": true
+    },
+    {
+      "en": "{name}.  Will you go for me?",
+      "de": "{name}. Wirst Du es für mich tun?",
+      "fr": "{name}. Tu iras me la rechercher ?",
+      "official": true
+    },
+    {
+      "en": "Wooow, wait, wait.\nIf you bring it back for me...",
+      "de": "Wwwarte ’mal. Wenn Du sie für mich zurückbringst ...",
+      "fr": "Houuu, attends. Si tu me la ramènes...",
+      "official": true
+    },
+    {
+      "en": "I’m certain it was Picket that took it.  He lives on level 25 in the tower.",
+      "de": "Ich bin mir sicher, daß PICKET sie genommen hat. Er wohnt auf der Ebene 25 des Turms.",
+      "fr": "Je suis sûr que c’est Picket qui l’a volée. Il habite au niveau 25 de la tour.",
+      "official": true
+    },
+    {
+      "en": "I’ll get it back for you.",
+      "de": "Ich werde sie Dir bringen.",
+      "fr": "Je vais aller la chercher.",
+      "official": true
+    },
+    {
+      "en": "You would... really!",
+      "de": "Du würdest ... wirklich?",
+      "fr": "Vraiment... Tu ferais ça pour moi ?!",
+      "official": true
+    },
+    {
+      "en": "Oh, sorry, sorry.\nLook at this.",
+      "de": "Oh, tut mir ja so leid. Sieh Dir das an.",
+      "fr": "Oh, je suis désolé. Vraiment désolé. Regarde.",
+      "official": true
+    },
+    {
+      "en": "Well, well, well, {name}.  I hear you’re now an adult.\nYou’re going to the tower, right?",
+      "de": "Ja, ja, ja, {name}. Wie ich höre, bist Du jetzt erwachsen. Du gehst zum Turm, nicht wahr?",
+      "fr": "Eh bien, {name}. Je me suis laissé dire que tu étais un adulte maintenant. Tu vas dans la tour, pas vrai ?",
+      "official": true
+    },
+    {
+      "en": "......\n......\n......",
+      "de": "......\n......\n......",
+      "fr": "......\n......\n......"
+    },
+    {
+      "en": "Hey, {name}.\nDid you get the Water Medal back?",
+      "de": "Heh, {name}. Hast Du die Wassermedaille zurückgebracht?",
+      "fr": "Hé, {name}. Tu as récupéré la Médaille d’eau ?",
+      "official": true
+    },
+    {
+      "en": "I’m depending on you.",
+      "de": "Ich verlasse mich auf Dich.",
+      "fr": "Je compte sur toi.",
+      "official": true
+    },
+    {
+      "en": "Woe!  Don’t forget about it.",
+      "de": "Huu! Vergiß es ja nicht!",
+      "fr": "Bon ! N’oublie pas d’aller la récupérer !",
+      "official": true
+    },
+    {
+      "en": "Be thankful",
+      "de": "Sei dankbar",
+      "fr": "Sois reconnaissant.",
+      "official": true
+    },
+    {
+      "en": "Th - This is the...!  It’s the Water Medal!",
+      "de": "D - Das ist ja die ...! Es ist die Wassermedaille!",
+      "fr": "C’est, c’est la Médaille d’eau!",
+      "official": true
+    },
+    {
+      "en": "Yes, yes, yes, yes, yes!  Thank you my friend!",
+      "de": "Ja, ja, ja, ja, ja! Danke Dir, mein Freund!",
+      "fr": "Ouiiiiiii ! Merci, mon ami !",
+      "official": true
+    },
+    {
+      "en": "Now...  this year is going to be another exciting Wookie Wookie year for Monsbaiya!",
+      "de": "Nun ... dieses Jahr wird wieder ein aufregendes Wookie-Wookie-Jahr für Monsbaiya!",
+      "fr": "A présent, je sais... que cette année va être fantastique à la piscine Wookie Wookie de Monsbaiya !"
+    },
+    {
+      "en": "{name}!  You are free to come and go as you wish!",
+      "de": "{name}! Du kannst kommen und gehen, wie Du möchtest!",
+      "fr": "{name} ! Tu es libre d’aller et venir à ta guise !",
+      "official": true
+    },
+    {
+      "en": "Bring a girlfriend, bring your whole family, come alone, I don’t care!",
+      "de": "Bring’ eine Freundin mit, Deine ganze Familie, oder komm’ allein - ganz wie Du willst!",
+      "fr": "Viens avec une copine, avec ta famille ou tout seul. Cela m’est complètement égal."
+    },
+    {
+      "en": "Bye for now!\nI can’t wait to get things going again!",
+      "de": "Bis später! Ich kann es nicht erwarten, alles wieder in Gang zu bringen!",
+      "fr": "Au revoir ! Je suis impatient de relancer la piscine !",
+      "official": true
+    },
+    {
+      "en": "Yeah!  Yahoo!\nWookie Wookie!  Yes!",
+      "de": "Jaa! Jahoo! Wookie Wookie! Ja!",
+      "fr": "Oui ! Youpi ! Wookie Wookie ! Oui !",
+      "official": true
+    },
+    {
+      "en": "Fountain",
+      "de": "Brunnen",
+      "fr": "Fontaine",
+      "official": true
+    },
+    {
+      "en": "Casino",
+      "de": "Casino",
+      "fr": "Casino",
+      "official": true
+    },
+    {
+      "en": "Gym",
+      "de": "Fitneßstudio",
+      "fr": "Gym"
+    },
+    {
+      "en": "Arcade",
+      "de": "Spielhalle",
+      "fr": "Salle de jeux"
+    },
+    {
+      "en": "Circuit",
+      "de": "Rennbahn",
+      "fr": "Circuit"
+    },
+    {
+      "en": "Theater",
+      "de": "Theater",
+      "fr": "Théâtre",
+      "official": true
+    },
+    {
+      "en": "Alley",
+      "de": "Bowlingbahn",
+      "fr": "Bowling"
+    },
+    {
+      "en": "Frame {0}/8\nPins: {1}/64",
+      "de": "Runde {0}/8\nPins: {1}/64",
+      "fr": "Manche {0}/8\nQuilles : {1}/64"
+    },
+    {
+      "en": "Thank you, {name}.\nWe will get a big harvest this year for sure.",
+      "de": "Danke, {name}.\nDieses Jahr gibt es bestimmt eine große Ernte.",
+      "fr": "Merci, {name}.\nCette année, la récolte sera abondante, c’est sûr."
+    },
+    {
+      "en": "I’m counting on you for Guru’s oil pot!",
+      "de": "Ich verlasse mich auf Dich. Bring mir Gurus Ölkrug!",
+      "fr": "Je compte sur toi pour le pot d’huile du Guru !"
+    },
+    {
+      "en": "Welcome here.",
+      "de": "Willkommen.",
+      "fr": "Bienvenue ici."
+    },
+    {
+      "en": "He’s finally done it.",
+      "de": "Er hat es endlich geschafft.",
+      "fr": "Il a enfin réussi."
+    },
+    {
+      "en": "Pretty cool guy, you really can’t judge someone from their appearance.",
+      "de": "Ein toller Kerl. Man kann die Leute wirklich nicht nach dem Aussehen beurteilen.",
+      "fr": "Un chouette garçon. On ne peut vraiment pas juger quelqu’un sur son apparence."
+    },
+    {
+      "en": "I got training in the west because I wanted to start an octopus ball restaurant.",
+      "de": "Ich habe im Westen gelernt, weil ich ein Restaurant für Krakenbällchen eröffnen wollte.",
+      "fr": "Je me suis formé dans l’ouest parce que je voulais ouvrir un restaurant de boulettes de poulpe."
+    },
+    {
+      "en": "But when I came back, I could not get flour.",
+      "de": "Aber als ich zurückkam, gab es kein Mehl.",
+      "fr": "Mais à mon retour, impossible de trouver de la farine."
+    },
+    {
+      "en": "I thought it was strange and I came here.",
+      "de": "Das kam mir seltsam vor, also bin ich hergekommen.",
+      "fr": "J’ai trouvé ça bizarre et je suis venu voir."
+    },
+    {
+      "en": "Just listen to the Issac guy’s story, will you?",
+      "de": "Hör Dir doch mal an, was dieser Isaac zu erzählen hat, ja?",
+      "fr": "Écoute donc l’histoire de ce type, Isaac, tu veux bien ?"
+    },
+    {
+      "en": "Good, there is now a library.",
+      "de": "Gut, jetzt gibt es eine Bibliothek.",
+      "fr": "Bien, il y a enfin une bibliothèque."
+    },
+    {
+      "en": "Looks great.\nPerhaps I could start gathering knowledge here myself.",
+      "de": "Sieht toll aus.\nVielleicht sammle ich hier auch etwas Wissen.",
+      "fr": "Elle est superbe.\nJe pourrais peut-être venir m’instruire ici, moi aussi."
+    },
+    {
+      "en": "So I’m very grateful that you built this library for us.\nThank you!",
+      "de": "Deshalb bin ich Dir sehr dankbar, daß Du uns diese Bibliothek gebaut hast.\nDanke!",
+      "fr": "Alors je te suis très reconnaissant de nous avoir construit cette bibliothèque.\nMerci !"
+    },
+    {
+      "en": "The most imaginative stories, amazing feats and important events are all contained in the pages of these books resting quietly on these shelves.",
+      "de": "Die phantasievollsten Geschichten, erstaunliche Taten und wichtige Ereignisse stehen in diesen Büchern, die still in den Regalen ruhen.",
+      "fr": "Les histoires les plus imaginatives, les exploits et les grands événements se trouvent dans ces livres qui reposent en silence sur les étagères."
+    },
+    {
+      "en": "You’re right, kid.",
+      "de": "Du hast recht, Junge.",
+      "fr": "T’as raison, petit."
+    },
+    {
+      "en": "I don’t get it.",
+      "de": "Das verstehe ich nicht.",
+      "fr": "Je ne comprends pas."
+    },
+    {
+      "en": "I love to read books.",
+      "de": "Ich lese für mein Leben gern.",
+      "fr": "J’adore lire des livres."
+    },
+    {
+      "en": "Books are magical.\nJust think, this is filled with knowledge, the world and history.",
+      "de": "Bücher sind magisch.\nStell Dir vor, darin stecken Wissen, die Welt und die Geschichte.",
+      "fr": "Les livres sont magiques.\nImagine : ils renferment le savoir, le monde et l’histoire."
+    },
+    {
+      "en": "The library is filled with these. I get excited just looking at them.",
+      "de": "Die Bibliothek ist voll davon. Schon der Anblick begeistert mich.",
+      "fr": "La bibliothèque en est pleine. Rien que de les regarder, je suis tout excité."
+    },
+    {
+      "en": "Uncle",
+      "de": "Onkel",
+      "fr": "Oncle"
+    },
+    {
+      "en": "Well, tomorrow is another day! Ha ha ha!",
+      "de": "Morgen ist wieder ein Tag! Ha ha ha!",
+      "fr": "A chaque jour suffit sa peine, hé ? Ah, ah, ah !"
+    },
+    {
+      "en": "On top of that, I hear you built that {0} recently.",
+      "de": "Außerdem hörte ich, was Du unlängst gebaut hast: {0}.",
+      "fr": "En plus de ça, on m’a dit que tu venais de faire construire : {0}."
+    },
+    {
+      "en": "No, you’d better not.\nYou’ll be treated like a slave.",
+      "de": "Nein, lieber nicht.\nDu wirst als Sklave behandelt.",
+      "fr": "Non, tu devrais pas.\nTu serais traité comme un esclave."
+    },
+    {
+      "en": "Everyday, I have to...",
+      "de": "Jeden Tag muß ich ...",
+      "fr": "Tous les jours, il faut que je..."
+    },
+    {
+      "en": "I heard the rumors, {name}.\nYou’re now at level {0} at the tower, right?",
+      "de": "Ich habe die Gerüchte gehört, {name}.\nDu bist jetzt auf Ebene {0} des Turms, nicht wahr?",
+      "fr": "J’ai entendu les rumeurs, {name}.\nTu es maintenant au niveau {0} de la tour, pas vrai ?"
+    },
+    {
+      "en": "Hi {name}.\nSo you’re now at level {0} of the tower.",
+      "de": "Tag, {name}.\nDu bist also jetzt auf Ebene {0} des Turms.",
+      "fr": "Salut, {name}.\nAlors, tu es maintenant au niveau {0} de la tour."
+    },
+    {
+      "en": "Hi {name}.\nOr should I say Wreath’s son.",
+      "de": "Tag, {name}.\nOder Wreaths Sohn?",
+      "fr": "Salut, {name}.\nOu devrais-je plutôt t’appeler fils de Wreath !"
+    },
+    {
+      "en": "I have something I want to discuss with you.",
+      "de": "Ich möchte etwas mit Dir bereden.",
+      "fr": "J’ai quelque chose à te dire."
+    },
+    {
+      "en": "How would you like this girl to be your wife?",
+      "de": "Möchtest Du dieses Mädchen zur Frau nehmen?",
+      "fr": "Aimerais-tu épouser cette fille ?"
+    },
+    {
+      "en": "I’ll make arrangements to have you meet her, just meet her once and we’ll take it from there.",
+      "de": "Ich kann ein Treffen mit ihr arrangieren. Triff sie einmal, und dann sehen wir weiter.",
+      "fr": "Je vais faire en sorte que tu la rencontres, une fois et on verra ce que tu en dis."
+    },
+    {
+      "en": "Madam should not have closed the store.",
+      "de": "Madame hätte den Laden nicht schließen sollen.",
+      "fr": "Madame n’aurait pas dû fermer le magasin."
+    },
+    {
+      "en": "I don’t believe the purpose of the bar was only to wait for the blue warrior.",
+      "de": "Ich glaube nicht, daß die Bar nur den Zweck hatte, auf den blauen Krieger zu warten.",
+      "fr": "Je ne pense pas que le bar n’existait que pour attendre le guerrier bleu."
+    },
+    {
+      "en": "She enjoys just being with the warriors.",
+      "de": "Sie ist eben gerne mit den Kriegern zusammen.",
+      "fr": "Elle n’aime que la compagnie des guerriers."
+    },
+    {
+      "en": "But I don’t think she realizes that herself.",
+      "de": "Aber ich glaube nicht, daß sie das selbst weiß.",
+      "fr": "Mais je ne pense pas qu’elle s’en rende compte."
+    },
+    {
+      "en": "Can you see if you can bring her smile back?\nI’m sure you’d be the best person to talk to her.",
+      "de": "Kannst Du sie wieder zum Lächeln bringen? Ich glaube, Du kannst am besten mit ihr reden.",
+      "fr": "Peux-tu lui rendre son beau sourire ? Tu es le mieux placé pour lui parler."
+    },
+    {
+      "en": "Probably because she lost the one thing that was keeping her going.",
+      "de": "Wahrscheinlich, weil sie das Einzige verloren hat, was ihr Kraft gab.",
+      "fr": "Sans doute parce qu’elle a perdu la seule chose qui la faisait tenir."
+    },
+    {
+      "en": "Did I do something wrong?",
+      "de": "Habe ich etwas falsch gemacht?",
+      "fr": "J’ai fait quelque chose de mal ?"
+    },
+    {
+      "en": "No.  A memento of the person she cared for was found.",
+      "de": "Nein. Es wurde ein Andenken an den Menschen gefunden, den sie liebte.",
+      "fr": "Non. On a retrouvé un souvenir de la personne qu’elle aimait."
+    },
+    {
+      "en": "What you did was right.",
+      "de": "Was Du getan hast, war richtig.",
+      "fr": "Ce que tu as fait était juste."
+    },
+    {
+      "en": "How about yourself?",
+      "de": "Und wie geht es Ihnen?",
+      "fr": "Et vous-même ?"
+    },
+    {
+      "en": "I’m worried about Madam.",
+      "de": "Ich mache mir Sorgen um Madame.",
+      "fr": "Je m’inquiète pour Madame."
+    },
+    {
+      "en": "I wish to be by her side until she recovers.",
+      "de": "Ich möchte an ihrer Seite bleiben, bis sie sich erholt hat.",
+      "fr": "Je souhaite rester à ses côtés jusqu’à ce qu’elle aille mieux."
+    },
+    {
+      "en": "Madam has stopped running the store.",
+      "de": "Madame führt den Laden nicht mehr.",
+      "fr": "Madame ne s’occupe plus du magasin."
+    },
+    {
+      "en": "Welcome Mr. {name}.\nYou may very well be a very wonderful person.",
+      "de": "Willkommen, Herr {name}.\nSie sind vielleicht ein ganz wunderbarer Mensch.",
+      "fr": "Bienvenue, M. {name}.\nVous êtes peut-être quelqu’un de vraiment merveilleux."
+    },
+    {
+      "en": "What? You said you’d go?\nOh, thank you.",
+      "de": "Was? Du würdest gehen?\nOh, ich danke Dir.",
+      "fr": "Quoi ? Tu irais ?\nOh, merci."
+    },
+    {
+      "en": "I’m counting on you for Guru’s oil pot!\nIt’s the 15th floor of the monster tower.",
+      "de": "Ich verlasse mich auf Dich. Bring mir Gurus Ölkrug!\nEr ist auf der Ebene 15 des Monsterturms.",
+      "fr": "Je compte sur toi pour le pot d’huile du Guru !\nIl est au niveau 15 de la tour des monstres."
+    },
+    {
+      "en": "Is that right? It sure is a hard road to get there.\nI understand. Just forget it.",
+      "de": "Ach so? Der Weg dorthin ist wirklich hart.\nIch verstehe. Vergiß es einfach.",
+      "fr": "Ah bon ? C’est vrai que le chemin est rude.\nJe comprends. Oublie ça."
+    },
+    {
+      "en": "Ahhh... I don’t know what to do. I don’t have anyone else to turn to. I’m in deep trouble.",
+      "de": "Ahhh ... Ich weiß nicht, was ich tun soll. Ich kann mich an niemand anderen wenden. Ich stecke in der Klemme.",
+      "fr": "Ahhh... Je ne sais plus quoi faire. Je n’ai personne d’autre vers qui me tourner. Je suis dans le pétrin."
+    },
+    {
+      "en": "{name}. Let me ask you... Do you think you could go for me?\nI’ll give you a reward of course.",
+      "de": "{name}, laß mich Dich fragen ... Könntest Du für mich gehen?\nNatürlich bekommst Du eine Belohnung.",
+      "fr": "{name}, dis-moi... Tu pourrais y aller pour moi ?\nJe te donnerai une récompense, bien sûr."
+    },
+    {
+      "en": "I’ll go and get it for you.",
+      "de": "Ich gehe und hole ihn Dir.",
+      "fr": "Je vais aller te le chercher."
+    },
+    {
+      "en": "Oh my god, Oh my god! I broke Guru’s oil pot.\nThe windmill won’t work without it.",
+      "de": "Oh mein Gott, oh mein Gott! Ich habe Gurus Ölkrug zerbrochen.\nOhne ihn läuft die Windmühle nicht.",
+      "fr": "Mon Dieu, mon Dieu ! J’ai cassé le pot d’huile du Guru.\nSans lui, le moulin ne marche pas."
+    },
+    {
+      "en": "This windmill is used to grind wheat. For 100 years, this windmill has been so useful for the townspeople.",
+      "de": "Diese Windmühle mahlt Weizen. Seit 100 Jahren leistet sie den Bewohnern der Stadt gute Dienste.",
+      "fr": "Ce moulin sert à moudre le blé. Depuis 100 ans, il rend bien service aux gens de la ville."
+    },
+    {
+      "en": "But all of sudden, its wings stopped.",
+      "de": "Aber plötzlich blieben ihre Flügel stehen.",
+      "fr": "Mais tout à coup, ses ailes se sont arrêtées."
+    },
+    {
+      "en": "All we need to do is pour some of Guru’s oil on the axle... but... I broke Guru’s oil pot.",
+      "de": "Man müßte nur etwas von Gurus Öl auf die Achse gießen ... aber ... ich habe Gurus Ölkrug zerbrochen.",
+      "fr": "Il suffirait de verser un peu d’huile du Guru sur l’axe... mais... j’ai cassé le pot."
+    },
+    {
+      "en": "The magic pot produces Guru’s oil on its own. You can’t make Guru’s oil without Guru’s oil pot.",
+      "de": "Der magische Krug erzeugt Gurus Öl von allein. Ohne Gurus Ölkrug gibt es kein Guru-Öl.",
+      "fr": "Le pot magique produit l’huile tout seul. Sans le pot du Guru, pas d’huile du Guru."
+    },
+    {
+      "en": "A legend says that when Guru’s oil pot was found, there was another pot at the 15th floor of the tower as well.",
+      "de": "Einer Legende nach gab es, als man Gurus Ölkrug fand, noch einen zweiten Krug auf der Ebene 15 des Turms.",
+      "fr": "La légende dit que lorsqu’on a trouvé le pot du Guru, il y en avait un autre au niveau 15 de la tour."
+    },
+    {
+      "en": "But the 15th floor of the tower is a place where few have reached.",
+      "de": "Aber nur wenige haben die Ebene 15 des Turms erreicht.",
+      "fr": "Mais peu de gens ont atteint le niveau 15 de la tour."
+    },
+    {
+      "en": "This is something we made at home.\nWould you take with you?",
+      "de": "Das haben wir zu Hause gemacht.\nMöchtest Du es mitnehmen?",
+      "fr": "C’est quelque chose que nous avons fait à la maison.\nTu veux l’emporter ?"
+    },
+    {
+      "en": "(got a big pita fruit)",
+      "de": "(Große Pita-Frucht erhalten)",
+      "fr": "(Reçu un gros fruit Pita)"
+    },
+    {
+      "en": "It’s all I can do for you.\nStop by again!",
+      "de": "Mehr kann ich nicht für Dich tun.\nKomm mal wieder vorbei!",
+      "fr": "C’est tout ce que je peux faire pour toi.\nReviens nous voir !"
+    },
+    {
+      "en": "Hey, {name}! Thanks to you this crop is doing great!",
+      "de": "Heh, {name}! Dank Dir gedeiht die Ernte prächtig!",
+      "fr": "Hé, {name} ! Grâce à toi, la récolte pousse à merveille !"
+    },
+    {
+      "en": "By the way...\nI hear Ghosh loves puppet shows.",
+      "de": "Übrigens ...\nGhosh mag Puppenspiele.",
+      "fr": "Au fait...\nJe sais que Ghosh adore les marionnettes."
+    },
+    {
+      "en": "I was just talking to Ghosh about what we could do next to make Monsbaiya more cultural.",
+      "de": "Ich habe gerade mit Ghosh darüber geredet, wie wir Monsbaiya kulturvoller machen können.",
+      "fr": "Je parlais justement avec Ghosh de ce qu’on pourrait faire pour rendre Monsbaiya plus culturelle."
+    },
+    {
+      "en": "Welcome Mr. {name}.\nI owe it all to you, Mr. {name}, that her illness has been cured.",
+      "de": "Willkommen, Herr {name}.\nIhnen verdanke ich es, Herr {name}, daß ihre Krankheit geheilt ist.",
+      "fr": "Bienvenue, M. {name}.\nC’est grâce à vous, M. {name}, que sa maladie est guérie."
+    },
+    {
+      "en": "Welcome Mr. {name}.\nI don’t want to be in the way, shall I go outside?",
+      "de": "Willkommen, Herr {name}.\nIch möchte nicht stören, soll ich ’rausgehen?",
+      "fr": "Bienvenue, M. {name}.\nJe ne veux pas vous embêter. Vous voulez que je sorte ?"
+    },
+    {
+      "en": "Man, you’ve got no idea how a woman feels!",
+      "de": "Mann, Du hast keine Ahnung, wie sich eine Frau fühlt!",
+      "fr": "Vraiment, tu n’as aucune idée de ce que ressent une femme !"
+    },
+    {
+      "en": "It’s not easy for a woman to let out her true feelings!",
+      "de": "Es ist nicht leicht für eine Frau, ihre wahren Gefühle zu zeigen!",
+      "fr": "Ce n’est pas facile pour une femme d’avouer ses vrais sentiments !"
+    },
+    {
+      "en": "I don’t know how much I’d be able to, but I want to soothe your pain.\nOkay, {name}?",
+      "de": "Ich weiß nicht, ob ich viel tun kann, aber ich möchte Deinen Schmerz lindern.\nJa, {name}?",
+      "fr": "Je ne sais pas si j’en suis capable, mais je veux apaiser ta douleur.\nD’accord, {name} ?"
+    },
+    {
+      "en": "You ate something rotten?",
+      "de": "Hast Du was Verdorbenes gegessen?",
+      "fr": "Tu as mangé un truc pourri ?"
+    },
+    {
+      "en": "You really care about me.",
+      "de": "Ich bedeute Dir wirklich etwas.",
+      "fr": "Tu tiens vraiment à moi."
+    },
+    {
+      "en": "Good morning, {name}.\nWhat’s the matter?  You look a bit under the weather.",
+      "de": "Guten Morgen, {name}.\nWas ist denn? Du siehst etwas mitgenommen aus.",
+      "fr": "Bonjour, {name}.\nQu’est-ce qu’il y a ? Tu as l’air un peu patraque."
+    },
+    {
+      "en": "Oh my goodness, and this all happened at the tower?",
+      "de": "Du meine Güte, und das alles ist im Turm passiert?",
+      "fr": "Oh là là, et tout ça s’est passé dans la tour ?"
+    },
+    {
+      "en": "Okay. You don’t want me to tell your mother.\nI can appreciate your intentions not to worry your mother.",
+      "de": "OK. Ich soll es Deiner Mutter nicht sagen.\nIch verstehe, daß Du sie nicht beunruhigen willst.",
+      "fr": "D’accord. Tu ne veux pas que j’en parle à ta mère.\nJe comprends que tu ne veuilles pas l’inquiéter."
+    },
+    {
+      "en": "Right, {name}. You’re always like that.\nYou try to do everything yourself, and keep everything to yourself.",
+      "de": "Genau, {name}. So bist Du immer.\nDu willst alles allein machen und behältst alles für Dich.",
+      "fr": "Oui, {name}. Tu es toujours comme ça.\nTu veux tout faire toi-même et tu gardes tout pour toi."
+    },
+    {
+      "en": "But that’s what I like about you so much.",
+      "de": "Aber gerade das mag ich so an Dir.",
+      "fr": "Mais c’est justement ce que j’aime tant chez toi."
+    },
+    {
+      "en": "Good morning, Mr. {name}.",
+      "de": "Guten Morgen, Herr {name}.",
+      "fr": "Bonjour, M. {name}."
+    },
+    {
+      "en": "What’s wrong?  You do not look too well.",
+      "de": "Was haben Sie? Sie sehen nicht gut aus.",
+      "fr": "Qu’avez-vous ? Vous n’avez pas bonne mine."
+    },
+    {
+      "en": "Oh my, you went through all that at the tower?",
+      "de": "Oh je, das alles haben Sie im Turm durchgemacht?",
+      "fr": "Oh mon Dieu, vous avez vécu tout cela dans la tour ?"
+    },
+    {
+      "en": "What? A secret to your mother?\nWhy?",
+      "de": "Was? Ein Geheimnis vor Ihrer Mutter?\nWarum?",
+      "fr": "Quoi ? Un secret pour votre mère ?\nPourquoi ?"
+    },
+    {
+      "en": "Oh, you don’t want to worry her.  How kind of you, {name}.\nMy heart beat’s faster just thinking about you!",
+      "de": "Oh, Sie wollen sie nicht beunruhigen. Wie lieb von Ihnen, {name}.\nMein Herz schlägt schneller, wenn ich nur an Sie denke!",
+      "fr": "Oh, vous ne voulez pas l’inquiéter. Comme c’est gentil, {name}.\nMon coeur bat plus vite rien qu’en pensant à vous !"
+    },
+    {
+      "en": "Mr. {name}, something seems different.  You seem... well... gloomy.",
+      "de": "Herr {name}, etwas ist anders. Sie wirken ... na ja ... bedrückt.",
+      "fr": "M. {name}, quelque chose a changé. Vous avez l’air... eh bien... sombre."
+    },
+    {
+      "en": "You’re not the same as usual.\nWhat’s the matter?",
+      "de": "Sie sind nicht wie sonst.\nWas ist denn?",
+      "fr": "Vous n’êtes pas comme d’habitude.\nQu’est-ce qu’il y a ?"
+    },
+    {
+      "en": "Well, no wonder, considering what happened at the tower.",
+      "de": "Na ja, kein Wunder, nach dem, was im Turm passiert ist.",
+      "fr": "Enfin, ce n’est pas étonnant, après ce qui s’est passé dans la tour."
+    },
+    {
+      "en": "Uh, yeah... What?  R-right, I won’t tell your mother.",
+      "de": "Äh, ja ... Was? G-gut, ich sage Ihrer Mutter nichts.",
+      "fr": "Euh, oui... Quoi ? D-d’accord, je ne dirai rien à votre mère."
+    },
+    {
+      "en": "Yes, yes I understand. Of course, you don’t want to worry her.",
+      "de": "Ja, ja, ich verstehe. Natürlich wollen Sie sie nicht beunruhigen.",
+      "fr": "Oui, oui, je comprends. Bien sûr, vous ne voulez pas l’inquiéter."
+    },
+    {
+      "en": "I kinda, well. I get so nervous just being here with you!",
+      "de": "Ich, also ... Ich werde so nervös, wenn ich nur hier bei Ihnen bin!",
+      "fr": "Je, enfin... Je suis si nerveuse rien que d’être ici avec vous !"
+    },
+    {
+      "en": "Best of luck to you.",
+      "de": "Viel Glück.",
+      "fr": "Bonne chance à vous."
+    },
+    {
+      "en": "I can feel it. Your moment of destiny is almost here, Mr. {name}.",
+      "de": "Ich kann es fühlen. Ihr Schicksalsmoment ist fast da, Herr {name}.",
+      "fr": "Je le sens. Le moment de votre destin est proche, M. {name}."
+    },
+    {
+      "en": "I don’t know what I should say.",
+      "de": "Ich weiß nicht, was ich sagen soll.",
+      "fr": "Je ne sais pas quoi dire."
+    },
+    {
+      "en": "I’m so nervous, I could drop dead.",
+      "de": "Ich bin so nervös, ich könnte tot umfallen.",
+      "fr": "Je suis si nerveuse que je pourrais en mourir."
+    },
+    {
+      "en": "But Mr. {name}, I don’t want you dropping dead!",
+      "de": "Aber Herr {name}, ich will nicht, daß Sie tot umfallen!",
+      "fr": "Mais M. {name}, je ne veux pas que vous mouriez !"
+    },
+    {
+      "en": "Mr. {name}... You’re about to go to the top level, aren’t you?",
+      "de": "Herr {name} ... Sie gehen bald zur obersten Ebene, nicht wahr?",
+      "fr": "M. {name}... Vous allez bientôt au dernier niveau, n’est-ce pas ?"
+    },
+    {
+      "en": "Mr. {name}, when I’m with you, I get these feelings that I’ve never felt before.",
+      "de": "Herr {name}, wenn ich bei Ihnen bin, habe ich Gefühle, die ich noch nie hatte.",
+      "fr": "M. {name}, quand je suis avec vous, je ressens des choses que je n’ai jamais ressenties."
+    },
+    {
+      "en": "But this is an all together new feeling.",
+      "de": "Aber dieses Gefühl ist ganz neu.",
+      "fr": "Mais ce sentiment-là est tout nouveau."
+    },
+    {
+      "en": "I don’t know but... it’s as if my heart is trembling. Mr. {name}!",
+      "de": "Ich weiß nicht, aber ... es ist, als ob mein Herz zittert. Herr {name}!",
+      "fr": "Je ne sais pas mais... c’est comme si mon coeur tremblait. M. {name} !"
+    },
+    {
+      "en": "Be careful!",
+      "de": "Sei vorsichtig!",
+      "fr": "Sois prudent !"
+    },
+    {
+      "en": "Break a leg!",
+      "de": "Hals- und Beinbruch!",
+      "fr": "Merde, et bonne chance !"
+    },
+    {
+      "en": "Take care of yourself.",
+      "de": "Passen Sie gut auf sich auf.",
+      "fr": "Prenez bien soin de vous."
+    },
+    {
+      "en": "Oh, it’s you {name}.\nAdmission to the pool is {0} G.",
+      "de": "Oh, Du bist es, {name}.\nDer Eintritt zum Pool kostet {0} G.",
+      "fr": "Ah, c’est toi, {name}.\nL’entrée de la piscine coûte {0} G."
+    },
+    {
+      "en": "Enjoy.\n(Paid {0} G.)",
+      "de": "Viel Spaß.\n({0} G bezahlt.)",
+      "fr": "Amuse-toi bien.\n({0} G payés.)"
+    },
+    {
+      "en": "I would normally charge you, but because you brought her, I’m letting you in for free today.",
+      "de": "Normalerweise müßtest Du bezahlen, aber heute darfst Du umsonst rein, weil Du sie mitgebracht hast.",
+      "fr": "Normalement, je devrais te faire payer. Mais comme tu l’as amenée, je vais te faire entrer gratuitement aujourd’hui."
+    },
+    {
+      "en": "Could you please go to level 25 of the tower to get the Water Medal back?",
+      "de": "Könntest Du bitte auf die Ebene 25 des Monsterturms gehen und die Wassermedaille zurückbringen?",
+      "fr": "Peux-tu aller au niveau 25 de la tour pour récupérer la Médaille d’eau ?"
+    },
+    {
+      "en": "I’m begging you.\nPlease {name}!\nPretty please!",
+      "de": "Ich bitte Dich sehr.\nBitte, {name}!\nBitte, bitte!",
+      "fr": "Je t’en supplie.\nS’il te plaît, {name} !\nJe te le demande à genoux !"
+    },
+    {
+      "en": "Think of the swimsuits!",
+      "de": "Denke an die Badeanzüge!",
+      "fr": "Pense à tous les maillots que tu vas voir !"
+    },
+    {
+      "en": "I’ll give you an eternal passport for life with unlimited access to the Wookie Wookie Pool!",
+      "de": "erhältst Du lebenslang unbegrenzten Zutritt zum Wookie-Wookie-Pool!",
+      "fr": "Je te donnerai un passeport éternel à vie avec accès illimité à la piscine Wookie Wookie !"
+    },
+    {
+      "en": "Yes.  The pool!\nIn the summer...",
+      "de": "Ja, der Pool!\nIm Sommer ...",
+      "fr": "Oui. La piscine !\nEn été..."
+    },
+    {
+      "en": "Well, in Monsbaiya, it’s summer year ’round, and the pool is filled with girls looking gorgeous in their swimsuits and bikinis.",
+      "de": "Nun, in Monsbaiya ist das ganze Jahr lang Sommer, und der Pool ist voller Mädchen, die mit ihren Badeanzügen und Bikinis schön aussehen.",
+      "fr": "A Monsbaiya, c’est l’été toute l’année et la piscine est remplie de filles qui sont adorables dans leurs maillots et leurs bikinis."
+    },
+    {
+      "en": "It’s a fun, fun, fun pool!",
+      "de": "Der Pool macht riesigen Spaß!",
+      "fr": "C’est une piscine super extra chouette !"
+    },
+    {
+      "en": "... however...\nas you can see, the water is dirty.",
+      "de": "... aber ...\nwie Du siehst, ist das Wasser nicht sauber.",
+      "fr": "... Cependant...\nComme tu peux le voir, l’eau est sale."
+    },
+    {
+      "en": "To keep the water clean, the Water Medal is needed, but the Water Medal was stolen.",
+      "de": "Wir brauchen die Wassermedaille, um das Wasser sauber zu halten. Doch sie wurde gestohlen.",
+      "fr": "Pour que l’eau soit propre, il faut utiliser la Médaille d’eau mais cette dernière a été volée."
+    },
+    {
+      "en": "The Medal is made from the metal with magical powers, which is what keeps the water clean.",
+      "de": "Die Medaille ist aus diesem Metall mit magischen Kräften hergestellt, und dadurch bleibt das Wasser sauber.",
+      "fr": "La Médaille est constituée d’un métal doué de pouvoirs magiques qui permettent de nettoyer l’eau."
+    },
+    {
+      "en": "Since this pool was made with the Water Medal in mind, it is not made with tools to replace the water, or any other method to change the water...",
+      "de": "Da dieser Pool zur Benutzung mit der Wassermedaille gebaut wurde, gibt es keine Wasseraustauschanlage oder irgendein anderes Verfahren, um das Wasser zu wechseln ...",
+      "fr": "Comme cette piscine a été conçue sur l’utilisation de la Médaille d’eau, il est impossible de remplacer l’eau ou d’utiliser d’autres méthodes de nettoyage..."
+    },
+    {
+      "en": "Without the Water Medal, there’s no way we can continue operating the pool.",
+      "de": "Ohne die Wassermedaille können wir den Pool nicht weiter betreiben.",
+      "fr": "Sans la Médaille d’eau, on ne pourra pas continuer à faire marcher la piscine."
+    },
+    {
+      "en": "He’s a demon that loves to steal.\nHe comes to the city from time to time to cause mischief.",
+      "de": "Er ist ein Dämon, der gerne stiehlt.\nEr kommt hin und wieder in die Stadt, um Unheil anzurichten.",
+      "fr": "C’est un démon qui adore voler.\nIl vient en ville de temps en temps pour faire des bêtises."
+    },
+    {
+      "en": "Please!  Could you get the Water Medal back?",
+      "de": "Bitte! Könntest Du die Wassermedaille zurückbringen?",
+      "fr": "S’il te plaît ! Tu pourrais récupérer la Médaille d’eau ?"
+    },
+    {
+      "en": "Well, well, well, {name}.  I hear you’re doing pretty well at the tower.",
+      "de": "Ja, ja, ja, {name}. Wie ich höre, hast Du im Turm Erfolg.",
+      "fr": "Eh bien, {name}. On m’a dit que tu te débrouillais plutôt bien dans la tour."
+    },
+    {
+      "en": "{name}! I’ve got a favor that only you can help me with!",
+      "de": "{name}! Es gibt da einen Gefallen, den nur Du mir tun kannst!",
+      "fr": "{name} ! J’ai un service à te demander et toi seul peux m’aider !"
+    },
+    {
+      "en": "A thief!  A thief stole the Water Medal!\nI went after him, but he ran into the tower.",
+      "de": "Ein Dieb! Ein Dieb hat die Wassermedaille gestohlen!\nIch ging ihm nach, aber er rannte in den Turm.",
+      "fr": "Un voleur ! Un voleur a pris la Médaille d’eau !\nJe l’ai poursuivi, mais il s’est enfui dans la tour."
+    },
+    {
+      "en": "Without it, we cannot use the pool.",
+      "de": "Ohne sie können wir den Pool nicht benutzen.",
+      "fr": "Sans elle, on ne peut pas utiliser la piscine."
+    },
+    {
+      "en": "It’s the least I can do! Okay, could you step outside?\nI’ve got to prepare to reopen this place!",
+      "de": "Dies ist das mindeste, was ich tun kann! OK, könntest Du hinausgehen?\nIch muß die Wiedereröffnung vorbereiten!",
+      "fr": "C’est la moindre des choses que je puisse faire pour toi ! Tu peux sortir ?\nIl faut que je prépare la réouverture !"
+    },
+    {
+      "en": "Hey, {name}. Thanks for coming!\nDid you come to swim in the pool?",
+      "de": "Heh, {name}. Willkommen im Pool!\nMöchtest Du im Pool schwimmen?",
+      "fr": "Hé, {name}. Merci d’être venu !\nTu es venu pour te baigner ?"
+    },
+    {
+      "en": "Please, have a whale of a time.",
+      "de": "Amüsiere Dich bombig!",
+      "fr": "Amuse-toi bien !"
+    },
+    {
+      "en": "Well, I’ve got to go.  The task of managing this pool is calling me!",
+      "de": "Ich muß jetzt leider gehen. Meine Arbeit ruft!",
+      "fr": "Bon, il faut que j’y aille. Le devoir de la piscine m’appelle !"
+    },
+    {
+      "en": "Farewell!\nOff to work!  Work, work, work!\nWookie Wookie!",
+      "de": "Auf Wiedersehen!\nZur Arbeit! Arbeit, Arbeit, Arbeit!\nWookie Wookie!",
+      "fr": "Salut !\nFaut aller bosser ! Bosser, bosser, bosser !\nWookie Wookie !"
+    },
+    {
+      "en": "As long as you have the will for adventure, the adventures of {name} will not end here.",
+      "de": "Solange Du Lust auf Abenteuer hast, werden die Abenteuer von {name} hier nicht enden.",
+      "fr": "Tant que tu auras envie d’aventure, les aventures de {name} ne s’arrêteront pas ici."
+    },
+    {
+      "en": "You can continue your adventures from here on.\nPlease enjoy",
+      "de": "Du kannst Deine Abenteuer von hier aus fortsetzen.\nViel Spaß",
+      "fr": "Tu peux poursuivre tes aventures à partir d’ici.\nAmuse-toi bien"
+    },
+    {
+      "en": "My record is {0} pins, yours is {1}.",
+      "de": "Mein Rekord sind {0} Pins, Deiner ist {1}.",
+      "fr": "Mon record est de {0} quilles, le tien est de {1}."
+    },
+    {
+      "en": "My record is {0} moles, yours is {1}.",
+      "de": "Mein Rekord sind {0} Maulwürfe, Deiner ist {1}.",
+      "fr": "Mon record est de {0} taupes, le tien est de {1}."
+    },
+    {
+      "en": "My record is {0} hits, yours is {1}.",
+      "de": "Mein Rekord sind {0} Treffer, Deiner ist {1}.",
+      "fr": "Mon record est de {0} coups, le tien est de {1}."
+    },
+    {
+      "en": "Very good, but I doubt you can beat me at other games.",
+      "de": "Sehr gut, aber ich bezweifle, daß Du mich in anderen Spielen schlägst.",
+      "fr": "Très bien, mais je doute que tu me battes à d’autres jeux."
+    },
+    {
+      "en": "I've won {0} G, you've won {1} G.",
+      "de": "Ich habe schon {0} G gewonnen, Du hast {1} G gewonnen.",
+      "fr": "J’ai déjà gagné {0} G, toi tu as gagné {1} G."
+    },
+    {
+      "en": "I thought I could beat you at gaming, but you always come out on top, so maybe I could win at charity.",
+      "de": "Ich dachte, ich könnte Dich beim Spielen schlagen, aber Du gewinnst immer. Vielleicht gewinne ich ja bei der Wohltätigkeit.",
+      "fr": "Je pensais pouvoir te battre au jeu, mais tu t’en sors toujours mieux que moi. Alors je pourrais peut-être gagner en charité."
+    },
+    {
+      "en": "My friend Tonka here says you've helped everyone in town, so the only way to beat that is by helping you.",
+      "de": "Mein Freund Tonka hier sagt, Du hast allen in der Stadt geholfen. Das kann ich also nur übertreffen, indem ich Dir helfe.",
+      "fr": "Mon ami Tonka ici présent dit que tu as aidé toute la ville. Le seul moyen de faire mieux, c’est donc de t’aider, toi."
+    },
+    {
+      "en": "This is a very rare egg, and you'll make better use of it than I would.",
+      "de": "Das ist ein sehr seltenes Ei, und Du kannst mehr damit anfangen als ich.",
+      "fr": "C’est un oeuf très rare, et tu en feras meilleur usage que moi."
+    },
+    {
+      "en": "Your bag is full. Make some room and come talk to me again.",
+      "de": "Deine Tasche ist voll. Mach etwas Platz und sprich mich noch einmal an.",
+      "fr": "Ton sac est plein. Fais un peu de place et reviens me parler."
+    },
+    {
+      "en": "Take good care of it.",
+      "de": "Paß gut darauf auf.",
+      "fr": "Prends-en bien soin."
+    },
+    {
+      "en": "Aunt",
+      "de": "Tante",
+      "fr": "Tante"
+    },
+    {
+      "en": "Hunter",
+      "de": "Jäger",
+      "fr": "Chasseur"
+    },
+    {
+      "en": "Customer",
+      "de": "Kunde",
+      "fr": "Client"
+    },
+    {
+      "en": "Old lady",
+      "de": "Alte Dame",
+      "fr": "Vieille dame"
+    },
+    {
+      "en": "Attendant",
+      "de": "Angestellter",
+      "fr": "Employé"
+    },
+    {
+      "en": "Welcome! I hope you have a lot of fun here!",
+      "de": "Willkommen! Ich hoffe, Du hast hier viel Spaß!",
+      "fr": "Bienvenue ! J’espère que tu vas bien t’amuser ici !"
+    },
+    {
+      "en": "Doctor Hush is our specialist. He's a little silly, but he has a good heart.",
+      "de": "Doktor Hush ist unser Spezialist. Er ist ein bißchen albern, aber er hat ein gutes Herz.",
+      "fr": "Le docteur Hush est notre spécialiste. Il est un peu bête, mais il a bon coeur."
+    },
+    {
+      "en": "I used to be an adventurer like you, but then I took an arrow in the knee.",
+      "de": "Ich war auch mal ein Abenteurer wie Du, aber dann habe ich einen Pfeil ins Knie bekommen.",
+      "fr": "Moi aussi, j’étais un aventurier comme toi. Et puis j’ai pris une flèche dans le genou."
+    },
+    {
+      "en": "Hmm, the restaurant's food is very good, but these octopus balls have been my favorite since this place was just an oasis.",
+      "de": "Hmm, das Essen im Restaurant ist sehr gut, aber diese Krakenbällchen mag ich am liebsten, seit das hier nur eine Oase war.",
+      "fr": "Hmm, on mange très bien au restaurant, mais ces boulettes de poulpe sont mes préférées depuis l’époque où il n’y avait ici qu’une oasis."
+    },
+    {
+      "en": "This shop is very important to the city. When we get hurt in the tower, we can always count on Barry to start over stronger.",
+      "de": "Dieser Laden ist sehr wichtig für die Stadt. Wenn wir uns im Turm verletzen, hilft uns Barry, gestärkt neu anzufangen.",
+      "fr": "Cette boutique est très importante pour la ville. Quand on est blessé dans la tour, on peut toujours compter sur Barry pour repartir plus fort."
+    },
+    {
+      "en": "Ah, I feel young again watching the people here. It's so peaceful.",
+      "de": "Ach, wenn ich die Leute hier beobachte, fühle ich mich wieder jung. Es ist so friedlich.",
+      "fr": "Ah, je me sens rajeunir en regardant les gens ici. C’est si paisible."
+    },
+    {
+      "en": "My son loves this character. As for me, I'm not much into superheroes.",
+      "de": "Mein Sohn liebt diese Figur. Ich selbst mache mir nicht viel aus Superhelden.",
+      "fr": "Mon fils adore ce personnage. Moi, les super-héros, ce n’est pas trop mon truc."
+    },
+    {
+      "en": "I didn't expect this, but I'm having a lot of fun here.",
+      "de": "Das hätte ich nicht erwartet, aber ich habe hier viel Spaß.",
+      "fr": "Je ne m’y attendais pas, mais je m’amuse beaucoup ici."
+    },
+    {
+      "en": "I think I'm in love. I come here so often that I'm starting to get good at this game. And I don't even like bowling.",
+      "de": "Ich glaube, ich bin verliebt. Ich komme so oft her, daß ich langsam gut in diesem Spiel werde. Dabei mag ich Bowling nicht einmal.",
+      "fr": "Je crois que je suis amoureux. Je viens si souvent que je commence à être bon à ce jeu. Et je n’aime même pas le bowling."
+    },
+    {
+      "en": "When I was young, I was as beautiful as they are. It makes you think about enjoying life as much as you can.",
+      "de": "Als ich jung war, war ich so schön wie sie. Da denkt man daran, das Leben zu genießen, so gut man kann.",
+      "fr": "Quand j’étais jeune, j’étais aussi belle qu’elles. Ça donne envie de profiter de la vie autant qu’on peut."
+    },
+    {
+      "en": "You're going to go get Guru's oil pot for us? Thank god, thank god.",
+      "de": "Du holst Gurus Ölkrug für uns? Gott sei Dank, Gott sei Dank.",
+      "fr": "Tu vas nous chercher le pot d’huile du Guru ? Dieu merci, Dieu merci."
+    },
+    {
+      "en": "I'm sorry. I used to have a boyfriend called Romi. They called him \"Romi the prayer\".",
+      "de": "Es tut mir leid. Ich hatte mal einen Freund namens Romi. Sie nannten ihn \"Romi, der Beter\".",
+      "fr": "Excuse-moi. J’avais un petit ami qui s’appelait Romi. On le surnommait \"Romi la prière\"."
+    },
+    {
+      "en": "He had a habit of praying to anything. I ended up with the same habit, I guess.",
+      "de": "Er hatte die Angewohnheit, alles Mögliche anzubeten. Das habe ich wohl von ihm übernommen.",
+      "fr": "Il avait l’habitude de prier n’importe quoi. J’ai fini par faire pareil, je crois."
+    },
+    {
+      "en": "Romi would be an older guy by now. Thank God, thank God.",
+      "de": "Romi wäre jetzt ein älterer Herr. Gott sei Dank, Gott sei Dank.",
+      "fr": "Romi serait un vieux monsieur à présent. Dieu merci, Dieu merci."
+    },
+    {
+      "en": "How lucky is that!\nThank God, thank God.",
+      "de": "Was für ein Glück!\nGott sei Dank, Gott sei Dank.",
+      "fr": "Quelle chance !\nDieu merci, Dieu merci."
+    },
+    {
+      "en": "Don't pray.",
+      "de": "Nicht beten.",
+      "fr": "Ne priez pas."
+    },
+    {
+      "en": "I'm not God",
+      "de": "Ich bin nicht Gott",
+      "fr": "Je ne suis pas Dieu"
+    },
+    {
+      "en": "Would you get out of the way, already!?",
+      "de": "Bitte den Weg freimachen!?",
+      "fr": "Tu vas te pousser de là, oui !?",
+      "official": true
+    },
+    {
+      "en": "Excuse me, Mr. {name}, would you mind letting me through please?",
+      "de": "Entschuldigen Sie, Herr {name}, würden Sie mich bitte durchlassen?",
+      "fr": "Excusez-moi, M. {name}, est-ce que vous pourriez me laisser passer, s’il vous plaît ?",
+      "official": true
+    },
+    {
+      "en": "You made a mistake while dancing, didn't you.",
+      "de": "Du hast beim Tanzen einen Fehler gemacht, nicht wahr?",
+      "fr": "Tu as fait une erreur pendant que tu dansais, pas vrai ?",
+      "official": true
+    },
+    {
+      "en": "Be more careful, will you?",
+      "de": "Paß besser auf, ja?",
+      "fr": "Fais plus attention à l’avenir, d’accord ?",
+      "official": true
+    },
+    {
+      "en": "I don't want people thinking we're all bad because of all your mistakes.",
+      "de": "Das Publikum soll wegen Deiner Fehler nicht denken, daß wir alle schlecht sind.",
+      "fr": "Je ne veux pas que le public pense que nous sommes toutes mauvaises à cause de tes erreurs.",
+      "official": true
+    },
+    {
+      "en": "You turned in the opposite direction again, didn't you!",
+      "de": "Du hast Dich wieder falsch herum gedreht, nicht wahr?",
+      "fr": "Tu t’es encore tournée dans la mauvaise direction, n’est-ce pas ?",
+      "official": true
+    },
+    {
+      "en": "Wake up, would you?",
+      "de": "Wache auf, ja?",
+      "fr": "Réveille-toi un peu, veux tu ?",
+      "official": true
+    },
+    {
+      "en": "We wouldn't want the whole show to look bad just because of you, right?",
+      "de": "Nur wegen Dir soll die ganze Show nicht schlecht aussehen, klar?",
+      "fr": "Tu ne voudrais pas que l’ensemble du spectacle soit raté à cause de toi, hein ?",
+      "official": true
+    },
+    {
+      "en": "Everything went so smoothly today, didn't it?",
+      "de": "Heute lief alles wie am Schnürchen, nicht wahr?",
+      "fr": "Tout s’est passé sans anicroche aujourd’hui, pas vrai ?",
+      "official": true
+    },
+    {
+      "en": "It surely did!",
+      "de": "Ja, genau!",
+      "fr": "C’est bien vrai, ça !",
+      "official": true
+    },
+    {
+      "en": "I wonder why? Why do you think, Vivian?",
+      "de": "Ich möchte bloß wissen, warum. Was meinst Du, Vivian?",
+      "fr": "Je me demande bien pourquoi ? Qu’est-ce que tu en penses, Vivian ?",
+      "official": true
+    },
+    {
+      "en": "Hey you.\nYou weren't all that bad today.",
+      "de": "Heh, Du.\nDu warst gar nicht so schlecht heute.",
+      "fr": "Dis donc.\nTu n’étais pas si mal, aujourd’hui."
+    },
+    {
+      "en": "... yeah, you weren't too bad.",
+      "de": "... ja, Du warst ganz gut.",
+      "fr": "... ouais, tu t’es pas mal débrouillée.",
+      "official": true
+    },
+    {
+      "en": "But don't be thinking you can slack off now.",
+      "de": "Aber denk’ nicht, Du könntest jetzt nachlassen.",
+      "fr": "Mais ne te repose pas sur tes lauriers maintenant.",
+      "official": true
+    },
+    {
+      "en": "{name}.\nWhat did you do to Vivian?\nShe has completely changed,",
+      "de": "{name}.\nWas hast Du mit Vivian gemacht?\nSie hat sich völlig verändert,",
+      "fr": "{name}.\nQu’est-ce que tu as fait à Vivian ?\nElle a complètement changé,"
+    },
+    {
+      "en": "and practically overnight!\nYou're a special person, {name}.",
+      "de": "und das praktisch über Nacht!\nDu bist ein besonderer Mensch, {name}.",
+      "fr": "et presque du jour au lendemain !\nTu es quelqu’un de spécial, {name}."
+    },
+    {
+      "en": "You know, you're pretty good.",
+      "de": "Du weißt, daß Du ganz schön gut bist.",
+      "fr": "Tu sais, tu te débrouilles bien.",
+      "official": true
+    },
+    {
+      "en": "I'd have to agree.",
+      "de": "Da muß ich zustimmen.",
+      "fr": "Je suis obligée de dire que je suis d’accord.",
+      "official": true
+    },
+    {
+      "en": "I mean, I had to keep up with you.",
+      "de": "Ich meine, ich müßte mit Dir Schritt halten.",
+      "fr": "Ce que je veux dire, c’est que j’ai eu du mal à te suivre.",
+      "official": true
+    },
+    {
+      "en": "Vivian, let's go out and have some fun.",
+      "de": "Vivian, wir könnten ausgehen und uns vergnügen.",
+      "fr": "Vivian, sortons nous amuser !",
+      "official": true
+    },
+    {
+      "en": "Yeah, let's go! let's go!",
+      "de": "Ja, gehen wir! Gehen wir!",
+      "fr": "Oui ! Sortons, sortons !",
+      "official": true
+    },
+    {
+      "en": "Sorry, I've already made arrangements for today.",
+      "de": "Ich habe leider heute schon eine Verabredung.",
+      "fr": "Je suis désolée mais j’ai d’autres plans pour aujourd’hui.",
+      "official": true
+    },
+    {
+      "en": "With that cute guy again, right.",
+      "de": "Wieder mit dem gutaussehenden Mann, stimmt’s?",
+      "fr": "Tu vas revoir ce gosse mignon, pas vrai ?",
+      "official": true
+    },
+    {
+      "en": "Excuse me, I heard that you were the owner of this place.\nIs that true?",
+      "de": "Entschuldigen Sie, wie ich hörte, sind Sie der Eigentümer hier. Ist das richtig?",
+      "fr": "Excuse-moi. J’ai entendu dire que tu étais le propriétaire de cet endroit. C’est vrai ?",
+      "official": true
+    },
+    {
+      "en": "Yes it's true.",
+      "de": "Ja, das stimmt.",
+      "fr": "Oui, c’est vrai.",
+      "official": true
+    },
+    {
+      "en": "But strangely enough, although this guy went to the trouble of building it,",
+      "de": "Aber seltsamerweise, obwohl er sich die Mühe gemacht hat, es zu bauen,",
+      "fr": "Mais ce qui est étrange, c’est qu’après s’être donné la peine de le construire,"
+    },
+    {
+      "en": "he lets the staff take full control. Pretty unselfish huh?",
+      "de": "überläßt er dem Personal die gesamte Leitung. Ganz schön uneigennützig, nicht wahr?",
+      "fr": "il laisse ses employés le gérer à leur guise. C’est généreux de sa part, non ?"
+    },
+    {
+      "en": "You're kidding!",
+      "de": "Das muß ein Scherz sein.",
+      "fr": "Tu plaisantes.",
+      "official": true
+    },
+    {
+      "en": "I... I...\nI might have said rude things to you in the past...",
+      "de": "Ich ... äh ... Ich war vielleicht nicht immer höflich zu Ihnen ...",
+      "fr": "Je...je... J’ai peut-être dit des choses impolies par le passé...",
+      "official": true
+    },
+    {
+      "en": "Don't worry.\nI told you, he's given full control to the staff.",
+      "de": "keine Sorge. Ich sagte ja, er überließ die gesamte Kontrolle dem Personal.",
+      "fr": "Ne t’inquiète pas. Comme je te l’ai dit, il a délégué le contrôle aux employés.",
+      "official": true
+    },
+    {
+      "en": "That means I, the manager, choose all the performers.",
+      "de": "Das heißt, daß ich als Manager alle Künstler auswähle.",
+      "fr": "Cela signifie que c’est moi, le directeur, qui choisis tous les artistes.",
+      "official": true
+    },
+    {
+      "en": "Regardless, even if {name} was involved, {name} wouldn't ignore the true ability of any person when selecting.",
+      "de": "Und selbst wenn {name} mitentscheiden würde, würde {name} bei der Auswahl niemals das wahre Können übersehen.",
+      "fr": "De toute façon, même si {name} s’en mêlait, {name} n’ignorerait pas le vrai talent de quelqu’un au moment de choisir."
+    },
+    {
+      "en": "He's not the kind of person that will fire a performer on a personal grudge.",
+      "de": "Wegen einer persönlichen Sache würde er keinen Künstler feuern.",
+      "fr": "Il n’est pas du genre à congédier un artiste sous prétexte qu’il a une dent contre lui."
+    },
+    {
+      "en": "He's not stupid!",
+      "de": "Er ist nicht blöd!",
+      "fr": "Il n’est pas stupide !",
+      "official": true
+    },
+    {
+      "en": "Cool!",
+      "de": "Cool!",
+      "fr": "Super !",
+      "official": true
+    },
+    {
+      "en": "Vivian, let's go out to have some fun.",
+      "de": "Vivian, wir könnten ausgehen und uns vergnügen.",
+      "fr": "Vivian, sortons nous amuser !",
+      "official": true
+    },
+    {
+      "en": "Are you going to the tower today too?",
+      "de": "Gehst Du heute auch zum Turm?",
+      "fr": "Tu vas aussi à la tour aujourd’hui ?"
+    },
+    {
+      "en": "Yes I’m going",
+      "de": "Ja, ich gehe",
+      "fr": "Oui, j’y vais"
+    },
+    {
+      "en": "Is that so, well, be careful.",
+      "de": "Na gut, dann sei vorsichtig.",
+      "fr": "Ah bon, alors sois prudent."
+    },
+    {
+      "en": "I’m not going",
+      "de": "Ich gehe nicht",
+      "fr": "Je n’y vais pas"
+    },
+    {
+      "en": "That’s great! You’ve got to get some rest once in a while.",
+      "de": "Das ist gut! Ab und zu mußt Du Dich ausruhen.",
+      "fr": "C’est bien ! Il faut que tu te reposes de temps en temps."
+    },
+    {
+      "en": "I realize that it’s your own decision to go to the tower, {name}, so I’m not going to stop you.",
+      "de": "Ich weiß, daß es Deine Entscheidung ist, zum Turm zu gehen, {name}, also halte ich Dich nicht auf.",
+      "fr": "Je sais que c’est ta décision d’aller à la tour, {name}, alors je ne t’en empêcherai pas."
+    },
+    {
+      "en": "Don’t exhaust yourself.",
+      "de": "Übernimm Dich nicht.",
+      "fr": "Ne t’épuise pas."
+    },
+    {
+      "en": "Don’t give up, but at the same time be careful right to the end.",
+      "de": "Gib nicht auf, aber sei auch bis zum Schluß vorsichtig.",
+      "fr": "N’abandonne pas, mais reste prudent jusqu’au bout."
+    },
+    {
+      "en": "I do worry about you.",
+      "de": "Ich mache mir wirklich Sorgen um Dich.",
+      "fr": "Je m’inquiète vraiment pour toi."
+    },
+    {
+      "en": "Are you on your way out?",
+      "de": "Wollen Sie gerade gehen?",
+      "fr": "Vous partez ?"
+    },
+    {
+      "en": "I’m going.",
+      "de": "Ich gehe.",
+      "fr": "J’y vais.",
+      "official": true
+    },
+    {
+      "en": "Take care, see you later.\nMr. {name}.",
+      "de": "Passen Sie auf sich auf, bis später,\nHerr {name}.",
+      "fr": "Prenez soin de vous, à plus tard,\nM. {name}."
+    },
+    {
+      "en": "Oh my! What are you doing!? You’re embarrassing me!",
+      "de": "Oh je! Was machen Sie da!? Sie bringen mich in Verlegenheit!",
+      "fr": "Oh là là ! Que faites-vous !? Vous m’embarrassez !"
+    },
+    {
+      "en": "I’m not going yet.",
+      "de": "Ich gehe noch nicht.",
+      "fr": "Je ne pars pas encore."
+    },
+    {
+      "en": "Well then, watch my beautiful body as you wish, get down on your knees,",
+      "de": "Nun, dann sehen Sie sich meinen schönen Körper an, so lange Sie wollen, gehen Sie auf die Knie,",
+      "fr": "Eh bien, admirez mon beau corps autant que vous le souhaitez, mettez-vous à genoux,"
+    },
+    {
+      "en": "and when I put my foot forward.",
+      "de": "und wenn ich meinen Fuß vorstrecke.",
+      "fr": "et quand j’avancerai mon pied."
+    },
+    {
+      "en": "Oh! I was being my imaginary self, that was not the real me.",
+      "de": "Oh! Da ist die Phantasie mit mir durchgegangen, das war nicht mein wahres Ich.",
+      "fr": "Oh ! Je jouais mon moi imaginaire, ce n’était pas la vraie moi."
+    },
+    {
+      "en": "You're going to the tower today too, aren't you?\nYou're not the brightest,\nwhich worries me a bit.",
+      "de": "Du gehst heute auch zum Turm, oder?\nDu bist nicht gerade der Hellste,\nda mache ich mir etwas Sorgen.",
+      "fr": "Tu vas aussi à la tour aujourd’hui, hein ?\nTu n’es pas une lumière,\nalors je m’inquiète un peu."
+    },
+    {
+      "en": "Go out and make some cash!",
+      "de": "Geh und verdiene Geld!",
+      "fr": "Va gagner de l’argent !"
+    },
+    {
+      "en": "Ah, {name}, are you leaving now!?",
+      "de": "Ah, {name}, gehst Du jetzt!?",
+      "fr": "Ah, {name}, tu pars maintenant !?"
+    },
+    {
+      "en": "Take good care of yourself, and be careful.",
+      "de": "Paß gut auf Dich auf und sei vorsichtig.",
+      "fr": "Prends bien soin de toi et sois prudent."
+    },
+    {
+      "en": "Hey, ah, wait, don’t get so close like that!",
+      "de": "Heh, ah, warte, nicht so nah!",
+      "fr": "Hé, ah, attends, ne t’approche pas autant !"
+    },
+    {
+      "en": "What do you think you’re doing! Meee tooo!",
+      "de": "Was machst Du denn da! Ich auuuch!",
+      "fr": "Qu’est-ce que tu fais ! Moi aussiii !"
+    },
+    {
+      "en": "Ah, Mr. {name}.  Are you leaving?",
+      "de": "Ah, Herr {name}. Gehen Sie?",
+      "fr": "Ah, M. {name}. Vous partez ?"
+    },
+    {
+      "en": "I’m going to root for you all the way!",
+      "de": "Ich drücke Ihnen die Daumen!",
+      "fr": "Je vais vous encourager de tout coeur !"
+    },
+    {
+      "en": "You realize you’re being rude!\nGet away from Mr. {name}!\nCan’t you hear me?  Get away from him!",
+      "de": "Merken Sie nicht, wie unhöflich das ist!\nWeg von Herrn {name}!\nHören Sie nicht? Weg von ihm!",
+      "fr": "Vous vous rendez compte que vous êtes impolie !\nÉloignez-vous de M. {name} !\nVous m’entendez ? Éloignez-vous de lui !"
+    },
+    {
+      "en": "Me too!",
+      "de": "Ich auch!",
+      "fr": "Moi aussi !"
+    },
+    {
+      "en": "Um, {name}, are you off!?",
+      "de": "Ähm, {name}, gehst Du!?",
+      "fr": "Euh, {name}, tu t’en vas !?"
+    },
+    {
+      "en": "See you, take care!",
+      "de": "Bis dann, paß auf Dich auf!",
+      "fr": "A plus, prends soin de toi !"
+    },
+    {
+      "en": "Hey, uh, oo, get away!\nDon’t stick so closely!",
+      "de": "Heh, äh, oh, weg da!\nKleb nicht so an ihm!",
+      "fr": "Hé, euh, oh, va-t’en !\nNe te colle pas comme ça !"
+    },
+    {
+      "en": "What are you doing!\nWo, me too!",
+      "de": "Was machst Du da!\nWow, ich auch!",
+      "fr": "Qu’est-ce que tu fais !\nOh, moi aussi !"
+    },
+    {
+      "en": "Um, ah Mr. {name}.\nAre you on your way out?",
+      "de": "Ähm, ah, Herr {name}.\nWollen Sie gerade gehen?",
+      "fr": "Euh, ah, M. {name}.\nVous partez ?"
+    },
+    {
+      "en": "...go and do your best!",
+      "de": "... geben Sie Ihr Bestes!",
+      "fr": "... allez-y et faites de votre mieux !"
+    },
+    {
+      "en": "Kiss, kiss.\nEeeeeeek\nMy heart’s pounding like a stopwatch!",
+      "de": "Küßchen, Küßchen.\nIiiiih!\nMein Herz tickt wie eine Stoppuhr!",
+      "fr": "Bisou, bisou.\nIiiih !\nMon coeur bat comme un chronomètre !"
+    },
+    {
+      "en": "Oh no, that’s not the right thing to do!\nPlease, don’t stick so close to me!",
+      "de": "Oh nein, das gehört sich nicht!\nBitte nicht so nah an mich heran!",
+      "fr": "Oh non, ce n’est pas bien !\nS’il vous plaît, ne vous collez pas à moi !"
+    },
+    {
+      "en": "That’s not fair, me too!",
+      "de": "Das ist nicht fair, ich auch!",
+      "fr": "C’est pas juste, moi aussi !"
+    },
+    {
+      "en": "Kiss, kiss.",
+      "de": "Küßchen, Küßchen.",
+      "fr": "Bisou, bisou."
+    },
+    {
+      "en": "The hex was enveloped in the Holy Beam.",
+      "de": "Das Feld wurde in den heiligen Strahl gehüllt.",
+      "fr": "La case a été enveloppée par le Rayon sacré."
+    },
+    {
+      "en": "{name} recovered from confusion.",
+      "de": "{name} ist nicht mehr verwirrt.",
+      "fr": "{name} n’est plus confus."
+    },
+    {
+      "en": "{0} hits {1}.",
+      "de": "{0} trifft {1}.",
+      "fr": "{0} touche {1}."
+    },
+    {
+      "en": "Grandpa",
+      "de": "Opa",
+      "fr": "Grand-père"
+    },
+    {
+      "en": "Welcome home, {name}.",
+      "de": "Willkommen zu Hause, {name}.",
+      "fr": "Bienvenue à la maison, {name}."
+    },
+    {
+      "en": "Farmer",
+      "de": "Bauer",
+      "fr": "Fermier"
+    },
+    {
+      "en": "No way.",
+      "de": "Ist nicht drin.",
+      "fr": "Pas question.",
+      "official": true
+    },
+    {
+      "en": "Go get ’em, {name}!",
+      "de": "Zeig’s ihnen, {name}!",
+      "fr": "Vas-y, {name}, montre-leur !"
+    },
+    {
+      "en": "What are you talking about?",
+      "de": "Was meinst Du?",
+      "fr": "De quoi causes-tu ?",
+      "official": true
+    },
+    {
+      "en": "Spectator",
+      "de": "Zuschauer",
+      "fr": "Spectateur"
+    },
+    {
+      "en": "Woman",
+      "de": "Frau",
+      "fr": "Femme"
+    },
+    {
+      "en": "Kid",
+      "de": "Kind",
+      "fr": "Enfant"
+    },
+    {
+      "en": "Old man",
+      "de": "Alter Mann",
+      "fr": "Vieil homme"
+    },
+    {
+      "en": "You two had better keep quiet, or I won't bring you here anymore!",
+      "de": "Seid lieber still, ihr zwei, sonst nehme ich euch nicht mehr mit!",
+      "fr": "Vous deux, vous avez intérêt à rester tranquilles, ou je ne vous amène plus ici !"
+    },
+    {
+      "en": "Look, Mom, I can do Vivian's dance!\nChoo choo choo!",
+      "de": "Schau, Mama, ich kann Vivians Tanz!\nTschu tschu tschu!",
+      "fr": "Regarde, maman, je sais faire la danse de Vivian !\nTchou tchou tchou !"
+    },
+    {
+      "en": "Oh, dear...",
+      "de": "Oje ...",
+      "fr": "Oh là là..."
+    },
+    {
+      "en": "Stand-up comedy is so much fun!\nI can't wait for it to start.",
+      "de": "Comedy macht so viel Spaß!\nIch kann es kaum erwarten, daß es losgeht.",
+      "fr": "C’est tellement drôle, les comiques !\nJ’ai hâte que ça commence."
+    },
+    {
+      "en": "Dancer",
+      "de": "Tänzerin",
+      "fr": "Danseuse"
+    },
+    {
+      "en": "Kewne lies on the floor, out of MP.",
+      "de": "Kewne liegt ohne MP am Boden.",
+      "fr": "Kewne est étendu au sol, sans MP."
+    },
+    {
+      "en": "There is no room for Kewne in your bag or in the monster hut.",
+      "de": "Weder in Deiner Tasche noch in der Monsterhütte ist Platz für Kewne.",
+      "fr": "Il n’y a de place pour Kewne ni dans ton sac ni dans la hutte des monstres."
+    },
+    {
+      "en": "Kewne recovered his MP.",
+      "de": "Kewne hat seine MP zurück.",
+      "fr": "Kewne a récupéré ses MP."
+    },
+    {
+      "en": "I knew you would come back! Thank you so much!",
+      "de": "Ich wußte, daß Du zurückkommst! Vielen, vielen Dank!",
+      "fr": "Je savais que tu reviendrais ! Merci beaucoup !"
+    },
+    {
+      "en": "Kewne joined your bag.",
+      "de": "Kewne ist jetzt in Deiner Tasche.",
+      "fr": "Kewne a rejoint ton sac."
+    },
+    {
+      "en": "Your bag is full. Kewne went to the monster hut.",
+      "de": "Deine Tasche ist voll. Kewne ging zur Monsterhütte.",
+      "fr": "Ton sac est plein. Kewne est allé à la hutte des monstres."
+    },
+    {
+      "en": "Restores 32 to 39 HP. At full HP, raises maximum HP by 1. Koh loses the bonus when he returns to town.",
+      "de": "Stellt 32 bis 39 HP wieder her. Bei vollen HP steigt das Maximum um 1. Koh verliert den Bonus bei der Rückkehr in die Stadt.",
+      "fr": "Restaure de 32 à 39 HP. Si les HP sont au maximum, celui-ci augmente de 1. Koh perd ce bonus en retournant en ville."
+    },
+    {
+      "en": "Restores 32 to 39 HP.",
+      "de": "Stellt 32 bis 39 HP wieder her.",
+      "fr": "Restaure de 32 à 39 HP."
+    },
+    {
+      "en": "Revives a fainted familiar with half of its maximum HP.",
+      "de": "Belebt ein ohnmächtiges Monster mit der Hälfte seiner maximalen HP wieder.",
+      "fr": "Ranime un familier évanoui avec la moitié de ses HP maximum."
+    },
+    {
+      "en": "Adds 1 charge to a magic ball, up to 99.",
+      "de": "Gibt einer Zauberkugel 1 Ladung, bis zu 99.",
+      "fr": "Ajoute 1 charge à une boule magique, jusqu’à 99."
+    },
+    {
+      "en": "Turns a monster into an identified egg. An evolved monster gives the egg of its earlier form.",
+      "de": "Verwandelt ein Monster in ein identifiziertes Ei. Ein entwickeltes Monster wird zum Ei seiner früheren Form.",
+      "fr": "Transforme un monstre en oeuf identifié. Un monstre évolué donne l’oeuf de sa forme précédente."
+    },
+    {
+      "en": "Returns Koh to town.",
+      "de": "Bringt Koh in die Stadt zurück.",
+      "fr": "Ramène Koh en ville."
+    },
+    {
+      "en": "{0} doesn't want {1}.",
+      "de": "{0} will das nicht: {1}.",
+      "fr": "{0} n’en veut pas : {1}."
+    },
+    {
+      "en": "{0} ate {1}.",
+      "de": "{0} hat das gefressen: {1}.",
+      "fr": "{0} a mangé : {1}."
+    },
+    {
+      "en": "{0} is cursed: the sand had no effect.",
+      "de": "{0} ist verflucht: Der Sand blieb wirkungslos.",
+      "fr": "{0} est maudit : le sable n’a eu aucun effet."
+    },
+    {
+      "en": "It's dangerous to go alone. Take this.",
+      "de": "Allein zu gehen ist gefährlich. Nimm das hier.",
+      "fr": "C’est dangereux d’y aller seul. Prends ça."
+    },
+    {
+      "en": "Alone? Can't he see me right here? How rude!",
+      "de": "Allein? Sieht er mich hier etwa nicht? Unverschämt!",
+      "fr": "Seul ? Il ne me voit pas, ou quoi ? Quel culot !"
+    },
+    {
+      "en": "{0} casts {1}.",
+      "de": "{0} wirkt {1}.",
+      "fr": "{0} lance {1}."
+    },
+    {
+      "en": "{0} drops to level {1}.",
+      "de": "{0} fällt auf Stufe {1}.",
+      "fr": "{0} redescend au niveau {1}."
+    },
+    {
+      "en": "{0} defeats {1} and gains {2} XP.",
+      "de": "{0} besiegt {1} und erhält {2} XP.",
+      "fr": "{0} bat {1} et gagne {2} XP."
+    },
+    {
+      "en": "{0} reaches level {1} and recovers all HP!",
+      "de": "{0} erreicht Stufe {1} und erholt sich vollständig!",
+      "fr": "{0} atteint le niveau {1} et récupère tous ses HP !"
+    }
+  ]
+}

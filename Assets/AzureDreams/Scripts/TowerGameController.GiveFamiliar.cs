@@ -25,7 +25,7 @@ namespace AzureDreamsReimagined
             _giveRecipients.Clear();
             void Add(ActorRecord actor,string name)
             {
-                if(GiveRecipientAvailable(actor) && (!IsTrollWeapon(item)||IsTroll(actor)) && !_giveRecipients.Exists(f=>f.Actor==actor))
+                if(GiveRecipientAvailable(actor) && !_giveRecipients.Exists(f=>f.Actor==actor))
                     _giveRecipients.Add((actor,name));
             }
             Add(_familiarActor,FamiliarDisplayName);
@@ -78,18 +78,19 @@ namespace AzureDreamsReimagined
         {
             bool Current()=>(sourceAvailable?.Invoke() ?? true) && GiveRecipientAvailable(actor) && index>=0 && index<inventory.DungeonItems.Count && inventory.DungeonItems[index].Kind==item.Kind && inventory.DungeonItems[index].Subtype==item.Subtype && inventory.DungeonItems[index].Param==item.Param && inventory.DungeonItems[index].Flags==item.Flags;
             if(!Current() || RefusesLevaFruit(item,actor)) return;
-            if(IsTrollWeapon(item) && Inventory.IsCursedEquipment(actor.Weapon)){ShowLockedEquipmentMessage();return;}
+            bool equips=IsTrollWeapon(item) && IsTroll(actor);
+            if(equips && Inventory.IsCursedEquipment(actor.Weapon)){ShowLockedEquipmentMessage();return;}
             if(TeachesFamiliar(item))
             {
                 if(TryGiveBallToLearn(inventory,index,item,remove,actor,refresh)) return;
             }
-            if(!IsTrollWeapon(item) && !CanUseInventoryEffect(item,true,actor)) return;
+            if(!equips && !CanUseInventoryEffect(item,true,actor)) return;
             if(item.Kind==ItemKind.Fruit && item.Subtype==7 && !CanRevertToEgg(actor)) return;
             if(item.Kind==ItemKind.Ball && MonsterExhausted(actor)) return;
             ScheduleInventoryAction(()=>
             {
                 if(!Current() || RefusesLevaFruit(item,actor)) return;
-                if(IsTrollWeapon(item)) { if(!GiveTrollWeapon(inventory,index,actor,lockCursed:_area==Area.Tower)) return; }
+                if(equips) { if(!GiveTrollWeapon(inventory,index,actor,lockCursed:_area==Area.Tower)) return; }
                 else
                 {
                     if(item.Kind==ItemKind.Ball && item.Param>1)

@@ -14,6 +14,7 @@ namespace AzureDreamsReimagined
         };
         private const int FireWallSpell = 16;
         private const int FireWallSpecies = 51;
+        private const int AcidRainSpell = 49;
         private static sbyte WallProtectionStatus(int spell) => spell switch
         {
             FireWallSpell => StatusId.FIRE_PROTECT,
@@ -55,6 +56,7 @@ namespace AzureDreamsReimagined
             public Vector3 From, To;
             public Vector3? ReflectFrom;
             public bool FireWall, CycloneSmoke;
+            public bool AcidRain;
             public int Family;
             public Color Color;
             public string Impact;
@@ -199,7 +201,7 @@ namespace AzureDreamsReimagined
                 {
                     var creature = _creatures[i];
                     if (Mathf.Abs(creature.Cell.x - center.x) > 1 || Mathf.Abs(creature.Cell.y - center.y) > 1 ||
-                        creature.Health <= 0 || IsSacredTile(creature.Cell)) continue;
+                        creature.Health <= 0) continue;
                     QueueCreatureDamage(_playerActor, i, creature.Health, element: element);
                 }
                 QueueElementalMixtureCue(element, origin, front);
@@ -211,7 +213,7 @@ namespace AzureDreamsReimagined
             {
                 QueueSwordMixtureCue(element, from, origin, canHitFront ? front : origin, direction);
                 int damage = 0;
-                if (adjacent >= 0 && !IsSacredTile(front))
+                if (adjacent >= 0)
                 {
                     var target = _creatures[adjacent].Actor;
                     damage = WithItemCombatEffects(_playerActor, PlayerWeaponDamage(), target, origin, front, element,
@@ -295,7 +297,7 @@ namespace AzureDreamsReimagined
         private void HitMixtureTarget(int enemy, Vector2Int origin, int power, int level, int element)
         {
             var creature = _creatures[enemy];
-            if (creature.Health <= 0 || IsSacredTile(creature.Cell)) return;
+            if (creature.Health <= 0) return;
             int damage = SpellOrImpactDamage(creature.Actor, power, level, element, _playerActor);
             QueueCreatureDamage(_playerActor, enemy, ScaleElevationDamage(damage,
                 TowerTileHeight(origin), TowerTileHeight(creature.Cell)), element: element);
@@ -390,6 +392,38 @@ namespace AzureDreamsReimagined
             });
         }
 
+        /// <summary>Acid Rain area presentation: a falling drop cue at every affected enemy instead of a single ray.</summary>
+        private void QueueAcidRainCues(Vector2Int origin, int room)
+        {
+            var targets = new List<Vector2Int>();
+            foreach (var creature in _creatures)
+            {
+                if (creature.Health <= 0 || IsSubmerged(creature.Actor)) continue;
+                if (room >= 0 && BellRoomAt(creature.Cell) != room) continue;
+                if (room < 0 && Mathf.Max(Mathf.Abs(creature.Cell.x - origin.x), Mathf.Abs(creature.Cell.y - origin.y)) > 3) continue;
+                targets.Add(creature.Cell);
+            }
+
+            // Keep the spell visible even when the room is empty or the caster is in a corridor.
+            if (targets.Count == 0) targets.Add(origin);
+            for (int i = 0; i < targets.Count; i++)
+            {
+                Vector3 landing = CellPosition(targets[i]) + Vector3.up * 0.3f;
+                _spellCues.Add(new SpellCue
+                {
+                    From = landing + Vector3.up * 2.2f,
+                    To = landing,
+                    Family = SpellFamily(AcidRainSpell),
+                    Element = Element.Water,
+                    Color = new Color(0.70f, 1f, 0.58f),
+                    Impact = "FX_Water",
+                    AcidRain = true,
+                    Delay = i * 0.025f,
+                    Travel = 0.48f
+                });
+            }
+        }
+
         private bool TickSpellPresentation(float deltaTime)
         {
             _spellElapsed += deltaTime;
@@ -426,7 +460,11 @@ namespace AzureDreamsReimagined
                     }
                     continue;
                 }
-                if (!cue.Orb) { cue.Orb = CreateSpellOrb(cue.Color); AttachSpellTrail(cue.Orb, cue.Family, cue.Element, cue.Color); }
+                if (!cue.Orb)
+                {
+                    cue.Orb = CreateSpellOrb(cue.Color);
+                    if (!cue.AcidRain) AttachSpellTrail(cue.Orb, cue.Family, cue.Element, cue.Color);
+                }
                 float t = Mathf.Clamp01((elapsed - charge) / cue.Travel);
                 Vector3 position = Vector3.Lerp(cue.From, cue.To, t);
                 if (cue.ReflectFrom is Vector3 mirror)
@@ -438,6 +476,7 @@ namespace AzureDreamsReimagined
                         PresentImpactBurst(mirror, 0);
                     }
                 }
+                else if (cue.AcidRain) { /* a straight falling drop, not a travelling spell orb */ }
                 else if (cue.Family == 1) position.y -= 0.35f;
                 else if (cue.Family is 3 or 14 or 16)
                     position.y += Mathf.Sin(t * Mathf.PI) * (cue.Family == 3 ? 1.15f : 0.75f);
@@ -446,13 +485,15 @@ namespace AzureDreamsReimagined
                 float hold = Mathf.Clamp01((elapsed - hitTime) / impactHold);
                 float size = t >= 1f ? Mathf.Lerp(0.48f, 0.82f, hold) :
                     Mathf.Lerp(0.18f, cue.Family == 2 ? 0.48f : 0.34f, Mathf.Clamp01(elapsed / charge));
-                cue.Orb.transform.localScale = cue.Family switch
-                {
-                    0 or 1 when t < 1f => new Vector3(size * 1.65f, size * 0.65f, size),
-                    3 when t >= 1f => new Vector3(size * 0.72f, size * 2.2f, size),
-                    5 or 6 when t >= 1f => new Vector3(size * 1.6f, size * 1.6f, size),
-                    _ => Vector3.one * size
-                };
+                cue.Orb.transform.localScale = cue.AcidRain
+                    ? new Vector3(0.12f, Mathf.Lerp(0.62f, 0.28f, t), 0.12f)
+                    : cue.Family switch
+                    {
+                        0 or 1 when t < 1f => new Vector3(size * 1.65f, size * 0.65f, size),
+                        3 when t >= 1f => new Vector3(size * 0.72f, size * 2.2f, size),
+                        5 or 6 when t >= 1f => new Vector3(size * 1.6f, size * 1.6f, size),
+                        _ => Vector3.one * size
+                    };
                 cue.Orb.color = new Color(cue.Color.r, cue.Color.g, cue.Color.b, 1f - hold);
                 if (t >= 1f && !cue.HitShown)
                 {

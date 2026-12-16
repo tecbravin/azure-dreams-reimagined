@@ -230,7 +230,7 @@ namespace AzureDreamsReimagined
                 properties ??= new MaterialPropertyBlock();
                 renderer.GetPropertyBlock(properties);
                 properties.SetFloat(PsxIndexedMaterial.PaletteRow, (int)variant);
-                renderer.SetPropertyBlock(properties);
+                AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(renderer, properties);
             }
             foreach (var renderer in view.GetComponentsInChildren<SpriteRenderer>())
             {

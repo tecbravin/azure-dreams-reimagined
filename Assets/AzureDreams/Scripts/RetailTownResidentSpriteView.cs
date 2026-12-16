@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -28,6 +28,7 @@ namespace AzureDreamsReimagined
             public float pixelsPerUnitScale; // Optional HD overlay scale; absent native manifests retain 1x.
             // Optional per-cel HD calibration. Native banks omit these and retain 1x.
             public float[] frameScales;
+            public int[] frameOpaqueTopPixels; // Offline alpha>16 top+1, in bottom-up cell pixels.
             public Vector2[] framePivots;
             public Clip[] clips;
         }
@@ -49,6 +50,7 @@ namespace AzureDreamsReimagined
         private bool _moving, _explicitClip;
         private Vector3 _lastPosition;
         internal bool UsesAtlas(Texture2D atlas) => _atlas == atlas && _frames != null;
+        internal bool UsesResidentPath(string path) => _residentArtPath == path && (_frames != null || _residentArtSuspended);
         internal bool UsesArt(Texture2D atlas, TextAsset data, string path) =>
             UsesAtlas(atlas) && _animationData == data && _residentArtPath == path;
 
@@ -57,6 +59,8 @@ namespace AzureDreamsReimagined
 
         internal void ConfigureArt(Texture2D atlas, TextAsset animations, float pixelsPerUnit, string artPath)
         {
+            string previousArtPath = _residentArtPath;
+            _residentArtSuspended = false;
             bool reuseHdRenderer = _renderer && _atlas && atlas && artPath != null && artPath == _residentArtPath;
             _residentArtPath = artPath;
             // A resident can be reconfigured (e.g. a town bank replaced by a scene-specific
@@ -73,6 +77,8 @@ namespace AzureDreamsReimagined
             }
             _atlas = atlas;
             _animationData = animations;
+            if (previousArtPath != artPath && previousArtPath != null)
+                StreamedTextures.ReleaseOwnerPath(previousArtPath, this);
             _pixelsPerUnit = pixelsPerUnit;
             Awake();
         }
@@ -83,8 +89,8 @@ namespace AzureDreamsReimagined
             ResolveResidentArtAssets();
             _visibleBodyHeight = -1f;
             if (!_atlas || !_animationData) return;
-            _bank = JsonUtility.FromJson<Bank>(_animationData.text);
-            if (!ValidBank())
+            _bank = GetSharedResidentBank(_animationData);
+            if (!ValidBankForAtlas())
             {
                 Debug.LogError("Invalid retail town sprite animation bank.", this);
                 return;
@@ -124,28 +130,14 @@ namespace AzureDreamsReimagined
                 return;
             }
             PresentFrame(_clip.directions.Length == 8 ? 2 : 1);
+            ApplyTheaterCostume();
         }
 
-        private bool ValidBank()
+        private bool ValidBankForAtlas()
         {
-            if (_bank == null || _bank.cellSize <= 0 || _bank.columns <= 0 || _bank.frameCount <= 0 ||
-                _bank.ticksPerSecond <= 0 || _bank.clips == null || _bank.clips.Length == 0 ||
-                _atlas.width < _bank.columns * _bank.cellSize ||
-                _atlas.height < ((_bank.frameCount + _bank.columns - 1) / _bank.columns) * _bank.cellSize)
-                return false;
-            foreach (var clip in _bank.clips)
-            {
-                if (clip.directions == null || (clip.directions.Length != 4 && clip.directions.Length != 8)) return false;
-                foreach (var sequence in clip.directions)
-                {
-                    if (sequence.frames == null || sequence.ticks == null || sequence.frames.Length == 0 ||
-                        sequence.frames.Length != sequence.ticks.Length) return false;
-                    for (int i = 0; i < sequence.frames.Length; i++)
-                        if (sequence.frames[i] < 0 || sequence.frames[i] >= _bank.frameCount || sequence.ticks[i] <= 0)
-                            return false;
-                }
-            }
-            return true;
+            return _bank != null && _atlas &&
+                _atlas.width >= _bank.columns * _bank.cellSize &&
+                _atlas.height >= ((_bank.frameCount + _bank.columns - 1) / _bank.columns) * _bank.cellSize;
         }
 
         internal bool ShowFrontPose { get; set; }
@@ -213,8 +205,8 @@ namespace AzureDreamsReimagined
 
         private void LateUpdate()
         {
+            if (!TickResidentLease()) return;
             if (!_renderer || _clip == null) return;
-            UpdatePoolWaterline();
             // Scripted residents can move without a patrol/locomotion call.
             Vector3 displacement = transform.position - _lastPosition;
             _lastPosition = transform.position;
@@ -225,7 +217,11 @@ namespace AzureDreamsReimagined
                 if (displaced && !_moving) transform.rotation = Quaternion.LookRotation(displacement, Vector3.up);
                 SelectClip(_moving || displaced ? "walk" : "idle");
             }
-            if (!_camera || !_camera.isActiveAndEnabled) _camera = Camera.main;
+            float idleRate = _residentArtPath == "Town/Residents/Retail/wedy" && _clip.key == "idle" ? .5f : 1f;
+            _ticks += Time.deltaTime * _bank.ticksPerSecond * idleRate;
+            _camera = Rendering.ActorVisualBudget.Camera;
+            if (!Rendering.ActorVisualBudget.IsVisible(_renderer, transform.position)) return;
+            UpdatePoolWaterline();
             int direction = _clip.directions.Length == 8 ? 2 : 1;
             if (_camera)
             {
@@ -237,58 +233,37 @@ namespace AzureDreamsReimagined
                 if (!ShowFrontPose) direction = FieldSpriteDirection(side, depth, _clip.directions.Length);
                 _renderer.transform.rotation = _camera.transform.rotation;
             }
-            _ticks += Time.deltaTime * _bank.ticksPerSecond;
+            // Owner-requested calmer Weedy idle; locomotion and scripted actions retain native timing.
             PresentFrame(direction);
         }
 
         private float _visibleBodyHeight = -1f;
 
-        /// <summary>World height from the feet to the top of the head in the idle frame (opaque pixels).</summary>
+        /// <summary>World height from the feet to the opaque top of the displayed frame.</summary>
         internal float VisibleBodyHeight()
         {
+            var measuredSprite = _renderer ? _renderer.sprite : null;
+            if (measuredSprite && _bank?.frameOpaqueTopPixels != null && _frames != null &&
+                _bank.frameOpaqueTopPixels.Length == _frames.Length)
+            {
+                // This query is infrequent (pool/prologue). No texture readback or
+                // atlas-sized allocation; use the actual frame's pivot/PPU/scale.
+                for (int i = 0; i < _frames.Length && i < _bank.frameOpaqueTopPixels.Length; i++)
+                    if (_frames[i] == measuredSprite)
+                    {
+                        int top = _bank.frameOpaqueTopPixels[i];
+                        if (top < 0 || top > measuredSprite.rect.height) break;
+                        float heightPixels = top > 0 ? Mathf.Max(8f, top - measuredSprite.pivot.y) : 42f;
+                        return heightPixels / Mathf.Max(1f, measuredSprite.pixelsPerUnit) *
+                            Mathf.Abs(_renderer.transform.lossyScale.y);
+                    }
+            }
             if (_visibleBodyHeight > 0f) return _visibleBodyHeight;
             float scale = _renderer ? Mathf.Abs(_renderer.transform.lossyScale.y) : 1f;
             float pixels = 42f;
             var sprite = _renderer ? _renderer.sprite : null;
-            if (sprite && sprite.texture)
-            {
-                // The atlases are usually not CPU-readable: copy this frame's cell through the GPU once.
-                var rect = sprite.textureRect;
-                int w = Mathf.RoundToInt(rect.width), h = Mathf.RoundToInt(rect.height);
-                Color32[] colors = null;
-                if (sprite.texture.isReadable)
-                    colors = sprite.texture.GetPixels32();
-                var previous = RenderTexture.active;
-                RenderTexture rt = null;
-                Texture2D copy = null;
-                try
-                {
-                    int width = sprite.texture.width;
-                    int x0 = Mathf.RoundToInt(rect.x), y0 = Mathf.RoundToInt(rect.y);
-                    if (colors == null)
-                    {
-                        rt = RenderTexture.GetTemporary(sprite.texture.width, sprite.texture.height, 0, RenderTextureFormat.ARGB32);
-                        Graphics.Blit(sprite.texture, rt);
-                        RenderTexture.active = rt;
-                        copy = new Texture2D(w, h, TextureFormat.RGBA32, false);
-                        copy.ReadPixels(new Rect(x0, y0, w, h), 0, 0);
-                        copy.Apply(false);
-                        colors = copy.GetPixels32();
-                        width = w; x0 = 0; y0 = 0;
-                    }
-                    int top = -1;
-                    for (int y = h - 1; y >= 0 && top < 0; y--)
-                        for (int x = 0; x < w; x++)
-                            if (colors[(y0 + y) * width + x0 + x].a > 16) { top = y; break; }
-                    if (top >= 0) pixels = Mathf.Max(8f, top + 1 - sprite.pivot.y);
-                }
-                finally
-                {
-                    RenderTexture.active = previous;
-                    if (rt) RenderTexture.ReleaseTemporary(rt);
-                    if (copy) ReleaseFieldObject(copy);
-                }
-            }
+            // Older/custom banks without offline measurements use a stable local
+            // estimate. Never stall the render thread to read an atlas at runtime.
             float ppu = sprite ? sprite.pixelsPerUnit : _pixelsPerUnit;
             _visibleBodyHeight = pixels / Mathf.Max(1f, ppu) * scale;
             return _visibleBodyHeight;
@@ -330,7 +305,7 @@ namespace AzureDreamsReimagined
             }
             _renderer.GetPropertyBlock(_poolSpriteProperties);
             _poolSpriteProperties.SetFloat(PoolWaterHeightId, _poolWaterHeight);
-            _renderer.SetPropertyBlock(_poolSpriteProperties);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, _poolSpriteProperties);
         }
 
         private static int FieldSpriteDirection(float side, float depth, int directions)
@@ -355,7 +330,10 @@ namespace AzureDreamsReimagined
             int entry = 0;
             while (entry + 1 < sequence.frames.Length && time >= sequence.ticks[entry])
                 time -= sequence.ticks[entry++];
-            _renderer.sprite = _frames[sequence.frames[entry]];
+            int frameIndex = sequence.frames[entry];
+            if (_frames == null || frameIndex >= _frames.Length) return; // sprites lost to a script reload; the next load refills them
+            _renderer.sprite = _frames[frameIndex];
+            ApplyTheaterCostume();
             // The source side chain faces left; the opposite direction mirrors it.
             _renderer.flipX = _clip.directions.Length == 8 ? direction is >= 3 and <= 5 : direction == 2;
         }
@@ -363,9 +341,12 @@ namespace AzureDreamsReimagined
         private void OnDestroy()
         {
             if (_poolSpriteMaterial) ReleaseFieldObject(_poolSpriteMaterial);
-            if (_frames == null) return;
-            foreach (var frame in _frames)
-                if (frame) ReleaseFieldObject(frame);
+            if (_frames != null)
+                foreach (var frame in _frames)
+                    if (frame) ReleaseFieldObject(frame);
+            if (_renderer) _renderer.sprite = null;
+            _atlas = null;
+            StreamedTextures.ReleaseOwner(this);
         }
     }
 }

@@ -1009,5 +1009,6 @@
    "pool_swimsuits"
   ]
  },
- "groundingPixels": 5.0
+ "groundingPixels": 5.0,
+ "frameOpaqueTopPixels": [62,63,64,63,62,61,62,63,62,61,57,58,59,58,57]
 }

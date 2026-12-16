@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 #if !UNITY_WEBGL || UNITY_EDITOR
@@ -6,6 +6,7 @@ using System.IO.Compression;
 #endif
 using UnityEngine;
 using UnityEngine.Networking;
+using Unity.Profiling;
 using Object = UnityEngine.Object;
 
 namespace AzureDreamsReimagined
@@ -23,9 +24,10 @@ namespace AzureDreamsReimagined
     /// synchronously. <see cref="Prefetch(string)"/> downloads blobs ahead of time and keeps the
     /// compressed bytes, so a later Get can decode without another download.
     ///
-    /// Textures are never unloaded while the budget holds. Past it, <see cref="BeginGeneration"/>
-    /// (called when an area is torn down) destroys textures that were not requested in the previous
-    /// area. Resources.UnloadUnusedAssets must not be relied on: textures bound only through
+    /// Over budget, unleased owner-scoped textures may be reclaimed within an area.
+    /// Legacy Get preserves the previous current/previous-generation grace period; explicit
+    /// owner leases protect live consumers across generations. Resources.UnloadUnusedAssets
+    /// must not be relied on: textures bound only through
     /// MaterialPropertyBlocks are not counted as referenced.
     /// </summary>
     public static class StreamedTextures
@@ -36,6 +38,217 @@ namespace AzureDreamsReimagined
         private const string Extension = ".dxt5z";
         private const string ManifestResource = "Reimagined/hd_streamed";
         private const int MaxDownloads = 2;
+        // Compressed player resources: decoded on demand with the same leases and budgets.
+        private static readonly HashSet<string> BaseGameBlobKeys = new(StringComparer.Ordinal)
+        {
+            // Native town min/max tree atlases and the town-max water atlas are embedded.
+            "Town/BuildingExteriors/51bda6bf25c3754661bb8ed9c944d2b932f97a2eab34248f31b61c741769e138",
+            "Town/BuildingExteriors/0cf30dbe4c4e22b299f4da644dd176c4884c476854b3858ca2155f1dcac5e447",
+            "Town/BuildingExteriors/ee3293c9884bbe13ecd8a7290cd11fc3eb478b39d692e81167a38c0a5324a308",
+            "Town/BuildingExteriors/d46f587ffd5b04e69f39799323b210b3b17c2a980ecbb8c754fdd3c5ace56a56",
+            "Town/BuildingExteriors/987dc8c228c39dc90fbeaba4fd47c60ee789b7516b0c8a460d7eaf4d26c41e22",
+            "Media/Reimagined/Portraits/Dialogue/Jorda_variant0_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Jorda_variant0_frame1",
+            "Media/Reimagined/Portraits/Dialogue/Jorda_variant0_frame2",
+            "Media/Reimagined/Portraits/Dialogue/Jorda_variant0_frame3",
+            "Media/Reimagined/Portraits/Dialogue/Jorda_variant0_frame4",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant0_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant0_frame1",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant0_frame2",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant1_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant1_frame1",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant1_frame2",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant1_frame3",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant2_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant2_frame1",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant2_frame2",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant2_frame3",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant3_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant3_frame1",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant3_frame2",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant3_frame3",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant4_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant4_frame1",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant4_frame2",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant4_frame3",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant5_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant5_frame1",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant5_frame2",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant5_frame3",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant6_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant6_frame1",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant6_frame2",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant7_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant7_frame1",
+            "Media/Reimagined/Portraits/Dialogue/Nico_variant7_frame2",
+            "Media/Reimagined/Portraits/Dialogue/Weedy_variant0_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Weedy_variant1_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Weedy_variant1_frame1",
+            "Media/Reimagined/Portraits/Dialogue/Weedy_variant1_frame2",
+            "Media/Reimagined/Portraits/Dialogue/WreathBrokenAmulet",
+            "Media/Reimagined/Portraits/Dialogue/Wreath_variant0_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Wreath_variant0_frame1",
+            "Media/Reimagined/Portraits/Dialogue/Wreath_variant0_frame2",
+            "Media/Reimagined/Portraits/Dialogue/Wreath_variant1_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Wreath_variant2_frame0",
+            "Media/Reimagined/Portraits/Dialogue/Wreath_variant3_frame0",
+            "Monsters/HD/Kewne",
+            "Town/BuildingExteriors/15447c767f70c4076c78f9e3564ed8b38012f117243f5ac7454b08479d7ea8e0",
+            "Town/BuildingExteriors/34c3a7d432f10c360c2a1806f290b9f89c4239a38a5dd63d78e595b942ea1ecb",
+            "Town/BuildingExteriors/3602e3172360b3b7cc50aced6df4d31f36c2cd5ac22c223f64c8ce91eefc18e1",
+            "Town/BuildingExteriors/411e676b0b59b09f1d5a8b62cc99884ea6f2195708b828e1b5be684859948d68",
+            "Town/BuildingExteriors/41643a3ec3a59b37939c675d824699c2a706038d92630853054ed5c7a098d731",
+            "Town/BuildingExteriors/54a5b2fda7dc6ba786fc4e63a9f9e67b141562effbbe522b5df05fd94c3fbcd6",
+            "Town/BuildingExteriors/6a85a098fdcd6516c0bd47be447e22c167dc044a9363a66dbe3e3985f610a454",
+            "Town/BuildingExteriors/7e57d14967a80a667017198345045ca5ca3ecaf791f3138569010893f98a0942",
+            "Town/BuildingExteriors/93f50f5ce76890cea7575fdf864cc692b70142a458c99d3d8b9cad045ff17186",
+            "Town/BuildingExteriors/97832cbc2f833d065bd8c7c23183832b523d120daa8c1102c3b4905e01dbf722",
+            "Town/BuildingExteriors/9fa964c1a83fcccbb2cde86689ed4c292462632a4599de13089e84208f23593b",
+            "Town/BuildingExteriors/b1ce0e5acb812dd6c863c6775d5a15fd9d9a664b8b6e20e4b28e845d0c2842d5",
+            "Town/BuildingExteriors/b5ff559778786d59faa1672554d9a1fe4506b9031d2192ace30813812df61284",
+            "Town/BuildingExteriors/eac3e0ffa9083961ebda2ef2cb6bebbbb64955a3d0d051e8f0d0206bdfd8e8ec",
+            "Town/BuildingExteriors/f1ae74a0fa087b97d06060cdb8c0572a42a475ae207930751ab45fd0f026678f",
+            "Town/BuildingExteriors/f3f80e4fa4a99a36f23b180ad67fb8fba9bf69252f5ae11e2f06cf7b5856678e",
+            "Town/BuildingExteriors/f4ac9c973e296f280f29a1aeaefe7c815f6a6da9bf9f68ccb8311cf9fabb83d0",
+            "Town/BuildingExteriors/f5220e357ee350d35285ca89febcdb2c21b4e3b2faed147aabe687c467f2c577",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_149_clut_28672",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_149_clut_28736",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_149_clut_28800",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_149_clut_28864",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_149_clut_28928",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_149_clut_28992",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29056",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29062",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29064",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29065",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29131",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29190",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29191",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29192",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29193",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29194",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29195",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29249",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29327",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_22_clut_29388",
+            "Town/InteriorObjects/Interior_01_koh_house_1/page_44_clut_32390",
+            "Town/Residents/ArcadeBoy",
+            "Town/Residents/ArcadeGirl",
+            "Town/Residents/ArcadeVisitor",
+            "Town/Residents/CasinoBroke",
+            "Town/Residents/CasinoGambler",
+            "Town/Residents/CasinoLoser",
+            "Town/Residents/CasinoOldMan",
+            "Town/Residents/CasinoWoman",
+            "Town/Residents/KimBig",
+            "Town/Residents/KimLittle",
+            "Town/Residents/Prologue/YoungKoh",
+            "Town/Residents/Prologue/YoungNico",
+            "Town/Residents/Retail/Chappy",
+            "Town/Residents/Retail/aniki",
+            "Town/Residents/Retail/ayasii",
+            "Town/Residents/Retail/baba",
+            "Town/Residents/Retail/bary",
+            "Town/Residents/Retail/bet",
+            "Town/Residents/Retail/brten",
+            "Town/Residents/Retail/cheril",
+            "Town/Residents/Retail/cheril_bed",
+            "Town/Residents/Retail/cheril_recovery",
+            "Town/Residents/Retail/cheril_window",
+            "Town/Residents/Retail/dai",
+            "Town/Residents/Retail/der",
+            "Town/Residents/Retail/ethrk",
+            "Town/Residents/Retail/ett",
+            "Town/Residents/Retail/far",
+            "Town/Residents/Retail/fon",
+            "Town/Residents/Retail/gigi",
+            "Town/Residents/Retail/gosh",
+            "Town/Residents/Retail/gy",
+            "Town/Residents/Retail/gy_kneel",
+            "Town/Residents/Retail/hal",
+            "Town/Residents/Retail/hunter1",
+            "Town/Residents/Retail/hunter2",
+            "Town/Residents/Retail/hunter3",
+            "Town/Residents/Retail/hunter4",
+            "Town/Residents/Retail/hunter5",
+            "Town/Residents/Retail/hush",
+            "Town/Residents/Retail/kei",
+            "Town/Residents/Retail/kicca",
+            "Town/Residents/Retail/kiku",
+            "Town/Residents/Retail/kimani",
+            "Town/Residents/Retail/kimotouto",
+            "Town/Residents/Retail/koppe",
+            "Town/Residents/Retail/kyaku",
+            "Town/Residents/Retail/mamonoya",
+            "Town/Residents/Retail/mia",
+            "Town/Residents/Retail/mie",
+            "Town/Residents/Retail/min",
+            "Town/Residents/Retail/miru",
+            "Town/Residents/Retail/nako",
+            "Town/Residents/Retail/narder",
+            "Town/Residents/Retail/neko",
+            "Town/Residents/Retail/nerdia",
+            "Town/Residents/Retail/niko",
+            "Town/Residents/Retail/nikotiti",
+            "Town/Residents/Retail/nouhuko",
+            "Town/Residents/Retail/obasan",
+            "Town/Residents/Retail/obasan2",
+            "Town/Residents/Retail/odori1",
+            "Town/Residents/Retail/odori2",
+            "Town/Residents/Retail/odori3",
+            "Town/Residents/Retail/odori4",
+            "Town/Residents/Retail/okami",
+            "Town/Residents/Retail/otouto",
+            "Town/Residents/Retail/oyaji",
+            "Town/Residents/Retail/ozisan",
+            "Town/Residents/Retail/paty",
+            "Town/Residents/Retail/pen",
+            "Town/Residents/Retail/pool_aniki",
+            "Town/Residents/Retail/pool_baba",
+            "Town/Residents/Retail/pool_bary",
+            "Town/Residents/Retail/pool_cheril",
+            "Town/Residents/Retail/pool_far",
+            "Town/Residents/Retail/pool_gigi",
+            "Town/Residents/Retail/pool_gosh",
+            "Town/Residents/Retail/pool_hunter1",
+            "Town/Residents/Retail/pool_kiku",
+            "Town/Residents/Retail/pool_kimani",
+            "Town/Residents/Retail/pool_kimotouto",
+            "Town/Residents/Retail/pool_mia",
+            "Town/Residents/Retail/pool_miru",
+            "Town/Residents/Retail/pool_narder",
+            "Town/Residents/Retail/pool_niko",
+            "Town/Residents/Retail/pool_obasan",
+            "Town/Residents/Retail/pool_otouto",
+            "Town/Residents/Retail/pool_oyaji",
+            "Town/Residents/Retail/pool_paty",
+            "Town/Residents/Retail/pool_selfy",
+            "Town/Residents/Retail/pool_slot83",
+            "Town/Residents/Retail/pool_slot84",
+            "Town/Residents/Retail/pool_vivian",
+            "Town/Residents/Retail/ran",
+            "Town/Residents/Retail/rees",
+            "Town/Residents/Retail/romi",
+            "Town/Residents/Retail/roost",
+            "Town/Residents/Retail/selfy",
+            "Town/Residents/Retail/selfy_equipped",
+            "Town/Residents/Retail/serohiki",
+            "Town/Residents/Retail/setumeiin",
+            "Town/Residents/Retail/silver",
+            "Town/Residents/Retail/sinn",
+            "Town/Residents/Retail/slot79",
+            "Town/Residents/Retail/slot80",
+            "Town/Residents/Retail/slot81",
+            "Town/Residents/Retail/slot82",
+            "Town/Residents/Retail/sun",
+            "Town/Residents/Retail/tonka",
+            "Town/Residents/Retail/vivian",
+            "Town/Residents/Retail/wata",
+            "Town/Residents/Retail/wedy",
+            "Town/Residents/Retail/yoda",
+            "Town/Residents/RouletteAttendant",
+            "Town/Residents/SlotAttendant",
+        };
         private const long PrefetchByteBudget = 32L << 20;
         private const float RetryDelay = 20f;
 
@@ -53,6 +266,8 @@ namespace AzureDreamsReimagined
             internal Texture2D texture;
             internal long bytes;
             internal int generation;
+            internal bool legacyPinned;
+            internal readonly HashSet<Object> owners = new();
         }
 
         private sealed class Runner : MonoBehaviour
@@ -66,14 +281,40 @@ namespace AzureDreamsReimagined
         private static readonly LinkedList<string> PrefetchOrder = new();
         private static readonly List<string> Pending = new();
         private static string _backgroundPending;
+        // One admitted local load at a time. Copying TextAsset.bytes gets its own frame,
+        // just like copying a completed HTTP handler, and never shares a frame with upload.
+        private static ResourceRequest _localRequest;
+        private static string _localPath;
+        private static bool _localBackground;
+        private static int _localStartedFrame = -1, _localCopiedFrame = -1;
+        private static readonly ProfilerMarker DownloadCopyMarker = new("Azure.Streaming.DownloadCopy");
+        private static readonly ProfilerMarker LocalLoadMarker = new("Azure.Streaming.LocalLoad");
+        private static readonly ProfilerMarker LocalCopyMarker = new("Azure.Streaming.LocalCopy");
+        private static readonly ProfilerMarker UploadMarker = new("Azure.Streaming.Upload");
+        private static readonly ProfilerMarker DecodeMarker = new("Azure.Streaming.DecodeStep");
+        internal static long LocalCopiedBytes { get; private set; }
+        internal static int LocalCopies { get; private set; }
+        internal static int CancelledQueuedDecodes { get; private set; }
+        // Value snapshot for an opt-in profiler capture; no per-frame logging or allocations.
+        internal static (long textures, long compressed, long reserved, int queued, int localLoads) MemorySnapshot =>
+            (_loadedBytes, _prefetchedBytes, _reservedWorkBytes, DecodeQueue.Count, _localPath == null ? 0 : 1);
         // Queue and cache keys identify the texture instance. Waiters keep the logical paths
         // used by rooms, portraits and other Ready subscribers.
         private static readonly Dictionary<string, HashSet<string>> Wanted = new(StringComparer.Ordinal);
         private static readonly Dictionary<string, UnityWebRequest> Inflight = new(StringComparer.Ordinal);
         private static readonly Dictionary<string, float> RetryAfter = new(StringComparer.Ordinal);
-        private static readonly Queue<(string path, byte[] blob)> DecodeQueue = new();
+        // Only failures that still have a live, wanted consumer are exposed to the in-game retry UI.
+        private static readonly HashSet<string> Failed = new(StringComparer.Ordinal);
+        private static readonly HashSet<string> Retrying = new(StringComparer.Ordinal);
+        private static readonly List<(string path, byte[] blob)> DecodeQueue = new();
         private static readonly List<string> Scratch = new();
+        private static readonly List<Object> OwnerScratch = new();
         private static readonly HashSet<string> Decoding = new(StringComparer.Ordinal);
+        private static readonly Dictionary<string, long> WorkReservations = new(StringComparer.Ordinal);
+        private static readonly HashSet<string> LegacyWaiters = new(StringComparer.Ordinal);
+        private static readonly Dictionary<string, HashSet<Object>> OwnerWaiters = new(StringComparer.Ordinal);
+        private static readonly Dictionary<Object, HashSet<string>> OwnerKeys = new();
+        private static long _reservedWorkBytes;
 #if UNITY_WEBGL && !UNITY_EDITOR
         private static string _brotliPath;
         private static float _brotliDeadline;
@@ -88,10 +329,35 @@ namespace AzureDreamsReimagined
         private static extern void AzureHdBrotliCancel();
 #endif
         private static long _loadedBytes, _prefetchedBytes;
+        private static int _imageWorkFrame = -1;
+        private static readonly Dictionary<Object, long> PlainImageFootprints = new();
+        private static long _plainImageBytes;
+        internal static long PlainImageResidentBytes => _plainImageBytes;
+        private static long ResidentImageBytes => _loadedBytes + _plainImageBytes;
+
+        internal static void SetPlainImageFootprint(Object owner, long bytes)
+        {
+            if (!owner) return;
+            if (PlainImageFootprints.Remove(owner, out long previous)) _plainImageBytes -= previous;
+            if (bytes > 0) { PlainImageFootprints[owner] = bytes; _plainImageBytes += bytes; }
+        }
+
+        internal static bool TryClaimPlainImageWork(long expectedBytes)
+        {
+            if (LoadingWorkBudget.Covered && LoadingWorkBudget.RemainingMilliseconds < .5d) return false;
+            if (_imageWorkFrame == Time.frameCount || _localStartedFrame == Time.frameCount || _localCopiedFrame == Time.frameCount) return false;
+            EvictUnprotectedUntil(expectedBytes);
+            if (ResidentImageBytes + _reservedWorkBytes + expectedBytes > Budget && _reservedWorkBytes > 0) return false;
+            // One urgent image may exceed the budget when all live images are protected;
+            // otherwise a visible dialogue could deadlock behind its own pinned art.
+            _imageWorkFrame = Time.frameCount;
+            return true;
+        }
         private static Vector3 _focus;
         private static bool _hasFocus, _moving;
         private static float _focusUpdated, _nextUploadAt, _uploadDeferredAt = -1f;
         private static readonly Dictionary<string, Bounds> Locations = new(StringComparer.Ordinal);
+        private static readonly HashSet<string> PriorityRoomKeys = new(StringComparer.Ordinal);
 
         // Updated by the controller; speculative downloads never create GPU textures.
         internal static void SetFocus(Vector3 position, bool moving, bool outdoors)
@@ -103,6 +369,8 @@ namespace AzureDreamsReimagined
         internal static bool NearFocus(Bounds bounds, float radius) =>
             _hasFocus && Time.unscaledTime - _focusUpdated < 2f && bounds.SqrDistance(_focus) <= radius * radius;
 
+        internal static bool HasOutdoorFocus => _hasFocus && Time.unscaledTime - _focusUpdated < 2f;
+
         internal static void RegisterLocation(string path, Bounds bounds)
         {
             if (!Handles(path)) return;
@@ -111,7 +379,12 @@ namespace AzureDreamsReimagined
             Locations[key] = bounds;
         }
 
+        internal static bool IsSlowStreamingFrame(float delta, int targetFps) => delta > (targetFps == 30 ? .05f : .025f);
+
         private static bool MovementActive => _moving && Time.unscaledTime - _focusUpdated < 2f;
+
+        private static bool ShouldDeferSpeculation =>
+            MovementActive && IsSlowStreamingFrame(Time.unscaledDeltaTime, Application.targetFrameRate);
         private static int _generation;
         private static Runner _runner;
         private static bool? _supported;
@@ -119,6 +392,7 @@ namespace AzureDreamsReimagined
         private static Dictionary<string, string> _sharedKeys;
         private static UnityWebRequest _aliasRequest;
         private static float _aliasRetryAt;
+        private static bool _aliasFailed;
 
         /// <summary>Raised on the main thread after a requested texture finished decoding.</summary>
         public static event Action<string> Ready;
@@ -135,9 +409,42 @@ namespace AzureDreamsReimagined
         }
 
         /// <summary>True while anything is queued, downloading or waiting to be decoded.</summary>
-        public static bool IsBusy => Pending.Count > 0 || Inflight.Count > 0 || Decoding.Count > 0;
+        public static bool IsBusy => Pending.Count > 0 || Inflight.Count > 0 || Decoding.Count > 0 || _localPath != null;
 
-        public static bool Async => Application.platform == RuntimePlatform.WebGLPlayer ||
+        /// <summary>True when a wanted texture failed and can be retried by the player.</summary>
+        public static bool HasFailures => Failed.Count > 0 || _aliasFailed && Wanted.Count > 0;
+
+        /// <summary>Retry wanted failures once. No automatic retry loop is started.</summary>
+        public static void RetryFailedWanted()
+        {
+            bool retryAliases = _aliasFailed && Wanted.Count > 0;
+            if (Failed.Count == 0 && !retryAliases) return;
+            if (retryAliases)
+            {
+                _aliasFailed = false;
+                _aliasRetryAt = 0f;
+                EnsureRunner();
+            }
+            Scratch.Clear();
+            foreach (string key in Failed)
+                if (Wanted.TryGetValue(key, out var paths) && paths.Count > 0) Scratch.Add(key);
+            foreach (string key in Scratch)
+            {
+                Failed.Remove(key);
+                Retrying.Add(key);
+                RetryAfter.Remove(key);
+                if (!Inflight.ContainsKey(key) && !Decoding.Contains(key) && !Pending.Contains(key))
+                {
+                    string logicalPath = null;
+                    if (Wanted.TryGetValue(key, out var paths))
+                        foreach (string path in paths) { logicalPath = path; break; }
+                    if (logicalPath != null) Request(logicalPath, urgent: true);
+                }
+            }
+            Scratch.Clear();
+        }
+
+        public static bool Async => MobileProfile.Active || Application.platform == RuntimePlatform.WebGLPlayer ||
                                      PlayerPrefs.GetInt("ad_stream_async", 0) == 1;
 
         private static long Budget => MobileProfile.Active ? 256L << 20 :
@@ -146,6 +453,12 @@ namespace AzureDreamsReimagined
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetState()
         {
+            RetireLocalRequest();
+            _releaseTrimPending = false; _lastOwnerPruneFrame = _lastReleaseTrimFrame = -1;
+            OwnerPrunePasses = ReleaseTrimPasses = 0;
+            PlainImageFootprints.Clear(); _plainImageBytes = 0; _imageWorkFrame = -1;
+            _localStartedFrame = _localCopiedFrame = -1;
+            LocalCopiedBytes = 0; LocalCopies = CancelledQueuedDecodes = 0;
             _manifest = null;
             Loaded.Clear();
             Prefetched.Clear();
@@ -153,9 +466,17 @@ namespace AzureDreamsReimagined
             Pending.Clear();
             _backgroundPending = null;
             Wanted.Clear();
+            WorkReservations.Clear();
+            LegacyWaiters.Clear();
+            OwnerWaiters.Clear();
+            OwnerKeys.Clear();
+            OwnerScratch.Clear();
+            _reservedWorkBytes = 0;
             foreach (var request in Inflight.Values) request.Dispose();
             Inflight.Clear();
             RetryAfter.Clear();
+            Failed.Clear();
+            Retrying.Clear();
             DecodeQueue.Clear();
             Decoding.Clear();
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -165,6 +486,7 @@ namespace AzureDreamsReimagined
             _loadedBytes = _prefetchedBytes = 0;
             _generation = 0;
             Locations.Clear();
+            PriorityRoomKeys.Clear();
             _hasFocus = _moving = false;
             _nextUploadAt = 0f;
             _uploadDeferredAt = -1f;
@@ -175,6 +497,7 @@ namespace AzureDreamsReimagined
             _aliasRequest?.Dispose();
             _aliasRequest = null;
             _aliasRetryAt = 0;
+            _aliasFailed = false;
             _softJob = null;
             _softJobPath = null;
             Ready = null;
@@ -229,27 +552,101 @@ namespace AzureDreamsReimagined
 
         public static bool IsLoaded(string path) => path != null && Loaded.TryGetValue(CacheKey(path), out var e) && e.texture;
 
+        internal static bool HasTerminalFailure(string path)
+        {
+            string key = CacheKey(path);
+            return Failed.Contains(key) && !Retrying.Contains(key) || _aliasFailed && !BaseGameBlobKeys.Contains(key);
+        }
+
+        internal static bool CanEvict(bool legacyPinned, int ownerCount) => !legacyPinned && ownerCount == 0;
+
+        internal static bool ShouldExposeFailure(bool hasWantedConsumer) => hasWantedConsumer;
+
+        internal static float StreamingRank(bool wanted, bool hasFocus, bool hasLocation, float distanceSquared)
+        {
+            float rank = wanted ? 0f : 1000000000f;
+            if (hasFocus) rank += hasLocation ? Mathf.Min(99999999f, distanceSquared) : 99999999f;
+            return rank;
+        }
+
+        private static float RequestRank(string key)
+        {
+            bool wanted = Wanted.ContainsKey(key);
+            bool located = Locations.TryGetValue(key, out var bounds);
+            float rank = StreamingRank(wanted, _hasFocus, located, bounds.SqrDistance(_focus));
+            if (PriorityRoomKeys.Contains(key)) rank -= wanted ? 100000000f : 10000000f;
+            return rank;
+        }
+
+        internal static bool CanAdmitWork(long budget, long loaded, long reserved, long requested, long evictable, bool urgent)
+        {
+            if (requested <= 0) return false;
+            long remaining = Math.Max(0, loaded - Math.Max(0, evictable));
+            return remaining + reserved + requested <= budget || reserved == 0 && urgent;
+        }
+
         /// <summary>The decoded texture, or null while it is still downloading (a request is started).</summary>
-        public static Texture2D Get(string path)
+        public static Texture2D Get(string path) => GetInternal(path, owner: null, legacy: true);
+
+        /// <summary>Gets a streamed texture leased to a Unity owner until ReleaseOwner is called.</summary>
+        public static Texture2D GetForOwner(string path, Object owner)
+        {
+            if (!owner) return Get(path);
+            if (path != null && path.StartsWith(ResidentPrefix, StringComparison.Ordinal) && owner is Component actor)
+                RegisterLocation(path, new Bounds(actor.transform.position, Vector3.one * 4f));
+            return GetInternal(path, owner, legacy: false);
+        }
+
+        private static Texture2D GetInternal(string path, Object owner, bool legacy)
         {
             if (!Handles(path)) return null;
             string key = CacheKey(path);
+            if (Failed.Contains(key) && !Retrying.Contains(key))
+            {
+                if (legacy) LegacyWaiters.Add(key); else AddOwnerWaiter(key, owner);
+                AddWaiter(key, path);
+                return null;
+            }
             if (Loaded.TryGetValue(key, out var entry))
             {
                 if (entry.texture)
                 {
                     entry.generation = _generation;
+                    if (legacy) entry.legacyPinned = true;
+                    else AcquireOwner(key, entry, owner);
                     return entry.texture;
                 }
                 _loadedBytes -= entry.bytes;
                 Loaded.Remove(key);
             }
+            if (legacy) LegacyWaiters.Add(key);
+            else AddOwnerWaiter(key, owner);
+            if (Decoding.Contains(key))
+            {
+                AddWaiter(key, path);
+                return null;
+            }
+            if (!Async && BaseGameBlobKeys.Contains(key) && !Prefetched.ContainsKey(key))
+            {
+                byte[] embedded = ReadBaseGameBlob(key);
+                if (embedded != null) StorePrefetched(key, embedded);
+            }
             byte[] blob;
             if (Prefetched.TryGetValue(key, out blob))
             {
+                if (Async) AddWaiter(key, path);
+                if (Async && !TryReserveWork(key)) return null;
                 DropPrefetched(key);
 #if !UNITY_WEBGL || UNITY_EDITOR
-                if (!Async && !NeedsWorker(blob)) return DecodeTexture(key, blob);
+                if (!Async && !NeedsWorker(blob))
+                {
+                    Texture2D decoded = DecodeTexture(key, blob);
+                    if (decoded && Loaded.TryGetValue(key, out var synchronousEntry))
+                    {
+                        if (legacy) synchronousEntry.legacyPinned = true;
+                    }
+                    return decoded;
+                }
 #endif
                 AddWaiter(key, path);
                 EnqueueDecode(key, blob);
@@ -265,7 +662,12 @@ namespace AzureDreamsReimagined
                     Debug.LogWarning($"Streamed texture '{path}' could not be read: {exception.Message}");
                     return null;
                 }
-                return DecodeTexture(key, blob);
+                Texture2D decoded = DecodeTexture(key, blob);
+                if (decoded && Loaded.TryGetValue(key, out var synchronousEntry))
+                {
+                    if (legacy) synchronousEntry.legacyPinned = true;
+                }
+                return decoded;
             }
             Request(path, urgent: true);
             return null;
@@ -281,13 +683,20 @@ namespace AzureDreamsReimagined
         }
 
         /// <summary>Admits one speculative download when ordinary streaming is idle.</summary>
-        public static bool TryPrefetchInBackground(string path)
+        public static bool TryPrefetchInBackground(string path) => TryPrefetchInBackground(path, nearby: false);
+
+        internal static bool TryPrefetchNearbyInBackground(string path) => TryPrefetchInBackground(path, nearby: true);
+
+        private static bool TryPrefetchInBackground(string path, bool nearby)
         {
-            // Phones: no speculative background downloads (mobile data); art loads when a room needs it.
-            if (!Async || !Handles(path) || MobileProfile.Active) return true;
+            // General speculation stays disabled on phones; the controller may anticipate the focused building.
+            if (!Async || !Handles(path) || MobileProfile.Active && !nearby) return true;
+            // Mobile anticipates only the focused building, retaining compressed bytes, not GPU textures.
+            if (MobileProfile.Active && _manifest.TryGetValue(path, out var nearbyInfo) && nearbyInfo.rawBytes > (8L << 20)) return true;
             string key = CacheKey(path);
             if (HasRequestOrBlob(key)) return true;
-            if (IsBusy || _backgroundPending != null || MovementActive && Time.unscaledDeltaTime > .025f) return false;
+            if (MobileProfile.Active && _prefetchedBytes >= (8L << 20)) return true;
+            if (IsBusy || _backgroundPending != null || ShouldDeferSpeculation) return false;
             _backgroundPending = path;
             EnsureRunner();
             return true;
@@ -295,7 +704,7 @@ namespace AzureDreamsReimagined
 
         private static bool HasRequestOrBlob(string key) =>
             Loaded.ContainsKey(key) || Prefetched.ContainsKey(key) ||
-            Inflight.ContainsKey(key) || Decoding.Contains(key) || Pending.Contains(key) ||
+            Inflight.ContainsKey(key) || Decoding.Contains(key) || Pending.Contains(key) || _localPath == key ||
             (RetryAfter.TryGetValue(key, out float retry) && Time.unscaledTime < retry);
 
         /// <summary>Move the destination's pending blobs ahead of any previous room's requests.</summary>
@@ -303,16 +712,19 @@ namespace AzureDreamsReimagined
         {
             if (!Async || !Supported) return;
             EnsureManifest();
-            var roomKeys = new HashSet<string>(StringComparer.Ordinal);
+            PriorityRoomKeys.Clear();
+            // Drop only the queued speculation. In-flight work keeps its reservation and may have live consumers.
+            if (_backgroundPending != null && !_backgroundPending.StartsWith(roomPrefix, StringComparison.Ordinal) &&
+                (activityPrefix == null || !_backgroundPending.StartsWith(activityPrefix, StringComparison.Ordinal)))
+                _backgroundPending = null;
             foreach (string path in _manifest.Keys)
             {
                 if (!path.StartsWith(roomPrefix, StringComparison.Ordinal) &&
                     (activityPrefix == null || !path.StartsWith(activityPrefix, StringComparison.Ordinal))) continue;
-                Prefetch(path);
-                roomKeys.Add(CacheKey(path));
+                PriorityRoomKeys.Add(CacheKey(path));
             }
-            var promoted = Pending.FindAll(roomKeys.Contains);
-            Pending.RemoveAll(roomKeys.Contains);
+            var promoted = Pending.FindAll(PriorityRoomKeys.Contains);
+            Pending.RemoveAll(PriorityRoomKeys.Contains);
             Pending.InsertRange(0, promoted);
         }
 
@@ -330,20 +742,63 @@ namespace AzureDreamsReimagined
         {
             _generation++;
             Locations.Clear();
-            if (_loadedBytes <= Budget) return;
+            PriorityRoomKeys.Clear();
+            TrimLoadedToBudget();
+        }
+
+        private static bool _releaseTrimPending;
+        private static int _lastOwnerPruneFrame = -1, _lastReleaseTrimFrame = -1;
+        internal static int OwnerPrunePasses { get; private set; }
+        internal static int ReleaseTrimPasses { get; private set; }
+
+        private static void ScheduleReleaseTrim()
+        {
+            _releaseTrimPending = true;
+            // Runner may not exist in an inactive fixture or after reset. Actual
+            // runtime acquisitions create it; no hidden allocation on release.
+        }
+
+        private static void TrimLoadedToBudget(string preserveKey = null)
+        {
+            PruneDestroyedOwners(force: ResidentImageBytes > Budget);
+            if (ResidentImageBytes <= Budget) return;
             Scratch.Clear();
             foreach (var pair in Loaded)
-                if (pair.Value.generation < _generation - 1) Scratch.Add(pair.Key);
+                if (pair.Key != preserveKey && !IsProtected(pair.Value)) Scratch.Add(pair.Key);
             Scratch.Sort((a, b) => Loaded[a].generation.CompareTo(Loaded[b].generation));
             foreach (string path in Scratch)
             {
-                if (_loadedBytes <= Budget) break;
-                var entry = Loaded[path];
+                if (ResidentImageBytes <= Budget) break;
+                if (!Loaded.TryGetValue(path, out var entry) || IsProtected(entry)) continue;
                 if (entry.texture) Object.Destroy(entry.texture);
                 _loadedBytes -= entry.bytes;
                 Loaded.Remove(path);
             }
             Scratch.Clear();
+        }
+
+        private static void PruneDestroyedOwners(bool force = false)
+        {
+            // A forced pass accompanies memory admission/eviction, so objects
+            // destroyed later in this same frame cannot keep a stale protection.
+            if (!force && _lastOwnerPruneFrame == Time.frameCount) return;
+            _lastOwnerPruneFrame = Time.frameCount;
+            OwnerPrunePasses++;
+            foreach (var pair in Loaded) pair.Value.owners.RemoveWhere(owner => !owner);
+            Scratch.Clear();
+            foreach (var pair in OwnerWaiters)
+            {
+                pair.Value.RemoveWhere(owner => !owner);
+                if (pair.Value.Count == 0) Scratch.Add(pair.Key);
+            }
+            foreach (string key in Scratch) OwnerWaiters.Remove(key);
+            Scratch.Clear();
+            OwnerScratch.Clear();
+            foreach (Object owner in OwnerKeys.Keys)
+                if (!owner) OwnerScratch.Add(owner);
+            foreach (Object owner in OwnerScratch)
+                if (!owner) OwnerKeys.Remove(owner);
+            OwnerScratch.Clear();
         }
 
         // These keys are owned by a cutscene. A shared decoded texture is retained for its other callers.
@@ -352,7 +807,7 @@ namespace AzureDreamsReimagined
             if (!Handles(path)) return;
             string key = CacheKey(path);
             if (key != path || (_sharedKeys != null && _sharedKeys.ContainsValue(key))) return;
-            if (Loaded.Remove(key, out var entry))
+            if (Loaded.TryGetValue(key, out var entry) && !IsProtected(entry) && Loaded.Remove(key))
             {
                 _loadedBytes -= entry.bytes;
                 if (entry.texture) Object.Destroy(entry.texture);
@@ -361,13 +816,20 @@ namespace AzureDreamsReimagined
             if (_backgroundPending == path) _backgroundPending = null;
             Pending.Remove(key);
             Wanted.Remove(key);
+            Failed.Remove(key);
+            Retrying.Remove(key);
+            LegacyWaiters.Remove(key);
+            OwnerWaiters.Remove(key);
             RetryAfter.Remove(key);
             if (Inflight.Remove(key, out var request))
             {
                 request.Abort();
                 request.Dispose();
             }
-            if (!Decoding.Remove(key)) return;
+            bool wasDecoding = Decoding.Remove(key);
+            if (_localPath == key) _localBackground = false;
+            else ReleaseWork(key);
+            if (!wasDecoding) return;
 #if UNITY_WEBGL && !UNITY_EDITOR
             if (_brotliPath == key)
             {
@@ -375,12 +837,8 @@ namespace AzureDreamsReimagined
                 _brotliPath = null;
             }
 #endif
-            int count = DecodeQueue.Count;
-            for (int i = 0; i < count; i++)
-            {
-                var queued = DecodeQueue.Dequeue();
-                if (queued.path != key) DecodeQueue.Enqueue(queued);
-            }
+            for (int i = DecodeQueue.Count - 1; i >= 0; i--)
+                if (DecodeQueue[i].path == key) DecodeQueue.RemoveAt(i);
         }
 
         private static string FilePath(string path) =>
@@ -390,7 +848,7 @@ namespace AzureDreamsReimagined
             _aliases != null && _aliases.TryGetValue(path, out string canonical) ? canonical : path;
 
         private static string CacheKey(string path) =>
-            _sharedKeys != null && _sharedKeys.TryGetValue(path, out string canonical) ? canonical : path;
+            !BaseGameBlobKeys.Contains(path) && _sharedKeys != null && _sharedKeys.TryGetValue(path, out string canonical) ? canonical : path;
 
         private static bool CanShareTexture(string path, string canonical, Info info, Info target)
         {
@@ -416,6 +874,7 @@ namespace AzureDreamsReimagined
         private static bool EnsureAliases()
         {
             if (Application.platform != RuntimePlatform.WebGLPlayer || _aliases != null) return true;
+            if (_aliasFailed) return false;
             if (_aliasRequest == null)
             {
                 if (Time.unscaledTime < _aliasRetryAt) return false;
@@ -432,7 +891,7 @@ namespace AzureDreamsReimagined
                 return true;
 
             Debug.LogWarning($"HD texture aliases could not load: {request.error ?? "invalid table"}");
-            _aliasRetryAt = Time.unscaledTime + RetryDelay;
+            _aliasFailed = true;
             return false;
         }
 
@@ -476,17 +935,28 @@ namespace AzureDreamsReimagined
             // Requests can arrive while the WebGL alias table is downloading. Keep their
             // existing priority order while merging requests that now share an instance.
             var pending = Pending.ToArray();
-            var waiters = new List<HashSet<string>>(Wanted.Values);
+            var waiters = new List<KeyValuePair<string, HashSet<string>>>(Wanted);
+            var legacyWaiters = new List<string>(LegacyWaiters);
+            var ownerWaiters = new List<KeyValuePair<string, HashSet<Object>>>(OwnerWaiters);
             Pending.Clear();
             Wanted.Clear();
+            LegacyWaiters.Clear();
+            OwnerWaiters.Clear();
+            OwnerKeys.Clear();
             var queued = new HashSet<string>(StringComparer.Ordinal);
             foreach (string path in pending)
             {
                 string key = CacheKey(path);
                 if (queued.Add(key)) Pending.Add(key);
             }
-            foreach (var paths in waiters)
-                foreach (string path in paths) AddWaiter(CacheKey(path), path);
+            foreach (var waiter in waiters)
+                foreach (string path in waiter.Value) AddWaiter(CacheKey(path), path);
+            foreach (string key in legacyWaiters) LegacyWaiters.Add(CacheKey(key));
+            foreach (var waiter in ownerWaiters)
+                foreach (Object owner in waiter.Value) AddOwnerWaiter(CacheKey(waiter.Key), owner);
+            var roomKeys = new List<string>(PriorityRoomKeys);
+            PriorityRoomKeys.Clear();
+            foreach (string key in roomKeys) PriorityRoomKeys.Add(CacheKey(key));
             return true;
         }
 
@@ -507,14 +977,197 @@ namespace AzureDreamsReimagined
             paths.Add(path);
         }
 
+        private static void AddOwnerWaiter(string key, Object owner)
+        {
+            if (!owner) return;
+            if (!OwnerWaiters.TryGetValue(key, out var owners)) OwnerWaiters.Add(key, owners = new HashSet<Object>());
+            owners.Add(owner);
+            if (!OwnerKeys.TryGetValue(owner, out var keys)) OwnerKeys.Add(owner, keys = new HashSet<string>(StringComparer.Ordinal));
+            keys.Add(key);
+        }
+
+        private static void AcquireOwner(string key, Entry entry, Object owner)
+        {
+            if (!owner) return;
+            AddOwnerWaiter(key, owner);
+            entry.owners.Add(owner);
+        }
+
+        /// <summary>Releases all cache leases acquired with GetForOwner for this object.</summary>
+        public static void ReleaseOwner(Object owner)
+        {
+            if (!owner) return;
+            if (OwnerKeys.TryGetValue(owner, out var keys))
+            {
+                foreach (string key in keys)
+                {
+                    if (Loaded.TryGetValue(key, out var entry)) entry.owners.Remove(owner);
+                    if (OwnerWaiters.TryGetValue(key, out var waiting))
+                    {
+                        waiting.Remove(owner);
+                        if (waiting.Count == 0) OwnerWaiters.Remove(key);
+                    }
+                    CancelUnownedWait(key);
+                }
+                OwnerKeys.Remove(owner);
+            }
+            ScheduleReleaseTrim();
+        }
+
+        /// <summary>Releases one streamed texture lease after its renderer/material has detached it.</summary>
+        public static void ReleaseOwnerPath(string path, Object owner)
+        {
+            if (!owner || string.IsNullOrEmpty(path) || !Handles(path)) return;
+            string key = CacheKey(path);
+            if (Loaded.TryGetValue(key, out var entry)) entry.owners.Remove(owner);
+            if (OwnerWaiters.TryGetValue(key, out var waiting))
+            {
+                waiting.Remove(owner);
+                if (waiting.Count == 0) OwnerWaiters.Remove(key);
+            }
+            if (OwnerKeys.TryGetValue(owner, out var keys))
+            {
+                keys.Remove(key);
+                if (keys.Count == 0) OwnerKeys.Remove(owner);
+            }
+            CancelUnownedWait(key);
+            ScheduleReleaseTrim();
+        }
+
+        private static void CancelUnownedWait(string key)
+        {
+            if (LegacyWaiters.Contains(key) || OwnerWaiters.TryGetValue(key, out var owners) && owners.Count > 0) return;
+            Wanted.Remove(key);
+            Failed.Remove(key);
+            Retrying.Remove(key);
+            Pending.Remove(key);
+            // An already active worker keeps its reservation until it finishes. Queued
+            // work has no worker/Texture2D yet and can be discarded immediately.
+            for (int i = DecodeQueue.Count - 1; i >= 0; i--)
+                if (DecodeQueue[i].path == key)
+                {
+                    DecodeQueue.RemoveAt(i);
+                    Decoding.Remove(key);
+                    ReleaseWork(key);
+                    CancelledQueuedDecodes++;
+                }
+            if (_localPath == key) _localBackground = false; // finish loading, discard without copying
+            if (Inflight.Remove(key, out var request))
+            {
+                request.Abort();
+                request.Dispose();
+                ReleaseWork(key);
+            }
+        }
+
+        private static bool IsProtected(Entry entry) =>
+            entry.owners.Count > 0 || entry.legacyPinned && entry.generation >= _generation - 1;
+        // Preserve the pre-existing current/previous-area grace period for legacy callers.
+        // Pinning every legacy Get forever would retain every encountered monster atlas.
+        // Explicit owner leases override generation and are never evicted while held.
+
+        internal static long EstimateWorkBytes(long rawBytes, bool dxt1, bool softwareDecode)
+        {
+            long temporaryOutput = rawBytes * (softwareDecode ? (dxt1 ? 8 : 4) : 1);
+            // compressed download and raw decoded chain coexist during upload; software decode
+            // additionally holds the RGBA result while raw bytes remain alive.
+            return rawBytes + rawBytes + temporaryOutput;
+        }
+
+        private static long EstimateWorkBytes(string key)
+        {
+            if (!_manifest.TryGetValue(key, out var info)) return 0;
+            // Estimate compressed payload + raw DXT buffer + temporary RGBA software output.
+            // Compressed size has no manifest entry; rawBytes is a deliberately conservative proxy.
+            return EstimateWorkBytes(info.rawBytes, info.dxt1, !DxtSoftwareDecoder.NativeSupport);
+        }
+
+        private static bool CanReserveWork(string key)
+        {
+            if (WorkReservations.ContainsKey(key)) return true;
+            long requested = EstimateWorkBytes(key);
+            if (requested <= 0) return false;
+            long evictable = 0;
+            foreach (var pair in Loaded)
+                if (!IsProtected(pair.Value)) evictable += pair.Value.bytes;
+            return CanAdmitWork(Budget, ResidentImageBytes, _reservedWorkBytes, requested, evictable, Wanted.ContainsKey(key));
+        }
+
+        private static bool TryReserveWork(string key)
+        {
+            if (WorkReservations.ContainsKey(key)) return true;
+            long requested = EstimateWorkBytes(key);
+            if (requested <= 0) return false;
+            if (!CanReserveWork(key)) return false;
+            EvictUnprotectedUntil(requested);
+            if (ResidentImageBytes + _reservedWorkBytes + requested > Budget &&
+                !(_reservedWorkBytes == 0 && Wanted.ContainsKey(key))) return false;
+            WorkReservations[key] = requested;
+            _reservedWorkBytes += requested;
+            return true;
+        }
+
+        private static void EvictUnprotectedUntil(long additionalBytes)
+        {
+            if (ResidentImageBytes + _reservedWorkBytes + additionalBytes <= Budget) return;
+            PruneDestroyedOwners(force: true);
+            if (ResidentImageBytes + _reservedWorkBytes + additionalBytes <= Budget) return;
+            Scratch.Clear();
+            foreach (var pair in Loaded)
+                if (!IsProtected(pair.Value)) Scratch.Add(pair.Key);
+            Scratch.Sort((a, b) => Loaded[a].generation.CompareTo(Loaded[b].generation));
+            foreach (string path in Scratch)
+            {
+                if (ResidentImageBytes + _reservedWorkBytes + additionalBytes <= Budget) break;
+                if (!Loaded.TryGetValue(path, out var entry) || IsProtected(entry)) continue;
+                if (entry.texture) Object.Destroy(entry.texture);
+                _loadedBytes -= entry.bytes;
+                Loaded.Remove(path);
+                if (ResidentImageBytes + _reservedWorkBytes + additionalBytes <= Budget) break;
+            }
+            Scratch.Clear();
+        }
+
+        private static void ReleaseWork(string key)
+        {
+            if (!WorkReservations.Remove(key, out long bytes)) return;
+            _reservedWorkBytes = Math.Max(0, _reservedWorkBytes - bytes);
+        }
+
+        private static void MarkFailure(string key, string reason)
+        {
+            RetryAfter[key] = Time.unscaledTime + RetryDelay;
+            Retrying.Remove(key);
+            if (Wanted.TryGetValue(key, out var paths) && ShouldExposeFailure(paths.Count > 0)) Failed.Add(key);
+            Debug.LogWarning($"Streamed texture '{key}' failed: {reason}");
+        }
+
+        private static int NextDecodeIndex()
+        {
+            if (DecodeQueue.Count == 0) return -1;
+            int selected = -1;
+            float best = float.MaxValue;
+            for (int i = 0; i < DecodeQueue.Count; i++)
+            {
+                string key = DecodeQueue[i].path;
+                if (!CanReserveWork(key)) continue;
+                float rank = RequestRank(key);
+                if (rank >= best) continue;
+                selected = i;
+                best = rank;
+            }
+            return selected;
+        }
+
         private static void Request(string path, bool urgent)
         {
             string key = CacheKey(path);
+            if (Failed.Contains(key) && !Retrying.Contains(key)) return;
             if (RetryAfter.TryGetValue(key, out float retry) && Time.unscaledTime < retry) return;
             if (_backgroundPending != null && CacheKey(_backgroundPending) == key)
                 _backgroundPending = null;
             if (urgent) AddWaiter(key, path);
-            if (Decoding.Contains(key) || Inflight.ContainsKey(key)) return;
+            if (Decoding.Contains(key) || Inflight.ContainsKey(key) || _localPath == key) return;
             int index = Pending.IndexOf(key);
             if (index >= 0)
             {
@@ -535,22 +1188,67 @@ namespace AzureDreamsReimagined
 
         private static void Pump()
         {
+            if (_releaseTrimPending && _lastReleaseTrimFrame != Time.frameCount)
+            {
+                _lastReleaseTrimFrame = Time.frameCount;
+                _releaseTrimPending = false;
+                ReleaseTrimPasses++;
+                TrimLoadedToBudget();
+            }
+            bool covered = LoadingWorkBudget.Covered;
+            // Restore IO priority even if a PNG already claimed this frame.
+            if (_localRequest != null && !_localBackground) _localRequest.priority = covered ? 0 : -1;
+            if (_imageWorkFrame == Time.frameCount || _localCopiedFrame == Time.frameCount) return;
+            if (covered && LoadingWorkBudget.RemainingMilliseconds < .5d) return;
             bool copiedDownload = false;
-            if ((Pending.Count > 0 || _backgroundPending != null) && !EnsureAliases()) return;
+            bool copiedLocal = CompleteLocalRequest();
+            if (copiedLocal && (!covered || LoadingWorkBudget.RemainingMilliseconds < .5d)) return;
+            // Local assets use the same rank/admission policy but never wait for aliases.
+            if (_localPath == null && _localStartedFrame != Time.frameCount && Decoding.Count < 2)
+            {
+                int selected = NextPendingIndex(localOnly: true);
+                int remote = _aliases != null ? NextPendingIndex(remoteOnly: true) : -1;
+                if (selected >= 0 && remote >= 0 && RequestRank(Pending[remote]) < RequestRank(Pending[selected])) selected = -1;
+                if (selected >= 0)
+                {
+                    string key = Pending[selected];
+                    Pending.RemoveAt(selected);
+                    StartDownload(key);
+                    if (!covered || LoadingWorkBudget.RemainingMilliseconds < .5d) return;
+                }
+            }
+            if (_localPath == null && _localStartedFrame != Time.frameCount && _backgroundPending != null &&
+                !ShouldDeferSpeculation && Pending.Count == 0 && Decoding.Count == 0 && Inflight.Count == 0 &&
+                BaseGameBlobKeys.Contains(_backgroundPending) && CanReserveWork(_backgroundPending))
+            {
+                string key = _backgroundPending;
+                _backgroundPending = null;
+                StartDownload(key, background: true);
+                return;
+            }
+            if ((Pending.Count > 0 || _backgroundPending != null) && !EnsureAliases())
+            {
+                PumpDecode();
+                return;
+            }
             while (Inflight.Count < MaxDownloads && Pending.Count > 0 && Decoding.Count < 2)
             {
-                int selected = NextPendingIndex();
+                int selected = NextPendingIndex(remoteOnly: true);
+                if (selected < 0) break;
                 string path = Pending[selected];
                 Pending.RemoveAt(selected);
                 StartDownload(path);
             }
-            if (_backgroundPending != null && !IsBusy)
+            if (_backgroundPending != null && !IsBusy && !ShouldDeferSpeculation)
             {
                 string key = CacheKey(_backgroundPending);
-                _backgroundPending = null;
-                if (!HasRequestOrBlob(key)) StartDownload(key, background: true);
+                if (!HasRequestOrBlob(key) && CanReserveWork(key))
+                {
+                    _backgroundPending = null;
+                    StartDownload(key, background: true);
+                }
             }
-            if (Inflight.Count > 0)
+            if (Inflight.Count > 0 && !copiedLocal)
             {
                 Scratch.Clear();
                 foreach (var pair in Inflight) if (pair.Value.isDone) Scratch.Add(pair.Key);
@@ -560,42 +1258,125 @@ namespace AzureDreamsReimagined
                     Inflight.Remove(path);
                     if (request.result == UnityWebRequest.Result.Success)
                     {
+                        using var scope = DownloadCopyMarker.Auto();
                         byte[] blob = request.downloadHandler.data;
                         if (Wanted.ContainsKey(path)) EnqueueDecode(path, blob);
-                        else StorePrefetched(path, blob);
+                        else { StorePrefetched(path, blob); ReleaseWork(path); }
                     }
                     else
                     {
-                        Wanted.Remove(path);
-                        RetryAfter[path] = Time.unscaledTime + RetryDelay;
-                        Debug.LogWarning($"Streamed texture '{path}' could not load: {request.error}");
+                        MarkFailure(path, request.error);
+                        ReleaseWork(path);
                     }
                     request.Dispose();
+                    _imageWorkFrame = Time.frameCount;
                     copiedDownload = true;
                     break; // One completed download/copy per frame; leave other handlers intact.
                 }
                 Scratch.Clear();
             }
-            if (!copiedDownload) PumpDecode(); // Do not copy a completed HTTP payload and upload another atlas in the same frame.
+            if (!copiedDownload || covered && LoadingWorkBudget.RemainingMilliseconds >= .5d) PumpDecode();
+            // In gameplay copy and upload stay on separate frames. Under an opaque
+            // transition they may share the bounded clock; still at most one upload.
         }
 
-        private static int NextPendingIndex()
+        private static int NextPendingIndex(bool localOnly = false, bool remoteOnly = false)
         {
-            int selected = 0;
+            int selected = -1;
             float best = float.MaxValue;
             for (int i = 0; i < Pending.Count; i++)
             {
                 string key = Pending[i];
-                float rank = Wanted.ContainsKey(key) ? 0f : 1000000f;
-                if (_hasFocus && Locations.TryGetValue(key, out var bounds)) rank += Mathf.Min(999999f, bounds.SqrDistance(_focus));
+                bool local = BaseGameBlobKeys.Contains(key);
+                if (localOnly && !local || remoteOnly && local) continue;
+                if (!CanReserveWork(key)) continue;
+                float rank = RequestRank(key);
                 if (rank >= best) continue;
                 best = rank; selected = i;
             }
             return selected;
         }
 
+        private static byte[] ReadBaseGameBlob(string key)
+        {
+            if (!BaseGameBlobKeys.Contains(key)) return null;
+            var asset = Resources.Load<TextAsset>("BaseGameData/" + key);
+            if (!asset) return null;
+            byte[] bytes = asset.bytes;
+            Resources.UnloadAsset(asset);
+            return bytes;
+        }
+
+        private static void RetiredLocalCompleted(AsyncOperation operation)
+        {
+            if (operation is ResourceRequest request && request.asset) Resources.UnloadAsset(request.asset);
+        }
+
+        private static void RetireLocalRequest()
+        {
+            if (_localRequest != null)
+            {
+                if (_localRequest.isDone) RetiredLocalCompleted(_localRequest);
+                else _localRequest.completed += RetiredLocalCompleted;
+            }
+            _localRequest = null; _localPath = null; _localBackground = false;
+        }
+
+        private static bool CompleteLocalRequest()
+        {
+            if (_localPath == null || _localRequest == null || !_localRequest.isDone ||
+                _localStartedFrame == Time.frameCount) return false;
+            string path = _localPath;
+            var asset = _localRequest.asset as TextAsset;
+            bool wanted = Wanted.ContainsKey(path), background = _localBackground;
+            _localRequest = null; _localPath = null; _localBackground = false;
+            _localCopiedFrame = _imageWorkFrame = Time.frameCount;
+            try
+            {
+                if (!wanted && !background) { ReleaseWork(path); return true; }
+                if (!asset)
+                {
+                    MarkFailure(path, "Embedded atlas is missing");
+                    ReleaseWork(path);
+                    return true;
+                }
+                byte[] blob;
+                using (LocalCopyMarker.Auto()) blob = asset.bytes;
+                LocalCopiedBytes += blob.Length; LocalCopies++;
+                if (wanted) EnqueueDecode(path, blob);
+                else { StorePrefetched(path, blob); ReleaseWork(path); }
+            }
+            catch (Exception exception)
+            {
+                MarkFailure(path, exception.Message);
+                ReleaseWork(path);
+            }
+            finally { if (asset) Resources.UnloadAsset(asset); }
+            return true;
+        }
+
         private static void StartDownload(string key, bool background = false)
         {
+            if (BaseGameBlobKeys.Contains(key) && (_localPath != null || _localStartedFrame == Time.frameCount))
+            {
+                if (!background && !Pending.Contains(key)) Pending.Add(key);
+                else if (background) _backgroundPending = key;
+                return;
+            }
+            if (!TryReserveWork(key))
+            {
+                if (!background && !Pending.Contains(key)) Pending.Insert(0, key);
+                return;
+            }
+            if (BaseGameBlobKeys.Contains(key))
+            {
+                using (LocalLoadMarker.Auto())
+                    _localRequest = Resources.LoadAsync<TextAsset>("BaseGameData/" + key);
+                _localRequest.priority = !background && LoadingWorkBudget.Covered ? 0 : -1;
+                _localPath = key; _localBackground = background;
+                _localStartedFrame = _imageWorkFrame = Time.frameCount;
+                return;
+            }
             var request = UnityWebRequest.Get(Url(BlobPath(key) + Extension));
             request.timeout = 90;
             var operation = request.SendWebRequest();
@@ -611,27 +1392,32 @@ namespace AzureDreamsReimagined
         private static void EnqueueDecode(string path, byte[] blob)
         {
             if (!Decoding.Add(path)) return;
-            DecodeQueue.Enqueue((path, blob));
+            DecodeQueue.Add((path, blob));
             EnsureRunner();
         }
 
         private static void PumpDecode()
         {
+            using var marker = DecodeMarker.Auto();
             // Worker completion still allocates/copies/uploads on the main thread. Spread that work
             // while walking, without indefinitely delaying an asset that is already needed on screen.
-            if (Time.unscaledTime < _nextUploadAt) return;
-            if (MovementActive && Time.unscaledDeltaTime > .025f)
+            bool covered = LoadingWorkBudget.Covered;
+            if (covered && LoadingWorkBudget.RemainingMilliseconds < .5d) return;
+            if (!covered && Time.unscaledTime < _nextUploadAt) return;
+            if (!covered && MovementActive && IsSlowStreamingFrame(Time.unscaledDeltaTime, Application.targetFrameRate))
             {
                 if (_uploadDeferredAt < 0f) _uploadDeferredAt = Time.unscaledTime;
                 if (Time.unscaledTime - _uploadDeferredAt < .5f) return;
             }
             _uploadDeferredAt = -1f;
+            if (_softJob != null) _imageWorkFrame = Time.frameCount;
             if (StepSoftDecode()) return;
 #if UNITY_WEBGL && !UNITY_EDITOR
             if (_brotliPath != null)
             {
                 int status = AzureHdBrotliStatus();
                 if (status == 0 && Time.unscaledTime < _brotliDeadline) return;
+                _imageWorkFrame = Time.frameCount;
                 string finished = _brotliPath;
                 _brotliPath = null;
                 Texture2D texture = null;
@@ -647,12 +1433,17 @@ namespace AzureDreamsReimagined
                     DecodeFailed(finished, "HD texture worker failed or timed out");
                 }
                 if (_softJobPath != finished) FinishDecode(finished, texture);
-                _nextUploadAt = Time.unscaledTime + (MovementActive ? .2f : .016f);
+                _nextUploadAt = Time.unscaledTime + (covered ? 0f : MovementActive ? .2f : .016f);
                 return;
             }
 #endif
             if (DecodeQueue.Count == 0) return;
-            var (path, blob) = DecodeQueue.Dequeue();
+            int index = NextDecodeIndex();
+            if (index < 0) return;
+            var (path, blob) = DecodeQueue[index];
+            if (!TryReserveWork(path)) return;
+            DecodeQueue.RemoveAt(index);
+            _imageWorkFrame = Time.frameCount;
 #if UNITY_WEBGL && !UNITY_EDITOR
             // The browser worker handles both gzip and the newer encodings. IL2CPP's native
             // GZipStream can trap when a gzip blob reaches it in a release WebGL player.
@@ -662,14 +1453,26 @@ namespace AzureDreamsReimagined
 #else
             var decoded = DecodeTexture(path, blob, isRaw: false, sliced: true);
             if (_softJobPath != path) FinishDecode(path, decoded);
-            _nextUploadAt = Time.unscaledTime + (MovementActive ? .2f : .016f);
+            _nextUploadAt = Time.unscaledTime + (covered ? 0f : MovementActive ? .2f : .016f);
 #endif
         }
 
         private static void FinishDecode(string path, Texture2D texture)
         {
             Decoding.Remove(path);
-            if (!Wanted.Remove(path, out var paths) || !texture) return;
+            ReleaseWork(path);
+            if (!texture) return; // Keep Wanted so the player's manual retry can re-request it.
+            Failed.Remove(path);
+            Retrying.Remove(path);
+            if (!Wanted.Remove(path, out var paths))
+            {
+                if (Loaded.TryGetValue(path, out var unused) && !IsProtected(unused) && Loaded.Remove(path))
+                {
+                    _loadedBytes -= unused.bytes;
+                    if (unused.texture) Object.Destroy(unused.texture);
+                }
+                return;
+            }
             foreach (string logicalPath in paths)
             {
                 Ready?.Invoke(logicalPath);
@@ -678,8 +1481,7 @@ namespace AzureDreamsReimagined
 
         private static void DecodeFailed(string path, string reason)
         {
-            RetryAfter[path] = Time.unscaledTime + RetryDelay;
-            Debug.LogWarning($"Streamed texture '{path}' could not be decoded: {reason}");
+            MarkFailure(path, reason);
         }
 
         private static Texture2D DecodeTexture(string path, byte[] blob) => DecodeTexture(path, blob, isRaw: false);
@@ -734,6 +1536,14 @@ namespace AzureDreamsReimagined
         private static DxtSoftwareDecoder.Job _softJob;
         private static string _softJobPath;
         private const double SoftDecodeBudgetMs = 6.0;
+        internal static double DecodeBudgetMilliseconds(float delta, bool moving, int targetFps)
+        {
+            float frameMs = 1000f / (targetFps >= 60 ? 60f : 30f);
+            // delta includes vsync sleep: a frame at its target rate does not mean the CPU has no spare time.
+            float cap = moving ? (targetFps >= 60 ? 1.5f : 2.5f) : (targetFps >= 60 ? 4f : (float)SoftDecodeBudgetMs);
+            float overrun = Mathf.Max(0f, Mathf.Max(0f, delta) * 1000f - frameMs * 1.1f);
+            return Mathf.Clamp(cap - overrun * .5f, .5f, cap);
+        }
 
         /// <summary>Steps the sliced decode; true while it still owns the frame's upload slot.</summary>
         private static bool StepSoftDecode()
@@ -743,7 +1553,10 @@ namespace AzureDreamsReimagined
             Texture2D texture = null;
             try
             {
-                if (!_softJob.Step(SoftDecodeBudgetMs)) return true;
+                double remaining = LoadingWorkBudget.RemainingMilliseconds;
+                double budget = LoadingWorkBudget.Covered ? remaining :
+                    DecodeBudgetMilliseconds(Time.unscaledDeltaTime, MovementActive, Application.targetFrameRate);
+                if (budget < .5d || !_softJob.Step(budget)) return true;
                 texture = Register(path, _manifest[path], _softJob.Texture, native: false);
             }
             catch (Exception exception)
@@ -759,6 +1572,7 @@ namespace AzureDreamsReimagined
 
         private static Texture2D Register(string path, Info info, Texture2D texture, bool native)
         {
+            using var marker = UploadMarker.Auto();
             {
                 // An ExecuteAlways preview can bind this texture while Unity opens a build scene.
                 texture.hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
@@ -771,8 +1585,14 @@ namespace AzureDreamsReimagined
                 texture.Apply(false, true);
                 // Software-decoded RGBA32 costs 4x DXT5 (8x DXT1): count what the GPU really holds.
                 long bytes = native ? info.rawBytes : info.rawBytes * (info.dxt1 ? 8 : 4);
-                Loaded[path] = new Entry { texture = texture, bytes = bytes, generation = _generation };
+                var entry = new Entry { texture = texture, bytes = bytes, generation = _generation };
+                entry.legacyPinned = LegacyWaiters.Remove(path);
+                if (OwnerWaiters.Remove(path, out var owners))
+                    foreach (Object owner in owners)
+                        if (owner) entry.owners.Add(owner);
+                Loaded[path] = entry;
                 _loadedBytes += bytes;
+                TrimLoadedToBudget(path);
                 return texture;
             }
         }
@@ -780,11 +1600,12 @@ namespace AzureDreamsReimagined
         private static void StorePrefetched(string path, byte[] blob)
         {
             if (Loaded.ContainsKey(path) || Prefetched.ContainsKey(path)) return;
-            if (blob.Length > PrefetchByteBudget) return;
+            long budget = MobileProfile.Active ? 8L << 20 : PrefetchByteBudget;
+            if (blob.Length > budget) return;
             Prefetched[path] = blob;
             PrefetchOrder.AddLast(path);
             _prefetchedBytes += blob.Length;
-            while (_prefetchedBytes > PrefetchByteBudget && PrefetchOrder.Count > 1)
+            while (_prefetchedBytes > budget && PrefetchOrder.Count > 1)
                 DropPrefetched(PrefetchOrder.First.Value);
         }
 

@@ -5,6 +5,22 @@ namespace AzureDreamsReimagined
     public sealed partial class TownInteriorScene
     {
         internal event System.Action InteriorObjectStyleRefreshed;
+        private static readonly Unity.Profiling.ProfilerMarker StreamedSurfaceMarker = new("Azure.Streaming.InteriorSurface");
+        private readonly System.Collections.Generic.HashSet<string> _pendingInteriorSurfaces = new(System.StringComparer.Ordinal);
+        private bool _holdInteriorFallback;
+
+        internal bool HasPendingInteriorSurfaces
+        {
+            get
+            {
+                foreach (string path in _pendingInteriorSurfaces)
+                    if (!StreamedTextures.HasTerminalFailure(path)) return true;
+                return false;
+            }
+        }
+
+        internal void FinishInteriorSurfaceTransition() => _holdInteriorFallback = _pendingInteriorSurfaces.Count > 0;
+
         private Texture2D[] _interiorObjectBaseTextures;
         private Shader[] _interiorObjectBaseShaders;
         private string[][] _interiorObjectBaseTexturePropertyNames;
@@ -33,10 +49,12 @@ namespace AzureDreamsReimagined
         // A streamed object texture of this interior finished downloading: swap only the surfaces using it.
         private void OnStreamedTextureReady(string path)
         {
-            if (!AssetMode.IsReimagined || _runtimeMaterials == null || _interiorObjectBaseTextures == null ||
+            if (_holdInteriorFallback || !AssetMode.IsReimagined || _runtimeMaterials == null || _interiorObjectBaseTextures == null ||
                 string.IsNullOrEmpty(interiorId)) return;
             string prefix = $"Town/InteriorObjects/{interiorId}/";
             if (!path.StartsWith(prefix, System.StringComparison.Ordinal)) return;
+            using var scope = StreamedSurfaceMarker.Auto();
+            _pendingInteriorSurfaces.Remove(path);
             string textureName = path.Substring(prefix.Length);
             bool changed = false;
             for (int i = 0; i < _runtimeMaterials.Length && i < _interiorObjectBaseTextures.Length; i++)
@@ -68,6 +86,8 @@ namespace AzureDreamsReimagined
 
         private void RefreshInteriorObjectStyle()
         {
+            _holdInteriorFallback = false;
+            _pendingInteriorSurfaces.Clear();
             if (_mesh && _restaurantTableUv != null)
                 _mesh.uv = AssetMode.IsReimagined ? _restaurantTableUv : _restaurantOriginalUv;
             if (_mesh && _ghoshTableStoneUv != null)
@@ -77,6 +97,8 @@ namespace AzureDreamsReimagined
             if (_runtimeMaterials == null || _interiorObjectBaseTextures == null) return;
             for (int i = 0; i < _runtimeMaterials.Length; i++)
                 ApplyInteriorObjectSurface(i);
+
+            if (!AssetMode.IsReimagined) StreamedTextures.ReleaseOwner(this);
 
             // Wallpaper is an authored room choice and must continue to override the base wall crops.
             if (!string.IsNullOrEmpty(_activeHomeWallpaperId)) ApplyHomeWallpaper(_activeHomeWallpaperId);
@@ -125,9 +147,20 @@ namespace AzureDreamsReimagined
             if (!material || !native) return;
             bool chair = TryGetRestaurantChairWood(index, out Rect island);
             string sheet = chair ? RestaurantChairWood : native.name;
-            var selected = AssetMode.IsReimagined && !string.IsNullOrEmpty(interiorId)
-                ? AssetMode.Load<Texture2D>($"Town/InteriorObjects/{interiorId}/{sheet}") ?? native : native;
-            bool hasHdReplacement = selected && selected != native;
+            var selected = native;
+            if (AssetMode.IsReimagined && !string.IsNullOrEmpty(interiorId))
+            {
+                string path = $"Town/InteriorObjects/{interiorId}/{sheet}";
+                var replacement = AssetMode.LoadForOwner<Texture2D>(path, this);
+                if (replacement && replacement != native)
+                {
+                    selected = replacement;
+                    _pendingInteriorSurfaces.Remove(path);
+                }
+                else if (StreamedTextures.Async && StreamedTextures.Handles(path))
+                    _pendingInteriorSurfaces.Add(path);
+            }
+            bool hasHdReplacement = selected != native;
             Shader targetShader = _interiorObjectBaseShaders != null && index < _interiorObjectBaseShaders.Length
                 ? _interiorObjectBaseShaders[index] : null;
             if (hasHdReplacement)

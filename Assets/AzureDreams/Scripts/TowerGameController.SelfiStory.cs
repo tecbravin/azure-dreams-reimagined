@@ -164,7 +164,7 @@ namespace AzureDreamsReimagined
                 return AskSelfiSecondQuestion(npc);
             if (stage == SelfiMisunderstanding && StoryNewDay(route))
                 return SelfiTalk(npc, 2, "{name} doesn’t understand my\nfeelings. I wonder why. I feel\nsad. More mystery here.",
-                    "{name} não entende meus\nsentimentos. Por quê? Isso me\ndeixa triste. Mais um mistério.",
+                    "Você não entende o que\nsinto, {name}. Por quê? Isso me\ndeixa triste. Outro mistério.",
                     () => AdvanceTownStory(route, SelfiVisitQuestion));
             if (stage == SelfiVisitQuestion && StoryNewDay(route))
                 return AskSelfiVisitQuestion(npc);
@@ -172,7 +172,7 @@ namespace AzureDreamsReimagined
                 return SelfiTalkSequence(npc, stage == SelfiFinalGreeting ? CompleteSelfiStory : null,
                     new SelfiStoryLine(4, "Mr. {name}!", "Sr. {name}!"),
                     new SelfiStoryLine(4, "Mr. {name}. I’m so happy to\nsee you, Mr. {name}.",
-                        "Sr. {name}. Estou tão feliz em\nver você, Sr. {name}."));
+                        "Sr. {name}, que bom te\nver! Sr. {name}."));
             return SelfiTownSmallTalk(npc, stage);
         }
 
@@ -182,14 +182,14 @@ namespace AzureDreamsReimagined
         {
             SelfiTowerIntroductions => SelfiAsk(npc, 0,
                 "Hi there, Puffy lips! What a bad day, having a barbarian like you talking to me.",
-                "Oi, Bocão! Que dia horrível, ter um bárbaro como você falando comigo.",
+                "Oi, Bocão! Que horror ter um bárbaro como você falando comigo, hein?",
                 (T("Who’s the barbarian?", "Quem é o bárbaro?"), () =>
-                    SelfiTalk(npc, 0, "I heard the rumor from my brother Ghosh.", "Ouvi esse boato do meu irmão Ghosh.")),
+                    SelfiTalk(npc, 0, "I heard the rumor from my brother Ghosh.", "Soube desse boato pelo meu irmão Ghosh.")),
                 (T("You are so right.", "Você tem toda a razão."), () =>
                     SelfiTalk(npc, 0, "Ha ha ha.\nBe careful from now on.", "Ha ha ha.\nTenha cuidado de agora em diante."))),
             SelfiGhoshEncounter => SelfiTalkSequence(npc, () => SelfiAsk(npc, 0,
                     "You’re jealous of my brother Ghosh, and you’re harassing him again, aren’t you? Enough is enough.",
-                    "Você tem inveja do meu irmão Ghosh e está importunando ele de novo, não é? Já chega.",
+                    "Tá com inveja do meu irmão Ghosh e veio encher o saco dele de novo, né? Já chega!",
                     (T("Ghosh being jealous.", "É o Ghosh que tem inveja."), () =>
                         SelfiTalk(npc, 0, "Why would my brother be jealous of you? My brother has everything you don’t have, and you have nothing.",
                             "Por que meu irmão teria inveja de você? Ele tem tudo que você não tem, e você não tem nada.")),
@@ -199,7 +199,7 @@ namespace AzureDreamsReimagined
                 new SelfiStoryLine(0, "Ah! It’s Puffy lips! {name}.", "Ah! É o Bocão! {name}.")),
             SelfiTreasureHunt => SelfiTalkSequence(npc, null,
                 new SelfiStoryLine(0, "Hi there, Puffy lips! I heard from my brother Ghosh. You seem to have nothing but",
-                    "Oi, Bocão! Ouvi dizer pelo meu irmão Ghosh. Parece que você só coleciona"),
+                    "Oi, Bocão! Soube pelo meu irmão Ghosh que você só coleciona"),
                 new SelfiStoryLine(0, "failure in the tower as well. Human life is so fragile, you know. Take good care of it.",
                     "fracassos na torre também. A vida humana é tão frágil, sabia? Cuide bem dela."),
                 new SelfiStoryLine(0, "Ha ha ha.", "Ha ha ha.")),
@@ -218,15 +218,15 @@ namespace AzureDreamsReimagined
                 "Oi, Bocão! Que tipo de relação você tem com o meu irmão?",
                 (T("Friends.", "Somos amigos."), () =>
                     SelfiTalk(npc, 0, "You guys are close friends despite how it looks. All my brother talks about is {name}.",
-                        "Vocês são grandes amigos, apesar das aparências. Meu irmão só fala do {name}.")),
+                        "Vocês são grandes amigos, apesar das aparências. Meu irmão só fala de você, {name}.")),
                 (T("Not good friends.", "Não somos bons amigos."), () =>
                     SelfiTalk(npc, 0, "Well... But all my brother talks about is {name}.",
-                        "Bem... Mas meu irmão só fala do {name}."))),
+                        "Bem... Mas meu irmão só fala de você, {name}."))),
             SelfiNailRumor when !StoryNewDay("selfi") =>
                 SelfiTalk(npc, 0, "Hi there, Puffy lips.\n.......", "Oi, Bocão.\n......."),
             SelfiNailRumor => SelfiTalkSequence(npc, null,
                 new SelfiStoryLine(0, "Hi there, Puffy lips! All my brother talks about at home is {name}.",
-                    "Oi, Bocão! Lá em casa, meu irmão só fala do {name}."),
+                    "Oi, Bocão! Lá em casa, meu irmão só fala de você, {name}."),
                 new SelfiStoryLine(0, "I know so much about you.", "Sei tanta coisa sobre você.")),
             SelfiPantsRumor => AskSelfiTownRumor(npc, "I heard you wear frilly pink panties.",
                 "Ouvi dizer que você usa calcinha rosa com babados."),
@@ -238,7 +238,7 @@ namespace AzureDreamsReimagined
                 "Ouvi dizer que você tem escamas nas costas."),
             SelfiFirstQuestion => SelfiTalk(npc, 0,
                 "Hi there, Puffy lips!\nI thought there is still a lot that I don’t know yet.",
-                "Oi, Bocão!\nPensei que ainda há muita coisa que eu não sei.", () => AskSelfiAboutMystery(npc)),
+                "Oi, Bocão!\nAinda acho que tem muita coisa que eu não sei.", () => AskSelfiAboutMystery(npc)),
             _ => SelfiTalkSequence(npc, null,
                 new SelfiStoryLine(0, "Hi there, Puffy lips!", "Oi, Bocão!"),
                 new SelfiStoryLine(0, "I know so much about you.\nWell... I thought I did...",
@@ -321,7 +321,7 @@ namespace AzureDreamsReimagined
             }
             if (!ghosh)
             {
-                FinishSelfiEggVisit();
+                FinishSelfiEggVisit(selfi);
                 return;
             }
 
@@ -332,17 +332,47 @@ namespace AzureDreamsReimagined
                     "Grr... Volte daqui a um milhão de anos se quiser conquistar a minha irmã.",
                     () => GhoshIrritatedTalk(ghosh, "Selfi, get away from that dirty thing!", "Selfi, afaste-se dessa coisa imunda!",
                         () => SelfiTalk(selfi, 0, "Yes, Brother.", "Sim, irmão.",
-                            () => GhoshIrritatedTalk(ghosh, "We’re going home.", "Vamos para casa.", FinishSelfiEggVisit)))));
+                            () => GhoshIrritatedTalk(ghosh, "We’re going home.", "Vamos para casa.", () => FinishSelfiEggVisit(selfi, ghosh))))));
             StoryAsk(ghosh, "{name}! What are you doing?", "{name}! O que você está fazendo?", GhoshPortrait,
                 (T("I received an egg.", "Recebi um ovo."), GhoshReact),
                 (T("It’s a secret.", "É segredo."), () =>
                     SelfiTalk(selfi, 0, "I just gave him an egg.", "Acabei de dar um ovo a ele.", GhoshReact)));
         }
 
-        private void FinishSelfiEggVisit()
+        private void FinishSelfiEggVisit(NPCController selfi, NPCController ghosh = null)
         {
+            if (ghosh) ghosh.gameObject.SetActive(false);
             ClearSelfiEggGuest();
+            TownSaveVariables.SetInt(SelfiEggDepartureDayKey, StoryDay);
             AdvanceTownStory("selfi", SelfiNailRumor);
+            if (selfi) StartCoroutine(TurnSelfiAfterEgg(selfi));
+        }
+
+        private const string SelfiEggDepartureDayKey = StoryPrefix + "selfi.eggDepartureDay";
+        private static bool SelfiHomeAfterEggToday => TownSaveVariables.GetInt(SelfiEggDepartureDayKey, -1) == StoryDay;
+
+        private System.Collections.IEnumerator TurnSelfiAfterEgg(NPCController selfi)
+        {
+            yield return null;
+            if (!selfi) yield break;
+            Vector3 away = _player ? selfi.transform.position - _player.transform.position : Vector3.back;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.001f) away = Vector3.back;
+            selfi.enabled = false;
+            selfi.transform.rotation = Quaternion.LookRotation(away);
+            selfi.GetComponent<ActorLocomotionView>()?.Present(away, 0f, false);
+            yield return new WaitForSecondsRealtime(0.35f);
+
+            if (selfi)
+            {
+                selfi.gameObject.SetActive(false);
+                if (_outdoorSelfi == selfi)
+                {
+                    _outdoorSelfi = null;
+                    if (_area == Area.Town && !_interior && _playingMusicCue == SelfiMusicCue) PlayAreaMusic("Town");
+                }
+                RefreshTownNpcCells();
+            }
         }
 
         private void ClearSelfiEggGuest()
@@ -447,28 +477,20 @@ namespace AzureDreamsReimagined
                 return;
             }
 
+            if (BeforeBeldoMorning) { SelfiBeforeBeldo(npc); return; }
+            if (BeldoVisionMorning("selfi")) { SelfiAfterBeldoVision(npc); return; }
+
             // TOWN.BIN 0x41649B–0x41699C, the bedroom and farewell scenes.
-            void AskAboutLeaving() => SelfiAsk(npc, 0, "Are you on your way out?", "Já está de saída?",
-                (T("I’m going.", "Já vou."), () => SelfiTalk(npc, 0, "Take care, see you later.\nMr. {name}.",
-                    "Cuide-se. Até mais,\nSr. {name}.")),
-                (T("I’m not going yet.", "Ainda não vou sair."), () => SelfiTalkSequence(npc, null,
-                    new SelfiStoryLine(0, "Oh my! What are you doing!? You’re embarrassing me!",
-                        "Minha nossa! O que está fazendo!? Você está me deixando sem graça!"),
-                    new SelfiStoryLine(0, "Well then, watch my beautiful body as you wish, get down on your knees,",
-                        "Pois bem, contemple minha beleza à vontade, ajoelhe-se,"),
-                    new SelfiStoryLine(0, "and when I put my foot forward.", "e quando eu puser o pé à frente."),
-                    new SelfiStoryLine(0, "Oh! I was being my imaginary self, that was not the real me.",
-                        "Ah! Eu estava fantasiando, aquela não era eu de verdade."),
-                    new SelfiStoryLine(0, "Good Luck!", "Boa sorte!"))));
+            // "Are you on your way out?" is asked in the living room (TowerGameController.HomeGirlfriends.cs).
+            void WaitInLivingRoom() => SelfiTalk(npc, 0, "I’ll be waiting in the living room.", "Vou esperar na sala.");
 
             SelfiAsk(npc, 0, "Good morning, Mr. {name}.\nDo you still feel sleepy?",
                 "Bom dia, Sr. {name}.\nAinda está com sono?",
-                (T("I’m sleepy.", "Estou com sono."), () => SelfiTalkSequence(npc, AskAboutLeaving,
+                (T("I’m sleepy.", "Estou com sono."), () => SelfiTalkSequence(npc, WaitInLivingRoom,
                     new SelfiStoryLine(0, "You must still be quite exhausted. Let me do something about it.",
                         "Você ainda deve estar exausto. Deixe-me fazer algo a respeito."),
-                    new SelfiStoryLine(0, "Sweet dreams...", "Bons sonhos..."),
-                    new SelfiStoryLine(0, "I’ll be waiting in the living room.", "Vou esperar na sala."))),
-                (T("No, I’m not sleepy", "Não, não estou com sono."), AskAboutLeaving));
+                    new SelfiStoryLine(0, "Sweet dreams...", "Bons sonhos..."))),
+                (T("No, I’m not sleepy", "Não, não estou com sono."), WaitInLivingRoom));
         }
 
         private bool SelfiPoolStory(NPCController npc) => SelfiTalkSequence(npc, null, // TOWN.BIN 0x535BC9.

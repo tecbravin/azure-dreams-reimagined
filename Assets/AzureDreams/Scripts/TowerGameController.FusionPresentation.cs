@@ -231,7 +231,7 @@ namespace AzureDreamsReimagined
         private void DrawFusionStatusWindows(float width)
         {
             if (!_fusionPlaying || _fusionWindows.Count == 0 || _area != Area.Tower) return;
-            const float windowWidth = 288f, windowHeight = 212f;
+            const float windowWidth = 288f, windowHeight = 320f;
             if (_fusionWindows.Count == 1)
             {
                 var window = _fusionWindows[0];
@@ -252,7 +252,7 @@ namespace AzureDreamsReimagined
             if (window?.Actor == null) return;
             DrawDialogueFrame(panel);
             var actor = window.Actor;
-            DrawFamiliarStatus(panel, window.Name, actor, actor.Hp, actor.MaxHp, actor.CurrentAttack, actor.CurrentDefense);
+            DrawFamiliarStatus(new Rect(panel.x, panel.y, panel.width, 320f), window.Name, actor, actor.Hp, actor.MaxHp, actor.CurrentAttack, actor.CurrentDefense);
         }
 
         private static Vector3 FlatDirection(Vector3 direction, Vector3 fallback)

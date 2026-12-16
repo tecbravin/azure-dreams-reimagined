@@ -33,6 +33,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from koh_hd_base import scale2x  # noqa: E402
 
 BASES = {
+    'slot81': dict(kind='grid', bank='slot81', title='Casino blue-haired bunny attendant',
+                   notes='Slot 81: TOWN.BIN initializer 0x47e18, tables 0x800d52b4/0x800d52bc. '
+                         '15 original cels, three unique views; directions 0/2 mirror at runtime. '
+                         'Red bunny bodice, black tights, navy-blue side bunches and ivory costume ears. '
+                         'HD installed by Tools/install_slot81_hd.py; preserve native idle/walk timing.'),
     'beldo_arm': dict(kind='packed', src='Tower/Retail/Beldo/Boss', canvas=96, pivot=(48, 84),
                       clips=['stand2', 'attack2', 'laugh2', 'fusion', 'summon', 'stand3', 'walk3', 'attack3',
                              'laugh3', 'spell3', 'sword'],

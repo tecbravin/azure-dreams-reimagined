@@ -13,13 +13,26 @@ namespace AzureDreamsReimagined
         private Vector3 _nicoGhoshDeparture;
         private const string NicoCheroArrivedKey = StoryPrefix + "nico.chero_arrived";
 
+        // F_sero_end (5213) is set by NicoCheroApology. Stage fallback supports saves
+        // written before the native completion flag was mirrored by this port.
+        private static bool HasCompletedCheroEvent(int nicoStage, bool eventEnded) =>
+            eventEnded || nicoStage >= NicoConfessionWake;
+
+        private bool CheroEventCompleted => HasCompletedCheroEvent(StoryStage("nico"),
+            TownRetailScriptFlags.CreatePersistent().IsFlagSet(NicoCheroEndedFlag));
+
         private bool HandleNicoCheroArrival()
         {
             if (_area != Area.Town || _interior || !_player || _storySpeaker || _inventoryOpen || _settingsOpen ||
-                StoryStage("nico") != NicoCheroIntroduction || !StoryNewDay("nico") ||
-                TownSaveVariables.GetBool(NicoCheroArrivedKey)) return false;
+                StoryStage("nico") != NicoCheroIntroduction || !StoryNewDay("nico")) return false;
             var chero = FindStoryActor("chero");
-            if (!chero || Vector3.Distance(_player.transform.position, chero.transform.position) > 5f) return false;
+            var entrance = chero ? chero.transform.position : CellPosition(TownResidentPlacementCatalog.GetTownCells("chero")[0]);
+            if (HorizontalDistanceSquared(_player.transform.position, entrance) > 25f) return false;
+            // The proximity trigger must not require a visible actor waiting in town.
+            if (!chero) { SpawnNicoChero(); chero = FindStoryActor("chero"); }
+            if (!chero) return false;
+            // Resume an interrupted arrival instead of leaving stage10 without an actor or replaying its walk.
+            if (TownSaveVariables.GetBool(NicoCheroArrivedKey)) return NicoStory(chero);
             TownSaveVariables.SetBool(NicoCheroArrivedKey, true);
             TownSaveVariables.Save();
             StartCoroutine(PlayNicoCheroArrival(chero));

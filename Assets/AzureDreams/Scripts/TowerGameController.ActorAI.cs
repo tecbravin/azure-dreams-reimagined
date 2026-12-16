@@ -284,6 +284,10 @@ namespace AzureDreamsReimagined
                 var blue = _blueCollarAlly;
                 if (blue != null && blue.View && blue.Actor.Hp > 0 && !IsSubmerged(blue.Actor) &&
                     !_manoevaDisguised.ContainsKey(blue.Actor)) Consider(blue.Actor, blue.Cell);
+                if (HuntsMonsters(creature.Actor))
+                    for (int i = 0; i < _creatures.Count; i++)
+                        if (CanBeHunted(_creatures[i], creature.Actor))
+                            Consider(_creatures[i].Actor, PlannedCell(_creatures[i].Actor, _creatures[i].Cell));
             }
             target = best;
             targetCell = bestCell;

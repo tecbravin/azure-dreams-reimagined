@@ -61,6 +61,8 @@ namespace AzureDreamsReimagined.Editor
         private static bool HasClassicCounterpart(string mediaRoot, string relative)
         {
             if (File.Exists(Path.Combine(mediaRoot, relative))) return true;
+            if (Path.GetFullPath(mediaRoot) == Path.GetFullPath(MediaRoot) &&
+                File.Exists(Path.Combine("Assets/AzureDreams/Resources/BaseGameMedia", relative + ".bytes"))) return true;
             if (!relative.StartsWith("Music/", StringComparison.Ordinal)) return false;
             string stem = Path.Combine(mediaRoot, Path.ChangeExtension(relative, null));
             return File.Exists(stem + ".ogg") || File.Exists(stem + ".mp3");

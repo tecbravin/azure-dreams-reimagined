@@ -94,7 +94,7 @@ namespace AzureDreamsReimagined
                 Time.deltaTime / (target > _flameFireExtinguish ? FlameFireDimSeconds : FlameFireReigniteSeconds));
             _flameFireProperties.SetVector(FlameMotionId,
                 new Vector4(AnimationTime, _renderer.color.a, _flameFirePhase, _flameFireExtinguish));
-            _flameFire.SetPropertyBlock(_flameFireProperties);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_flameFire, _flameFireProperties);
         }
 
         private void CreateFlameFire()

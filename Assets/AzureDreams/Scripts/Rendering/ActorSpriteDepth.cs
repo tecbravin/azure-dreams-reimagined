@@ -5,7 +5,7 @@ namespace AzureDreamsReimagined.Rendering
 {
     /// <summary>Depth-correct billboards without changing their screen proportions or collisions.</summary>
     [DefaultExecutionOrder(10000), DisallowMultipleComponent]
-    public sealed class ActorSpriteDepth : MonoBehaviour
+    public sealed partial class ActorSpriteDepth : MonoBehaviour
     {
         private static readonly int ZWrite=Shader.PropertyToID("_ActorZWrite");
         private static readonly int Anchor=Shader.PropertyToID("_ActorDepthAnchor");
@@ -49,6 +49,7 @@ namespace AzureDreamsReimagined.Rendering
         private static readonly int DepthBiasId=Shader.PropertyToID("_ActorDepthBias");
         private KohSpriteView _koh;
         private bool _layeredActor;
+        internal int HierarchyRefreshes { get; private set; }
         // Object.name allocates a new string on every read; LateUpdate runs per sprite, per frame.
         private static readonly Dictionary<Shader,string> ShaderNames=new();
         private static string ShaderName(Shader shader)
@@ -56,10 +57,11 @@ namespace AzureDreamsReimagined.Rendering
             if(!ShaderNames.TryGetValue(shader,out var name)) ShaderNames[shader]=name=shader.name;
             return name;
         }
-        private const int RescanInterval=4;
+        private const float HierarchyRecoveryInterval=2f;
         private readonly List<SpriteRenderer> _sprites=new();
         private int _scannedHierarchyCount=-1;
-        private int _rescanCountdown;
+        private bool _hierarchyDirty=true;
+        private float _nextHierarchyRecovery;
         private static int s_staggerSeed;
         private readonly int _stagger=s_staggerSeed++&3;
         private MaterialPropertyBlock _properties;
@@ -68,18 +70,34 @@ namespace AzureDreamsReimagined.Rendering
         private float? _lyingSurfaceHeight;
         private bool _seated;
         private Vector3 _seatDepthOffset;
+        private bool _furnitureCached;
+        private Vector3 _furnitureInput, _furnitureOutput, _furnitureForward, _furnitureSide;
+        private float _furnitureWidth;
+        private TownInteriorScene _cachedInterior;
+        private TownInteriorScene.FurnitureSurface[] _cachedAuthored;
+        private int _cachedCapturedCount;
+        private int _cachedFurnitureVersion;
+        internal int FurnitureAnchorRebuilds { get; private set; }
+        private Rect _cachedLayout;
         internal void SetSeated(bool seated,Vector3 depthOffset) { _seated=seated;_seatDepthOffset=depthOffset; }
-        internal void SetInterior(TownInteriorScene interior) => _interior=interior;
+        internal void SetInterior(TownInteriorScene interior) { _interior=interior; _furnitureCached=false; }
         // Window actors belong to the facade plane, even while their artwork
         // faces the camera. Ordinary actors keep their usual upright depth.
         internal void SetFacadeNormal(Vector3 normal) => _facadeNormal=normal.normalized;
         internal void SetLyingSurface(float? height) => _lyingSurfaceHeight = height;
         internal bool IsSeated => _seated;
         internal bool OnFacade => _facadeNormal!=Vector3.zero;
+        internal bool IgnoreCloudShadow { get; set; }
+        internal bool SoftenFaceShadows { get; set; }
+        private static readonly int FaceFillId = Shader.PropertyToID("_FaceFill");
+        private static readonly int IgnoreCloudShadowId = Shader.PropertyToID("_IgnoreCloudShadow");
 
         // Every depth-corrected actor (Koh, familiars, monsters, residents) also gets its ground shadow.
         private void OnEnable()
         {
+            _hierarchyDirty=true;
+            _depthProperties.Clear();
+            _nextHierarchyRecovery=Time.unscaledTime+1f+_stagger*.2f;
             // Koh's hands/equipment and the separate bike/rider cards intentionally overlap.
             // Their sortingOrder composes the artwork; equal-depth writes would fight that order.
             _koh=GetComponentInChildren<KohSpriteView>(true);
@@ -91,10 +109,42 @@ namespace AzureDreamsReimagined.Rendering
             if(!TryGetComponent<ActorGroundShadow>(out _)) gameObject.AddComponent<ActorGroundShadow>();
         }
 
+        private void OnTransformChildrenChanged() => _hierarchyDirty=true;
+
+        internal void MarkHierarchyDirty() => _hierarchyDirty=true;
+
+        private void RefreshHierarchy()
+        {
+            GetComponentsInChildren(true,_sprites);
+            _monster=GetComponentInChildren<MonsterTurnSpriteView>(true);
+            _volume=_monster || GetComponentInChildren<KewneSpriteView>(true);
+            // These classifiers affect depth writing; refresh them with the visual cache so
+            // equipment or a bike component attached after OnEnable gets the right depth path.
+            _koh=GetComponentInChildren<KohSpriteView>(true);
+            _layeredActor=_koh || GetComponent<AuraBikeSpriteView>();
+            _scannedHierarchyCount=transform.hierarchyCount;
+            HierarchyRefreshes++;
+            _nextHierarchyRecovery=Time.unscaledTime+HierarchyRecoveryInterval+_stagger*.2f;
+
+            // Existing sprite objects can be toggled by animation banks without changing
+            // hierarchyCount. A tiny relay turns those state changes into an immediate refresh.
+            // Component additions on an existing Transform are still caught by the recovery scan.
+            foreach(var sprite in _sprites)
+            {
+                if(!sprite) continue;
+                if(!sprite.TryGetComponent<ActorHierarchyDirtyRelay>(out _))
+                    sprite.gameObject.AddComponent<ActorHierarchyDirtyRelay>();
+            }
+            // Adding a relay invokes OnEnable synchronously; that invalidation is covered by
+            // this scan, so clear it after relays are installed to avoid a duplicate scan next frame.
+            RefreshPropertyOwners();
+            _hierarchyDirty=false;
+        }
+
         private Vector3 FurnitureDepthAnchor(Vector3 anchor)
         {
             if(!_interior) return anchor;
-            var camera=Camera.main;
+            var camera=ActorVisualBudget.Camera;
             if(!camera) return anchor;
             var forward=camera.transform.forward;forward.y=0f;
             if(forward.sqrMagnitude<.001f) return anchor;
@@ -105,18 +155,29 @@ namespace AzureDreamsReimagined.Rendering
                 if(sprite && sprite.enabled && sprite.sprite)
                     halfWidth=Mathf.Max(halfWidth,sprite.sprite.bounds.extents.x*Mathf.Abs(sprite.transform.lossyScale.x));
             halfWidth=Mathf.Min(halfWidth,1.2f);
+            var authored=_interior.AuthoredFurnitureSurfaces;
+            int capturedCount=_interior.CapturedFurnitureSurfaces.Count;
+            var layout=_interior.MapLayoutFootprint(new Rect(0f,0f,1f,1f));
+            if(_furnitureCached && _cachedInterior==_interior && _cachedAuthored==authored &&
+                _cachedCapturedCount==capturedCount && _cachedFurnitureVersion==_interior.FurnitureDepthVersion && _cachedLayout==layout &&
+                _furnitureInput==anchor && _furnitureWidth==halfWidth &&
+                _furnitureForward==forward && _furnitureSide==side) return _furnitureOutput;
+            _furnitureCached=true; _cachedInterior=_interior; _cachedAuthored=authored;
+            FurnitureAnchorRebuilds++;
+            _cachedCapturedCount=capturedCount; _cachedLayout=layout;
+            _cachedFurnitureVersion=_interior.FurnitureDepthVersion;
+            _furnitureInput=anchor; _furnitureWidth=halfWidth; _furnitureForward=forward; _furnitureSide=side;
             float clearance=0f;
             var point=new Vector2(anchor.x,anchor.z);
             var ahead=new Vector2(forward.x,forward.z);
             var right=new Vector2(side.x,side.z);
             // Two plain loops: the yield-based FurnitureSurfaces() allocated per actor, per frame.
-            var authored=_interior.AuthoredFurnitureSurfaces;
             if(authored!=null)
                 foreach(var surface in authored)
                     clearance=FurnitureClearance(surface,anchor,point,ahead,right,halfWidth,clearance);
             foreach(var surface in _interior.CapturedFurnitureSurfaces)
                 clearance=FurnitureClearance(surface,anchor,point,ahead,right,halfWidth,clearance);
-            return anchor-forward*clearance;
+            return _furnitureOutput=anchor-forward*clearance;
         }
 
         private float FurnitureClearance(TownInteriorScene.FurnitureSurface surface,Vector3 anchor,Vector2 point,
@@ -152,21 +213,15 @@ namespace AzureDreamsReimagined.Rendering
 
         private void LateUpdate()
         {
-            // Lists avoid garbage; include visuals created/replaced by animation banks.
-            // Walking the hierarchy every frame for every actor is wasted work: re-scan when
-            // the hierarchy size changes (new/removed child objects) and, for components
-            // added to existing objects, every few frames (staggered between actors).
-            int hierarchyCount=transform.hierarchyCount;
-            if(hierarchyCount!=_scannedHierarchyCount || --_rescanCountdown<=0)
-            {
-                GetComponentsInChildren(true,_sprites);
-                _monster=GetComponentInChildren<MonsterTurnSpriteView>(true);
-                _volume=_monster || GetComponentInChildren<KewneSpriteView>(true);
-                _scannedHierarchyCount=hierarchyCount;
-                _rescanCountdown=RescanInterval+_stagger;
-            }
-            _properties ??= new MaterialPropertyBlock();
             if(_flash>0f) _flash=Mathf.Max(0f,_flash-Time.deltaTime*7f);
+            if(!ActorVisualBudget.IsVisible(new Bounds(transform.position,Vector3.one*6f))) return;
+            // Keep the cheap structural count check so new/removed child objects are picked
+            // up immediately. Component changes on an existing Transform use a rare recovery
+            // scan (2s) plus relays on sprite objects for enable/disable and reparent events.
+            int hierarchyCount=transform.hierarchyCount;
+            if(_hierarchyDirty || hierarchyCount!=_scannedHierarchyCount || Time.unscaledTime>=_nextHierarchyRecovery)
+                RefreshHierarchy();
+            _properties ??= new MaterialPropertyBlock();
             // All body pieces share one physical depth plane. A separate head
             // origin would leave its entire card behind nearby furniture.
             var anchor=transform.position;
@@ -213,15 +268,35 @@ namespace AzureDreamsReimagined.Rendering
                     }
                     if(sprite.sharedMaterial!=material) sprite.sharedMaterial=material;
                 }
+                var frame = sprite.sprite;
+                PropertyStamps.TryGetValue(sprite, out var stamp);
+                var inputs = new DepthProperties
+                {
+                    anchor = anchor, normal = depthNormal, flash = _flash, flashColor = _flashColor,
+                    water = _waterClip, ignoreCloud = IgnoreCloudShadow ? 1f : 0f,
+                    breath = _monster && AssetMode.IsReimagined ? .03f : 0f,
+                    volume = _volume && !IgnoreCloudShadow && AssetMode.IsReimagined ? 1f : 0f,
+                    frame = frame, material = sprite.sharedMaterial, revision = stamp != null ? stamp.revision : 0,
+                    face = SoftenFaceShadows ? new Vector4(frame.rect.y / frame.texture.height,
+                        (float)frame.texture.height / frame.rect.height, 1f, 0f) : Vector4.zero
+                };
+                if (_depthProperties.TryGetValue(sprite, out var previous) && previous.Same(in inputs))
+                { PropertyUploadsSkipped++; continue; }
+                using var uploadMarker = PropertyUploadMarker.Auto();
                 sprite.GetPropertyBlock(_properties);
-                _properties.SetVector(Anchor,anchor);
-                _properties.SetVector(DepthNormal,depthNormal);
-                _properties.SetFloat(FlashId,_flash);
-                _properties.SetColor(FlashColorId,_flashColor);
-                _properties.SetFloat(WaterClipId,_waterClip);
-                _properties.SetFloat(BreathId,_monster && AssetMode.IsReimagined ? .03f : 0f);
-                _properties.SetFloat(HdVolumeId,_volume && AssetMode.IsReimagined ? 1f : 0f);
+                _properties.SetVector(Anchor, inputs.anchor);
+                _properties.SetVector(DepthNormal, inputs.normal);
+                _properties.SetFloat(FlashId, inputs.flash);
+                _properties.SetFloat(IgnoreCloudShadowId, inputs.ignoreCloud);
+                _properties.SetVector(FaceFillId, inputs.face);
+                _properties.SetColor(FlashColorId, inputs.flashColor);
+                _properties.SetFloat(WaterClipId, inputs.water);
+                _properties.SetFloat(BreathId, inputs.breath);
+                _properties.SetFloat(HdVolumeId, inputs.volume);
                 sprite.SetPropertyBlock(_properties);
+                if (stamp != null) inputs.revision = ++stamp.revision;
+                _depthProperties[sprite] = inputs;
+                PropertyUploads++;
             }
         }
 
@@ -234,6 +309,8 @@ namespace AzureDreamsReimagined.Rendering
             LayeredMaterials.Clear();
             foreach(var material in LayeredBodyMaterials.Values) if(material) Destroy(material);
             LayeredBodyMaterials.Clear();
+            PropertyStamps.Clear();
+            _propertyRegistrationEpoch++;
             GeneratedSource.Clear();
             ShaderNames.Clear();
         }

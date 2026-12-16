@@ -132,7 +132,7 @@ namespace AzureDreamsReimagined
             _auraBike.transform.position = position;
             _generated.Add(_auraBike);
             _auraBikeView = _auraBike.AddComponent<AuraBikeSpriteView>();
-            _auraBikeView.Initialize(GeneralStoreOwned("booster") > 0);
+            _auraBikeView.Initialize();
             var dust=new GameObject("Aura Bike acceleration dust");
             dust.transform.SetParent(transform,false);
             _generated.Add(dust);

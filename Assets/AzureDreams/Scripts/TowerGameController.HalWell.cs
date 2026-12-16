@@ -79,7 +79,10 @@ namespace AzureDreamsReimagined
                 {
                     if (Application.isPlaying) Destroy(r.Mesh); else DestroyImmediate(r.Mesh);
                 }
-                Debug.LogWarning("[HalWell] unexpected triangle count " + removed + "; well kept.");
+                Debug.LogWarning("[HalWell] removal validation failed: triangles=" + removed +
+                    " (maximum 152), grass sample vertices=" + grassVertices.Count +
+                    " (expected 6), grass material=" + (grassMaterial ? grassMaterial.name : "missing") +
+                    "; well kept.");
                 return;
             }
             foreach (var r in replacements)

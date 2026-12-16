@@ -1,0 +1,68 @@
+/* Startup only: count streamed bytes without cloning or buffering a second package. */
+(function (global) {
+  'use strict';
+  var bytes = 0, percent = 0, output, advice, lastPaint = 0;
+  var language = navigator.language || '';
+  try { language = localStorage.getItem('azure-game-language') || language; } catch (_) {}
+  var pt = /^pt/i.test(language), es = /^es/i.test(language);
+  var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var mobile = ios || /Android/i.test(navigator.userAgent);
+  function paint(force) {
+    var now = performance.now();
+    if (!force && now - lastPaint < 150) return;
+    lastPaint = now;
+    if (output) output.textContent = Math.round(percent * 100) + '% · ' +
+      (bytes / 1048576).toFixed(1) + (es ? ' MB cargados' : pt ? ' MB carregados' : ' MB loaded');
+  }
+  function install(config) {
+    output = document.getElementById('azure-download');
+    var rotate = document.getElementById('azure-rotate');
+    if (es && rotate) rotate.textContent = 'Gira el dispositivo';
+    advice = document.getElementById('azure-download-advice');
+    if (output) output.style.cssText = 'color:white;text-align:center;margin:12px;white-space:nowrap;font:16px sans-serif';
+    if (advice && mobile) {
+      advice.style.cssText = 'color:white;text-align:center;max-width:300px;font:14px sans-serif';
+      advice.textContent = es ? 'Primera visita: usa Wi-Fi si puedes. La descarga puede ser grande.' : pt ? 'Primeiro acesso: prefira Wi-Fi. O download pode ser grande.' :
+        'First visit: use Wi-Fi if possible. This can be a large download.';
+    }
+    var fetchOriginal = global.fetch;
+    var urls = [config.dataUrl, config.codeUrl, config.frameworkUrl].filter(Boolean).map(function (u) { return new URL(u, document.baseURI).href; });
+    if (fetchOriginal && global.ReadableStream && global.Response) global.fetch = function (input, options) {
+      var url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, document.baseURI).href;
+      if (urls.indexOf(url) < 0) return fetchOriginal.call(this, input, options);
+      return fetchOriginal.call(this, input, options).then(function (response) {
+        if (!response.ok || !response.body) return response;
+        var reader = response.body.getReader();
+        var body = new ReadableStream({
+          pull: function (controller) {
+            return reader.read().then(function (part) {
+              if (part.done) { controller.close(); paint(true); return; }
+              bytes += part.value.byteLength; paint(false); controller.enqueue(part.value);
+            }).catch(function (error) { controller.error(error); });
+          },
+          cancel: function (reason) { return reader.cancel(reason); }
+        });
+        var counted = new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
+        // Unity's loader may consult the original URL when reporting or caching a response.
+        Object.defineProperty(counted, 'url', { value: response.url });
+        Object.defineProperty(counted, 'redirected', { value: response.redirected });
+        return counted;
+      });
+    };
+    paint(true);
+    if (!ios || navigator.standalone || global.matchMedia('(display-mode: standalone)').matches) return;
+    try { if (localStorage.getItem('azure-ios-home-tip')) return; } catch (_) {}
+    var tip = document.createElement('aside');
+    tip.style.cssText = 'position:fixed;z-index:30;left:5%;right:5%;top:env(safe-area-inset-top,0px);padding:16px;background:#14243bf5;color:white;border:1px solid #d1b467;border-radius:8px;font:16px sans-serif';
+    var text = document.createElement('p');
+    text.textContent = es ? 'Para jugar a pantalla completa en iPhone/iPad, abre el juego en Safari y elige Compartir → Añadir a la pantalla de inicio.' : pt ? 'No iPhone/iPad, para jogar em tela cheia, abra no Safari e use Compartilhar → Adicionar à Tela de Início.' :
+      'On iPhone/iPad, open in Safari and choose Share → Add to Home Screen to play full screen.';
+    var close = document.createElement('button');
+    close.textContent = es ? 'Entendido' : pt ? 'Entendi' : 'Got it';
+    close.style.cssText = 'padding:12px 24px;min-height:44px';
+    close.onclick = function () { tip.remove(); try { localStorage.setItem('azure-ios-home-tip', '1'); } catch (_) {} };
+    tip.appendChild(text); tip.appendChild(close); document.body.appendChild(tip);
+  }
+  global.AzureMobileStartup = { isMobile: mobile, install: install, progress: function (p) { percent = p; paint(true); } };
+})(window);

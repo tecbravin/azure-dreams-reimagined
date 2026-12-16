@@ -145,10 +145,11 @@ namespace AzureDreamsReimagined
                 var result = TeachFamiliarSpell(actor, item, out _);
                 PlayRetailSound(RetailSfx.Restore);
                 if (_area == Area.Tower && _familiar) SpawnFx(_fxMagic, CellPosition(_familiarCell));
-                _message = result == SpellLearnResult.Improved
-                    ? T($"{FamiliarDisplayName}'s {spellName} rose to LV {newLevel}.",
-                        $"{spellName} de {FamiliarDisplayName} subiu para o NÍV {newLevel}.")
-                    : T($"{FamiliarDisplayName} learned {spellName}!", $"{FamiliarDisplayName} aprendeu {spellName}!");
+                string name = TowerCombatName(actor);
+                string learned = result == SpellLearnResult.Improved
+                    ? T($"{name}'s {spellName} rose to LV {newLevel}.", $"{spellName} de {name} subiu para o NÍV {newLevel}.")
+                    : T($"{name} learned {spellName}!", $"{name} aprendeu {spellName}!");
+                _message = JoinTowerMessages(ItemUseMessage(item, name), learned);
                 if(refresh!=null) refresh(); else RefreshInventoryCommands();
             });
             return true;

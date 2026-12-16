@@ -43,7 +43,7 @@ namespace AzureDreamsReimagined
         }
 
         private static Rect CornerSettingsButton(float width,bool town) =>
-            new Rect(width-42f,town ? 15f : 58f,26f,26f);
+            new Rect(width-55f,town ? 15f : 58f,39f,39f);
 
         private GUIContent _cornerSettingsContent;
 

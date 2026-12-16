@@ -53,7 +53,7 @@ namespace AzureDreamsReimagined
                 if (_mobileControls || _rebindingRow >= 0) return false;
                 bool video = _titlePage == TitlePage.Opening ||
                     _prologue is Prologue.BirthFilm or Prologue.StormFilm or Prologue.TowerFilm or Prologue.TimeSkipFilm ||
-                    _homecomingScene == HomecomingScene.Credits ||
+                    _homecomingScene == HomecomingScene.Credits || _towerMoviePlaying ||
                     (_titlePage == TitlePage.Main && Time.unscaledTime - _titleMainStarted < TitleMenuArrivalSeconds);
                 if (video && !_settingsOpen) return false; // single/double clicks there skip the clip
                 return _settingsOpen || _titlePage != TitlePage.Closed || ListMenuOpen || IsDialogueWindowActive ||

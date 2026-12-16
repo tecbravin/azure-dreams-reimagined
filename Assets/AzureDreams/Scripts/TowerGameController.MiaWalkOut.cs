@@ -34,7 +34,7 @@ namespace AzureDreamsReimagined
             var door = RetailTownActorPosition(HomeEntry(_interior), 0f);
             yield return WalkWakeUpVisitor(mia, door);
             if (!mia) yield break;
-            _npcCells.Remove(new Vector2Int(Mathf.RoundToInt(mia.transform.position.x), Mathf.RoundToInt(mia.transform.position.z)));
+            RemoveNpcCell(new Vector2Int(Mathf.RoundToInt(mia.transform.position.x), Mathf.RoundToInt(mia.transform.position.z)));
             mia.gameObject.SetActive(false);
         }
     }

@@ -140,10 +140,10 @@ namespace AzureDreamsReimagined
             }
             // Clay Halo 3.2, Kid/Dragon Abduct-proof; native talent bit in unit_progression.
             if (target == null || HasTalent(target, 0x00020000)) return false;
+            if (!QueueGarudaAbduction(actor, target, cell, targetCell)) return false;
             var name = TowerCombatName(actor);
             var familiarName = TowerCombatName(target);
             AddSpeciesMessage(T($"{name} carries {familiarName} away!", $"{name} levou {familiarName} pelos ares!"));
-            WarpTrapActor(targetCell, target);
             return true;
         }
 
@@ -452,6 +452,7 @@ namespace AzureDreamsReimagined
 
         private void ResetSpeciesActions()
         {
+            ClearSpecialEffectPresentations(cancel: true);
             _actorMinds.Clear();
             _submergedActors.Clear();
             _speciesAiRolls.Clear();
@@ -460,6 +461,8 @@ namespace AzureDreamsReimagined
             _pendingIceBoulders.Clear();
             _manoevaDisguised.Clear();
             _berserkActors.Clear();
+            _monsterMirrors.Clear();
+            _huntedThisPhase.Clear();
             _invisibleActors.Clear();
             _viperCarriedEgg.Clear();
             _enemyStolenItems.Clear();

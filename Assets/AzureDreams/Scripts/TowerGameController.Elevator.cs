@@ -22,6 +22,9 @@ namespace AzureDreamsReimagined
         private Vector3 _elevatorStart, _elevatorRiderStart;
         private float _elevatorElapsed;
         private bool _elevatorAscending;
+        private readonly System.Collections.Generic.List<string> _ascentArt = new();
+        private int _nextAscentArt;
+        private double _ascentArtDeadline;
         private bool _quakeAscending;
         private int _floorStartTurn;
         private float _towerShakeStartedAt = float.NegativeInfinity;
@@ -177,8 +180,10 @@ namespace AzureDreamsReimagined
         {
             PrewarmBeldoFloorAssets(_floor + 1); // 30 -> 31 (vision) and 39 -> 40 (fight)
             _elevatorAscending = true;
+            HideTowerTransitionControls();
             _quakeAscending = fromQuake;
             _elevatorElapsed = 0f;
+            PrepareElevatorDestinationArt();
             _elevatorRiderStart = _player.transform.position;
             if (_elevatorPlatform) _elevatorStart = _elevatorPlatform.position;
             _playerLocomotion?.Present(Vector3.zero, 0f, false);
@@ -204,6 +209,8 @@ namespace AzureDreamsReimagined
         private void TickElevatorAscent(float deltaTime)
         {
             if (!_elevatorAscending) return;
+            if (_nextAscentArt < _ascentArt.Count && AssetMode.IsReimagined)
+                StreamedTextures.GetForOwner(_ascentArt[_nextAscentArt++], this);
             float previousProgress = Mathf.Clamp01(ElevatorTravelTime / ElevatorAscentDuration);
             _elevatorElapsed += deltaTime;
             float progress = Mathf.Clamp01(ElevatorTravelTime / ElevatorAscentDuration);
@@ -219,12 +226,81 @@ namespace AzureDreamsReimagined
             if (_player) _player.transform.position = _elevatorRiderStart + rise;
             PresentElevatorFamiliars(deltaTime / TowerAnimationSpeed * RetailFrameRate);
             if (progress < 1f) return;
+            if (WaitForElevatorDestinationArt()) return;
             _elevatorAscending = false;
-            CompleteElevatorAscent();
+            bool keepFallback = false;
+            if (AssetMode.IsReimagined)
+                foreach (string path in _ascentArt)
+                    if (!StreamedTextures.IsLoaded(path)) { keepFallback = true; break; }
+            try
+            {
+                CompleteElevatorAscent();
+                if (keepFallback) HoldInitialTowerMonsterArt();
+            }
+            finally { ReleaseElevatorDestinationArt(); }
+        }
+
+        private void PrepareElevatorDestinationArt()
+        {
+            ReleaseElevatorDestinationArt();
+            if (!StreamedTextures.Async || !AssetMode.IsReimagined || _ascendToSecondTower) return;
+            if (InSecondTower)
+            {
+                // Only these groups carry forward. Leave the destination's fresh rolls to floor setup.
+                if (_secondTowerGroupsFloor == _floor)
+                {
+                    MonsterTurnSpriteView.CollectStreamedHdPresentation((int)_secondTowerGroups[2], _ascentArt);
+                    MonsterTurnSpriteView.CollectStreamedHdPresentation((int)_secondTowerGroups[3], _ascentArt);
+                }
+                return;
+            }
+            int destination = _floor + 1;
+            if (TowerFloorRules.AllowsRandomMonsters(destination))
+                foreach (var species in TowerEncounterTable.FloorSpecies(destination))
+                    MonsterTurnSpriteView.CollectStreamedHdPresentation((int)species, _ascentArt);
+            if (destination == 31 || destination == TowerFloorRules.BeldoFloor)
+                MonsterTurnSpriteView.CollectStreamedHdPresentation((int)BeldoBossSpecies, _ascentArt);
+            if (destination == TowerFloorRules.BeldoFloor && StreamedTextures.Handles(BeldoResources + "BossHD"))
+                _ascentArt.Add(BeldoResources + "BossHD");
+        }
+
+        private bool WaitForElevatorDestinationArt()
+        {
+            if (_ascentArt.Count == 0 || !AssetMode.IsReimagined) return false;
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (_ascentArtDeadline == 0d) _ascentArtDeadline = now + StreamedRevealGraceSeconds;
+            if (now >= _ascentArtDeadline) return false;
+            return HasUnreadyArrivalArt(_ascentArt);
+        }
+
+        private static bool HasUnreadyArrivalArt(System.Collections.Generic.List<string> paths)
+        {
+            foreach (string path in paths)
+                if (!StreamedTextures.IsLoaded(path) && !StreamedTextures.HasTerminalFailure(path)) return true;
+            return false;
+        }
+
+        private void HoldInitialTowerMonsterArt()
+        {
+            foreach (var creature in _creatures)
+                if (creature.View && creature.View.TryGetComponent<MonsterTurnSpriteView>(out var view))
+                    view.KeepCurrentArtUntilStyleChanges();
+            if (_beldoVision && _beldoVision.TryGetComponent<MonsterTurnSpriteView>(out var vision))
+                vision.KeepCurrentArtUntilStyleChanges();
+        }
+
+        private void ReleaseElevatorDestinationArt()
+        {
+            for (int i = 0; i < _nextAscentArt; i++)
+                StreamedTextures.ReleaseOwnerPath(_ascentArt[i], this);
+            _ascentArt.Clear();
+            _nextAscentArt = 0;
+            _ascentArtDeadline = 0d;
         }
 
         private void ResetElevatorAscent()
         {
+            ReleaseElevatorDestinationArt();
             if (_elevatorAscending && _player) _player.transform.position = _elevatorRiderStart;
             if (_elevatorAscending && !_quakeAscending && _elevatorPlatform) _elevatorPlatform.position = _elevatorStart;
             foreach (var crystal in _elevatorFamiliars) crystal.Release();

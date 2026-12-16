@@ -14,6 +14,7 @@ namespace AzureDreamsReimagined
                 (_towerRun.CurrentState != TowerRunManager.State.InTower &&
                  _towerRun.CurrentState != TowerRunManager.State.Defeat &&
                  _towerRun.CurrentState != TowerRunManager.State.Victory)) return false;
+            ResetWindCrystalCharge();
             if (_carriedItem != null)
             {
                 if (survived && !CreditCoinPickup(_carriedItem))
@@ -49,7 +50,9 @@ namespace AzureDreamsReimagined
             SecondTowerItems.End();
             _message = survived
                 ? T($"You returned with {carried} salvage. You now have {_gold} G.", $"Você voltou com {carried} em tesouros. Agora tem {_gold} G.")
-                : T($"You were rescued from the Tower and kept {reward} G of the {carried} you found.", $"Você foi resgatado da torre e ficou com {reward} G dos {carried} G que encontrou.");
+                : carried == 0
+                    ? T("You were rescued from the Tower and returned empty-handed.", "Você foi resgatado da torre e voltou de mãos vazias")
+                    : T($"You were rescued from the Tower and kept {reward} G of the {carried} you found.", $"Você foi resgatado da torre e ficou com {reward} G dos {carried} G que encontrou.");
             _towerRun.FinishReturn();
             _familiarOrders.Clear();
             if (_starterJoinedThisRun) TownSaveVariables.SetBool("starter_kewne_received", true);
@@ -67,6 +70,7 @@ namespace AzureDreamsReimagined
 
         private void BeginManagedTowerRun()
         {
+            ResetWindCrystalCharge();
             ResetKohProgression();
             for (int i = 0; i < 4; i++) _playerActor.SetStatus(i, 0, 0);
             _completedTowerTurns = 0;

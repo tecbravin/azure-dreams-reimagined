@@ -39,6 +39,7 @@ namespace AzureDreamsReimagined
         internal bool HasRetailRun => _retailFrames != null;
         /// <summary>How far Koh sinks into shallow water (town stream); the part below the surface is clipped.</summary>
         internal float WadeDepth;
+        internal float SwimWaterline => _swimming ? _swimmingWaterHeight : float.NaN;
         internal SpriteRenderer GroundContactSprite => _renderer;
         internal Camera GroundContactCamera => _gameplayCamera;
         internal bool HasBootContact => enabled && !_ridingBike && !_swimming && !_dining && !_sleeping &&
@@ -321,7 +322,7 @@ namespace AzureDreamsReimagined
 
         internal void PresentLift(bool lifting)
         {
-            if (lifting && !_lifting) _liftStartedAt = Time.time;
+            if (lifting && !LiftPoseActive) _liftStartedAt = Time.time;
             _lifting = lifting;
         }
 
@@ -334,13 +335,22 @@ namespace AzureDreamsReimagined
         private Texture2D _swimmingAtlas;
         private Sprite[] _swimmingFrames;
         private float _swimmingStarted, _swimmingWaterHeight;
-        // Bounds in each 64-pixel cel, measured from its top-left corner.
-        // The side cels lie nearly flat, so a horizontal waterline alone
-        // would still show arms and legs next to the head.
-        private static readonly RectInt[] SwimmingHeadBounds =
+        // Neck reference in each 64-pixel cel, measured from its top-left corner.
+        private static readonly RectInt[] SwimmingWaterlineBounds =
         {
-            new(20, 15, 24, 19), new(12, 15, 19, 19), new(11, 13, 20, 20),
-            new(15, 13, 18, 20), new(23, 12, 21, 17)
+            new(18, 15, 28, 19), new(9, 15, 25, 19), new(8, 13, 26, 20),
+            new(12, 13, 24, 20), new(20, 12, 27, 17)
+        };
+
+        // Lowest opaque texel in each Classic swimsuit cel. The HD sheet retains
+        // the same support coordinates at 3x scale.
+        private static readonly int[] SwimsuitSolePixels =
+        {
+            54, 54, 55, 55, 54, 54, 55, 55, 54, 55, 55, 55, 52, 47, 51, 51, 53,
+            55, 55, 55, 54, 53, 53, 55, 55, 55, 55, 56, 55, 53, 48, 50, 51, 53,
+            54, 54, 55, 54, 54, 52, 54, 53, 54, 54, 57, 57, 54, 49, 49, 49, 52,
+            54, 54, 55, 55, 54, 53, 54, 55, 53, 54, 57, 57, 55, 50, 50, 46, 51,
+            53, 53, 55, 55, 54, 53, 55, 55, 54, 55, 57, 57, 55, 51, 50, 49, 50
         };
 
         internal bool PresentSwimsuit(bool wearing)
@@ -360,7 +370,7 @@ namespace AzureDreamsReimagined
                 for (int column = 0; column < AtlasColumns; column++)
                 {
                     int index = row * AtlasColumns + column;
-                    _swimsuitFrames[index] = CreateRetailBodyFrame(atlas, row, column, Vector2Int.zero, null, index);
+                    _swimsuitFrames[index] = CreateRetailBodyFrame(atlas, row, column, Vector2Int.zero, SwimsuitSolePixels, index);
                 }
             }
             _wearingSwimsuit = wearing;
@@ -372,14 +382,14 @@ namespace AzureDreamsReimagined
         {
             if (swimming && !_swimming)
             {
-                if (_swimmingFrames == null) LoadSwimmingHeadFrames();
+                if (_swimmingFrames == null) LoadSwimmingFrames();
                 _swimmingStarted = Time.time;
             }
             _swimmingWaterHeight = waterHeight;
             _swimming = swimming;
         }
 
-        private void LoadSwimmingHeadFrames()
+        private void LoadSwimmingFrames()
         {
             var image = AssetMode.Load<TextAsset>("Town/Retail/koh-swimming");
             var timings = AssetMode.Load<TextAsset>("Town/Retail/koh-swimming-timings");
@@ -396,17 +406,6 @@ namespace AzureDreamsReimagined
                 return;
             }
 
-            var pixels = atlas.GetPixels32();
-            for (int row = 0; row < AtlasRows; row++)
-            for (int column = 0; column < data.columns; column++)
-            for (int y = 0; y < CellSize; y++)
-            for (int x = 0; x < CellSize; x++)
-            {
-                if (SwimmingHeadBounds[row].Contains(new Vector2Int(x, y))) continue;
-                int index = (atlas.height - 1 - row * CellSize - y) * atlas.width + column * CellSize + x;
-                pixels[index] = default;
-            }
-            atlas.SetPixels32(pixels);
             atlas.Apply(false, true);
             _swimTimings = data;
             _swimmingAtlas = atlas;
@@ -700,7 +699,7 @@ namespace AzureDreamsReimagined
         }
 
         private bool UsesReimaginedGait => AssetMode.IsReimagined && _reimaginedLocomotionFrames != null &&
-            _reimaginedLocomotionLayout != null && !_wearingSwimsuit && !_swimming && !_lifting &&
+            _reimaginedLocomotionLayout != null && !_wearingSwimsuit && !_swimming && !LiftPoseActive &&
             !_sleeping && !_dining && !_ridingBike && !_bathPose && !_bagPose && _warmingPhase < 0 &&
             _pushEffort == 0f && _attackProgress < 0f && _levelUpProgress < 0f;
 
@@ -794,7 +793,7 @@ namespace AzureDreamsReimagined
             _renderer.sharedMaterial = _material;
             var textureBinding = new MaterialPropertyBlock();
             textureBinding.SetTexture("_MainTex", _sheet);
-            _renderer.SetPropertyBlock(textureBinding);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, textureBinding);
             _frames = new Sprite[8];
             for (int i = 0; i < _frames.Length; i++)
             {
@@ -941,8 +940,8 @@ namespace AzureDreamsReimagined
             SetHandSprite(ref _leftShield, shieldFrame ? shieldFrame : _shieldIcon, "Koh left-arm shield");
             PresentArchmageGemTint();
             PositionHand(_rightWeapon, false, weaponFrame, 0.255f, 0.20f, 0.43f,
-                handsFree && !(TowerWandEquipped && _lifting) && !(walking && running), swing);
-            PositionHand(_leftShield, true, shieldFrame, 0.195f, 0.22f, 0.39f, handsFree && !_lifting && !(walking && running), 0f);
+                handsFree && !(TowerWandEquipped && LiftPoseActive) && !(walking && running), swing);
+            PositionHand(_leftShield, true, shieldFrame, 0.195f, 0.22f, 0.39f, handsFree && !LiftPoseActive && !(walking && running), 0f);
 
             void PositionHand(SpriteRenderer hand, bool shield, bool retail, float size, float width, float height,
                 bool visible, float attack)
@@ -1042,7 +1041,7 @@ namespace AzureDreamsReimagined
             // from the pivot - chest and head - which reads as breathing rather than a
             // body-wide bounce. ~2.5% stretch, slow (~0.9s half-cycle) pace.
             bool breathing = !_swimming && !_dining && !_sleeping && !_paralyzed && !walking &&
-                !_airborne && !_lifting && _pushEffort == 0f && _attackProgress < 0f && _levelUpProgress < 0f;
+                !_airborne && !LiftPoseActive && _pushEffort == 0f && _attackProgress < 0f && _levelUpProgress < 0f;
             float breathScale = breathing ? 1f + Mathf.Sin(Time.time * PlaybackSpeed * 1.3f) * 0.012f : 1f;
             if (_baseVisualScale.HasValue)
             {
@@ -1085,7 +1084,11 @@ namespace AzureDreamsReimagined
             PresentBody(octant, walking, running);
             var poseOffset = facing.normalized * (_pushEffort * 0.14f) + Vector3.up * (idleBob + jump - WadeDepth);
             var offset = visual.parent.InverseTransformVector(poseOffset);
-            if (_renderer.sprite && _soleClearances.TryGetValue(_renderer.sprite, out float clearance))
+            bool swimsuitOnLand = _wearingSwimsuit && !_swimming && !_sleeping && !LiftPoseActive &&
+                _renderer.sprite && _swimsuitFrames != null;
+            float clearance = 0f;
+            if (_renderer.sprite) _soleClearances.TryGetValue(_renderer.sprite, out clearance);
+            if (!swimsuitOnLand)
                 offset.y += clearance * _visualUnitsPerPixel;
             if (_ridingBike)
             {
@@ -1095,11 +1098,19 @@ namespace AzureDreamsReimagined
                     offset.y += BikeShakeKohReduction * _visualUnitsPerPixel;
             }
             visual.localPosition = (_baseVisualPosition ??= visual.localPosition) + offset;
-            if (_swimming && _swimmingFrames != null && !_sleeping && !_lifting)
+            if (swimsuitOnLand && _inTown)
+            {
+                // Project the measured sole through the pitched billboard, then reconcile it
+                // with the actual town feet anchor. A local pixel lift alone misses that offset.
+                float sole = visual.TransformPoint(Vector3.down * (clearance / RetailPixelsPerUnit)).y;
+                float support = transform.position.y - TowerGameController.TownActorFootOffset;
+                visual.position += Vector3.up * Mathf.Max(0f, support + .035f - sole);
+            }
+            if (_swimming && _swimmingFrames != null && !_sleeping && !LiftPoseActive)
             {
                 int row = AtlasRowByOctant[octant];
                 float cellScale = _renderer.sprite.rect.width / CellSize;
-                float neckY = (CellSize - SwimmingHeadBounds[row].yMax) * cellScale - _renderer.sprite.pivot.y;
+                float neckY = (CellSize - SwimmingWaterlineBounds[row].yMax) * cellScale - _renderer.sprite.pivot.y;
                 float neckWorldY = visual.TransformPoint(Vector3.up * (neckY / _renderer.sprite.pixelsPerUnit)).y;
                 visual.position += Vector3.up * (_swimmingWaterHeight + 0.015f + idleBob - neckWorldY);
             }
@@ -1133,7 +1144,7 @@ namespace AzureDreamsReimagined
                     RetailPixelsPerUnit, new Vector2(40f, 19f)) ?? _diningFrames[index];
                 return;
             }
-            if (_swimming && _swimmingFrames != null && !_sleeping && !_lifting)
+            if (_swimming && _swimmingFrames != null && !_sleeping && !LiftPoseActive)
             {
                 int total=0;foreach(int duration in _swimTimings.ticks)total+=duration;
                 float tick=(Time.time-_swimmingStarted)*60f%Mathf.Max(1,total);int frame=0;
@@ -1144,7 +1155,7 @@ namespace AzureDreamsReimagined
                     RetailPixelsPerUnit, new Vector2(CellSize * 0.5f, 11f), _swimmingFrames) ?? _swimmingFrames[index];
                 return;
             }
-            if (_wearingSwimsuit && _swimsuitFrames != null && !_sleeping && !_lifting)
+            if (_wearingSwimsuit && _swimsuitFrames != null && !_sleeping && !LiftPoseActive)
             {
                 int pose = walking ? 1 + (running && !_swimming ? FramesPerCycle : 0) + Mathf.Clamp((int)_clock, 0, FramesPerCycle - 1) : 0;
                 _renderer.flipX = octant is >= 1 and <= 3;
@@ -1197,9 +1208,9 @@ namespace AzureDreamsReimagined
                 int column = _pushEffort > 0f ? 1 + Mathf.Min(FramesPerCycle / 2, (int)(_pushEffort * FramesPerCycle)) :
                     walking ? 1 + (running ? FramesPerCycle : 0) + (int)_clock : 0;
                 _renderer.flipX = octant >= 1 && octant <= 3;
-                if (_lifting && _liftFrames != null)
+                if (LiftPoseActive && _liftFrames != null)
                 {
-                    float lift = _paralyzed ? 1f : LiftProgress;
+                    float lift = _liftAttemptProgress >= 0f ? Mathf.Min(.999f, 1f - Mathf.Abs(_liftAttemptProgress * 2f - 1f)) : _paralyzed ? 1f : LiftProgress;
                     int columnWhileLifting = lift < 1f ? (int)(lift * HeldIdleColumn) :
                         walking ? HeldWalkColumns[HeldWalkStride] : HeldIdleColumn;
                     int index = AtlasRowByOctant[octant] * LiftColumns + columnWhileLifting;

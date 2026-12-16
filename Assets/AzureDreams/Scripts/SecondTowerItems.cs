@@ -142,7 +142,7 @@ namespace AzureDreamsReimagined
             var names = Names[item.Kind];
             int face = Appearance.TryGetValue(Key(item.Kind, item.Subtype), out int f) ? f : item.Subtype;
             var name = names[face - 1];
-            return GameLanguage.Portuguese ? name.pt : name.en;
+            return GameLanguage.Text(name.en, name.pt);
         }
 
         /// <summary>Identifies the item's whole type (use, Truth Glasses).</summary>

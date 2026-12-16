@@ -43,6 +43,9 @@ namespace AzureDreamsReimagined
         {
             // Every give path asks here, so the Anorexia refusal shares this gate.
             if (RefusesByAnorexia(item, actor)) return true;
+            // In town there is no floor fight for refused food: it simply stays where it was.
+            if (_area == Area.Town && item != null && actor != null && !(IsTrollWeapon(item) && IsTroll(actor)) &&
+                RefusesFood(actor, item)) { ReportRefusedFood(actor, item); return true; }
             if (item?.Kind != ItemKind.Fruit || item.Subtype != 4 || !HasLevaFruit(actor)) return false;
             _message = T("The familiar refuses another Leva Fruit.", "O familiar recusa outra Fruta Leva.");
             return true;
@@ -59,6 +62,7 @@ namespace AzureDreamsReimagined
             var old = actor.Weapon;
             actor.Weapon = WithFlags(item, (byte)(item.Flags & ~(Inventory.WornMask | Inventory.UnrevealedEquipmentFlag)));
             if (old != null) source.AddDungeonItem(OffBody(old));
+            _message = ItemUseMessage(item, TowerCombatName(actor));
             PlayRetailSound(RetailSfx.Equip);
             return true;
         }

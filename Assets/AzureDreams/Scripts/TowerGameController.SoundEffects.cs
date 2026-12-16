@@ -50,6 +50,8 @@ namespace AzureDreamsReimagined
             FallingWeight = 0x612,
             Frog = 0x613,
             TrapTrigger = 0x614,
+            // apply_holy_beam_tile_item.c
+            HolyTile = 0x816,
             TrapSlow = 0x615,
             TrapSleep = 0x520,
             TrapBars = 0x50D,
@@ -84,7 +86,7 @@ namespace AzureDreamsReimagined
         {
             foreach (var sound in new[] { RetailSfx.Cursor, RetailSfx.Confirm, RetailSfx.Cancel, RetailSfx.TitleStart, RetailSfx.TitleOptions,
                          RetailSfx.Hit, RetailSfx.WeaponSwing, RetailSfx.MonsterAttack, RetailSfx.Spell,
-                         RetailSfx.Pickup, RetailSfx.CoinPickup, RetailSfx.Equip, RetailSfx.Eat, RetailSfx.MonsterDefeat, RetailSfx.Jump })
+                         RetailSfx.AttributeIncrease, RetailSfx.LiftFail, RetailSfx.Pickup, RetailSfx.CoinPickup, RetailSfx.Equip, RetailSfx.Eat, RetailSfx.MonsterDefeat, RetailSfx.Jump })
             {
                 var clip = AssetMode.Load<AudioClip>($"Sfx/Retail/{(int)sound:X3}");
                 if (!clip) continue;

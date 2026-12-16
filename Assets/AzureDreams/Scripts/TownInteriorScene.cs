@@ -47,6 +47,9 @@ namespace AzureDreamsReimagined
         // instead of the yield-based FurnitureSurfaces(), which allocates every call.
         internal FurnitureSurface[] AuthoredFurnitureSurfaces => furnitureSurfaces;
         internal List<FurnitureSurface> CapturedFurnitureSurfaces => _capturedFurniture;
+        internal int FurnitureDepthVersion { get; private set; }
+        internal void InvalidateFurnitureDepth() => FurnitureDepthVersion++;
+        private void OnValidate() => InvalidateFurnitureDepth();
         internal IEnumerable<FurnitureSurface> FurnitureSurfaces()
         {
             if(furnitureSurfaces!=null) foreach(var surface in furnitureSurfaces) yield return surface;
@@ -55,6 +58,7 @@ namespace AzureDreamsReimagined
 
         private void RecoverFurnitureSurfaces(Geometry data)
         {
+            InvalidateFurnitureDepth();
             _capturedFurniture.Clear();
             if(data?.vertices==null || data.surfaces==null || !heights) return;
             var ground=heights.bytes;
@@ -230,6 +234,46 @@ namespace AzureDreamsReimagined
 
         private int[][] _capturedTriangles;
 
+        private void RemoveKohHouseBathroomDoorBacking(Geometry data)
+        {
+            if (data?.surfaces == null || data.vertices == null || data.surfaces.Length <= 6) return;
+
+            // In the captured level-one house, the bathroom door panel (surface 6,
+            // page_149_clut_28800) is exactly coplanar with four wall triangles in
+            // surface 3 (page_22_clut_29192). The wall triangles cover the same
+            // 1x2-unit rectangle at x=23, z=13..14, y=0..2 in source coordinates.
+            // Keep the door panel and remove only its hidden backing to prevent
+            // camera-dependent z-fighting. Run before the house's X mirror below.
+            if (data.surfaces[3].triangles == null || data.surfaces[6].triangles == null) return;
+            if (materials == null || materials.Length <= 6 || !materials[3] || !materials[6] ||
+                materials[3].name != "page_22_clut_29192" || materials[6].name != "page_149_clut_28800") return;
+
+            var kept = new List<int>(data.surfaces[3].triangles.Length);
+            int[] triangles = data.surfaces[3].triangles;
+            for (int i = 0; i + 2 < triangles.Length; i += 3)
+            {
+                bool behindBathroomDoor = true;
+                for (int corner = 0; corner < 3; corner++)
+                {
+                    Vector3 vertex = data.vertices[triangles[i + corner]];
+                    if (Mathf.Abs(vertex.x - 23f) > .001f ||
+                        vertex.y < -.001f || vertex.y > 2.001f ||
+                        vertex.z < 12.999f || vertex.z > 14.001f)
+                    {
+                        behindBathroomDoor = false;
+                        break;
+                    }
+                }
+
+                if (behindBathroomDoor) continue;
+                kept.Add(triangles[i]);
+                kept.Add(triangles[i + 1]);
+                kept.Add(triangles[i + 2]);
+            }
+
+            data.surfaces[3].triangles = kept.ToArray();
+        }
+
         /// <summary>
         /// Hides room cells that a purchase replaces (beds and Carpet 3 are map cells in the original):
         /// every captured triangle whose three vertices belong to one of the groups.
@@ -269,6 +313,7 @@ namespace AzureDreamsReimagined
             if (_mesh || !geometry) return;
             var data = JsonUtility.FromJson<Geometry>(geometry.text);
             RecoverFurnitureSurfaces(data);
+            if (interiorId == KohHouseLevelOneId) RemoveKohHouseBathroomDoorBacking(data);
             if (UsesMirroredCoordinateFrame && data.vertices != null)
                 for (int i = 0; i < data.vertices.Length; i++)
                     data.vertices[i] = MapLayoutPosition(data.vertices[i]);
@@ -363,9 +408,13 @@ namespace AzureDreamsReimagined
         }
         private void OnDisable()
         {
+            // A disabled scene component must not keep rendering materials it is about
+            // to destroy. OnEnable rebuilds them and enables the renderer again.
+            if (TryGetComponent<MeshRenderer>(out var renderer)) renderer.enabled = false;
             AssetMode.Changed -= RefreshInteriorObjectStyle;
             StreamedTextures.Ready -= OnStreamedTextureReady;
             ClearPoolBasin();
+            InvalidateFurnitureDepth();
             _capturedFurniture.Clear();
             _activeHomeWallpaperId = null;
             if (_runtimeMaterials != null)
@@ -374,6 +423,8 @@ namespace AzureDreamsReimagined
                     {
                         if (Application.isPlaying) Destroy(material); else DestroyImmediate(material);
                     }
+            // Runtime materials have been detached/destroyed; no renderer needs their HD atlases.
+            StreamedTextures.ReleaseOwner(this);
             _runtimeMaterials = null;
             _interiorObjectBaseTextures = null;
             _interiorObjectBaseShaders = null;

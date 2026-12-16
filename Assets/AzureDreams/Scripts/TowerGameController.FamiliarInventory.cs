@@ -606,17 +606,30 @@ namespace AzureDreamsReimagined
         private void DrawFamiliarInventoryPrompt(float width, float height)
         {
             bool rename = _familiarPrompt == ItemCommand.Rename;
-            var panel = new Rect(width * 0.5f - 140f, height * 0.5f - 56f, 280f, 112f);
+            const float padding = 20f, gap = 14f;
+            float panelWidth = Mathf.Min(440f, width - 32f);
+            float contentWidth = panelWidth - padding * 2f;
+            string heading = rename ? T("Name your familiar", "Nome do familiar")
+                : T("Return the familiar to the hut?", "Enviar o familiar ao alojamento?");
+            string confirm = T("Confirm", "Confirmar"), cancel = T("Cancel", "Cancelar");
+            var textStyle = InventoryFitStyle(_messageStyle, 20, true);
+            float headingHeight = Mathf.Max(40f, CachedTextHeight(textStyle, heading, contentWidth) + 12f);
+            float buttonWidth = (contentWidth - gap) * .5f;
+            float buttonHeight = Mathf.Max(44f, Mathf.Max(
+                CachedTextHeight(textStyle, confirm, buttonWidth - 10f),
+                CachedTextHeight(textStyle, cancel, buttonWidth - 10f)) + 12f);
+            float fieldHeight = Mathf.Max(44f, _bodyStyle.lineHeight + 16f);
+            float panelHeight = padding * 2f + headingHeight + gap + buttonHeight + (rename ? fieldHeight + gap : 0f);
+            var panel = new Rect((width - panelWidth) * .5f, (height - panelHeight) * .5f, panelWidth, panelHeight);
             DrawDialogueFrame(panel);
-            CrispLabel(new Rect(panel.x + 12f, panel.y + 10f, 256f, 25f), rename
-                ? T("Name your familiar", "Nome do familiar")
-                : T("Return the familiar to the hut?", "Enviar o familiar ao alojamento?"));
+            DrawHudText(new Rect(panel.x + padding, panel.y + padding, contentWidth, headingHeight), heading, textStyle, dialogue: true);
             if (rename)
-                _familiarNameDraft = NameField(new Rect(panel.x + 12f, panel.y + 38f, 256f, 24f), _familiarNameDraft, 24, null,
+                _familiarNameDraft = NameField(new Rect(panel.x + padding, panel.y + padding + headingHeight + gap, contentWidth, fieldHeight), _familiarNameDraft, 24, _bodyStyle,
                     T("Name your familiar", "Nome do familiar"));
-            if (CrispButton(new Rect(panel.x + 12f, panel.yMax - 36f, 122f, 24f), T("Confirm", "Confirmar")))
+            float buttonY = panel.yMax - padding - buttonHeight;
+            if (DrawInventoryButton(new Rect(panel.x + padding, buttonY, buttonWidth, buttonHeight), confirm, false, textStyle, fitText: false))
                 ConfirmFamiliarInventoryPrompt();
-            if (CrispButton(new Rect(panel.xMax - 134f, panel.yMax - 36f, 122f, 24f), T("Cancel", "Cancelar")))
+            if (DrawInventoryButton(new Rect(panel.xMax - padding - buttonWidth, buttonY, buttonWidth, buttonHeight), cancel, false, textStyle, fitText: false))
                 _familiarPrompt = null;
         }
     }

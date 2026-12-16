@@ -17,6 +17,7 @@ namespace AzureDreamsReimagined
         private static readonly (string Cue, string En, string Pt)[] CheroSongs =
         {
             ("Town", "Town Theme", "Tema da Cidade"),
+            (FortuneTellerMusicCue, "Fortune Teller", "Vidente"),
             ("KohHouseTheme", "Koh's House", "Casa do Koh"),
             ("AngelSong", "Angel's Song", "Canção do Anjo"),
             ("Tower1", "Tower I", "Torre I"),
@@ -60,15 +61,22 @@ namespace AzureDreamsReimagined
                 (T("Not now.", "Agora não."), () => StoryTalk(chero, "Come back anytime. My cello is always ready.",
                     "Volte quando quiser. Meu violoncelo está sempre pronto.")));
 
+        private static bool CheroSongAvailable(string cue) => cue != FortuneTellerMusicCue || AssetMode.IsReimagined;
+
         private void CheroSongPicker(NPCController chero)
         {
-            var choices = new (string Label, System.Action Apply)[CheroSongs.Length + 1];
+            int visibleCount = 0;
+            for (int i = 0; i < CheroSongs.Length; i++)
+                if (CheroSongAvailable(CheroSongs[i].Cue)) visibleCount++;
+            var choices = new (string Label, System.Action Apply)[visibleCount + 1];
+            int choice = 0;
             for (int i = 0; i < CheroSongs.Length; i++)
             {
                 var song = CheroSongs[i];
-                choices[i] = (T(song.En, song.Pt), () => CheroPlaySong(chero, song.Cue, T(song.En, song.Pt)));
+                if (!CheroSongAvailable(song.Cue)) continue;
+                choices[choice++] = (T(song.En, song.Pt), () => CheroPlaySong(chero, song.Cue, T(song.En, song.Pt)));
             }
-            choices[CheroSongs.Length] = (T("Never mind.", "Deixa pra lá."), () => StoryTalk(chero,
+            choices[visibleCount] = (T("Never mind.", "Deixa pra lá."), () => StoryTalk(chero,
                 "Another time, then.", "Fica para outra vez, então."));
             StoryAsk(chero, "Which song shall I play?", "Qual música devo tocar?", choices);
         }

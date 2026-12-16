@@ -4,7 +4,7 @@ using AzureDreamsReimagined.Rendering;
 
 namespace AzureDreamsReimagined
 {
-    // Retail eight-facing Aura Bike commands, including the booster variant.
+    // The base game supplies the same eight-facing HD vehicle for both art styles and booster states.
     public sealed class AuraBikeSpriteView : MonoBehaviour
     {
         [Serializable] private sealed class Sequence { public int[] frames, ticks; }
@@ -19,24 +19,17 @@ namespace AzureDreamsReimagined
             public Clip[] clips;
         }
         private Bank _bank;
-        private Texture2D _loadedAtlas; private TextAsset _loadedData;
         private Sprite[] _sprites;
         private SpriteRenderer _renderer;
         private float _clock;
         private Vector2 _heading = Vector2.down;
         private bool _moving;
-        private bool _booster, _initialized;
         private Camera _camera;
         private static readonly int HdSprite = Shader.PropertyToID("_HdSprite");
         private MaterialPropertyBlock _properties;
         private AuraBikeGroundContact _groundContact;
-        private void OnEnable() { AssetMode.ArtChanged += Reload; StreamedTextures.Ready += OnTextureReady; if (_initialized) Reload(); }
-        private void OnDisable() { AssetMode.ArtChanged -= Reload; StreamedTextures.Ready -= OnTextureReady; }
-        private void OnTextureReady(string path) { if (path == "Town/AuraBike/Bike" || path == "Town/AuraBike/Booster") Reload(); }
-        public void Initialize(bool booster)
+        public void Initialize()
         {
-            _booster = booster;
-            _initialized = true;
             _camera = Camera.main;
             if (!_renderer) _renderer = GetComponent<SpriteRenderer>();
             if (!_renderer) _renderer = gameObject.AddComponent<SpriteRenderer>();
@@ -50,13 +43,14 @@ namespace AzureDreamsReimagined
         }
         private void Reload()
         {
-            if (!_initialized || !_renderer) return;
-            // Booster changes gameplay speed; the approved HD vehicle is shared.
-            string path = "Town/AuraBike/" + (AssetMode.IsClassic && _booster ? "Booster" : "Bike");
-            var atlas = AssetMode.Load<Texture2D>(path);
-            var data = AssetMode.Load<TextAsset>(path);
-            if (!atlas || !data) return;
-            if (_bank != null && atlas == _loadedAtlas && data == _loadedData) return; // ArtChanged also fires for unrelated downloads
+            const string path = "BaseGameData/Town/AuraBike/Bike";
+            var atlas = AssetMode.LoadLocal<Texture2D>(path);
+            var data = AssetMode.LoadLocal<TextAsset>(path);
+            if (!atlas || !data)
+            {
+                Debug.LogError("The base game Aura Bike HD atlas or layout is missing.", this);
+                return;
+            }
             var bank = JsonUtility.FromJson<Bank>(data.text);
             int size = bank.cellSize > 0 ? bank.cellSize : 128;
             int columns = bank.columns > 0 ? bank.columns : 8;
@@ -74,7 +68,6 @@ namespace AzureDreamsReimagined
                 }
             }
             ReleaseFrames();
-            _loadedAtlas = atlas; _loadedData = data;
             _bank = bank;
             _sprites = new Sprite[_bank.frameCount];
             for (int i = 0; i < _sprites.Length; i++)
@@ -91,7 +84,7 @@ namespace AzureDreamsReimagined
             _properties ??= new MaterialPropertyBlock();
             _renderer.GetPropertyBlock(_properties);
             _properties.SetFloat(HdSprite, bank.fullDirections ? 1f : 0f);
-            _renderer.SetPropertyBlock(_properties);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, _properties);
             _clock = 0f;
             RenderFrame(_camera ? _camera.transform.eulerAngles.y : 0f);
         }
@@ -123,6 +116,6 @@ namespace AzureDreamsReimagined
             { if (Application.isPlaying) Destroy(sprite); else DestroyImmediate(sprite); }
             _sprites = null;
         }
-        private void OnDestroy() { AssetMode.ArtChanged -= Reload; ReleaseFrames(); }
+        private void OnDestroy() => ReleaseFrames();
     }
 }

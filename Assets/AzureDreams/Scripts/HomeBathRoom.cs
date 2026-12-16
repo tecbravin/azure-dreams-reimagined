@@ -68,6 +68,7 @@ namespace AzureDreamsReimagined
             internal Vector2 Pivot;      // normalized in the frame, from the bottom left
             internal RectInt Frame;      // pixels, from the top left
             internal float PixelScale = 1f;
+            internal float VerticalOffset;
             internal bool Flip;
             internal GameObject View;
             internal Mesh Mesh;
@@ -488,7 +489,7 @@ namespace AzureDreamsReimagined
             float left = -actor.Pivot.x * frame.width * unit, bottom = -actor.Pivot.y * frame.height * unit;
             float across = frame.width * unit, tall = frame.height * unit;
             if (actor.Flip) left = -(1f - actor.Pivot.x) * frame.width * unit;
-            Vector3 anchor = World(actor.Position);
+            Vector3 anchor = World(actor.Position) + Vector3.up * actor.VerticalOffset;
             Vector3 a = anchor + right * left + up * (bottom + tall);
             Vector3 c = anchor + right * left + up * bottom;
             actor.Mesh.Clear();

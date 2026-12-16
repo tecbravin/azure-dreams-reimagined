@@ -90,11 +90,21 @@ namespace AzureDreamsReimagined
             return new System.Uri(Path.Combine(root, path)).AbsoluteUri;
         }
 
-        private Texture2D StreamPortrait(string path) => string.IsNullOrEmpty(path) ? null : StreamImage("Portraits/" + path + ".png");
+        private Texture2D StreamPortrait(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            if (!_portraitFileKeys.TryGetValue(path, out string file)) _portraitFileKeys[path] = file = "Portraits/" + path + ".png";
+            return StreamImage(file);
+        }
 
-        private Texture2D StreamPortraitFrame(string path, int frame) =>
-            frame == 0 ? StreamPortrait(path) :
-                StreamPortrait(path.Replace("_frame0", "_frame" + frame)) ?? StreamPortrait(path);
+        private Texture2D StreamPortraitFrame(string path, int frame)
+        {
+            if (string.IsNullOrEmpty(path) || frame == 0) return StreamPortrait(path);
+            var key = (path, frame);
+            if (!_portraitFrameKeys.TryGetValue(key, out string alternate))
+                _portraitFrameKeys[key] = alternate = path.Replace("_frame0", "_frame" + frame);
+            return StreamPortrait(alternate) ?? StreamPortrait(path);
+        }
 
         private Texture2D StreamImage(string path, bool exactPath = false)
         {
@@ -106,22 +116,31 @@ namespace AzureDreamsReimagined
             // Reimagined portraits are also shipped as DXT5 blobs (HdArt/Media/..., Tools/build_streamed_media_art.py):
             // about a quarter of the video memory of RGBA32 + mips and no main-thread PNG decode. StreamedTextures owns
             // those textures; the PNG stays in StreamingAssets for the Gallery download and as the fallback.
-            if (resolved.EndsWith(".png", System.StringComparison.Ordinal))
+            if (!_imageBlobKeys.TryGetValue(resolved, out string blobKey))
             {
-                string blobKey = "Media/" + resolved.Substring(0, resolved.Length - 4);
-                if (StreamedTextures.Handles(blobKey)) return StreamedTextures.Get(blobKey);
+                blobKey = resolved.EndsWith(".png", System.StringComparison.Ordinal)
+                    ? "Media/" + resolved.Substring(0, resolved.Length - 4) : null;
+                if (blobKey != null && !StreamedTextures.Handles(blobKey)) blobKey = null;
+                _imageBlobKeys[resolved] = blobKey;
+            }
+            if (blobKey != null) return LeasedPortrait(blobKey);
+            // Built-in PNGs use the same admitted work slot as remote PNGs/HD atlases.
+            if (BaseGamePngPaths.Contains(resolved))
+            {
+                if (_streamedPortraits.TryGetValue(resolved, out var embedded))
+                { TouchPortrait(resolved); return embedded; }
+                if (_portraitRetryAfter.TryGetValue(resolved, out float retryAt) && Time.unscaledTime < retryAt) return null;
+                QueuePlainImage(resolved);
+                return null;
             }
             if (!TryResolvePlainImage(resolved, out resolved)) return null;
             if (_streamedPortraits.TryGetValue(resolved, out var portrait))
             {
-                if (_portraitLru.Last?.Value != resolved)
-                {
-                    _portraitLru.Remove(resolved);
-                    _portraitLru.AddLast(resolved);
-                }
+                TouchPortrait(resolved);
                 return portrait;
             }
 
+            if (_plainImageJobs.ContainsKey(resolved)) { QueuePlainImage(resolved); return null; }
             if (_portraitRequests.Count < 2 && !_portraitRequests.ContainsKey(resolved) &&
                 (!_portraitRetryAfter.TryGetValue(resolved, out float retry) || Time.unscaledTime >= retry))
             {
@@ -140,46 +159,107 @@ namespace AzureDreamsReimagined
             yield return request.SendWebRequest();
             // Scene and style changes dispose requests when clearing the cache.
             if (!_portraitRequests.TryGetValue(path, out var active) || active != request) yield break;
-            _portraitRequests.Remove(path);
             if (request.result == UnityWebRequest.Result.Success)
             {
-                var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = path };
-                if (!texture.LoadImage(request.downloadHandler.data, markNonReadable: true))
-                {
-                    Destroy(texture);
-                    _portraitRetryAfter[path] = Time.unscaledTime + 20f;
-                    Debug.LogWarning($"Image '{path}' could not be decoded.", this);
-                    request.Dispose();
-                    yield break;
-                }
-                // Classic portraits are small pixel art drawn enlarged: keep them crisp (Point).
-                // Reimagined portraits are large paintings drawn smaller than their size: with Point
-                // and no mipmaps their edges came out jagged, so smooth them with the mip chain.
-                bool painting = Mathf.Max(texture.width, texture.height) >= LargeImageSize;
-                texture.filterMode = painting ? FilterMode.Trilinear : FilterMode.Point;
-                texture.wrapMode = TextureWrapMode.Clamp;
-                _streamedPortraits[path] = texture;
-                _portraitLru.AddLast(path);
-                _streamedImageBytes += TextureBytes(texture);
-                _portraitRetryAfter.Remove(path);
-                while (_portraitLru.Count > 1 &&
-                    (_portraitLru.Count > PortraitCacheSize || _streamedImageBytes > ImageCacheBytes))
-                {
-                    string oldest = _portraitLru.First.Value;
-                    _portraitLru.RemoveFirst();
-                    var stale = _streamedPortraits[oldest];
-                    _streamedImageBytes -= TextureBytes(stale);
-                    Destroy(stale);
-                    _streamedPortraits.Remove(oldest);
-                }
+                QueuePlainImage(path, request); // retain handler without copying until admission
+                yield break;
             }
             else
             {
                 _portraitRetryAfter[path] = Time.unscaledTime + 20f;
                 Debug.LogWarning($"Image '{path}' could not load: {request.error}", this);
             }
+            _portraitRequests.Remove(path);
             request.Dispose();
         }
+
+        private static readonly HashSet<string> BaseGamePngPaths = new(System.StringComparer.Ordinal)
+        {
+            "Portraits/Dialogue/Jorda_variant0_frame3.png",
+            "Portraits/Dialogue/NicoRetail_variant0_frame0.png",
+            "Portraits/Dialogue/NicoRetail_variant0_frame1.png",
+            "Portraits/Dialogue/NicoRetail_variant0_frame2.png",
+            "Portraits/Dialogue/NicoRetail_variant0_frame3.png",
+            "Portraits/Dialogue/NicoRetail_variant1_frame0.png",
+            "Portraits/Dialogue/NicoRetail_variant1_frame1.png",
+            "Portraits/Dialogue/NicoRetail_variant1_frame2.png",
+            "Portraits/Dialogue/NicoRetail_variant1_frame3.png",
+            "Portraits/Dialogue/NicoRetail_variant2_frame0.png",
+            "Portraits/Dialogue/NicoRetail_variant2_frame1.png",
+            "Portraits/Dialogue/NicoRetail_variant2_frame2.png",
+            "Portraits/Dialogue/NicoRetail_variant2_frame3.png",
+            "Portraits/Dialogue/NicoRetail_variant3_frame0.png",
+            "Portraits/Dialogue/NicoRetail_variant3_frame1.png",
+            "Portraits/Dialogue/NicoRetail_variant3_frame2.png",
+            "Portraits/Dialogue/NicoRetail_variant3_frame3.png",
+            "Portraits/Dialogue/NicoRetail_variant4_frame0.png",
+            "Portraits/Dialogue/NicoRetail_variant4_frame1.png",
+            "Portraits/Dialogue/NicoRetail_variant4_frame2.png",
+            "Portraits/Dialogue/NicoRetail_variant4_frame3.png",
+            "Portraits/Dialogue/NicoRetail_variant5_frame0.png",
+            "Portraits/Dialogue/NicoRetail_variant5_frame1.png",
+            "Portraits/Dialogue/NicoRetail_variant5_frame2.png",
+            "Portraits/Dialogue/NicoRetail_variant5_frame3.png",
+            "Portraits/Dialogue/NicoRetail_variant6_frame0.png",
+            "Portraits/Dialogue/NicoRetail_variant6_frame1.png",
+            "Portraits/Dialogue/NicoRetail_variant6_frame2.png",
+            "Portraits/Dialogue/NicoRetail_variant6_frame3.png",
+            "Portraits/Dialogue/NicoRetail_variant7_frame0.png",
+            "Portraits/Dialogue/NicoRetail_variant7_frame1.png",
+            "Portraits/Dialogue/NicoRetail_variant7_frame2.png",
+            "Portraits/Dialogue/NicoRetail_variant7_frame3.png",
+            "Portraits/Dialogue/Nico_variant0_frame3.png",
+            "Portraits/Dialogue/Weedy_variant1_frame3.png",
+            "Portraits/Dialogue/Wreath_variant1_frame0.png",
+            "Portraits/Dialogue/Wreath_variant2_frame0.png",
+            "Portraits/Dialogue/YoungNico.png",
+        };
+
+        private static byte[] ReadBaseGamePngBytes(string path)
+        {
+            if (!BaseGamePngPaths.Contains(path)) return null;
+            var asset = Resources.Load<TextAsset>("BaseGameMedia/" + path);
+            if (!asset) return null;
+            byte[] bytes = asset.bytes;
+            Resources.UnloadAsset(asset);
+            return bytes;
+        }
+
+        private Texture2D DecodeAndCachePortrait(string path, byte[] bytes)
+        {
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = path };
+            if (!texture.LoadImage(bytes, markNonReadable: true))
+            {
+                if (Application.isPlaying) Destroy(texture); else DestroyImmediate(texture);
+                _portraitRetryAfter[path] = Time.unscaledTime + 20f;
+                Debug.LogWarning($"Image '{path}' could not be decoded.", this);
+                return null;
+            }
+            // Classic portraits are small pixel art drawn enlarged: keep them crisp (Point).
+            // Reimagined portraits are large paintings drawn smaller than their size: with Point
+            // and no mipmaps their edges came out jagged, so smooth them with the mip chain.
+            bool painting = Mathf.Max(texture.width, texture.height) >= LargeImageSize;
+            texture.filterMode = painting ? FilterMode.Trilinear : FilterMode.Point;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            _streamedPortraits[path] = texture;
+            TouchPortrait(path);
+            _streamedImageBytes += TextureBytes(texture);
+            _portraitRetryAfter.Remove(path);
+            while (_portraitLru.Count > 1 &&
+                (_portraitLru.Count > PortraitCacheSize || _streamedImageBytes > ImageCacheBytes))
+            {
+                string oldest = _portraitLru.First.Value;
+                _portraitLru.RemoveFirst();
+                _portraitNodes.Remove(oldest);
+                var stale = _streamedPortraits[oldest];
+                _streamedImageBytes -= TextureBytes(stale);
+                if (Application.isPlaying) Destroy(stale); else DestroyImmediate(stale);
+                _streamedPortraits.Remove(oldest);
+            }
+            StreamedTextures.SetPlainImageFootprint(this, _streamedImageBytes);
+            return texture;
+        }
+
 
         // Images at least this big are paintings (Reimagined), not enlarged pixel art (Classic).
         private const int LargeImageSize = 512;
@@ -190,8 +270,12 @@ namespace AzureDreamsReimagined
 
         private void ReleaseStreamedPortraits()
         {
+            _plainImageJobs.Clear();
+            ReleasePortraitLeases();
+            _portraitNodes.Clear(); _imageBlobKeys.Clear(); _portraitFileKeys.Clear(); _portraitFrameKeys.Clear();
             foreach (var request in _portraitRequests.Values) { request.Abort(); request.Dispose(); }
-            foreach (var texture in _streamedPortraits.Values) if (texture) Destroy(texture);
+            foreach (var texture in _streamedPortraits.Values)
+                if (texture) { if (Application.isPlaying) Destroy(texture); else DestroyImmediate(texture); }
             _resolvedImagePaths.Clear();
             _portraitRequests.Clear();
             _streamedPortraits.Clear();
@@ -218,6 +302,9 @@ namespace AzureDreamsReimagined
         private Texture2D StreamMediaTexture(string relativePath, FilterMode filterMode, TextureWrapMode wrapMode)
         {
             if (_streamedTextures.TryGetValue(relativePath, out var cached)) return cached;
+            // These two tiny sprites are needed even if the first film is skipped offline.
+            if (relativePath is "Title/WreathResting" or "Title/Newborn")
+                return AssetMode.Load<Texture2D>("BaseGameMedia/" + relativePath);
             if (_streamedTextureRequests.ContainsKey(relativePath) ||
                 (_streamedTextureRetryAfter.TryGetValue(relativePath, out float retry) && Time.unscaledTime < retry))
                 return null;

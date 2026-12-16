@@ -131,6 +131,7 @@ namespace AzureDreamsReimagined
 
         private void ApplyTowerHeightChanges(System.Func<Vector2Int, int> newHeight)
         {
+            InvalidateMinimapTopology();
             void MoveWithTerrain(GameObject view, Vector2Int cell)
             {
                 if (view) view.transform.position += Vector3.up * ((newHeight(cell) - TowerTileHeight(cell)) / 64f);
@@ -234,7 +235,7 @@ namespace AzureDreamsReimagined
             {
                 float x = cell.x, z = cell.y;
                 float y = TowerGroundY(cell);
-                float floorSurface = cell == _towerFloorLayout.StairsUpCell && HasRetailElevatorArt && CanAscendFromFloor
+                float floorSurface = cell == _towerFloorLayout.StairsUpCell && HasRetailElevatorArt && CanUseFloorElevator
                     ? y - 0.035f : y;
                 bool corridor = _towerItemTraps.IsCorridor(cell);
                 bool openCorridorEdge = corridor && _floor != 2 && !InTowerTutorial;

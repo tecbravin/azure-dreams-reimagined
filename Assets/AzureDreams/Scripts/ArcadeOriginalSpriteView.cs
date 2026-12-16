@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace AzureDreamsReimagined
@@ -11,6 +12,11 @@ namespace AzureDreamsReimagined
         private Bank _bank;
         private Clip _clip;
         private Sprite[] _frames;
+        // The sixteen bowling pins show the same 29 cels: cut the atlas once and share the sprites.
+        // Each pin used to cut its own, with a traced outline (about 0.7 s per pin in Reimagined).
+        private sealed class SharedFrames { internal Sprite[] Frames; internal int Users; }
+        private static readonly Dictionary<(Texture2D,TextAsset),SharedFrames> Shared=new();
+        private (Texture2D,TextAsset) _sharedKey;
         private SpriteRenderer _renderer;
         private Camera _camera;
         private float _ticks;
@@ -57,12 +63,11 @@ namespace AzureDreamsReimagined
                 if(clip.name=="idle")_soilclawFront=clip;
                 else if(clip.name=="emerge")_soilclawBack=clip;
             }
-            _frames=new Sprite[_bank.frameCount];
-            for(int i=0;i<_frames.Length;i++)
-                _frames[i]=Sprite.Create(atlas,new Rect(i%_bank.columns*_bank.cellSize,
-                    atlas.height-(i/_bank.columns+1)*_bank.cellSize,_bank.cellSize,_bank.cellSize),
-                    new Vector2((float)_bank.originX/_bank.cellSize,1f-(float)_bank.originY/_bank.cellSize),
-                    _bank.pixelsPerUnit>0f?_bank.pixelsPerUnit:24f);
+            _sharedKey=(atlas,data);
+            if(!Shared.TryGetValue(_sharedKey,out var shared) || Array.Exists(shared.Frames,frame=>!frame))
+                Shared[_sharedKey]=shared=new SharedFrames{Frames=CutFrames(atlas)};
+            shared.Users++;
+            _frames=shared.Frames;
             if(!_renderer){var visual=new GameObject("Original arcade sprite");visual.transform.SetParent(transform,false);_renderer=visual.AddComponent<SpriteRenderer>();}
             if(_soilclaw && !_soilclawMaterial)
                 _soilclawMaterial=new Material(AssetMode.Load<Shader>("Town/Arcade/SoilclawSprite"));
@@ -114,9 +119,24 @@ namespace AzureDreamsReimagined
             ReleaseFrames();
             if(_soilclawMaterial){if(Application.isPlaying)Destroy(_soilclawMaterial);else DestroyImmediate(_soilclawMaterial);}
         }
+        private Sprite[] CutFrames(Texture2D atlas)
+        {
+            var frames=new Sprite[_bank.frameCount];
+            for(int i=0;i<frames.Length;i++)
+                frames[i]=Sprite.Create(atlas,new Rect(i%_bank.columns*_bank.cellSize,
+                    atlas.height-(i/_bank.columns+1)*_bank.cellSize,_bank.cellSize,_bank.cellSize),
+                    new Vector2((float)_bank.originX/_bank.cellSize,1f-(float)_bank.originY/_bank.cellSize),
+                    _bank.pixelsPerUnit>0f?_bank.pixelsPerUnit:24f,0,SpriteMeshType.FullRect);
+            return frames;
+        }
         private void ReleaseFrames()
         {
             if(_frames==null)return;
+            if(Shared.TryGetValue(_sharedKey,out var shared) && shared.Frames==_frames)
+            {
+                if(--shared.Users>0){_frames=null;return;}
+                Shared.Remove(_sharedKey);
+            }
             foreach(var frame in _frames)if(frame){if(Application.isPlaying)Destroy(frame);else DestroyImmediate(frame);}
             _frames=null;
         }

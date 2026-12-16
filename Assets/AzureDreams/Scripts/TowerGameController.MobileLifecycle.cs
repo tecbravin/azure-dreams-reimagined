@@ -20,7 +20,7 @@ namespace AzureDreamsReimagined
         {
             if (MobileProfile.Active)
             {
-                Application.targetFrameRate = 30; // half the heat and battery of 60; the game logic is turn/tick based
+                Application.targetFrameRate = MobileControlPreferences.FrameRate; // half the heat and battery of 60; the game logic is turn/tick based
                 Screen.sleepTimeout = SleepTimeout.NeverSleep;
             }
 #if UNITY_WEBGL && !UNITY_EDITOR

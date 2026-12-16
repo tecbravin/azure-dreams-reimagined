@@ -50,7 +50,7 @@ namespace AzureDreamsReimagined
             if (CurrentHomeRank < 2 || TownSaveVariables.GetBool(WeedyFruitGivenKey)) return false;
             if (_townInventory.TotalItems + FamiliarInventoryCount >= Inventory.SlotCapacity)
                 return StoryTalk(npc, "Yup! I found a fruit for you, but your hands are full! Make some room, okay?",
-                    "Isso! Achei uma fruta pra você, mas suas mãos estão cheias! Abra espaço, tá?", WeedyPortrait);
+                    "Isso! Achei uma fruta pra você, mas não cabe mais nada! Libera um espaço, tá?", WeedyPortrait);
             int id = WeedyFruitIds[UnityEngine.Random.Range(0, WeedyFruitIds.Length)];
             var fruit = ItemSystem.CreateFloorItem((byte)id, ItemSystem.Kind.Fruit, (sbyte)(id <= 2 ? 40 : 0));
             _townInventory.AddDungeonItem(fruit);
@@ -59,7 +59,7 @@ namespace AzureDreamsReimagined
             var entry = _townInventory.DungeonItems[_townInventory.DungeonItems.Count - 1];
             string name = InventoryItemName(entry);
             return StoryTalk(npc, "Yup! Yup! I picked this in the garden. It’s for you, {name}!",
-                "Isso! Isso! Colhi isto no jardim. É pra você, {name}!", WeedyPortrait,
+                "Isso! Isso! Colhi isso no jardim. É pra você, {name}!", WeedyPortrait,
                 () => StoryTalk(npc, $"(Received {name}!)", $"(Você recebeu {name}!)", WeedyPortrait,
                     () => WeedyBookOffer(npc)));
         }
@@ -72,11 +72,18 @@ namespace AzureDreamsReimagined
             return StoryAsk(npc, "Do you want to read my Monster Book?", "Quer ler meu Livro dos Monstros?",
                 WeedyBookOfferPortrait,
                 (T("Sure. Give me that cute book.", "Claro. Me empresta esse livrinho fofo."), OpenWeedyBook),
-                (T("I’m too busy for that. Sorry.", "Estou ocupado demais. Desculpe."), null));
+                (T("I’m too busy for that. Sorry.", "Agora não dá. Foi mal."), null));
         }
 
-        private void WeedyHomeReply(string english, string portuguese, Action next = null)
+        private void WeedyHomeReply(string english, string portuguese, Action next = null, bool leaveAfterReply = true)
         {
+            if (_weedyWakeUpCompanion && _wakeUpVisitor)
+            {
+                StartCoroutine(leaveAfterReply
+                    ? WeedyWakeUpReply(english, portuguese, next)
+                    : PlayWeedyWakeUpReply(english, portuguese, next, leaveAfterReply: false));
+                return;
+            }
             var weedy = FindStoryActor("weedy");
             if (!weedy || !weedy.gameObject.activeInHierarchy)
             {
@@ -217,28 +224,28 @@ namespace AzureDreamsReimagined
                 case 0x80016359: return WreathServices(npc, WreathServicePrompt.Depart);
                 case 0x800164CC:
                     return StoryAsk(npc, "What? You're buying something for the house?",
-                        "O quê? Você vai comprar algo para a casa?", WreathPortrait,
+                        "O quê? Vai comprar alguma coisa pra casa?", WreathPortrait,
                         (T("Yes I am.", "Sim."), () => WreathSequence(npc, null,
-                            ("You've made my day.", "Você alegrou meu dia."),
+                            ("You've made my day.", "Que alegria ouvir isso!"),
                             ("Well, let's see.", "Bem, vamos ver."),
                             ("Why don't you go out to the town and browse through the stores to see what you can get.",
                                 "Que tal dar uma volta pela cidade e olhar nas lojas para ver o que você encontra?"),
                             ("It would be great if you could get something that everyone could use, like a TV or refrigerator, but within a price range you're comfortable with.",
-                                "Seria ótimo comprar algo que todos possam usar, como uma TV ou uma geladeira, dentro do preço que você pode pagar."))),
+                                "Seria ótimo comprar alguma coisa pra todo mundo usar, como uma TV ou uma geladeira. Mas só se couber no seu bolso."))),
                         (T("I'm buying it for my own use.", "Vou comprar algo para mim."), () => WreathSequence(npc, null,
                             ("Is that so.\nHmm...", "É mesmo.\nHmm..."),
-                            ("You've become so cold hearted. Oh, Guy.", "Como você ficou insensível. Ah, Guy."),
+                            ("You've become so cold hearted. Oh, Guy.", "Você anda tão insensível... Ah, Guy."),
                             ("What did I do wrong in bringing up this child? Whew!",
-                                "Onde foi que eu errei ao criar esse menino? Ufa!"))));
+                                "Onde foi que eu errei na criação desse menino? Ai, ai!"))));
                 case 0x8001688A:
                     return WreathSequence(npc, null,
                         ("Good morning. {name}.", "Bom dia, {name}."),
                         ("Until now, every time you went on an adventure, you have had to sell all items you could not take with you, right?",
-                            "Até agora, sempre que saía em uma aventura, você precisava vender os itens que não podia levar, certo?"),
+                            "Até agora, toda vez que saía pra se aventurar, você tinha que vender os itens que não podia levar, não é?"),
                         ("Well if you had a carpenter expand your house so that it had a larger storage space, you could store your items there.",
                             "Se pedisse ao carpinteiro para ampliar a casa e fazer um depósito maior, você poderia guardar seus itens lá."),
                         ("Every storage room you add, the more items you would be able to store.",
-                            "A cada depósito que você acrescentar, mais itens poderá guardar."),
+                            "Quanto mais depósitos tiver, mais itens vai poder guardar."),
                         ("Also, think of all that extra space you would have for everyone to relax!",
                             "Além disso, imagine todo o espaço a mais para todo mundo descansar!"),
                         ("Well, what do you think?", "Então, o que acha?"));
@@ -269,31 +276,31 @@ namespace AzureDreamsReimagined
                             "Graças a você, {name}, nossa casa ficou muito mais confortável."),
                         ("Once again, thank you very much.", "Mais uma vez, muito obrigada."),
                         ("It might be good to spend the money you've saved on the town.",
-                            "Talvez seja bom gastar o dinheiro que você juntou com a cidade."),
+                            "Que tal usar o dinheiro que você juntou pra ajudar a cidade?"),
                         ("Why not talk to the bishop about it?", "Por que não conversa com o bispo sobre isso?"),
                         ("As I recall, the bishop is a very kind person, always looking out for other people.",
-                            "Pelo que lembro, o bispo é muito bondoso e sempre cuida dos outros."),
+                            "Pelo que me lembro, o bispo tem um coração enorme. Está sempre cuidando dos outros."),
                         ("As a result, he hasn't done a thing about the temple...",
-                            "Por isso, acabou sem fazer nada pelo templo..."),
+                            "Mas acaba deixando o próprio templo de lado..."),
                         ("It might be a good thing to make the temple look more impressive.",
-                            "Seria bom deixar o templo com uma aparência mais imponente."));
+                            "O templo podia ficar mais bonito."));
                 case 0x80017152:
                     return WreathSequence(npc, null,
                         ("By the way, Mr. Issac, who lives in front of the pond, just dropped by.",
                             "Aliás, o Sr. Isaac, que mora em frente ao lago, acabou de passar por aqui."),
                         ("He seemed to be somewhat troubled.", "Ele parecia um pouco preocupado."),
                         ("{name}, could you not talk to him and find out what's on his mind?",
-                            "{name}, você poderia falar com ele e descobrir o que o preocupa?"));
+                            "{name}, será que você pode falar com ele e ver o que está acontecendo?"));
                 case 0x800172A3:
                     return WreathSequence(npc, null,
                         ("Could you not talk to Mr. Issac to see what's on his mind?",
-                            "Você poderia falar com o Sr. Isaac para saber o que o preocupa?"),
+                            "Será que você pode falar com o Sr. Isaac e ver o que está preocupando ele?"),
                         ("Mr. Issac lives by the fields where there is a windmill, south of the city.",
                             "O Sr. Isaac mora perto dos campos onde fica o moinho, ao sul da cidade."),
                         ("Do you know where it is?", "Você sabe onde fica?"));
                 case 0x800173E4:
                     return WreathSequence(npc, null,
-                        ("Oh, I've got something to tell you.", "Ah, tenho algo para te contar."),
+                        ("Oh, I've got something to tell you.", "Ah, tenho uma coisa pra te contar."),
                         ("You know Wotta who manages the Woogie Woogie Pool?",
                             "Você conhece o Wotta, que cuida da piscina Woogie Woogie?"),
                         ("Well, he was telling me that he needed to talk to you.", "Ele me disse que precisava falar com você."));
@@ -345,15 +352,15 @@ namespace AzureDreamsReimagined
                         "Vou guardar tudo no cofre. Você pode deixar até 10 itens nele."));
             }
 
-            return StoryAsk(npc, "Oh hi, {name}.", "Ah, olá, {name}.", WreathPortrait,
+            return StoryAsk(npc, "Oh hi, {name}.", "Ah, oi, {name}.", WreathPortrait,
                 (T("I’m home.", "Cheguei."), () => StoryTalk(npc, "You must be tired, get some sleep.",
-                    "Você deve estar cansado. Vá dormir um pouco.", WreathPortrait, ExplainSafe)),
+                    "Você deve estar cansado. Vai dormir um pouco.", WreathPortrait, ExplainSafe)),
                 (T("I’m selling some items.", "Vou vender alguns itens."), () => WreathSequence(npc, ExplainSafe,
                     ("Of course, because you can only take up to five items and familiars with you when entering the tower.",
                         "É claro. Ao entrar na torre, você só pode levar cinco itens e familiares no total."),
                     ("Go to the general store and sell everything you don’t need.",
                         "Vá à loja de variedades e venda tudo de que não precisa."),
-                    ("You must be tired, get some sleep.", "Você deve estar cansado. Vá dormir um pouco."))));
+                    ("You must be tired, get some sleep.", "Você deve estar cansado. Vai dormir um pouco."))));
         }
 
         private void WreathWakeUpStory(NPCController npc, bool survived)
@@ -366,10 +373,10 @@ namespace AzureDreamsReimagined
                     ("Oh, you’re up. You don’t need to feel you should get up yet.",
                         "Ah, você acordou. Não precisa se levantar ainda."),
                     ("It seems that you’re pushing yourself awfully lately. But you never tell me anything unless you really wanted to, isn’t that right?",
-                        "Parece que você tem se esforçado demais ultimamente. Mas você só me conta o que quer contar, não é?"),
+                        "Você anda se esforçando demais. Mas só me conta as coisas quando quer, não é?"),
                     ("That’s fine, you’re a grown man now.", "Tudo bem, você já é adulto."),
                     ("But at the same time, don’t do anything to bring tears to those who care about you. You need to take better care of yourself.",
-                        "Só não faça nada que deixe triste quem se importa com você. Você precisa cuidar melhor de si mesmo."),
+                        "Só não faça quem se importa com você chorar. Você precisa se cuidar melhor."),
                     ("Tell me if you plan to go somewhere.", "Avise se estiver pensando em sair."));
                 return;
             }
@@ -378,7 +385,7 @@ namespace AzureDreamsReimagined
             {
                 // TOWN.BIN 0x41B085–0x41B14D.
                 WreathSequence(npc, null,
-                    ("Well, you’re up!", "Ora, você acordou!"),
+                    ("Well, you’re up!", "Ah, você acordou!"),
                     ("Aren’t you working yourself too hard recently? You can take it easier, you know.",
                         "Você não anda se esforçando demais? Pode ir com mais calma, sabia?"),
                     ("Tell me if you plan to go somewhere.", "Avise se estiver pensando em sair."));
@@ -392,7 +399,7 @@ namespace AzureDreamsReimagined
                     ("What? Are you going to the tower?", "O quê? Já vai à torre?"),
                     ("You can’t get your mind away from the tower, can you?", "Você não consegue parar de pensar na torre, né?"),
                     ("You seem like you’ve grown up...", "Parece que você cresceu..."),
-                    ("Yet on the other hand you’re still like a kid.", "Mas, por outro lado, ainda parece uma criança."),
+                    ("Yet on the other hand you’re still like a kid.", "Mas às vezes ainda parece uma criança."),
                     ("Here you are.", "Aqui está."),
                     ("Go do you’re best!", "Vá lá e dê o seu melhor!"));
                 return;
@@ -404,7 +411,7 @@ namespace AzureDreamsReimagined
                 ("What? Are you going to the tower?", "O quê? Já vai à torre?"),
                 ("You can’t get your mind away from the tower, can you?", "Você não consegue parar de pensar na torre, né?"),
                 ("You seem like you’ve grown up, yet on the other hand you’re still like a kid.",
-                    "Parece que você cresceu, mas por outro lado ainda parece uma criança."),
+                    "Você cresceu tanto, mas às vezes ainda parece uma criança."),
                 ("Here you are. Go do you’re best!", "Aqui está. Vá lá e dê o seu melhor!"));
         }
 
@@ -424,7 +431,7 @@ namespace AzureDreamsReimagined
                 WreathFarewell(npc);
                 return;
             }
-            StoryTalk(npc, "Then take this with you.", "Então leve isto com você.", WreathPortrait, () =>
+            StoryTalk(npc, "Then take this with you.", "Então leva isso com você.", WreathPortrait, () =>
             {
                 _townInventory.AddDungeonItem(ItemSystem.CreateFloorItem(ItemSystem.Id.PitaFruit, ItemSystem.Kind.Fruit, 40));
                 TownSaveVariables.SetBool(WreathFruitAvailable, false);
@@ -454,7 +461,7 @@ namespace AzureDreamsReimagined
                         _wreathServiceSpeaker = npc;
                         OpenHomeStorage(fromWreath: true);
                     },
-                    ("Oh, you're going to transfer items in and out of it, right?", "Ah, você vai guardar ou retirar itens, certo?"))),
+                    ("Oh, you're going to transfer items in and out of it, right?", "Ah, vai guardar ou retirar uns itens, né?"))),
                 (T("Sell Items", "Vender Itens"), () =>
                 {
                     _wreathServiceSpeaker = npc;

@@ -13,6 +13,8 @@ namespace AzureDreamsReimagined
 
         private void HaltKohWalkDuringDialogue()
         {
+            // Scripted scenes own locomotion even while their dialogue state is held.
+            if (_uBoatChaseBusy || _poolSceneAnimating) return;
             if (!TownDialogueOpen || !_playerLocomotion || !_playerLocomotion.IsMoving) return;
             _townMomentum = Vector2.zero;
             _playerLocomotion.Present(new Vector3(_townFacing.x, 0f, _townFacing.y), 0f, false);

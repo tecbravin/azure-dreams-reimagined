@@ -300,6 +300,7 @@ namespace AzureDreamsReimagined
                 {
                     if (StoryRoom == PoolOpenRoom)
                     {
+                        if (WottaReopenedWelcome(npc)) return true;
                         // TOWN.BIN 0x533614: pool manager's repeat welcome.
                         return StoryTalk(npc, "Have lots of fun!", "Divirta-se bastante!");
                     }
@@ -307,42 +308,8 @@ namespace AzureDreamsReimagined
                         $"Oi, {HeroName}! Pode entrar e sair quando quiser!");
                 }
 
-                if (FindStoryItem(QuestItemKind, WaterMedalId) >= 0)
-                    return StoryAsk(npc, "Th-this is the Water Medal!", "E-esse é o Medalhão da Água!",
-                        (T("Return the Water Medal", "Devolver o Medalhão da Água"), () =>
-                        {
-                            int medal = FindStoryItem(QuestItemKind, WaterMedalId);
-                            if (medal < 0 || !_townInventory.ConsumeDungeonItem(medal, QuestItemKind)) return;
-                            TownRetailScriptFlags.CreatePersistent().SetBit(PoolQuestCompleteFlag);
-                            TownRetailScriptFlags.CreatePersistent().SetBit(PoolOpenFlag);
-                            if (StoryStage("hal") >= HalWaterMedalSearch && StoryStage("hal") < HalPoolRestored)
-                                AdvanceTownStory("hal", HalPoolRestored);
-                            PersistTownProgress();
-                            PoolSequence(npc, null, () => StartCoroutine(LoadInterior(PoolOpenRoom)),
-                                ("The Water Medal! The water is clean again!", "O Medalhão da Água! A água está limpa novamente!"),
-                                ($"Thank you, my friend! {HeroName}, you are free to come and go as you wish!",
-                                    $"Obrigado, meu amigo! {HeroName}, você ganhou um passe vitalício. Entre quando quiser!"),
-                                ("The Woogie Woogie Pool is open again. Come in and enjoy yourself!",
-                                    "A piscina Woogie Woogie está aberta de novo. Entre e divirta-se!"));
-                        }), (T("Later", "Depois"), null));
-
-                if (TownSaveVariables.GetBool(PoolRequestSeen))
-                    return StoryTalk(npc, $"Hey, {HeroName}. Did you get the Water Medal back? I'm depending on you.",
-                        $"Oi, {HeroName}. Recuperou o Medalhão da Água? Estou contando com você.");
-                return StoryAsk(npc, "A thief stole the Water Medal! I went after him, but he ran into the tower. Please! Could you get it back?",
-                    "Um ladrão roubou o Medalhão da Água! Corri atrás dele, mas ele fugiu para a torre. Por favor, pode recuperá-lo?",
-                    (T("I'll get it back for you.", "Vou recuperá-lo para você."), () =>
-                    {
-                        TownSaveVariables.SetBool(PoolRequestSeen, true);
-                        if (StoryStage("hal") == HalPoolRequest)
-                            AdvanceTownStory("hal", HalWaterMedalSearch);
-                        PersistTownProgress();
-                        StoryTalk(npc, "I'm certain it was Picket. He lives on level 25. Bring it back and I'll give you a lifetime pass!",
-                            "Tenho certeza de que foi um Picket. Ele vive no 25º andar. Traga o medalhão e você ganha um passe vitalício!");
-                    }),
-                    (T("What are you talking about?", "Do que você está falando?"), () =>
-                        StoryTalk(npc, "The medal keeps the water clean. Without it, there's no way we can operate the pool.",
-                            "O medalhão mantém a água limpa. Sem ele, a piscina precisa ficar fechada.")));
+                if (FindStoryItem(QuestItemKind, WaterMedalId) >= 0) return WottaMedalDelivery(npc);
+                return TownSaveVariables.GetBool(PoolRequestSeen) ? WottaMedalReminder(npc) : WottaMedalRequest(npc);
             }
 
             if (!PoolRestored || StoryRoom != PoolOpenRoom) return false;

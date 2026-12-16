@@ -24,7 +24,7 @@ namespace AzureDreamsReimagined
         private const byte RedSand = 1;
         private const byte BlueSand = 2;
         private const byte WhiteSand = 3;
-        private const int MaxRechargeableBallCharges = 8;
+        private const int MaxRechargeableBallCharges = 98; // use_item_to_increase_ball_charges.c: up to 99
         private const int MaximumTemper = 99;
         private readonly List<(Vector2Int cell, GameObject view, int turns)> _iceBlocks = new();
 
@@ -34,7 +34,7 @@ namespace AzureDreamsReimagined
             {
                 var block = _iceBlocks[i];
                 if (block.turns > 1) { _iceBlocks[i] = (block.cell, block.view, block.turns - 1); continue; }
-                _walls.Remove(block.cell);
+                RemoveTowerWall(block.cell);
                 RemoveGenerated(block.view);
                 _iceBlocks.RemoveAt(i);
             }
@@ -52,11 +52,13 @@ namespace AzureDreamsReimagined
         private bool CanUseInventoryEffect(DungeonItemEntry item, bool giving, ActorRecord recipient=null)
         {
             var effectActor=recipient ?? _familiarActor;
-            if (IsOctopusDumplings(item)) return _area == Area.Tower && !giving;
+            if (giving && IsPlainFood(item)) return true; // refusal is decided by the species
+            if (IsRoses(item)) return _area == Area.Tower || giving;
+            if (IsOctopusDumplings(item)) return _area == Area.Tower;
             if (IsMeat(item)) return giving;
             return item.Kind switch
             {
-                ItemKind.Herb => item.Subtype is >= 1 and <= 15 and not 8,
+                ItemKind.Herb => item.Subtype is >= 1 and <= BundledHerbsSubtype and not 8,
                 ItemKind.Fruit => (giving && (IsPitaFruit(item) || item.Subtype == 4)) || (_area == Area.Tower && (item.Subtype switch
                 {
                     3 or 5 or 6 or 8 or 10 => true,
@@ -139,6 +141,13 @@ namespace AzureDreamsReimagined
 
         private void TemperEquipment(DungeonItemEntry equipment)
         {
+            // apply_equipped_item_upgrade.c: a curse keeps the sand from working, and the sand is spent.
+            if (Inventory.IsCursedEquipment(equipment))
+            {
+                string cursed = InventoryItemName(equipment);
+                _message = T($"{cursed} is cursed: the sand had no effect.", $"{cursed} está amaldiçoado: a areia não fez efeito.");
+                return;
+            }
             equipment.Param++;
             PlayRetailSound(RetailSfx.Equip);
             if (IsSword(equipment, HolySword) && HasHolySwordProtection(_playerActor))
@@ -151,30 +160,57 @@ namespace AzureDreamsReimagined
 
         private void ApplyInventoryEffect(DungeonItemEntry item, ActorRecord target, bool thrown = false)
         {
-            // Green flash (Reimagined) when the item left the target better off: HP is covered by
-            // AdjustItemHealth; here MP and permanent stats.
+            if (ResolveFeeding(item, target)) return;
             ClampPermanentAttributes(target);
-            int mp = target.CurrentMp, maxHp = target.MaxHp, maxMp = target.MaxMp,
-                attack = target.CurrentAttack, defense = target.CurrentDefense, level = target.Level;
-            ApplyInventoryEffectCore(item, target, thrown);
+            string recipient = target == _playerActor ? null : TowerCombatName(target);
+            int hp = ItemTargetHealth(target), mp = target.CurrentMp, maxHp = target.MaxHp, maxMp = target.MaxMp;
+            int attack = target.CurrentAttack, baseAttack = target.BaseAttack;
+            int defense = target.CurrentDefense, baseDefense = target.BaseDefense;
+            int level = target.Level, luck = target.Luck;
+            ApplyInventoryEffectCore(item, target, thrown, recipient);
             ClampPermanentAttributes(target);
-            bool hpBonus = item.Kind == ItemKind.Herb &&
-                (item.Subtype == 1 || item.Subtype == ShopMedicinalHerbSubtype) && target.MaxHp > maxHp;
-            bool mpBonus = IsPitaFruit(item) && target.MaxMp > maxMp;
-            if (hpBonus || mpBonus)
-            {
+
+            ShowItemRecovery(target, ItemTargetHealth(target) - hp, target.CurrentMp - mp);
+            int hpGain = target.MaxHp - maxHp, mpGain = target.MaxMp - maxMp;
+            if ((hpGain > 0 && item.Kind == ItemKind.Herb && item.Subtype is 1 or ShopMedicinalHerbSubtype or BundledHerbsSubtype) ||
+                (mpGain > 0 && IsPitaFruit(item)))
                 PlayRetailSound(RetailSfx.AttributeIncrease);
-                string name = TowerCombatName(target);
-                string attribute = hpBonus ? T("maximum HP", "vida máxima") : T("maximum MP", "MP máximo");
-                _message = JoinTowerMessages(_message, T($"{name} increased {attribute} by 1!",
-                    $"{name} aumentou {attribute} em 1!"));
-            }
-            if (target.CurrentMp > mp || target.MaxHp > maxHp || target.MaxMp > maxMp ||
-                target.CurrentAttack > attack || target.CurrentDefense > defense || target.Level > level)
+
+            string name = recipient ?? HeroName;
+            AppendItemAttributeGain(name, T("maximum HP", "vida máxima"), hpGain);
+            AppendItemAttributeGain(name, T("maximum MP", "MP máximo"), mpGain);
+            AppendItemAttributeGain(name, T("attack", "ataque"), Mathf.Max(target.CurrentAttack - attack, target.BaseAttack - baseAttack));
+            AppendItemAttributeGain(name, T("defense", "defesa"), Mathf.Max(target.CurrentDefense - defense, target.BaseDefense - baseDefense));
+            AppendItemAttributeGain(name, T("level", "nível"), target.Level - level);
+            AppendItemAttributeGain(name, T("luck", "sorte"), target.Luck - luck);
+            if (target.CurrentMp > mp || hpGain > 0 || mpGain > 0 || target.CurrentAttack > attack ||
+                target.CurrentDefense > defense || target.Level > level || target.Luck > luck)
                 BenefitFlash(target);
         }
 
-        private void ApplyInventoryEffectCore(DungeonItemEntry item, ActorRecord target, bool thrown)
+        private string ItemUseMessage(DungeonItemEntry item, string recipient)
+        {
+            string name = InventoryItemName(item);
+            return recipient == null ? T($"Used {name}.", $"Usou {name}.")
+                : T($"Used {name} on {recipient}.", $"Usou {name} em {recipient}.");
+        }
+
+        private void AppendItemAttributeGain(string name, string attribute, int amount)
+        {
+            if (amount <= 0) return;
+            _message = JoinTowerMessages(_message, T($"{name} increased {attribute} by {amount}!",
+                $"{name} aumentou {attribute} em {amount}!"));
+        }
+
+        private int ItemTargetHealth(ActorRecord actor)
+        {
+            if (actor == _playerActor) return _health;
+            if (actor == _familiarActor) return _familiarHealth;
+            int enemy = CreatureIndexOf(actor);
+            return enemy >= 0 ? _creatures[enemy].Health : actor.Hp;
+        }
+
+        private void ApplyInventoryEffectCore(DungeonItemEntry item, ActorRecord target, bool thrown, string recipient)
         {
             byte originalSpecies = target.Species;
             int changedGenus = 0;
@@ -188,21 +224,33 @@ namespace AzureDreamsReimagined
             {
                 if (!thrown) PlayRetailSound(target == _playerActor ? RetailSfx.Eat : RetailSfx.FeedFamiliar);
                 if (item.Kind == ItemKind.Herb) ApplyHerb(item, target);
-                else ApplyFruit(item, target);
+                else
+                {
+                    if (target != _playerActor && !IsPitaFruit(item) && item.Subtype is not (7 or 9)) FeedMp(target, item);
+                    ApplyFruit(item, target);
+                }
+            }
+            else if (IsRoses(item))
+            {
+                // use_item_to_heal_small_random_amount.c
+                if (!thrown) PlayRetailSound(target == _playerActor ? RetailSfx.Eat : RetailSfx.FeedFamiliar);
+                if (target != _playerActor) FeedMp(target, item);
+                AdjustItemHealth(target, 7 + RollActorRange(4));
             }
             else if (IsMeat(item))
             {
                 if (!thrown) PlayRetailSound(RetailSfx.FeedFamiliar);
-                target.CurrentMp = Mathf.Min(target.MaxMp, target.CurrentMp + MeatMpGain);
+                target.CurrentMp = Mathf.Min(target.MaxMp, target.CurrentMp + (FoodMode(target, item) == 1 ? 3 : MeatMpGain));
             }
             else if (item.Kind == ItemKind.Seed)
             {
                 if (!thrown) PlayRetailSound(target == _playerActor ? RetailSfx.Eat : RetailSfx.FeedFamiliar);
+                if (target != _playerActor) FeedMp(target, item);
                 changedGenus = ApplySeed(item.Subtype, target);
             }
             else if (item.Kind == ItemKind.Scroll)
             {
-                PlayRetailSound(RetailSfx.Spell);
+                PlayRetailSound(item.Subtype == 1 ? RetailSfx.HolyTile : RetailSfx.Spell);
                 ApplyScroll(item, target);
             }
             // Dragon (e qualquer especie com likesMetal>0) come o sino em vez de toca-lo
@@ -238,7 +286,7 @@ namespace AzureDreamsReimagined
                 ApplyMetal(target);
             }
             SecondTowerItems.Learn(item);
-            string used = T("Used ", "Usou ") + InventoryItemName(item) + ".";
+            string used = ItemUseMessage(item, recipient);
             if (changedGenus != 0)
             {
                 string genus = changedGenus switch
@@ -270,7 +318,10 @@ namespace AzureDreamsReimagined
                     target.EffectiveDefense = AttributeByte(target.EffectiveDefense + 1);
                     return 0;
                 case MazarrSeed: ChangeActorLevel(target, 1); break;
-                case 4: Status(target, StatusId.SPEED, 8); return 0;
+                case 4:
+                    target.Agility = AttributeByte(target.Agility + 1); // use_item_to_apply_speed_boost.c
+                    Status(target, StatusId.SPEED, 8);
+                    return 0;
                 case LightSeed:
                     if (target != _playerActor) ChangeSeedGenus(target, Element.Fire);
                     return target == _playerActor ? 0 : Element.Fire;
@@ -331,8 +382,9 @@ namespace AzureDreamsReimagined
                     PlayRetailSound(RetailSfx.Restore);
                     break;
                 case 3:
-                    // Sounds and animation: TowerGameController.ReturnMagic.cs.
-                    _returnWithCrystal = true;
+                    // First tower: immediate departure; second tower: a normal turn starts/shortens the charge.
+                    if (InSecondTower) ChargeSecondTowerWindCrystal();
+                    else _returnWithCrystal = true;
                     break;
             }
         }
@@ -382,19 +434,19 @@ namespace AzureDreamsReimagined
                 }
             }
             if (_familiar && nearby.Contains(_familiarCell) || _carriedFamiliar)
-            {
                 RestoreVitals(_familiarActor);
-                _familiarHealth = _familiarActor.Hp;
-            }
             foreach (var ally in _thrownEggs)
                 if (!ally.Salamander && ally.View && ally.Actor.Hp > 0 && nearby.Contains(ally.Cell))
                     RestoreVitals(ally.Actor);
 
             void RestoreVitals(ActorRecord actor)
             {
+                int hp = ItemTargetHealth(actor), mp = actor.CurrentMp;
                 RestoreConditions(actor);
                 actor.Hp = actor.MaxHp;
                 actor.CurrentMp = actor.MaxMp;
+                if (actor == _familiarActor) _familiarHealth = actor.Hp;
+                ShowItemRecovery(actor, actor.Hp - hp, actor.CurrentMp - mp);
             }
         }
 
@@ -488,9 +540,10 @@ namespace AzureDreamsReimagined
         private static void RestoreDefense(ActorRecord actor) =>
             actor.CurrentDefense = AttributeByte(Mathf.Max(actor.CurrentDefense, actor.EffectiveDefense));
 
-        private void ApplyMedicinalHerb(ActorRecord actor, int recovery = 20)
+        private void ApplyMedicinalHerb(ActorRecord actor, int recovery = 0)
         {
-            int health = actor == _playerActor ? _health : actor == _familiarActor ? _familiarHealth : actor.Hp;
+            if (recovery <= 0) recovery = 32 + RollActorRange(8); // use_random_healing_item.c
+            int health = ItemTargetHealth(actor);
             if (health > 0 && health == actor.MaxHp && actor.MaxHp < byte.MaxValue)
             {
                 actor.BaseHp = AttributeByte(actor.BaseHp + 1);
@@ -505,7 +558,8 @@ namespace AzureDreamsReimagined
             switch (item.Subtype)
             {
                 case 1: ApplyMedicinalHerb(actor); break;
-                case ShopMedicinalHerbSubtype: ApplyMedicinalHerb(actor, item.Param > 0 ? item.Param : 20); break;
+                case ShopMedicinalHerbSubtype: ApplyMedicinalHerb(actor); break;
+                case BundledHerbsSubtype: ApplyMedicinalHerb(actor, 100); break;
                 case 2: Status(actor, StatusId.POISON, 0); break;
                 case 3: Status(actor, StatusId.CONFUSION, 0); break;
                 case 4: Status(actor, StatusId.SLEEP, 0); break;
@@ -610,7 +664,7 @@ namespace AzureDreamsReimagined
         {
             drop = default;
             if (actor == null ||
-                FindEggSpecies(actor.Species) == null || FruitTargetCell(actor) is not { } cell) return false;
+                actor.Species is < 3 or > 45 || IsFrog(actor) || FindEggSpecies(EggSpeciesAfterRoche(actor)) == null || FruitTargetCell(actor) is not { } cell) return false;
             return TryFindDiscardCell(cell, out drop);
         }
 
@@ -619,7 +673,8 @@ namespace AzureDreamsReimagined
         private void RevertToEgg(ActorRecord actor)
         {
             if (!TryFindEggDrop(actor, out var drop) ||
-                !PlaceInventoryItem(drop, MonsterEgg.Create(actor.Species, true))) return;
+                !PlaceInventoryItem(drop, MonsterEgg.Encode(EggSpeciesAfterRoche(actor),
+                    UnityEngine.Random.Range(0, 8), true, 75 + RollActorRange(16)))) return;
             if (_carriedFamiliar && actor == _familiarActor && drop == _playerCell)
                 _discardedUnderKoh = drop;
             RemoveFruitTarget(actor, out _);
@@ -801,7 +856,7 @@ namespace AzureDreamsReimagined
         }
 
         private bool ReflectMonsterSpell(ActorRecord target) =>
-            (target == _playerActor && _reflectionTurns > 0) ||
+            (target == _playerActor && _reflectionTurns > 0) || MonsterMirrorActive(target) ||
             (ActiveCombatShield(target)?.Subtype == MirrorShield && RollCombatItemEffect(30));
 
         private void ApplyLiveShield(ActorRecord defender, ActorRecord attacker, int damage)
@@ -1222,7 +1277,7 @@ namespace AzureDreamsReimagined
             SpawnFx(_fxMagic, CellPosition(scrollCell));
             switch (item.Subtype)
             {
-                case 1: CreateSacredTile(actor == _familiarActor ? _familiarCell : _playerCell); break;
+                case 1: ApplyHolyScroll(actor, scrollCell); break;
                 case 2: Status(actor, StatusId.CONFUSION, 10); break;
                 case 3: RevealTowerTraps(rearm: true); break;
                 case 5: CarriedInventory?.RemoveEquipmentCurse(); break;
@@ -1232,6 +1287,8 @@ namespace AzureDreamsReimagined
         }
 
         private readonly Dictionary<Vector2Int, (GameObject View, int Turns)> _sacredTiles = new();
+        // Retained for FloorMesh's tower-cleanup path; the procedural Holy Scroll
+        // view now owns its shared radial sprites instead.
         private Sprite _sacredTileSprite;
 
         private bool IsSacredTile(Vector2Int cell) => _sacredTiles.ContainsKey(cell);
@@ -1247,16 +1304,9 @@ namespace AzureDreamsReimagined
             view.transform.SetParent(transform, true);
             view.transform.SetPositionAndRotation(new Vector3(cell.x, TowerGroundY(cell) + 0.018f, cell.y),
                 Quaternion.Euler(90f, 0f, 0f));
-            if (!_sacredTileSprite)
-            {
-                var texture = Texture2D.whiteTexture;
-                _sacredTileSprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
-                    Vector2.one * 0.5f, texture.width);
-            }
-            var renderer = view.AddComponent<SpriteRenderer>();
-            renderer.sprite = _sacredTileSprite;
-            renderer.color = new Color(1f, 1f, 1f, 0.72f);
-            renderer.sortingOrder = -1;
+            // Original create_central_and_child_effects (dispatch.c) creates a
+            // central sprite plus eleven pulsing lights around the affected tile.
+            view.AddComponent<HolyScrollCircleView>();
             _generated.Add(view);
             _sacredTiles.Add(cell, (view, 20));
         }
@@ -1362,13 +1412,15 @@ namespace AzureDreamsReimagined
             if (!CanCastMagic(caster) || IsSubmerged(caster)) return;
             if (caster == _familiarActor && !SpendMonsterMp(caster, 256)) return;
             Vector2Int origin = caster == _familiarActor ? _familiarCell : _playerCell;
+            int spell = BallSpellIds[item.Subtype];
+            bool acidRain = spell == AcidRainSpell;
             bool confused = caster == _playerActor ? KohIsConfused : Combat.HasStatus(caster, StatusId.CONFUSION);
             Vector2Int direction = confused && item.Subtype is not (6 or 7)
                 ? RollTowerDirection(allowDiagonals: true) : _towerFacing;
             ActorRecord target = null;
             Vector2Int end = origin;
             Vector2Int lastFree = origin;
-            for (int distance = 1; distance <= 8; distance++)
+            for (int distance = 1; !acidRain && distance <= 8; distance++)
             {
                 var cell = origin + direction * distance;
                 if (!InsideMap(cell) || _walls.Contains(cell)) break;
@@ -1382,20 +1434,21 @@ namespace AzureDreamsReimagined
                 if (caster != _playerActor && cell == _playerCell) { target = _playerActor; break; }
                 if (cell != _stairCell && !_npcCells.Contains(cell) && !_itemMarkers.ContainsKey(cell)) lastFree = cell;
             }
-            int spell = BallSpellIds[item.Subtype];
             int family = SpellFamily(spell);
             int element = family <= 4 ? Element.Fire : family <= 9 || spell is 44 or 49 ? Element.Water : Element.Wind;
             bool self = family is 5 or 6;
-            bool reflected = !self && target != null && target != caster && caster != _playerActor && ReflectMonsterSpell(target);
+            bool reflected = !self && target != null && target != caster &&
+                (caster != _playerActor ? ReflectMonsterSpell(target) : MonsterMirrorActive(target));
             Vector2Int destination = self || reflected ? origin : family == 7 && lastFree != origin ? origin + direction : end;
-            QueueSpellCue(spell, element, origin, destination, reflected ? end : null);
+            if (acidRain) QueueAcidRainCues(origin, BellRoomAt(origin));
+            else QueueSpellCue(spell, element, origin, destination, reflected ? end : null);
             int level = BallSpellLevel(item.Param);
             _spellImpactAction += () => ResolveCrystalBall(spell, element, caster, reflected ? caster : target,
-                origin, destination, direction, lastFree, level);
+                origin, destination, direction, lastFree, level, item);
         }
 
         private void ResolveCrystalBall(int spell, int element, ActorRecord caster, ActorRecord target,
-            Vector2Int origin, Vector2Int end, Vector2Int direction, Vector2Int lastFree, int level)
+            Vector2Int origin, Vector2Int end, Vector2Int direction, Vector2Int lastFree, int level, DungeonItemEntry item = null)
         {
             int family = SpellFamily(spell);
             switch (family)
@@ -1410,11 +1463,14 @@ namespace AzureDreamsReimagined
                         ice != _playerCell && ice != _stairCell && !_npcCells.Contains(ice) && !_itemMarkers.ContainsKey(ice) &&
                         (!_familiar || ice != _familiarCell) && CreatureAt(ice) < 0 && !BellCellOccupied(ice))
                     {
-                        _walls.Add(ice);
+                        AddTowerWall(ice);
                         var view = CreateMarker(ice, "Ice Rock", EarlyTowerTiles ? EarlyTowerTiles : _accentMaterial, PrimitiveType.Cube, 0.75f);
                         view.AddComponent<TowerObstacleArtView>().Initialize(true, .195f);
                         _iceBlocks.Add((ice, view, 8));
                     }
+                    return;
+                case 16 when spell == AcidRainSpell:
+                    ResolveAcidRain(caster, origin, level, element);
                     return;
             }
             sbyte status = DirectSpellStatus(spell);
@@ -1426,8 +1482,14 @@ namespace AzureDreamsReimagined
             if (target == null) return;
             switch (family)
             {
-                case 8: AdjustItemHealth(target, 20); return;
-                case 9: AdjustItemHealth(target, target.MaxHp); return;
+                case 8:
+                case 9:
+                    int hp = ItemTargetHealth(target);
+                    AdjustItemHealth(target, family == 8 ? 20 : target.MaxHp);
+                    if (item == null) return;
+                    ShowItemRecovery(target, ItemTargetHealth(target) - hp, 0);
+                    if (target != _playerActor) _message = ItemUseMessage(item, TowerCombatName(target));
+                    return;
                 case 13: ChangeActorLevel(target, -1); return;
             }
 
@@ -1442,6 +1504,32 @@ namespace AzureDreamsReimagined
             RecordTowerHit(caster, target, damage, element: element);
             if (target != caster && ActiveCombatShield(target)?.Subtype == LiveShield)
                 ApplyLiveShield(target, caster, damage);
+        }
+
+        // Area damage requested by the owner. Room targeting and the three-cell corridor
+        // fallback are a remake reconstruction; the generic retail use_magic_ball.c
+        // does not establish these exact bounds or the existing family-16 power.
+        private void ResolveAcidRain(ActorRecord caster, Vector2Int origin, int level, int element)
+        {
+            int room = BellRoomAt(origin);
+            int power = DirectSpellPower(AcidRainSpell);
+            int effectiveLevel = EffectiveSpellLevel(caster, level);
+            for (int i = 0; i < _creatures.Count; i++)
+            {
+                var creature = _creatures[i];
+                if (creature.Health <= 0 || IsSubmerged(creature.Actor) ||
+                    (room >= 0 && BellRoomAt(creature.Cell) != room) ||
+                    (room < 0 && Mathf.Max(Mathf.Abs(creature.Cell.x - origin.x), Mathf.Abs(creature.Cell.y - origin.y)) > 3)) continue;
+
+                int damage = SpellOrImpactDamage(creature.Actor, power, effectiveLevel, element, caster);
+                damage = ScaleElevationDamage(damage, TowerTileHeight(origin), TowerTileHeight(creature.Cell));
+                if (damage <= 0) continue;
+                if (damage >= creature.Health) _finishingBlows[creature.Actor] = (caster, 0);
+                AdjustItemHealth(creature.Actor, -damage);
+                RecordTowerHit(caster, creature.Actor, damage, element: element);
+                if (ActiveCombatShield(creature.Actor)?.Subtype == LiveShield)
+                    ApplyLiveShield(creature.Actor, caster, damage);
+            }
         }
 
         private void ApplyDirectSpellStatus(ActorRecord caster, ActorRecord target, Vector2Int cell,
@@ -1497,30 +1585,32 @@ namespace AzureDreamsReimagined
                 PlayRetailSound(RetailSfx.Summon);
                 _message = $"{data.name} " + T("hatched at level ", "nasceu no nível ") + hatchLevel + ".";
             }
-            else if (target != null && item.Kind == ItemKind.Crystal && item.Subtype == 3 &&
-                _creatures.Exists(creature => creature.Actor == target))
-                RemoveFruitTarget(target, out _);
             else if (target != null && item.Kind == ItemKind.Seed && item.Subtype is >= 1 and <= TovarSeed)
-                ApplySeed(item.Subtype, target);
-            else if (target != null && item.Kind == ItemKind.Scroll)
+                ApplyInventoryEffect(item, target, thrown: true);
+            else if (target != null && item.Kind == ItemKind.Scroll && item.Subtype is 1 or 2)
             {
                 // Pergaminho arremessado nao tinha nenhum feedback visual/sonoro de magia.
-                PlayRetailSound(RetailSfx.Spell);
+                PlayRetailSound(item.Subtype == 1 ? RetailSfx.HolyTile : RetailSfx.Spell);
                 SpawnFx(_fxMagic, CellPosition(impact));
-                if (item.Subtype == 1) CreateSacredTile(impact);
-                else if (item.Subtype == 2) Status(target, StatusId.CONFUSION, 10);
+                if (item.Subtype == 1) ApplyHolyScroll(target, impact, InventoryItemName(item));
+                else if (item.Subtype == 2) Status(target, StatusId.CONFUSION, 16);
             }
             else if (target != null && item.Kind is ItemKind.Herb or ItemKind.Fruit)
             {
                 if (item.Kind == ItemKind.Fruit && item.Subtype is 7 or 9)
                 {
-                    if (item.Subtype == 7) RevertToEgg(target);
+                    if (item.Subtype == 7 && !CanRevertToEgg(target)) DropItemNear(impact, item);
+                    else if (item.Subtype == 7) RevertToEgg(target);
                     else RemoveFruitTarget(target, out _);
                 }
                 else if (IsPitaFruit(item) ? target != _playerActor :
                     CanUseInventoryEffect(item, target == _familiarActor || target == _blueCollarAlly?.Actor))
                     ApplyInventoryEffect(item, target, thrown: true);
+                else DropItemNear(impact, item);
             }
+            else if (target != null && (IsMeat(item) || IsRoses(item) || IsOctopusDumplings(item)))
+                ApplyInventoryEffect(item, target, thrown: true);
+            else if (target != null) ResolveThrownImpact(item, target, impact);
         }
 
         private void PrepareThrownEggTurn(Vector2Int? reservedCell, Vector2Int kohDestination, ThrownEggAlly pushedAlly)
@@ -1594,6 +1684,7 @@ namespace AzureDreamsReimagined
 
         private void CompleteThrownEggTurn()
         {
+            ResolveHolySideSwitch();
             if (_blueCollarAlly != null && _blueCollarAlly.Actor.Hp == 0)
             {
                 _blueCollarFamiliar.Defeated = true;

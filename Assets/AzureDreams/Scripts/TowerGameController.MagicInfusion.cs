@@ -121,11 +121,11 @@ namespace AzureDreamsReimagined
             }
             if (familiars && count > ShopPageSize)
             {
-                if (ShopArrowButton(new Rect(104, 350, 110, 26), true)) _monsterShopSelection = Mathf.Max(0, first - ShopPageSize);
-                if (ShopArrowButton(new Rect(218, 350, 110, 26), false)) _monsterShopSelection = Mathf.Min(
+                if (ShopArrowButton(MonsterShopArrowRect(0), true)) _monsterShopSelection = Mathf.Max(0, first - ShopPageSize);
+                if (ShopArrowButton(MonsterShopArrowRect(1), false)) _monsterShopSelection = Mathf.Min(
                     Mathf.Max(0, count - 1), first + ShopPageSize);
             }
-            if (ShopBackButton(new Rect(416, 350, 119, 26))) MagicInfusionBack();
+            if (ShopBackButton(MonsterShopBackRect)) MagicInfusionBack();
         }
 
         private void MagicInfusionBack()

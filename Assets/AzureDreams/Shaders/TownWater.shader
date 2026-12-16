@@ -76,6 +76,12 @@ Shader "AzureDreams/TownWater"
                 // Ripple distortion of the original texture (both styles; AzureWater.hlsl).
                 float2 ripple = AzureWaterRipple(input.world, _Time.y);
                 float2 local = frac((texel - tile - 0.5 + _Flow.xy * time + ripple * 0.8) / 32.0) * 32.0;
+                if (_AuthoredAtlasSize > 0.5 && _Crystal < 0.5)
+                {
+                    tile = float2(160.0, 96.0);
+                    float2 phase = frac((input.world * 16.0 + _Flow.xy * time + ripple * 0.8) / 64.0);
+                    local = (1.0 - abs(phase * 2.0 - 1.0)) * 31.0;
+                }
                 if (_Crystal > 0.9 && _Crystal < 1.5)   // 0.6 = restored pool: fountain-style ripples, no radial flow
                 {
                     // Fountain basin: the water spreads from the centre to the rim, smoothly (radial

@@ -64,7 +64,9 @@ namespace AzureDreamsReimagined
         // 0x2CEFE0 (44), 0x2CF120 (31), 0x2CE87F (64).
         private bool FountainResidentTalk(NPCController npc)
         {
-            if (StoryRoom.Length != 0 || !StoryBuilding("fountain")) return false;
+            // These original residents are also present around the lake before construction;
+            // their dialogue must not depend on the fountain building flag.
+            if (StoryRoom.Length != 0) return false;
             switch (npc.npcId)
             {
                 case "center_nada":
@@ -87,23 +89,23 @@ namespace AzureDreamsReimagined
                 case "center_jacof":
                     return TownTalkSequence(npc,null,
                         new TownStoryLine("You're so cool, man.\nIntelligent agricultural methods mustn't be abandoned,",
-                            "Você é demais, cara.\nOs métodos agrícolas inteligentes não devem ser abandonados,"),
+                            "Você é demais, cara!\nNão dá pra abandonar as técnicas agrícolas modernas,"),
                         new TownStoryLine("but...\nI'm going to be a monster tamer just like you!",
                             "mas...\nVou ser um domador de monstros como você!"));
                 case "center_pop":
                     return TownTalkSequence(npc,null,
                         new TownStoryLine("How about a T-shirt for a souvenir ?\nA T-shirt with the face of the hero {name}.",
-                            "Que tal uma camiseta de lembrança?\nUma camiseta com o rosto do herói {name}."),
+                            "Que tal levar uma camiseta de lembrança?\nOlha só, com a cara do herói {name}."),
                         new TownStoryLine("It would scare monsters away when you put it on.",
                             "Ela espantaria os monstros quando você a vestisse."),
                         new TownStoryLine("Oh my god, it's really {name}?\nYou're giving us good business.",
-                            "Meu Deus, é mesmo o {name}?\nVocê está fazendo bem aos negócios."));
+                            "Nossa, você é {name} mesmo?\nSua visita até melhorou as vendas por aqui."));
                 case "center_uncle":
                     return TownTalkSequence(npc,null,
                         new TownStoryLine("Cool, cool, he's so cool,\nThat monster tamer!",
                             "Demais, demais, ele é demais,\naquele domador de monstros!"),
                         new TownStoryLine("They say he's climbing up the monster tower without missing a beat.",
-                            "Dizem que ele está subindo a torre dos monstros sem perder o ritmo."),
+                            "Dizem que ele está subindo a Torre dos Monstros sem perder o pique."),
                         new TownStoryLine("Hey, you look like the guy in this picture.",
                             "Ei, você parece o cara desta imagem."));
                 case "center_aunt_2":
@@ -117,11 +119,11 @@ namespace AzureDreamsReimagined
                             new TownStoryLine("Hey, do you know ?\n{name} the monster tamer? They say he reached the 20th floor.",
                                 "Ei, você sabe?\nO domador de monstros {name}? Dizem que chegou ao 20º andar."),
                             new TownStoryLine("Wow, I'm so thrilled.\nHey, do you know about {name}?",
-                                "Nossa, estou tão animada.\nEi, você conhece o {name}?"),
+                                "Ai, que empolgação!\nEi, sabe quem é {name}?"),
                             new TownStoryLine("He's so cool and young, and his long red hair is ponytailed in the back. He's only a 15 year-old young man.",
-                                "Ele é tão bonito e jovem, com o cabelo ruivo comprido preso num rabo de cavalo. Só tem quinze anos."),
+                                "Ele é tão bonito e jovem, com aquele cabelo ruivo comprido preso num rabo de cavalo. Só tem quinze anos."),
                             new TownStoryLine("A boy really!\nRed......Ponytail.....\n{name} !\n{name} is right here !",
-                                "Um menino, na verdade!\nRuivo... Rabo de cavalo...\n{name}!\nO {name} está bem aqui!"));
+                                "Um menino, na verdade!\nRuivo... Rabo de cavalo...\n{name}!\nOlha, {name} está bem aqui!"));
                     if (floor >= 15)
                         return TownTalkSequence(npc,null,
                             new TownStoryLine("Did you hear the news ?\nThat {name} the monster tamer who went up to the 15th floor,",
@@ -131,7 +133,7 @@ namespace AzureDreamsReimagined
                             new TownStoryLine("Also, he started constructing buildings, one after another, with the money he earned.",
                                 "Além disso, começou a construir prédios, um após o outro, com o dinheiro que ganhou."),
                             new TownStoryLine("Wow, Impressive.\nHey, are you a monster tamer too? You've got to keep it up.",
-                                "Nossa, impressionante.\nEi, você também é domador? Tem que continuar assim."));
+                                "Nossa, que incrível!\nEi, você também é domador? Continua assim."));
                     if (floor >= 10)
                         return TownTalkSequence(npc,null,
                             new TownStoryLine("Did you hear the news ?\nI heard a monster tamer called {name} has reached the 10th floor of the monster tower.",

@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Video;
 
@@ -448,23 +448,33 @@ namespace AzureDreamsReimagined
                 return;
             }
 
-            float panelWidth = Mathf.Min(width - 24f, 366f);
-            const float panelHeight = 201f;
+            float panelWidth = Mathf.Min(width - 24f, 420f);
+            const float panelHeight = 250f;
             float panelX = (width - panelWidth) / 2f;
             float panelY = (height - panelHeight) / 2f;
             var panel = new Rect(panelX, panelY, panelWidth, panelHeight);
             DrawHudPanel(panel);
             if (_titlePage == TitlePage.NewGame)
             {
-                DrawInventoryText(new Rect(panel.x + 13f, panel.y + 10f, panel.width - 26f, 27f),
-                    T("Start a new game?", "Iniciar um novo jogo?"), _bodyStyle);
-                DrawInventoryText(new Rect(panel.x + 13f, panel.y + 42f, panel.width - 26f, 53f),
-                    T("This replaces automatic progress. Numbered saves are kept.",
-                        "O progresso automático será substituído. Os saves numerados serão mantidos."),
-                    _messageStyle);
-                if (DrawInventoryButton(new Rect(panel.x + 13f, panel.y + 105f, panel.width - 26f, 30f),
+                const float inset = 16f;
+                float contentWidth = panel.width - inset * 2f;
+                string heading = T("Start a new game?", "Iniciar um novo jogo?");
+                string warning = T("This replaces automatic progress. Numbered saves are kept.",
+                    "O progresso automático será substituído. Os saves numerados serão mantidos.");
+                var warningStyle = InventoryFitStyle(_messageStyle, Mathf.Max(MinTextSize, _messageStyle.fontSize), true);
+                float headingHeight = Mathf.Max(36f, CachedTextHeight(_bodyStyle, heading, contentWidth) + 10f);
+                float warningHeight = Mathf.Max(64f, CachedTextHeight(warningStyle, warning, contentWidth) + 14f);
+                const float gap = 8f;
+                const float buttonHeight = 42f;
+                float y = panel.y + 14f;
+                DrawInventoryText(new Rect(panel.x + inset, y, contentWidth, headingHeight), heading, _bodyStyle);
+                y += headingHeight + gap;
+                DrawInventoryText(new Rect(panel.x + inset, y, contentWidth, warningHeight), warning, warningStyle);
+                y += warningHeight + gap;
+                if (DrawInventoryButton(new Rect(panel.x + inset, y, contentWidth, buttonHeight),
                     T("Start new game", "Iniciar novo jogo"))) BeginNewGame();
-                if (DrawInventoryButton(new Rect(panel.x + 13f, panel.y + 142f, panel.width - 26f, 30f),
+                y += buttonHeight + gap;
+                if (DrawInventoryButton(new Rect(panel.x + inset, y, contentWidth, buttonHeight),
                     WithCancelHint("Back", "Voltar"))) BackFromTitlePage();
                 return;
             }
@@ -473,7 +483,7 @@ namespace AzureDreamsReimagined
             var row = new Rect(content.x, content.y, content.width, 27f);
             if (_titlePage == TitlePage.Options)
             {
-                DrawInventoryText(row, T("Menu", "Menu"), _bodyStyle);
+                DrawInventoryText(row, T("Options", "Options"), _bodyStyle);
                 row.y += row.height + 6f;
                 row.height = 29f;
                 if (DrawTitleSubButton(row, 0, T("Settings", "Configurações"))) SelectTitleSettings(0);
@@ -518,7 +528,7 @@ namespace AzureDreamsReimagined
             DrawDialogueFrame(new Rect(left - 10f, top - 7f, rowWidth + 20f, TitleMainOptionCount * rowHeight + 14f));
             DrawTitleOption(new Rect(left, top, rowWidth, rowHeight), 0, T("New Game", "Novo jogo"), arrival: arrival);
             DrawTitleOption(new Rect(left, top + rowHeight, rowWidth, rowHeight), 1, T("Continue", "Continuar"), _titleHasSave, arrival);
-            DrawTitleOption(new Rect(left, top + 2f * rowHeight, rowWidth, rowHeight), 2, T("Menu", "Menu"), arrival: arrival);
+            DrawTitleOption(new Rect(left, top + 2f * rowHeight, rowWidth, rowHeight), 2, T("Options", "Options"), arrival: arrival);
             if (TitleExitAvailable)
                 DrawTitleOption(new Rect(left, top + 3f * rowHeight, rowWidth, rowHeight), 3, T("Exit", "Sair"), arrival: arrival);
         }
@@ -596,9 +606,14 @@ namespace AzureDreamsReimagined
             if (manual)
             {
                 var controls = new Rect(content.x, top, content.width, SettingsRowHeight);
+                bool previousEnabled = GUI.enabled;
+                GUI.enabled = previousEnabled && _manualPage > 1;
                 if (HudFormButton(new Rect(controls.x, controls.y, 40f, controls.height), "‹", confirmSound: false)) ChangeManualPage(-1);
+                GUI.enabled = previousEnabled;
                 HudFormLabel(new Rect(controls.x + 48f, controls.y, 84f, controls.height), $"{_manualPage} / {ManualPageCount}");
+                GUI.enabled = previousEnabled && _manualPage < ManualPageCount;
                 if (HudFormButton(new Rect(controls.x + 136f, controls.y, 40f, controls.height), "›", confirmSound: false)) ChangeManualPage(1);
+                GUI.enabled = previousEnabled;
                 bool zoom = HudFormToggle(new Rect(controls.x + 190f, controls.y, 180f, controls.height), T("Zoom", "Ampliar"), _manualZoom);
                 if (zoom != _manualZoom) { _manualZoom = zoom; _titleImageScroll = Vector2.zero; }
                 top = controls.yMax + 6f;
