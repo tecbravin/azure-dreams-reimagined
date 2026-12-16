@@ -11,14 +11,12 @@ namespace AzureDreamsReimagined
     {
         private MeshRenderer _renderer;
         private Mesh _mesh;
-        private SpriteRenderer _classic;
 
         private void OnEnable() { AssetMode.Changed += Refresh; Refresh(); }
         private void OnDisable() => AssetMode.Changed -= Refresh;
 
-        public void Configure(SpriteRenderer classic)
+        public void Configure()
         {
-            _classic = classic;
             if (!_renderer)
             {
                 // Keep HD geometry in a separate world-aligned child: actor sprites can tilt/rotate.
@@ -71,7 +69,7 @@ namespace AzureDreamsReimagined
                 : "Town/MonsterHut/AuraClassic");
             _renderer.sharedMaterial = material;
             _renderer.enabled = material;
-            if (_classic) _classic.enabled = !material;
+            _renderer.sortingOrder = AssetMode.IsReimagined ? 0 : -2;
         }
 
         private void OnDestroy()

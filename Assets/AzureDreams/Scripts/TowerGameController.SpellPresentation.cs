@@ -202,6 +202,7 @@ namespace AzureDreamsReimagined
                     var creature = _creatures[i];
                     if (Mathf.Abs(creature.Cell.x - center.x) > 1 || Mathf.Abs(creature.Cell.y - center.y) > 1 ||
                         creature.Health <= 0) continue;
+                    if (creature.Boss) { ShowBossImmunity(creature.Actor); continue; }
                     QueueCreatureDamage(_playerActor, i, creature.Health, element: element);
                 }
                 QueueElementalMixtureCue(element, origin, front);

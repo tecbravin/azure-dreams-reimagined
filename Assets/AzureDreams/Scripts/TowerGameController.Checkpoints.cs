@@ -278,7 +278,7 @@ namespace AzureDreamsReimagined
             bool secondTower = _ascendToSecondTower && OnSecondTowerElevator && SecondTowerElevatorUnsealed;
             if (_elevatorAscending || !_player || _turnBusy || ItemImmobilized(_playerActor) ||
                 _towerRun?.CurrentState != TowerRunManager.State.InTower ||
-                (_playerCell != _stairCell && !secondTower) || (!secondTower && !CanAscendFromFloor))
+                (_playerCell != _stairCell && !secondTower) || (!secondTower && (!CanAscendFromFloor || BossLocksElevator)))
             {
                 _ascendToSecondTower = false;
                 return;
@@ -295,6 +295,7 @@ namespace AzureDreamsReimagined
             BuildTowerFloor();
             _towerRun.CompleteFloorTransition();
             _message = T($"You reach {TowerFloorLabel(_floor)}.", $"Você chega ao {TowerFloorLabel(_floor)}.");
+            AddBossFloorHint();
             AddKewneFloorHint();
             AddFallenKewneHint();
             TryPlayTowerTopMovie();

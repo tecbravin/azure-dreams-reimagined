@@ -27,7 +27,7 @@ namespace AzureDreamsReimagined
             creature.Health > 0 && creature.Actor.Hp > 0 && MovementSpeedTurns(creature.Actor) > 0 &&
             !_enemyStolenItems.ContainsKey(creature.Actor) && creature.Actor != _landingMonster &&
             creature.Actor.Species != RockSpecies && !(_uBoatChasing && creature.Actor == _selfiEncounterMonster) &&
-            !(_holyBellTurns > 0);
+            (_holyBellTurns <= 0 || creature.Boss);
 
         private bool AnyQuickMonster()
         {

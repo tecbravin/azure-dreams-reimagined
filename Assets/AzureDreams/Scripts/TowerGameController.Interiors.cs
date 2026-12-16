@@ -15,8 +15,9 @@ namespace AzureDreamsReimagined
         private bool AtBlacksmithCounter => _interior && _interior.interiorId == BlacksmithInterior && _player &&
             Rect.MinMaxRect(13f, 12.25f, 18f, 13.5f).Contains(new Vector2(_player.transform.position.x, _player.transform.position.z));
         private bool _changingInterior, _interiorMenu;
+        private bool _interiorTransitionTowerReturn;
         private uint _interiorTransitionGeneration;
-        private AsyncOperation _interiorLoadOperation;
+        private InteriorLoadLease _interiorLoadLease;
         private Vector3 _outsidePosition;
         private Vector2 _outsideFacing;
         private bool _spawnAboveInteriorExitMarker;
@@ -24,11 +25,101 @@ namespace AzureDreamsReimagined
         [Serializable] private sealed class InteriorCatalog { public InteriorEntry[] entries; }
         private InteriorCatalog _interiorCatalog;
 
-        private uint BeginInteriorTransition()
+        private sealed class InteriorLoadLease
         {
+            private readonly string _path;
+            private readonly HashSet<SceneHandle> _preexistingSceneHandles = new();
+            private AsyncOperation _operation;
+            private Scene _loadedScene;
+            private bool _cancelled, _adopted, _cleanupStarted;
+
+            public InteriorLoadLease(string path)
+            {
+                _path = path;
+                for (int index = 0; index < SceneManager.sceneCount; index++)
+                    _preexistingSceneHandles.Add(SceneManager.GetSceneAt(index).handle);
+            }
+
+            public void Attach(AsyncOperation operation)
+            {
+                _operation = operation;
+                if (_operation == null) return;
+                // Capture only this lease so completion remains safe after controller destruction.
+                _operation.completed += _ => OnLoadCompleted();
+                if (_operation.isDone) OnLoadCompleted();
+            }
+
+            public Scene LoadedScene
+            {
+                get
+                {
+                    // Completion callbacks may be delivered after an awaiting
+                    // iterator resumes. Resolve this lease's exact new handle now.
+                    OnLoadCompleted();
+                    return _loadedScene;
+                }
+            }
+            public bool IsAdopted => _adopted;
+            public void MarkAdopted() => _adopted = true;
+            public void BindLoadedScene(Scene scene)
+            {
+                if (scene.IsValid() && !_preexistingSceneHandles.Contains(scene.handle)) _loadedScene = scene;
+            }
+
+            public void Cancel()
+            {
+                _cancelled = true;
+                if (_operation != null && !_operation.isDone) _operation.allowSceneActivation = true;
+                else OnLoadCompleted();
+                CleanupOrphan();
+            }
+
+            public void DisposeLoadedScene()
+            {
+                _cancelled = true;
+                _cleanupStarted = true; // Caller already requested UnloadSceneAsync for this exact scene.
+            }
+
+            private void OnLoadCompleted()
+            {
+                if (_operation == null || !_operation.isDone) return;
+                if (!_loadedScene.IsValid())
+                {
+                    // Additive scenes are appended as they finish loading; scan newest first so
+                    // concurrent loads of the same path cannot make an old lease claim a newer room.
+                    for (int index = SceneManager.sceneCount - 1; index >= 0; index--)
+                    {
+                        var candidate = SceneManager.GetSceneAt(index);
+                        if (candidate.path == _path && !_preexistingSceneHandles.Contains(candidate.handle))
+                        {
+                            _loadedScene = candidate;
+                            break;
+                        }
+                    }
+                }
+                CleanupOrphan();
+            }
+
+            private void CleanupOrphan()
+            {
+                if (!_cancelled || _adopted || _cleanupStarted || !_loadedScene.IsValid() || !_loadedScene.isLoaded)
+                    return;
+                _cleanupStarted = true;
+                SceneManager.UnloadSceneAsync(_loadedScene);
+            }
+        }
+
+        private uint BeginInteriorTransition(bool towerReturn = false)
+        {
+            if (_interiorLoadLease != null)
+            {
+                _interiorLoadLease.Cancel();
+                _interiorLoadLease = null;
+            }
             unchecked { _interiorTransitionGeneration++; }
             if (_interiorTransitionGeneration == 0) _interiorTransitionGeneration = 1;
             _changingInterior = true;
+            _interiorTransitionTowerReturn = towerReturn;
             return _interiorTransitionGeneration;
         }
 
@@ -40,18 +131,31 @@ namespace AzureDreamsReimagined
                 StartCoroutine(FadeInAfterTowerReturn(0.5f));
             RevealAfterDoor();
             _changingInterior = false;
+            _interiorTransitionTowerReturn = false;
         }
+
+        private bool IsCurrentInteriorTransition(uint generation) =>
+            generation == _interiorTransitionGeneration && _changingInterior;
 
         // Called by TowerGameController.OnDisable. StopCoroutine is not guaranteed to
         // drive an iterator through its finally block, so the owner also invalidates it.
         private void CancelInteriorTransition()
         {
+            bool interruptedTowerReturn = _changingInterior && _interiorTransitionTowerReturn;
+            bool revealTowerReturn = interruptedTowerReturn || _towerReturnCover || _towerReturnRevealing;
             unchecked { _interiorTransitionGeneration++; }
             if (_interiorTransitionGeneration == 0) _interiorTransitionGeneration = 1;
-            var pendingLoad = _interiorLoadOperation;
-            _interiorLoadOperation = null;
-            if (pendingLoad != null && !pendingLoad.isDone) pendingLoad.allowSceneActivation = true;
+            var pendingLease = _interiorLoadLease;
+            _interiorLoadLease = null;
+            pendingLease?.Cancel();
             _changingInterior = false;
+            _interiorTransitionTowerReturn = false;
+            if (revealTowerReturn)
+            {
+                _towerReturnCover = false;
+                _towerReturnRevealing = false;
+                _fadeToBlack = 0f;
+            }
             RevealAfterDoor();
         }
         private bool HandleInteriorInput()
@@ -99,6 +203,7 @@ namespace AzureDreamsReimagined
             bool? returnedFromTower = null, string returnMessage = null,
             bool spawnAboveExitMarker = false)
         {
+            uint startupGeneration = _interiorTransitionGeneration;
             bool towerReturn = returnedFromTower.HasValue;
             if (towerReturn)
             {
@@ -109,7 +214,12 @@ namespace AzureDreamsReimagined
                 _heldTownPot = null;
                 _carriedItem = null;
                 // A transition still finishing gets a moment; a stale flag must not leave Koh outside.
-                for (float waited = 0f; _changingInterior && waited < 3f; waited += Time.unscaledDeltaTime) yield return null;
+                for (float waited = 0f; _changingInterior && waited < 3f; waited += Time.unscaledDeltaTime)
+                {
+                    yield return null;
+                    if (startupGeneration != _interiorTransitionGeneration || !isActiveAndEnabled) yield break;
+                }
+                if (startupGeneration != _interiorTransitionGeneration || !isActiveAndEnabled) yield break;
             }
             else if (_changingInterior || _heldTownPot || _carriedItem != null || (_interior && _interior.interiorId == id)) yield break;
             if (id == PoolClosedRoom && PoolRestored) id = PoolOpenRoom;
@@ -122,8 +232,9 @@ namespace AzureDreamsReimagined
             }
             // Decided before the screen state is reset below: a scene that is already black keeps its timing.
             bool doorFade = !returnedFromTower.HasValue && id != RaceCourse && UsesDoorFade();
-            uint transitionGeneration = BeginInteriorTransition();
+            uint transitionGeneration = BeginInteriorTransition(towerReturn);
             AsyncOperation load = null;
+            InteriorLoadLease loadLease = null;
             try
             {
                 // Every entrance from the town places Koh inside the doorway, beyond
@@ -142,46 +253,80 @@ namespace AzureDreamsReimagined
                 // Start loading immediately, while the screen darkens. The old fixed two-second fade delayed
                 // every doorway transition before Unity even began loading the room.
                 if (doorFade) BeginDoorFadeOut();
+                loadLease = new InteriorLoadLease(path);
+                _interiorLoadLease = loadLease;
                 load = SceneManager.LoadSceneAsync(path, LoadSceneMode.Additive);
-                _interiorLoadOperation = load;
+                loadLease.Attach(load);
                 if (load == null) yield break;
                 PrioritizeInteriorTextures(id);
                 if (doorFade)
                 {
                     load.allowSceneActivation = false;
-                    while (DoorStillDarkening) yield return null;
+                    while (DoorStillDarkening)
+                    {
+                        yield return null;
+                        if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
+                    }
+                    if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
                     load.allowSceneActivation = true;
                 }
                 yield return load;
-                var loaded = SceneManager.GetSceneByPath(path);
+                if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
+                var loaded = loadLease.LoadedScene;
+                if (!loaded.IsValid()) loaded = SceneManager.GetSceneByPath(path);
+                loadLease.BindLoadedScene(loaded);
                 TownInteriorScene room = null;
                 foreach (var root in loaded.GetRootGameObjects())
                     if (root.TryGetComponent(out TownInteriorScene candidate)) { room = candidate; break; }
                 if (room)
                 {
+                    if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
                     // Restore default framing before the home is adopted and the wake-up scene starts.
                     if (returnedFromTower.HasValue) _cameraZoom = 1f;
                     AdoptInterior(room);
+                    loadLease.MarkAdopted();
                     // ClearGenerated advances the cache generation during adoption.
                     PrioritizeInteriorTextures(id);
                 }
-                else { _message = T("Interior metadata missing.", "Dados do interior ausentes."); yield return SceneManager.UnloadSceneAsync(loaded); }
-                if (room && previous.IsValid() && previous != loaded) yield return SceneManager.UnloadSceneAsync(previous);
+                else
+                {
+                    if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
+                    _message = T("Interior metadata missing.", "Dados do interior ausentes.");
+                    yield return SceneManager.UnloadSceneAsync(loaded);
+                    loadLease.DisposeLoadedScene();
+                    if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
+                }
+                if (room && previous.IsValid() && previous != loaded)
+                {
+                    yield return SceneManager.UnloadSceneAsync(previous);
+                    if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
+                }
                 if (room && (doorFade || towerReturn) && StreamedTextures.Async && AssetMode.IsReimagined)
                 {
                     double deadline = Time.realtimeSinceStartupAsDouble + StreamedRevealGraceSeconds;
                     while (room && room == _interior && AssetMode.IsReimagined &&
                            Time.realtimeSinceStartupAsDouble < deadline && room.HasPendingInteriorSurfaces)
+                    {
                         yield return null;
+                        if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
+                    }
+                    if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
                     if (room && room == _interior && AssetMode.IsReimagined) room.FinishInteriorSurfaceTransition();
                 }
-                if (room && returnedFromTower.HasValue && HouseIndex >= 0)
+                if (room && returnedFromTower.HasValue && HouseIndex >= 0 && IsCurrentInteriorTransition(transitionGeneration))
                     yield return PlayWakeUp(returnedFromTower.Value, returnMessage);
             }
             finally
             {
                 if (load != null && !load.isDone) load.allowSceneActivation = true;
-                if (ReferenceEquals(_interiorLoadOperation, load)) _interiorLoadOperation = null;
+                if (loadLease != null && !loadLease.LoadedScene.IsValid())
+                {
+                    var loadedScene = SceneManager.GetSceneByPath(path);
+                    loadLease.BindLoadedScene(loadedScene);
+                }
+                if (!IsCurrentInteriorTransition(transitionGeneration) || loadLease != null && !loadLease.IsAdopted)
+                    loadLease?.Cancel();
+                if (ReferenceEquals(_interiorLoadLease, loadLease)) _interiorLoadLease = null;
                 FinishInteriorTransition(transitionGeneration, towerReturn);
             }
         }
@@ -412,7 +557,7 @@ namespace AzureDreamsReimagined
                 if (seated && npc.TryGetComponent<TownHumanoidView>(out var humanoid))
                     humanoid.SetSeated(0.5f);
                 if (placedId is "bar_hunter_1" or "bar_hunter_2" or "bar_hunter_3")
-                    npc.GetComponent<CharacterStats>().displayName = T("Hunter", "Caçador");
+                    npc.GetComponent<CharacterStats>().displayName = T("Hunter", "CaÃƒÂ§ador");
                 if (npc.npcId == "hush") MatchHushVisualToKoh(npc);
                 npc.ConfigureConversation(_townFlow.State);
                 if (!instance.TryGetComponent<TownDialogueProgress>(out var progress))
@@ -587,6 +732,7 @@ namespace AzureDreamsReimagined
                 {
                     BeginDoorFadeOut();
                     while (DoorStillDarkening) yield return null;
+                    if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
                     if (!_interior) yield break;
                 }
                 var scene = _interior.gameObject.scene;

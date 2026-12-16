@@ -160,6 +160,7 @@ namespace AzureDreamsReimagined
                 if (TryRollGoldenPicketFloorSpawn() && TryFindManagedCreatureCell(false, out var goldenPicketCell))
                     SpawnManagedCreature(goldenPicketCell, AzureDreams.Core.MonsterSpecies.PICKET,
                         levelOverride: _floor, goldenPicket: true);
+                SpawnFloorBoss();
                 _turnsUntilReinforcement = RetailSpawnInterval();
             }
             PreloadFloorMonsterArt();
@@ -336,11 +337,11 @@ namespace AzureDreamsReimagined
 
         private GameObject SpawnManagedCreature(Vector2Int cell, AzureDreams.Core.MonsterSpecies species,
             bool carriesWaterMedal = false, int? levelOverride = null, bool allowSpawnSleep = true, GameObject visual = null,
-            bool goldenPicket = false)
+            bool goldenPicket = false, MonsterPaletteVariant? paletteOverride = null)
         {
             string label = carriesWaterMedal ? "Blue Picket" : goldenPicket ? "Golden Picket" : species == BeldoBossSpecies ? "Beldo" : species.ToString();
             string name = $"Tower creature: {label} - generated floor";
-            var palette = carriesWaterMedal ? MonsterPaletteVariant.Water : MonsterPaletteVariant.Enemy;
+            var palette = paletteOverride ?? (carriesWaterMedal ? MonsterPaletteVariant.Water : MonsterPaletteVariant.Enemy);
             var actor = CreateTowerEnemy(species, levelOverride, allowSpawnSleep);
             var view = SpawnActor(visual ? visual : MonsterPrefab(species), cell, name, species: (int)species, palette: palette,
                 actionAtlas: EnemyTrollActionAtlas(actor));

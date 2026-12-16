@@ -27,7 +27,7 @@ namespace AzureDreamsReimagined
         private Sprite[] FamiliarLightFrames()
         {
             // Reimagined: HD blue beam over the retail bag (Tools/build_bag_light_hd.py), 4 growth stages of
-            // 256x712 (8x the native frame). Never used by the Monster Hut light (StoredFamiliarBeamSprite).
+            // 256x712 (8x the native frame). The Monster Hut aura uses its own mesh/material path.
             bool hd = AssetMode.IsReimagined;
             var hdSheet = hd ? AssetMode.Load<Texture2D>("Tower/SummoningLightHD") : null;
             if (hdSheet && hdSheet.width == 1024 && hdSheet.height == 712)
@@ -56,42 +56,16 @@ namespace AzureDreamsReimagined
             return _summoningFrames;
         }
 
-        private Sprite _storedFamiliarBeamSprite;
-
-        // Retail's Monster Hut shows a stored familiar (or egg) glowing under a plain light ray, with no
-        // bag underneath it. frames[^1] from FamiliarLightFrames is the bag-pulling animation's last frame,
-        // which has the brown pot/bag baked into its lower third (correct for PresentFamiliarSummoning, the
-        // only other place that uses those frames) -- using it here left a floating pot under every stored
-        // familiar and egg. Crop just the beam, stopping at the frame's own transparent gap above the pot.
-        private Sprite StoredFamiliarBeamSprite()
-        {
-            float scale = SummoningSheetScale;
-            if (scale <= 0f) return null;
-            if (_storedFamiliarBeamSprite) return _storedFamiliarBeamSprite;
-            const int frame = 3; // fully grown beam, same frame FamiliarLightFrames used for this.
-            var rect = new Rect((256 + frame * 64) * scale, _summoningSheet.height - 314 * scale, 64 * scale, 90 * scale);
-            _storedFamiliarBeamSprite = Sprite.Create(_summoningSheet, rect, new Vector2(27f / 64f, 0.05f),
-                96f * scale, 0, SpriteMeshType.FullRect);
-            return _storedFamiliarBeamSprite;
-        }
-
         private void AddStoredFamiliarLight(GameObject target)
         {
-            var beamSprite = StoredFamiliarBeamSprite();
-            if (!target || !beamSprite) return;
+            if (!target) return;
 
-            var beam = new GameObject("Stored familiar light");
-            beam.transform.SetParent(target.transform, false);
+            var auraObject = new GameObject("Stored familiar aura");
+            auraObject.transform.SetParent(target.transform, false);
             float parentScale = target.transform.localScale.x;
-            if (parentScale != 0f) beam.transform.localScale = Vector3.one / parentScale;
-            var classic = new GameObject("Classic light");
-            classic.transform.SetParent(beam.transform, false);
-            var sprite = classic.AddComponent<SpriteRenderer>();
-            sprite.sprite = beamSprite;
-            sprite.sortingOrder = -2;
-            classic.AddComponent<AzureDreamsReimagined.Rendering.CameraFacingSprite>();
-            var aura = beam.AddComponent<StoredFamiliarAura>();
-            aura.Configure(sprite);
+            if (parentScale != 0f) auraObject.transform.localScale = Vector3.one / parentScale;
+            var aura = auraObject.AddComponent<StoredFamiliarAura>();
+            aura.Configure();
             var floorPosition = target.transform.position;
             floorPosition.y = RetailTownHeight(floorPosition) + .015f;
             aura.AnchorAt(floorPosition);

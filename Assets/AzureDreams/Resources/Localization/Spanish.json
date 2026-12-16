@@ -15081,6 +15081,30 @@
     {
       "en": "{0} reaches level {1} and recovers all HP!",
       "es": "¡{0} sube al nivel {1} y recupera todos los PV!"
+    },
+    {
+      "en": "Boss {0}",
+      "es": "Jefe {0}"
+    },
+    {
+      "en": "Beldo's Ghost",
+      "es": "Fantasma de Beldo"
+    },
+    {
+      "en": "{0} is immune.",
+      "es": "{0} es inmune."
+    },
+    {
+      "en": "{0} has no effect on {1} and falls to the floor.",
+      "es": "{0} no afecta a {1} y cae al suelo."
+    },
+    {
+      "en": "The elevator is working again!",
+      "es": "¡El ascensor vuelve a funcionar!"
+    },
+    {
+      "en": "A powerful monster has sealed the elevator. Defeat it to go on.",
+      "es": "Un monstruo poderoso ha sellado el ascensor. Derrótalo para continuar."
     }
   ]
 }

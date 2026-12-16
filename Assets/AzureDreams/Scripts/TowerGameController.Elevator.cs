@@ -33,7 +33,8 @@ namespace AzureDreamsReimagined
         private const int QuakeWarningTurn = 0x401;
         private const int FloorCollapseTurn = 1220;
 
-        private bool CanQuake => _floor != TowerFloorRules.BeldoFloor &&
+        private bool CanQuake => _floor != TowerFloorRules.BeldoFloor && !BossLocksElevator &&
+            !SecondTowerTenthFloor &&
             _towerRun?.CurrentState == TowerRunManager.State.InTower;
 
         private bool TryStartFloorCollapse()
@@ -247,6 +248,8 @@ namespace AzureDreamsReimagined
             if (InSecondTower)
             {
                 // Only these groups carry forward. Leave the destination's fresh rolls to floor setup.
+                if (FindBoss(SecondTowerFloorNumber + 1) is { } boss)
+                    MonsterTurnSpriteView.CollectStreamedHdPresentation((int)boss.Species, _ascentArt);
                 if (_secondTowerGroupsFloor == _floor)
                 {
                     MonsterTurnSpriteView.CollectStreamedHdPresentation((int)_secondTowerGroups[2], _ascentArt);
@@ -377,6 +380,7 @@ namespace AzureDreamsReimagined
         private void AnimateTowerElevator()
         {
             if (!_elevatorBase || !_elevatorGlow || _elevatorFrames == null || _elevatorFrames.Length == 0) return;
+            if (PresentBossElevatorSeal()) return;
             float speed = _trapGoUp ? _trapAnimationSpeed : TowerAnimationSpeed;
             int last = _elevatorFrames.Length - 1;
             float cycle = last > 0 ? Mathf.PingPong(Time.time * speed * 3.5f, last) : 0f;

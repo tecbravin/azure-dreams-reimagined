@@ -250,6 +250,9 @@ namespace AzureDreamsReimagined.Editor
                 key.IndexOf("KohStatusFaces", StringComparison.OrdinalIgnoreCase) >= 0) return false;
             return key.StartsWith("UI/", StringComparison.Ordinal) ||
                 key.StartsWith("Monsters/NativeEffects/", StringComparison.Ordinal) ||
+                key.StartsWith("Town/MonsterHut/AuraClassic.", StringComparison.Ordinal) ||
+                key.StartsWith("Town/Plants/RedFlowerAtlas.", StringComparison.Ordinal) ||
+                key.StartsWith("Town/Home/KohFurnitureWood.", StringComparison.Ordinal) ||
                 key.StartsWith("BaseGameData/", StringComparison.Ordinal) ||
                 key.StartsWith("Town/Residents/", StringComparison.Ordinal) ||
                 key.StartsWith("Town/Vegetation/", StringComparison.Ordinal) ||

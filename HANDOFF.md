@@ -1396,9 +1396,8 @@ Atualizacao: classificacao em OnEnable cobre reload; materiais ja ActorSpriteDep
 
 - [complete] Minimapa meioaltura,Beldohumano5idles/ciclo1.5s+walkclock,chuvasemTownmusic,creditosduplotoquemobileinclusivePrepare. Editor35checks+5regressoesPASS,compileConsole0erros0avisos;Validation/FinaleHudFixes. SemPlay/build/saves/aparelho;BeldoarmHDcontinua pendente conformeentrada propria. (Codex,2026-12-11)
 
-- [in progress] 2026-12-11 — Golpe final Seraphim: implementacao visual parcial
-BeldoRescueScript fecha janela antes de BeldoSwordStrike (antesapagavasotexto eportraitcontinuava). Novo TowerGameController.BeldoFinalStrike.cs separa preparo.8s,salto.46s/arco.9,impacto.36s,recuperacao.22s;dano999uma vezdepoisdosalto,posesattackexistentesHD/Classic,naowalknoar. Cancela geracaoantiga e finallyrestauraposicao/posequandomesmageracao. Beldo.cs perdeu coroutineantiga. Fonteconfirmada:finaleDUNGEON.BIN~0x135E300;NAOidentificadarotinaexatadecharge/jumporiginal,tempos/arcoinferidos,naoparidadeintegral. Naofoigeradafolhadedicadafinalstrike,usa3celsattackexistentes;naodeclararanimacaocompletadooriginalresolvida.
-CompilePASS/Consolependente;Editorparado11checksPASS trajetoria/apoio5amostras/duracoes/fechamentopainel/stalegeneration;semPlay/build/saves. BackupValidation/SeraphimFinalStrike/Before. Proximo:localizarcallbacknative posesKohfinalgolpe,extrairframes/ticks e substituiranticipacao/saltocomposesoriginais;previewGPUsequenciacompleta comKohSeraphimBeldo evalidarimpactounico. Subagentegraph_explorer falhoulimiteuso;GraphifyCLIuvtrampoline.
+- [needs test] 2026-12-16 — Chefes da segunda torre: flag `Boss`, Pulunpa azul no 10º, Fantasma de Beldo no 40º, elevador selado até a 1ª vitória, sem Go up nos múltiplos de 10. `TowerGameController.Bosses.cs`, seção em CLAUDE.md, `Validation/BossMonsters` 681 PASS. Beldo com DEF 21 e HP 120 (ajuste do dono). Próximo: jogar os dois andares.
+- [needs test] 2026-12-16 — Golpe final da Seraphim ("Lethal Soul Shooter") refeito pelo código original: Koh salta, fica parado no ar com a espada erguida 67 quadros juntando energia, desce com rajada de faíscas, dano uma vez, Beldo encolhe. Poses nativas novas em `Resources/Tower/KohStrikePose.png` (`Tools/extract_koh_strike_pose.py`); HD usa a pose de braço erguido da folha lift + ataque. `TowerGameController.BeldoFinalStrike.cs`, `KohSpriteView.SeraphimStrike.cs`, `Validation/SeraphimFinalStrike/Preview.cs` 3996 checagens PASS. Próximo: jogar o resgate no andar 40 (faíscas, brilho, ritmo com a voz, encolhimento).
 
 - [complete] 2026-12-11 — KohattackHD posecostastorta:ultima linha r4c0/c1 (indices12/13) redesenhadaimagegen comcintura/pernasvoltadascostas;registradaalphanobboxoriginal54x126 para preservarapoio/escala. Resources/Reimagined/Tower/KohActionsHD/attack.png576x960;13outroscels pixelidenticos,meta/pivos/timing/Classicpreservados. ArtExperiments/KohAttackBackFix Before/before-cell/generated/Install.ps1/result.json(0outsideTargetDifferences);previewfolhainspecionado. EditorAssetImport+HdPoseFrame2celsPASS,compileup_to_date,Consoleatual0erros0avisos. SemPlay/build/saves. ReaplicarInstall.ps1aposexecutarbuild_koh_action_hd antigo. Prompt:reparar anatomiawaistpelvislegs na vistacostas mantendoidentidade/roupa/ancora,geradorbuiltin.
 
@@ -1489,12 +1488,6 @@ CompilePASS/Consolependente;Editorparado11checksPASS trajetoria/apoio5amostras/d
   - Onde parou: Validation/SpanishLocalization/batch-4-es.json concluído com 500 pares id/en/es. QA de IDs e ordem, placeholders, tags, numerais, quebras de linha, UTF-8 e glossário obrigatório passou. Graphify CLI falhou com uv trampoline canonicalize; sem serviços externos e sem Unity/Play.
   - Próximo passo: Root pode consolidar batch-4-es.json no catálogo/código local em Recursos. Validation é ignorada pelo Git (ignore /Validation/).
 <!-- /workflow:cf358ae13ab7a34d00f0 -->
-
-<!-- workflow:36bde66f289a35683683 -->
-- [in-progress] Validar Acid Rain em fixture isolada do Editor e confirmar evidência nativa (2026-12-11T21:33:03-03:00)
-  - Onde parou: TowerGameController.ItemEffects.cs + SpellPresentation.cs; Graphify CLI falha por trampoline; investigar decomp use_magic_ball e montar fixture inativa sem Play/PlayerPrefs
-  - Próximo passo: Verificar se o Editor oferece método/test runner isolado; construir cenários in/out room/corridor, morto/submerged/sacred; testar guard EarthShield sem editar Movement.cs; documentar fatos comprovados vs inferências.
-<!-- /workflow:36bde66f289a35683683 -->
 
 - [complete] Falas em português mais naturais: revisei texto da Nico, Selfi e moradores da praça em `TowerGameController.NicoStory.cs`, `TowerGameController.SelfiStory.cs` e `TowerGameController.FountainTownspeople.cs`; preservados inglês, `{name}`, sequência e falas formais de Ghosh/Dr. Hal/Jorda/Beldo. Revisão estática do diff; sem testes ou compilação nesta parcela delegada; compilação final do root PASS.
 
@@ -1711,13 +1704,23 @@ Remaining (do not certify all game text or no clipping): shared2choice rows are 
 - [needs test] 2026-12-16 — Efeitos especiais e extração VRAM: Garuda aproxima/sobe/transporta/pousa/separa os dois atores, cancela/restaura e só confirma posições de sobreviventes (23checks); Golem16cels originais303–318 ida/volta+7rastros, direçãounitária/custo8MP (40checks); Killer30cels Classic recuperados de108uploads dinâmicos, pesos4/42/2, paletasCPU/GPU e margem16px (1634+811checks;2405amostras apoio≥idle); HD adaptado. Holy11glows/20turnos/cachepor estilo (14+9checks), recortesoriginais extraídos mas prototypequad visualincompleto fora do build. Unity6000.6.7f1 compilou0erros0avisos; previewsGPU ClassicHDKiller/Holy/Golem inspecionados. Tools/extract_killer_shared_effect.py --check e extract_golem_rocket_punch.py --check PASS; extract_holy_scroll_vram.py reproduz dados. Documentation/SpecialEffectsPresentation.md e SharedVramEffects.md; Validation/SpecialEffects. SemPlay/build/saves. Próximo: conferir efeitos em percurso e gerar posesHD exatas do Killer; Holy requer draw/contexto nativo, não usar protótipo como arte aprovada. Graphify query/update falharam uv; CODE_INDEX atualizado. (Codex)
 
 <!-- workflow:1a53575a311957bd6945 -->
-- [in-progress] Recuperar controle se transição de interior for interrompida (2026-12-16T10:12:42-03:00)
-  - Onde parou: CODE_INDEX identifica LoadInterior e LeaveInterior em TowerGameController.Interiors.cs; Graphify CLI falhou por uv trampoline; GRAPH_REPORT lido.
-  - Próximo passo: Inspecionar os dois iterators e os caminhos de cancelamento, implementar recuperação com geração e finally, fazer auditoria estática e informar root.
+- [paused] Descartar operações obsoletas de transição de interior com segurança (2026-12-16T10:28:50-03:00)
+  - Onde parou: Interiors.cs: guards de geração após waits/yields; InteriorLoadLease captura só lease e descarrega somente handle recém-adicionado não adotado, busca cenas iguais por handle em ordem reversa; SceneHandle nativo. Validation/InteriorRecovery agora cancela iterators LoadInterior e LeaveInterior suspensos antes do primeiro side effect de cena. Checagem estática PASS. OnDisable hook integrado pelo root. Sem Unity/Play nesta rodada.
+  - Próximo passo: Root compila a versão final; executar Validation/InteriorRecovery.Validate() com objetos inativos e revisar que fade normal, prontidão 2s, diálogos/flags/saves seguem intactos.
 <!-- /workflow:1a53575a311957bd6945 -->
 
+<!-- workflow:36bde66f289a35683683 -->
+- [in-progress] Black backdrop on clinic 1 plant leaves (2026-12-16T10:35:52-03:00)
+  - Onde parou: Confirmed Clinic1 surface26/page_22_clut_29067 is foliage (24 indices, UV .001953.. .123047 / .501953.. .623047; shader rect .5,128.5,31,31). Implemented Classic native near-black keying and Reimagined RedFlowerAtlas green leaves in TownInteriorScene.ClinicPlants.cs. Fixture Validation/ClinicPlants/Render.cs compares native/Classic/Reimagined; static atlas contact sheet + native island are saved.
+  - Próximo passo: Root integrates helper after ApplyRedPlantSurface in HdObjects and runs isolated preview/Unity compile. Inspect before-classic-reimagined.png; adjust if either style clips non-leaf pixels; do not Play.
+<!-- /workflow:36bde66f289a35683683 -->
+
+- [needs test] 2026-12-16 — Quatro interiores implementados e validados no Editor parado: transições Load/Leave com geração/lease/OnDisable e liberação de controle; aura Classic Hut reconstruída pela captura (não recurso nativo autenticado); madeira dedicada512 só mesas/cadeiras casas2/3, potes/tampas/terra/folhas excluídos e casa1 intacta; clínica1 folhas reais s26 com alphaHD/keyClassic. Primeira madeira48px rejeitada foi substituída. Unity compile/Console0erros0avisos,32048checks3casas+13aura+recuperação/folhagemPASS; previews GPU inspecionados. Validation/InteriorFourFixes, InteriorRecovery, ClinicPlants; CLAUDE16/12. SemPlay/build/saves. Próximo: conferir percurso completo emWebGL e cancelamento em carga aditiva real; vínculo da família Gouraud nativa à Hut continua não confirmado. (Codex)
+
+- [complete] 2026-12-16 — Pulunpa azul/rosa: LUTsHD adicionais256x4 em Reimagined/Monsters/HD/Pulunpa_Lut_blue e _pink; máscara/atlas60cels existentes, olhos/chifres/paletas elementais intactos. PreviewGPU inspecionado/assetLoadPASS; receitas em MonsterHDColorVariants.md, evidência Validation/PulunpaExtraPalettes. Recursos prontos para atribuição ao shader, sem mudança de spawn/elementos. SemPlay/saves/build. (Codex)
+
 <!-- workflow:5df2d1270aaecad56e4b -->
-- [in-progress] Monster Hut Classic aura reconstruction from owner capture (2026-12-16T10:14:40-03:00)
-  - Onde parou: Confirmed no native aura sprite pointer; current classic uses crop in TowerGameController.Summoning.cs; reusing existing StoredFamiliarAura mesh/shader and creating Classic material only.
-  - Próximo passo: Create classic-only material and route StoredFamiliarAura.Refresh to it; leave Reimagined material unchanged; parent will run isolated Unity fixture.
+- [complete] Paletas azul e rosa HD do Pulunpa (2026-12-16T10:43:02-03:00)
+  - Onde parou: Duas LUTs256x4 instaladas com metas; previewGPU60cels cada inspecionado; olhos/chifres preservados; docs receitas/uso registradas
+  - Próximo passo: Concluído como paletas adicionais, sem alterar paletas elementais ou spawn
 <!-- /workflow:5df2d1270aaecad56e4b -->

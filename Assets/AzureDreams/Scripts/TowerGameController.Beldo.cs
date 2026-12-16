@@ -96,6 +96,7 @@ namespace AzureDreamsReimagined
             _beldoGeneration++;
             if (_beldoRoutine != null) StopCoroutine(_beldoRoutine);
             _beldoRoutine = null;
+            _kohSprite?.PresentSeraphimStrike(Vector2.zero, 0); // StopCoroutine skips the strike's cleanup
             if (_beldoVoice) _beldoVoice.Stop();
             _beldoVision = null;
             _beldoScene = BeldoScene.None;
@@ -320,7 +321,7 @@ namespace AzureDreamsReimagined
             }
             _player.transform.position = end;
             _playerLocomotion?.Present(direction, 0f, false);
-            _kohSprite?.PresentAttack(new Vector2(direction.x, direction.z), 0f);
+            _kohSprite?.PresentAttack(new Vector2(direction.x, direction.z), 1f);
         }
 
         private void LandBeldoRescueStrike(int enemy)

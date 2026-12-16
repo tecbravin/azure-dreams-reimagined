@@ -241,9 +241,11 @@ namespace AzureDreamsReimagined
             yield return BeldoWait(30);
             yield return Beldo(BeldoPortrait, "Oh my god! I don’t wanna die...!", "Meu Deus! Eu não quero morrer...!");
             BeldoCloseWindow();
-            yield return BeldoSwordStrike(scene);
+            // Retail order: the voice clip starts, 48 frames later Koh attacks, and Beldo starts to dwindle.
             PlayBeldoVoice(6);
             yield return BeldoWait(48);
+            yield return BeldoSwordStrike(scene);
+            StartCoroutine(BeldoDwindle(scene));
             yield return Beldo(BeldoPortrait, "Oh my god!", "Meu Deus!");
             BeldoCloseWindow();
             RemoveDefeatedBeldo();

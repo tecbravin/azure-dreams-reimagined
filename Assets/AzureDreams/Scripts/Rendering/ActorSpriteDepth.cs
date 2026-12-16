@@ -38,6 +38,14 @@ namespace AzureDreamsReimagined.Rendering
             if(!depth) depth=view.GetComponentInChildren<ActorSpriteDepth>();
             if(depth) { depth._flash=1f; depth._flashColor=color; }
         }
+        /// <summary>Partial tint for this frame (it fades like a flash); call every frame while it should last.</summary>
+        internal static void Glow(GameObject view,Color color,float amount)
+        {
+            if(!view) return;
+            var depth=view.GetComponentInParent<ActorSpriteDepth>();
+            if(!depth) depth=view.GetComponentInChildren<ActorSpriteDepth>();
+            if(depth) { depth._flash=Mathf.Clamp01(amount); depth._flashColor=color; }
+        }
         private static readonly Dictionary<Material,Material> Materials=new();
         private static readonly Dictionary<Material,Material> LayeredMaterials=new();
         // Koh's body: colour still layered (no depth write) but a depth-only pass puts him in the depth

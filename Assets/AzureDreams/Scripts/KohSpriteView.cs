@@ -942,6 +942,7 @@ namespace AzureDreamsReimagined
             PositionHand(_rightWeapon, false, weaponFrame, 0.255f, 0.20f, 0.43f,
                 handsFree && !(TowerWandEquipped && LiftPoseActive) && !(walking && running), swing);
             PositionHand(_leftShield, true, shieldFrame, 0.195f, 0.22f, 0.39f, handsFree && !LiftPoseActive && !(walking && running), 0f);
+            PresentStrikeSword(octant);
 
             void PositionHand(SpriteRenderer hand, bool shield, bool retail, float size, float width, float height,
                 bool visible, float attack)
@@ -1041,7 +1042,7 @@ namespace AzureDreamsReimagined
             // from the pivot - chest and head - which reads as breathing rather than a
             // body-wide bounce. ~2.5% stretch, slow (~0.9s half-cycle) pace.
             bool breathing = !_swimming && !_dining && !_sleeping && !_paralyzed && !walking &&
-                !_airborne && !LiftPoseActive && _pushEffort == 0f && _attackProgress < 0f && _levelUpProgress < 0f;
+                !_airborne && !LiftPoseActive && _pushEffort == 0f && _attackProgress < 0f && _strikeCel == 0 && _levelUpProgress < 0f;
             float breathScale = breathing ? 1f + Mathf.Sin(Time.time * PlaybackSpeed * 1.3f) * 0.012f : 1f;
             if (_baseVisualScale.HasValue)
             {
@@ -1177,6 +1178,7 @@ namespace AzureDreamsReimagined
                 }
                 return;
             }
+            if (PresentStrikeFrame(octant)) return;
             float hit = _locomotion ? _locomotion.HitProgress : 1f;
             if (hit < 1f)
             {
@@ -1276,6 +1278,7 @@ namespace AzureDreamsReimagined
         {
             ReleaseHdActionFrames();
             ReleaseReturnPoseFrames();
+            ReleaseStrikeFrames();
             AssetMode.Changed -= LoadReimaginedLocomotion;
             AssetMode.Changed -= ResetHdKohEquipmentCache;
             StreamedTextures.Ready -= OnHdKohEquipmentStreamReady;

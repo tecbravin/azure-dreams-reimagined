@@ -472,7 +472,8 @@ namespace AzureDreamsReimagined
                     AddIntent(cs.Actor, Vector2Int.zero, CoreTurns.PriorityMonster);
                     continue;
                 }
-                bool beldo = cs.Actor.Species == (byte)BeldoBossSpecies;
+                // Only the confrontation on floor 40 waits for its scene; the second tower's Beldo is a plain monster.
+                bool beldo = cs.Actor.Species == (byte)BeldoBossSpecies && !cs.Boss;
                 bool skipsAction = (beldo && !_beldoIntroduced) || MonsterExhausted(cs.Actor) ||
                     ItemImmobilized(cs.Actor) || SlowBlocksAction(cs.Actor);
                 bool soloOpponent = beldo || (_ghoshDuelActive && cs.Actor.Species == (byte)MonsterSpecies.GHOSH);
@@ -489,7 +490,7 @@ namespace AzureDreamsReimagined
                 bool targetBlue = hasTarget && _blueCollarAlly != null && chosen == _blueCollarAlly.Actor;
                 bool confused = Combat.HasStatus(cs.Actor, StatusId.CONFUSION);
                 bool blind = Combat.HasStatus(cs.Actor, StatusId.BLIND);
-                bool fleeing = _holyBellTurns > 0;
+                bool fleeing = _holyBellTurns > 0 && !cs.Boss;
                 bool canAct = !skipsAction && !IsFrog(cs.Actor) && !fleeing && !confused && !blind;
                 bool carryingStolenItem = _enemyStolenItems.ContainsKey(cs.Actor);
                 // Ordem original: com pouco MP e carne na sala o monstro vai ate ela; depois a
@@ -1318,6 +1319,8 @@ namespace AzureDreamsReimagined
                     DropViperCarriedEgg(creature.Actor, creature.Cell);
                     string defeat = DescribeDefeatAndGrantExperience(creature.Actor, finisher.Actor);
                     if (!unseen) defeats = JoinTowerMessages(defeats, defeat);
+                    if (creature.Boss && RecordBossDefeat() is { } unsealed)
+                        defeats = JoinTowerMessages(defeats, unsealed);
                     if (finisher.Wand == MoneyWand)
                         defeats = JoinTowerMessages(defeats, DropMoneyWandCoins(creature));
                     if (_floor == TowerFloorRules.BeldoFloor && creature.Actor.Species == (byte)BeldoBossSpecies)
@@ -1483,11 +1486,12 @@ namespace AzureDreamsReimagined
         private string TowerCombatName(CoreActor actor)
         {
             if (actor == _playerActor) return HeroName;
-            if (actor.Species == (byte)BeldoBossSpecies) return "Beldo";
+            if (actor.Species == (byte)BeldoBossSpecies) return IsBoss(actor) ? T("Beldo's Ghost", "Fantasma de Beldo") : "Beldo";
             if (actor.Species == RockSpecies) return T("Rock", "Pedra");
             if (actor == _familiarActor && _familiarDefinition) return FamiliarDisplayName;
             if (_blueCollarFamiliar?.Actor == actor) return _blueCollarFamiliar.Name;
-            return FindEggSpecies(actor.Species)?.name ?? ((AzureDreams.Core.MonsterSpecies)actor.Species).ToString();
+            string species = FindEggSpecies(actor.Species)?.name ?? ((AzureDreams.Core.MonsterSpecies)actor.Species).ToString();
+            return IsBoss(actor) ? T($"Boss {species}", $"Chefe {species}") : species;
         }
 
         // Red damage number for the tower message log/dialogue box (white by default,

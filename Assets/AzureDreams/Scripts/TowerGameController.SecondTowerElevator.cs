@@ -61,15 +61,7 @@ namespace AzureDreamsReimagined
             _secondTowerGlow = CreateElevatorLayer(root.transform, "Second elevator glow", 0.021f, -1);
 
             // The Seal trap glyph wraps the dead core while the elevator is sealed.
-            var seal = new GameObject("Second elevator seal");
-            seal.transform.SetParent(root.transform, false);
-            seal.transform.localPosition = Vector3.up * 0.024f;
-            seal.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            _secondTowerSeal = seal.AddComponent<SpriteRenderer>();
-            _secondTowerSeal.sprite = TrapSprite(TowerTrapEffect.Seal);
-            _secondTowerSeal.sortingOrder = 0;
-            if (_secondTowerSeal.sprite)
-                seal.transform.localScale = Vector3.one * (2f * ElevatorBlockHalfWidth * 1.08f / _secondTowerSeal.sprite.bounds.size.x);
+            _secondTowerSeal = CreateElevatorSeal(root.transform, "Second elevator seal");
             AnimateSecondTowerElevator();
         }
 

@@ -322,6 +322,7 @@ namespace AzureDreamsReimagined
             PrepareRestaurantTableUv(data);
             PrepareGhoshTableStoneUv(data);
             PrepareGenericFurnitureUv(data);
+            PrepareKohFurnitureUv(data);
             _mesh = new Mesh
             {
                 name = displayName,

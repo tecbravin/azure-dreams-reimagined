@@ -19,6 +19,12 @@ float3 AzureHdBodyHue(float3 color, float shift)
 float3 AzureResidentCostume(float3 color, float4 costume, float2 uv, float4 frame)
 {
     if (costume.x < .5) return color;
+    if (costume.x > 2.5) // ghost: the whole figure on a deep blue -> sky blue -> pale ramp by luminance
+    {
+        float light = saturate(dot(color, float3(.35, .45, .2)) * 1.8);
+        return light < .45 ? lerp(float3(.01, .05, .24), float3(.12, .46, .95), light / .45)
+            : lerp(float3(.12, .46, .95), float3(.86, .98, 1), (light - .45) / .55);
+    }
     float maximum = max(color.r, max(color.g, color.b));
     float minimum = min(color.r, min(color.g, color.b));
     float delta = maximum - minimum;

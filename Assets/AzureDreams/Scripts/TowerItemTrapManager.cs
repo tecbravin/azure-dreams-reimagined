@@ -311,8 +311,13 @@ namespace AzureDreamsReimagined
             if (effect == TowerTrapEffect.GoDown && (floor == 3 || floor == TowerFloorRules.BeldoFloor ||
                 floor == TowerFloorRules.BeldoFloor + 1))
                 return TowerTrapEffect.Slam;
+            if (effect == TowerTrapEffect.GoUp && ForbidsGoUpTrap(floor)) return TowerTrapEffect.Slam;
             return effect;
         }
+
+        /// <summary>Second tower floors 10, 20... (internal 50, 60...) have no Go up traps: boss floors.</summary>
+        internal static bool ForbidsGoUpTrap(int floor) =>
+            floor > TowerFloorRules.BeldoFloor && (floor - TowerFloorRules.BeldoFloor) % 10 == 0;
 
         // Original names/rarity: SLUS_006.14 RAM0x80072CD0,20rows*12bytes.
         internal static bool TryRetailTrapEffect(int id, out TowerTrapEffect effect)
@@ -347,6 +352,7 @@ namespace AzureDreamsReimagined
                 {
                     var cell = record.Cell;
                     if (!TryRetailTrapEffect(record.Kind, out var effect) ||
+                        (effect == TowerTrapEffect.GoUp && ForbidsGoUpTrap(_floor.CurrentFloor)) ||
                         !_floor.IsWalkable(cell.x, cell.y) || cell == _floor.StairsDownCell || cell == _floor.StairsUpCell ||
                         _cellToSlot.ContainsKey(cell) || _traps.ContainsKey(cell) || _traps.Count >= RetailMaxTrapsPerFloor) continue;
                     _trapTerrain[cell] = _floor.Dungeon.Grid[cell.y, cell.x];

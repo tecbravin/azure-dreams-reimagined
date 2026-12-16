@@ -118,3 +118,8 @@ Blume27 uses green body indices2–8 and coral flower10–15 as separate ramps; 
 
 
 Hikewne1 has four identical native64entry CLUTs,asserted byinstall_hikewne_hd.py. Its HD artwork therefore remains fixedRGB without invented elemental masks/LUTs. SeeHikewneRedesignedSprites.md.
+
+## Paletas adicionais do Pulunpa (2026-12-16)
+`Monsters/HD/Pulunpa_Lut_blue` e `Monsters/HD/Pulunpa_Lut_pink` são LUTs HD adicionais,256x4,Clamp/Bilinear/sRGB,sem mips/compressão. Usam a máscara `Pulunpa_VariantMask` existente com `_VariantLut` no shader de preview ou `_HdVariantLut` no ator. Não alteram Enemy/Fire/Water/Wind nem sorteio de monstros. São cores novas solicitadas, não CLUTs originais.
+
+Reproduzir com `Tools/build_monster_hd_variants.py custom 21 blue <out> "#e9f9ff" "#a9dcff" "#57aff2" "#277bce" "#15519c" "#0a2d62" "#06152f"`; pink usa `#fff0f6 #ffc9e3 #f991c5 #e65ba7 #b73280 #771e56 #32102b`. Copiar saída para os nomes `Pulunpa_Lut_blue.png`/`Pulunpa_Lut_pink.png` sem substituir metas existentes e manter importação acima. Preview GPU em `Validation/PulunpaExtraPalettes/Preview.cs`, folhas blue-sheet/pink-sheet inspecionadas.

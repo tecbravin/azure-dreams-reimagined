@@ -88,6 +88,8 @@ namespace AzureDreamsReimagined
             new("pool.request_seen", "Pool medal requested", "Medalhão da piscina solicitado"),
             new("tower.ghosh_duel_won", "Ghosh duel won", "Duelo contra Ghosh vencido"),
             new("tower.beldo_defeated", "Beldo defeated", "Beldo derrotado"),
+            new("tower2.boss_defeated.10", "Second tower 10F boss defeated", "Chefe do 10º da segunda torre derrotado"),
+            new("tower2.boss_defeated.40", "Second tower 40F boss defeated", "Chefe do 40º da segunda torre derrotado"),
             new("town.hush_bought_herb", "Hush herb purchased", "Erva do Hush comprada"),
             new("home.wreath_pita_available", "Wreath's Pita Fruit available", "Fruta Pita da Wreath disponível"),
             new("home.weedy_fruit_given", "Weedy's fruit already given this run", "Fruta do Weedy já entregue nesta ida"),

@@ -46,6 +46,7 @@ namespace AzureDreamsReimagined
 
         private int WildSpell(ActorRecord actor)
         {
+            if (BossSpell(actor) is var own && own > 0) return own;
             var profile = UnitProfile(actor.Species);
             int native = profile?.nativeSpellId ?? 0;
             return native > 0 || !InSecondTower ? native : profile?.hiddenSpellId ?? 0;
@@ -54,6 +55,9 @@ namespace AzureDreamsReimagined
         // ability_eligibility.c: actor flags14 bit0x10000 latches this 1/4 gate once.
         private bool WildSpellGate(ActorRecord actor, Vector2Int from)
         {
+            // A boss with its own spells casts one turn in four instead of rolling once for its whole life.
+            if (_floorBoss?.Spells != null && IsBoss(actor))
+                return RollActorRange(4) == 0 && !Combat.HasStatus(actor, StatusId.MAGIC_BIND) && CanCastMagic(actor);
             var mind = MindOf(actor);
             if (!mind.SpellGateRolled)
             {

@@ -115,6 +115,7 @@ namespace AzureDreamsReimagined
             BuildTowerFloor();
             _towerRun.CompleteFloorTransition();
             _message = T($"You fall through to {TowerFloorLabel(_floor)}.", $"Você cai para o {TowerFloorLabel(_floor)}.");
+            AddBossFloorHint();
             AddKewneFloorHint();
         }
         private float _trapAnimationSpeed = TowerAnimationSpeed;
@@ -307,7 +308,7 @@ namespace AzureDreamsReimagined
 
         private void TriggerTrapFor(Vector2Int cell, ActorRecord actor, bool enemy = false)
         {
-            if (IsSubmerged(actor)) return;
+            if (IsSubmerged(actor) || BossIgnoresTrap(cell, actor)) return;
             bool deferMinimapReveal = enemy && !IsInKohsTrapRoom(cell, BellRoomAt(_playerCell));
             bool sprung = _towerItemTraps != null
                 ? _towerItemTraps.TryTriggerTrap(cell, deferMinimapReveal)

@@ -496,6 +496,7 @@ namespace AzureDreamsReimagined
             if (turns != 0)
             {
                 if (status == StatusId.CONFUSION && HasHolySwordProtection(actor)) return;
+                if (BossResistsStatus(actor, status)) return;
                 int immunity = status switch
                 {
                     StatusId.SLEEP => SleepProofTalent,
@@ -1565,6 +1566,7 @@ namespace AzureDreamsReimagined
                 return;
             }
             if (TryRecycleThrownItem(target, impact)) return;
+            if (TryBossDeflectThrownItem(item, target, impact)) return;
             if (item.Kind == MonsterEgg.Kind)
             {
                 var data = FindEggSpecies(item.Subtype);

@@ -51,6 +51,7 @@ namespace AzureDreamsReimagined
             public int Health;
             public bool CarriesWaterMedal;
             public bool GoldenPicket;
+            public bool Boss; // second tower boss rules: TowerGameController.Bosses.cs
             public AzureDreams.Core.ActorRecord Actor;
             public AzureDreamsReimagined.Rendering.PsxSpriteRenderer Animation;
             public ActorLocomotionView Locomotion;
@@ -361,6 +362,7 @@ namespace AzureDreamsReimagined
 
         private void OnDisable()
         {
+            CancelInteriorTransition();
             ClearSpecialEffectPresentations(cancel: true);
             _pendingSpeciesEffects.Clear();
             ReleaseLoadingCoverage();

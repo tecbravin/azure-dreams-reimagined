@@ -377,6 +377,26 @@ namespace AzureDreamsReimagined
             return names == (1 << HdActionNames.Length) - 1;
         }
 
+        private string _hdVariantOverride;
+        /// <summary>Uses Monsters/HD/&lt;Name&gt;_Lut_&lt;variant&gt; instead of the genus table (bosses).</summary>
+        internal void SetHdVariant(string variant)
+        {
+            _hdVariantOverride = variant;
+            if (_hdFrames != null && _renderer) SetHdPaletteProperties(true);
+        }
+
+        private static readonly int CostumeId = Shader.PropertyToID("_ResidentCostume");
+        /// <summary>Blue see-through ghost, in both styles (mode 3 of AzureResidentCostume, AzureHdBodyHue.hlsl).</summary>
+        internal void SetSpectral()
+        {
+            if (!_renderer) _renderer = GetComponent<SpriteRenderer>();
+            var block = new MaterialPropertyBlock();
+            _renderer.GetPropertyBlock(block);
+            block.SetVector(CostumeId, new Vector4(3f, 0f, 0f, 0f));
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, block);
+            SetGhost(.62f);
+        }
+
         private void SetHdPaletteProperties(bool active)
         {
             if (!active && _hdProperties == null) return;
@@ -394,7 +414,7 @@ namespace AzureDreamsReimagined
                 MonsterPaletteVariant.Wind => -85f / 360f,
                 _ => 0f
             };
-            string variant = _paletteVariant switch
+            string variant = _hdVariantOverride ?? _paletteVariant switch
             {
                 MonsterPaletteVariant.Fire => "fire",
                 MonsterPaletteVariant.Water => "water",

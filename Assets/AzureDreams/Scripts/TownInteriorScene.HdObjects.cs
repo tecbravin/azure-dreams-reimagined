@@ -51,6 +51,12 @@ namespace AzureDreamsReimagined
         {
             if (_holdInteriorFallback || !AssetMode.IsReimagined || _runtimeMaterials == null || _interiorObjectBaseTextures == null ||
                 string.IsNullOrEmpty(interiorId)) return;
+            if (path == KohFurnitureWoodPath && _kohFurnitureSurfaces != null)
+            {
+                ApplyKohFurnitureWood();
+                InteriorObjectStyleRefreshed?.Invoke();
+                return;
+            }
             string prefix = $"Town/InteriorObjects/{interiorId}/";
             if (!path.StartsWith(prefix, System.StringComparison.Ordinal)) return;
             using var scope = StreamedSurfaceMarker.Auto();
@@ -65,6 +71,7 @@ namespace AzureDreamsReimagined
                 ApplyInteriorObjectSurface(i);
                 changed = true;
             }
+            if (changed) ApplyKohFurnitureWood();
             // Wallpaper is an authored room choice and must keep overriding the base wall crops.
             if (changed && !string.IsNullOrEmpty(_activeHomeWallpaperId)) ApplyHomeWallpaper(_activeHomeWallpaperId);
             if (changed) InteriorObjectStyleRefreshed?.Invoke();
@@ -97,6 +104,7 @@ namespace AzureDreamsReimagined
             if (_runtimeMaterials == null || _interiorObjectBaseTextures == null) return;
             for (int i = 0; i < _runtimeMaterials.Length; i++)
                 ApplyInteriorObjectSurface(i);
+            ApplyKohFurnitureWood();
 
             if (!AssetMode.IsReimagined) StreamedTextures.ReleaseOwner(this);
 
@@ -187,6 +195,7 @@ namespace AzureDreamsReimagined
             }
             else if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", selected);
             ApplyRedPlantSurface(material, native.name);
+            ApplyClinicPlantSurface(index, material, native.name);
         }
     }
 }

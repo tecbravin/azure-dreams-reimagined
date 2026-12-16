@@ -3335,6 +3335,36 @@
       "en": "{0} reaches level {1} and recovers all HP!",
       "de": "{0} erreicht Stufe {1} und erholt sich vollständig!",
       "fr": "{0} atteint le niveau {1} et récupère tous ses HP !"
+    },
+    {
+      "en": "Boss {0}",
+      "de": "Boss {0}",
+      "fr": "Boss {0}"
+    },
+    {
+      "en": "Beldo's Ghost",
+      "de": "Beldos Geist",
+      "fr": "Fantôme de Beldo"
+    },
+    {
+      "en": "{0} is immune.",
+      "de": "{0} ist immun.",
+      "fr": "{0} est immunisé."
+    },
+    {
+      "en": "{0} has no effect on {1} and falls to the floor.",
+      "de": "{0} wirkt nicht auf {1} und fällt zu Boden.",
+      "fr": "{0} n’a aucun effet sur {1} et tombe au sol."
+    },
+    {
+      "en": "The elevator is working again!",
+      "de": "Der Aufzug funktioniert wieder!",
+      "fr": "L’ascenseur fonctionne de nouveau !"
+    },
+    {
+      "en": "A powerful monster has sealed the elevator. Defeat it to go on.",
+      "de": "Ein mächtiges Monster hat den Aufzug versiegelt. Besiege es, um weiterzukommen.",
+      "fr": "Un monstre puissant a scellé l’ascenseur. Battez-le pour continuer."
     }
   ]
 }
