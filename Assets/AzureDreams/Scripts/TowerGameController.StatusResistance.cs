@@ -62,7 +62,7 @@ namespace AzureDreamsReimagined
             {
                 var cell = from + HeadingStep((start + i) % 8);
                 bool friend = cell == kohCell || _familiar && actor != _familiarActor && cell == _familiarCell ||
-                    _thrownEggs.Exists(other => other.Actor != actor && other.View && other.Turns > 0 && other.Cell == cell);
+                    ThrownEggBlocking(cell, actor) != null;
                 if (!friend || IsSacredTile(cell) || !CanStrike(from, cell)) continue;
                 QueueConfusedFriendlyStrike(actor, from, cell, kohCell);
                 return true;

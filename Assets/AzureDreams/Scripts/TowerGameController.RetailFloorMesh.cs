@@ -108,6 +108,113 @@ namespace AzureDreamsReimagined
             public readonly List<int> Indices = new();
             public readonly List<Vector4> Rects = new();   // TEXCOORD1: face texel rectangle (atlas UV)
             public readonly List<Vector4> Locals = new();  // TEXCOORD2: face u, v, edge mask
+
+            public void Clear()
+            {
+                Vertices.Clear(); Uvs.Clear(); Colors.Clear(); Indices.Clear(); Rects.Clear(); Locals.Clear();
+            }
+        }
+
+        /// <summary>A face record of a tile kind with everything that does not depend on the map cell.</summary>
+        private struct RetailFace
+        {
+            public int X0, Y0, Z0, X1, Y1, Z1, X2, Y2, Z2, X3, Y3, Z3, Nx, Ny, Nz, Clut;
+            public Vector2 Uv0, Uv1, Uv2, Uv3, Water0, Water1, Water2, Water3;
+            public Vector3 Normal, UnitNormal;
+            public Vector4 Rect;
+            public Color32 Color;
+            public bool Animated, Semi, Leaf, Soil;
+        }
+
+        // Decoded once per tile kind of the current tile set: a floor repeats the same few dozen kinds over
+        // thousands of cells, and Crack/Upheaval rebuild the whole floor in the middle of play.
+        private readonly Dictionary<int, RetailFace[]> _retailFaces = new();
+        private RetailTowerGeometry _retailFacesGeometry;
+        private string _retailFacesSet;
+        private readonly List<RetailFace> _retailFaceScratch = new();
+        private readonly RetailMeshBuffer _retailSolid = new(), _retailGlass = new(), _retailSoil = new();
+        private readonly Dictionary<int, RetailMeshBuffer> _retailWater = new();
+        private readonly int[] _retailFaceU = new int[4], _retailFaceV = new int[4];
+        private readonly Vector3[] _retailPoints = new Vector3[4];
+        private readonly Vector2[] _retailUvs = new Vector2[4];
+
+        private RetailFace[] RetailFacesOf(RetailTowerGeometry geometry, string set, int kind, (ushort Page, ushort Clut)[] combos)
+        {
+            if (_retailFacesGeometry != geometry || _retailFacesSet != set)
+            {
+                _retailFaces.Clear();
+                _retailFacesGeometry = geometry;
+                _retailFacesSet = set;
+            }
+            if (_retailFaces.TryGetValue(kind, out var known)) return known;
+            // The fixed Beldo track never calls create_wrapped_texture_scroll.
+            // Its page 0x99 arena surfaces use their ordinary atlas UVs and flags.
+            bool scrollWater = set != "tiles_t1";
+            const int atlasColumns = 4;
+            int atlasRows = Mathf.Max(1, (combos.Length + atlasColumns - 1) / atlasColumns);
+            float atlasWidth = atlasColumns * 256f, atlasHeight = atlasRows * 256f;
+            int[] u = _retailFaceU, v = _retailFaceV;
+            _retailFaceScratch.Clear();
+            foreach (int pos in geometry.ReachableFaces(kind))
+            {
+                uint uv0 = geometry.U32(pos + 8), uv1 = geometry.U32(pos + 12);
+                uint attr = geometry.U32(pos + 16), info = geometry.U32(pos + 20);
+                if ((uv0 >> 31) != 0 || uv1 == 0) continue;
+                int normal = (int)(attr & 0xFFFF);
+                if (normal >= geometry.NormalCount) continue;
+                int a = geometry.U16(pos), b = geometry.U16(pos + 2), c = geometry.U16(pos + 4), d = geometry.U16(pos + 6);
+                if (a >= geometry.VertexCount || b >= geometry.VertexCount || c >= geometry.VertexCount || d >= geometry.VertexCount) continue;
+                int page = (int)(uv1 >> 16), clut = (int)(uv0 >> 16) & 0x7FFF, cell = -1;
+                for (int i = combos.Length - 1; i >= 0 && cell < 0; i--)
+                    if (combos[i].Page == page && combos[i].Clut == clut) cell = i;
+                if (cell < 0) continue;
+                var vertices = geometry.Vertices;
+                var face = new RetailFace
+                {
+                    X0 = vertices[a * 3], Y0 = vertices[a * 3 + 1], Z0 = vertices[a * 3 + 2],
+                    X1 = vertices[b * 3], Y1 = vertices[b * 3 + 1], Z1 = vertices[b * 3 + 2],
+                    X2 = vertices[c * 3], Y2 = vertices[c * 3 + 1], Z2 = vertices[c * 3 + 2],
+                    X3 = vertices[d * 3], Y3 = vertices[d * 3 + 1], Z3 = vertices[d * 3 + 2],
+                    Nx = geometry.Normals[normal * 3], Ny = geometry.Normals[normal * 3 + 1], Nz = geometry.Normals[normal * 3 + 2],
+                    Clut = clut, Semi = ((info >> 24) & 1) != 0,
+                    // Tile 115's five leaf cards and the soil under them (Redesigned foliage replaces them).
+                    Leaf = kind == 115 && page == 0x99 && clut == 0x70C0,
+                    Soil = kind == 115 && page == 0x99 && clut == 0x7140,
+                };
+                int row = cell / atlasColumns, column = cell % atlasColumns;
+                u[0] = (int)(uv0 & 255); u[1] = (int)(uv1 & 255); u[2] = (int)((attr >> 16) & 255); u[3] = (int)(info & 255);
+                v[0] = (int)((uv0 >> 8) & 255); v[1] = (int)((uv1 >> 8) & 255); v[2] = (int)((attr >> 24) & 255); v[3] = (int)((info >> 8) & 255);
+                // Texel centres. Most faces span 0..31 (inclusive). Many span 32 (0..32): the PS1 fill
+                // rule never drew that last row/column, which belongs to the next tile in VRAM; drawn
+                // here it showed a one-texel line of the neighbouring texture (the visible seams).
+                // Spans that are a multiple of 8 are therefore mapped as exclusive at their maximum.
+                int minU = Mathf.Min(Mathf.Min(u[0], u[1]), Mathf.Min(u[2], u[3])), maxU = Mathf.Max(Mathf.Max(u[0], u[1]), Mathf.Max(u[2], u[3]));
+                int minV = Mathf.Min(Mathf.Min(v[0], v[1]), Mathf.Min(v[2], v[3])), maxV = Mathf.Max(Mathf.Max(v[0], v[1]), Mathf.Max(v[2], v[3]));
+                face.Animated = scrollWater && (page & 0x1F) == 0x19 && minU >= 96 && maxV < 64;
+                bool exclusiveU = maxU > minU && (maxU - minU) % 8 == 0;
+                bool exclusiveV = maxV > minV && (maxV - minV) % 8 == 0;
+                Vector2 Uv(int corner)
+                {
+                    float fu = u[corner] + (exclusiveU && u[corner] == maxU ? -0.5f : 0.5f);
+                    float fv = v[corner] + (exclusiveV && v[corner] == maxV ? -0.5f : 0.5f);
+                    return new Vector2((column * 256 + fu) / atlasWidth, 1f - (row * 256 + fv) / atlasHeight);
+                }
+                Vector2 Water(int corner) => new((u[corner] - 96 + 0.5f) / 32f, -(v[corner] + 0.5f) / 32f);
+                face.Uv0 = Uv(0); face.Uv1 = Uv(1); face.Uv2 = Uv(2); face.Uv3 = Uv(3);
+                face.Water0 = Water(0); face.Water1 = Water(1); face.Water2 = Water(2); face.Water3 = Water(3);
+                float rectU0 = (column * 256 + minU + 0.5f) / atlasWidth;
+                float rectU1 = (column * 256 + maxU + (exclusiveU ? -0.5f : 0.5f)) / atlasWidth;
+                float rectV0 = 1f - (row * 256 + minV + 0.5f) / atlasHeight;
+                float rectV1 = 1f - (row * 256 + maxV + (exclusiveV ? -0.5f : 0.5f)) / atlasHeight;
+                face.Rect = new Vector4(Mathf.Min(rectU0, rectU1), Mathf.Min(rectV0, rectV1), Mathf.Max(rectU0, rectU1), Mathf.Max(rectV0, rectV1));
+                face.Normal = new Vector3(face.Nx, -face.Nz, face.Ny) / 4096f;
+                face.UnitNormal = face.Normal.normalized;
+                float light = 0.62f + 0.38f * Mathf.Max(0f, Vector3.Dot(face.UnitNormal, RetailLight));
+                byte shade = (byte)Mathf.Clamp(Mathf.RoundToInt(light * 255f), 0, 255);
+                face.Color = new Color32(shade, shade, shade, 255);
+                _retailFaceScratch.Add(face);
+            }
+            return _retailFaces[kind] = _retailFaceScratch.ToArray();
         }
 
         // Approximation of the GTE light the dungeon view installs: a key light from above and the camera side.
@@ -134,9 +241,6 @@ namespace AzureDreamsReimagined
             var geometry = retail.Geometry;
             string set = retail.TextureSet;
             var naturalFoliage = RetailNaturalFoliageMaterial(set);
-            // The fixed Beldo track never calls create_wrapped_texture_scroll.
-            // Its page 0x99 arena surfaces use their ordinary atlas UVs and flags.
-            bool scrollWater = set != "tiles_t1";
             var opaque = RetailTileMaterial(set, false);
             var translucent = RetailTileMaterial(set, true);
             if (!opaque)
@@ -145,18 +249,13 @@ namespace AzureDreamsReimagined
                 return;
             }
             var combos = RetailAtlasCombos(set);
-            var lookup = new Dictionary<int, int>();
-            for (int i = 0; i < combos.Length; i++) lookup[(combos[i].Page << 16) | combos[i].Clut] = i;
-            int atlasColumns = 4;
-            int atlasRows = Mathf.Max(1, (combos.Length + atlasColumns - 1) / atlasColumns);
-            float atlasWidth = atlasColumns * 256f, atlasHeight = atlasRows * 256f;
-            var solid = new RetailMeshBuffer();
-            var glass = new RetailMeshBuffer();
-            var plantSoil = new RetailMeshBuffer();
-            var water = new Dictionary<int, RetailMeshBuffer>();
-            var points = new Vector3[4];
-            var uvs = new Vector2[4];
-            var waterUvs = new Vector2[4];
+            RetailMeshBuffer solid = _retailSolid, glass = _retailGlass, plantSoil = _retailSoil;
+            solid.Clear(); glass.Clear(); plantSoil.Clear();
+            var water = _retailWater;
+            foreach (var buffer in water.Values) buffer.Clear();
+            var points = _retailPoints;
+            var uvs = _retailUvs;
+            var z = _retailFaceZ;
 
             for (int y = 0; y < retail.SideLength; y++)
             for (int x = 0; x < retail.SideLength; x++)
@@ -165,81 +264,36 @@ namespace AzureDreamsReimagined
                 int kind = retail.Kind[index];
                 if (kind == 0 || kind >= geometry.Count) continue;
                 int offset = retail.Value[index];
-                foreach (int pos in geometry.ReachableFaces(kind))
+                var faces = RetailFacesOf(geometry, set, kind, combos);
+                for (int f = 0; f < faces.Length; f++)
                 {
-                    uint uv0 = geometry.U32(pos + 8), uv1 = geometry.U32(pos + 12);
-                    uint attr = geometry.U32(pos + 16), info = geometry.U32(pos + 20);
-                    if ((uv0 >> 31) != 0 || uv1 == 0) continue;
-                    // Tile 115's five leaf cards only. Its floor face and gameplay cell remain retail.
-                    if (naturalFoliage && kind == 115 && (uv1 >> 16) == 0x99 &&
-                        ((uv0 >> 16) & 0x7FFF) == 0x70C0) continue;
-                    int normal = (int)(attr & 0xFFFF);
-                    if (normal >= geometry.NormalCount) continue;
-                    bool valid = true;
-                    int lowest = int.MaxValue;
-                    for (int c = 0; c < 4; c++)
-                    {
-                        int vertex = geometry.U16(pos + c * 2);
-                        if (vertex >= geometry.VertexCount) { valid = false; break; }
-                        int vx = geometry.Vertices[vertex * 3], vy = geometry.Vertices[vertex * 3 + 1];
-                        int vz = geometry.Vertices[vertex * 3 + 2] - offset;
-                        lowest = Math.Min(lowest, vz);
-                        points[c] = new Vector3(x - 0.5f + vx * RetailUnit, -vz * RetailUnit, y - 0.5f + vy * RetailUnit);
-                        _retailFaceZ[c] = vz;
-                    }
-                    if (!valid) continue;
-                    int nx = geometry.Normals[normal * 3], ny = geometry.Normals[normal * 3 + 1], nz = geometry.Normals[normal * 3 + 2];
-                    if (RetailFaceHiddenByNeighbor(retail, x, y, nx, ny, nz, _retailFaceZ)) continue;
-                    int page = (int)(uv1 >> 16), clut = (int)(uv0 >> 16) & 0x7FFF;
-                    if (!lookup.TryGetValue((page << 16) | clut, out int cell)) continue;
-                    int row = cell / atlasColumns, column = cell % atlasColumns;
-                    int[] u = { (int)(uv0 & 255), (int)(uv1 & 255), (int)((attr >> 16) & 255), (int)(info & 255) };
-                    int[] v = { (int)((uv0 >> 8) & 255), (int)((uv1 >> 8) & 255), (int)((attr >> 24) & 255), (int)((info >> 8) & 255) };
-                    bool semi = ((info >> 24) & 1) != 0;
-                    bool animated = scrollWater && (page & 0x1F) == 0x19 && Mathf.Min(u[0], Mathf.Min(u[1], Mathf.Min(u[2], u[3]))) >= 96 &&
-                        Mathf.Max(v[0], Mathf.Max(v[1], Mathf.Max(v[2], v[3]))) < 64;
-                    // Texel centres. Most faces span 0..31 (inclusive). Many span 32 (0..32): the PS1 fill
-                    // rule never drew that last row/column, which belongs to the next tile in VRAM; drawn
-                    // here it showed a one-texel line of the neighbouring texture (the visible seams).
-                    // Spans that are a multiple of 8 are therefore mapped as exclusive at their maximum.
-                    int minU = Mathf.Min(Mathf.Min(u[0], u[1]), Mathf.Min(u[2], u[3])), maxU = Mathf.Max(Mathf.Max(u[0], u[1]), Mathf.Max(u[2], u[3]));
-                    int minV = Mathf.Min(Mathf.Min(v[0], v[1]), Mathf.Min(v[2], v[3])), maxV = Mathf.Max(Mathf.Max(v[0], v[1]), Mathf.Max(v[2], v[3]));
-                    bool exclusiveU = maxU > minU && (maxU - minU) % 8 == 0;
-                    bool exclusiveV = maxV > minV && (maxV - minV) % 8 == 0;
-                    for (int c = 0; c < 4; c++)
-                    {
-                        float fu = u[c] + (exclusiveU && u[c] == maxU ? -0.5f : 0.5f);
-                        float fv = v[c] + (exclusiveV && v[c] == maxV ? -0.5f : 0.5f);
-                        uvs[c] = new Vector2((column * 256 + fu) / atlasWidth, 1f - (row * 256 + fv) / atlasHeight);
-                        waterUvs[c] = new Vector2((u[c] - 96 + 0.5f) / 32f, -(v[c] + 0.5f) / 32f);
-                    }
-                    float rectU0 = (column * 256 + minU + 0.5f) / atlasWidth;
-                    float rectU1 = (column * 256 + maxU + (exclusiveU ? -0.5f : 0.5f)) / atlasWidth;
-                    float rectV0 = 1f - (row * 256 + minV + 0.5f) / atlasHeight;
-                    float rectV1 = 1f - (row * 256 + maxV + (exclusiveV ? -0.5f : 0.5f)) / atlasHeight;
-                    var rect = new Vector4(Mathf.Min(rectU0, rectU1), Mathf.Min(rectV0, rectV1), Mathf.Max(rectU0, rectU1), Mathf.Max(rectV0, rectV1));
-                    var faceNormal = new Vector3(nx, -nz, ny) / 4096f;
-                    float light = 0.62f + 0.38f * Mathf.Max(0f, Vector3.Dot(faceNormal.normalized, RetailLight));
-                    byte shade = (byte)Mathf.Clamp(Mathf.RoundToInt(light * 255f), 0, 255);
-                    var color = new Color32(shade, shade, shade, 255);
-                    if (naturalFoliage && kind == 115 && page == 0x99 && clut == 0x7140)
+                    ref var face = ref faces[f];
+                    // Only the leaf cards go: the floor face and gameplay cell remain retail.
+                    if (naturalFoliage && face.Leaf) continue;
+                    z[0] = face.Z0 - offset; z[1] = face.Z1 - offset; z[2] = face.Z2 - offset; z[3] = face.Z3 - offset;
+                    if (RetailFaceHiddenByNeighbor(retail, x, y, face.Nx, face.Ny, face.Nz, z)) continue;
+                    points[0] = new Vector3(x - 0.5f + face.X0 * RetailUnit, -z[0] * RetailUnit, y - 0.5f + face.Y0 * RetailUnit);
+                    points[1] = new Vector3(x - 0.5f + face.X1 * RetailUnit, -z[1] * RetailUnit, y - 0.5f + face.Y1 * RetailUnit);
+                    points[2] = new Vector3(x - 0.5f + face.X2 * RetailUnit, -z[2] * RetailUnit, y - 0.5f + face.Y2 * RetailUnit);
+                    points[3] = new Vector3(x - 0.5f + face.X3 * RetailUnit, -z[3] * RetailUnit, y - 0.5f + face.Y3 * RetailUnit);
+                    if (naturalFoliage && face.Soil)
                     {
                         for (int c = 0; c < 4; c++)
                             uvs[c] = new Vector2(points[c].x - x - 2.5f, points[c].z - y + .5f);
-                        AppendRetailQuad(plantSoil, points, uvs, new Color32(255,255,255,255), faceNormal);
+                        AppendRetailQuad(plantSoil, points, uvs, new Color32(255,255,255,255), face.Normal);
                         continue;
                     }
-                    RetailMeshBuffer target = solid;
-                    if (animated)
+                    if (face.Animated)
                     {
-                        if (!water.TryGetValue(clut, out target)) water[clut] = target = new RetailMeshBuffer();
-                        AppendRetailQuad(target, points, waterUvs, color, faceNormal);
+                        if (!water.TryGetValue(face.Clut, out var pool)) water[face.Clut] = pool = new RetailMeshBuffer();
+                        uvs[0] = face.Water0; uvs[1] = face.Water1; uvs[2] = face.Water2; uvs[3] = face.Water3;
+                        AppendRetailQuad(pool, points, uvs, face.Color, face.Normal);
                         continue;
                     }
-                    if (semi && translucent) target = glass;
-                    int edges = RetailFaceEdgeMask(retail, points, faceNormal.normalized);
+                    uvs[0] = face.Uv0; uvs[1] = face.Uv1; uvs[2] = face.Uv2; uvs[3] = face.Uv3;
+                    int edges = RetailFaceEdgeMask(retail, points, face.UnitNormal);
                     DilateRetailFace(points);
-                    AppendRetailQuad(target, points, uvs, color, faceNormal, rect, edges);
+                    AppendRetailQuad(face.Semi && translucent ? glass : solid, points, uvs, face.Color, face.Normal, face.Rect, edges);
                 }
             }
 
@@ -251,6 +305,7 @@ namespace AzureDreamsReimagined
             _retailWaterMaterials.Clear();
             foreach (var pair in water)
             {
+                if (pair.Value.Vertices.Count == 0) continue; // buffer of an earlier floor
                 var material = RetailWaterMaterial(set, pair.Key) ?? translucent;
                 if (!material) continue;
                 CreateRetailMeshObject("Retail Tower Water", pair.Value, material, collider: false);
@@ -520,7 +575,7 @@ namespace AzureDreamsReimagined
                 if (!_fractalBackdropTexture) _fractalBackdropTexture = CreateFractalBackdrop();
                 _retailBackdropMaterial.mainTexture = _fractalBackdropTexture;
                 if (_towerBackdrop) _towerBackdrop.localRotation = Quaternion.identity;
-                UpdateFractalFlowMaterial();
+                UpdateFractalFlowMaterial(0f);
                 ApplyFractalBackdropGeometry();
                 return;
             }
@@ -695,7 +750,7 @@ namespace AzureDreamsReimagined
                     direction * degreesPerSecond * elapsed, 360f);
                 _fractalBackdropPhase = Mathf.Repeat(_fractalBackdropPhase + elapsed * cyclesPerSecond, 1f);
                 _fractalTime = Mathf.Repeat(_fractalTime + elapsed, 4096f); // keeps float precision
-                UpdateFractalFlowMaterial();
+                UpdateFractalFlowMaterial(elapsed);
                 return;
             }
             _retailBackdropClock += Mathf.Max(0f, deltaTime) * RetailFrameRate;
@@ -711,26 +766,40 @@ namespace AzureDreamsReimagined
             if (_retailBackdropMode == 2) RebuildRetailBackdrop();
         }
 
-        private void UpdateFractalFlowMaterial()
+        private void UpdateFractalFlowMaterial(float deltaTime)
         {
             float angle = _fractalBackdropAngle * Mathf.Deg2Rad;
             _retailBackdropMaterial.SetVector(FractalFlow,
                 new Vector4(1f, _fractalBackdropPhase, Mathf.Cos(angle), Mathf.Sin(angle)));
-            BakeFractal(new Vector4(1f, _fractalBackdropPhase, Mathf.Cos(angle), Mathf.Sin(angle)));
+            if (MobileProfile.Active)
+            {
+                ShowStillFractal();
+                return;
+            }
+            _retailBackdropMaterial.SetVector(FractalStill, Vector4.zero);
+            BakeFractal(new Vector4(1f, _fractalBackdropPhase, Mathf.Cos(angle), Mathf.Sin(angle)), deltaTime);
         }
 
         // ---------------------------------------------------------------- baked fractal
         private static readonly int FractalScreenTexId = Shader.PropertyToID("_FractalScreenTex");
         private static readonly int FractalBakeSizeId = Shader.PropertyToID("_FractalBakeSize");
-        private RenderTexture _fractalScreenTexture;
+        private RenderTexture _fractalScreenTexture; // the image on screen
+        private RenderTexture _fractalNextTexture;   // the one being drawn
+        private int _fractalNextRow;                 // rows of it already done
         private Material _fractalBakeMaterial;
+
+        // Images per second. The pattern turns 4 degrees per second, and the original backdrop moves at 30 Hz too.
+        private const float FractalImageRate = 30f;
 
         /// <summary>
         /// Renders the fractal into a screen-space texture at about twice the final pixel grid (240p/480p),
         /// or half the screen in the Native mode; the backdrop shader only samples it. Computing the Julia
         /// set per supersampled pixel cost up to ~6 M pixels x 110 iterations per frame.
+        /// One 1080p image costs about six full-screen draws of the old rotating picture (0.65 against 0.12 ms on a warm
+        /// RTX 3060, Validation/MobileGc/BackdropCost.cs), so it is not redone every
+        /// frame: the next one is drawn in horizontal bands spread evenly over the frames of 1/30 s, then swapped in.
         /// </summary>
-        private void BakeFractal(Vector4 flow)
+        private void BakeFractal(Vector4 flow, float deltaTime)
         {
             if (!_fractalBakeMaterial)
             {
@@ -740,30 +809,107 @@ namespace AzureDreamsReimagined
                 _fractalBakeMaterial = new Material(shader) { name = "Fractal bake", hideFlags = HideFlags.HideAndDontSave };
             }
             FractalBakeSize(out int width, out int height);
-            if (!_fractalScreenTexture || _fractalScreenTexture.width != width || _fractalScreenTexture.height != height)
+            if (!_fractalScreenTexture || !_fractalNextTexture || _fractalScreenTexture.width != width ||
+                _fractalScreenTexture.height != height || !_fractalScreenTexture.IsCreated() || !_fractalNextTexture.IsCreated())
             {
+                // New floor, new size or lost contents: the first image is drawn at once.
                 ReleaseFractalScreenTexture();
-                _fractalScreenTexture = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32)
-                {
-                    name = "Fractal backdrop (baked)",
-                    filterMode = FilterMode.Bilinear,
-                    wrapMode = TextureWrapMode.Clamp,
-                    hideFlags = HideFlags.HideAndDontSave,
-                };
-                _fractalScreenTexture.Create();
+                _fractalScreenTexture = CreateFractalImage(width, height);
+                _fractalNextTexture = CreateFractalImage(width, height);
+                SetFractalBake(flow, width, height);
+                DrawFractalRows(_fractalBakeMaterial, _fractalScreenTexture, 0, height);
+                _retailBackdropMaterial.SetTexture(FractalScreenTexId, _fractalScreenTexture);
+                return;
             }
+            int rows = Mathf.Min(Mathf.CeilToInt(deltaTime * FractalImageRate * height), height - _fractalNextRow);
+            if (rows <= 0) return;
+            if (_fractalNextRow == 0) SetFractalBake(flow, width, height); // the whole image shares one moment
+            DrawFractalRows(_fractalBakeMaterial, _fractalNextTexture, _fractalNextRow, rows);
+            _fractalNextRow += rows;
+            if (_fractalNextRow < height) return;
+            _fractalNextRow = 0;
+            (_fractalScreenTexture, _fractalNextTexture) = (_fractalNextTexture, _fractalScreenTexture);
+            _retailBackdropMaterial.SetTexture(FractalScreenTexId, _fractalScreenTexture);
+        }
+
+        private static readonly int FractalStill = Shader.PropertyToID("_FractalStill");
+
+        /// <summary>
+        /// Phones: one image per floor (and per screen size), large enough to be turned; the backdrop shader rotates
+        /// and zooms it with the same values as the live pattern. Only the morphing shape and flowing colours stop.
+        /// </summary>
+        private void ShowStillFractal()
+        {
+            FractalBakeSize(out int width, out int height);
+            float longest = Mathf.Max(width, height);
+            // How far the turning corners reach, and the size, go in steps: a phone browser's address bar changes the
+            // height all the time, and that must not draw the image again in the middle of play.
+            float reach = longest * 3f >= Mathf.Min(width, height) * 4f ? 1.25f : Mathf.Sqrt(2f);
+            int size = Mathf.Min(2048, Mathf.CeilToInt(longest * reach * 1.1f / 128f) * 128);
+            if (!_fractalScreenTexture || _fractalNextTexture || _fractalScreenTexture.width != size ||
+                _fractalScreenTexture.height != size || !_fractalScreenTexture.IsCreated())
+            {
+                var shader = _fractalBakeMaterial ? null : Resources.Load<Shader>("Shaders/FractalBake");
+                if (!_fractalBakeMaterial && !shader) return;
+                if (!_fractalBakeMaterial)
+                    _fractalBakeMaterial = new Material(shader) { name = "Fractal bake", hideFlags = HideFlags.HideAndDontSave };
+                ReleaseFractalScreenTexture();
+                _fractalScreenTexture = CreateFractalImage(size, size);
+                // Phase 0.75 is the widest zoom; unturned.
+                SetFractalBake(new Vector4(1f, 0.75f, 1f, 0f), size, size, reach);
+                DrawFractalRows(_fractalBakeMaterial, _fractalScreenTexture, 0, size);
+                _retailBackdropMaterial.SetTexture(FractalScreenTexId, _fractalScreenTexture);
+            }
+            // AzureFractalLive: zoom = lerp(1, 0.8, breathe).
+            float breathe = 0.5f + 0.5f * Mathf.Sin(_fractalBackdropPhase * Mathf.PI * 2f);
+            float scale = Mathf.Lerp(1f, 0.8f, breathe) / reach;
+            _retailBackdropMaterial.SetVector(FractalStill, new Vector4(1f, width / longest * scale, height / longest * scale, 0f));
+        }
+
+        private static RenderTexture CreateFractalImage(int width, int height)
+        {
+            var image = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32)
+            {
+                name = "Fractal backdrop (baked)",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave,
+            };
+            image.Create();
+            return image;
+        }
+
+        private void SetFractalBake(Vector4 flow, int width, int height, float reach = 1f)
+        {
             var bake = _fractalBakeMaterial;
             bake.SetVector(FractalFlow, flow);
             bake.SetVector(FractalShape, new Vector4(_fractalTime, _fractalPattern.x, _fractalPattern.y, _fractalPattern.z));
-            bake.SetVector(FractalPatternId, new Vector4(_fractalPattern.w, _fractalCentre.x, _fractalCentre.y, 0f));
+            bake.SetVector(FractalPatternId, new Vector4(Mathf.Max(_fractalPattern.w, 0.5f) * reach, _fractalCentre.x, _fractalCentre.y, 0f));
             bake.SetColor(FractalAccent, _fractalAccent);
             bake.SetColor(FractalDeep, _fractalDeep);
             bake.SetColor(FractalMiddle, _fractalMiddle);
             bake.SetColor(FractalHigh, _fractalHigh);
             bake.SetColor(FractalInterior, _fractalInterior);
             bake.SetVector(FractalBakeSizeId, new Vector4(width, height, 0f, 0f));
-            Graphics.Blit(null, _fractalScreenTexture, bake);
-            _retailBackdropMaterial.SetTexture(FractalScreenTexId, _fractalScreenTexture);
+        }
+
+        // Same quad as Graphics.Blit, limited to some rows; the others keep what they had.
+        private static void DrawFractalRows(Material bake, RenderTexture target, int firstRow, int rows)
+        {
+            float bottom = firstRow / (float)target.height, top = (firstRow + rows) / (float)target.height;
+            var previous = RenderTexture.active;
+            Graphics.SetRenderTarget(target);
+            GL.PushMatrix();
+            GL.LoadOrtho();
+            bake.SetPass(0);
+            GL.Begin(GL.QUADS);
+            GL.TexCoord2(0f, bottom); GL.Vertex3(0f, bottom, 0f);
+            GL.TexCoord2(0f, top); GL.Vertex3(0f, top, 0f);
+            GL.TexCoord2(1f, top); GL.Vertex3(1f, top, 0f);
+            GL.TexCoord2(1f, bottom); GL.Vertex3(1f, bottom, 0f);
+            GL.End();
+            GL.PopMatrix();
+            RenderTexture.active = previous;
         }
 
         private void FractalBakeSize(out int width, out int height)
@@ -785,10 +931,17 @@ namespace AzureDreamsReimagined
 
         private void ReleaseFractalScreenTexture()
         {
-            if (!_fractalScreenTexture) return;
-            _fractalScreenTexture.Release();
-            Destroy(_fractalScreenTexture);
-            _fractalScreenTexture = null;
+            ReleaseFractalImage(ref _fractalScreenTexture);
+            ReleaseFractalImage(ref _fractalNextTexture);
+            _fractalNextRow = 0;
+        }
+
+        private static void ReleaseFractalImage(ref RenderTexture image)
+        {
+            if (!image) return;
+            image.Release();
+            if (Application.isPlaying) Destroy(image); else DestroyImmediate(image);
+            image = null;
         }
     }
 }

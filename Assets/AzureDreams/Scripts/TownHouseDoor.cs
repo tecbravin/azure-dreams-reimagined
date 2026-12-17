@@ -16,6 +16,8 @@ namespace AzureDreamsReimagined
         private Vector3 _closedCenter;
         private string _styleResourcePath;
         private MaterialPropertyBlock _styleProperties;
+        // A property block alone does not keep a texture loaded (TowerGameController.AssetUnload.cs).
+        private Texture2D _facadeTexture;
         private Renderer _styleRenderer;
 
         internal static TownHouseDoor CreateFacadeLeaf(Transform parent, Vector3 position, string label,
@@ -43,6 +45,7 @@ namespace AzureDreamsReimagined
             if (!_leaf || !_leaf.TryGetComponent<Renderer>(out var renderer)) return;
             renderer.sharedMaterial = material;
             var properties = new MaterialPropertyBlock();
+            _facadeTexture = texture;
             properties.SetTexture("_MainTex", texture);
             renderer.SetPropertyBlock(properties);
         }
@@ -66,6 +69,7 @@ namespace AzureDreamsReimagined
             if (!texture) return;
             _styleProperties ??= new MaterialPropertyBlock();
             _styleRenderer.GetPropertyBlock(_styleProperties);
+            _facadeTexture = texture;
             _styleProperties.SetTexture("_MainTex", texture);
             _styleRenderer.SetPropertyBlock(_styleProperties);
         }

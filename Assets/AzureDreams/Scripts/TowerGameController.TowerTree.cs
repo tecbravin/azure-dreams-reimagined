@@ -34,7 +34,6 @@ namespace AzureDreamsReimagined
             var materials = native ? NativeTowerTreeMaterials() : PaintedTowerTreeMaterials();
             if (materials == null) return null;
             var mesh = TowerTreeMesh.Build(stage, native);
-            _constructionGeometry.Add(mesh);
             var tree = new GameObject("Tower tree, stage " + stage);
             tree.transform.SetParent(transform, false);
             tree.transform.position = at;

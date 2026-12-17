@@ -22,14 +22,14 @@ namespace AzureDreamsReimagined
             {
                 var source = filter.sharedMesh;
                 if (!source || !source.isReadable) continue;
-                var vertices = source.vertices;
+                var vertices = TownMeshScratch.Vertices(source);
                 var toWorld = filter.transform.localToWorldMatrix; // one native call instead of three per triangle
                 Mesh copy = null;
                 for (int sub = 0; sub < source.subMeshCount; sub++)
                 {
-                    var triangles = source.GetTriangles(sub);
+                    var triangles = TownMeshScratch.Triangles(source, sub);
                     List<int> kept = null;
-                    for (int i = 0; i < triangles.Length; i += 3)
+                    for (int i = 0; i < triangles.Count; i += 3)
                     {
                         Vector3 a = toWorld.MultiplyPoint3x4(vertices[triangles[i]]);
                         Vector3 b = toWorld.MultiplyPoint3x4(vertices[triangles[i + 1]]);
@@ -42,7 +42,7 @@ namespace AzureDreamsReimagined
                                            a.z >= 55.99f && a.z <= 56.26f && b.z >= 55.99f && b.z <= 56.26f && c.z >= 55.99f && c.z <= 56.26f;
                         if (frontPlane && inFacadeBounds && verticesFit)
                         {
-                            kept ??= CopyIndices(triangles, i);
+                            kept ??= TownMeshScratch.Kept(triangles, i);
                             removedTriangles++;
                         }
                         else

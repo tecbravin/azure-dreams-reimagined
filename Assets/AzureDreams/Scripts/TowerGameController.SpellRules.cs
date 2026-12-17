@@ -88,11 +88,11 @@ namespace AzureDreamsReimagined
         private int SpellRockHealth(int level) => Mathf.Min(255, 16 + level * 5 / 2 + RollActorRange(4));
 
         private bool CanTowerReachRock(Vector2Int cell) => TileDistance(_playerCell, cell) == 1 &&
-            _iceBlocks.Exists(block => block.cell == cell);
+            IceBlockIndexAt(cell) >= 0;
 
         private void StrikeSpellRock(Vector2Int cell, int damage)
         {
-            int index = _iceBlocks.FindIndex(block => block.cell == cell);
+            int index = IceBlockIndexAt(cell);
             if (index < 0) return;
             var block = _iceBlocks[index];
             if (block.turns > damage) _iceBlocks[index] = (block.cell, block.view, block.turns - damage);

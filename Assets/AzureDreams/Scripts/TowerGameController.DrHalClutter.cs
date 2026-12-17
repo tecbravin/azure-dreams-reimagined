@@ -96,6 +96,7 @@ namespace AzureDreamsReimagined
             var shelves = new GameObject("Dr. Hal extra bookcases");
             shelves.transform.SetParent(room, false);
             shelves.AddComponent<MeshFilter>().sharedMesh = mesh;
+            _constructionGeometry.Add(mesh);
             shelves.AddComponent<MeshRenderer>().sharedMaterials = roomRenderer.sharedMaterials;
             _generated.Add(shelves);
         }

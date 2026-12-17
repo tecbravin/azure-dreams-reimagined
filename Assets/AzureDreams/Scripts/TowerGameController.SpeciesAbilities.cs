@@ -61,17 +61,15 @@ namespace AzureDreamsReimagined
                         QueueMandaraSpin(actor, view, from, new SpeciesTarget(target, targetCell));
                 case MonsterSpecies.NOISE:
                     return RollSpeciesAiOnce(actor, 16) &&
-                        TryAdjacentPartyFamiliar(from, ally => TryActorCell(ally, out var cell) && cell == facingCell &&
-                            !Combat.HasStatus(ally, StatusId.MAGIC_BIND), out var singer) &&
+                        TryAdjacentPartyFamiliar(from, StatusId.MAGIC_BIND, facingCell, out var singer) &&
                         QueueMagicBind(actor, view, singer.Cell - from, singer.Actor);
                 case MonsterSpecies.CYCLONE:
                     return RollSpeciesAiOnce(actor, 8) &&
-                        TryAdjacentPartyFamiliar(from, ally => TryActorCell(ally, out var cell) && cell == facingCell &&
-                            !Combat.HasStatus(ally, StatusId.PARALYSIS), out var hungry) &&
+                        TryAdjacentPartyFamiliar(from, StatusId.PARALYSIS, facingCell, out var hungry) &&
                         QueueAnorexia(actor, view, hungry.Cell - from, hungry.Actor);
                 case MonsterSpecies.BLUME:
                     return RollSpeciesAiOnce(actor, 4) &&
-                        TryAdjacentPartyFamiliar(from, ally => !Combat.HasStatus(ally, StatusId.BRAINWASH), out var puppet) &&
+                        TryAdjacentPartyFamiliar(from, StatusId.BRAINWASH, null, out var puppet) &&
                         Mathf.Abs(TowerTileHeight(puppet.Cell) - TowerTileHeight(from)) <= HeightRiseLimit &&
                         QueueBrainwash(actor, view, puppet.Cell - from, puppet.Actor);
                 case MonsterSpecies.BALOON:
@@ -395,7 +393,7 @@ namespace AzureDreamsReimagined
                 if ((self != _playerActor && cell == kohCell) ||
                     (_familiar && self != _familiarActor && cell == _familiarCell) ||
                     (enemy >= 0 && _creatures[enemy].Actor != self) ||
-                    _thrownEggs.Exists(ally => ally.Actor != self && ally.View && ally.Cell == cell)) return true;
+                    AnyThrownEggViewAt(cell, self)) return true;
             }
             return false;
         }
@@ -404,7 +402,7 @@ namespace AzureDreamsReimagined
         private void StrikeBystander(CreatureState attacker, Vector2Int cell)
         {
             int enemy = CreatureAt(cell);
-            var ally = enemy < 0 ? _thrownEggs.Find(other => other.View && other.Turns > 0 && other.Cell == cell) : null;
+            var ally = enemy < 0 ? ThrownEggBlocking(cell) : null;
             var target = enemy >= 0 ? _creatures[enemy].Actor : ally?.Actor;
             if (target == null || target == attacker.Actor) return;
             int damage = WithItemCombatEffects(attacker.Actor, Mathf.Max(1, (int)attacker.Actor.CurrentAttack), target,
@@ -424,7 +422,7 @@ namespace AzureDreamsReimagined
             var view = actor == _familiarActor ? _familiar : _blueCollarAlly?.View;
             QueueMonsterSpriteAction(view, cell - from, targetHeight: TowerTileHeight(cell) - TowerTileHeight(from));
             SpendMonsterMp(actor, IsBerserk(actor) ? BerserkMp * 256 : 256);
-            var ally = _thrownEggs.Find(other => other.Actor != actor && other.View && other.Turns > 0 && other.Cell == cell);
+            var ally = ThrownEggBlocking(cell, actor);
             var target = cell == kohCell ? _playerActor :
                 _familiar && actor != _familiarActor && cell == _familiarCell ? _familiarActor : ally?.Actor;
             if (target == null || IsSacredTile(cell)) return;
@@ -442,7 +440,7 @@ namespace AzureDreamsReimagined
 
         private bool IsObstacleAt(Vector2Int cell, ActorRecord self)
         {
-            if (_iceBlocks.Exists(block => block.cell == cell)) return true;
+            if (IceBlockIndexAt(cell) >= 0) return true;
             int enemy = CreatureAt(cell);
             return enemy >= 0 && _creatures[enemy].Actor != self && _creatures[enemy].Actor.Species is >= 0x33 and <= 0x36 &&
                 _creatures[enemy].Health > 0;
@@ -462,7 +460,7 @@ namespace AzureDreamsReimagined
         private bool QueueObstacleBreak(ActorRecord caster, GameObject view, Vector2Int from, Vector2Int cell)
         {
             if (!IsObstacleAt(cell, caster) || !CanStrike(from, cell)) return false;
-            bool ice = _iceBlocks.Exists(block => block.cell == cell);
+            bool ice = IceBlockIndexAt(cell) >= 0;
             int rock = ice ? -1 : CreatureAt(cell);
             if (!QueueSpeciesAbility(caster, view, cell - from, 4, 0x606, false, () =>
                 {
@@ -477,7 +475,7 @@ namespace AzureDreamsReimagined
 
         private void RemoveIceBlock(Vector2Int cell)
         {
-            int index = _iceBlocks.FindIndex(block => block.cell == cell);
+            int index = IceBlockIndexAt(cell);
             if (index < 0) return;
             RemoveTowerWall(cell);
             SpawnFx(AssetMode.Load<GameObject>("FX/FX_Water"), CellPosition(cell) + Vector3.up * 0.5f);
@@ -769,7 +767,9 @@ namespace AzureDreamsReimagined
             return _speciesSpellScratch.Count > 0;
         }
 
-        private bool TryAdjacentPartyFamiliar(Vector2Int from, Func<ActorRecord, bool> eligible, out SpeciesTarget target)
+        // A familiar in reach without the status, on the given tile when there is one. (Filter values
+        // instead of a lambda: its closure was allocated for every monster on every turn.)
+        private bool TryAdjacentPartyFamiliar(Vector2Int from, sbyte withoutStatus, Vector2Int? at, out SpeciesTarget target)
         {
             if (_familiar && _familiarHealth > 0 && Reachable(_familiarActor, _familiarCell))
             {
@@ -786,7 +786,9 @@ namespace AzureDreamsReimagined
             return false;
 
             bool Reachable(ActorRecord actor, Vector2Int cell) => !IsSubmerged(actor) &&
-                !_manoevaDisguised.ContainsKey(actor) && CanStrike(from, cell) && !IsSacredTile(cell) && eligible(actor);
+                !_manoevaDisguised.ContainsKey(actor) && CanStrike(from, cell) && !IsSacredTile(cell) &&
+                (at == null || TryActorCell(actor, out var standing) && standing == at.Value) &&
+                !Combat.HasStatus(actor, withoutStatus);
         }
 
         /// <summary>Quem ocupa a casa (Koh, familiares, ovos arremessados ou monstros), menos quem age.</summary>
@@ -796,7 +798,7 @@ namespace AzureDreamsReimagined
             actor = enemy >= 0 ? _creatures[enemy].Actor :
                 cell == _playerCell ? _playerActor :
                 _familiar && cell == _familiarCell ? _familiarActor :
-                _thrownEggs.Find(ally => ally.View && ally.Turns > 0 && ally.Cell == cell)?.Actor;
+                ThrownEggBlocking(cell)?.Actor;
             if (actor == null && _blueCollarAlly?.View && _blueCollarAlly.Cell == cell) actor = _blueCollarAlly.Actor;
             return actor != null && actor != self;
         }

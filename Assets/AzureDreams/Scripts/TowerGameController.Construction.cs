@@ -1439,26 +1439,28 @@ namespace AzureDreamsReimagined
             {
                 var source = filter.sharedMesh;
                 if (!source || !source.isReadable) continue;
-                var positions = source.vertices;
+                var positions = TownMeshScratch.Vertices(source);
                 var toWorld = filter.transform.localToWorldMatrix;
-                var mesh = Instantiate(source);
+                // A copy made by an earlier repair is edited in place instead of being copied again.
+                bool own = IsTownMeshCopy(source);
+                var mesh = own ? source : Instantiate(source);
                 for (int sub = 0; sub < source.subMeshCount; sub++)
                 {
-                    int[] indices = source.GetTriangles(sub);
-                    var kept = new List<int>(indices.Length);
-                    for (int i = 0; i < indices.Length; i += 3)
+                    var indices = TownMeshScratch.Triangles(source, sub);
+                    List<int> kept = null; // set at the first triangle that goes
+                    for (int i = 0; i < indices.Count; i += 3)
                     {
                         var center = toWorld.MultiplyPoint3x4(
                             (positions[indices[i]] + positions[indices[i + 1]] + positions[indices[i + 2]]) / 3f);
                         bool built = false;
                         for (int lot = 0; lot < lots.Length && !built; lot++)
                             built = lots[lot].Contains(new Vector2(center.x, center.z));
-                        if (built) continue;
-                        kept.Add(indices[i]); kept.Add(indices[i + 1]); kept.Add(indices[i + 2]);
+                        if (built) kept ??= TownMeshScratch.Kept(indices, i);
+                        else if (kept != null) { kept.Add(indices[i]); kept.Add(indices[i + 1]); kept.Add(indices[i + 2]); }
                     }
-                    mesh.SetTriangles(kept, sub, false);
+                    if (kept != null) mesh.SetTriangles(kept, sub, false);
                 }
-                ReleaseTownMeshCopy(source);
+                if (own) continue;
                 filter.sharedMesh = mesh;
                 _constructionGeometry.Add(mesh);
             }
@@ -1493,12 +1495,13 @@ namespace AzureDreamsReimagined
 
         private void CreateConstructionMesh(Transform parent, Shader shader, TextAsset asset, BuildingProject project)
         {
-            using var reader = new BinaryReader(new MemoryStream(asset.bytes));
+            byte[] data = asset.bytes;
+            using var reader = new BinaryReader(new MemoryStream(data));
             int sections = reader.ReadInt32();
             var materials = new Material[sections];
             var triangles = new int[sections][];
-            var vertices = new List<Vector3>();
-            var uv = new List<Vector2>();
+            var vertices = new List<Vector3>(data.Length / 20); // 20 bytes per vertex
+            var uv = new List<Vector2>(data.Length / 20);
             for (int sub = 0; sub < sections; sub++)
             {
                 string textureName = reader.ReadString();
@@ -1527,12 +1530,14 @@ namespace AzureDreamsReimagined
                 materials[sub] = material;
                 _constructionGeometry.Add(material);
                 triangles[sub] = new int[count];
-                for (int i = 0; i < count; i++)
+                int at = (int)reader.BaseStream.Position;
+                for (int i = 0; i < count; i++, at += 20)
                 {
                     triangles[sub][i] = vertices.Count;
-                    vertices.Add(new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()));
-                    uv.Add(new Vector2(reader.ReadSingle(), reader.ReadSingle()));
+                    vertices.Add(new Vector3(BitConverter.ToSingle(data, at), BitConverter.ToSingle(data, at + 4), BitConverter.ToSingle(data, at + 8)));
+                    uv.Add(new Vector2(BitConverter.ToSingle(data, at + 12), BitConverter.ToSingle(data, at + 16)));
                 }
+                reader.BaseStream.Position = at;
             }
             int sampleCount = reader.ReadInt32();
             for (int i = 0; i < sampleCount; i++)

@@ -52,6 +52,10 @@ BASES = {
                       'white headband, red vest over a white shirt, baggy mustard trousers, brown boots, metal bracers.'),
     'nikotiti': dict(kind='grid', bank='nikotiti', title='Nico\'s father (nikotiti)',
                      notes='Only resident bank still without an HD version. 4 directions; directions 0 and 2 are mirrors.'),
+    'vivian': dict(kind='grid', bank='vivian', title='Vivian (town field sprite)',
+                   notes='36 native frames, including the full idle. Seven dialogue views in new-poses.'),
+    'patty': dict(kind='grid', bank='paty', title='Patty (town field sprite)',
+                  notes='36 original frames. Directions 0 and 2 are mirrors. See new-poses for the seven additional dialogue views.'),
     'nico': dict(kind='grid', bank='niko', title='Nico (town field sprite)',
                  notes='Reference for the existing 48 frames. For new poses use `poses nico` (new-poses/).'),
 }

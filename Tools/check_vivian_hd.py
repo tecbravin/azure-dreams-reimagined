@@ -4,6 +4,28 @@ import hashlib,json,zipfile
 import numpy as np
 from PIL import Image
 P=Path(__file__).resolve().parents[1];R=P/'ArtExperiments/VivianHD/FullSheet-v1';N=P/'Assets/AzureDreams/Resources/Town/Residents/Retail';O=P/'Assets/AzureDreams/Resources/Reimagined/Town/Residents/Retail'
+blob = N.parents[2] / 'BaseGameData/Town/Residents/Retail/vivian.bytes'
+if blob.exists():
+    import gzip
+    native = json.loads((N/'vivian.json').read_text())
+    hd = json.loads((O/'vivian.json').read_text())
+    assert hd['clips'][:12] == native['clips'] and hd['ticksPerSecond'] == native['ticksPerSecond']
+    assert [c['key'] for c in hd['clips'][12:]] == ['pose_hands_behind', 'pose_cheeks', 'pose_dance']
+    assert {i for c in hd['clips'] for s in c['directions'] for i in s['frames']} == set(range(43))
+    assert (hd['frameCount'], hd['columns'], hd['cellSize']) == (43, 8, 324)
+    atlas = Image.frombytes('RGBA', (2592,1944), gzip.decompress(blob.read_bytes()), 'bcn', 3).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    unique = set()
+    for i in range(43):
+        x, y = i%8*324, i//8*324
+        cel = atlas.crop((x,y,x+324,y+324))
+        unique.add(hashlib.sha256(cel.tobytes()).digest())
+        l,t,r,b = cel.getchannel('A').point(lambda v: 255 if v>16 else 0).getbbox()
+        assert min(l,t)>0 and max(r,b)<324 and 324-t == hd['frameOpaqueTopPixels'][i]
+        clearance = 324*(1-hd['framePivots'][i]['y'])-b
+        assert clearance >= .49 and (i in (21,22,26,27,31,32) or clearance < .51)
+    assert len(unique) == 43
+    print('Vivian HD: 43 unique frames, native clips and ticks, dialogue poses and ground clearance OK')
+    raise SystemExit(0)
 if (P/'ArtExperiments/VivianHD/WalkGrounded-v3/alignment.json').exists():
  from install_vivian_grounded_walk import verify
  verify()

@@ -1,6 +1,6 @@
 {
   "assembly": "Assets/Plugins/AzureDreams.Core.dll",
-  "sha256": "7402345396c86c526a2caf5ae7ac5b60072c25046029a93e65949c7d90334f7c",
+  "sha256": "a951877342a722da719238da2b75cf9126d4cc4811f658b0cd88916d7c355945",
   "framework": "netstandard2.1",
   "build_property": "UnityPort=true",
   "excluded": [
@@ -27,7 +27,7 @@
     "Rng.cs": "93c69c4a4c392975cef5af2510e761a80e04d989eb26f475a599c9974c65d435",
     "SpellRecord.cs": "22accbdde9e97b648644f09a2ec20b685932e18f6b35d5d930fbcc4bdf407467",
     "TownSystem.cs": "4f9d2c48c13932f03a011525a9734110afa8cbb357e9b645a231e12647b6847f",
-    "TurnSystem.cs": "de7e13ef5a8542668ab4b80fa145144eafda2a89d85d252e9d9741198dec6116",
+    "TurnSystem.cs": "19af39d1723da491f9e7cf1c05e2f445592875d01bceac626597ac9cf0393577",
     "UiSystem.cs": "e04a93f50e3ae872077ae7ec6da2a57813f148029309046546adaa9a0c96d7bc"
   }
 }

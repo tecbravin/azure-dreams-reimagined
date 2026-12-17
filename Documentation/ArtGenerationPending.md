@@ -6,7 +6,7 @@ Revisão do HANDOFF inteiro, cruzada com CLAUDE.md, MonsterAiCorrections.md e os
 
 | Item | Evidência e o que falta | Próximo passo |
 |---|---|---|
-| Killer — sequência especial de ataque | Tabelas e tempos4/42/2,108peças dinâmicas e30cels recuperados e integrados ao Classic;811checks adicionais. | HD mantém poses existentes; novas30referências autênticas disponíveis para refazer a sequênciaHD. |
+| Killer — sequência especial de ataque | Tabelas e tempos4/42/2,108peças dinâmicas e30cels recuperados e integrados ao Classic;811checks adicionais. | 30 poses HD integradas em 17/12 com base nas referências Classic. Conferir ritmo em partida. |
 | Garuda — abdução/warp | Apresentação pareada com aproximação/subida/pouso/separação, som na decolagem e commit dos dois atores sobreviventes. 23 checks isolados PASS. | Conferir o ritmo no player; altura/curva de voo adaptadas à escala do remake. |
 | Golem — projétil do soco | Animação0x3F recuperada:16 cels originais303–318, zero diferenças de pixels; ida/volta e sete rastros. Pacote base,40 checks e previewGPU PASS. | Conferir no player; offsets dos rastros determinísticos e trajetória adaptada. |
 | Holy Scroll — círculo de11luzes | Centro+11luzes na disposição angular nativa, textura radial compartilhada e expiração20turnos;14 checks e previewGPU PASS. | Recortes eCLUTs recuperados, mas geometria/contexto de desenho ainda não certificado; protótipo arquivado fora do build. Brilho/cor/pulso atuais são aproximações documentadas. |

@@ -1,90 +1,96 @@
 {
- "cellSize": 96,
- "columns": 1,
- "frameCount": 1,
- "pivotX": 0.5,
- "pivotY": 0.3333333333333333,
- "ticksPerSecond": 60,
- "source": "Remake pose, not retail: composed from gy cel 43 for the prologue kneel (the retail bank has no kneeling cel).",
- "groundingPixels": 4.0,
- "clips": [
-  {
-   "key": "idle",
-   "directions": [
+  "cellSize": 96,
+  "columns": 5,
+  "frameCount": 5,
+  "pivotX": 0.5,
+  "pivotY": 0.3333333333333333,
+  "ticksPerSecond": 60,
+  "source": "Remake kneel. Existing profile plus four authored views from GuySilhouetteHD.",
+  "groundingPixels": 4.0,
+  "clips": [
     {
-     "frames": [
-      0
-     ],
-     "ticks": [
-      8
-     ],
-     "loop": true
-    },
-    {
-     "frames": [
-      0
-     ],
-     "ticks": [
-      8
-     ],
-     "loop": true
-    },
-    {
-     "frames": [
-      0
-     ],
-     "ticks": [
-      8
-     ],
-     "loop": true
-    },
-    {
-     "frames": [
-      0
-     ],
-     "ticks": [
-      8
-     ],
-     "loop": true
-    },
-    {
-     "frames": [
-      0
-     ],
-     "ticks": [
-      8
-     ],
-     "loop": true
-    },
-    {
-     "frames": [
-      0
-     ],
-     "ticks": [
-      8
-     ],
-     "loop": true
-    },
-    {
-     "frames": [
-      0
-     ],
-     "ticks": [
-      8
-     ],
-     "loop": true
-    },
-    {
-     "frames": [
-      0
-     ],
-     "ticks": [
-      8
-     ],
-     "loop": true
+      "key": "idle",
+      "directions": [
+        {
+          "frames": [
+            0
+          ],
+          "ticks": [
+            8
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1
+          ],
+          "ticks": [
+            8
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            2
+          ],
+          "ticks": [
+            8
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            1
+          ],
+          "ticks": [
+            8
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            0
+          ],
+          "ticks": [
+            8
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            3
+          ],
+          "ticks": [
+            8
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            4
+          ],
+          "ticks": [
+            8
+          ],
+          "loop": true
+        },
+        {
+          "frames": [
+            3
+          ],
+          "ticks": [
+            8
+          ],
+          "loop": true
+        }
+      ]
     }
-   ]
-  }
- ],
- "frameOpaqueTopPixels": [64]
+  ],
+  "frameOpaqueTopPixels": [
+    64,
+    64,
+    64,
+    64,
+    64
+  ]
 }

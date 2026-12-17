@@ -155,21 +155,7 @@ namespace AzureDreamsReimagined
             var town = Instantiate(_retailTownModel, new Vector3(64f, 0f, 64f), Quaternion.identity, transform);
             town.name = "Monsbaiya - minimum development capture";
             town.transform.localScale = new Vector3(64f, 64f, -64f);
-            if (_retailTownMaterials != null)
-            {
-                foreach (var renderer in town.GetComponentsInChildren<Renderer>())
-                {
-                    var materials = renderer.sharedMaterials;
-                    for (int i = 0; i < materials.Length; i++)
-                    {
-                        if (!materials[i]) continue;
-                        string name = materials[i].name.Replace(" (Instance)", "");
-                        foreach (var material in _retailTownMaterials)
-                            if (material && material.name == name) { materials[i] = material; break; }
-                    }
-                    renderer.sharedMaterials = materials;
-                }
-            }
+            AssignTownMaterials(town);
             _generated.Add(town);
             // Read the intact grass tile before construction cuts its source mesh.
             RemoveHalWell(town);
@@ -191,6 +177,33 @@ namespace AzureDreamsReimagined
             town.AddComponent<TownExteriorArtView>().Configure(gameObject,
                 town.transform.parent ? town.transform.parent.Find("Cherrl window facade repair") : null);
             _gateCell = new Vector2Int(64, 25);
+        }
+
+        // Imported material -> game material, matched by name once (it compared 123 x 123 name strings per rebuild).
+        private readonly Dictionary<Material, Material> _townMaterialMatches = new();
+
+        private void AssignTownMaterials(GameObject town)
+        {
+            if (_retailTownMaterials == null) return;
+            foreach (var renderer in town.GetComponentsInChildren<Renderer>())
+            {
+                var materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var imported = materials[i];
+                    if (!imported) continue;
+                    if (!_townMaterialMatches.TryGetValue(imported, out var match) || !match)
+                    {
+                        match = imported;
+                        string name = imported.name.Replace(" (Instance)", "");
+                        foreach (var material in _retailTownMaterials)
+                            if (material && material.name == name) { match = material; break; }
+                        _townMaterialMatches[imported] = match;
+                    }
+                    materials[i] = match;
+                }
+                renderer.sharedMaterials = materials;
+            }
         }
 
         private static readonly int TownGroundDetailId = Shader.PropertyToID("_TownGroundDetail");

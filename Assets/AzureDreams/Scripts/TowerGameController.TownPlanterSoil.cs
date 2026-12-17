@@ -17,16 +17,16 @@ namespace AzureDreamsReimagined
             {
                 var mesh = filter.sharedMesh;
                 if (!mesh || !mesh.isReadable || !filter.TryGetComponent<Renderer>(out var renderer)) continue;
-                var vertices = mesh.vertices;
-                var sourceUv = mesh.uv;
+                var vertices = TownMeshScratch.Vertices(mesh);
+                var sourceUv = TownMeshScratch.Uv(mesh);
                 var materials = renderer.sharedMaterials;
                 for (int sub = 0; sub < mesh.subMeshCount && sub < materials.Length; sub++)
                 {
                     if (!materials[sub]) continue;
                     string name = materials[sub].name.Replace(" (Instance)", "");
                     if (name != "page_11_clut_29261" && name != "page_11_clut_29262") continue;
-                    var triangles = mesh.GetTriangles(sub);
-                    for (int t = 0; t < triangles.Length; t += 3)
+                    var triangles = TownMeshScratch.Triangles(mesh, sub);
+                    for (int t = 0; t < triangles.Count; t += 3)
                     {
                         var a = filter.transform.TransformPoint(vertices[triangles[t]]);
                         var b = filter.transform.TransformPoint(vertices[triangles[t+1]]);

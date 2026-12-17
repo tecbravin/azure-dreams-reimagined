@@ -9,20 +9,16 @@ namespace AzureDreamsReimagined
         {
             if (!_interior || _interior.interiorId != RhodesHouse) return;
 
-            // The bed's mattress is the raised plane at y=.5 in the captured
-            // The bed is along the north side of the room (captured supports at
-            // x=11..12 and x=23..24, z=11..12); place the sprite on its center.
+            // Interior_21_rhodes_house geometry, surfaces 46/47: the canopy bed
+            // spans x=9..11, z=17..18. Leave the pillow at the wall visible.
             const int species = (int)MonsterSpecies.PULUNPA;
-            const float mattressHeight = 1f;
-            var cell = new Vector2Int(17, 11);
+            var bed = new Vector3(10.15f, 0.5f, 17.5f);
+            var cell = new Vector2Int(Mathf.FloorToInt(bed.x), Mathf.FloorToInt(bed.z));
             var actor = SpawnActor(MonsterPrefab(MonsterSpecies.PULUNPA), cell,
                 "Rhodes sleeping pink Pulunpa", species: species, palette: MonsterPaletteVariant.Fire);
             if (!actor) return;
 
-            actor.transform.position = RetailTownActorPosition(new Vector3(17.5f, 0f, 11.5f), TownActorFootOffset);
-            var position = actor.transform.position;
-            position.y = mattressHeight + TownActorFootOffset;
-            actor.transform.position = position;
+            actor.transform.position = bed + Vector3.up * TownActorFootOffset;
 
             var locomotion = actor.GetComponent<ActorLocomotionView>();
             locomotion?.Present(Vector3.forward, 0f, false);

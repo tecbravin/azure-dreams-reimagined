@@ -1,5 +1,5 @@
 // Bakes the Reimagined tower fractal (FractalBackdropFlow.hlsl) into a screen-space texture at ~2x the
-// final pixel grid (TowerGameController.RetailFloorMesh.cs, Graphics.Blit every frame). The backdrop
+// final pixel grid (TowerGameController.RetailFloorMesh.cs, in bands, 30 images per second). The backdrop
 // shader then just samples it: computing the set per supersampled pixel cost up to ~6 M pixels x 110
 // iterations per frame, for a background that is averaged down to 240p/480p anyway.
 Shader "Hidden/AzureDreams/FractalBake"

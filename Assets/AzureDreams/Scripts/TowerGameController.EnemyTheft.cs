@@ -163,10 +163,25 @@ namespace AzureDreamsReimagined
         private bool ThiefCanEnter(Vector2Int cell, Vector2Int kohCell, Vector2Int? reserved) =>
             cell != kohCell && cell != reserved && cell != _stairCell && !IsSacredTile(cell) &&
             CreatureAt(cell) < 0 && !(_familiar && cell == _familiarCell) &&
-            !_thrownEggs.Exists(ally => ally.View && ally.Actor.Hp > 0 && ally.Cell == cell) &&
-            !_turnIntents.Exists(intent => intent.Actor != _playerActor &&
-                intent.Action == AzureDreams.Core.MonsterAI.ActionType.Move &&
-                new Vector2Int(intent.Actor.TileX + intent.DeltaX, intent.Actor.TileY + intent.DeltaY) == cell);
+            !LivingEggAllyAt(cell) && !MoveIntentEnters(cell);
+
+        private bool LivingEggAllyAt(Vector2Int cell)
+        {
+            for (int i = 0; i < _thrownEggs.Count; i++)
+                if (_thrownEggs[i].View && _thrownEggs[i].Actor.Hp > 0 && _thrownEggs[i].Cell == cell) return true;
+            return false;
+        }
+
+        private bool MoveIntentEnters(Vector2Int cell)
+        {
+            for (int i = 0; i < _turnIntents.Count; i++)
+            {
+                var intent = _turnIntents[i];
+                if (intent.Actor != _playerActor && intent.Action == AzureDreams.Core.MonsterAI.ActionType.Move &&
+                    intent.Actor.TileX + intent.DeltaX == cell.x && intent.Actor.TileY + intent.DeltaY == cell.y) return true;
+            }
+            return false;
+        }
 
         private bool ThiefIsPressed(Vector2Int cell) => WalkingDistanceFromKoh(cell) <= 1 ||
             (_familiar && ThiefIsWithinReach(cell, _familiarCell)) ||

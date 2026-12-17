@@ -6,12 +6,6 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         /// <summary>The first <paramref name="count"/> indices, when a submesh turns out to need a shorter copy.</summary>
-        private static List<int> CopyIndices(int[] indices, int count)
-        {
-            var kept = new List<int>(indices.Length);
-            for (int i = 0; i < count; i++) kept.Add(indices[i]);
-            return kept;
-        }
 
         // Monsbaiya OBJ: the well left of Dr. Hal's house (world x25..27, z87..89),
         // The surrounding 4x4 ground also contains the well's painted foundation.
@@ -30,17 +24,17 @@ namespace AzureDreamsReimagined
                 if (filter.name == "Hal well grass replacement") continue;
                 var source = filter.sharedMesh;
                 if (!source || !source.isReadable) continue;
-                var vertices = source.vertices;
+                var vertices = TownMeshScratch.Vertices(source);
                 var toWorld = filter.transform.localToWorldMatrix; // one native call instead of three per triangle
-                var uvs = source.uv;
+                var uvs = TownMeshScratch.Uv(source);
                 var renderer = filter.GetComponent<Renderer>();
                 Mesh copy = null;
                 for (int sub = 0; sub < source.subMeshCount; sub++)
                 {
-                    var triangles = source.GetTriangles(sub);
+                    var triangles = TownMeshScratch.Triangles(source, sub);
                     List<int> kept = null;
                     bool changed = false;
-                    for (int i = 0; i < triangles.Length; i += 3)
+                    for (int i = 0; i < triangles.Count; i += 3)
                     {
                         Vector3 a = toWorld.MultiplyPoint3x4(vertices[triangles[i]]);
                         Vector3 b = toWorld.MultiplyPoint3x4(vertices[triangles[i + 1]]);
@@ -62,7 +56,7 @@ namespace AzureDreamsReimagined
                         if (inside)
                         {
                             changed = true;
-                            kept ??= CopyIndices(triangles, i);
+                            kept ??= TownMeshScratch.Kept(triangles, i);
                             removed++;
                         }
                         else

@@ -604,8 +604,8 @@ namespace AzureDreamsReimagined
             if (Combat.HasStatus(actor, StatusId.CONFUSION))
                 return PlanConfusedFamiliar(actor, from, kohDestination, reserved, otherDestination);
             if (TryBerserkFriendlyStrike(actor, from, kohDestination)) return (Vector2Int.zero, -1);
-            if (!IsSubmerged(actor) && TryPlanMeatWalk(actor, from, move => CanTowerStep(from, move) &&
-                    FamiliarOrderCellOpen(actor, from + move, kohDestination, reserved, otherDestination), out var meatStep))
+            if (!IsSubmerged(actor) && TryPlanMeatWalk(actor, from,
+                    FamiliarStepTest(actor, from, kohDestination, reserved, otherDestination), out var meatStep))
                 return (meatStep, -1);
             if (Combat.HasStatus(actor, StatusId.BLIND))
             {
@@ -613,8 +613,7 @@ namespace AzureDreamsReimagined
                 int heading = CurrentHeading(actor);
                 var ahead = from + HeadingStep(heading);
                 if (ahead == kohDestination || CellClaimed(ahead, actor)) return (Vector2Int.zero, -1);
-                return (TurnedStep(actor, heading, step => CanTowerStep(from, step) &&
-                    FamiliarOrderCellOpen(actor, from + step, kohDestination, reserved, otherDestination)), -1);
+                return (TurnedStep(actor, heading, FamiliarStepTest(actor, from, kohDestination, reserved, otherDestination)), -1);
             }
 
             bool canUseMagic = !IsSubmerged(actor) && !IsFrog(actor) && CanCastMagic(actor);
@@ -643,8 +642,8 @@ namespace AzureDreamsReimagined
                     if (aggressive && canUseMagic && RollActorRange(4) == 0 &&
                         TryFamiliarAiMagic(actor, view, from, FamiliarMagic.Attack, kohKnown: !isLost, enemy))
                         return (Vector2Int.zero, -1);
-                    return (ApproachStep(actor, from, target, step => CanTowerStep(from, step) &&
-                        FamiliarOrderCellOpen(actor, from + step, kohDestination, reserved, otherDestination)), -1);
+                    return (ApproachStep(actor, from, target,
+                        FamiliarStepTest(actor, from, kohDestination, reserved, otherDestination)), -1);
                 }
             }
             var formationStep = FamiliarFollowStep(actor, from, kohDestination, reserved, otherDestination, isLost);
@@ -658,12 +657,33 @@ namespace AzureDreamsReimagined
             return (Vector2Int.zero, -1);
         }
 
+        // Cached delegate with its state in fields, like EnemyStepTest: the capturing lambdas allocated
+        // on every phase even when no branch used them. Valid until the other familiar is planned.
+        private System.Func<Vector2Int, bool> FamiliarStepTest(ActorRecord actor, Vector2Int from, Vector2Int kohDestination,
+            Vector2Int? reserved, Vector2Int? otherDestination)
+        {
+            _familiarStepActor = actor;
+            _familiarStepFrom = from;
+            _familiarStepKoh = kohDestination;
+            _familiarStepReserved = reserved;
+            _familiarStepOther = otherDestination;
+            return _familiarStepOpen ??= FamiliarStepOpen;
+        }
+
+        private ActorRecord _familiarStepActor;
+        private Vector2Int _familiarStepFrom, _familiarStepKoh;
+        private Vector2Int? _familiarStepReserved, _familiarStepOther;
+        private System.Func<Vector2Int, bool> _familiarStepOpen;
+
+        private bool FamiliarStepOpen(Vector2Int step) => CanTowerStep(_familiarStepFrom, step) &&
+            FamiliarOrderCellOpen(_familiarStepActor, _familiarStepFrom + step, _familiarStepKoh,
+                _familiarStepReserved, _familiarStepOther);
+
         // Towards its collar position around Koh; a familiar out of contact wanders on its own.
         private Vector2Int FamiliarFollowStep(ActorRecord actor, Vector2Int from, Vector2Int kohDestination,
             Vector2Int? reserved, Vector2Int? otherDestination, bool isLost)
         {
-            bool Open(Vector2Int step) => CanTowerStep(from, step) &&
-                FamiliarOrderCellOpen(actor, from + step, kohDestination, reserved, otherDestination);
+            var Open = FamiliarStepTest(actor, from, kohDestination, reserved, otherDestination);
             if (isLost) return RouteStep(actor, from, Open);
             var goal = kohDestination + FamiliarFormationTargetOffset(actor);
             if (actor == _familiarActor) _redFamiliarFormationTarget = goal;
@@ -697,8 +717,8 @@ namespace AzureDreamsReimagined
                 var neighbour = from + HeadingStep(heading);
                 if (neighbour == kohDestination || CellClaimed(neighbour, actor)) return (Vector2Int.zero, -1);
             }
-            return (TurnedStep(actor, RollActorRange(8), step => CanTowerStep(from, step) &&
-                FamiliarOrderCellOpen(actor, from + step, kohDestination, reserved, otherDestination)), -1);
+            return (TurnedStep(actor, RollActorRange(8),
+                FamiliarStepTest(actor, from, kohDestination, reserved, otherDestination)), -1);
         }
 
         private (Vector2Int Step, int Attack) FamiliarStrike(ActorRecord actor, Vector2Int from, int enemy)
@@ -748,7 +768,7 @@ namespace AzureDreamsReimagined
             Vector2Int? reserved, Vector2Int? otherDestination, bool avoidTraps = true) =>
             cell != kohDestination && cell != reserved && cell != otherDestination && cell != _stairCell && !IsSacredTile(cell) &&
             (!_familiar || actor == _familiarActor || cell != _familiarCell) && !CreatureClaims(cell) &&
-            !_thrownEggs.Exists(ally => ally.Actor != actor && ally.View && ally.Cell == cell) &&
+            !AnyThrownEggViewAt(cell, actor) &&
             (!avoidTraps || !IsRevealedActiveTrap(cell));
 
         // A revealed active trap is known danger for a familiar. Hidden traps and

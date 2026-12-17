@@ -82,7 +82,9 @@ namespace AzureDreamsReimagined
                 if ((material.hideFlags & HideFlags.DontSave) != 0 && !temporary.Contains(material)) return;
                 key.Clear().Append(material.shader.name);
                 foreach (var keyword in material.shaderKeywords) key.Append('|').Append(keyword);
-                if (seen.Add(key.ToString())) materials.Add(material);
+                if (!seen.Add(key.ToString())) return;
+                materials.Add(material);
+                WarmedShaders.Add(material.shader);
             }
 
             void ConsiderShader(Shader shader)

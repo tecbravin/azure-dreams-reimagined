@@ -254,8 +254,8 @@ Monsters/HD/Ifrit_VariantMask	1440	1152	1	2	1	1	1
 Monsters/HD/Kewne	2880	2880	1	2	1	0	0
 Monsters/HD/Kid	2880	2304	1	2	1	0	0
 Monsters/HD/Kid_VariantMask	1440	1152	1	2	1	1	1
-Monsters/HD/Killer	2880	2304	1	2	1	0	0
-Monsters/HD/Killer_VariantMask	1440	1152	1	2	1	1	1
+Monsters/HD/Killer	2880	3168	1	2	1	0	0
+Monsters/HD/Killer_VariantMask	1440	1584	1	2	1	1	1
 Monsters/HD/Kraken	2880	2304	1	2	1	0	0
 Monsters/HD/Kraken_VariantMask	1440	1152	1	2	1	1	1
 Monsters/HD/Mandara	2880	2304	1	2	1	0	0
@@ -1927,7 +1927,7 @@ Town/Residents/Retail/fon	2592	1620	1	2	1	0	0
 Town/Residents/Retail/gigi	2592	972	1	2	1	0	0
 Town/Residents/Retail/gosh	2592	1944	1	2	1	0	0
 Town/Residents/Retail/gy	2592	2592	1	2	1	0	0
-Town/Residents/Retail/gy_kneel	324	324	1	2	1	0	0
+Town/Residents/Retail/gy_kneel	1620	324	1	2	1	0	0
 Town/Residents/Retail/hal	2592	972	1	2	1	0	0
 Town/Residents/Retail/hunter1	2592	972	1	2	1	0	0
 Town/Residents/Retail/hunter2	2592	972	1	2	1	0	0

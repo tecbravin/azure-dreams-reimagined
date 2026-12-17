@@ -21,6 +21,21 @@ namespace AzureDreamsReimagined
         private SpriteRenderer _renderer;
         private Camera _camera;
         private bool _loaded;
+        private UnityWebRequest _request;
+
+        // The downloaded cels belong to this view: each visit to the racetrack used to leave its own copies.
+        private void OnDestroy()
+        {
+            _request?.Dispose(); // the coroutine never reaches its own Dispose when the view goes away first
+            _request = null;
+            foreach (var sprite in _directions)
+            {
+                if (!sprite) continue;
+                var texture = sprite.texture;
+                if (Application.isPlaying) { Destroy(sprite); Destroy(texture); }
+                else { DestroyImmediate(sprite); DestroyImmediate(texture); }
+            }
+        }
 
         private void Awake()
         {
@@ -37,6 +52,7 @@ namespace AzureDreamsReimagined
                 if (resolved == null) { allLoaded = false; continue; }
                 var request = UnityWebRequestTexture.GetTexture(MediaUrl(resolved), nonReadable: true);
                 request.timeout = 15;
+                _request = request;
                 yield return request.SendWebRequest();
                 if (request.result == UnityWebRequest.Result.Success && this)
                 {
@@ -48,6 +64,7 @@ namespace AzureDreamsReimagined
                 }
                 else allLoaded = false;
                 request.Dispose();
+                _request = null;
             }
 
             if (!this) yield break;

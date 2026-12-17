@@ -49,11 +49,27 @@ namespace AzureDreamsReimagined
             return null;
         }
 
-        private bool AnyThrownEggViewAt(Vector2Int cell)
+        private bool AnyThrownEggViewAt(Vector2Int cell, ActorRecord self = null)
         {
             for (int i = 0; i < _thrownEggs.Count; i++)
-                if (_thrownEggs[i].View && _thrownEggs[i].Cell == cell) return true;
+                if ((self == null || _thrownEggs[i].Actor != self) && _thrownEggs[i].View && _thrownEggs[i].Cell == cell) return true;
             return false;
+        }
+
+        /// <summary>First active egg ally standing on the cell, other than <paramref name="self"/>.</summary>
+        private ThrownEggAlly ThrownEggBlocking(Vector2Int cell, ActorRecord self = null)
+        {
+            for (int i = 0; i < _thrownEggs.Count; i++)
+                if ((self == null || _thrownEggs[i].Actor != self) && _thrownEggs[i].View && _thrownEggs[i].Turns > 0 &&
+                    _thrownEggs[i].Cell == cell) return _thrownEggs[i];
+            return null;
+        }
+
+        private int IceBlockIndexAt(Vector2Int cell)
+        {
+            for (int i = 0; i < _iceBlocks.Count; i++)
+                if (_iceBlocks[i].cell == cell) return i;
+            return -1;
         }
 
         private bool AnyIntentActorAt(Vector2Int cell)

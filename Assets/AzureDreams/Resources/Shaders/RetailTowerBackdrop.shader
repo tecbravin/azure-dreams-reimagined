@@ -12,6 +12,7 @@ Shader "AzureDreams/RetailTowerBackdrop"
         [HideInInspector] _FractalHigh ("Fractal highlight", Color) = (0.9,1,0.85,1)
         [HideInInspector] _FractalAccent ("Fractal accent", Color) = (0.9,0.4,1,1)
         [HideInInspector] _FractalPattern ("Fractal pattern", Vector) = (2.3,0,0,0)
+        [HideInInspector] _FractalStill ("Still fractal, turned here (phones): on, scale x, scale y", Vector) = (0,0,0,0)
         [HideInInspector] _FractalScreenTex ("Baked fractal (screen space)", 2D) = "black" {}
         [HideInInspector] _FractalInterior ("Fractal interior", Color) = (0.02,0.03,0.05,1)
     }
@@ -35,6 +36,7 @@ Shader "AzureDreams/RetailTowerBackdrop"
             CBUFFER_START(UnityPerMaterial)
             float4 _MainTex_ST;
             float4 _FractalFlow;
+            float4 _FractalStill;
             float4 _FractalShape;
             float4 _FractalDeep, _FractalMiddle, _FractalHigh, _FractalInterior, _FractalAccent, _FractalPattern;
             CBUFFER_END
@@ -56,6 +58,13 @@ Shader "AzureDreams/RetailTowerBackdrop"
                 o.color = v.color;
                 return o;
             }
+            // Phones: the image is baked once per floor and turned here, with the rotation of AzureFractalLive.
+            float2 FractalUv(float2 uv)
+            {
+                if (_FractalStill.x < 0.5) return uv;
+                float2 p = (uv - 0.5) * _FractalStill.yz;
+                return float2(_FractalFlow.z * p.x - _FractalFlow.w * p.y, _FractalFlow.w * p.x + _FractalFlow.z * p.y) + 0.5;
+            }
             half4 frag(AzPixel i) : SV_Target
             {
                 if (_FractalFlow.x > 0.5)
@@ -63,7 +72,7 @@ Shader "AzureDreams/RetailTowerBackdrop"
                     // computing the set per supersampled pixel cost up to 6 M pixels x 110 iterations.
                     // GetNormalizedScreenSpaceUV accounts for URP's render scale (supersampling): dividing by
                     // _ScreenParams ran past 1 and smeared the last column into a flat line of colour.
-                    return half4(SAMPLE_TEXTURE2D(_FractalScreenTex, sampler_FractalScreenTex, GetNormalizedScreenSpaceUV(i.pos)).rgb, 1);
+                    return half4(SAMPLE_TEXTURE2D(_FractalScreenTex, sampler_FractalScreenTex, FractalUv(GetNormalizedScreenSpaceUV(i.pos))).rgb, 1);
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
                 color.rgb *= i.color.rgb;
                 color.a = 1;
@@ -92,6 +101,7 @@ Shader "AzureDreams/RetailTowerBackdrop"
             sampler2D _FractalScreenTex;
             float4 _MainTex_ST;
             float4 _FractalFlow;
+            float4 _FractalStill;
             float4 _FractalShape;
             float4 _FractalDeep, _FractalMiddle, _FractalHigh, _FractalInterior, _FractalAccent, _FractalPattern;
 
@@ -125,10 +135,17 @@ Shader "AzureDreams/RetailTowerBackdrop"
                 return o;
             }
 
+            // Phones: the image is baked once per floor and turned here, with the rotation of AzureFractalLive.
+            float2 FractalUv(float2 uv)
+            {
+                if (_FractalStill.x < 0.5) return uv;
+                float2 p = (uv - 0.5) * _FractalStill.yz;
+                return float2(_FractalFlow.z * p.x - _FractalFlow.w * p.y, _FractalFlow.w * p.x + _FractalFlow.z * p.y) + 0.5;
+            }
             fixed4 frag(v2f i) : SV_Target
             {
                 if (_FractalFlow.x > 0.5)
-                    return fixed4(tex2D(_FractalScreenTex, i.pos.xy / _ScreenParams.xy).rgb, 1);
+                    return fixed4(tex2D(_FractalScreenTex, FractalUv(i.pos.xy / _ScreenParams.xy)).rgb, 1);
                 fixed4 color = tex2D(_MainTex, i.uv);
                 
                 color.rgb *= i.color.rgb;

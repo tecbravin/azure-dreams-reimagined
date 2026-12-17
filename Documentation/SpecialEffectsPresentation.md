@@ -14,7 +14,7 @@ Altura de quatro unidades, curva de voo e encaixe de .55 unidade são adaptaçõ
 
 A fase55 foi recuperada em16/12: são **108 peças dinâmicas** de textura, não pixels faltantes no disco. Os offsets precedentes à cadeia só avançam para partes sem flags0x60; a base é `bank + header[3] (0x375C) + offset`. O codec foi portado de `engine/resource/decode_or_copy_resource_pixels.c`. Cinco poses de preparação e25cels especiais foram compostos num atlas indexado128px,768×640, com16px de margem para preservar as lâminas. `MonsterTurnSpriteView.KillerNative` usa os30quadros no Classic, conservando paletas CPU/GPU, pesos de animação e âncora comum. O exportador recusa partes fora da margem e `--check` compara a instalação.
 
-O HD ainda usa suas poses completas existentes com elevação de .32unidade, uma adaptação; as novas30referências permitem criar depois as poses HD exatas. Os dados de extração, hashes e prévias ficam em `Validation/SpecialEffects/KillerVram`, e a reprodução está em `SharedVramEffects.md`.
+Em 17/12 o HD passou a usar as 30 poses redesenhadas nos quadros 80–109 com os tempos do Classic. Referências em Validation/SpecialEffects/KillerVram, montagem e prévias em Validation/RhodesArt17.
 
 ## Golem
 

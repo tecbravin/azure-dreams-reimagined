@@ -7,8 +7,7 @@ namespace AzureDreamsReimagined
         // Native tables recovered from DUNGEON.BIN 0xFFE890/98/A0 (overlay FF B000,
         // VMA0x80170800): [52,51,50,51,52,53,54,53], +5, +10.
         // Stages50/55/60:4/42/2 ticks. Stage55's dynamic upload pieces are now
-        // recovered by extract_killer_shared_effect.py and used by Classic.
-        // HD keeps its complete authored attack poses as an explicit adaptation.
+        // recovered by extract_killer_shared_effect.py. HD follows the same sequence.
         // The lift height/curve is adapted to remake world units; no extra RNG/damage.
         private const float KillerSpecialDuration = (4f + 42f + 2f) / 60f;
         private const float KillerSpecialLift = 0.32f;
@@ -52,7 +51,7 @@ namespace AzureDreamsReimagined
             int row = Mathf.Abs(4 - octant);
             if (!_usingCommunityAtlas && _indexedSpecies == 34) row = 4 - row;
 
-            if (!AssetMode.IsReimagined && PresentKillerNativeFrame(progress, row, octant)) return true;
+            if (PresentKillerNativeFrame(progress, row, octant)) return true;
 
             int pose = progress < 0.3f ? 0 : progress < 0.62f ? 1 : progress < 0.8f ? 2 : 1;
             if (AssetMode.IsReimagined && _hdFrames is { Length: > 0 } && _hdActions is { Length: > 2 } &&

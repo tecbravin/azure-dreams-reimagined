@@ -16,9 +16,9 @@ namespace AzureDreamsReimagined
                 var source = filter.sharedMesh;
                 if (!source || !source.isReadable || !filter.TryGetComponent<Renderer>(out var renderer)) continue;
                 var materials = renderer.sharedMaterials;
-                var vertices = source.vertices;
+                var vertices = TownMeshScratch.Vertices(source);
                 var toWorld = filter.transform.localToWorldMatrix;
-                var native = source.uv;
+                var native = TownMeshScratch.Uv(source);
                 var wood = new Dictionary<int, Vector2>();
                 for (int sub = 0; sub < source.subMeshCount && sub < materials.Length; sub++)
                 {
@@ -33,8 +33,8 @@ namespace AzureDreamsReimagined
                         case "page_8_clut_29772": origin = new Vector2(176.5f,32.5f); width = 15f; break;
                         default: continue;
                     }
-                    var triangles = source.GetTriangles(sub);
-                    for (int t = 0; t < triangles.Length; t += 3)
+                    var triangles = TownMeshScratch.Triangles(source, sub);
+                    for (int t = 0; t < triangles.Count; t += 3)
                     {
                         var center = toWorld.MultiplyPoint3x4((vertices[triangles[t]] +
                             vertices[triangles[t+1]] + vertices[triangles[t+2]]) / 3f);

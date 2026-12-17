@@ -24,7 +24,7 @@ namespace AzureDreamsReimagined
         internal int Count => _patches.Count;
 
         /// <param name="generated">Tells whether a mesh was made by the game and may be edited. Imported ones are copied first.</param>
-        internal void Add(MeshFilter filter, Vector2[] native, Dictionary<int, Vector2> changes, string label, Func<Mesh, bool> generated)
+        internal void Add(MeshFilter filter, List<Vector2> native, Dictionary<int, Vector2> changes, string label, Func<Mesh, bool> generated)
         {
             if (changes.Count == 0) return;
             var patch = new Patch
@@ -54,10 +54,10 @@ namespace AzureDreamsReimagined
             {
                 var mesh = patch.Filter ? patch.Filter.sharedMesh : null;
                 if (!mesh) continue;
-                var uv = mesh.uv;
+                var uv = TownMeshScratch.Uv(mesh);
                 var values = AssetMode.IsReimagined ? patch.Redesigned : patch.Native;
                 for (int i = 0; i < patch.Indices.Length; i++) uv[patch.Indices[i]] = values[i];
-                mesh.uv = uv;
+                mesh.SetUVs(0, uv);
             }
         }
 

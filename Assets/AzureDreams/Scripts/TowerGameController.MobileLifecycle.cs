@@ -52,6 +52,7 @@ namespace AzureDreamsReimagined
             StreamedTextures.ReleaseIdleMemory();
             MonsterPalettes.TrimUnreferenced();
             System.GC.Collect();
+            UnloadAssetsForLowMemory();
         }
 
         /// <summary>

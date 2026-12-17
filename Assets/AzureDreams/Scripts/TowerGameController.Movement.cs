@@ -380,7 +380,7 @@ namespace AzureDreamsReimagined
             if (!wait && !pushing)
             {
                 var familiar = _familiar && destination == _familiarCell ? _familiarActor :
-                    _thrownEggs.Find(ally => ally.View && ally.Turns > 0 && ally.Cell == destination)?.Actor;
+                    ThrownEggBlocking(destination)?.Actor;
                 if (familiar != null)
                 {
                     if (MonsterExhausted(familiar) || ItemImmobilized(familiar) || IsHeldByVine(familiar) ||
@@ -448,12 +448,13 @@ namespace AzureDreamsReimagined
             // All creatures get their turn, the ones nearest to Koh first so a line can advance together.
             _planningTurn = true;
             _creatureOrder.Clear();
-            for (int i = 0; i < _creatures.Count; i++) _creatureOrder.Add(i);
-            _creatureOrder.Sort((a, b) =>
+            // Insertion by distance, then list order (a Sort comparison allocated on every phase).
+            for (int i = 0; i < _creatures.Count; i++)
             {
-                int order = TileDistance(_creatures[a].Cell, destination).CompareTo(TileDistance(_creatures[b].Cell, destination));
-                return order != 0 ? order : a.CompareTo(b);
-            });
+                int distance = TileDistance(_creatures[i].Cell, destination), at = i;
+                while (at > 0 && TileDistance(_creatures[_creatureOrder[at - 1]].Cell, destination) > distance) at--;
+                _creatureOrder.Insert(at, i);
+            }
             foreach (int ci in _creatureOrder)
             {
                 var cs = _creatures[ci];
@@ -527,13 +528,8 @@ namespace AzureDreamsReimagined
                     AddIntent(cs.Actor, Vector2Int.zero, CoreTurns.PriorityMonster);
                     continue;
                 }
-                if (ableToChoose && !confused && !soloOpponent && TryPlanMeatWalk(cs.Actor, cs.Cell, move =>
-                    {
-                        var next = cs.Cell + move;
-                        return CanTowerStep(cs.Cell, move) && next != _stairCell && !IsSacredTile(next) &&
-                            next != kohActedCell && next != summonCell && next != reservedPushCell &&
-                            !CellClaimed(next, cs.Actor);
-                    }, out var meatStep))
+                if (ableToChoose && !confused && !soloOpponent && TryPlanMeatWalk(cs.Actor, cs.Cell,
+                        EnemyStepTest(cs.Actor, cs.Cell, kohActedCell, summonCell, reservedPushCell), out var meatStep))
                 {
                     AddIntent(cs.Actor, meatStep, CoreTurns.PriorityMonster);
                     continue;
@@ -757,7 +753,7 @@ namespace AzureDreamsReimagined
                     Vector2Int? redDestination = null;
                     if (_familiar)
                     {
-                        var redIntent = _turnIntents.Find(intent => intent.Actor == _familiarActor);
+                        var redIntent = _turnIntentIndex.TryGetValue(_familiarActor, out int red) ? _turnIntents[red] : default;
                         redDestination = _familiarCell + new Vector2Int(redIntent.DeltaX, redIntent.DeltaY);
                     }
                     var (blueStep, target) = mixCaster == blue.Actor ? (Vector2Int.zero, -1) :
@@ -894,7 +890,7 @@ namespace AzureDreamsReimagined
                     if (!HasTowerPassage(from, direction)) break;
                     from += direction;
                     if (from == _playerCell || (_familiar && actor != _familiarActor && from == _familiarCell) ||
-                        _thrownEggs.Exists(ally => ally.View && ally.Cell == from)) break;
+                        AnyThrownEggViewAt(from)) break;
                     int enemy = CreatureAt(from);
                     if (enemy < 0) continue;
                     closest = distance;
@@ -1014,7 +1010,7 @@ namespace AzureDreamsReimagined
                 var cell = from + step;
                 return CanTowerStep(from, step) && cell != _stairCell && CreatureAt(cell) < 0 &&
                     (!_familiar || cell != _familiarCell) &&
-                    !_thrownEggs.Exists(ally => ally.View && ally.Turns > 0 && ally.Cell == cell) &&
+                    ThrownEggBlocking(cell) == null &&
                     !IsRevealedActiveTrap(cell);
             }
 

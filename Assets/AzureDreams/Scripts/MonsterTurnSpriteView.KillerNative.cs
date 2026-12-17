@@ -39,7 +39,12 @@ namespace AzureDreamsReimagined
 
         private bool PresentKillerNativeFrame(float progress, int row, int octant)
         {
-            if (_killerNativeFrames is not { Length: 30 }) return false;
+            // The HD atlas appends the same 30 poses after its original 8 x 10 cells.
+            const int hdStart = 80;
+            bool hd = AssetMode.IsReimagined;
+            var frames = hd ? _hdFrames : _killerNativeFrames;
+            int start = hd ? hdStart : 0;
+            if (frames == null || frames.Length < start + 30 || !frames[start]) return false;
             float tick = progress * 48f;
             int frame = row;
             if (tick >= 4f && tick < 46f)
@@ -50,7 +55,7 @@ namespace AzureDreamsReimagined
                     tick < 16f ? 3 : tick < 38f ? 4 : tick < 40f ? 3 : 0;
                 frame = 5 + row * 5 + cel;
             }
-            _renderer.sprite = _killerNativeFrames[frame];
+            _renderer.sprite = frames[start + frame];
             _renderer.flipX = octant is >= 1 and <= 3;
             return true;
         }

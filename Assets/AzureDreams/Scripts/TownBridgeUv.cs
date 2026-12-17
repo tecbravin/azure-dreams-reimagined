@@ -46,41 +46,37 @@ namespace AzureDreamsReimagined
                     }
                 if (!sourceMasonry) continue;
 
-                var vertices = source.vertices;
+                var duplicatedVertices = TownMeshScratch.Vertices(source);
+                int vertexCount = duplicatedVertices.Count;
                 var toWorld = filter.transform.localToWorldMatrix;
-                var nativeUv = source.uv;
-                if (vertices.Length == 0 || nativeUv.Length != vertices.Length) continue;
+                var duplicatedUv = TownMeshScratch.Uv(source);
+                if (vertexCount == 0 || duplicatedUv.Count != vertexCount) continue;
                 var classic = new int[source.subMeshCount][];
                 var redesigned = new int[source.subMeshCount][];
                 var stoneIndices = new List<int>();
-                var duplicatedVertices = new List<Vector3>(vertices);
-                var duplicatedUv = new List<Vector2>(nativeUv);
-                var normals = source.normals;
-                var colors = source.colors32;
-                var tangents = source.tangents;
-                var extendedNormals = normals.Length == vertices.Length ? new List<Vector3>(normals) : null;
-                var extendedColors = colors.Length == vertices.Length ? new List<Color32>(colors) : null;
-                var extendedTangents = tangents.Length == vertices.Length ? new List<Vector4>(tangents) : null;
+                // The lists are the mesh's own data; the duplicated stone corners are appended to them.
+                var extendedNormals = TownMeshScratch.Normals(source);
+                var extendedColors = TownMeshScratch.Colors(source);
+                var extendedTangents = TownMeshScratch.Tangents(source);
+                if (extendedNormals.Count != vertexCount) extendedNormals = null;
+                if (extendedColors.Count != vertexCount) extendedColors = null;
+                if (extendedTangents.Count != vertexCount) extendedTangents = null;
                 var extraUv = new List<Vector4>[7];
                 for (int channel = 1; channel < 8; channel++)
                 {
                     if (!source.HasVertexAttribute(VertexAttribute.TexCoord0 + channel)) continue;
                     var values = new List<Vector4>();
                     source.GetUVs(channel, values);
-                    if (values.Count == vertices.Length) extraUv[channel - 1] = values;
+                    if (values.Count == vertexCount) extraUv[channel - 1] = values;
                 }
 
                 bool changed = false;
                 for (int sub = 0; sub < source.subMeshCount; sub++)
                 {
-                    var triangles = source.GetTriangles(sub);
+                    // The other surfaces are the same in both styles and stay null.
                     if (source.GetTopology(sub) != MeshTopology.Triangles ||
-                        sub >= materials.Length || !IsMasonryMaterial(MaterialName(materials[sub])))
-                    {
-                        classic[sub] = triangles;
-                        redesigned[sub] = triangles;
-                        continue;
-                    }
+                        sub >= materials.Length || !IsMasonryMaterial(MaterialName(materials[sub]))) continue;
+                    var triangles = source.GetTriangles(sub);
 
                     var classicSubmesh = new List<int>(triangles.Length);
                     var redesignedSubmesh = new List<int>(triangles.Length);
@@ -88,10 +84,10 @@ namespace AzureDreamsReimagined
                     for (int t = 0; t + 2 < triangles.Length; t += 3)
                     {
                         int a = triangles[t], b = triangles[t + 1], c = triangles[t + 2];
-                        Vector3 wa = toWorld.MultiplyPoint3x4(vertices[a]);
-                        Vector3 wb = toWorld.MultiplyPoint3x4(vertices[b]);
-                        Vector3 wc = toWorld.MultiplyPoint3x4(vertices[c]);
-                        if (!IsBridgeMasonryFace(materialName, wa, wb, wc, nativeUv[a], nativeUv[b], nativeUv[c]))
+                        Vector3 wa = toWorld.MultiplyPoint3x4(duplicatedVertices[a]);
+                        Vector3 wb = toWorld.MultiplyPoint3x4(duplicatedVertices[b]);
+                        Vector3 wc = toWorld.MultiplyPoint3x4(duplicatedVertices[c]);
+                        if (!IsBridgeMasonryFace(materialName, wa, wb, wc, duplicatedUv[a], duplicatedUv[b], duplicatedUv[c]))
                         {
                             classicSubmesh.Add(a); classicSubmesh.Add(b); classicSubmesh.Add(c);
                             redesignedSubmesh.Add(a); redesignedSubmesh.Add(b); redesignedSubmesh.Add(c);
@@ -101,11 +97,11 @@ namespace AzureDreamsReimagined
                         changed = true;
                         classicSubmesh.Add(a); classicSubmesh.Add(b); classicSubmesh.Add(c);
                         Vector3 faceNormal = Vector3.Cross(wb - wa, wc - wa).normalized;
-                        AddMasonryVertex(a, wa, faceNormal, vertices, duplicatedVertices,
+                        AddMasonryVertex(a, wa, faceNormal, duplicatedVertices,
                             duplicatedUv, extendedNormals, extendedColors, extendedTangents, extraUv, stoneIndices);
-                        AddMasonryVertex(b, wb, faceNormal, vertices, duplicatedVertices,
+                        AddMasonryVertex(b, wb, faceNormal, duplicatedVertices,
                             duplicatedUv, extendedNormals, extendedColors, extendedTangents, extraUv, stoneIndices);
-                        AddMasonryVertex(c, wc, faceNormal, vertices, duplicatedVertices,
+                        AddMasonryVertex(c, wc, faceNormal, duplicatedVertices,
                             duplicatedUv, extendedNormals, extendedColors, extendedTangents, extraUv, stoneIndices);
                     }
                     classic[sub] = classicSubmesh.ToArray();
@@ -116,16 +112,18 @@ namespace AzureDreamsReimagined
                 var mesh = Instantiate(source);
                 mesh.name = source.name + " continuous bridge masonry";
                 if (duplicatedVertices.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
-                mesh.vertices = duplicatedVertices.ToArray();
-                mesh.uv = duplicatedUv.ToArray();
-                if (extendedNormals != null) mesh.normals = extendedNormals.ToArray();
-                if (extendedColors != null) mesh.colors32 = extendedColors.ToArray();
-                if (extendedTangents != null) mesh.tangents = extendedTangents.ToArray();
+                mesh.SetVertices(duplicatedVertices);
+                mesh.SetUVs(0, duplicatedUv);
+                if (extendedNormals != null) mesh.SetNormals(extendedNormals);
+                if (extendedColors != null) mesh.SetColors(extendedColors);
+                if (extendedTangents != null) mesh.SetTangents(extendedTangents);
                 for (int channel = 1; channel < 8; channel++)
                     if (extraUv[channel - 1] != null) mesh.SetUVs(channel, extraUv[channel - 1]);
                 mesh.subMeshCount = source.subMeshCount + 1;
                 if (mesh.indexFormat != source.indexFormat) // the copy keeps its indices otherwise; Refresh sets the bridge ones
-                    for (int sub = 0; sub < source.subMeshCount; sub++) mesh.SetTriangles(classic[sub], sub, false);
+                    for (int sub = 0; sub < source.subMeshCount; sub++)
+                        if (classic[sub] == null) mesh.SetTriangles(TownMeshScratch.Triangles(source, sub), sub, false);
+                        else mesh.SetTriangles(classic[sub], sub, false);
 
                 var masonryMaterial = new Material(sourceMasonry)
                 {
@@ -194,12 +192,12 @@ namespace AzureDreamsReimagined
         }
 
         private static void AddMasonryVertex(int sourceIndex, Vector3 world, Vector3 faceNormal,
-            Vector3[] sourceVertices, List<Vector3> vertices, List<Vector2> uv,
+            List<Vector3> vertices, List<Vector2> uv,
             List<Vector3> normals, List<Color32> colors, List<Vector4> tangents,
             List<Vector4>[] extraUv, List<int> triangles)
         {
             int index = vertices.Count;
-            vertices.Add(sourceVertices[sourceIndex]);
+            vertices.Add(vertices[sourceIndex]);
             uv.Add(ProjectMasonryUv(world, faceNormal));
             if (normals != null) normals.Add(normals[sourceIndex]);
             if (colors != null) colors.Add(colors[sourceIndex]);
@@ -231,7 +229,7 @@ namespace AzureDreamsReimagined
             foreach (var patch in _patches)
             {
                 if (!patch.mesh) continue;
-                // Only the few masonry surfaces differ between the styles (the others share one array).
+                // Only the few masonry surfaces differ between the styles (the others are null).
                 for (int sub = 0; sub < patch.classicTriangles.Length; sub++)
                     if (patch.classicTriangles[sub] != patch.redesignedTriangles[sub]) patch.mesh.SetTriangles(redesigned ? patch.redesignedTriangles[sub] : patch.classicTriangles[sub], sub, false);
                 patch.mesh.SetTriangles(redesigned ? patch.masonryTriangles : Array.Empty<int>(), patch.classicTriangles.Length, false);

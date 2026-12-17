@@ -20,19 +20,19 @@ namespace AzureDreamsReimagined
                 var renderer = filter.GetComponent<MeshRenderer>();
                 if (!renderer) continue;
                 var materials = renderer.sharedMaterials;
-                var uv = source.uv;
-                var vertices = source.vertices;
+                var uv = TownMeshScratch.Uv(source);
+                var vertices = TownMeshScratch.Vertices(source);
                 for (int sub = 0; sub < Mathf.Min(source.subMeshCount, materials.Length); sub++)
                 {
                     var material = materials[sub];
                     if (!material) continue;
                     string name = material.mainTexture ? material.mainTexture.name : material.name.Replace(" (Instance)", "");
                     if (name != "page_8_clut_29708" && name != "page_8_clut_29709" && name != "page_8_clut_29710") continue;
-                    var triangles = source.GetTriangles(sub);
-                    for (int t = 0; t + 2 < triangles.Length; t += 3)
+                    var triangles = TownMeshScratch.Triangles(source, sub);
+                    for (int t = 0; t + 2 < triangles.Count; t += 3)
                     {
                         int ia = triangles[t], ib = triangles[t + 1], ic = triangles[t + 2];
-                        if (ia >= uv.Length || ib >= uv.Length || ic >= uv.Length) continue;
+                        if (ia >= uv.Count || ib >= uv.Count || ic >= uv.Count) continue;
                         if (!IsTownFlowerPetalUv(name, uv[ia]) || !IsTownFlowerPetalUv(name, uv[ib]) || !IsTownFlowerPetalUv(name, uv[ic])) continue;
 
                         Vector3 a = filter.transform.TransformPoint(vertices[ia]);

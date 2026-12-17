@@ -1217,7 +1217,7 @@ namespace AzureDreamsReimagined
 
         private bool BellCellOccupied(Vector2Int cell) =>
             cell == _playerCell || CreatureAt(cell) >= 0 || (_familiar && cell == _familiarCell) ||
-            _thrownEggs.Exists(ally => ally.View && ally.Turns > 0 && ally.Cell == cell);
+            ThrownEggBlocking(cell) != null;
 
         private void GatherFloorFamiliars()
         {

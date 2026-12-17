@@ -314,14 +314,7 @@ namespace AzureDreamsReimagined
         {
             var actor = creature.Actor;
             var from = creature.Cell;
-            // State for the cached delegate: a capturing local function allocated a closure
-            // and a delegate for every creature on every turn.
-            _enemyStepActor = actor;
-            _enemyStepFrom = from;
-            _enemyStepKoh = kohCell;
-            _enemyStepSummon = summonCell;
-            _enemyStepReserved = reserved;
-            var Open = _enemyStepOpen ??= EnemyStepOpen;
+            var Open = EnemyStepTest(actor, from, kohCell, summonCell, reserved);
             if (confused)
             {
                 for (int heading = 0; heading < 8; heading++)
@@ -340,6 +333,19 @@ namespace AzureDreamsReimagined
             if (hasTarget) return ApproachStep(actor, from, targetCell, Open);
             if (aware) return CanStrike(from, kohCell) ? Vector2Int.zero : ApproachStep(actor, from, kohCell, Open);
             return RouteStep(actor, from, Open);
+        }
+
+        // State for the cached delegate: a capturing lambda allocated a closure and a delegate for
+        // every creature on every phase. Valid until the next actor is planned.
+        private Func<Vector2Int, bool> EnemyStepTest(ActorRecord actor, Vector2Int from, Vector2Int kohCell,
+            Vector2Int? summonCell, Vector2Int? reserved)
+        {
+            _enemyStepActor = actor;
+            _enemyStepFrom = from;
+            _enemyStepKoh = kohCell;
+            _enemyStepSummon = summonCell;
+            _enemyStepReserved = reserved;
+            return _enemyStepOpen ??= EnemyStepOpen;
         }
 
         private ActorRecord _enemyStepActor;

@@ -301,6 +301,11 @@ namespace AzureDreamsReimagined
                     yield return SceneManager.UnloadSceneAsync(previous);
                     if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
                 }
+                if (room && (doorFade || towerReturn) && AssetUnloadDue(towerReturn))
+                {
+                    yield return UnloadUnusedAssets();
+                    if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
+                }
                 if (room && (doorFade || towerReturn) && StreamedTextures.Async && AssetMode.IsReimagined)
                 {
                     double deadline = Time.realtimeSinceStartupAsDouble + StreamedRevealGraceSeconds;
@@ -748,6 +753,8 @@ namespace AzureDreamsReimagined
                     UpdateCameraFollow(snap: true);
                 }
                 yield return SceneManager.UnloadSceneAsync(scene);
+                if (doorFade && IsCurrentInteriorTransition(transitionGeneration) && AssetUnloadDue(afterTower: false))
+                    yield return UnloadUnusedAssets();
             }
             finally
             {

@@ -176,6 +176,7 @@ namespace AzureDreamsReimagined
             var wall = new GameObject("Theater entrance wall");
             wall.transform.SetParent(_interior.transform, false);
             wall.AddComponent<MeshFilter>().sharedMesh = mesh;
+            _constructionGeometry.Add(mesh);
             wall.AddComponent<MeshRenderer>().sharedMaterial = material;
             var occluder = new GameObject("See-through occluder") { layer = WallOccluderLayer };
             occluder.transform.SetParent(wall.transform, false);

@@ -28,7 +28,17 @@ namespace AzureDreamsReimagined
 
         private float Range(float from, float to) => from + (to - from) * (float)_random.NextDouble();
 
+        private static readonly Dictionary<int, Mesh> Built = new();
+
+        /// <summary>Shared by every rebuild of the town: never destroy it.</summary>
         internal static Mesh Build(int stage, bool native)
+        {
+            int key = stage * 2 + (native ? 1 : 0);
+            if (!Built.TryGetValue(key, out var mesh) || !mesh) Built[key] = mesh = Create(stage, native);
+            return mesh;
+        }
+
+        private static Mesh Create(int stage, bool native)
         {
             var tree = new TowerTreeMesh(native, 40 + stage);
             switch (stage)
