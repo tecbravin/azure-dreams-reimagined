@@ -17,6 +17,7 @@ namespace AzureDreamsReimagined
             LoadKohActionBanksInTransition(4); // area changes happen behind a fade: no visible hitch
             ReleaseKewneStatusSheet();
             StreamedTextures.BeginGeneration();
+            CollectGarbageBehindFade();
             // Only the static mask/LUT cache is dropped; Unity's own unload on scene changes then
             // reclaims them. An explicit Resources.UnloadUnusedAssets here was tried and removed:
             // it ran after the area was rebuilt and unloaded textures held only by

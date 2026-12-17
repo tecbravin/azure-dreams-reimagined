@@ -138,13 +138,15 @@ namespace AzureDreamsReimagined
         private UnitGrowth UnitProfile(int species)
         {
             var units = GetProgression()?.units;
-            var unit = units == null ? null : Array.Find(units, entry => entry.unitId == species);
-            return unit ?? (species switch
+            if (units != null)
+                foreach (var unit in units) // plain loop: asked for by the HUD and the monsters' decisions all the time
+                    if (unit.unitId == species) return unit;
+            return species switch
             {
                 0 => KohBase,
                 (int)MonsterSpecies.SALAMAN => SalamanderBase,
                 _ => null
-            });
+            };
         }
 
         private static bool HasTalent(ActorRecord actor, int talent) => !IsFrog(actor) && (actor.StatusFlags & talent) != 0;
@@ -291,7 +293,8 @@ namespace AzureDreamsReimagined
         {
             int oldLevel = ClampActorLevel(actor.Level);
             int level = ClampActorLevel(oldLevel + delta);
-            if (actor.Level == level) return;
+            // Guy's values are fixed: a level drop would rebuild them from the table.
+            if (actor.Level == level || (IsGuy(actor) && IsBoss(actor))) return;
             int minimumXp = ExperienceThresholds[level - 1];
             int maximumXp = level == HighestActorLevel ? int.MaxValue : ExperienceThresholds[level] - 1;
             actor.Experience = Mathf.Clamp(actor.Experience, minimumXp, maximumXp);
@@ -468,7 +471,7 @@ namespace AzureDreamsReimagined
 
         private string DescribeDefeatAndGrantExperience(ActorRecord defeated, ActorRecord finisher)
         {
-            string name = FindEggSpecies(defeated.Species)?.name ?? ((MonsterSpecies)defeated.Species).ToString();
+            string name = IsGuy(defeated) ? "Guy" : FindEggSpecies(defeated.Species)?.name ?? ((MonsterSpecies)defeated.Species).ToString();
             if (finisher != null && finisher != defeated && finisher != _playerActor && finisher != _familiarActor &&
                 finisher != _blueCollarAlly?.Actor && ThrownEggOf(finisher) == null)
                 return GrantMonsterExperience(defeated, finisher, name);

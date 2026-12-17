@@ -54,13 +54,11 @@ namespace AzureDreamsReimagined
 
         private static string SaveFloorLocation(int floor)
         {
-            if (floor == SecondTowerFirstFloor)
-                return T("Tower 2F  →  Continue at second tower 1F", "Torre 2º andar  →  Retomar na segunda torre, 1º");
-            if (floor > SecondTowerFirstFloor)
+            // The stored floor is the one the game resumes on.
+            if (floor >= SecondTowerFirstFloor)
             {
                 int n = floor - TowerFloorRules.BeldoFloor;
-                return T($"Second tower {n - 1}F  →  Continue at {n}F",
-                    $"Segunda torre {n - 1}º andar  →  Retomar no {n}º");
+                return T($"Tower 2, {n}F", $"Torre 2, {n}º andar");
             }
             return T($"Tower {Mathf.Max(1, floor - 1)}F  →  Continue at {floor}F",
                 $"Torre {Mathf.Max(1, floor - 1)}º andar  →  Retomar no {floor}º");

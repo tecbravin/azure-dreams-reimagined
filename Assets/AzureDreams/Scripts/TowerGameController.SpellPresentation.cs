@@ -26,7 +26,7 @@ namespace AzureDreamsReimagined
         private static int DirectSpellPower(int spell) => SpellFamily(spell) switch
         {
             0 => 16, // Breath
-            1 => 8,  // Sled
+            1 => spell == 5 ? 10 : 8, // Sled (NeaSled hits harder)
             2 => 10, // Brid
             3 => 19, // Rise
             14 => 24, // LoGrave and its elemental variants
@@ -47,7 +47,7 @@ namespace AzureDreamsReimagined
             Mathf.Clamp(HasTalent(caster, 128) ? level * 2 : level, 0, 99);
         private static sbyte DirectSpellStatus(int spell) => SpellFamily(spell) switch
         {
-            4 => StatusId.POISON, 10 => StatusId.BLIND, 11 => StatusId.PARALYSIS,
+            4 => StatusId.POISON, 10 => (spell - 1) % 3 == 2 ? StatusId.BLIND : StatusId.CONFUSION, 11 => StatusId.PARALYSIS,
             12 => StatusId.SLEEP, _ => 0
         };
 
@@ -222,8 +222,14 @@ namespace AzureDreamsReimagined
                     QueueCreatureDamage(_playerActor, adjacent, damage, wand, element, contact: type == Mixture.Sword);
                     if (type == Mixture.Blade && damage > 0 && element != Element.Water)
                     {
+                        // update_attached_effect_state.c: chance (128 + level) / luck, level / 4 + 16 (blind) or + 2 (paralysis).
                         sbyte status = element == Element.Wind ? StatusId.PARALYSIS : StatusId.BLIND;
-                        _spellImpactAction += () => Status(target, status, 8);
+                        _spellImpactAction += () =>
+                        {
+                            if (target.Hp == 0 || !SpellHits(target, 128 + level) ||
+                                status == StatusId.PARALYSIS && Combat.HasStatus(target, status)) return;
+                            Status(target, status, (sbyte)(level / 4 + (status == StatusId.BLIND ? 16 : 2) + RollActorRange(4)), exactTurns: true);
+                        };
                     }
                 }
                 if (type == Mixture.Blade && element == Element.Water && adjacent >= 0)
@@ -300,8 +306,7 @@ namespace AzureDreamsReimagined
             var creature = _creatures[enemy];
             if (creature.Health <= 0) return;
             int damage = SpellOrImpactDamage(creature.Actor, power, level, element, _playerActor);
-            QueueCreatureDamage(_playerActor, enemy, ScaleElevationDamage(damage,
-                TowerTileHeight(origin), TowerTileHeight(creature.Cell)), element: element);
+            QueueCreatureDamage(_playerActor, enemy, damage, element: element);
         }
 
         private static (Color Color, string Impact) MixtureArt(int element) => element switch

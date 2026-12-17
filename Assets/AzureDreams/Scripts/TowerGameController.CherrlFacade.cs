@@ -23,17 +23,17 @@ namespace AzureDreamsReimagined
                 var source = filter.sharedMesh;
                 if (!source || !source.isReadable) continue;
                 var vertices = source.vertices;
+                var toWorld = filter.transform.localToWorldMatrix; // one native call instead of three per triangle
                 Mesh copy = null;
-                bool changed = false;
                 for (int sub = 0; sub < source.subMeshCount; sub++)
                 {
                     var triangles = source.GetTriangles(sub);
-                    var kept = new List<int>(triangles.Length);
+                    List<int> kept = null;
                     for (int i = 0; i < triangles.Length; i += 3)
                     {
-                        Vector3 a = filter.transform.TransformPoint(vertices[triangles[i]]);
-                        Vector3 b = filter.transform.TransformPoint(vertices[triangles[i + 1]]);
-                        Vector3 c = filter.transform.TransformPoint(vertices[triangles[i + 2]]);
+                        Vector3 a = toWorld.MultiplyPoint3x4(vertices[triangles[i]]);
+                        Vector3 b = toWorld.MultiplyPoint3x4(vertices[triangles[i + 1]]);
+                        Vector3 c = toWorld.MultiplyPoint3x4(vertices[triangles[i + 2]]);
                         Vector3 center = (a + b + c) / 3f;
                         bool frontPlane = Mathf.Abs(a.z - b.z) < .0005f && Mathf.Abs(a.z - c.z) < .0005f;
                         bool inFacadeBounds = center.x >= 14f && center.x <= 15f && center.y >= 0f && center.y <= 2.001f && center.z >= 55.99f && center.z <= 56.26f;
@@ -42,15 +42,16 @@ namespace AzureDreamsReimagined
                                            a.z >= 55.99f && a.z <= 56.26f && b.z >= 55.99f && b.z <= 56.26f && c.z >= 55.99f && c.z <= 56.26f;
                         if (frontPlane && inFacadeBounds && verticesFit)
                         {
-                            changed = true;
+                            kept ??= CopyIndices(triangles, i);
                             removedTriangles++;
                         }
                         else
                         {
+                            if (kept == null) continue; // nothing removed so far: the submesh may stay as it is
                             kept.Add(triangles[i]); kept.Add(triangles[i + 1]); kept.Add(triangles[i + 2]);
                         }
                     }
-                    if (changed)
+                    if (kept != null)
                     {
                         if (!copy)
                         {
@@ -84,6 +85,7 @@ namespace AzureDreamsReimagined
 
             foreach (var replacement in replacements)
             {
+                ReleaseTownMeshCopy(replacement.Filter.sharedMesh);
                 replacement.Filter.sharedMesh = replacement.Mesh;
                 _constructionGeometry.Add(replacement.Mesh);
             }

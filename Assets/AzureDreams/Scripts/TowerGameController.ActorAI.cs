@@ -258,6 +258,9 @@ namespace AzureDreamsReimagined
         private bool TryChooseEnemyTarget(CreatureState creature, Vector2Int kohCell, bool soloOpponent,
             out ActorRecord target, out Vector2Int targetCell)
         {
+            bool garudaBoss = !soloOpponent && creature.Boss && IsBoss(creature.Actor) &&
+                creature.Actor.Species == (byte)MonsterSpecies.GARUDA;
+            bool familiarInSight = garudaBoss && BossGarudaHasLivingFamiliarInSight(creature.Cell);
             ActorRecord best = null;
             Vector2Int bestCell = kohCell;
             int bestScore = int.MaxValue;
@@ -268,7 +271,7 @@ namespace AzureDreamsReimagined
                 int distance = TileDistance(creature.Cell, cell);
                 bool reachable = CanStrike(creature.Cell, cell);
                 // Whole room, or neighbours only along corridors. A scripted duel never loses Koh.
-                if (!soloOpponent && !reachable && !(room == ActorRoomAt(cell) && (room >= 0 || distance < 2))) return;
+                if (!soloOpponent && !garudaBoss && !reachable && !(room == ActorRoomAt(cell) && (room >= 0 || distance < 2))) return;
                 int score = distance * 2 + (reachable ? 0 : 1);
                 // On a tie the familiar draws the attack three times out of four.
                 if (score > bestScore || (score == bestScore && !(best == _playerActor && RollActorRange(4) != 0))) return;
@@ -276,14 +279,26 @@ namespace AzureDreamsReimagined
                 bestCell = cell;
                 bestScore = score;
             }
-            Consider(_playerActor, kohCell);
+            if (!familiarInSight) Consider(_playerActor, kohCell);
             if (!soloOpponent)
             {
-                if (_familiar && !IsSubmerged(_familiarActor) && !_manoevaDisguised.ContainsKey(_familiarActor))
-                    Consider(_familiarActor, _familiarCell);
+                if (_familiar && _familiarHealth > 0 && _familiarActor.Hp > 0 && !IsSubmerged(_familiarActor) &&
+                    !_manoevaDisguised.ContainsKey(_familiarActor))
+                {
+                    if (!garudaBoss || (familiarInSight && !IsInvisible(_familiarActor) && BossGarudaCanSeeFamiliar(creature.Cell, _familiarCell)))
+                        Consider(_familiarActor, _familiarCell);
+                }
                 var blue = _blueCollarAlly;
                 if (blue != null && blue.View && blue.Actor.Hp > 0 && !IsSubmerged(blue.Actor) &&
-                    !_manoevaDisguised.ContainsKey(blue.Actor)) Consider(blue.Actor, blue.Cell);
+                    !_manoevaDisguised.ContainsKey(blue.Actor) &&
+                    (!garudaBoss || (familiarInSight && !IsInvisible(blue.Actor) && BossGarudaCanSeeFamiliar(creature.Cell, blue.Cell)))) Consider(blue.Actor, blue.Cell);
+                if (garudaBoss && familiarInSight)
+                    for (int i = 0; i < _thrownEggs.Count; i++)
+                    {
+                        var ally = _thrownEggs[i];
+                        if (ally.View && ally.Turns > 0 && ally.Actor.Hp > 0 && !IsSubmerged(ally.Actor) && !IsInvisible(ally.Actor) &&
+                            BossGarudaCanSeeFamiliar(creature.Cell, ally.Cell)) Consider(ally.Actor, ally.Cell);
+                    }
                 if (HuntsMonsters(creature.Actor))
                     for (int i = 0; i < _creatures.Count; i++)
                         if (CanBeHunted(_creatures[i], creature.Actor))

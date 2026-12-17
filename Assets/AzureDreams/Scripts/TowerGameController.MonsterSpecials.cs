@@ -21,16 +21,17 @@ namespace AzureDreamsReimagined
         // as its own action (two hops, sound 0x51C, "went berserk"); afterwards every strike uses the berserk
         // wind-up and costs 8 MP instead of 1 (advance_a_timed_actor_animation_applies_completion_effects.c).
         // The native strike damage is not multiplied.
-        private readonly HashSet<ActorRecord> _berserkActors = new();
+        // It wears off after 8..15 turns (status 0x1A).
+        private readonly Dictionary<ActorRecord, int> _berserkActors = new();
 
-        private bool IsBerserk(ActorRecord actor) => actor != null && _berserkActors.Contains(actor);
+        private bool IsBerserk(ActorRecord actor) => actor != null && _berserkActors.ContainsKey(actor);
 
         private bool BeginTyrantBerserk(ActorRecord actor, GameObject view, Vector2Int direction)
         {
             if (actor == null || IsBerserk(actor)) return false;
             RevertManoevaDisguise(actor);
             QueueMonsterSpriteAction(view, direction, casting: true, sound: (RetailSfx)0x51C);
-            _berserkActors.Add(actor);
+            _berserkActors[actor] = 8 + RollActorRange(8);
             AddSpeciesMessage(T($"{TowerCombatName(actor)} went berserk!", $"{TowerCombatName(actor)} ficou furioso!"));
             return true;
         }
@@ -147,7 +148,8 @@ namespace AzureDreamsReimagined
                 {
                     PlayRetailSound((RetailSfx)0x80B);
                     // golem/advance_multi_stage_actor_effect.c: normal physical attack resolution.
-                    int damage = WithItemCombatEffects(caster, Mathf.Max(1, (int)caster.CurrentAttack),
+                    // The thrown fist counts as weapon power 8 (AD_Maths 2.21), 4 more than Golem's ordinary punch.
+                    int damage = WithItemCombatEffects(caster, caster.CurrentAttack + 4,
                         victim, cell - direction, cell);
                     int enemy = CreatureIndexOf(victim);
                     if (enemy >= 0) QueueCreatureDamage(caster, enemy, damage);

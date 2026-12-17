@@ -8113,10 +8113,6 @@
       "es": "Partida guardada en la ranura {0}."
     },
     {
-      "en": "Saves {0}  ·  Top floor {1}",
-      "es": "Partidas {0}  ·  Piso más alto {1}"
-    },
-    {
       "id": "src_93b713bbd673",
       "en": "Say something!",
       "es": "¡Di algo!"
@@ -8199,10 +8195,6 @@
       "id": "src_1842cf7f42ac",
       "en": "Seal Wand",
       "es": "Varita de sellado"
-    },
-    {
-      "en": "Second tower {0}F  →  Continue at {1}F",
-      "es": "Segunda torre {0}F  →  Continuar en {1}F"
     },
     {
       "id": "src_d51be3d9eefa",
@@ -10409,11 +10401,6 @@
       "id": "src_bd9248305930",
       "en": "Tovar Seed",
       "es": "Semilla Tovar"
-    },
-    {
-      "id": "src_2e96c5844529",
-      "en": "Tower 2F  →  Continue at second tower 1F",
-      "es": "Torre 2.º piso → continúa en el 1.º piso de la segunda torre"
     },
     {
       "en": "Tower gate: east. Return safely to bank your salvage.",
@@ -15105,6 +15092,86 @@
     {
       "en": "A powerful monster has sealed the elevator. Defeat it to go on.",
       "es": "Un monstruo poderoso ha sellado el ascensor. Derrótalo para continuar."
+    },
+    {
+      "en": "Tower 2, {0}F",
+      "es": "Torre 2, piso {0}"
+    },
+    {
+      "en": "Saves {0}",
+      "es": "Partidas guardadas {0}"
+    },
+    {
+      "en": "Highest floor: Tower {0}",
+      "es": "Piso más alto: Torre {0}"
+    },
+    {
+      "en": "Highest floor: Tower {0}, Tower 2: {1}",
+      "es": "Piso más alto: Torre {0}, Torre 2: {1}"
+    },
+    {
+      "en": "They left the money behind!",
+      "es": "¡Se han dejado el dinero!"
+    },
+    {
+      "en": "The spell had no effect on {0}.",
+      "es": "El hechizo no tuvo efecto en {0}."
+    },
+    {
+      "en": "{0}'s attack was cut in half.",
+      "es": "El ataque de {0} se redujo a la mitad."
+    },
+    {
+      "en": "{0}'s defense was cut in half.",
+      "es": "La defensa de {0} se redujo a la mitad."
+    },
+    {
+      "en": "· A familiar learns it at Lv.",
+      "es": "· Un familiar lo aprende en Nv."
+    },
+    {
+      "en": "{0} cast SpineWall!",
+      "es": "¡{0} lanzó SpineWall!"
+    },
+    {
+      "en": "A vine holds {0} by the leg!",
+      "es": "¡Una enredadera atrapa la pierna de {0}!"
+    },
+    {
+      "en": "The vine lets go of {0}.",
+      "es": "La enredadera suelta a {0}."
+    },
+    {
+      "en": "A vine holds your leg. You cannot walk, but you can still act.",
+      "es": "Una enredadera te atrapa la pierna. No puedes caminar, pero aún puedes actuar."
+    },
+    {
+      "en": "{0} makes copies of itself!",
+      "es": "¡{0} crea copias de sí mismo!"
+    },
+    {
+      "en": "Vine",
+      "es": "Enredadera"
+    },
+    {
+      "en": "Guy strikes in a straight line!",
+      "es": "¡Guy ataca en línea recta!"
+    },
+    {
+      "en": "Guy ate a fruit and recovered {0} HP.",
+      "es": "Guy comió una fruta y recuperó {0} PV."
+    },
+    {
+      "en": "Guy vanishes and steps back!",
+      "es": "¡Guy desaparece y retrocede!"
+    },
+    {
+      "en": "I knew you would become the greatest monster tamer.\nTake good care of your mother and your sister.\nI love you, son.",
+      "es": "Sabía que te convertirías en el mejor domador.\nCuida bien de tu madre y de tu hermana.\nTe quiero, hijo."
+    },
+    {
+      "en": "The elevator leaves the tower behind. You are back in town.",
+      "es": "El ascensor deja atrás la torre. Estás de vuelta en la ciudad."
     }
   ]
 }

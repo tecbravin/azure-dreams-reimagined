@@ -1,4 +1,5 @@
-body { padding: 0; margin: 0 }
+html, body { overscroll-behavior: none; overflow: hidden; height: 100%; }
+body { padding: 0; margin: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
 #unity-container { position: fixed; width: 100%; height: 100%; }
 #unity-fullscreen-container { position: relative; width: 100%; height: 100%; }
 #unity-canvas { position: absolute; width: 100%; height: 100%; background: #1F1F20; touch-action: none }

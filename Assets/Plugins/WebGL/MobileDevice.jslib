@@ -42,7 +42,7 @@ mergeInto(LibraryManager.library, {
     window.azureSaveOnHideInstalled = true;
     function save() {
       if (document.visibilityState === 'hidden' && typeof SendMessage === 'function') {
-        try { SendMessage(name, 'SaveForBackground'); } catch (e) {}
+        try { SendMessage(name, 'EnterBackground'); } catch (e) {}
       }
     }
     document.addEventListener('visibilitychange', save);

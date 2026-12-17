@@ -25,7 +25,7 @@ namespace AzureDreamsReimagined
         private const float BeldoPictureSize = 128f, BeldoPictureTop = 10f, BeldoPictureStep = 8f;
         private const int BeldoPictureLiftFrames = 17, BeldoPictureExitFrames = 20;
 
-        private enum BeldoScene { None, Vision, Introduction, Rescue, Victory, Reunion }
+        private enum BeldoScene { None, Vision, Introduction, Rescue, Victory, Reunion, Farewell }
         private BeldoScene _beldoScene;
         // Hold Cancel on a floor 40 scene: pages and pauses fast-forward to the next choice or the end.
         private bool _beldoSkipping, _beldoSkipNeedsRelease;
@@ -81,6 +81,7 @@ namespace AzureDreamsReimagined
                 HandleBeldoInput();
                 return true;
             }
+            if (TryStartGuyFarewell()) return true;
             if (_area != Area.Tower || _floor != 31 || !_beldoVision || _turnBusy) return false;
             if (Distance(_playerCell, _beldoVisionCell) > 2 && _playerCell != _stairCell) return false;
             _message = "";
@@ -99,6 +100,7 @@ namespace AzureDreamsReimagined
             _kohSprite?.PresentSeraphimStrike(Vector2.zero, 0); // StopCoroutine skips the strike's cleanup
             if (_beldoVoice) _beldoVoice.Stop();
             _beldoVision = null;
+            _guyGhost = null;
             _beldoScene = BeldoScene.None;
             _beldoSpeaker = _beldoPortrait = null;
             _beldoAwaiting = _beldoPressed = _beldoChoosing = false;

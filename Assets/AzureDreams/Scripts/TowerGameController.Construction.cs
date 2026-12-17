@@ -1421,13 +1421,22 @@ namespace AzureDreamsReimagined
                 }
                 CreateConstructionMesh(RetailTownObjectRoot(town.transform.parent), shader, data, placedProject);
             }
+            CutBuiltLots(town);
+        }
+
+        /// <summary>Removes the captured scenery standing on the lots that now hold a building.</summary>
+        private void CutBuiltLots(GameObject town)
+        {
             if (_builtTownLots.Count == 0) return;
+            var lots = new Rect[_builtTownLots.Count];
+            for (int i = 0; i < lots.Length; i++) lots[i] = _builtTownLots[i].ReplaceBounds;
 
             foreach (var filter in town.GetComponentsInChildren<MeshFilter>())
             {
                 var source = filter.sharedMesh;
                 if (!source || !source.isReadable) continue;
                 var positions = source.vertices;
+                var toWorld = filter.transform.localToWorldMatrix;
                 var mesh = Instantiate(source);
                 for (int sub = 0; sub < source.subMeshCount; sub++)
                 {
@@ -1435,16 +1444,30 @@ namespace AzureDreamsReimagined
                     var kept = new List<int>(indices.Length);
                     for (int i = 0; i < indices.Length; i += 3)
                     {
-                        var center = filter.transform.TransformPoint(
+                        var center = toWorld.MultiplyPoint3x4(
                             (positions[indices[i]] + positions[indices[i + 1]] + positions[indices[i + 2]]) / 3f);
-                        if (IsBuiltLot(new Vector2(center.x, center.z))) continue;
+                        bool built = false;
+                        for (int lot = 0; lot < lots.Length && !built; lot++)
+                            built = lots[lot].Contains(new Vector2(center.x, center.z));
+                        if (built) continue;
                         kept.Add(indices[i]); kept.Add(indices[i + 1]); kept.Add(indices[i + 2]);
                     }
                     mesh.SetTriangles(kept, sub, false);
                 }
+                ReleaseTownMeshCopy(source);
                 filter.sharedMesh = mesh;
                 _constructionGeometry.Add(mesh);
             }
+        }
+
+        private bool IsTownMeshCopy(Mesh mesh) => _constructionGeometry.Contains(mesh);
+
+        // Each repair works on a full copy of the town mesh (several MB): the copy it replaces is of no further use.
+        // The imported model itself is never in the list, so it is never destroyed.
+        private void ReleaseTownMeshCopy(Mesh mesh)
+        {
+            if (!mesh || !_constructionGeometry.Remove(mesh)) return;
+            if (Application.isPlaying) Destroy(mesh); else DestroyImmediate(mesh);
         }
 
         private bool IsBuiltLot(Vector2 position)

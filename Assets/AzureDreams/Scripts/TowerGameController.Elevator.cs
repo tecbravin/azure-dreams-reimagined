@@ -244,13 +244,14 @@ namespace AzureDreamsReimagined
         private void PrepareElevatorDestinationArt()
         {
             ReleaseElevatorDestinationArt();
-            if (!StreamedTextures.Async || !AssetMode.IsReimagined || _ascendToSecondTower) return;
+            if (!StreamedTextures.Async || !AssetMode.IsReimagined || _ascendToSecondTower || AtSecondTowerTop) return;
             if (InSecondTower)
             {
                 // Only these groups carry forward. Leave the destination's fresh rolls to floor setup.
                 if (FindBoss(SecondTowerFloorNumber + 1) is { } boss)
                     MonsterTurnSpriteView.CollectStreamedHdPresentation((int)boss.Species, _ascentArt);
-                if (_secondTowerGroupsFloor == _floor)
+                // Guy's arena has nobody else: do not download (or wait for) monsters that never appear there.
+                if (_secondTowerGroupsFloor == _floor && TowerFloorRules.AllowsRandomMonsters(_floor + 1))
                 {
                     MonsterTurnSpriteView.CollectStreamedHdPresentation((int)_secondTowerGroups[2], _ascentArt);
                     MonsterTurnSpriteView.CollectStreamedHdPresentation((int)_secondTowerGroups[3], _ascentArt);

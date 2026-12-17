@@ -25,11 +25,15 @@
       </div>
       <div id="unity-warning"> </div>
     </div>
+    <div id="azure-context-lost" role="alert"><div><span id="azure-context-text"></span><button type="button" id="azure-context-reload"></button></div></div>
     <div id="azure-rotate">Rotate your device<br><span>Gire o aparelho</span></div>
     <style>
       #azure-rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #000; color: #fff;
         font: 600 22px sans-serif; align-items: center; justify-content: center; text-align: center; flex-direction: column; }
       #azure-rotate span { font-size: 16px; opacity: .7; margin-top: 8px; }
+      #azure-context-lost { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.92); color: #fff;
+        font: 600 20px sans-serif; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+      #azure-context-lost button { display: block; margin: 20px auto 0; padding: 14px 28px; font: inherit; border: 0; border-radius: 8px; background: #d8b45a; color: #111; }
       @media (orientation: portrait) { body.azure-mobile #azure-rotate { display: flex; } }
     </style>
     <script src="mobile-startup.js"></script>
@@ -124,12 +128,19 @@
             } catch (e) {}
           }
         };
-        document.addEventListener('touchend', goFullscreen, { passive: true });
+        // iPhones have no page fullscreen: nothing to try on every tap there.
+        if (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)
+          document.addEventListener('touchend', goFullscreen, { passive: true });
+        // Older iOS ignores user-scalable=no: a pinch is the game's zoom, not the page's.
+        ['gesturestart', 'gesturechange'].forEach(function (e) {
+          document.addEventListener(e, function (event) { event.preventDefault(); }, { passive: false });
+        });
       }
 
 
 
       AzureMobileStartup.install(config);
+      AzureMobileStartup.watchGraphics(canvas);
       var script = document.createElement("script");
       script.src = loaderUrl;
       script.onload = () => {

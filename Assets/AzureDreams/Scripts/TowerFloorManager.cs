@@ -118,6 +118,12 @@ namespace AzureDreamsReimagined
                 entrance = new Vector2Int(32, 49);
                 exit = new Vector2Int(32, 26);
             }
+            else if (floorNumber == TowerFloorRules.GuyFloor)
+            {
+                retail = RetailTowerFloor.CreateGuyArena();
+                entrance = RetailTowerFloor.GuyArenaEntrance;
+                exit = RetailTowerFloor.GuyArenaElevator;
+            }
             else if (floorNumber == 1)
             {
                 retail = RetailTowerFloor.CreateFixed(FirstFloorLayouts[new CoreRng(unchecked((uint)seed)).Next() & 3], false);

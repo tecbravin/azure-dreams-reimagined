@@ -11,16 +11,17 @@ namespace AzureDreamsReimagined
         private Mesh _originalMesh, _hdMesh;
         private Material _originalMaterial, _hdMaterial;
         private MaterialPropertyBlock _originalProperties;
-        private bool _ice;
+        private bool _ice, _heat;
         private float _groundOffset;
 
-        public void Initialize(bool ice, float groundOffset = 0f)
+        public void Initialize(bool ice, float groundOffset = 0f, bool heat = false)
         {
             if (_filter) return;
             _filter = GetComponent<MeshFilter>();
             _renderer = GetComponent<Renderer>();
             if (!_filter || !_renderer) return;
             _ice = ice;
+            _heat = heat; // Volcano's retail rock is glowing lava
             _groundOffset = groundOffset;
             _originalMesh = _filter.sharedMesh;
             _originalMaterial = _renderer.sharedMaterial;
@@ -68,6 +69,7 @@ namespace AzureDreamsReimagined
                     }
                     _hdMaterial = new Material(shader) { name = _ice ? "HD ice wall" : "HD rock", mainTexture = texture };
                     _hdMaterial.SetFloat("_Ice", _ice ? 1f : 0f);
+                    _hdMaterial.SetFloat("_Heat", _heat ? 1f : 0f);
                 }
             }
             bool hd = AssetMode.IsReimagined && _hdMaterial;

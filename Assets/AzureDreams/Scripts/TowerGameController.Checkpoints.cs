@@ -290,6 +290,13 @@ namespace AzureDreamsReimagined
 
         private void CompleteElevatorAscent()
         {
+            if (InSecondTower && AtSecondTowerTop)
+            {
+                _message = T("The elevator leaves the tower behind. You are back in town.",
+                    "O elevador deixa a torre para trás. Você está de volta à cidade.");
+                ReturnToTown(true);
+                return;
+            }
             AdvanceTowerFloorForElevator();
             _floor = _towerRun.Floor;
             BuildTowerFloor();

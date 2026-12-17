@@ -1,0 +1,234 @@
+using System.Collections;
+using AzureDreams.Core;
+using UnityEngine;
+
+namespace AzureDreamsReimagined
+{
+    /// <summary>
+    /// Guy's ghost, the boss of the second tower's 100th floor (owner's rules, not in the original).
+    /// 700 HP and 500 MP do not fit the one-byte record: the HP lives in CreatureState.Health and the MP is 250 with
+    /// every cost halved (ConservedMpCost). He counts as fire, water and wind at once, takes double damage from the
+    /// Seraphim and brainwashes familiars. Every fifth turn he teleports four tiles back; on the turn after that he
+    /// strikes along the line to Koh (30 fixed damage) or eats a fruit (40 HP).
+    /// Defeated, he kneels before Koh, says goodbye and fades away.
+    /// </summary>
+    public sealed partial class TowerGameController
+    {
+        private const int GuyRetreatEvery = 5, GuyRetreatTiles = 4, GuyFruitHealing = 40, GuyLineDamage = 30;
+        private const int GuyBrainwashOdds = 4, GuyBrainwashRange = 6;
+        private const int TripleGenus = Element.Fire | Element.Water | Element.Wind;
+
+        private int _guyTurns;
+        private bool _guyFollowsUp;
+        private GameObject _guyGhost; // defeated: waits for the end of the turn to say goodbye
+        private Vector2Int _guyGhostCell;
+
+        private static bool IsGuy(ActorRecord actor) => actor != null && actor.Species == (byte)MonsterSpecies.GUY;
+
+        /// <summary>Full HP of a monster; a boss may have more than its one-byte record can hold.</summary>
+        private int MonsterMaxHealth(ActorRecord actor) =>
+            _floorBoss?.Health > byte.MaxValue && actor.Species == (byte)_floorBoss.Species && IsBoss(actor) ? _floorBoss.Health : actor.MaxHp;
+
+        /// <summary>A three-genus caster uses each spell's own element instead of its three at once.</summary>
+        private int CastElement(ActorRecord caster, int spell)
+        {
+            if (!IsGuy(caster) || spell <= 0) return UnitElement(caster);
+            return SpellVariant(spell) switch { 0 => Element.Fire, 1 => Element.Water, _ => Element.Wind };
+        }
+
+        private void PrepareGuyBoss(GameObject view)
+        {
+            _guyTurns = 0;
+            _guyFollowsUp = false;
+            if (!view.TryGetComponent<RetailTownResidentSpriteView>(out var resident)) return;
+            resident.SetSpectralPalette(true);
+            // Ready for the farewell. Leased to him: freed with the floor, not pinned until the next one.
+            AssetMode.LoadForOwner<Texture2D>("Town/Residents/Retail/gy_kneel", resident);
+        }
+
+        // ----- turns ---------------------------------------------------------------------------
+
+        private bool TryGuyTurn(CreatureState creature, bool aware, Vector2Int kohCell)
+        {
+            if (!creature.Boss || !IsGuy(creature.Actor) || !aware) return false;
+            var actor = creature.Actor;
+            var from = creature.Cell;
+            if (_guyFollowsUp)
+            {
+                _guyFollowsUp = false;
+                _guyTurns = 0;
+                bool hurt = creature.Health < MonsterMaxHealth(actor);
+                if (GuyLineReaches(from, kohCell) && (!hurt || RollActorRange(2) == 0))
+                {
+                    GuyLineStrike(creature, kohCell);
+                    return true;
+                }
+                if (!hurt) return false;
+                EatGuyFruit(actor);
+                return true;
+            }
+            if (++_guyTurns >= GuyRetreatEvery && FindGuyRetreat(actor, from, kohCell) is { } retreat)
+            {
+                _guyFollowsUp = true;
+                _pendingSpeciesEffects.Add((actor, () => GuyTeleports(actor, retreat)));
+                return true;
+            }
+            return TryGuyBrainwash(creature);
+        }
+
+        private bool GuyLineReaches(Vector2Int from, Vector2Int kohCell)
+        {
+            if (from == kohCell || !IsAligned(from, kohCell) || IsSacredTile(kohCell)) return false;
+            var step = new Vector2Int(System.Math.Sign(kohCell.x - from.x), System.Math.Sign(kohCell.y - from.y));
+            for (var cell = from; cell != kohCell; cell += step)
+                if (!HasTowerPassage(cell, step)) return false;
+            return true;
+        }
+
+        private void GuyLineStrike(CreatureState guy, Vector2Int kohCell)
+        {
+            var step = new Vector2Int(System.Math.Sign(kohCell.x - guy.Cell.x), System.Math.Sign(kohCell.y - guy.Cell.y));
+            QueueMonsterSpriteAction(guy.View, step, sound: RetailSfx.CycloneDash);
+            for (var cell = guy.Cell + step; cell != kohCell + step; cell += step) SpawnFx(_fxMagic, CellPosition(cell));
+            AddSpeciesMessage(T("Guy strikes in a straight line!", "Guy ataca em linha reta!"));
+            if (BlocksDamage(_playerActor)) return;
+            _pendingPlayerDamage += GuyLineDamage;
+            RecordTowerHit(guy.Actor, _playerActor, GuyLineDamage);
+        }
+
+        private void EatGuyFruit(ActorRecord guy) => _pendingSpeciesEffects.Add((guy, () =>
+        {
+            if (CreatureIndexOf(guy) < 0) return;
+            int before = _creatures[CreatureIndexOf(guy)].Health;
+            AdjustItemHealth(guy, GuyFruitHealing);
+            int healed = _creatures[CreatureIndexOf(guy)].Health - before;
+            PlayRetailSound(RetailSfx.Restore);
+            ShowItemRecovery(guy, healed, 0);
+            AddSpeciesMessage(T($"Guy ate a fruit and recovered {healed} HP.", $"Guy comeu uma fruta e recuperou {healed} PV."));
+        }));
+
+        /// <summary>Four tiles straight back from Koh, or as far back as the floor allows; the two nearest diagonals next.</summary>
+        private Vector2Int? FindGuyRetreat(ActorRecord guy, Vector2Int from, Vector2Int kohCell)
+        {
+            int back = RoundedHeading(kohCell, from).Heading;
+            for (int tiles = GuyRetreatTiles; tiles > 0; tiles--)
+                foreach (int turn in new[] { 0, 1, 7 })
+                {
+                    var cell = from + HeadingStep((back + turn) & 7) * tiles;
+                    if (InsideMap(cell) && CanGarudaBossTeleportTo(cell, guy)) return cell;
+                }
+            return null;
+        }
+
+        private void GuyTeleports(ActorRecord guy, Vector2Int cell)
+        {
+            // Somebody may have stepped there since the plan was made.
+            if (!TryActorCell(guy, out var from) || !CanGarudaBossTeleportTo(cell, guy)) return;
+            SpawnFx(_fxMagic, CellPosition(from), TrapAnimationSpeed);
+            PlaceActorAt(guy, cell);
+            SpawnFx(_fxMagic, CellPosition(cell), TrapAnimationSpeed);
+            PlayTrapSound("705");
+            AddSpeciesMessage(T("Guy vanishes and steps back!", "Guy desaparece e recua!"));
+        }
+
+        private bool TryGuyBrainwash(CreatureState guy)
+        {
+            if (RollActorRange(GuyBrainwashOdds) != 0) return false;
+            if (_familiar && _familiarHealth > 0 && Open(_familiarActor, _familiarCell)) return Wash(_familiarActor, _familiarCell);
+            var blue = _blueCollarAlly;
+            return blue?.View && blue.Actor.Hp > 0 && Open(blue.Actor, blue.Cell) && Wash(blue.Actor, blue.Cell);
+
+            bool Open(ActorRecord familiar, Vector2Int cell) => !Combat.HasStatus(familiar, StatusId.BRAINWASH) &&
+                !IsSubmerged(familiar) && TileDistance(guy.Cell, cell) <= GuyBrainwashRange && FamiliarHasSight(guy.Cell, cell);
+            bool Wash(ActorRecord familiar, Vector2Int cell) =>
+                QueueBrainwash(guy.Actor, guy.View, HeadingStep(RoundedHeading(guy.Cell, cell).Heading), familiar);
+        }
+
+        /// <summary>Physical strikes use existing action cels from the HD field bank; spells retain action_04.</summary>
+        private bool PresentGuyAction(GameObject view, Vector2Int direction, bool casting)
+        {
+            if (!view || !view.TryGetComponent<RetailTownResidentSpriteView>(out var resident) ||
+                !resident.UsesResidentPath("Town/Residents/Retail/gy")) return false;
+            resident.Present(new Vector3(direction.x, 0f, direction.y), false);
+            if (resident.PlayClip(casting ? "action_04" : "attack") && isActiveAndEnabled) StartCoroutine(EndGuyAction(resident));
+            return true;
+        }
+
+        private static IEnumerator EndGuyAction(RetailTownResidentSpriteView guy)
+        {
+            yield return new WaitForSeconds(32f / 60f); // the clip's own length
+            if (guy) guy.ResumeLocomotion();
+        }
+
+        // ----- farewell ------------------------------------------------------------------------
+
+        private bool KeepGuyForFarewell(CreatureState creature)
+        {
+            if (!creature.Boss || !IsGuy(creature.Actor) || !creature.View) return false;
+            _guyGhost = creature.View;
+            _guyGhostCell = creature.Cell;
+            DisableColliders(_guyGhost);
+            return true;
+        }
+
+        private bool TryStartGuyFarewell()
+        {
+            if (!_guyGhost || _turnBusy || _area != Area.Tower || _health <= 0) return false;
+            var ghost = _guyGhost;
+            _guyGhost = null;
+            StartBeldoScene(BeldoScene.Farewell, GuyFarewellScript(_beldoGeneration, ghost));
+            return true;
+        }
+
+        private IEnumerator GuyFarewellScript(int scene, GameObject ghost)
+        {
+            PlayAreaMusic(PrologueFatherMusicCue);
+            var toKoh = _playerCell - _guyGhostCell;
+            var resident = ghost.GetComponent<RetailTownResidentSpriteView>();
+            void FaceKoh() { if (resident) resident.Present(new Vector3(toKoh.x, 0f, toKoh.y), false); }
+            if (resident) resident.ResumeLocomotion();
+            FaceKoh();
+            if (toKoh != Vector2Int.zero) TryTowerFace(new Vector2Int(System.Math.Sign(-toKoh.x), System.Math.Sign(-toKoh.y)));
+            yield return new WaitForSecondsRealtime(.6f);
+            if (scene != _beldoGeneration || !ghost) yield break;
+
+            yield return SquashGuy(ghost, 1f, .84f, .12f);
+            if (scene != _beldoGeneration || !ghost) yield break;
+            if (RetailResidentBanks.ApplyBank(ghost, GuyKneelBank) && resident) resident.SetSpectralPalette(true);
+            FaceKoh();
+            yield return SquashGuy(ghost, 1.12f, 1f, .16f);
+            yield return new WaitForSecondsRealtime(.4f);
+            if (scene != _beldoGeneration || !ghost) yield break;
+
+            string portrait = AssetMode.IsReimagined ? GuyKneelingPortrait : "Dialogue/Guy_variant2_frame0";
+            yield return BeldoSay(scene, "Guy", portrait,
+                "I knew you would become the greatest monster tamer.\nTake good care of your mother and your sister.\nI love you, son.",
+                "Eu sabia que você se tornaria o melhor domador.\nCuide bem da sua mãe e da sua irmã.\nEu te amo, filho.");
+            if (scene != _beldoGeneration) yield break;
+            BeldoCloseWindow();
+            SpawnFx(_fxMagic, CellPosition(_guyGhostCell));
+            const float fade = 1.8f;
+            for (float t = 0f; t < fade && resident; t += Time.unscaledDeltaTime)
+            {
+                resident.SetSpectralPalette(true, .62f * (1f - t / fade));
+                yield return null;
+            }
+            if (scene != _beldoGeneration) yield break;
+            if (ghost) RemoveGenerated(ghost);
+            yield return new WaitForSecondsRealtime(.5f);
+            if (scene != _beldoGeneration) yield break;
+            BeldoEndScene();
+            PlayAreaMusic(TowerMusicCue(_floor));
+        }
+
+        private static IEnumerator SquashGuy(GameObject ghost, float from, float to, float seconds)
+        {
+            for (float t = 0f; t < seconds && ghost; t += Time.unscaledDeltaTime)
+            {
+                ghost.transform.localScale = new Vector3(1f, Mathf.Lerp(from, to, t / seconds), 1f);
+                yield return null;
+            }
+            if (ghost) ghost.transform.localScale = Vector3.one;
+        }
+    }
+}

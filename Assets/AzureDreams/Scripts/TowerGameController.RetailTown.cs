@@ -184,9 +184,9 @@ namespace AzureDreamsReimagined
             BuildRestaurantPigSign();
             PlaceGeneralStorePots();
             PlaceRetailFacadeDoors();
-            town.AddComponent<CarpenterFenceUv>().Configure(town);
-            town.AddComponent<TownWellRimUv>().Configure(town);
-            town.AddComponent<TownBridgeUv>().Configure(town);
+            town.AddComponent<CarpenterFenceUv>().Configure(town, IsTownMeshCopy);
+            town.AddComponent<TownWellRimUv>().Configure(town, IsTownMeshCopy);
+            town.AddComponent<TownBridgeUv>().Configure(town, ReleaseTownMeshCopy);
             town.AddComponent<TownExteriorArtView>().Configure(gameObject,
                 town.transform.parent ? town.transform.parent.Find("Cherrl window facade repair") : null);
             _gateCell = new Vector2Int(64, 25);

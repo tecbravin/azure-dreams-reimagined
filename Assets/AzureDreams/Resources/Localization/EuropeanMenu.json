@@ -3365,6 +3365,106 @@
       "en": "A powerful monster has sealed the elevator. Defeat it to go on.",
       "de": "Ein mächtiges Monster hat den Aufzug versiegelt. Besiege es, um weiterzukommen.",
       "fr": "Un monstre puissant a scellé l’ascenseur. Battez-le pour continuer."
+    },
+    {
+      "en": "Tower 2, {0}F",
+      "de": "Turm 2, Etage {0}",
+      "fr": "Tour 2, étage {0}"
+    },
+    {
+      "en": "Saves {0}",
+      "de": "Speicherungen {0}",
+      "fr": "Sauvegardes {0}"
+    },
+    {
+      "en": "Highest floor: Tower {0}",
+      "de": "Höchste Etage: Turm {0}",
+      "fr": "Étage le plus haut : Tour {0}"
+    },
+    {
+      "en": "Highest floor: Tower {0}, Tower 2: {1}",
+      "de": "Höchste Etage: Turm {0}, Turm 2: {1}",
+      "fr": "Étage le plus haut : Tour {0}, Tour 2 : {1}"
+    },
+    {
+      "en": "They left the money behind!",
+      "de": "Sie haben das Geld liegen lassen!",
+      "fr": "Ils ont laissé l’argent !"
+    },
+    {
+      "en": "The spell had no effect on {0}.",
+      "de": "Der Zauber hatte keine Wirkung auf {0}.",
+      "fr": "Le sort n’a eu aucun effet sur {0}."
+    },
+    {
+      "en": "{0}'s attack was cut in half.",
+      "de": "Der Angriff von {0} wurde halbiert.",
+      "fr": "L’attaque de {0} a été réduite de moitié."
+    },
+    {
+      "en": "{0}'s defense was cut in half.",
+      "de": "Die Verteidigung von {0} wurde halbiert.",
+      "fr": "La défense de {0} a été réduite de moitié."
+    },
+    {
+      "en": "· A familiar learns it at Lv.",
+      "de": "· Ein Vertrauter lernt es auf St.",
+      "fr": "· Un familier l’apprend au Niv."
+    },
+    {
+      "en": "{0} cast SpineWall!",
+      "de": "{0} wirkt SpineWall!",
+      "fr": "{0} lance SpineWall !"
+    },
+    {
+      "en": "A vine holds {0} by the leg!",
+      "de": "Eine Ranke hält {0} am Bein fest!",
+      "fr": "Une liane retient {0} par la jambe !"
+    },
+    {
+      "en": "The vine lets go of {0}.",
+      "de": "Die Ranke lässt {0} los.",
+      "fr": "La liane libère {0}."
+    },
+    {
+      "en": "A vine holds your leg. You cannot walk, but you can still act.",
+      "de": "Eine Ranke hält dein Bein fest. Du kannst nicht gehen, aber noch handeln.",
+      "fr": "Une liane retient ta jambe. Tu ne peux pas marcher, mais tu peux encore agir."
+    },
+    {
+      "en": "{0} makes copies of itself!",
+      "de": "{0} erschafft Kopien von sich!",
+      "fr": "{0} crée des copies de lui-même !"
+    },
+    {
+      "en": "Vine",
+      "de": "Ranke",
+      "fr": "Liane"
+    },
+    {
+      "en": "Guy strikes in a straight line!",
+      "de": "Guy greift in gerader Linie an!",
+      "fr": "Guy attaque en ligne droite !"
+    },
+    {
+      "en": "Guy ate a fruit and recovered {0} HP.",
+      "de": "Guy isst eine Frucht und erhält {0} LP zurück.",
+      "fr": "Guy mange un fruit et récupère {0} PV."
+    },
+    {
+      "en": "Guy vanishes and steps back!",
+      "de": "Guy verschwindet und weicht zurück!",
+      "fr": "Guy disparaît et recule !"
+    },
+    {
+      "en": "I knew you would become the greatest monster tamer.\nTake good care of your mother and your sister.\nI love you, son.",
+      "de": "Ich wusste, dass du der beste Monsterzähmer wirst.\nPass gut auf deine Mutter und deine Schwester auf.\nIch liebe dich, mein Sohn.",
+      "fr": "Je savais que tu deviendrais le meilleur dompteur.\nPrends bien soin de ta mère et de ta sœur.\nJe t'aime, mon fils."
+    },
+    {
+      "en": "The elevator leaves the tower behind. You are back in town.",
+      "de": "Der Aufzug lässt den Turm hinter sich. Du bist zurück in der Stadt.",
+      "fr": "L'ascenseur laisse la tour derrière lui. Te voilà de retour en ville."
     }
   ]
 }

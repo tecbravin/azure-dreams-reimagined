@@ -112,7 +112,7 @@ namespace AzureDreamsReimagined
             var actor = recipient ?? _familiarActor;
             bool present = GiveRecipientAvailable(actor);
             if (actor == null || !present || IsFamiliarLost(actor)) return false;
-            string spellName = FamiliarSpellNames[SpellFamily(SpellForElement(BallSpellIds[item.Subtype], UnitElement(actor)))];
+            string spellName = CommandSpellName(SpellForElement(BallSpellIds[item.Subtype], UnitElement(actor)));
 
             // Check without changing anything first, so a refused ball is not consumed.
             var probe = new List<(int Spell, int Level)>();

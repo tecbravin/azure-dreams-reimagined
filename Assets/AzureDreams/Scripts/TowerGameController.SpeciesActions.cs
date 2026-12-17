@@ -91,7 +91,7 @@ namespace AzureDreamsReimagined
                 case MonsterSpecies.VOLCANO when aware && distance == 2 && RollSpeciesAiOnce(actor, 32):
                     return TryQueueSpeciesObstacle(actor, creature.View, from, toKoh);
                 case MonsterSpecies.GLACIER when aware && distance is >= 2 and <= 8 && IsAligned(from, kohCell) &&
-                    !IsSacredTile(kohCell) && IceBoulderPathClear(from, kohCell) && RollSpeciesAiOnce(actor, 4):
+                    IceBoulderPathClear(from, kohCell) && RollSpeciesAiOnce(actor, 4):
                     return QueueIceBoulder(actor, creature.View, from, toKoh);
                 // select_creature_action_and_target.c MONSTER_TYRANT: latched 1/32, aware, not yet berserk -> action 9.
                 case MonsterSpecies.TYRANT when aware && !IsBerserk(actor) && RollSpeciesAiOnce(actor, 32):
@@ -224,26 +224,22 @@ namespace AzureDreamsReimagined
         // (familiar/aliado de colar azul) nao se multiplica.
         // Retorna o dano ajustado: quando ha divisao, o dano retornado e reduzido para
         // que o HP final do Manoeva original seja exatamente a metade que ele reteve.
-        private int TryManoevaSplit(ActorRecord target, int damage)
+        private int TryManoevaSplit(ActorRecord target, int damage, bool vitalSword = false)
         {
             if (damage <= 0 || target == null || target.Species != (byte)MonsterSpecies.MANOEVA ||
                 _creatures.Count >= SpeciesSpawnLimit) return damage;
-            int survivingHp = target.Hp - damage;
+            int survivingHp = target.Hp - CapBossDamage(damage, target);
             if (survivingHp <= 1) return damage; // morreu ou ficaria com 1 HP - nao ha o que dividir
             int cellIndex = CreatureIndexOf(target);
             if (cellIndex < 0) return damage; // Manoeva domesticada (familiar/aliado) - nao se multiplica
+            if (_creatures[cellIndex].Boss)
+            {
+                if (!vitalSword) CopyBossManoeva(target, damage, _creatures[cellIndex].Cell);
+                return damage;
+            }
             if (RollSpawnRange(2) != 0) return damage;
             Vector2Int cell = _creatures[cellIndex].Cell;
-            Vector2Int? openCell = null;
-            foreach (var step in BellSteps)
-            {
-                var candidate = cell + step;
-                if (_walls.Contains(candidate) || CreatureAt(candidate) >= 0 || candidate == _playerCell ||
-                    candidate == _stairCell || (_familiar && candidate == _familiarCell) ||
-                    _towerItemTraps?.GetItemAt(candidate) != null) continue;
-                openCell = candidate;
-                break;
-            }
+            var openCell = FindManoevaCopyCell(cell);
             if (openCell == null) return damage; // sem espaco livre ao lado - nao se multiplica
             int half = Mathf.Max(1, survivingHp / 2);
             SpawnManagedCreature(openCell.Value, AzureDreams.Core.MonsterSpecies.MANOEVA,
@@ -324,11 +320,18 @@ namespace AzureDreamsReimagined
                 if (_creatures.Count + _thrownEggs.Count >= SpeciesSpawnLimit ||
                     !SpendMonsterMp(caster, RockMpCost)) continue;
                 var name = TowerCombatName(caster);
+                if (caster == _snowBlue || caster == _snowRed)
+                {
+                    RaiseSpellBlock(cell, caster.Level, 1);
+                    AddSpeciesMessage(T($"{name} created an ice block.", $"{name} criou um bloco de gelo."));
+                    continue;
+                }
                 var actor = CreateTowerEnemy((MonsterSpecies)RockSpecies, 1, allowSpawnSleep: false);
                 actor.MaxHp = actor.Hp = AttributeByte(actor.MaxHp + caster.Level * 2 + RollSpawnRange(4));
                 SetActorCell(actor, cell);
                 var view = CreateMarker(cell, "Volcano Rock", _wallMaterial, PrimitiveType.Sphere, 0.78f, 0.39f);
-                view.AddComponent<TowerObstacleArtView>().Initialize(false);
+                view.AddComponent<TowerObstacleArtView>().Initialize(false, heat: true);
+                SpellRockView.Attach(view, "VolcanoRock", .39f, classicOnly: true);
                 _creatures.Add(new CreatureState { Actor = actor, Cell = cell, Health = actor.Hp, View = view });
                 SpawnFx(AssetMode.Load<GameObject>("FX/FX_Smoke"), CellPosition(cell) + Vector3.up * 0.4f);
                 AddSpeciesMessage(T($"{name} created a rock.", $"{name} criou uma pedra."));
@@ -459,6 +462,7 @@ namespace AzureDreamsReimagined
             _pendingRocks.Clear();
             _pendingSpeciesEffects.Clear();
             _pendingIceBoulders.Clear();
+            ResetBossAbilities();
             _manoevaDisguised.Clear();
             _berserkActors.Clear();
             _monsterMirrors.Clear();

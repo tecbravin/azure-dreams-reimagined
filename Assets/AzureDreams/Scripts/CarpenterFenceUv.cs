@@ -6,15 +6,9 @@ namespace AzureDreamsReimagined
     // Restricts the HD timber crop to the carpenter and bar fences.
     public sealed class CarpenterFenceUv : MonoBehaviour
     {
-        private sealed class Patch
-        {
-            internal MeshFilter filter;
-            internal Mesh original, mesh;
-            internal Vector2[] native, wood;
-        }
-        private readonly List<Patch> _patches = new();
+        private readonly TownUvPatches _patches = new();
 
-        internal void Configure(GameObject town)
+        internal void Configure(GameObject town, System.Func<Mesh, bool> generated = null)
         {
             if (_patches.Count != 0) return;
             foreach (var filter in town.GetComponentsInChildren<MeshFilter>(true))
@@ -23,9 +17,9 @@ namespace AzureDreamsReimagined
                 if (!source || !source.isReadable || !filter.TryGetComponent<Renderer>(out var renderer)) continue;
                 var materials = renderer.sharedMaterials;
                 var vertices = source.vertices;
+                var toWorld = filter.transform.localToWorldMatrix;
                 var native = source.uv;
-                var wood = (Vector2[])native.Clone();
-                bool changed = false;
+                var wood = new Dictionary<int, Vector2>();
                 for (int sub = 0; sub < source.subMeshCount && sub < materials.Length; sub++)
                 {
                     if (!materials[sub]) continue;
@@ -42,7 +36,7 @@ namespace AzureDreamsReimagined
                     var triangles = source.GetTriangles(sub);
                     for (int t = 0; t < triangles.Length; t += 3)
                     {
-                        var center = filter.transform.TransformPoint((vertices[triangles[t]] +
+                        var center = toWorld.MultiplyPoint3x4((vertices[triangles[t]] +
                             vertices[triangles[t+1]] + vertices[triangles[t+2]]) / 3f);
                         // Captured Monsbaiya.obj: carpenter lot and the bar's front fence.
                         // Bar identity: retail Doors/placements.json, Interior_20_bar at (98,80).
@@ -57,34 +51,17 @@ namespace AzureDreamsReimagined
                             var uv = native[i] * 256f;
                             wood[i] = new Vector2(Mathf.Lerp(36f,59f,Mathf.Clamp01((uv.x-origin.x)/width)),
                                 Mathf.Lerp(195f,220f,Mathf.Clamp01((uv.y-origin.y)/31f))) / 256f;
-                            changed = true;
                         }
                     }
                 }
-                if (!changed) continue;
-                var mesh = Instantiate(source);
-                mesh.name = source.name + " carpenter fence UV";
-                _patches.Add(new Patch { filter=filter, original=source, mesh=mesh, native=native, wood=wood });
-                filter.sharedMesh = mesh;
+                _patches.Add(filter, native, wood, " carpenter fence UV", generated);
             }
             Refresh();
         }
 
         private void OnEnable() { AssetMode.Changed += Refresh; Refresh(); }
         private void OnDisable() { AssetMode.Changed -= Refresh; }
-        private void Refresh()
-        {
-            foreach (var patch in _patches)
-                if (patch.mesh) patch.mesh.uv = AssetMode.IsReimagined ? patch.wood : patch.native;
-        }
-        private void OnDestroy()
-        {
-            foreach (var patch in _patches)
-            {
-                if (patch.filter && patch.filter.sharedMesh == patch.mesh) patch.filter.sharedMesh = patch.original;
-                if (!patch.mesh) continue;
-                if (Application.isPlaying) Destroy(patch.mesh); else DestroyImmediate(patch.mesh);
-            }
-        }
+        private void Refresh() => _patches.Refresh();
+        private void OnDestroy() => _patches.Release();
     }
 }

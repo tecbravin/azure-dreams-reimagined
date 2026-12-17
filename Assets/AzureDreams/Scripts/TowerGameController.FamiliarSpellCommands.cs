@@ -29,16 +29,17 @@ namespace AzureDreamsReimagined
             int element = MixSpellElement(spell, InventoryCollarActor(_commandCollar));
             return $"Mix Magic: {MixtureName(MixtureFor(spell).Type, element, CombatGear(_playerActor, false) != null)} ({name})";
         }
+        // Names on the disc, SLUS_006.14 0x41624 (normal_name), in threes: fire, water, wind.
         private static readonly string[] CommandSpellNames =
         {
-            "Breath", "NeoBreath", "NoaBreath", "Sled", "NeoSled", "NoaSled",
-            "Brid", "NeoBrid", "NoaBrid", "Rise", "NeoRise", "NoaRise",
+            "Breath", "NeaBreath", "NoaBreath", "Sled", "NeaSled", "NoaSled",
+            "Brid", "NeaBrid", "NoaBrid", "Rise", "NeaRise", "NoaRise",
             "Poison", "NeaPoison", "NoaPoison", "DeaWall", "DeWall", "DeoWall",
             "DeaMirror", "DeMirror", "DeoMirror", "DeaRock", "DeRock", "DeoRock",
             "DeaHeal", "DeHeal", "DeoHeal", "DeaForth", "DeForth", "DeoForth",
-            "LaBlind", "LeoBlind", "LoBlind", "LaBind", "LeoBind", "LoBind",
-            "LaSleep", "LeoSleep", "LoSleep", "LaDown", "LeDown", "LoDown",
-            "LaGrave", "LeoGrave", "Grave", "Dark Wave", "Dark Wave", "Dark Wave", "Acid Rain"
+            "LaBlind", "LeBlind", "LoBlind", "LaBind", "LeBind", "LoBind",
+            "LaSleep", "LeSleep", "LoSleep", "LaDown", "LeDown", "LoDown",
+            "LaGrave", "LeoGrave", "LoGrave", "Dark Wave", "Dark Wave", "Dark Wave", "Acid Rain"
         };
         private static string CommandSpellName(int spell) => spell > 0 && spell <= CommandSpellNames.Length
             ? CommandSpellNames[spell - 1] : "?";

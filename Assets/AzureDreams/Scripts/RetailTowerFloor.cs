@@ -271,6 +271,65 @@ namespace AzureDreamsReimagined
             return result;
         }
 
+        internal static readonly Vector2Int GuyArenaEntrance = new(32, 49), GuyArenaElevator = new(32, 26), GuyArenaCentre = new(32, 32);
+
+        /// <summary>
+        /// Second tower, 100th floor (owner's request): the plan of Beldo's arena (layout 1) without the pit in the
+        /// middle, in the tiles of the first floor (tileset 0x2B). 17 x 17 room, three-tile walkway, 5 x 5 landing.
+        /// </summary>
+        public static RetailTowerFloor CreateGuyArena()
+        {
+            var geometry = RetailTowerGeometry.Load("geometry_2b");
+            if (geometry == null) return null;
+            var result = new RetailTowerFloor
+            {
+                Geometry = geometry, TextureSet = "tiles_t2", BackdropPackage = 2, BackdropSpeed = 2, IsFixedLayout = true
+            };
+            const int left = 24, top = 24, side = 17;
+            void Put(int x, int y, int kind)
+            {
+                int i = result.Index(x, y);
+                result.Kind[i] = (ushort)kind;
+                result.Value[i] = 320; // the height of the first floor's halls
+            }
+            // First-floor hall: chequered stone (61/62) inside a dark border (49/50).
+            for (int y = 0; y < side; y++)
+            for (int x = 0; x < side; x++)
+            {
+                bool border = x == 0 || y == 0 || x == side - 1 || y == side - 1;
+                Put(left + x, top + y, (border ? 49 : 61) + ((x + y) & 1));
+            }
+            // Its 2 x 2 rosettes, where layout 1 has its own.
+            foreach (int y in new[] { 2, 5, 10, 13 })
+            foreach (int x in new[] { 2, 5, 10, 13 })
+            {
+                if (y is 5 or 10 && x is 5 or 10) continue; // the emblem is there
+                int rosette = x < side / 2 ? 41 : 45;
+                for (int i = 0; i < 4; i++) Put(left + x + (i & 1), top + y + (i >> 1), rosette + i);
+            }
+            // The 5 x 5 emblem of the halls (16..40) over the old pit.
+            for (int i = 0; i < 25; i++) Put(GuyArenaCentre.x - 2 + i % 5, GuyArenaCentre.y - 2 + i / 5, 16 + i);
+            // Walkway (65..70) from the landing to the room's edge, and the landing in corridor stone (63/64).
+            for (int y = top + side - 1; y < 47; y++)
+            for (int x = 0; x < 3; x++)
+                Put(31 + x, y, 65 + x + ((y & 1) * 3));
+            for (int y = 47; y < 52; y++)
+            for (int x = 30; x < 35; x++)
+                Put(x, y, 63 + ((x + y) & 1));
+            // Braziers on the four outer corners, as the pillars of layout 1.
+            foreach (int y in new[] { top - 1, top + side })
+            foreach (int x in new[] { left - 1, left + side })
+            {
+                Put(x, y, 111);
+                result.Flags[result.Index(x, y)] |= 0x8000; // closed: they touch the room's corners
+            }
+            Put(GuyArenaElevator.x, GuyArenaElevator.y, 1); // lift pad
+            result.Rooms.Add(new RectInt(30, 47, 5, 5));
+            result.Rooms.Add(new RectInt(left, top, side, side));
+            result.ApplyTileFlags();
+            return result;
+        }
+
         // ---------------------------------------------------------------- queries
         public int Index(int x, int y) => (x + y * SideLength) & (Kind.Length - 1);
 

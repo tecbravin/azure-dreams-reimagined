@@ -87,7 +87,7 @@ namespace AzureDreamsReimagined
             if (_floor == 1) PrepareManagedTowerEntrance();
             _towerItemTraps = new TowerItemTrapManager(_towerFloorLayout, _towerRun.Rng);
             if (InTowerTutorial) PlaceTutorialContents();
-            else if (_floor == TowerFloorRules.BeldoFloor) _towerItemTraps.ClearGeneratedLoot();
+            else if (_floor is TowerFloorRules.BeldoFloor or TowerFloorRules.GuyFloor) _towerItemTraps.ClearGeneratedLoot();
             else
             {
                 _towerItemTraps.PopulateRetailFloorItems();
@@ -143,6 +143,11 @@ namespace AzureDreamsReimagined
                     BeldoBossSpecies);
                 PrepareBeldoArena();
             }
+            else if (_floor == TowerFloorRules.GuyFloor)
+            {
+                SpawnFloorBoss();
+                _cameraYawOffset = 180f; // from the landing, with Guy ahead, as on Beldo's floor
+            }
             else if (TowerFloorRules.AllowsRandomMonsters(_floor))
             {
                 // Retail spawn_initial_floor_monsters: 4..8 monsters per floor (random_dungeon_range_16(4, 8)).
@@ -166,7 +171,7 @@ namespace AzureDreamsReimagined
             PreloadFloorMonsterArt();
             PlaceFallenKewne();
             if (_floor == 2) SpawnTowerEventNpc();
-            if (!InTowerTutorial && _floor != TowerFloorRules.BeldoFloor) PlaceGeneratedEgg();
+            if (!InTowerTutorial && _floor is not (TowerFloorRules.BeldoFloor or TowerFloorRules.GuyFloor)) PlaceGeneratedEgg();
             _hasLoot = false;
             for (int y = 0; y < _towerFloorLayout.SideLength; y++)
                 for (int x = 0; x < _towerFloorLayout.SideLength; x++)

@@ -17,23 +17,33 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private const int BossLevelBonus = 3, BossHealthFactor = 3;
+        private const int BossMaxDamagePercent = 34;
         private const string BossDefeatedKey = "tower2.boss_defeated.";
 
         private sealed class BossEncounter
         {
             public int Floor; // as shown in the second tower
+            public Vector2Int? Cell; // null = a random free tile
             public MonsterSpecies Species;
             public MonsterPaletteVariant Palette = MonsterPaletteVariant.Enemy; // Classic genus row
+            public int[] ClassicPalette; // Classic colours by palette index, instead of a genus row
             public string HdPalette; // Redesigned colour table (Monsters/HD/<Name>_Lut_<HdPalette>)
+            public bool AlternatingRest; // Custom boss cadence: act, rest, act; repeat every three player turns.
             public bool Spectral; // blue, see-through
             public int[] Growth; // attack, defence, agility, luck, MP, HP; null = the species' own
-            public int Health; // final HP; 0 = three times the normal HP
+            public int Health; // final HP (may exceed a byte); 0 = three times the normal HP
+            public int Attack, Defense, Mp; // fixed values; 0 = the level's own (MP above 255: see Guy)
+            public int SpellOdds = 4; // one turn in this many tries one of Spells
             public int[] Spells; // null = the species' own
         }
 
         private static readonly BossEncounter[] SecondTowerBosses =
         {
             new() { Floor = 10, Species = MonsterSpecies.PULUNPA, Palette = MonsterPaletteVariant.Water, HdPalette = "blue" },
+            // Requested floor-20 Golem: its HD palette comes from customPalettes.json Extra 7.
+            new() { Floor = 20, Species = MonsterSpecies.GOLEM, HdPalette = "boss", AlternatingRest = true },
+            // Requested floor-30 Garuda: use the Extra 9 palette created for its HD atlas.
+            new() { Floor = 30, Species = MonsterSpecies.GARUDA, HdPalette = "extra9" },
             // Growth and spells read from "Azure Dreams (beldo).bin", species 56: DUNGEON.BIN 0xF871C = 05 4B 06 00 00 00 08
             // (the retail disc has 03 04 06 00 00 04 08) and spell slots 0x0D (Poison) and 0x2B (Grave) in
             // SLUS_006.14 0x40EB0. The base stats are the retail ones: 8 6 4 128 100 16.
@@ -43,6 +53,19 @@ namespace AzureDreamsReimagined
                 Floor = 40, Species = BeldoBossSpecies, Spectral = true, Health = 120,
                 Growth = new[] { 5, 4, 6, 0, 0, 0 }, Spells = new[] { 0x0D, 0x2B }
             },
+            // Heals itself and walks two tiles: TowerGameController.NyuelBoss.cs.
+            new() { Floor = 50, Species = MonsterSpecies.NYUEL, HdPalette = "black", ClassicPalette = MonsterPalettes.NyuelBlack },
+            // Their skills are in TowerGameController.BossAbilities.cs.
+            new() { Floor = 60, Species = MonsterSpecies.MANOEVA, Palette = MonsterPaletteVariant.Fire, HdPalette = "boss" },
+            new() { Floor = 70, Species = MonsterSpecies.IFRIT, HdPalette = "brown" },
+            new() { Floor = 80, Species = MonsterSpecies.MANDARA, Palette = MonsterPaletteVariant.Water, HdPalette = "oleem_blue" },
+            new() { Floor = 90, Species = MonsterSpecies.SNOWMAN, Palette = MonsterPaletteVariant.Water, HdPalette = "white_blue" },
+            // Guy's ghost: TowerGameController.GuyBoss.cs. DeoWall, DeaMirror, Breath, LoGrave and LoBlind.
+            new()
+            {
+                Floor = 100, Cell = RetailTowerFloor.GuyArenaCentre, Species = MonsterSpecies.GUY, Health = 700, Attack = 210, Defense = 215, Mp = 500, SpellOdds = 2,
+                Spells = new[] { 18, 19, 1, 45, 33 }
+            },
         };
 
         /// <summary>Second tower floors 10, 20... 100: no tremor and no forced ascent, however long Koh stays.</summary>
@@ -50,28 +73,53 @@ namespace AzureDreamsReimagined
 
         private bool _bossSeal;
         private BossEncounter _floorBoss;
+        private int _floorBossTurnStart = -1;
         private SpriteRenderer _elevatorSeal;
 
         private bool IsBoss(ActorRecord actor)
         {
             if (actor == null) return false;
             if (_carriedMonster.Boss && _carriedMonster.Actor == actor) return true;
+            if (_floorBoss == null) return false; // most floors: no list to search
             for (int i = 0; i < _creatures.Count; i++)
                 if (_creatures[i].Boss && _creatures[i].Actor == actor) return true;
             return false;
         }
 
-        /// <summary>Sealed only while the boss is really on the floor, so a missing boss can never trap Koh.</summary>
-        private bool BossLocksElevator
+        /// <summary>Limits one damage instance against a boss to 34% of its maximum HP.</summary>
+        private int CapBossDamage(int damage, ActorRecord target)
         {
-            get
-            {
-                if (!_bossSeal || !InSecondTower) return false;
-                if (_carriedMonster.Boss) return true;
-                for (int i = 0; i < _creatures.Count; i++)
-                    if (_creatures[i].Boss) return true;
-                return false;
-            }
+            if (damage <= 0 || !IsBoss(target)) return damage;
+            int cap = Mathf.Max(1, MonsterMaxHealth(target) * BossMaxDamagePercent / 100);
+            return Mathf.Min(damage, cap);
+        }
+
+        /// <summary>Nobody leaves upwards until the floor's boss has been defeated once (saved flag), whatever else happens.</summary>
+        private bool BossLocksElevator => _bossSeal && InSecondTower;
+
+        private bool HasCustomBossCadence(ActorRecord actor) => _floorBoss?.AlternatingRest == true &&
+            actor != null && actor.Species == (byte)_floorBoss.Species && IsBoss(actor);
+
+        /// <summary>
+        /// The floor-20 Golem acts on its first turn, rests on its second, then acts on its third.
+        /// Anchoring this to its spawn turn gives act/rest/act, act/rest/act regardless of earlier floors.
+        /// </summary>
+        private bool BossRestsThisTurn(ActorRecord actor) => HasCustomBossCadence(actor) &&
+            _floorBossTurnStart >= 0 && (_completedTowerTurns - _floorBossTurnStart) % 3 == 1;
+
+        private bool BossOnFloor()
+        {
+            if (_carriedMonster.Boss) return true;
+            for (int i = 0; i < _creatures.Count; i++)
+                if (_creatures[i].Boss) return true;
+            return false;
+        }
+
+        /// <summary>The elevator refuses. Should the boss be missing for any reason, it comes back: the seal must be breakable.</summary>
+        private void RefuseSealedElevator()
+        {
+            if (!BossOnFloor()) SpawnFloorBoss();
+            _message = BossSealMessage;
         }
 
         private static BossEncounter FindBoss(int secondTowerFloor) =>
@@ -81,21 +129,59 @@ namespace AzureDreamsReimagined
         {
             _bossSeal = false;
             _floorBoss = null;
+            _snowBlue = _snowRed = null;
+            _snowDefeats = 0;
+            _floorBossTurnStart = -1;
             if (!InSecondTower) return;
             var boss = FindBoss(SecondTowerFloorNumber);
-            if (boss == null || !TryFindManagedCreatureCell(false, out var cell)) return;
-            int level = Mathf.Min(99, SecondTowerFloorNumber + BossLevelBonus);
+            if (boss == null) return;
+            _floorBoss = boss;
+            _floorBossTurnStart = boss.AlternatingRest ? _completedTowerTurns : -1;
+            _bossSeal = !TownSaveVariables.GetBool(BossDefeatedKey + SecondTowerFloorNumber);
+            Vector2Int cell;
+            if (boss.Cell is { } fixedCell && _towerFloorLayout?.Retail != null) cell = fixedCell;
+            else if (!TryFindManagedCreatureCell(false, out cell)) return;
+            if (boss.Species == MonsterSpecies.SNOWMAN)
+            {
+                if (!FindSnowTile(cell, out var other))
+                {
+                    // The first roll can land in a room with only one free tile.
+                    var dungeon = _towerFloorLayout.Dungeon;
+                    bool found = false;
+                    for (int i = 0; i < dungeon.RoomCount; i++)
+                    {
+                        var room = dungeon.Rooms[i];
+                        if (!FindSnowTile(new Vector2Int(room.X, room.Y), out cell) ||
+                            !FindSnowTile(cell, out other)) continue;
+                        found = true;
+                        break;
+                    }
+                    if (!found) return;
+                }
+                _floorBossTurnStart = _completedTowerTurns;
+                int level = SecondTowerFloorNumber + 1;
+                _snowBlue = SpawnBossAt(boss, cell, level);
+                _snowRed = SpawnBossAt(RedSnowman, other, level);
+                return;
+            }
+            SpawnBossAt(boss, cell, Mathf.Min(99, SecondTowerFloorNumber + BossLevelBonus));
+        }
+
+        private ActorRecord SpawnBossAt(BossEncounter boss, Vector2Int cell, int level)
+        {
             SpawnManagedCreature(cell, boss.Species, levelOverride: level, allowSpawnSleep: false, paletteOverride: boss.Palette);
             var creature = _creatures[^1];
             creature.Boss = true;
             ApplyBossStats(creature.Actor, boss, level);
-            creature.Health = creature.Actor.MaxHp;
+            creature.Health = boss.Health > 0 ? boss.Health : creature.Actor.MaxHp;
             _creatures[^1] = creature;
+            if (boss.Species == MonsterSpecies.GUY) PrepareGuyBoss(creature.View);
+            else if (boss.Species == MonsterSpecies.MANDARA) SpineVineView.Prewarm();
             var sprite = creature.View.GetComponentInChildren<MonsterTurnSpriteView>(true);
             if (sprite && boss.HdPalette != null) sprite.SetHdVariant(boss.HdPalette);
+            if (sprite && boss.ClassicPalette != null) sprite.SetClassicPalette(boss.ClassicPalette);
             if (sprite && boss.Spectral) sprite.SetSpectral();
-            _floorBoss = boss;
-            _bossSeal = !TownSaveVariables.GetBool(BossDefeatedKey + SecondTowerFloorNumber);
+            return creature.Actor;
         }
 
         private void ApplyBossStats(ActorRecord actor, BossEncounter boss, int level)
@@ -110,6 +196,11 @@ namespace AzureDreamsReimagined
                 stats.hp = stats.unboostedHp = Leveling.BaseStatAt(5, unit.baseHp, boss.Growth[5], level);
                 ApplyFreshStats(actor, stats);
             }
+            // Owner's balance: every boss has half as much MP again (one byte, 255 at most).
+            actor.MaxMp = AttributeByte(boss.Mp > 0 ? boss.Mp / 2 : actor.MaxMp * 3 / 2); // Guy: half the MP, half the costs
+            if (boss.Attack > 0) actor.CurrentAttack = actor.EffectiveAttack = actor.BaseAttack = AttributeByte(boss.Attack);
+            if (boss.Defense > 0) actor.CurrentDefense = actor.EffectiveDefense = actor.BaseDefense = AttributeByte(boss.Defense);
+            actor.CurrentMp = actor.MaxMp;
             actor.MaxHp = actor.Hp = AttributeByte(boss.Health > 0 ? boss.Health : actor.MaxHp * BossHealthFactor);
         }
 
@@ -124,14 +215,18 @@ namespace AzureDreamsReimagined
         private string RecordBossDefeat()
         {
             if (!_bossSeal || !InSecondTower) return null;
+            if (_floorBoss?.Species == MonsterSpecies.SNOWMAN && ++_snowDefeats < 2) return null;
             _bossSeal = false;
             TownSaveVariables.SetBool(BossDefeatedKey + SecondTowerFloorNumber, true);
+            TownSaveVariables.Save(); // once is enough, for good: it survives defeat, returning to town and quitting
             // The floor does not collapse while it is sealed: if that time has passed, warn again before it does.
             _floorStartTurn = Mathf.Max(_floorStartTurn, _completedTowerTurns - QuakeWarningTurn + 1);
             return T("The elevator is working again!", "O elevador voltou a funcionar!");
         }
 
-        private string BossSealMessage => T("A powerful monster has sealed the elevator. Defeat it to go on.",
+        private string BossSealMessage => _floorBoss?.Species == MonsterSpecies.SNOWMAN
+            ? T("Defeat both Snowmen to unseal the elevator.", "Derrote os dois Snowmen para liberar o elevador.")
+            : T("A powerful monster has sealed the elevator. Defeat it to go on.",
             "Um monstro poderoso selou o elevador. Derrote-o para seguir.");
 
         private void AddBossFloorHint()

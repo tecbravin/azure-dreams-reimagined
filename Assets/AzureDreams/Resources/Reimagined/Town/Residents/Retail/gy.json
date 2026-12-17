@@ -1617,6 +1617,115 @@
           "loop": true
         }
       ]
+    },
+    {
+      "key": "attack",
+      "directions": [
+        {
+          "frames": [
+            41,
+            42,
+            43
+          ],
+          "ticks": [
+            6,
+            18,
+            8
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            38,
+            39,
+            40
+          ],
+          "ticks": [
+            6,
+            18,
+            8
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            35,
+            36,
+            37
+          ],
+          "ticks": [
+            6,
+            18,
+            8
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            38,
+            39,
+            40
+          ],
+          "ticks": [
+            6,
+            18,
+            8
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            41,
+            42,
+            43
+          ],
+          "ticks": [
+            6,
+            18,
+            8
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            44,
+            45,
+            46
+          ],
+          "ticks": [
+            6,
+            18,
+            8
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            47,
+            48,
+            49
+          ],
+          "ticks": [
+            6,
+            18,
+            8
+          ],
+          "loop": false
+        },
+        {
+          "frames": [
+            44,
+            45,
+            46
+          ],
+          "ticks": [
+            6,
+            18,
+            8
+          ],
+          "loop": false
+        }
+      ]
     }
   ],
   "source": {

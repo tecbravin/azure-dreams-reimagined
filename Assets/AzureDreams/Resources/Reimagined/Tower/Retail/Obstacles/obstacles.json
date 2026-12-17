@@ -1,0 +1,82 @@
+{
+    "obstacles":  [
+                      {
+                          "name":  "HotRock",
+                          "x":  -8,
+                          "y":  -31,
+                          "width":  16,
+                          "height":  32,
+                          "scaleX":  1.5,
+                          "scaleY":  1.5,
+                          "additive":  false,
+                          "ticks":  [
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2
+                                    ],
+                          "sha256":  "da5149a401691373cedbb6d5667f0b0b434e78fa1cd46da3aadffa89e6443263"
+                      },
+                      {
+                          "name":  "Iceberg",
+                          "x":  -11,
+                          "y":  -47,
+                          "width":  24,
+                          "height":  48,
+                          "scaleX":  1.25,
+                          "scaleY":  1.25,
+                          "additive":  false,
+                          "ticks":  [
+                                        0
+                                    ],
+                          "sha256":  "8e8f8da806f9ab328c4a8f1e13628fbdcaa679cd3c3e2b50776a253d4b1756d9"
+                      },
+                      {
+                          "name":  "Tornado",
+                          "x":  -56,
+                          "y":  -240,
+                          "width":  128,
+                          "height":  256,
+                          "scaleX":  0.375,
+                          "scaleY":  0.5,
+                          "additive":  true,
+                          "ticks":  [
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2,
+                                        2
+                                    ],
+                          "sha256":  "91dbde5dbefc9ba9a0a340e68b1211426a6666d98a03502469bfb30402946016"
+                      },
+                      {
+                          "name":  "VolcanoRock",
+                          "x":  -16,
+                          "y":  -26,
+                          "width":  32,
+                          "height":  32,
+                          "scaleX":  1.0,
+                          "scaleY":  1.0,
+                          "additive":  false,
+                          "ticks":  [
+                                        2
+                                    ],
+                          "sha256":  "5c2717991be3885964823f928a9544708c3c0fc1d21123ec8ba842c96c9209e6"
+                      }
+                  ]
+}

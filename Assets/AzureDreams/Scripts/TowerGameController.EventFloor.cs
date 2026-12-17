@@ -259,6 +259,7 @@ namespace AzureDreamsReimagined
             if (!IsTowerEventFloor || _turnBusy) return false;
             if (_visitorStage == VisitorStage.Waiting) return TryTowerEventInteraction();
             if (_visitorStage == VisitorStage.Finished) return false;
+            if (TickVisitorArgumentSkip()) return true;
             if (_visitorStage is VisitorStage.Dialogue or VisitorStage.DuelIntro or VisitorStage.DuelResult)
             {
                 if (_interact != null && _interact.WasPressedThisFrame()) AdvanceVisitorDialogue();
@@ -306,12 +307,14 @@ namespace AzureDreamsReimagined
                 {
                     if (_towerEventGhosh) RemoveGenerated(_towerEventGhosh.gameObject);
                     if (_towerEventSelfi) RemoveGenerated(_towerEventSelfi.gameObject);
+                    bool argument = _visitorEvent == VisitorEvent.Argument;
                     int story = _selfiVisitorStory;
                     var storyMonster = _selfiEncounterMonster;
                     ResetVisitorEvent();
                     _selfiVisitorStory = story;
                     _selfiEncounterMonster = storyMonster;
                     CompleteSelfiVisitor();
+                    if (argument) DropArgumentMoney();
                     if (_playingMusicCue == SelfiMusicCue) PlayAreaMusic(TowerMusicCue(_floor));
                 }
             }

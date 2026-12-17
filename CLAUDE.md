@@ -5235,7 +5235,195 @@ Criadas duas LUTs HD adicionais em Resources/Reimagined/Monsters/HD/Pulunpa_Lut_
 
 ## 2026-12-16 — Chefes da segunda torre (pedido do dono, não existe no original)
 - `TowerGameController.Bosses.cs`: flag `CreatureState.Boss` e tabela `SecondTowerBosses` (um chefe por andar mostrado). Nível = andar + 3, HP x3 (o registro guarda HP em um byte: máximo 255). Imune à mistura Dark Wave, ao Holy Bell, a Go up/Go down, a sapo, confusão e paralisia. Roche, Oleem e Holy Scroll arremessados caem no chão.
-- **Elevador:** fica selado (núcleo cinza + selo) até o chefe ser derrotado uma vez (`tower2.boss_defeated.<andar>`); os andares múltiplos de 10 da segunda torre nunca tremem nem forçam a subida (`SecondTowerTenthFloor` em `CanQuake`). O selo exige o chefe presente no andar, para nunca prender o Koh. Depois o chefe continua aparecendo, sem selo.
+- **Elevador:** fica selado (núcleo cinza + selo) até o chefe ser derrotado uma vez (`tower2.boss_defeated.<andar>`); os andares múltiplos de 10 da segunda torre nunca tremem nem forçam a subida (`SecondTowerTenthFloor` em `CanQuake`). O selo depende só da flag, gravada em disco na vitória; se o chefe faltar, tocar no elevador o traz de volta (`RefuseSealedElevator`). Depois o chefe continua aparecendo, sem selo.
 - **10º:** Pulunpa com `Pulunpa_Lut_blue` (Redesigned) ou a paleta da água (Classic). **40º:** Beldo sem o braço do Kewne, azul e translúcido (`SetSpectral`, modo 3 de `AzureResidentCostume`), sem evento nem vídeo.
 - **Atributos do Beldo** lidos de `../Azure Dreams (beldo).bin` (espécie 56): crescimento DUNGEON.BIN 0xF871C = `05 4B 06 00 00 00 08` (original `03 04 06 00 00 04 08`) e magias 0x0D Poison e 0x2B Grave (SLUS 0x40EB0). Base igual à do jogo. No nível 43: ATQ 34, DEF 21 e HP 120 (ajuste do dono: defesa com o crescimento original 4 em vez de 75, e HP fixo em `Health`). Vale só para o chefe; o Beldo do 40º da primeira torre não mudou. Ele conjura em 1 de cada 4 turnos (escolha do remake).
 - Andares múltiplos de 10 da segunda torre não têm Go up (`ForbidsGoUpTrap`). `Validation/BossMonsters/Validate.cs` (681) passou; não testado em partida.
+
+## 2026-12-16 — Magias diretas e habilidades conforme o original
+- **Fontes:** efeitos em `dungeon/effect` (`apply_random_*`, `change.c`), `system/util.c` `get_random_scaled_value`, tabela de 51 magias em SLUS 0x41624 e `Documentation/References/AD_Maths.docx` (bateu com o C em tudo que foi conferido). Código em `TowerGameController.SpellRules.cs`. Ids em trios: fogo, água, vento.
+- **Antes:** todo status durava 8 turnos (cegueira 20) e nunca errava, cura era 20 ou total, os três elementos faziam o mesmo, DeWall só valia contra golpes físicos e as cargas da bola eram o nível dela.
+- **Acerto:** `rand % sorte do alvo < chance`: Poison 32 (água/vento 16), Blind e Bind 16, Sleep 8, LaDown/LeDown nível x 32. Bola arremessada nunca erra, usa nível 30 nos efeitos e `min(4 x nível do Koh, 99)` no dano.
+- **Duração:** nível/4 + 0..3 mais 4 (DeWall, LoBlind, LoSleep), 2 (variantes) ou 16 (Poison); Bind 4 (variantes 2 e só contra vento/fogo). LaBlind/LeBlind confundem. Espelho: nível/4 + 4 (DeMirror devolve tudo), + 2 (DeaMirror só vento, DeoMirror só água).
+- **DeWall** (água) reduz a 1/4 o ataque e a magia de fogo; DeoWall os de água; DeaWall os de vento. Quem recebe parede/espelho é o primeiro aliado em linha na direção; sem aliado, quem lança (no original a magia se perderia ou iria para o inimigo: adaptação).
+- **DeRock:** vida 16 + nível x 2,5, perde 1 por turno; Koh pode quebrá-la com ataque (poder do golpe = ataque + arma, aproximação). Visual por gênero: ver "Obstáculos originais".
+- Dano de magia não muda mais com a altura. Misturas Blade: cegueira nível/4 + 16, paralisia nível/4 + 2.
+- **Habilidades:** Tyrant fica furioso só 8 a 15 turnos; anorexia do Cyclone usa o nível do alvo; soco do Golem usa arma 8; removido o veneno da Viper no golpe (era invenção do port, o original só reduz o ataque). Conferidas e iguais: Zu, Mandara, Noise, Blume, Dreamin, Baloon, Killer, Volcano, Stealth, U-Boat, Glacier.
+- **Univern:** a precisão física 0x7C (124) é a original, cerca de 98% de acerto; o "100%" era o LoBlind dele.
+
+## 2026-12-16 — Toques sob menus, XP no HUD, evento do 2º andar e cadeira do restaurante
+- Menus ganham dos botões de toque embaixo deles (`MobileControlsOverlay.MenuCover.cs`): cada janela desenhada por `DrawDialogueFrame` com um menu aberto vira área onde os controles não recebem toque.
+- Barra amarela de XP no HUD da torre, abaixo do MP (no Koh, no lugar do MP). `follow.png`/`wait.png` tinham ido para Old Files e os botões de IA ficavam só com o texto: agora usam as moedas `ai-*` nos dois estilos.
+- Discussão de Ghosh e Selfi pode ser pulada (segurar Cancelar 2 s ou tocar no aviso); uma moeda de ouro de 200 G fica no chão (valor escolhido pelo agente) (`VisitorArgument.cs`).
+- Varinha do Arquimago usa a imagem da varinha comum no chão, na bolsa e nas lojas: não existe arte própria.
+- Koh sentado no restaurante desce 0,42 na tela (`DiningSeatDrop`), com a profundidade mantida na cadeira.
+
+## 2026-12-16 — Paleta customizada Golem Boss
+Gerada `Resources/Reimagined/Monsters/HD/Golem_Lut_boss.png` a partir de `monsters/44/7` da cópia arquivada de `customPalettes.json`. É uma paleta customizada da Extra 7, não uma CLUT oficial. O gerador `Tools/build_golem_boss_palette.py` usa apenas Python stdlib, mapeia os índices de bronze `[1,2,3,4,5,6,12]` pela luminância da rampa enemy e escreve LUT 256x4 RGB. Meta copia import settings da LUT existente e tem GUID determinístico. Nenhuma folha/máscara/paleta elemental ou encontro foi alterado; a variante fica disponível por `SetHdVariant("boss")`. Verificação PNG/dimensões, luminância e geração repetível passaram. Editor Unity não estava acessível: importação AssetDatabase e preview GPU ainda não verificados. Receita e limitação em `Documentation/MonsterHDColorVariants.md`.
+
+## 2026-12-16 — Golem chefe no 20º andar da segunda torre
+`TowerGameController.Bosses.cs` registra Golem no andar 20, associa `HdPalette="boss"` (Extra 7) e usa o mecanismo já existente de chefe: +3 níveis, HP triplo limitado ao byte, imunidades, bloqueio do elevador até a primeira derrota e flag persistente `tower2.boss_defeated.20`. A cada entrada posterior ele reaparece, sem voltar a selar o elevador, conforme o padrão dos outros chefes da segunda torre. O turno do Golem é ancorado ao spawn: jogador/turnos 1–6 resultam em **age, descansa, age, age, descansa, age**. Ele não recebe a ação rápida extra por velocidade, para não quebrar o ritmo. A folga é uma decisão zero (sem movimento, golpe, magia ou IA secundária). Não há fonte original para chefe de Golem/esse ciclo: vieram do pedido do dono.
+
+## 2026-12-16 — Garuda chefe no 30º andar da segunda torre
+`TowerGameController.Bosses.cs` registra Garuda no andar 30 com o conjunto de chefe existente (+3 níveis, HP triplo limitado ao byte, imunidades e elevador selado até a primeira derrota, salvo na flag `tower2.boss_defeated.30`). Redesigned usa `Garuda_Lut_extra9`, gerada imediatamente antes desta tarefa. `ActorAI.cs` evita selecionar Koh como alvo enquanto houver familiar vivo e visível (dois familiares ativos ou aliado temporário de ovo); alvo visível significa mesma sala ou até 2 tiles e linha livre, seguindo o alcance de percepção do remake. `TowerGameController.GarudaBoss.cs` efetua uma fuga para a célula caminhável mais distante da equipe depois de cada limiar estrito de HP <66% e HP <33%, com efeitos de teleporte e uma única ativação por limiar. Se um único dano cruzar ambos, as duas fugas são executadas na resolução daquele dano. A semântica dos limiares, preferência de alvo e célula mais distante são regras novas pedidas pelo dono, sem fonte original. `CODE_INDEX.md` regenerado; `git diff --check` passou. Não testado/compilado: `unity` não está no PATH e o plugin informa nenhum Editor alcançável. Próximo: compilar e validar em cena isolada os andares 30/derrota persistente, alvo dos dois slots/aliado temporário e fugas de cada limiar sem Play no save do dono.
+
+Graphify voltou a falhar por `uv trampoline failed to canonicalize script path`; atualização do CODE_INDEX concluída. Unity CLI/Pipeline sem Editor acessível nesta sessão, então compilação e validação isolada do ciclo, selo persistente, aparência nos estilos Classic/Redesigned e desbloqueio ainda precisam ser verificadas. Sem Play Mode, build ou gravação de saves.
+## 2026-12-16 — Pulunpa rosa dormindo na casa Rhodes
+
+- `TowerGameController.RhodesSleepingPulunpa.cs` cria um Pulunpa estático sobre o centro do colchão capturado da casa Rhodes (x17.5/z15.5, superfície y0.5), com a pose de sono do banco do monstro. Usa o grupo Fire, que representa a variante rosa no Classic, e `Pulunpa_Lut_pink` no Redesigned.
+- O ator recebe uma cápsula sólida e reserva sua célula de navegação. Não recebe `NPCController`, não entra em `_townPeople`, não tem fala e não vira ao interagir. O objeto é destruído com o interior e não grava estado no save.
+- `TowerGameController.AmbientTown.cs` chama o spawn ao entrar na casa; `Documentation/CODE_INDEX.md` foi regenerado. `git diff --check` passou. Não compilado nem pré-visualizado: Unity CLI não está instalada no PATH e o Unity Pipeline não encontrou um Editor alcançável. Coordenadas da cama foram inferidas do plano elevado em `Interior_21_rhodes_house/geometry.json`; conferir em uma prévia/Editor antes de Play.
+## 2026-12-16 — Limite de dano contra chefes
+
+- `TowerGameController.Bosses.cs` define um teto de `floor(MaxHp * 34 / 100)` por instância de dano para qualquer ator reconhecido pela flag `CreatureState.Boss`; mantém dano mínimo de 1 quando o acerto é positivo e o teto arredondaria para zero.
+- `TowerGameController.Movement.cs` aplica o teto antes de acumular e registrar golpes enfileirados. `TowerGameController.ItemEffects.cs` aplica o mesmo limite ao retorno de `SpellOrImpactDamage`, cobrindo magia/impacto e as armadilhas que usam essa rotina. Assim, HP, número e log mostram o dano efetivamente limitado. Instâncias distintas continuam acumulando separadamente no turno.
+- CODE_INDEX regenerado. Graphify não respondeu: `uv trampoline failed to canonicalize script path`. `git diff --check` e compilação/validação Unity ainda pendentes; nenhuma partida foi controlada ou save gravado. O percentual é regra solicitada pelo proprietário, sem fonte no original.
+
+## 2026-12-16 — Paleta Extra 9 do Garuda
+
+- `Tools/build_garuda_extra9_palette.py` gera `Resources/Reimagined/Monsters/HD/Garuda_Lut_extra9.png` a partir de `monsters/41/9` no `customPalettes.json` arquivado. A paleta Extra 9 é customizada; não foi tratada como CLUT oficial.
+- A LUT RGB 256x4 reutiliza os três canais da máscara criada pelo installer Garuda: corpo `[2..7]`, asas/bico `[12..14]` e ponta da cauda `[8..11]`. Linha 4 é identidade. `.meta` herda as configurações da LUT enemy Garuda e recebe GUID determinístico. Atlas, máscara, paletas elementais e encounters não mudam.
+- `Validation/GarudaExtra9Palette/source.json` guarda a origem e hashes. O PNG foi conferido como RGB 256x4; repetir o gerador mantém o SHA-256. CODE_INDEX atualizado. Graphify falhou com `uv trampoline failed to canonicalize script path`; Unity CLI e Editor/Pipeline indisponíveis, sem compilação/importação AssetDatabase ou preview GPU. A LUT não é selecionada automaticamente por encontro.
+# 2026-12-16 — Auditoria estática do empurrão da bola de gelo do Glacier
+
+Comparado `TowerGameController.SpeciesActions.TryEnemySpeciesAction` e `SpeciesAbilities.ResolveIceBoulders` com `azure-dreams-decomp-master/src/dungeon/actor/select_creature_action_and_target.c` (MONSTER_GLACIER), `monster/glacier/create_facing_offset_object.c`, `find_nearby_eligible_entry.c` e `update_moving_item_effect.c`.
+
+- Seleção: chance latched 1/4, awareness, alinhamento, alcance 2–8 e checagem de terreno não descendente com subida máxima de 0x20 aparecem equivalentes em linhas gerais.
+- Divergência confirmada: se a célula de spawn já está ocupada, `ResolveIceBoulders` finaliza a apresentação sem empurrar nem atingir o ator; no original, `create_facing_offset_object.c` associa o ocupante elegível da célula inicial à bola e o callback o move junto.
+- Divergência confirmada: em células posteriores, o remake só aceita como vítima um ator do lado do jogador (`(CreatureIndexOf(hit) < 0) == wild`); o original procura qualquer ator elegível e exclui apenas IDs 0x33–0x36, sem filtro de facção.
+- Não foi alterado runtime: o callback nativo avança a bola e o ator em atualizações por tile, enquanto o remake calcula o deslocamento final de uma vez. Uma correção fiel deve modelar o avanço por tile, os obstáculos/alturas e o impacto ao bloquear; não trocar por teleporte simples do alvo.
+
+Auditoria apenas estática; sem Unity/Play/build/saves ou testes. Graphify falhou com `uv trampoline failed to canonicalize script path`. A divergência e o próximo passo estão em `HANDOFF.md`.
+
+## 2026-12-16 — Glacier: empurrão da bola de gelo alinhado ao original
+
+- `TryEnemySpeciesAction` não rejeita mais Koh em tile sagrado para a ação do Glacier. `ResolveIceBoulders` agora associa também um ator elegível que já ocupa o tile de spawn; removeu o filtro de facção e mantém as paredes 0x33–0x36 como bloqueios, conforme `glacier/find_nearby_eligible_entry.c`.
+- `PushWithIceBoulder` percorre as casas em ordem, respeitando passagens e altura não descendente; posiciona o ator no último tile alcançável, aplica o dano elemental e a apresentação do ator avança tile a tile. A cadência visual usa 0,08 s/tile (a duração já usada pela apresentação da bola no remake); esse valor de timing é adaptação, não constante extraída da ROM. Fontes: `glacier/create_facing_offset_object.c` e `glacier/update_moving_item_effect.c`.
+- CODE_INDEX regenerado e `git diff --check` passou. Graphify falhou com `uv trampoline failed to canonicalize script path`; Unity CLI não está disponível e o MCP não listou uma instância acessível após atualizar o status. Sem testes, Play Mode, build ou saves nesta tarefa. Próximo: compilar e verificar fixture isolada com spawn ocupado, alvos das duas facções, bloqueio/degrau e animação sincronizada.
+
+## 2026-12-16 — Tyrant, Naplass, resistência a status e MP dos chefes
+- **Tyrant furioso** ataca quem estiver mais perto, amigo ou inimigo, nas duas torres (`HuntsMonsters`). Um Tyrant familiar furioso, sem inimigo ao alcance, ataca o Koh ou o outro familiar ao lado por 8 MP (`TryBerserkFriendlyStrike`).
+- **Naplass** recupera 1 HP por turno dormindo e sempre acorda ao ser atingido, a tempo de responder no mesmo turno (AD_Maths 2.14).
+- **Resistência (regra do dono, não original):** `TowerGameController.StatusResistance.cs`. Quando um status ruim acaba, por tempo, item ou cura, a unidade tem 30% de chance de ignorar esse mesmo status por 10 turnos, além do sorteio normal. Não vale para maldição, raiva nem para o cochilo do próprio Naplass.
+- **Chefes** têm 50% a mais de MP (`ApplyBossStats`; Beldo 150).
+- Testes: SpellParity 12649, BossMonsters 689, MonsterAiParity 17134, MonsterMechanics 1 e 2, SecondTowerMonsters 463 e FamiliarCommandPriority passaram. PartyWalking e SequentialTurns falham só no limite antigo de 80 ms da caminhada (95 ms desde os -15% pedidos). Prévias: `Validation/RestaurantSeat/preview.png` e `Validation/PartyVitalsHud/xp-preview.png`.
+
+## 2026-12-16 — Magias nos três gêneros
+- `Validation/SpellParity/Genus.cs` (516): as 15 famílias elementais lançadas por conjuradores de fogo, água e vento, com o id guardado em qualquer gênero, seguem sempre o gênero de quem lança: dano com vantagem, desvantagem e neutro, status, paredes, espelhos, cura e Down. Também cobre magia nativa, bola ensinada, elemento da mistura e monstros selvagens.
+- Nomes corrigidos pelo disco (SLUS 0x41624): `NeaBreath/NeaSled/NeaBrid/NeaRise`, `LeBlind/LeBind/LeSleep`, `LoGrave`. A ficha, a Infusão Mágica e o aprendizado por bola mostravam sempre o nome do gênero base (ex.: DeWall num familiar de fogo, que conhece DeaWall); agora usam `CommandSpellName`.
+
+## 2026-12-16 — Paleta fantasma translúcida para Guy (Codex)
+
+`RetailTownResidentSpriteView.SetSpectralPalette(bool, float)` torna reutilizável nos moradores (incluindo o banco `gy` do Guy) a rampa espectral azul já presente no modo 3 de `AzureResidentCostume`, com opacidade padrão de 62%. A seleção é reaplicada ao trocar de frame e a cor original do `SpriteRenderer` é restaurada ao desligar. Não altera atlas nem ativa Guy fantasma em uma cena globalmente, pois nenhum evento foi especificado. A aparência é uma adaptação do remake, não uma paleta original autenticada. `Documentation/CODE_INDEX.md` regenerado e `git diff --check` passou. Graphify falhou no uv trampoline; Unity CLI/Editor não estavam acessíveis, então compilação e preview Classic/Redesigned ficam pendentes. Nenhum Play, build ou save foi usado.
+
+## 2026-12-16 — Obstáculos originais (fogo, iceberg, tornado e rocha do Volcano)
+- `Tools/extract_spell_obstacles.py` (`--check` confere contra o disco) grava `Resources/Tower/Retail/Obstacles/*.png` + `obstacles.json` a partir da VRAM compartilhada da dungeon.
+- Fábricas em `src/dungeon/actor/position`: DeaRock `create_actor_at_tile` (tabela 0x800E2178, 8 quadros 16x32, 2 ticks, escala 1,5; é uma **chama**, "Wall of Fire", apesar do texto "hot rock"); DeRock `create_actor_sprite_at_tile` (registro 0x800E221C, 24x48, 1,25); DeoRock `create_actor_graphics_at_tile` (0x800DEF08, 16 quadros 32x64, CLUT 0x7E02, escala 1,5 x 2, aditivo); Volcano `create_actor_with_tile_flags` (0x800DEEC0, 32x32, CLUT 0x7E40, rocha de lava).
+- O módulo de cada magia fica em DUNGEON.BIN `0x1834800 + (id - 1) * 0x6000`.
+- `SpellRockView.cs` mostra os originais: fogo e tornado nos dois estilos; iceberg e rocha só no Clássico (o Redesigned mantém os modelos `TowerObstacleArtView`, e a rocha HD do Volcano ganhou brilho de lava, `_Heat`). Tornado usa `NativeAdditiveSprite.shader`.
+- A bola de gelo que o Glacier rola continua sem sprite original. `Validation/SpellParity/Obstacles.cs` e `obstacles.png`.
+
+## 2026-12-16 — Paleta azul Oleem para Mandara (Codex)
+
+Pedido: criar uma variante azul do Mandara com tema Oleem. O banco atual tem três regiões de paleta (corpo vermelho 10–14, ornamentos dourados 2–8, acessórios azuis 18–24). `Tools/build_mandara_oleem_palette.py` gera `Mandara_Lut_oleem_blue.png` 256x4 RGB, interpola cada rampa azul sobre a luminância enemy e mantém a quarta linha identidade; a meta herda a importação da LUT enemy com GUID determinístico. A variante é opcional e pode ser escolhida por `SetHdVariant("oleem_blue")`; encontros não foram alterados. Oleem é tema/adaptação visual, não CLUT original do Mandara. `Validation/MandaraOleemPalette/source.json` registra as cores/hash. Estrutura PNG conferida e `git diff --check` passou; Unity compile/preview GPU não executados (Editor indisponível), sem Play/build/saves.
+
+## 2026-12-16 — Chefes Manoeva (60º) e Mandara (80º) da segunda torre (pedido do dono, não existem no original)
+- `TowerGameController.BossAbilities.cs`; cadastro em `SecondTowerBosses` (`Bosses.cs`). Valem as regras gerais dos chefes (elevador selado até a primeira derrota, imunidades, HP x3 limitado a 255, MP x1,5, dano máximo de 34% por golpe).
+- **Manoeva:** todo golpe ou magia a que ela sobrevive cria duas cópias (casas livres vizinhas, limite de 32 unidades). As cópias têm a aparência e o nível dela e metade do HP que ela ainda tem; são Manoevas comuns. Ela não perde HP ao copiar. Golpe com a Vital Sword ("Live Sword" no pedido) não cria cópias. Paleta `Manoeva_Lut_boss` (carmesim, cores do remake, `Tools/build_manoeva_boss_palette.py`).
+- **Mandara:** SpineWall, com alguém alinhado a até 6 casas e caminho livre: 1 em 3 turnos, 12 MP (custo do Grave). Percorre 6 casas em linha reta até a primeira parede. Casa livre ganha uma vinha de 60 de HP (obstáculo inerte como a pedra do Volcano; não nasce sobre itens nem no elevador). Quem está na linha, de qualquer lado, leva o dano do LaGrave (poder 24, fogo, nível do chefe) e fica 3 turnos sem andar, mas pode fazer o resto; ser tirado da casa solta. Koh tentando andar não gasta turno.
+- `IsHeldByVine` zera o passo em `AddIntent`. Familiares só atacam vinhas se não houver outro inimigo. Visual `SpineVineView.cs` (malha do remake, nos dois estilos). Paleta `oleem_blue`.
+- Frequência, MP, HP das cópias e cores são escolhas do remake. `Validation/BossAbilities/Validate.cs` (1161) passou; não testado em partida.
+
+## 2026-12-16 — Arte HD do tornado e da rocha de lava; tile de lava nos dois estilos (Codex)
+
+- `Resources/Reimagined/Tower/Retail/Obstacles/Tornado.png` é uma reconstrução pintada por código local, guiada pelo recorte alfa dos 16 cels originais. Os cels passam de 32×64 para 128×256 (folha 2048×256); `obstacles.json` na mesma pasta atualiza x/y/width/height e compensa `scaleX/scaleY` por 4. Os 16 tempos de 2 ticks, pivô relativo, transparência e shader additive são preservados. O recurso Classic original não foi sobrescrito.
+- `Resources/Reimagined/Tower/Obstacles/Rock.png` agora mostra basalto escuro com fissuras incandescentes na malha do Volcano; o shader existente `_Heat` permanece responsável pelo brilho/pulso. O PNG anterior e sua `.meta` estão em `ArtExperiments/VolcanoTowerArt/Before/` para restauração. A rocha Classic original em `Tower/Retail/Obstacles/VolcanoRock.png` permanece intacta.
+- Tile independente: `Tower/Retail/Obstacles/VolcanoLavaTile.png`, 32×32 Classic e 256×256 no overlay Redesigned, com importação Point/Repeat para Classic e Bilinear/mipmaps/Repeat para HD. Não foi ligado a um andar, pois não há mapeamento de piso vulcânico nos temas de torre existentes.
+- Gerador reprodutível: `Tools/build_volcano_tower_art.py` chama `Tools/build_volcano_tower_art.ps1` (PowerShell/.NET System.Drawing, sem bibliotecas Python externas). Preview e hashes: `ArtExperiments/VolcanoTowerArt/`. A sessão Higgsfield exigia reautenticação e não havia chave local para o imagegen; por isso a arte é uma interpretação procedural, não gerada por modelo e não uma extração original.
+- Integridade estática: cels/alpha/catalog, dimensões (2048×256, 512×512, 32×32 e 256×256), bordas do tile, GUIDs/metadados e backup conferidos; `Tools/build_code_index.py` atualizou o índice e `git diff --check` passou. O Graphify falhou no `uv trampoline`; não houve compilação/preview GPU no Editor, Play, build ou alteração de saves. Pendente: compilar e inspecionar tornado e material `_Heat` no Editor parado; tile segue como recurso separado.
+
+## 2026-12-16 — Snowman e Ifrit HD
+Tools/build_snowman_ifrit_palettes.py gera LUTs opcionais white_blue e white_red (braços coloridos e corpo branco) e brown (castanho e âmbar). Sem mudança de encontros. Unity indisponível para prévia.
+
+## 2026-12-16 — Lava fluida
+Tools/build_volcano_tower_art.ps1 gera VolcanoLavaTile em 32 e 256 px com ruído periódico deformado. Bordas iguais nos dois eixos, prévias Lava-*-grid.png em ArtExperiments/VolcanoTowerArt. Texturas estáticas sem atribuição a andares. Sem Unity.
+
+## 2026-12-16 — Snowmen 90F
+Bosses/SnowBoss, Movement, SequentialTurns, EnemyTheft, SpeciesActions e ItemEffects. Dupla nível 91, vitória conjunta persistente, salto em vez da ação a cada 4/5 turnos dentro da sala, destinos após movimentos. Escolha de balanceamento de 25% por tentativa para bola alinhada a 2–8 e 25% para bloco fixo a distância 2 se não lançou bola. Roslyn sem erros nos sete arquivos. Compilação global externa sem pacotes UI/Input, sem Play. Graphify falhou no uv.
+
+## 2026-12-16 — Guy, chefe do 100º andar da segunda torre (pedido do dono, não existe no original)
+- `TowerGameController.GuyBoss.cs`; cadastro em `SecondTowerBosses`. Espécie nativa `GUY` (0x30), nível 99, ATQ 210, DEF 215, sprites de morador `gy` com `SetSpectralPalette` (azul translúcido). Golpes físicos usam o clipe `attack` montado com os cels de ação já presentes no banco HD; magias mantêm `action_04`.
+- **HP 700 / MP 500:** não cabem no byte do registro. O HP vive em `CreatureState.Health` (`MonsterMaxHealth(actor)` dá o máximo real; o limite de 34% por golpe vira 238). O MP é 250 com todos os custos pela metade (`ConservedMpCost`).
+- **Três gêneros:** `UnitElement` devolve os três bits; pela fórmula original, qualquer elemento tem vantagem sobre ele. Ao lançar magia usa o elemento da própria magia (`CastElement`). Nos dados extraídos, o Hikewne aparece sem gênero; não foi alterado.
+- Seraphim (subtipos 11 e 12) causa o dobro. Mudança de nível não tem efeito nele.
+- **Turnos** (contam quando ele percebe o Koh): no 5º teleporta 4 casas para trás (menos, se não houver espaço); no seguinte, se o Koh estiver em linha livre, golpe de 30 fixos ou fruta de 40 HP (50% cada; sem ferimento, sempre o golpe); fora de linha, fruta. Lavagem cerebral em familiar à vista até 6 casas: 1 em 4 turnos, acerto do Blume. Magias DeoWall, DeaMirror, Breath, LoGrave e LoBlind: 1 em 2 turnos (`SpellOdds`).
+- **Despedida:** `BeldoScene.Farewell`, no fim do turno da derrota: vira para o Koh, ajoelha (`gy_kneel`, só de perfil), fala, e some em 1,8 s. Música MemoriesOfHerosFather durante a cena. Se o Koh cair no mesmo turno não há cena.
+- `Validation/GuyBoss/Validate.cs` (759) passou; a cena não foi vista em partida.
+
+## 2026-12-16 — Ifrit 70F
+IfritBoss, Bosses, BossAbilities, Movement e ClearGenerated. Rain Fire usa 8 MP pelas regras de espécie, exige Koh na mesma sala ou corredor conectado, até oito marcas. Impacto no fechamento do turno seguinte com poder da Pillar Ball (id 4, Rise), depois lava persistente 35 por turno até trocar de andar. Chefe marrom 73. Validation/Ifrit70/check.ps1 executou 100 sementes com substitutos para gráficos e cálculo do dano. Roslyn sem erros nas parciais da mecânica. Compilação externa incompleta por pacotes Input/UI. Graphify falhou no uv, Unity só expôs status.
+
+## 2026-12-16 — 100º andar da segunda torre: arena do Guy (pedido do dono)
+- `RetailTowerFloor.CreateGuyArena()`: planta da arena do Beldo (layout 1: sala 17x17, passarela de 3 casas, chegada 5x5) sem o vão central, montada com os tiles do 1º andar (geometry_2b / tiles_t2): xadrez 61/62 com borda 49/50, rosetas 41–48, emblema 16–40 no centro, passarela com tapete 65–70, braseiros 111 nos cantos externos (casas fechadas). Não é um layout do disco.
+- Andar interno 140 = `TowerFloorRules.GuyFloor`: só o Guy, no centro (`BossEncounter.Cell`); sem monstros, reforços, itens, armadilhas ou ovos. Câmera girada 180° e minimapa inteiro, como no 40º.
+- Elevador em (32, 26): selado até a primeira derrota do Guy; depois "Subir" toca a subida normal e `CompleteElevatorAscent` termina em `ReturnToTown(true)`. Os andares com final 9 continuam com "Sair da torre".
+- `Validation/GuyArena/Validate.cs` (300) e `preview.png`; não testado em partida.
+
+## 2026-12-16 — Nyuel preto, chefe do 50º andar da segunda torre (pedido do dono, não existe no original)
+- `TowerGameController.NyuelBoss.cs`; nível 53, HP 255, MP 120, regras gerais dos chefes (elevador selado até a primeira derrota).
+- **Cura:** magia própria dele (DeHeal, cerca de 31 HP) com menos de 60% do HP, em 1 de cada 3 turnos.
+- **Dois tiles:** só ao andar; o segundo passo é planejado a partir do primeiro (pode virar) e para ao lado do alvo. Usa `_thiefFollowUps`/`ApplyFastMovement`, como a fuga dos ladrões. Continua com uma ação por turno, mesmo com Speed (`TakesQuickMonsterTurn`); Slow ou uma vinha tiram o passo duplo.
+- **Paleta preta:** `Nyuel_Lut_black.png` (HD, `Tools/build_nyuel_black_palette.py`) e `MonsterPalettes.NyuelBlack` (Clássico). Novo: `BossEncounter.ClassicPalette` + `MonsterTurnSpriteView.SetClassicPalette` dão cores próprias por índice a qualquer chefe no Clássico. As duas listas de cores devem ficar iguais.
+- `Validation/NyuelBoss/Validate.cs` (1300) e `preview.png`; não testado em partida.
+
+## 2026-12-16 — Cor do clarão de golpe crítico (pedido do dono)
+- `CombatOutcomes.cs`: clarão branco quando Koh, familiar ou aliado de ovo acerta o crítico; vermelho só quando um inimigo acerta (`_criticalFlashRed`). Mesma duração e força nos dois. Vale nos dois estilos.
+
+## 2026-12-16 — Ícones do minimapa mais escuros (pedido do dono)
+- `MiniMap.cs`: todas as marcas saem 30% mais escuras (`MapMarkerShade`) e o Koh usa um verde fundo, para não sumir no piso verde. Opacidade mínima da pulsação 30% → 45%; armadilha ativa 50% → 65%.
+## 2026-12-16 — Reconciliação de checkpoints do HANDOFF (Codex)
+
+Auditei os checkpoints antigos de fluidez/CrispText, seletor de idiomas, preview HD do Beldo, recuperação de interiores e plantas da clínica contra as entradas posteriores de validação. Também encerrei o rascunho de geração do braço do Beldo, que foi substituído pelo banco instalado e pelo preview validado. As tarefas foram marcadas completas nos checkpoints porque os registros posteriores documentam compilação, fixtures e/ou preview aprovados. Não executei esses testes novamente nesta auditoria: o Unity CLI não está disponível no PATH e a sessão não expôs chamadas de execução do Editor. Os itens principais continuam `needs test` quando ainda pedem percurso em jogo, WebGL ou aparelho; esses testes manuais não foram declarados concluídos. Naquela auditoria a SpineWall aguardava a ferramenta de imagem; as artes foram geradas e integradas em 16/12 (ver nota abaixo).
+
+## 2026-12-16 — Desempenho dos chefes da segunda torre
+- **Streaming:** nenhum chefe tem arquivo próprio em StreamingAssets. Todos usam o atlas e a máscara da espécie; as paletas são LUTs de 0,2 a 3 KB em Resources (20 KB no total). Manter assim: cor nova = LUT, nunca atlas novo. Guy usa `gy`/`gy_kneel`, que já estão no pacote base.
+- **Subida de andar:** `PrepareElevatorDestinationArt` já pede a arte do chefe do próximo andar; não pede mais monstros ao subir para o 100º nem ao sair dele.
+- **Vinhas:** `SpineVineView` compartilha 4 formas + laço e um material (antes malha e material por vinha), pré-criados ao montar o andar da Mandara, e desliga o `Update` ao terminar de crescer.
+- **Laços:** `IsBoss` sai na hora em andar sem chefe; `TickVineHolds` sai sem laços ativos.
+- **Guy:** a pose ajoelhada é alugada (`LoadForOwner`) e liberada com o andar.
+- Limites que já contêm o resto: 32 unidades por andar (cópias da Manoeva e vinhas contam) e MP do Ifrit (cada chuva deixa no máximo 8 casas de lava). Medição: `Validation/BossAbilities/Perf.cs`.
+
+## 2026-12-16 — Leituras do save em memória e Cristal de Vento arremessado
+- `TownSaveVariables`: em Play, os inteiros/booleanos da cidade ficam em memória (`ReadInt`). Uma leitura de PlayerPrefs custa ~20 µs no Windows (registro) e a cidade fazia cerca de 11 por quadro (moinhos, hora do dia, estágio da Nico). Toda gravação de chave `ad_town_` tem de passar por essa classe; em Edit Mode lê sempre o PlayerPrefs. `Capture` agora também guarda a palavra de flags com só o bit 31 ligado (antes era perdida).
+- Medido e mantido: as varreduras de `WallFade`/`LightPools` custam no máximo 0,06 ms com 250 objetos (`Validation/BossAbilities/ScanCost.cs`).
+- **Cristal de Vento arremessado num monstro não o teleporta** (original): o callback do cristal 3 é `apply_return_magic_item` (0x800C0230); arremessado (tipo 0xD) vai para o golpe comum de item (poder 4). Quem remove o alvo é a fruta Oleem (`use_return_magic`, 0x800C2624). O port já faz assim.
+- `EnsureTitleBackground` não inicia corrotina com o controlador desligando (erro ao sair do Play durante a abertura).
+
+## 2026-12-16 — Arte da SpineWall e Rain Fire via Adobe
+
+- Adobe Firefly gerou e removeu o fundo de 14 texturas: Classic e Redesigned para a parede de espinhos, laço de prender, rachadura/trilha de chão, broto, quebra, marca do Rain Fire e tile de lava. Source URNs e caminhos em `Documentation/SpineWallRainFireArt.md`.
+- `SpineVineView` usa os sprites estilo-aware e mantém a malha provisória como fallback. A trilha aparece durante a progressão existente de 0,06 s/casa; o broto cede à parede em 0,3 s; a vinha quebrada permanece 0,28 s antes de sair. Seed espelha e varia ligeiramente a altura. `TowerGameController.Movement.RetireTowerHitView` chama a quebra quando a vinha perde HP.
+- `TowerGameController.IfritBoss` usa os novos avisos de piso e lava em ambos os estilos, com fallback aos visuais prévios. Oito casas, 8 MP, cooldown, dano, turno de impacto e dano periódico de lava não mudaram.
+- Importação alfa validada: Classic Point/sem mip/256 px; Redesigned Bilinear/com mip/512 px. Unity 6000.6.7f1 recompilou sem erros e Console atual reportou 0 erros/0 avisos. `CODE_INDEX.md` regenerado. Graphify `query` e atualização falham no uv trampoline. Sem Play/build/save; falta conferir occlusão, tamanho e legibilidade num preview de cena parado.
+
+
+## 2026-12-16 — Clipe de ataque físico do Guy com a folha HD existente (Codex)
+- Feedback do dono rejeitou a prancha genérica criada anteriormente. Ela foi removida e não foi integrada.
+- `gy.json` Classic e `Reimagined/gy.json` agora expõem `attack` em oito direções, formado somente por cels 35–49 que já existiam na folha HD aprovada. Três quadros por direção, total de 32 ticks; não altera atlas, escala, pivôs nem clipes originais. `QueueMonsterSpriteAction` passa `casting` para `PresentGuyAction`: golpes físicos usam `attack`; magias continuam em `action_04`.
+- Prévia dos cels selecionados: `ArtExperiments/GuySilhouetteHD/attack-clip-preview.png`. IDs em `ArtExperiments/GuySilhouetteHD/frames35-49-labeled.png`. A vista de costas é uma carga/avanço da própria folha existente, não uma pose de soco nova. Isto reaproveita arte aprovada; não afirma ter desenhado cels novos.
+- JSON validado: 8 direções, índices dentro de 60 quadros e duração de 32 ticks em Classic/HD. Unity 6000.6.7f1 terminou compilação pelo Editor com 0 erros/0 avisos atuais; `git diff --check` passou. Sem Play, build ou saves. Graphify `query` ainda falha no uv trampoline. Próximo: conferir no Editor parado o golpe físico nas 8 direções e assegurar que magias continuam usando `action_04`.
+
+## 2026-12-16 — Montagem da cidade mais leve (CPU e RAM)
+- A cidade é remontada a cada saída de interior e volta da torre. `RemoveHalWell`, `CutBuiltLots` (nova, separada de `ApplyTownConstruction`) e `RepairCherrlWindowFacade` usam a matriz do objeto em vez de uma chamada nativa por vértice, só copiam a lista de triângulos quando algo sai, e destroem a cópia do mapa que substituem (`ReleaseTownMeshCopy`). Antes ficavam 5 cópias inteiras (102 mil vértices cada) além da visível; agora nenhuma.
+- `TownUvPatches` (novo): cerca e poço guardam só os vértices que mudam e editam a malha visível. Corrige também a troca de estilo na cidade, que atualizava uma cópia fora da tela.
+- Ao criar outro reparo no mapa: editar a malha visível se `IsTownMeshCopy`, ou trocar e chamar `ReleaseTownMeshCopy`.
+- `Validation/TownBuildCost/Measure.cs`: hash de todos os triângulos e UVs, idêntico ao de antes.
+- **Avaliado e não feito:** comprimir `tiles_vNN` (16,8 MB cada na GPU, um por vez): DXT5 altera visivelmente 16% dos pixels; BC7 fica bom, mas aumenta o download em ~9 MB. PNGs de StreamingAssets já estão no mínimo sem perda.
+
+## 2026-12-16 — Coleta de lixo e handlers do celular
+- **Texturas HD:** `RentDecodeBuffer` reutiliza um buffer (até 12 MB; o maior atlas tem 11,2) em vez de alocar um por textura. No navegador o coletor não roda no meio do quadro, então cada array novo fazia a memória da aba crescer. A decodificação fatiada (celular) lê o buffer por vários quadros: com `_softJob` ativo nunca entregar o compartilhado. `raw` pode ser MAIOR que `rawBytes`.
+- **Alocações por quadro:** nome do Koh (`GetString` em memória durante o Play), fecho da checagem da piscina, chave dos ícones de toque, largura do ouro, `FindEggSpecies`/`UnitProfile` sem lambda. O que sobra no HUD é 1 alocação do IMGUI por texto desenhado.
+- Regra: não pôr lambda que captura variável dentro de método chamado por quadro (o fecho é alocado na entrada do método, mesmo sem usar); separar em outro método, como `BeginMiaPoolDate`.
+- **Celular:** `CollectGarbageBehindFade` coleta com a tela coberta nas trocas de área/andar; `ReleaseIdleMemory` (aviso de memória baixa e `EnterBackground`) solta pré-cargas e atlas fora de uso; girar o aparelho solta os controles presos.
+- **Página web:** aviso com botão de recarregar quando o navegador encerra os gráficos (`webglcontextlost`, 5 idiomas), sem seleção de texto/menu de toque longo/rolagem elástica, pinça do iOS antigo não amplia a página, tela cheia só é pedida onde existe.
+- `Validation/MobileGc`: `Measure.cs` (métodos por quadro), `Gui.cs` (HUD, grava `gui.txt`), `Decode.cs` (pixels idênticos), `context.js` (Node).

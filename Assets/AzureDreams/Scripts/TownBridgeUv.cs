@@ -27,7 +27,7 @@ namespace AzureDreamsReimagined
         private static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
         private readonly List<Patch> _patches = new();
 
-        internal void Configure(GameObject town)
+        internal void Configure(GameObject town, Action<Mesh> release = null)
         {
             if (_patches.Count != 0 || !town) return;
             foreach (var filter in town.GetComponentsInChildren<MeshFilter>(true))
@@ -47,6 +47,7 @@ namespace AzureDreamsReimagined
                 if (!sourceMasonry) continue;
 
                 var vertices = source.vertices;
+                var toWorld = filter.transform.localToWorldMatrix;
                 var nativeUv = source.uv;
                 if (vertices.Length == 0 || nativeUv.Length != vertices.Length) continue;
                 var classic = new int[source.subMeshCount][];
@@ -63,6 +64,7 @@ namespace AzureDreamsReimagined
                 var extraUv = new List<Vector4>[7];
                 for (int channel = 1; channel < 8; channel++)
                 {
+                    if (!source.HasVertexAttribute(VertexAttribute.TexCoord0 + channel)) continue;
                     var values = new List<Vector4>();
                     source.GetUVs(channel, values);
                     if (values.Count == vertices.Length) extraUv[channel - 1] = values;
@@ -86,9 +88,9 @@ namespace AzureDreamsReimagined
                     for (int t = 0; t + 2 < triangles.Length; t += 3)
                     {
                         int a = triangles[t], b = triangles[t + 1], c = triangles[t + 2];
-                        Vector3 wa = filter.transform.TransformPoint(vertices[a]);
-                        Vector3 wb = filter.transform.TransformPoint(vertices[b]);
-                        Vector3 wc = filter.transform.TransformPoint(vertices[c]);
+                        Vector3 wa = toWorld.MultiplyPoint3x4(vertices[a]);
+                        Vector3 wb = toWorld.MultiplyPoint3x4(vertices[b]);
+                        Vector3 wc = toWorld.MultiplyPoint3x4(vertices[c]);
                         if (!IsBridgeMasonryFace(materialName, wa, wb, wc, nativeUv[a], nativeUv[b], nativeUv[c]))
                         {
                             classicSubmesh.Add(a); classicSubmesh.Add(b); classicSubmesh.Add(c);
@@ -122,9 +124,8 @@ namespace AzureDreamsReimagined
                 for (int channel = 1; channel < 8; channel++)
                     if (extraUv[channel - 1] != null) mesh.SetUVs(channel, extraUv[channel - 1]);
                 mesh.subMeshCount = source.subMeshCount + 1;
-                for (int sub = 0; sub < source.subMeshCount; sub++) mesh.SetTriangles(classic[sub], sub, false);
-                mesh.SetTriangles(Array.Empty<int>(), source.subMeshCount, false);
-                mesh.RecalculateBounds();
+                if (mesh.indexFormat != source.indexFormat) // the copy keeps its indices otherwise; Refresh sets the bridge ones
+                    for (int sub = 0; sub < source.subMeshCount; sub++) mesh.SetTriangles(classic[sub], sub, false);
 
                 var masonryMaterial = new Material(sourceMasonry)
                 {
@@ -149,6 +150,7 @@ namespace AzureDreamsReimagined
                 });
                 filter.sharedMesh = mesh;
                 renderer.sharedMaterials = expandedMaterials;
+                release?.Invoke(source); // destroyed when it was one of the game's own copies
             }
             Refresh();
         }
@@ -229,8 +231,9 @@ namespace AzureDreamsReimagined
             foreach (var patch in _patches)
             {
                 if (!patch.mesh) continue;
+                // Only the few masonry surfaces differ between the styles (the others share one array).
                 for (int sub = 0; sub < patch.classicTriangles.Length; sub++)
-                    patch.mesh.SetTriangles(redesigned ? patch.redesignedTriangles[sub] : patch.classicTriangles[sub], sub, false);
+                    if (patch.classicTriangles[sub] != patch.redesignedTriangles[sub]) patch.mesh.SetTriangles(redesigned ? patch.redesignedTriangles[sub] : patch.classicTriangles[sub], sub, false);
                 patch.mesh.SetTriangles(redesigned ? patch.masonryTriangles : Array.Empty<int>(), patch.classicTriangles.Length, false);
                 patch.mesh.RecalculateBounds();
                 if (patch.masonryMaterial)
@@ -249,7 +252,7 @@ namespace AzureDreamsReimagined
         {
             foreach (var patch in _patches)
             {
-                if (patch.filter && patch.filter.sharedMesh == patch.mesh)
+                if (patch.original && patch.filter && patch.filter.sharedMesh == patch.mesh)
                 {
                     patch.filter.sharedMesh = patch.original;
                     if (patch.filter.TryGetComponent<Renderer>(out var renderer)) renderer.sharedMaterials = patch.originalMaterials;

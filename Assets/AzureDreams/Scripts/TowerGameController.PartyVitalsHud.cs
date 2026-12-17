@@ -61,8 +61,7 @@ namespace AzureDreamsReimagined
             // On-screen mobile controls keep their original tap/hold handlers, press effect and coin flip.
             if (_mobileControls && OnScreenButtonsEnabled) return;
             Rect button = PartyQuickAiRect(card);
-            var icon = SettingsGearVisual.IconSprite(CollarIconName(actor)) ??
-                SettingsGearVisual.IconSprite(CollarWaiting(actor) ? "wait" : "follow");
+            var icon = SettingsGearVisual.IconSprite(CollarIconName(actor));
             if (icon) DrawItemSprite(button, icon);
             else DrawInventoryFittedText(button, CollarWaiting(actor) ? "II" : ">", _bodyStyle);
             bool enabled = GUI.enabled;
@@ -134,6 +133,9 @@ namespace AzureDreamsReimagined
             if (!koh)
                 DrawPartyVitalsBar(new Rect(left, card.y + 44f, barWidth, 10f), PartyGaugeFraction(cache, actor, true, actor.CurrentMp, actor.MaxMp, Time.unscaledTime),
                     new Color(.35f, .80f, 1f));
+            // Experience towards the next level, below MP (Koh has no MP, so it takes that place).
+            DrawPartyVitalsBar(new Rect(left, card.y + (koh ? 44f : 60f), barWidth, 8f),
+                PartyExperienceFraction(cache, actor, Time.unscaledTime), new Color(1f, .86f, .16f));
             if (!koh && actor.Hp > 0) DrawPartyQuickAi(card, actor, cache);
         }
 

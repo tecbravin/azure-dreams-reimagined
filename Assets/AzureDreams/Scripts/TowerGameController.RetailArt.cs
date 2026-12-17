@@ -38,7 +38,8 @@ namespace AzureDreamsReimagined
 
         private Sprite ResolveItemDisplaySprite(int kind, int subtype, bool allowRedesigned)
         {
-            if (kind == Items.Kind.Wand && subtype == ArchmageWandSubtype) return ArchmageWandIcon();
+            if (kind == Items.Kind.Wand && subtype == ArchmageWandSubtype && ArchmageWandIcon() is { } archmage && archmage)
+                return archmage;
             if (kind == QuestItemKind && subtype == OctopusDumplingId)
             {
                 var redesigned = allowRedesigned ? ReimaginedItemSprite("dumplings") : null;
@@ -87,6 +88,8 @@ namespace AzureDreamsReimagined
                 Items.Kind.Trap => "trap",
                 _ => InventoryText.IconName(kind, subtype)
             };
+            // No Archmage Wand art exists yet: it uses the common wand picture (floor, bag and shops).
+            if (name == "archmage_wand") return "wand";
             return string.IsNullOrEmpty(name) && slot < GroundIconNames.Length ? GroundIconNames[slot] : name;
         }
 
@@ -240,14 +243,19 @@ namespace AzureDreamsReimagined
         }
 
         private GUIStyle _compactGoldStyle;
+        private float _compactGoldWidth;
 
         private void DrawRetailTowerHud(float width, float height)
         {
             DrawPartyVitalsHud(width);
             var safeBottom = GUI.matrix.inverse.MultiplyPoint(new Vector3(0f, Screen.height - Screen.safeArea.yMin));
             float footerY = Mathf.Min(height, safeBottom.y) - 43f;
-            _compactGoldStyle ??= new GUIStyle(_bodyStyle) { padding = new RectOffset(), margin = new RectOffset(), wordWrap = false };
-            float goldWidth = Mathf.Max(96f, _compactGoldStyle.CalcSize(new GUIContent("888888")).x + 30f);
+            if (_compactGoldStyle == null)
+            {
+                _compactGoldStyle = new GUIStyle(_bodyStyle) { padding = new RectOffset(), margin = new RectOffset(), wordWrap = false };
+                _compactGoldWidth = Mathf.Max(96f, _compactGoldStyle.CalcSize(new GUIContent("888888")).x + 30f);
+            }
+            float goldWidth = _compactGoldWidth;
             float groupWidth = 74f + 6f + goldWidth;
             float groupX = (width - groupWidth) * .5f;
             // The footer stays centered when the virtual controls switch handedness.
@@ -276,6 +284,7 @@ namespace AzureDreamsReimagined
         private static void DrawDialogueFrame(Rect rect, bool dialoguePole = false, bool pageCorner = false)
         {
             if (Event.current.type != EventType.Repaint || rect.width <= 0f || rect.height <= 0f) return;
+            if (MobileControlsOverlay.CollectMenuCover) MobileControlsOverlay.AddMenuCover(MobileGuiScreenRect(rect));
             if (HasRetailHudFrames)
             {
                 DrawHudFill(rect, WindowDesignSystem.Background);

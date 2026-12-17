@@ -603,6 +603,7 @@ namespace AzureDreamsReimagined
 
             if (Combat.HasStatus(actor, StatusId.CONFUSION))
                 return PlanConfusedFamiliar(actor, from, kohDestination, reserved, otherDestination);
+            if (TryBerserkFriendlyStrike(actor, from, kohDestination)) return (Vector2Int.zero, -1);
             if (!IsSubmerged(actor) && TryPlanMeatWalk(actor, from, move => CanTowerStep(from, move) &&
                     FamiliarOrderCellOpen(actor, from + move, kohDestination, reserved, otherDestination), out var meatStep))
                 return (meatStep, -1);
@@ -721,7 +722,8 @@ namespace AzureDreamsReimagined
                 bool eligible = reachable || (aggressive
                     ? room == ActorRoomAt(candidate.Cell) && (room >= 0 || distance < 4)
                     : distance < 3);
-                int score = distance * 2 + (reachable ? 0 : 1);
+                // A vine is only worth a blow when nobody else is around.
+                int score = distance * 2 + (reachable ? 0 : 1) + (IsVine(candidate.Actor) ? 1000 : 0);
                 if (!eligible || score >= bestScore) continue;
                 best = i;
                 bestScore = score;
@@ -731,13 +733,15 @@ namespace AzureDreamsReimagined
 
         private int FindAdjacentFamiliarEnemy(Vector2Int from)
         {
+            int vine = -1;
             for (int i = 0; i < _creatures.Count; i++)
             {
                 var candidate = _creatures[i];
-                if (candidate.Health > 0 && !IsSubmerged(candidate.Actor) && CanStrike(from, candidate.Cell))
-                    return i;
+                if (candidate.Health <= 0 || IsSubmerged(candidate.Actor) || !CanStrike(from, candidate.Cell)) continue;
+                if (!IsVine(candidate.Actor)) return i;
+                vine = i;
             }
-            return -1;
+            return vine;
         }
 
         private bool FamiliarOrderCellOpen(ActorRecord actor, Vector2Int cell, Vector2Int kohDestination,
@@ -799,9 +803,14 @@ namespace AzureDreamsReimagined
             if (purpose == FamiliarMagic.Ward)
             {
                 if (family == 15) return !Combat.HasStatus(_playerActor, StatusId.DAMAGE_GUARD) && Cast(_playerActor, _playerCell);
-                if (family == 5) return !Combat.HasStatus(actor, WallProtectionStatus(spell)) && Cast(actor, from);
-                if (family == 6) return _reflectionTurns == 0 && Cast(actor, from);
-                return false;
+                if (family is not (5 or 6)) return false;
+                // Koh first when he stands in a clear line, then the caster itself.
+                if (kohKnown && IsAligned(from, _playerCell) && FamiliarHasSight(from, _playerCell, true) && !Warded(_playerActor))
+                    return Cast(_playerActor, _playerCell);
+                return !Warded(actor) && Cast(actor, from);
+
+                bool Warded(ActorRecord unit) => family == 5
+                    ? Combat.HasStatus(unit, WallProtectionStatus(spell)) : SpellMirrorTurns(unit) > 0;
             }
             if (purpose == FamiliarMagic.Heal)
             {
@@ -837,7 +846,7 @@ namespace AzureDreamsReimagined
                 var direction = cell == from ? _towerFacing : cell - from;
                 QueueMonsterSpriteAction(view, direction, casting: true);
                 int element = UnitElement(actor);
-                bool reflected = target != actor && MonsterMirrorActive(target);
+                bool reflected = target != actor && purpose != FamiliarMagic.Ward && SpellMirrorActive(target, element);
                 QueueSpellCue(spell, element, from, reflected ? from : cell, reflected ? cell : null);
                 _spellImpactAction += () => ResolveCrystalBall(spell, element, actor, reflected ? actor : target, from,
                     reflected ? from : cell, direction, from, level);

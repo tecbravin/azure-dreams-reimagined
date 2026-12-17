@@ -54,6 +54,8 @@ namespace AzureDreamsReimagined
                 case MonsterSpecies.ZU:
                     return facing && !Combat.HasStatus(target, StatusId.PARALYSIS) && RollSpeciesAiOnce(actor, 2) &&
                         QueueZuRoar(actor, view, toTarget, target);
+                case MonsterSpecies.MANDARA when target != null && TryQueueSpineWall(actor, view, from, targetCell):
+                    return true;
                 case MonsterSpecies.MANDARA:
                     return facing && !Combat.HasStatus(target, StatusId.CONFUSION) && RollSpeciesAiOnce(actor, 16) &&
                         QueueMandaraSpin(actor, view, from, new SpeciesTarget(target, targetCell));
@@ -276,7 +278,7 @@ namespace AzureDreamsReimagined
 
         private bool QueueAnorexia(ActorRecord caster, GameObject view, Vector2Int direction, ActorRecord target)
         {
-            int level = caster.Level;
+            int level = target.Level; // request_random_slot_effect.c reads the victim's level
             if (!QueueSpeciesAbility(caster, view, direction, 4, 0x708, true, () =>
                     InflictByLuck(target, StatusId.ANOREXIA, 16, level / 4 + 32 + RollSpawnRange(4),
                         "lost its appetite", "perdeu o apetite"))) return false;
@@ -318,9 +320,10 @@ namespace AzureDreamsReimagined
             if (target.Hp == 0) return;
             string name = TowerCombatName(target);
             int luck = TargetLuck(target);
+            _statusShruggedOff = false;
             if ((luck <= 0 || RollSpawnRange(luck) < limit) && InflictSpeciesStatus(target, status, turns))
                 AddSpeciesMessage(T($"{name} {english}!", $"{name} {portuguese}!"));
-            else AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
+            else if (!_statusShruggedOff) AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
         }
 
         private int TargetLuck(ActorRecord target) => target == _playerActor && _area == Area.Tower
@@ -360,7 +363,7 @@ namespace AzureDreamsReimagined
         private bool TryMonsterSelfHeal(CreatureState creature)
         {
             var actor = creature.Actor;
-            if (!CanCastMagic(actor) || !NeedsHealing(creature.Health, actor.MaxHp, actor.Level)) return false;
+            if (!CanCastMagic(actor) || (!NeedsHealing(creature.Health, actor.MaxHp, actor.Level) && !NyuelBossWantsHealing(creature))) return false;
             int spell = WildSpell(actor);
             int family = SpellFamily(spell);
             if (family is not (8 or 9)) return false;
@@ -374,7 +377,7 @@ namespace AzureDreamsReimagined
             {
                 int index = CreatureIndexOf(actor);
                 if (index < 0) return;
-                AdjustItemHealth(actor, family == 9 ? actor.MaxHp : 20);
+                AdjustItemHealth(actor, SpellHealing(SpellForElement(spell, UnitElement(actor)), actor.Level, actor.Hp));
                 actor.Hp = StatByte(_creatures[index].Health);
                 AddSpeciesMessage(T($"{TowerCombatName(actor)} healed itself.", $"{TowerCombatName(actor)} se curou."));
             }));
@@ -420,7 +423,7 @@ namespace AzureDreamsReimagined
         {
             var view = actor == _familiarActor ? _familiar : _blueCollarAlly?.View;
             QueueMonsterSpriteAction(view, cell - from, targetHeight: TowerTileHeight(cell) - TowerTileHeight(from));
-            SpendMonsterMp(actor, 256);
+            SpendMonsterMp(actor, IsBerserk(actor) ? BerserkMp * 256 : 256);
             var ally = _thrownEggs.Find(other => other.Actor != actor && other.View && other.Turns > 0 && other.Cell == cell);
             var target = cell == kohCell ? _playerActor :
                 _familiar && actor != _familiarActor && cell == _familiarCell ? _familiarActor : ally?.Actor;
@@ -583,6 +586,11 @@ namespace AzureDreamsReimagined
             return true;
         }
 
+        // glacier/find_nearby_eligible_entry.c accepts eligible actors of either faction and excludes
+        // the four wall species (0x33..0x36); the moving-effect callback also rejects submerged actors.
+        private bool CanIceBoulderPush(ActorRecord actor) => actor != null &&
+            (actor.Species < 0x33 || actor.Species > 0x36) && !IsSubmerged(actor);
+
         // O MP e gasto mesmo que a bola se quebre no caminho.
         private bool QueueIceBoulder(ActorRecord caster, GameObject view, Vector2Int from, Vector2Int direction)
         {
@@ -603,36 +611,96 @@ namespace AzureDreamsReimagined
                 var spawn = from + direction;
                 AddSpeciesMessage(T($"{TowerCombatName(caster)} rolled a block of ice.",
                     $"{TowerCombatName(caster)} lançou um bloco de gelo."));
-                if (!IceBoulderStep(from, direction) || BellCellOccupied(spawn))
+                if (!IceBoulderStep(from, direction))
                 {
                     StartCoroutine(RollIceBoulder(spawn, spawn));
                     continue;
                 }
                 var position = spawn;
                 ActorRecord victim = null;
+                // The original associates an eligible occupant of the first cell before the effect starts.
+                // Do not let that actor turn an immediate collision into a no-op.
+                if (BellCellOccupied(spawn))
+                {
+                    if (!TryActorAt(spawn, caster, out var atSpawn) || !CanIceBoulderPush(atSpawn))
+                    {
+                        StartCoroutine(RollIceBoulder(spawn, spawn));
+                        continue;
+                    }
+                    var pushedTo = PushWithIceBoulder(caster, atSpawn, spawn, direction);
+                    StartCoroutine(RollIceBoulder(spawn, pushedTo));
+                    continue;
+                }
                 while (IceBoulderStep(position, direction))
                 {
                     var next = position + direction;
                     if (BellCellOccupied(next))
                     {
-                        bool wild = casterIndex >= 0;
-                        if (TryActorAt(next, caster, out var hit) && (CreatureIndexOf(hit) < 0) == wild &&
-                            !IsSubmerged(hit) && !(wild && IsSacredTile(next))) victim = hit;
-                        position = victim != null ? next : position;
+                        if (TryActorAt(next, caster, out var hit) && CanIceBoulderPush(hit))
+                        {
+                            victim = hit;
+                            var pushedTo = PushWithIceBoulder(caster, victim, next, direction);
+                            position = pushedTo - direction;
+                        }
                         break;
                     }
                     position = next;
                 }
-                if (victim != null)
-                {
-                    while (IceBoulderStep(position, direction) && !BellCellOccupied(position + direction))
-                        position += direction;
-                    PlaceActorAt(victim, position);
-                    HitWithIceBoulder(caster, victim);
-                }
                 StartCoroutine(RollIceBoulder(spawn, position));
             }
             _pendingIceBoulders.Clear();
+        }
+
+        private Vector2Int PushWithIceBoulder(ActorRecord caster, ActorRecord target, Vector2Int from,
+            Vector2Int direction)
+        {
+            // update_moving_item_effect pushes the attached actor forward until the next tile is blocked,
+            // then applies the Glacier's elemental impact at the last reachable tile.
+            GameObject targetView = IceBoulderActorView(target);
+            var destination = from;
+            while (IceBoulderStep(destination, direction) && !BellCellOccupied(destination + direction))
+                destination += direction;
+            PlaceActorAt(target, destination, snapPlayerCamera: false);
+            if (targetView && destination != from)
+            {
+                targetView.transform.position = CellPosition(from);
+                StartCoroutine(AnimateIceBoulderPush(targetView, target == _playerActor, from, destination, direction));
+            }
+            else if (target == _playerActor)
+                UpdateCameraFollow(snap: true);
+            HitWithIceBoulder(caster, target);
+            return destination;
+        }
+
+        private GameObject IceBoulderActorView(ActorRecord actor)
+        {
+            int enemy = CreatureIndexOf(actor);
+            if (enemy >= 0) return _creatures[enemy].View;
+            if (actor == _playerActor) return _player;
+            if (_familiar && actor == _familiarActor) return _familiar;
+            if (_blueCollarAlly?.View && actor == _blueCollarAlly.Actor) return _blueCollarAlly.View;
+            return ThrownEggOf(actor)?.View;
+        }
+
+        private IEnumerator AnimateIceBoulderPush(GameObject view, bool followsCamera, Vector2Int from,
+            Vector2Int to, Vector2Int direction)
+        {
+            const float secondsPerTile = 0.08f;
+            var cell = from;
+            while (view && cell != to)
+            {
+                var start = CellPosition(cell);
+                cell += direction;
+                var end = CellPosition(cell);
+                for (float elapsed = 0f; view && elapsed < secondsPerTile; elapsed += Time.deltaTime)
+                {
+                    view.transform.position = Vector3.Lerp(start, end, elapsed / secondsPerTile);
+                    if (followsCamera) UpdateCameraFollow(snap: false);
+                    yield return null;
+                }
+                if (view) view.transform.position = end;
+            }
+            if (view && followsCamera) UpdateCameraFollow(snap: false);
         }
 
         // apply_attack_power_and_element_effects: poder (7 + nivel) * 2 com afinidade elemental de agua.
@@ -757,7 +825,7 @@ namespace AzureDreamsReimagined
             return default;
         }
 
-        private void PlaceActorAt(ActorRecord actor, Vector2Int cell)
+        private void PlaceActorAt(ActorRecord actor, Vector2Int cell, bool snapPlayerCamera = true)
         {
             GameObject view = null;
             int enemy = CreatureIndexOf(actor);
@@ -791,7 +859,7 @@ namespace AzureDreamsReimagined
             }
             SetActorCell(actor, cell);
             if (view) view.transform.position = CellPosition(cell);
-            if (actor == _playerActor) UpdateCameraFollow(snap: true);
+            if (actor == _playerActor && snapPlayerCamera) UpdateCameraFollow(snap: true);
         }
 
         private void ResolveSpeciesEffects()

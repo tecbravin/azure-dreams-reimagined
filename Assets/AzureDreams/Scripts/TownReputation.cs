@@ -6,6 +6,8 @@ namespace AzureDreamsReimagined
     internal sealed class TownReputation : ITownRetailStoryEventBackend
     {
         internal const string HighestFloorKey = "save.highest_floor";
+        /// <summary>Highest floor of the second tower (1..100); absent until Koh enters it.</summary>
+        internal const string HighestSecondTowerFloorKey = "save.highest_floor_tower2";
         internal const string WakeEntryKey = "town.story.wake.entry";
         internal const string WakeCursorKey = "town.story.wake.cursor";
         internal const int WreathSpokenFlag = 160; // Ft_home01_rees_once

@@ -500,6 +500,7 @@ namespace AzureDreamsReimagined
             _aliasFailed = false;
             _softJob = null;
             _softJobPath = null;
+            _decodeBuffer = null;
             Ready = null;
         }
 
@@ -1423,8 +1424,9 @@ namespace AzureDreamsReimagined
                 Texture2D texture = null;
                 if (status == 1)
                 {
-                    var raw = new byte[_manifest[finished].rawBytes];
-                    if (AzureHdBrotliTake(raw, raw.Length) == 1) texture = DecodeTexture(finished, raw, isRaw: true, sliced: true);
+                    int rawBytes = (int)_manifest[finished].rawBytes;
+                    var raw = RentDecodeBuffer(rawBytes);
+                    if (AzureHdBrotliTake(raw, rawBytes) == 1) texture = DecodeTexture(finished, raw, isRaw: true, sliced: true);
                     else DecodeFailed(finished, "HD texture worker returned an unexpected result");
                 }
                 else
@@ -1484,6 +1486,41 @@ namespace AzureDreamsReimagined
             MarkFailure(path, reason);
         }
 
+        // Decompressed atlases are several MB each and live only until they are uploaded. A browser tab cannot
+        // collect garbage in the middle of a frame, so fresh arrays made its heap grow for good: one is reused.
+        private const int KeptDecodeBytes = 12 << 20; // the largest atlas is just under this
+        private static byte[] _decodeBuffer;
+
+        /// <summary>At least <paramref name="bytes"/> long; its previous contents are gone.</summary>
+        private static byte[] RentDecodeBuffer(int bytes)
+        {
+            // The sliced software decode (phones) reads its buffer over several frames: never hand that one out.
+            if (_softJob != null || bytes > KeptDecodeBytes) return new byte[bytes];
+            if (_decodeBuffer == null || _decodeBuffer.Length < bytes) _decodeBuffer = new byte[bytes];
+            return _decodeBuffer;
+        }
+
+        /// <summary>
+        /// Memory warning or the game going to the background on a phone: gives back everything that is not on
+        /// screen. Blobs fetched ahead are downloaded again (browser cache) when their area comes near.
+        /// </summary>
+        internal static void ReleaseIdleMemory()
+        {
+            while (PrefetchOrder.First != null) DropPrefetched(PrefetchOrder.First.Value);
+            if (_softJob == null) _decodeBuffer = null;
+            PruneDestroyedOwners(force: true);
+            Scratch.Clear();
+            foreach (var pair in Loaded)
+                if (!IsProtected(pair.Value)) Scratch.Add(pair.Key);
+            foreach (string path in Scratch)
+            {
+                if (!Loaded.Remove(path, out var entry)) continue;
+                _loadedBytes -= entry.bytes;
+                if (entry.texture) Object.Destroy(entry.texture);
+            }
+            Scratch.Clear();
+        }
+
         private static Texture2D DecodeTexture(string path, byte[] blob) => DecodeTexture(path, blob, isRaw: false);
 
         private static Texture2D DecodeTexture(string path, byte[] blob, bool isRaw, bool sliced = false)
@@ -1498,19 +1535,20 @@ namespace AzureDreamsReimagined
                     DecodeFailed(path, "Compressed texture data must be decoded by the browser worker");
                     return null;
 #else
-                    raw = new byte[info.rawBytes];
+                    int rawBytes = (int)info.rawBytes;
+                    raw = RentDecodeBuffer(rawBytes);
                     using var gzip = new GZipStream(new MemoryStream(blob), CompressionMode.Decompress);
                     int offset = 0;
-                    while (offset < raw.Length)
+                    while (offset < rawBytes)
                     {
-                        int read = gzip.Read(raw, offset, raw.Length - offset);
+                        int read = gzip.Read(raw, offset, rawBytes - offset);
                         if (read <= 0) break;
                         offset += read;
                     }
-                    if (offset != raw.Length) throw new InvalidDataException($"expected {raw.Length} bytes, got {offset}");
+                    if (offset != rawBytes) throw new InvalidDataException($"expected {rawBytes} bytes, got {offset}");
 #endif
                 }
-                if (raw.Length != info.rawBytes) throw new InvalidDataException($"expected {info.rawBytes} bytes, got {raw.Length}");
+                if (raw.Length < info.rawBytes) throw new InvalidDataException($"expected {info.rawBytes} bytes, got {raw.Length}");
                 bool native = DxtSoftwareDecoder.NativeSupport;
                 if (!native && sliced)
                 {

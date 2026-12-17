@@ -67,6 +67,37 @@ namespace AzureDreamsReimagined
         /// that index and genus (missing genus colours fall back to the enemy palette); alpha 0 keeps the
         /// raw texel. sRGB like the recoloured atlases it replaces, so both paths give the same colours.
         /// </summary>
+        /// <summary>Black Nyuel (remake colours; same list as Tools/build_nyuel_black_palette.py). Index 0 is unused.</summary>
+        internal static readonly int[] NyuelBlack =
+        {
+            0, 0xA8A8B4, 0x7C7E8C, 0x4A4C58, 0x2C2D36, 0x191A20, 0x0C0C10, 0x040406,
+            0xC8404C, 0x962232, 0x641422, 0x3C0A14, 0x20060C, 0x8C8C98, 0x62626E, 0x2E2E36
+        };
+
+        private static readonly Dictionary<int[], Texture2D> CustomLuts = new();
+
+        /// <summary>The species' enemy colours with the first ones replaced, on every row.</summary>
+        internal static Texture2D CustomPaletteLut(int species, int[] colors)
+        {
+            if (CustomLuts.TryGetValue(colors, out var cached) && cached) return cached;
+            if (Find(species) is not { } entry) return null;
+            var pixels = new Color32[64 * 4];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                int index = i & 63;
+                int color = index > 0 && index < colors.Length ? colors[index] :
+                    entry.enemy != null && index < entry.enemy.Length ? entry.enemy[index] : -1;
+                pixels[i] = color >= 0 ? PalettePixel(color, 255) : new Color32(0, 0, 0, 0);
+            }
+            var lut = new Texture2D(64, 4, TextureFormat.RGBA32, false)
+            {
+                name = $"Custom monster palette {species}", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
+            };
+            lut.SetPixels32(pixels);
+            lut.Apply(false, true);
+            return CustomLuts[colors] = lut;
+        }
+
         internal static Texture2D PaletteLut(int species)
         {
             if (Luts.TryGetValue(species, out var cached) && cached) return cached;

@@ -14,7 +14,7 @@ namespace AzureDreamsReimagined
         {
             // Same persistent bitmap used by IsaacStory; cache the key to avoid
             // building strings or allocating a flag backend in the animation loop.
-            _questWordKey = "ad_town_retail_flag_word_" + completionFlag / 32;
+            _questWordKey = "retail_flag_word_" + completionFlag / 32;
             _questMask = 1 << (completionFlag % 32);
             _initialRotation = transform.localRotation;
         }
@@ -22,7 +22,7 @@ namespace AzureDreamsReimagined
         private void Update()
         {
             if (_questWordKey == null) return;
-            if ((PlayerPrefs.GetInt(_questWordKey, 0) & _questMask) == 0)
+            if ((TownSaveVariables.GetInt(_questWordKey) & _questMask) == 0)
             {
                 if (_wasRotating) transform.localRotation = _initialRotation;
                 _wasRotating = false;

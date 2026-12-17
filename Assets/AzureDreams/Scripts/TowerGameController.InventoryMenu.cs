@@ -516,10 +516,10 @@ namespace AzureDreamsReimagined
             var end = from;
             ActorRecord target = null;
             if (family == 15) target = _playerActor;
-            else if (family is 5 or 6) target = actor;
+            else if (family is 5 or 6) target = WardRecipient(actor, from, direction, out end);
             else
             {
-                for (int i = 1; i <= 8; i++)
+                for (int i = 1; i <= WildSpellRange[spell]; i++)
                 {
                     var next = from + direction * i;
                     if (!FamiliarHasSight(end, next)) break;
@@ -535,8 +535,8 @@ namespace AzureDreamsReimagined
             }
             int element = UnitElement(actor);
             QueueMonsterSpriteAction(view, direction, casting: true);
-            bool reflected = target != null && target != actor && (DirectSpellPower(spell) > 0 || DirectSpellStatus(spell) != 0) &&
-                ReflectMonsterSpell(target);
+            bool reflected = target != null && target != actor && (DirectSpellPower(spell) > 0 || DirectSpellStatus(spell) != 0 || family == 13) &&
+                ReflectMonsterSpell(target, element);
             var destination = reflected ? from : end;
             QueueSpellCue(spell, element, from, destination, reflected ? end : null);
             int level = FamiliarSpellLevel(actor, spell);

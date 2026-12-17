@@ -50,7 +50,7 @@ namespace AzureDreamsReimagined
             var destination = targetCell + step;
             bool canPush = UnitProfile(target.Species)?.pushable == true &&
                 HasTowerPassage(_playerCell, step) && (stayInPlace || CanClimbTowerHeight(_playerCell, targetCell)) &&
-                CanTowerStep(targetCell, step) &&
+                CanTowerStep(targetCell, step) && !IsHeldByVine(target) &&
                 destination != _stairCell && (creature < 0 || !IsSacredTile(destination)) &&
                 CreatureAt(destination) < 0 && (!_familiar || destination != _familiarCell) &&
                 !_thrownEggs.Exists(ally => ally.Cell == destination);

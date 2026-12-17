@@ -47,7 +47,7 @@ namespace AzureDreamsReimagined
         private Vector2 _saveListScroll;
         private int _lastVisibleSaveSelection = -1;
         private GUIStyle _saveSlotLabel, _saveSlotHeading;
-        private const float SaveSlotPitch = 89f;
+        private const float SaveSlotPitch = 112f;
 
         private void RecordPlayTime()
         {
@@ -145,6 +145,9 @@ namespace AzureDreamsReimagined
                 milestones |= 1 << (SaveIconNames.Length - 1);
                 reached = TowerFloorRules.BeldoFloor;
             }
+            // Saves from before the second tower kept its own record: the floor under the one it resumes on was reached.
+            int reachedSecond = Mathf.Max(Read(TownReputation.HighestSecondTowerFloorKey),
+                data.floor - TowerFloorRules.BeldoFloor - 1);
             int buildings = 0;
             int homeRank = Read(HomeRankKey);
             int hutRank = Read(HutRankKey);
@@ -164,19 +167,21 @@ namespace AzureDreamsReimagined
             string location = data.floor == 0 ? T("Town (Monsbaiya)", "Cidade (Monsbaiya)") :
                 SaveFloorLocation(data.floor);
 
-            float half = (card.width - 22f) * 0.5f;
-            DrawHudText(new Rect(card.x + 10f, card.y + 3f, half, 18f),
+            float left = (card.width - 22f) * 0.64f, right = card.width - 20f - left;
+            DrawHudText(new Rect(card.x + 10f, card.y + 3f, left, 18f),
                 marker + label + " " + hero + "  \u00b7  " + T($"Gold {gold} G", $"Ouro {gold} G"),
                 _saveSlotHeading, dialogue: true);
-            DrawHudText(new Rect(card.x + half + 10f, card.y + 3f, half, 18f),
+            DrawHudText(new Rect(card.x + left + 10f, card.y + 3f, right, 18f),
                 T($"Time {playTime}", $"Tempo {playTime}"), _saveSlotLabel, dialogue: true);
-            DrawHudText(new Rect(card.x + 10f, card.y + 19f, half, 18f),
-                T($"Saves {saves}  \u00b7  Top floor {highest}", $"Salvamentos {saves}  \u00b7  Maior andar {highest}"),
-                _saveSlotLabel, dialogue: true);
-            DrawHudText(new Rect(card.x + half + 10f, card.y + 19f, half, 18f),
+            DrawHudText(new Rect(card.x + 10f, card.y + 22f, left, 18f),
+                T($"Saves {saves}", $"Salvamentos {saves}"), _saveSlotLabel, dialogue: true);
+            DrawHudText(new Rect(card.x + 10f, card.y + 41f, card.width - 20f, 18f), reachedSecond > 0
+                ? T($"Highest floor: Tower {highest}, Tower 2: {reachedSecond}", $"Andar mais alto: Torre {highest}, Torre 2: {reachedSecond}")
+                : T($"Highest floor: Tower {highest}", $"Andar mais alto: Torre {highest}"), _saveSlotLabel, dialogue: true);
+            DrawHudText(new Rect(card.x + left + 10f, card.y + 22f, right, 18f),
                 T($"Buildings {buildings}", $"Obras {buildings}"), _saveSlotLabel, dialogue: true);
             DrawSaveProgressIcons(card, milestones);
-            DrawHudText(new Rect(card.x + 10f, card.y + 63f, card.width - 20f, 19f), location,
+            DrawHudText(new Rect(card.x + 10f, card.y + 86f, card.width - 20f, 19f), location,
                 _saveSlotLabel, dialogue: true);
         }
 
@@ -188,7 +193,7 @@ namespace AzureDreamsReimagined
                 bool unlocked = (milestones & (1 << i)) != 0;
                 int textureIndex = unlocked ? i + 1 : 0;
                 var texture = SaveSlotIcon(textureIndex);
-                var rect = new Rect(card.x + 10f + i * (size + 2f), card.y + 39f, size, size);
+                var rect = new Rect(card.x + 10f + i * (size + 2f), card.y + 60f, size, size);
                 if (texture) GUI.DrawTexture(rect, texture, ScaleMode.ScaleToFit);
                 else DrawHudText(rect, unlocked ? SaveIconNames[i].Substring(0, 1) : "?",
                     _saveSlotLabel, dialogue: true);

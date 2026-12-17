@@ -40,11 +40,7 @@ namespace AzureDreamsReimagined
         private List<(int Spell, int Level)> InfusionSpells =>
             _infusionTarget != null ? FamiliarSpellList(_infusionTarget) : new List<(int Spell, int Level)>();
 
-        private static string InfusionSpellName(int spell)
-        {
-            int family = SpellFamily(spell);
-            return family >= 0 && family < FamiliarSpellNames.Length ? FamiliarSpellNames[family] : "?";
-        }
+        private static string InfusionSpellName(int spell) => CommandSpellName(spell);
 
         private string InfusionSpellRow((int Spell, int Level) spell)
         {

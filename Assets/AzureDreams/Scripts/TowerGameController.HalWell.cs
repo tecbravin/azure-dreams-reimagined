@@ -5,6 +5,14 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
+        /// <summary>The first <paramref name="count"/> indices, when a submesh turns out to need a shorter copy.</summary>
+        private static List<int> CopyIndices(int[] indices, int count)
+        {
+            var kept = new List<int>(indices.Length);
+            for (int i = 0; i < count; i++) kept.Add(indices[i]);
+            return kept;
+        }
+
         // Monsbaiya OBJ: the well left of Dr. Hal's house (world x25..27, z87..89),
         // The surrounding 4x4 ground also contains the well's painted foundation.
         // Replace it with clean grass east of the foundation, not its brown border tile.
@@ -23,19 +31,20 @@ namespace AzureDreamsReimagined
                 var source = filter.sharedMesh;
                 if (!source || !source.isReadable) continue;
                 var vertices = source.vertices;
+                var toWorld = filter.transform.localToWorldMatrix; // one native call instead of three per triangle
                 var uvs = source.uv;
                 var renderer = filter.GetComponent<Renderer>();
                 Mesh copy = null;
                 for (int sub = 0; sub < source.subMeshCount; sub++)
                 {
                     var triangles = source.GetTriangles(sub);
-                    var kept = new List<int>(triangles.Length);
+                    List<int> kept = null;
                     bool changed = false;
                     for (int i = 0; i < triangles.Length; i += 3)
                     {
-                        Vector3 a = filter.transform.TransformPoint(vertices[triangles[i]]);
-                        Vector3 b = filter.transform.TransformPoint(vertices[triangles[i + 1]]);
-                        Vector3 c = filter.transform.TransformPoint(vertices[triangles[i + 2]]);
+                        Vector3 a = toWorld.MultiplyPoint3x4(vertices[triangles[i]]);
+                        Vector3 b = toWorld.MultiplyPoint3x4(vertices[triangles[i + 1]]);
+                        Vector3 c = toWorld.MultiplyPoint3x4(vertices[triangles[i + 2]]);
                         Vector3 center = (a + b + c) / 3f;
                         bool flatGround = Mathf.Abs(a.y) < .01f && Mathf.Abs(b.y) < .01f && Mathf.Abs(c.y) < .01f;
                         bool wellVolume = center.x >= 24.99f && center.x <= 27.01f &&
@@ -53,10 +62,12 @@ namespace AzureDreamsReimagined
                         if (inside)
                         {
                             changed = true;
+                            kept ??= CopyIndices(triangles, i);
                             removed++;
                         }
                         else
                         {
+                            if (kept == null) continue; // nothing removed so far: the submesh may stay as it is
                             kept.Add(triangles[i]); kept.Add(triangles[i + 1]); kept.Add(triangles[i + 2]);
                         }
                     }

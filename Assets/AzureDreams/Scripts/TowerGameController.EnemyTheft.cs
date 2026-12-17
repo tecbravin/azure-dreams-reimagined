@@ -180,6 +180,9 @@ namespace AzureDreamsReimagined
         private Vector3 CreaturePresentationPosition(CreatureState creature, float progress)
         {
             var origin = CreatureTurnOrigin(creature);
+            if ((_jumpBlue && creature.Actor == _snowBlue) || (_jumpRed && creature.Actor == _snowRed))
+                return Vector3.Lerp(origin, CellPosition(creature.Cell), progress) +
+                    Vector3.up * (6f * progress * (1f - progress));
             if (_thiefMidCells.TryGetValue(creature.Actor, out var middle))
                 return progress < 0.5f ? TowerStepPosition(origin, middle, progress * 2f)
                     : TowerStepPosition(CellPosition(middle), creature.Cell, progress * 2f - 1f);

@@ -16,7 +16,7 @@ namespace AzureDreamsReimagined
 
         private void OpenFloorElevatorMenu()
         {
-            if (BossLocksElevator) { _message = BossSealMessage; return; }
+            if (BossLocksElevator) { RefuseSealedElevator(); return; }
             _ascendToSecondTower = false;
             _secondTowerElevatorSelection = 0;
             _checkpointMenu = CheckpointMenu.Ascend;
@@ -43,13 +43,16 @@ namespace AzureDreamsReimagined
             if (!SecondTowerExitMenu) return;
             if (row == SecondTowerElevatorOptionCount - 1) { CancelCheckpointMenu(); return; }
             PlayRetailSound(RetailSfx.Confirm);
+            bool canLeave = _player && !_turnBusy && !_elevatorAscending && !_carriedView &&
+                !ItemImmobilized(_playerActor) && _health > 0 && !_returnMagicPlaying;
             if (row == 0 && CanAscendFromFloor)
                 _checkpointMenu = CheckpointMenu.SaveBeforeAscend;
-            else if (_player && !_turnBusy && !_elevatorAscending && !_carriedView &&
-                !ItemImmobilized(_playerActor) && _health > 0 && !_returnMagicPlaying)
+            else if (canLeave)
             {
                 _checkpointMenu = CheckpointMenu.Closed;
-                StartReturnMagic();
+                // The top floor's elevator rises out of the tower: CompleteElevatorAscent ends in town.
+                if (AtSecondTowerTop) BeginElevatorAscent();
+                else StartReturnMagic();
             }
         }
 
@@ -66,7 +69,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < count; i++)
             {
                 string label = i == count - 1 ? T("Cancel", "Cancelar") :
-                    i == 0 && CanAscendFromFloor ? T("Go up", "Subir") : T("Leave tower", "Sair da torre");
+                    i == 0 && (CanAscendFromFloor || AtSecondTowerTop) ? T("Go up", "Subir") : T("Leave tower", "Sair da torre");
                 if (HudFormButton(row, label, i == _secondTowerElevatorSelection, confirmSound: false))
                 { SelectSecondTowerElevatorOption(i); break; }
                 row.y += 36f;

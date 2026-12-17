@@ -12,9 +12,10 @@ namespace AzureDreamsReimagined
     {
         // Struck this phase: the victim stays on the tile the attack was aimed at.
         private readonly HashSet<ActorRecord> _huntedThisPhase = new();
-        private readonly Dictionary<ActorRecord, int> _monsterMirrors = new();
+        private readonly Dictionary<ActorRecord, (int Turns, int Elements)> _monsterMirrors = new();
 
-        private bool HuntsMonsters(ActorRecord actor) => InSecondTower &&
+        // A berserk Tyrant attacks anyone, friend or foe, in both towers (AD_Maths 2.20).
+        private bool HuntsMonsters(ActorRecord actor) => IsBerserk(actor) || InSecondTower &&
             (MonsterSpecies)actor.Species is MonsterSpecies.KILLER or MonsterSpecies.MAXIMUM or MonsterSpecies.DRAGON;
 
         private bool CanBeHunted(CreatureState prey, ActorRecord hunter) =>
@@ -32,7 +33,7 @@ namespace AzureDreamsReimagined
 
         private bool IsUnseenMonsterFight(ActorRecord attacker, ActorRecord target)
         {
-            if (!InSecondTower || attacker == null || target == null) return false;
+            if (attacker == null || target == null || !InSecondTower && !IsBerserk(attacker)) return false;
             int from = CreatureIndexOf(attacker), to = CreatureIndexOf(target);
             return from >= 0 && to >= 0 && !SeesMonsterFight(_creatures[from].Cell) && !SeesMonsterFight(_creatures[to].Cell);
         }
@@ -49,7 +50,7 @@ namespace AzureDreamsReimagined
             if (BossSpell(actor) is var own && own > 0) return own;
             var profile = UnitProfile(actor.Species);
             int native = profile?.nativeSpellId ?? 0;
-            return native > 0 || !InSecondTower ? native : profile?.hiddenSpellId ?? 0;
+            return SpellForElement(native > 0 || !InSecondTower ? native : profile?.hiddenSpellId ?? 0, UnitElement(actor));
         }
 
         // ability_eligibility.c: actor flags14 bit0x10000 latches this 1/4 gate once.
@@ -57,7 +58,7 @@ namespace AzureDreamsReimagined
         {
             // A boss with its own spells casts one turn in four instead of rolling once for its whole life.
             if (_floorBoss?.Spells != null && IsBoss(actor))
-                return RollActorRange(4) == 0 && !Combat.HasStatus(actor, StatusId.MAGIC_BIND) && CanCastMagic(actor);
+                return RollActorRange(_floorBoss.SpellOdds) == 0 && !Combat.HasStatus(actor, StatusId.MAGIC_BIND) && CanCastMagic(actor);
             var mind = MindOf(actor);
             if (!mind.SpellGateRolled)
             {
@@ -68,13 +69,16 @@ namespace AzureDreamsReimagined
             return mind.SpellGateEnabled && CanCastMagic(actor);
         }
 
-        private bool MonsterMirrorActive(ActorRecord actor) => actor != null && _monsterMirrors.ContainsKey(actor);
 
         private void TickMonsterMirrors()
         {
             if (_monsterMirrors.Count == 0) return;
             foreach (var actor in new List<ActorRecord>(_monsterMirrors.Keys))
-                if (actor.Hp == 0 || --_monsterMirrors[actor] <= 0) _monsterMirrors.Remove(actor);
+            {
+                var (turns, elements) = _monsterMirrors[actor];
+                if (actor.Hp == 0 || turns <= 1) _monsterMirrors.Remove(actor);
+                else _monsterMirrors[actor] = (turns - 1, elements);
+            }
         }
 
         /// <summary>Hidden spells that are neither damage, status nor healing: DeWall, DeMirror, DeRock and LoDown.</summary>
@@ -91,22 +95,23 @@ namespace AzureDreamsReimagined
             bool useful = family switch
             {
                 5 => !Combat.HasStatus(actor, WallProtectionStatus(spell)),
-                6 => !MonsterMirrorActive(actor),
+                6 => !_monsterMirrors.ContainsKey(actor),
                 7 => distance >= 2 && HasTowerPassage(from, direction) && front != _stairCell && front != _playerCell &&
                     !BellCellOccupied(front) && !_itemMarkers.ContainsKey(front),
                 _ => distance <= WildSpellRange[spell] && target.Level > 1 && !IsSacredTile(targetCell) &&
                     IsAligned(from, targetCell) && FamiliarHasSight(from, targetCell, clearShot: true)
             };
             // One chance in four per turn, so a monster with the gift does not spend every turn casting.
-            if (!useful || RollActorRange(4) != 0) return false;
+            // A boss with its own list has already rolled for the turn and for the spell.
+            if (!useful || ((_floorBoss?.Spells == null || !IsBoss(actor)) && RollActorRange(4) != 0)) return false;
             int cost = NativeSpellCost(spell);
             if ((actor.MpRaw < ConservedMpCost(actor, cost) && !_mpProtection.ContainsKey(actor)) ||
                 !SpendMonsterMp(actor, cost)) return false;
 
             RevertManoevaDisguise(actor);
-            bool reflected = family == 13 && ReflectMonsterSpell(target);
+            int element = CastElement(actor, spell);
+            bool reflected = family == 13 && ReflectMonsterSpell(target, element);
             if (family == 13 && CreatureIndexOf(target) >= 0) _huntedThisPhase.Add(target);
-            int element = UnitElement(actor);
             string caster = TowerCombatName(actor);
             if (SeesMonsterFight(from))
             {
@@ -119,16 +124,12 @@ namespace AzureDreamsReimagined
             {
                 if (family == 6)
                 {
-                    _monsterMirrors[actor] = 8;
+                    ApplyMirror(actor, spell, actor.Level);
                     return;
                 }
-                var victim = reflected ? actor : target;
+                var victim = family == 5 || reflected ? actor : target;
                 if (victim.Hp == 0) return;
-                int level = victim.Level;
                 ResolveCrystalBall(spell, element, actor, victim, from, front, direction, front, actor.Level);
-                if (family != 13 || victim.Level >= level || IsUnseenMonsterFight(actor, victim)) return;
-                string name = TowerCombatName(victim);
-                AddSpeciesMessage(T($"{name} drops to level {victim.Level}.", $"{name} caiu para o nível {victim.Level}."));
             }));
             return true;
         }

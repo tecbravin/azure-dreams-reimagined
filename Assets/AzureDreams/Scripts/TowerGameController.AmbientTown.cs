@@ -23,6 +23,7 @@ namespace AzureDreamsReimagined
                         var butler=FindStoryActor("rhodes_butler");
                         if(butler){butler.dialogueLines=System.Array.Empty<string>();butler.transform.rotation=Quaternion.LookRotation(Vector3.forward);}
                     }
+                    SpawnRhodesSleepingPulunpa();
                     break;
                 case LibraryRoom:
                     foreach(var resident in new[]{("library_keeper",T("Librarian","Bibliotecário")),("library_reader_woman",T("Reader","Leitora")),("library_reader_man",T("Reader","Leitor"))})

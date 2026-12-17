@@ -44,7 +44,7 @@ namespace AzureDreamsReimagined
             "AzureDreams/PoolResident", "AzureDreams/RetailTowerBackdrop", "AzureDreams/RetailTowerTile",
             "AzureDreams/RetailTowerTranslucent", "AzureDreams/TownCaptured", "AzureDreams/TownInteriorUnlit",
             "AzureDreams/TownWater", "AzureDreams/ActorGroundShadow", "AzureDreams/TowerBrazierParticle",
-            "AzureDreams/TowerNaturalFoliage", "AzureDreams/TowerObstacleSurface", "AzureDreams/TownNaturalSurface", "Sprites/Default", "Unlit/Texture",
+            "AzureDreams/TowerNaturalFoliage", "AzureDreams/TowerObstacleSurface", "AzureDreams/NativeAdditiveSprite", "AzureDreams/TownNaturalSurface", "Sprites/Default", "Unlit/Texture",
             "Universal Render Pipeline/2D/Sprite-Unlit-Default", "Universal Render Pipeline/Particles/Unlit",
         };
 
@@ -54,7 +54,7 @@ namespace AzureDreamsReimagined
             "Shaders/PoolBasin", "Shaders/PoolResident", "Shaders/RetailTowerBackdrop", "Shaders/RetailTowerTile",
             "Shaders/RetailTowerTranslucent", "Town/Arcade/Creature", "Shaders/ActorGroundShadow",
             "Shaders/TowerBrazierParticle", "Shaders/TowerNaturalFoliage", "Shaders/TownNaturalSurface", "Shaders/FractalBake", "Shaders/DustMote", "Shaders/ScreenDissolve",
-            "Shaders/ReturnMagic", "Shaders/TowerObstacleSurface", "Shaders/ParticlePuff", "Shaders/RareGlow",
+            "Shaders/ReturnMagic", "Shaders/TowerObstacleSurface", "Shaders/NativeAdditiveSprite", "Shaders/ParticlePuff", "Shaders/RareGlow",
         };
 
         private static readonly string[] FxPrefabNames =

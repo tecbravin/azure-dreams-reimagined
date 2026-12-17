@@ -11,7 +11,7 @@ namespace AzureDreamsReimagined
         private readonly Dictionary<ActorRecord, int> _doubleMpCost = new();
         private readonly List<ActorRecord> _pendingPoison = new();
         private readonly HashSet<ActorRecord> _revertedActors = new();
-        private int _reflectionTurns;
+        private int _reflectionTurns, _reflectionElements;
         private int _holyBellTurns;
         private static readonly Vector2Int[] BellSteps =
             { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
@@ -468,7 +468,7 @@ namespace AzureDreamsReimagined
                     var monster = _creatures[i];
                     if (monster.Actor != actor) continue;
                     monster.Health = Mathf.Clamp(monster.Health + delta, 0,
-                        Mathf.Max(monster.Health, (int)actor.MaxHp));
+                        Mathf.Max(monster.Health, MonsterMaxHealth(actor)));
                     _creatures[i] = monster;
                     break;
                 }
@@ -487,7 +487,7 @@ namespace AzureDreamsReimagined
                 HasTalent(_familiarActor, immunity)) ||
              (_blueCollarAlly?.View && _blueCollarAlly.Actor.Hp > 0 && HasTalent(_blueCollarAlly.Actor, immunity)));
 
-        private void Status(ActorRecord actor, sbyte status, sbyte turns)
+        private void Status(ActorRecord actor, sbyte status, sbyte turns, bool exactTurns = false)
         {
             // Green flash (Reimagined): a protective status, or a harmful one being cured.
             if (turns != 0 ? IsBeneficialStatus(status) && !(status == StatusId.SPEED && turns < 0)
@@ -509,14 +509,18 @@ namespace AzureDreamsReimagined
                     _ => 0
                 };
                 if (status == StatusId.POISON && actor == _playerActor && KohHasSet(EquipmentSet.Penicilin)) return;
-                if (!HasTalent(actor, immunity) && !HasActiveFamiliarImmunity(actor, immunity))
-                    ActorStatusEffects.SetOrClear(actor, status, status == StatusId.BLIND ? BlindnessTurns : turns);
+                if (!HasTalent(actor, immunity) && !HasActiveFamiliarImmunity(actor, immunity) && !ShrugsOffStatus(actor, status, turns))
+                    ActorStatusEffects.SetOrClear(actor, status, status == StatusId.BLIND && !exactTurns ? BlindnessTurns : turns);
                 if (actor == _playerActor && status == StatusId.FROG && IsFrog(actor)) DropCarriedObjectForFrog();
                 return;
             }
             if (status == StatusId.POISON) _pendingPoison.Remove(actor);
             for (int i = 0; i < 4; i++)
-                if (actor.StatusId(i) == status) actor.SetStatus(i, 0, 0);
+                if (actor.StatusId(i) == status)
+                {
+                    NoteStatusEnded(actor, status, actor.StatusValue(i));
+                    actor.SetStatus(i, 0, 0);
+                }
         }
         private void RestoreConditions(ActorRecord actor)
         {
@@ -528,7 +532,9 @@ namespace AzureDreamsReimagined
                     StatusId.POISON or StatusId.MAGIC_BIND or StatusId.CURSE or StatusId.FROG or
                     StatusId.BRAINWASH or StatusId.MP_DRAIN or StatusId.ANOREXIA ||
                     (id == StatusId.SPEED && actor.StatusValue(i) < 0);
-                if (negative) actor.SetStatus(i, 0, 0);
+                if (!negative) continue;
+                NoteStatusEnded(actor, id, actor.StatusValue(i));
+                actor.SetStatus(i, 0, 0);
             }
             RestoreAttack(actor);
             RestoreDefense(actor);
@@ -731,6 +737,7 @@ namespace AzureDreamsReimagined
 
         private int UnitElement(ActorRecord actor)
         {
+            if (IsGuy(actor)) return TripleGenus;
             int genus = actor.Flags14 & 7;
             if (genus is Element.Fire or Element.Water or Element.Wind) return genus;
             if (actor.Species == (byte)MonsterSpecies.PICKET)
@@ -856,8 +863,7 @@ namespace AzureDreamsReimagined
             return damage / 2 + damage % 2;
         }
 
-        private bool ReflectMonsterSpell(ActorRecord target) =>
-            (target == _playerActor && _reflectionTurns > 0) || MonsterMirrorActive(target) ||
+        private bool ReflectMonsterSpell(ActorRecord target, int element) => SpellMirrorActive(target, element) ||
             (ActiveCombatShield(target)?.Subtype == MirrorShield && RollCombatItemEffect(30));
 
         private void ApplyLiveShield(ActorRecord defender, ActorRecord attacker, int damage)
@@ -994,7 +1000,9 @@ namespace AzureDreamsReimagined
                 if (!IsSword(weapon, VitalSword) && damage > 0) RevertManoevaDisguise(target);
                 damage = ApplyKohSetOnDefense(target, damage);
                 damage = ApplyKohSetOnHit(actor, target, damage);
-                if (damage > 0) damage = TryManoevaSplit(target, damage);
+                // Guy's ghost is vulnerable to his own sword.
+                if (IsGuy(target) && (IsSword(weapon, SeraphimSword) || IsSword(weapon, SeraphimKeepsake))) damage *= 2;
+                if (damage > 0) damage = TryManoevaSplit(target, damage, IsSword(weapon, VitalSword));
                 return damage;
             }
             finally
@@ -1115,13 +1123,12 @@ namespace AzureDreamsReimagined
             {
                 ApplyCombatDefense(target, shield);
                 if (caster != null) power = WandSpellPower(CombatGear(caster, false), power, spellLevel, element);
-                int damage = -Combat.ResolveSpellDamage(caster, target, power, spellLevel,
-                    element, UnitElement(target) | GearElement(shield), 0);
+                int damage = SpellDamage(target, power, spellLevel, element, UnitElement(target) | GearElement(shield));
                 damage = ApplyDemonHunterShield(ApplyDarkShieldPenalty(ApplyElementalShield(damage, element, shield), shield), shield);
                 damage = ApplyDivineProtection(damage, target);
                 if (caster != null && damage > 0) RevertManoevaDisguise(target);
                 if (damage > 0) damage = TryManoevaSplit(target, damage);
-                return damage;
+                return CapBossDamage(damage, target);
             }
             finally
             {
@@ -1375,6 +1382,11 @@ namespace AzureDreamsReimagined
             {
                 TickItemTimer(_mpProtection, actor);
                 TickItemTimer(_doubleMpCost, actor);
+                if (actor != null)
+                {
+                    TickItemTimer(_berserkActors, actor);
+                    HealSleepingNaplass(actor);
+                }
             }
             for (int i = 0; i < 4; i++)
             {
@@ -1383,6 +1395,7 @@ namespace AzureDreamsReimagined
                 if (id is 0 or StatusId.CURSE || (carried && id is not (StatusId.SLEEP or StatusId.FROG))) continue;
                 if (id == StatusId.POISON && value > 0) _pendingPoison.Add(actor);
                 if (id == StatusId.MP_DRAIN && value > 0 && !_mpProtection.ContainsKey(actor)) actor.CurrentMp = Mathf.Max(0, actor.CurrentMp - 1);
+                if (value is 1 or -1) NoteStatusEnded(actor, id, value);
                 value = (sbyte)(value - System.Math.Sign(value));
                 actor.SetStatus(i, value == 0 ? (sbyte)0 : id, value);
             }
@@ -1421,7 +1434,7 @@ namespace AzureDreamsReimagined
             ActorRecord target = null;
             Vector2Int end = origin;
             Vector2Int lastFree = origin;
-            for (int distance = 1; !acidRain && distance <= 8; distance++)
+            for (int distance = 1; !acidRain && distance <= 16; distance++)
             {
                 var cell = origin + direction * distance;
                 if (!InsideMap(cell) || _walls.Contains(cell)) break;
@@ -1438,36 +1451,46 @@ namespace AzureDreamsReimagined
             int family = SpellFamily(spell);
             int element = family <= 4 ? Element.Fire : family <= 9 || spell is 44 or 49 ? Element.Water : Element.Wind;
             bool self = family is 5 or 6;
+            if (self) target = WardRecipient(caster, origin, direction, out end);
             bool reflected = !self && target != null && target != caster &&
-                (caster != _playerActor ? ReflectMonsterSpell(target) : MonsterMirrorActive(target));
-            Vector2Int destination = self || reflected ? origin : family == 7 && lastFree != origin ? origin + direction : end;
+                (caster != _playerActor ? ReflectMonsterSpell(target, element) : SpellMirrorActive(target, element));
+            Vector2Int destination = reflected ? origin : family == 7 && lastFree != origin ? origin + direction : end;
             if (acidRain) QueueAcidRainCues(origin, BellRoomAt(origin));
             else QueueSpellCue(spell, element, origin, destination, reflected ? end : null);
-            int level = BallSpellLevel(item.Param);
+            int level = BallCastLevel; // the charges never set the power of a thrown ball
             _spellImpactAction += () => ResolveCrystalBall(spell, element, caster, reflected ? caster : target,
                 origin, destination, direction, lastFree, level, item);
+        }
+
+        private void RaiseSpellBlock(Vector2Int ice, int level, int variant)
+        {
+            bool iceberg = variant == 1;
+            AddTowerWall(ice);
+            var view = CreateMarker(ice, "Ice Rock", EarlyTowerTiles ? EarlyTowerTiles : _accentMaterial, PrimitiveType.Cube, 0.75f);
+            // DeaRock raises a wall of fire, DeRock an iceberg and DeoRock a tornado.
+            if (iceberg) view.AddComponent<TowerObstacleArtView>().Initialize(true, .195f);
+            SpellRockView.Attach(view, iceberg ? "Iceberg" : variant == 0 ? "HotRock" : "Tornado", .18f, classicOnly: iceberg);
+            _iceBlocks.Add((ice, view, SpellRockHealth(level)));
         }
 
         private void ResolveCrystalBall(int spell, int element, ActorRecord caster, ActorRecord target,
             Vector2Int origin, Vector2Int end, Vector2Int direction, Vector2Int lastFree, int level, DungeonItemEntry item = null)
         {
+            spell = SpellForElement(spell, element);
             int family = SpellFamily(spell);
             switch (family)
             {
                 // Direct Dark Wave protects Koh; its mixture is offensive (Clay Halo).
                 case 15: Status(_playerActor, StatusId.DAMAGE_GUARD, 8); return;
-                case 5: Status(caster, WallProtectionStatus(spell), 8); return;
-                case 6: _reflectionTurns = 8; return;
+                case 5: ApplyWall(target ?? caster, spell, level); return;
+                case 6: ApplyMirror(target ?? caster, spell, level); return;
                 case 7:
                     Vector2Int ice = origin + direction;
                     if (lastFree != origin && InsideMap(ice) && !_walls.Contains(ice) &&
                         ice != _playerCell && ice != _stairCell && !_npcCells.Contains(ice) && !_itemMarkers.ContainsKey(ice) &&
                         (!_familiar || ice != _familiarCell) && CreatureAt(ice) < 0 && !BellCellOccupied(ice))
                     {
-                        AddTowerWall(ice);
-                        var view = CreateMarker(ice, "Ice Rock", EarlyTowerTiles ? EarlyTowerTiles : _accentMaterial, PrimitiveType.Cube, 0.75f);
-                        view.AddComponent<TowerObstacleArtView>().Initialize(true, .195f);
-                        _iceBlocks.Add((ice, view, 8));
+                        RaiseSpellBlock(ice, level, SpellVariant(spell));
                     }
                     return;
                 case 16 when spell == AcidRainSpell:
@@ -1477,7 +1500,7 @@ namespace AzureDreamsReimagined
             sbyte status = DirectSpellStatus(spell);
             if (status != 0)
             {
-                ApplyDirectSpellStatus(caster, target, end, status, spread: target != caster);
+                ApplyDirectSpellStatus(caster, target, end, spell, level, spread: target != caster);
                 return;
             }
             if (target == null) return;
@@ -1486,18 +1509,17 @@ namespace AzureDreamsReimagined
                 case 8:
                 case 9:
                     int hp = ItemTargetHealth(target);
-                    AdjustItemHealth(target, family == 8 ? 20 : target.MaxHp);
+                    AdjustItemHealth(target, SpellHealing(spell, level, hp));
                     if (item == null) return;
                     ShowItemRecovery(target, ItemTargetHealth(target) - hp, 0);
                     if (target != _playerActor) _message = ItemUseMessage(item, TowerCombatName(target));
                     return;
-                case 13: ChangeActorLevel(target, -1); return;
+                case 13: ApplyDown(caster, target, spell, level); return;
             }
 
             int power = DirectSpellPower(spell);
             if (power <= 0) return;
-            int damage = SpellOrImpactDamage(target, power, EffectiveSpellLevel(caster, level), element, caster);
-            damage = ScaleElevationDamage(damage, TowerTileHeight(origin), TowerTileHeight(end));
+            int damage = SpellOrImpactDamage(target, power, SpellDamageLevel(caster, level), element, caster);
             int creature = _creatures.FindIndex(entry => entry.Actor == target);
             if (creature >= 0 && _creatures[creature].Health > 0 && damage >= _creatures[creature].Health)
                 _finishingBlows[target] = (caster, 0);
@@ -1514,7 +1536,7 @@ namespace AzureDreamsReimagined
         {
             int room = BellRoomAt(origin);
             int power = DirectSpellPower(AcidRainSpell);
-            int effectiveLevel = EffectiveSpellLevel(caster, level);
+            int effectiveLevel = SpellDamageLevel(caster, level);
             for (int i = 0; i < _creatures.Count; i++)
             {
                 var creature = _creatures[i];
@@ -1523,7 +1545,6 @@ namespace AzureDreamsReimagined
                     (room < 0 && Mathf.Max(Mathf.Abs(creature.Cell.x - origin.x), Mathf.Abs(creature.Cell.y - origin.y)) > 3)) continue;
 
                 int damage = SpellOrImpactDamage(creature.Actor, power, effectiveLevel, element, caster);
-                damage = ScaleElevationDamage(damage, TowerTileHeight(origin), TowerTileHeight(creature.Cell));
                 if (damage <= 0) continue;
                 if (damage >= creature.Health) _finishingBlows[creature.Actor] = (caster, 0);
                 AdjustItemHealth(creature.Actor, -damage);
@@ -1531,31 +1552,6 @@ namespace AzureDreamsReimagined
                 if (ActiveCombatShield(creature.Actor)?.Subtype == LiveShield)
                     ApplyLiveShield(creature.Actor, caster, damage);
             }
-        }
-
-        private void ApplyDirectSpellStatus(ActorRecord caster, ActorRecord target, Vector2Int cell,
-            sbyte status, bool spread)
-        {
-            sbyte turns = status == StatusId.BLIND ? BlindnessTurns : status == StatusId.CONFUSION ? ChaosTurns : (sbyte)8;
-            if (target != null && target.Hp > 0 && !IsSubmerged(target)) Status(target, status, turns);
-            if (!spread || status != StatusId.POISON) return;
-            int room = BellRoomAt(cell);
-            if (room < 0) return;
-
-            void PoisonInRoom(ActorRecord actor, Vector2Int position)
-            {
-                if (actor != target && actor.Hp > 0 && !IsSubmerged(actor) && BellRoomAt(position) == room) Status(actor, status, turns);
-            }
-
-            if (_creatures.Exists(creature => creature.Actor == caster))
-            {
-                PoisonInRoom(_playerActor, _playerCell);
-                if (_familiar) PoisonInRoom(_familiarActor, _familiarCell);
-                foreach (var ally in _thrownEggs)
-                    if (ally.View && ally.Turns > 0) PoisonInRoom(ally.Actor, ally.Cell);
-            }
-            else
-                foreach (var creature in _creatures) PoisonInRoom(creature.Actor, creature.Cell);
         }
 
         private void ResolveThrownItem(DungeonItemEntry item, ActorRecord target, Vector2Int impact, Vector2Int landing)
@@ -1662,7 +1658,7 @@ namespace AzureDreamsReimagined
                         CanTowerStep(origin, direction) && origin + direction != _stairCell && Available(origin + direction));
                     var step = confused || blind ? RandomTowerStep(ally.Cell) : ToTarget(ally.Cell);
                     var next = ally.Cell + step;
-                    if (!Available(next)) continue;
+                    if (!Available(next) || IsHeldByVine(ally.Actor)) continue;
                     var extraStep = ally.Salamander && !confused && !blind ? ToTarget(next) : step;
                     var extra = next + extraStep;
                     if (step != Vector2Int.zero && extraStep != Vector2Int.zero &&

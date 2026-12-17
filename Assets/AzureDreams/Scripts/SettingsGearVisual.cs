@@ -10,7 +10,7 @@ namespace AzureDreamsReimagined
         IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
     {
         private static Texture2D _icon;
-        private static readonly Dictionary<string, Sprite> Sprites = new();
+        private static readonly Dictionary<(string Name, bool Reimagined), Sprite> Sprites = new();
         private UnityEngine.UI.Image _image;
         private bool _hovered, _pressed;
 
@@ -23,9 +23,12 @@ namespace AzureDreamsReimagined
         public static Sprite IconSprite(string name)
         {
             // Keyed per art style: some icons exist only in the Redesigned layer (AI coins).
-            string key = (AssetMode.IsReimagined ? "R:" : "C:") + name;
+            var key = (name, AssetMode.IsReimagined);
             if (Sprites.TryGetValue(key, out var sprite) && sprite) return sprite;
             var texture = name == "gear" ? Icon : AssetMode.Load<Texture2D>("UI/Hud/" + name);
+            // The AI coins exist once, in the Redesigned layer, and serve both styles.
+            if (!texture && name.StartsWith("ai-", System.StringComparison.Ordinal))
+                texture = Resources.Load<Texture2D>("Reimagined/UI/Hud/" + name);
             if (!texture) return null;
             sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
                 new Vector2(.5f, .5f), 100f);

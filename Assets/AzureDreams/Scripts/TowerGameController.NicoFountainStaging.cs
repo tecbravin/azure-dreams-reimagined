@@ -21,10 +21,12 @@ namespace AzureDreamsReimagined
         private bool CheroEventCompleted => HasCompletedCheroEvent(StoryStage("nico"),
             TownRetailScriptFlags.CreatePersistent().IsFlagSet(NicoCheroEndedFlag));
 
+        private const string NicoStageKey = StoryPrefix + "nico.stage"; // checked every frame in town
+
         private bool HandleNicoCheroArrival()
         {
             if (_area != Area.Town || _interior || !_player || _storySpeaker || _inventoryOpen || _settingsOpen ||
-                StoryStage("nico") != NicoCheroIntroduction || !StoryNewDay("nico")) return false;
+                TownSaveVariables.GetInt(NicoStageKey) != NicoCheroIntroduction || !StoryNewDay("nico")) return false;
             var chero = FindStoryActor("chero");
             var entrance = chero ? chero.transform.position : CellPosition(TownResidentPlacementCatalog.GetTownCells("chero")[0]);
             if (HorizontalDistanceSquared(_player.transform.position, entrance) > 25f) return false;

@@ -119,7 +119,8 @@ namespace AzureDreamsReimagined
 
         private void EnsureTitleBackground()
         {
-            if (!_streamedTitleBackground && !_titleBackgroundLoading)
+            // OnDisable also ends the opening: nothing to load on the way out.
+            if (isActiveAndEnabled && !_streamedTitleBackground && !_titleBackgroundLoading)
                 StartCoroutine(LoadTitleBackground());
         }
 

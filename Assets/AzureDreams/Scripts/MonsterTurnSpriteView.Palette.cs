@@ -15,6 +15,14 @@ namespace AzureDreamsReimagined
         private int _gpuPaletteSpecies;
         private MaterialPropertyBlock _paletteProperties;
         private MonsterPaletteVariant? _paletteRowOverride;
+        private int[] _classicPalette;
+
+        /// <summary>Colours by palette index for the Classic sheet (a boss with its own palette).</summary>
+        internal void SetClassicPalette(int[] colors)
+        {
+            _classicPalette = colors;
+            ApplyPaletteProperties(_paletteRowOverride);
+        }
 
         private bool CanUseGpuPalette(int species) =>
             species != 0 && MonsterPalettes.HasPalette(species) && GetComponentInParent<ActorSpriteDepth>(true);
@@ -72,7 +80,8 @@ namespace AzureDreamsReimagined
         {
             target.GetPropertyBlock(_paletteProperties);
             // HD frames are painted RGB: never palette-map them (also in the additive defeat fade).
-            var lut = _gpuPalette && _hdFrames == null ? MonsterPalettes.PaletteLut(_gpuPaletteSpecies) : null;
+            var lut = !_gpuPalette || _hdFrames != null ? null : _classicPalette != null
+                ? MonsterPalettes.CustomPaletteLut(_gpuPaletteSpecies, _classicPalette) : MonsterPalettes.PaletteLut(_gpuPaletteSpecies);
             _paletteProperties.SetFloat(MonsterPalettes.IndexedId, lut ? 1f : 0f);
             if (lut)
             {

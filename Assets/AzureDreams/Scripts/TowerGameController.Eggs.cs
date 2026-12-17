@@ -104,7 +104,10 @@ namespace AzureDreamsReimagined
         private EggSpecies FindEggSpecies(int id)
         {
             var entries = GetEggCatalog()?.species;
-            return entries == null ? null : Array.Find(entries, e => e.id == id);
+            if (entries == null) return null;
+            foreach (var entry in entries) // plain loop: names are asked for by the HUD every frame
+                if (entry.id == id) return entry;
+            return null;
         }
 
         private string DescribeEgg(DungeonItemEntry egg)

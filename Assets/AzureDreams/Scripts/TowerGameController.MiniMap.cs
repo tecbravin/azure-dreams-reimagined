@@ -137,7 +137,7 @@ namespace AzureDreamsReimagined
         {
             if (_area != Area.Tower || !_player || KohIsBlind) return;
             int size = ActiveMapSize;
-            bool fullFloor = _floor is 2 or TowerFloorRules.BeldoFloor;
+            bool fullFloor = _floor is 2 or TowerFloorRules.BeldoFloor or TowerFloorRules.GuyFloor;
             if (!_mapTexture)
             {
                 _mapTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
@@ -358,11 +358,12 @@ namespace AzureDreamsReimagined
             GUI.DrawTexture(map, _mapTexture, ScaleMode.StretchToFill, true, 0f,
                 new Color(1f, 1f, 1f, opacity), 0f, 0f);
             // Two seconds from dim to bright, then two seconds back to dim.
-            float markerPulse = 0.65f - 0.35f * Mathf.Cos(Time.unscaledTime * Mathf.PI * 0.5f);
+            // The dimmest point is 45% (owner: 15 points above the former 30%).
+            float markerPulse = 0.725f - 0.275f * Mathf.Cos(Time.unscaledTime * Mathf.PI * 0.5f);
             DrawVisibleMapItems(map, opacity * markerPulse);
             foreach (var cell in _trapMarkers.Keys)
                 if (TrapAt(cell) is { IsRevealedOnMinimap: true } trap)
-                    DrawMinimapMarker(map, cell, new Color(0.7f, 0.25f, 1f, opacity * (trap.IsActive ? 0.5f : 1f)));
+                    DrawMinimapMarker(map, cell, new Color(0.7f, 0.25f, 1f, opacity * (trap.IsActive ? 0.65f : 1f)));
             if (!_seeMonsters && _gameCamera)
                 GeometryUtility.CalculateFrustumPlanes(_gameCamera, _monsterVisibilityPlanes);
             foreach (var enemy in _creatures)
@@ -383,13 +384,17 @@ namespace AzureDreamsReimagined
             foreach (var ally in _thrownEggs)
                 if (ally.View && ally.View.activeInHierarchy && ally.Actor.Hp > 0)
                     DrawMinimapMarker(map, ally.Cell, familiarColor);
-            DrawMinimapMarker(map, _playerCell, new Color(0.1f, 1f, 0.25f, opacity));
+            // Deep green: the common darkening alone would blend Koh into the green floor.
+            DrawMinimapMarker(map, _playerCell, new Color(0f, 0.6f, 0.12f, opacity));
             GUI.matrix = previousMatrix;
             GUI.color = previousColor;
         }
 
+        private const float MapMarkerShade = 0.7f;
+
         private void DrawMinimapMarker(Rect map, Vector2Int cell, Color color)
         {
+            color = new Color(color.r * MapMarkerShade, color.g * MapMarkerShade, color.b * MapMarkerShade, color.a);
             float tileSize = map.width / _mapTexture.width;
             float markerSize = Mathf.Max(3f, tileSize * 0.85f);
             float x = map.x + (cell.x + 0.5f) * tileSize;

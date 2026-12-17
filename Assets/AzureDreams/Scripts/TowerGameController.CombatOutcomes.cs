@@ -27,6 +27,7 @@ namespace AzureDreamsReimagined
         private readonly List<(CoreActor Attacker, CoreActor Target)> _turnEvasions = new();
         private readonly HashSet<(CoreActor, CoreActor)> _turnCriticals = new();
         private float _criticalFlashStarted = -10f;
+        private bool _criticalFlashRed;
         private Texture2D _criticalFlashTexture;
 
         private void NoteTowerEvasion(CoreActor attacker, CoreActor target)
@@ -70,6 +71,9 @@ namespace AzureDreamsReimagined
             PlayRetailSound(RetailSfx.Critical);
             Haptics.Pulse(45);
             _criticalFlashStarted = Time.unscaledTime;
+            // Owner's rule: red only when an enemy lands it; Koh, his familiars and egg allies flash white.
+            _criticalFlashRed = source != _playerActor && source != _familiarActor &&
+                source != _blueCollarAlly?.Actor && ThrownEggOf(source) == null;
             return T("Critical hit!", "Golpe crítico!");
         }
 
@@ -95,7 +99,7 @@ namespace AzureDreamsReimagined
             if (view) ActorSpriteDepth.Flash(view, ActorSpriteDepth.BenefitFlash);
         }
 
-        /// <summary>The type-212 full-screen flash: 4 frames at 30 Hz, intensity 192, 144, 96, 48 (red, additive on PS1).</summary>
+        /// <summary>The type-212 full-screen flash: 4 frames at 30 Hz, intensity 192, 144, 96, 48 (additive on PS1; red there, white here for the party).</summary>
         private void DrawCriticalFlash()
         {
             float elapsed = Time.unscaledTime - _criticalFlashStarted;
@@ -109,8 +113,8 @@ namespace AzureDreamsReimagined
                 _criticalFlashTexture.Apply();
             }
             var previous = GUI.color;
-            // IMGUI has no additive blend: a red veil at the same strength stands in for it.
-            GUI.color = new Color(1f, 0f, 0f, intensity * .55f);
+            // IMGUI has no additive blend: a veil at the same strength stands in for it.
+            GUI.color = _criticalFlashRed ? new Color(1f, 0f, 0f, intensity * .55f) : new Color(1f, 1f, 1f, intensity * .55f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), _criticalFlashTexture);
             GUI.color = previous;
         }

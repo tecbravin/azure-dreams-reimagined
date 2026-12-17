@@ -426,8 +426,9 @@ namespace AzureDreamsReimagined
                 else if (selected != null)
                     DrawInventoryParagraph(new Rect(description.x + 10f, description.y + 6f, description.width - 20f, description.height - 12f - WindowDesignSystem.Footer),
                         ItemDescription(selected) + (selected.Kind == ItemKind.Ball && !SecondTowerItems.IsUnknown(selected) ?
-                            "  " + BallChargeText(selected) + T(" · Spell Lv. ", " · Nív. da magia ") +
-                            BallSpellLevel(selected.Param) : ""));
+                            "  " + BallChargeText(selected) + (selected.Param >= 10
+                                ? T(" · A familiar learns it at Lv. ", " · Um familiar aprende no nív. ") + BallSpellLevel(selected.Param)
+                                : "") : ""));
             }
 
             int actorRow = _familiarStatus ? SelectedRawIndex : InventoryActorRow(_inventoryActorSlot);
@@ -693,7 +694,7 @@ namespace AzureDreamsReimagined
                 float spellLevelWidth = Mathf.Max(64f, CachedTextSize(textStyle, T("LV ", "NÍV ") + "99").x + 6f);
                 foreach (var spell in _statusSpells)
                     spellRowHeight = Mathf.Max(spellRowHeight, CachedTextHeight(headingStyle,
-                        GameLanguage.Localize(FamiliarSpellNames[SpellFamily(spell.Id)]), width - spellLevelWidth - 35f) + 2f);
+                        GameLanguage.Localize(CommandSpellName(spell.Id)), width - spellLevelWidth - 35f) + 2f);
             }
             float contentHeight = headerHeight + rowHeight * (familiar ? 3f : 4f) + heldHeight + setHeight +
                 (familiar ? spellRowHeight * Mathf.Max(1, spellCount) : 0f);
@@ -702,7 +703,7 @@ namespace AzureDreamsReimagined
             if (compactSpells)
                 foreach (var spell in _statusSpells)
                     spellGridRowHeight = Mathf.Max(spellGridRowHeight, CachedTextHeight(headingStyle,
-                        GameLanguage.Localize(FamiliarSpellNames[SpellFamily(spell.Id)]) + " " + Mathf.Clamp(spell.Level, 1, 99),
+                        GameLanguage.Localize(CommandSpellName(spell.Id)) + " " + Mathf.Clamp(spell.Level, 1, 99),
                         (width - 12f) * .5f - 23f) + 2f);
             var previousMatrix = GUI.matrix;
             GUI.matrix = previousMatrix * Matrix4x4.Translate(new Vector3(viewport.x, viewport.y, 0f));
@@ -774,7 +775,7 @@ namespace AzureDreamsReimagined
                             (spell.Id - 1) % 3 == 1 ? Element.Water : Element.Wind;
                         DrawFamiliarStatusIcon(new Rect(x, y + 4f, 16.25f, 16.25f), FamiliarGenusIcon(element));
                         DrawHudText(new Rect(x + 23f, y, columnWidth - 23f, spellGridRowHeight),
-                            GameLanguage.Localize(FamiliarSpellNames[SpellFamily(spell.Id)]) + " " + Mathf.Clamp(spell.Level, 1, 99), headingStyle, dialogue: true);
+                            GameLanguage.Localize(CommandSpellName(spell.Id)) + " " + Mathf.Clamp(spell.Level, 1, 99), headingStyle, dialogue: true);
                     }
                 }
                 else if (familiar) DrawFamiliarSpells(new Rect(0f, nextY, width, spellRowHeight * Mathf.Max(1, spellCount)), actor);
@@ -944,12 +945,6 @@ namespace AzureDreamsReimagined
             if (icon) GUI.DrawTexture(rect, icon, ScaleMode.ScaleToFit);
         }
 
-        private static readonly string[] FamiliarSpellNames =
-        {
-            "Breath", "Sled", "Brid", "Rise", "Poison", "DeWall", "DeMirror", "DeRock", "DeHeal",
-            "DeForth", "LoBlind", "LoBind", "LoSleep", "LoDown", "LoGrave", "Dark Wave", "Acid Rain"
-        };
-
         private readonly List<(int Id, int Level)> _statusSpells = new(3);
 
         private int PrepareStatusSpells(ActorRecord actor)
@@ -963,7 +958,7 @@ namespace AzureDreamsReimagined
                 int offset = 8 + slot * 3;
                 Add(actor.U8(offset), actor.U8(offset + 1));
             }
-            if (_statusSpells.Count == 0) Add(UnitProfile(actor.Species)?.nativeSpellId ?? 0, actor.Level);
+            if (_statusSpells.Count == 0) Add(SpellForElement(UnitProfile(actor.Species)?.nativeSpellId ?? 0, UnitElement(actor)), actor.Level);
             return _statusSpells.Count;
 
             void Add(int id, int level)
@@ -991,7 +986,7 @@ namespace AzureDreamsReimagined
                 int element = id == 49 ? Element.Water : (id - 1) % 3 == 0 ? Element.Fire :
                     (id - 1) % 3 == 1 ? Element.Water : Element.Wind;
                 DrawFamiliarStatusIcon(new Rect(panel.x, y + (rowHeight - 16.25f) * .5f, 16.25f, 16.25f), FamiliarGenusIcon(element));
-                DrawHudText(new Rect(panel.x + 25f, y, panel.width - levelWidth - 35f, rowHeight), FamiliarSpellNames[SpellFamily(id)], InventoryFitStyle(style, style.fontSize, true), dialogue: true);
+                DrawHudText(new Rect(panel.x + 25f, y, panel.width - levelWidth - 35f, rowHeight), CommandSpellName(id), InventoryFitStyle(style, style.fontSize, true), dialogue: true);
                 DrawInventoryFittedText(new Rect(panel.xMax - levelWidth, y, levelWidth, rowHeight), T("LV ", "NÍV ") + Mathf.Clamp(spell.Level, 1, 99), style);
             }
         }

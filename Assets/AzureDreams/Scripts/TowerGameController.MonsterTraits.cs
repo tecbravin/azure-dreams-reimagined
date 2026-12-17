@@ -19,7 +19,7 @@ namespace AzureDreamsReimagined
 
         // spend_actor_mp: talent 0x100 halves every MP cost, rounding up (8.8 units).
         private static int ConservedMpCost(ActorRecord actor, int rawCost) =>
-            HasTalent(actor, MpConservationTalent) ? (rawCost + 1) >> 1 : rawCost;
+            HasTalent(actor, MpConservationTalent) || IsGuy(actor) ? (rawCost + 1) >> 1 : rawCost;
 
         // Retail party-shared resistances (check_entity_flag_4000, is_linked_entity_flagged_80000,
         // advance_eligible_actor_or_perform_action): an active familiar protects Koh and the other one.

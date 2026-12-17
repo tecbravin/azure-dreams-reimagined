@@ -64,5 +64,30 @@
     close.onclick = function () { tip.remove(); try { localStorage.setItem('azure-ios-home-tip', '1'); } catch (_) {} };
     tip.appendChild(text); tip.appendChild(close); document.body.appendChild(tip);
   }
-  global.AzureMobileStartup = { isMobile: mobile, install: install, progress: function (p) { percent = p; paint(true); } };
+  // Phones take the graphics context away from a tab left in the background (or short of memory). Unity cannot
+  // rebuild it, so the player was left with a frozen or black picture: say what happened and offer the reload.
+  function watchGraphics(canvas) {
+    var panel = document.getElementById('azure-context-lost');
+    var text = document.getElementById('azure-context-text'), button = document.getElementById('azure-context-reload');
+    if (!canvas || !panel || !text || !button) return;
+    var lost = false;
+    function show() {
+      if (!lost || document.visibilityState !== 'visible') return;
+      var code = language.slice(0, 2).toLowerCase();
+      try { code = (localStorage.getItem('azure-game-language') || language).slice(0, 2).toLowerCase(); } catch (_) {}
+      var words = {
+        pt: ['O aparelho encerrou os gráficos do jogo. Recarregue para continuar do último salvamento.', 'Recarregar'],
+        es: ['El dispositivo cerró los gráficos del juego. Recarga para continuar desde la última partida guardada.', 'Recargar'],
+        de: ['Das Gerät hat die Grafik des Spiels beendet. Lade neu, um ab dem letzten Speicherstand weiterzuspielen.', 'Neu laden'],
+        fr: ["L'appareil a fermé les graphismes du jeu. Rechargez pour reprendre à la dernière sauvegarde.", 'Recharger']
+      }[code] || ['The device closed the game graphics. Reload to continue from your last save.', 'Reload'];
+      text.textContent = words[0]; button.textContent = words[1];
+      panel.style.display = 'flex';
+    }
+    canvas.addEventListener('webglcontextlost', function () { lost = true; setTimeout(show, 1500); }, false);
+    canvas.addEventListener('webglcontextrestored', function () { lost = false; panel.style.display = 'none'; }, false);
+    document.addEventListener('visibilitychange', show);
+    button.addEventListener('click', function () { global.location.reload(); });
+  }
+  global.AzureMobileStartup = { isMobile: mobile, install: install, watchGraphics: watchGraphics, progress: function (p) { percent = p; paint(true); } };
 })(window);

@@ -141,7 +141,8 @@ namespace AzureDreamsReimagined
         private float _storyPortraitStarted;
         private int[] _storyPortraitFrameDurations;
 
-        private static int StoryDay => TownSaveVariables.GetInt(StoryPrefix + "day");
+        private const string StoryDayKey = StoryPrefix + "day"; // read every frame: no string built
+        private static int StoryDay => TownSaveVariables.GetInt(StoryDayKey);
         private static int StoryStage(string name) => TownSaveVariables.GetInt(StoryPrefix + name + ".stage");
         private static bool StoryNewDay(string name) => StoryDay > TownSaveVariables.GetInt(StoryPrefix + name + ".day", -1);
         private static bool StoryBuilding(string name) => TownSaveVariables.GetBool(ConstructionKey + name);

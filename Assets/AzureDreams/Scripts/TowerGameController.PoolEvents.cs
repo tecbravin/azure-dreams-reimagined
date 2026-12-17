@@ -55,6 +55,10 @@ namespace AzureDreamsReimagined
             if (MiaStage() == MiaPoolDate) flags.SetBit(MiaPoolEventFlag);
         }
 
+        // Apart on purpose: a lambda inside the per-frame check allocates its closure on every call.
+        private void BeginMiaPoolDate(NPCController mia) =>
+            WottaGreetsDate(FindStoryActor("wookie"), () => MiaPoolConversation(mia));
+
         private bool HandleRestoredPoolEvents()
         {
             if (!InRestoredPool || _storySpeaker || _poolSceneAnimating || _inventoryOpen || _settingsOpen) return false;
@@ -63,7 +67,7 @@ namespace AzureDreamsReimagined
                 if (MiaStage() == MiaPoolDate && FindStoryActor("mia") is { } mia)
                 {
                     _poolEntrySceneChecked = true;
-                    WottaGreetsDate(FindStoryActor("wookie"), () => MiaPoolConversation(mia));
+                    BeginMiaPoolDate(mia);
                     return true;
                 }
                 if (TownSaveVariables.GetInt(VivianPoolDateKey) == 1)

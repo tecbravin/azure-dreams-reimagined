@@ -20,9 +20,10 @@ namespace AzureDreamsReimagined
                 ActorStatusEffects.SetOrClear(actor, StatusId.SLEEP, (sbyte)(RollTowerRange(rng, 64) | 0x20));
         }
 
+        // Naplass always wakes when struck, in time to answer in the same turn (AD_Maths 2.14).
         private void TryWakeMonsterFromAttack(ActorRecord actor, RetailRng rng)
         {
-            if (actor.Hp > 0 && Combat.HasStatus(actor, StatusId.SLEEP) && RollTowerRange(rng, 10) < 3)
+            if (actor.Hp > 0 && Combat.HasStatus(actor, StatusId.SLEEP) && (actor.Species == (byte)MonsterSpecies.NAPLASS || RollTowerRange(rng, 10) < 3))
                 Status(actor, StatusId.SLEEP, 0);
         }
 
@@ -92,7 +93,7 @@ namespace AzureDreamsReimagined
 
         private void TickMonsterVitals(ref CreatureState creature, bool recover, bool drain)
         {
-            if (recover && creature.Health < creature.Actor.MaxHp) creature.Health++;
+            if (recover && creature.Health < MonsterMaxHealth(creature.Actor)) creature.Health++;
             if (drain) SpendMonsterMp(creature.Actor, 256);
             creature.Actor.Hp = StatByte(creature.Health);
         }

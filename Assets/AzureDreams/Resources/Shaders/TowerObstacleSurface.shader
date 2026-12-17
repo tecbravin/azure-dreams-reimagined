@@ -4,6 +4,7 @@ Shader "AzureDreams/TowerObstacleSurface"
     {
         _MainTex ("Painted material", 2D) = "white" {}
         _Ice ("Ice sheen", Float) = 0
+        _Heat ("Glowing cracks", Float) = 0
     }
     SubShader
     {
@@ -20,7 +21,7 @@ Shader "AzureDreams/TowerObstacleSurface"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
                 float4 _MainTex_ST;
-                float _Ice;
+                float _Ice, _Heat;
             CBUFFER_END
             struct Vertex { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
             struct Pixel { float4 position:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float2 uv:TEXCOORD2; };
@@ -39,6 +40,10 @@ Shader "AzureDreams/TowerObstacleSurface"
                 float3 light = normalize(float3(-.4,.85,-.35));
                 half3 color = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv).rgb;
                 color *= .62 + .38 * saturate(dot(n,light));
+                // Hot rock: the dark creases of the painted stone glow and pulse.
+                half crease = 1 - smoothstep(.16, .42, dot(SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv).rgb, half3(.3,.59,.11)));
+                half pulse = .80 + .20 * sin(_Time.y * 3.2 + i.world.y * 7 + i.world.x * 4);
+                color = lerp(color, color * half3(.95,.50,.36) + half3(1.5,.46,.07) * crease * pulse, _Heat);
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
                 color += _Ice * (.10 * pow(1-saturate(dot(n,view)),3) + .22 * pow(saturate(dot(n,normalize(light+view))),24));
                 return half4(AzureApplyLightPools(color,i.world),1);

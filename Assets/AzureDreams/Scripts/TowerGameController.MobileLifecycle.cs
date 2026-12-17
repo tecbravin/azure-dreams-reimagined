@@ -27,12 +27,40 @@ namespace AzureDreamsReimagined
             if (MobileProfile.Active) Azure_KeepScreenOn();
             Azure_SaveOnHide(gameObject.name); // desktop tabs benefit too (closing the tab)
 #endif
+            Application.lowMemory -= ReleaseIdleMemory;
+            Application.lowMemory += ReleaseIdleMemory;
         }
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused) SaveForBackground();
+            if (paused) EnterBackground();
             if (MobileProfile.Active) AudioListener.pause = paused; // sound effects/videos stop in the background
+        }
+
+        /// <summary>
+        /// The tab was hidden, closed, or the app switched away (also called from the page). Phones kill background
+        /// apps by memory, so whatever is not on screen goes after the save.
+        /// </summary>
+        public void EnterBackground()
+        {
+            SaveForBackground();
+            if (MobileProfile.Active) ReleaseIdleMemory();
+        }
+
+        private void ReleaseIdleMemory()
+        {
+            StreamedTextures.ReleaseIdleMemory();
+            MonsterPalettes.TrimUnreferenced();
+            System.GC.Collect();
+        }
+
+        /// <summary>
+        /// Phones: collect while the screen is covered (area and floor changes) instead of letting it happen, as a
+        /// hitch, during play. The old area has just been dropped, so the new one reuses its memory.
+        /// </summary>
+        private static void CollectGarbageBehindFade()
+        {
+            if (MobileProfile.Active && Application.isPlaying) System.GC.Collect();
         }
 
         /// <summary>

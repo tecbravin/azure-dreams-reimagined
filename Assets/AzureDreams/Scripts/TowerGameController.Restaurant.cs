@@ -41,6 +41,10 @@ namespace AzureDreamsReimagined
             _restaurantMealRoutine = StartCoroutine(PlayRestaurantMeal(patty, dish, after));
         }
 
+        // The seated cels sit 0.42 above the chair's cushion on screen: slide the picture straight down the
+        // 55-degree interior view. Its depth stays on the chair, so the legs go under the table.
+        private static readonly Vector3 DiningSeatDrop = new(0f, -.24f, .34f);
+
         private IEnumerator PlayRestaurantMeal(NPCController patty, int dish, Action after)
         {
             // Empty chair at the left end of the right-hand table. Its seat is
@@ -58,13 +62,14 @@ namespace AzureDreamsReimagined
             {
                 float progress = time / 0.35f;
                 if (progress >= 0.5f) _kohSprite?.PresentDining(true);
-                _player.transform.position = seat + Vector3.up * (0.10f * (1f - progress));
+                _player.transform.position = seat + Vector3.up * (0.10f * (1f - progress)) +
+                    DiningSeatDrop * Mathf.Clamp01(progress * 2f - 1f);
                 yield return null;
             }
-            _player.transform.position = seat;
+            _player.transform.position = seat + DiningSeatDrop;
             _kohSprite?.PresentDining(true);
             _diningDepth = _player.GetComponent<AzureDreamsReimagined.Rendering.ActorSpriteDepth>();
-            if (_diningDepth) _diningDepth.SetSeated(true, new Vector3(0f, -TownActorFootOffset, .24f));
+            if (_diningDepth) _diningDepth.SetSeated(true, new Vector3(0f, -TownActorFootOffset, .24f) - DiningSeatDrop);
             yield return PlayPattyServeAnimation(patty);
             ServeRestaurantDish(dish);
             _kohSprite?.PresentDining(true, eating: true);
@@ -204,11 +209,12 @@ namespace AzureDreamsReimagined
         private IEnumerator LeaveRestaurantSeat()
         {
             _kohSprite?.PresentDining(true);
-            Vector3 seat = _player.transform.position;
+            Vector3 seat = _player.transform.position - DiningSeatDrop;
             for (float time = 0f; time < 0.25f; time += Time.unscaledDeltaTime)
             {
                 if (time >= 0.12f) _kohSprite?.PresentDining(false);
-                _player.transform.position = seat + Vector3.up * (time * 0.4f);
+                _player.transform.position = seat + Vector3.up * (time * 0.4f) +
+                    DiningSeatDrop * (1f - Mathf.Clamp01(time / 0.25f));
                 yield return null;
             }
             _kohSprite?.PresentDining(false);

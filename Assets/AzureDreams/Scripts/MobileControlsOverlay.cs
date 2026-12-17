@@ -12,7 +12,7 @@ namespace AzureDreamsReimagined
 {
     // Official Input System on-screen controls feed a dedicated device. Keyboard and
     // physical gamepad overrides therefore cannot change or duplicate touch actions.
-    public sealed partial class MobileControlsOverlay : MonoBehaviour
+    public sealed partial class MobileControlsOverlay : MonoBehaviour, ICanvasRaycastFilter
     {
         [SerializeField] private RectTransform _safe, _navigation, _actions;
         [SerializeField] private RectTransform _stickBase;
@@ -174,7 +174,7 @@ namespace AzureDreamsReimagined
                     "<AzureMobileControls>/attack" => "atk",
                     "<AzureMobileControls>/lift" => "lift",
                     "<AzureMobileControls>/map" => "map",
-                    "<AzureMobileControls>/familiar" or "<AzureMobileControls>/familiarBlue" => "wait",
+                    "<AzureMobileControls>/familiar" or "<AzureMobileControls>/familiarBlue" => "ai-follow",
                     "<AzureMobileControls>/waitTurn" => towerLayout ? "rest" : "bike",
                     _ => null
                 };
@@ -187,9 +187,8 @@ namespace AzureDreamsReimagined
                 }
                 if (_buttons[i].controlPath is "<AzureMobileControls>/familiar" or "<AzureMobileControls>/familiarBlue")
                 {
-                    // Redesigned: the AI coins; Classic keeps the original Follow/Wait icons.
-                    _followIcon = SettingsGearVisual.IconSprite("follow");
-                    _waitIcon = SettingsGearVisual.IconSprite("wait");
+                    _followIcon = SettingsGearVisual.IconSprite("ai-follow");
+                    _waitIcon = SettingsGearVisual.IconSprite("ai-wait");
                     bool blue = _buttons[i].controlPath == "<AzureMobileControls>/familiarBlue";
                     var visual = _buttonVisuals[i];
                     if (visual) visual.SetIcon(CollarIcon("ai-follow"));
@@ -546,7 +545,6 @@ namespace AzureDreamsReimagined
             UpdateCollarButton(_familiarBlueButton, _familiarBlueVisual, _familiarBlueFlip, blueActive, blueIcon, ref _blueShown, ref _blueIcon);
         }
 
-        // Redesigned has the six AI coins; Classic only has the original follow/wait icons.
         private Sprite CollarIcon(string icon) => SettingsGearVisual.IconSprite(icon) ??
             (icon == "ai-wait" ? _waitIcon : _followIcon);
 
@@ -696,7 +694,7 @@ namespace AzureDreamsReimagined
 
         public bool BlocksScreenPoint(Vector2 point)
         {
-            if (_hitTargets == null || _hidden) return false;
+            if (_hitTargets == null || _hidden || MenuCovers(point)) return false;
             for (int i = 0; i < _hitTargets.Length; i++)
                 if (ControlTargetShown(i) && _hitTargets[i].gameObject.activeInHierarchy &&
                     RectTransformUtility.RectangleContainsScreenPoint(_hitTargets[i], point)) return true;
@@ -756,7 +754,12 @@ namespace AzureDreamsReimagined
         }
         private void Update()
         {
-            if (_safe && (_width != Screen.width || _height != Screen.height || _lastSafe != Screen.safeArea)) UpdateSafeArea();
+            if (_safe && (_width != Screen.width || _height != Screen.height || _lastSafe != Screen.safeArea))
+            {
+                // Rotating the phone moves every control away from the finger holding it: let go of all of them.
+                if ((_width > _height) != (Screen.width > Screen.height)) ReleasePressedControls();
+                UpdateSafeArea();
+            }
             if (_stickPadImage && !_hidden && _joystickShown)
             {
                 Vector2 direction = _stick && _stick.control is StickControl control

@@ -52,6 +52,7 @@ namespace AzureDreamsReimagined
             public bool CarriesWaterMedal;
             public bool GoldenPicket;
             public bool Boss; // second tower boss rules: TowerGameController.Bosses.cs
+            public bool GarudaEscaped66, GarudaEscaped33;
             public AzureDreams.Core.ActorRecord Actor;
             public AzureDreamsReimagined.Rendering.PsxSpriteRenderer Animation;
             public ActorLocomotionView Locomotion;
@@ -367,6 +368,7 @@ namespace AzureDreamsReimagined
             _pendingSpeciesEffects.Clear();
             ReleaseLoadingCoverage();
             _towerReturnCover = false;
+            Application.lowMemory -= ReleaseIdleMemory;
             ClearTowerActionBuffer();
             ReleaseMouseMenu();
             ResetBeldoHomecoming();
@@ -825,6 +827,7 @@ namespace AzureDreamsReimagined
             Vector2 normalized = direction.normalized;
             Vector2Int step = new(Mathf.RoundToInt(normalized.x), Mathf.RoundToInt(normalized.y));
             TryTowerFace(step);
+            if (RefuseHeldStep()) return;
             if (CreatureAt(_playerCell + step) >= 0)
             {
                 TickTowerPush(step, Time.deltaTime, stayInPlace: false);
@@ -1045,6 +1048,8 @@ namespace AzureDreamsReimagined
             // The second tower (floors 41+) does not count towards the main tower's record.
             if (_floor <= TowerFloorRules.BeldoFloor && _floor > TownSaveVariables.GetInt(TownReputation.HighestFloorKey))
                 TownSaveVariables.SetInt(TownReputation.HighestFloorKey, _floor);
+            if (InSecondTower && SecondTowerFloorNumber > TownSaveVariables.GetInt(TownReputation.HighestSecondTowerFloorKey))
+                TownSaveVariables.SetInt(TownReputation.HighestSecondTowerFloorKey, SecondTowerFloorNumber);
             if (_floor <= TowerFloorRules.BeldoFloor) UnlockBarryStockForFloor(_floor);
             _floorStartTurn = _completedTowerTurns;
             BeginSecondTowerFloor();
@@ -1330,6 +1335,8 @@ namespace AzureDreamsReimagined
                 actor.GetComponent<RetailTownResidentSpriteView>().FloorAnchorOffset = -TownActorFootOffset;
             }
             else if (species == (int)MonsterSpecies.GHOSH) UseGhoshFallbackSheet(actor);
+            else if (species == (int)MonsterSpecies.GUY && RetailResidentBanks.Apply(actor, "guy"))
+                actor.GetComponent<RetailTownResidentSpriteView>().FloorAnchorOffset = -TownActorFootOffset;
             return actor;
         }
 
@@ -1540,6 +1547,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < _generated.Count; i++)
                 if (_generated[i]) Destroy(_generated[i]);
             _generated.Clear();
+            ClearRainFire();
             _exhaustedViews.Clear();
             _frogViews.Clear();
             foreach (var mesh in _ownedManagedFloorMeshes)
@@ -1606,6 +1614,7 @@ namespace AzureDreamsReimagined
                 }
                 return;
             }
+            MobileControlsOverlay.CollectMenuCover = _mobileControls && (ListMenuOpen || _inputRoute == InputRoute.Menu);
             if (_mobileControls && _mobileControls.BlocksGuiEvent(Event.current)) return;
             if (_waitingForWebPack || _webPackFailed) DrawWebPackStatus();
             if (_waitingForWebPack) return;
@@ -1781,6 +1790,7 @@ namespace AzureDreamsReimagined
             GUI.matrix = hudMatrix;
             DrawFusionStatusWindows(width);
             if (HasVisibleMessage) DrawMessageWindow(width, height);
+            DrawVisitorArgumentSkip(width);
             if (HomeFarewellPlaying) DrawDialogueSkipPrompt(width, _homeFarewellSkipHeld / KewneSkipHoldSeconds);
             if (_showControls)
             {

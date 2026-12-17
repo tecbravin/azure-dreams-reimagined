@@ -106,6 +106,8 @@ namespace AzureDreamsReimagined
                 // Keep this hit attached to the explicitly selected snapshot target.
                 QueuePlayerWeaponHit(targetCreatureIndex, targetCell);
             }
+            else if (CanTowerReachRock(targetCell))
+                StrikeSpellRock(targetCell, _playerActor.CurrentAttack + PlayerWeaponDamage());
             _kohAttacking = true;
             if (_kohSprite) _kohSprite.PresentAttack(direction, 0f);
             return true;

@@ -19,12 +19,14 @@ namespace AzureDreamsReimagined
 
         // Hasted monsters (Speed status, Picket, Quick talent) take a second full decision after every
         // monster has acted (native: speed adds a pending turn update, the actor runs its selector again).
+        // A custom-cadence boss opts out so its requested act/rest rhythm stays exact.
         private bool _quickMonsterPhasePending;
         private bool FinalTowerActionPhase => _towerActionPhase == TowerActionPhase.QuickMonsters ||
             (_towerActionPhase == TowerActionPhase.Monsters && !_quickMonsterPhasePending);
 
         private bool TakesQuickMonsterTurn(CreatureState creature) =>
             creature.Health > 0 && creature.Actor.Hp > 0 && MovementSpeedTurns(creature.Actor) > 0 &&
+            !HasCustomBossCadence(creature.Actor) && !IsNyuelBoss(creature.Actor) && creature.Actor != _snowBlue && creature.Actor != _snowRed &&
             !_enemyStolenItems.ContainsKey(creature.Actor) && creature.Actor != _landingMonster &&
             creature.Actor.Species != RockSpecies && !(_uBoatChasing && creature.Actor == _selfiEncounterMonster) &&
             (_holyBellTurns <= 0 || creature.Boss);
