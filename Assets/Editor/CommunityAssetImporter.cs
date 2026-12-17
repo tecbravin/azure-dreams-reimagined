@@ -24,12 +24,14 @@ namespace AzureDreamsReimagined.Editor
     atlas.textureCompression=TextureImporterCompression.Uncompressed;
     atlas.npotScale=TextureImporterNPOTScale.None;
     atlas.maxTextureSize=4096;
-    if(assetPath.Contains("/RetailActions/", StringComparison.Ordinal))
+    // One byte per texel: green and blue are empty and coverage is exactly "index is not 0" in all of them
+    // (Tools/check_indexed_atlases.py), so RGBA was four times the memory. Readers: AzureMonsterPalette.hlsl,
+    // ActorGroundShadow.shader (_RedCoverage) and MonsterPalettes.ReadPixels.
     {
-     var format=atlas.GetDefaultPlatformTextureSettings();ConfigureIndexedActionFormat(format);atlas.SetPlatformTextureSettings(format);
+     var format=atlas.GetDefaultPlatformTextureSettings();ConfigureIndexedActionFormat(format);format.format=TextureImporterFormat.R8;atlas.SetPlatformTextureSettings(format);
      foreach(string platform in new[]{"Standalone","WebGL","Android","iPhone"})
      {
-      var settings=atlas.GetPlatformTextureSettings(platform);ConfigureIndexedActionFormat(settings);settings.maxTextureSize=4096;atlas.SetPlatformTextureSettings(settings);
+      var settings=atlas.GetPlatformTextureSettings(platform);ConfigureIndexedActionFormat(settings);settings.format=TextureImporterFormat.R8;settings.overridden=true;settings.maxTextureSize=4096;atlas.SetPlatformTextureSettings(settings);
      }
     }
     return;

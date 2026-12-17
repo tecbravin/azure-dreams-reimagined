@@ -551,6 +551,7 @@ Shader "AzureDreams/ActorSpriteDepth"
     if(_MonsterIndexed>.5 && color.a>0)
     {
      float index=floor(color.r*255.0+.5);
+     if(index<.5) color=fixed4(0,0,0,0); // single-channel sheets have no alpha: index 0 is the empty texel
      fixed4 colour=index<64 ? tex2Dlod(_MonsterPaletteLut,float4((index+.5)/64.0,(_MonsterPaletteRow+.5)/4.0,0,0)) : fixed4(0,0,0,0);
      if(colour.a>.5) color.rgb=colour.rgb;
     }

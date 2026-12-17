@@ -10,6 +10,7 @@ Shader "AzureDreams/ActorGroundShadow"
   [PerRendererData] _MainTex ("Sprite",2D)="white" {}
   _Strength ("Strength",Range(0,1))=0.5
   [PerRendererData] _ColorKey ("Original Koh color key",Float)=0
+  [PerRendererData] _RedCoverage ("Single-channel sheet: red above 0 is the body",Float)=0
  }
  SubShader
  {
@@ -26,6 +27,7 @@ Shader "AzureDreams/ActorGroundShadow"
    CBUFFER_START(UnityPerMaterial)
    float _Strength;
    float _ColorKey;
+   float _RedCoverage;
    CBUFFER_END
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    struct AzVertex { float4 vertex:POSITION; float4 color:COLOR; float2 texcoord:TEXCOORD0; };
@@ -41,7 +43,7 @@ Shader "AzureDreams/ActorGroundShadow"
    half4 frag(AzPixel input):SV_Target
    {
     half4 color=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,input.texcoord);
-    half alpha=color.a;
+    half alpha=_RedCoverage>.5 ? step(.002,color.r) : color.a;
     if(_ColorKey>.5)
     {
      // Same rule as ActorSpriteDepth: the original Koh sheets key out their corner colour.
@@ -70,6 +72,7 @@ Shader "AzureDreams/ActorGroundShadow"
    sampler2D _MainTex;
    float _Strength;
    float _ColorKey;
+   float _RedCoverage;
    struct appdata { float4 vertex:POSITION; float4 color:COLOR; float2 texcoord:TEXCOORD0; };
    struct v2f { float4 vertex:SV_POSITION; fixed4 color:COLOR; float2 texcoord:TEXCOORD0; };
    v2f vert(appdata v)
@@ -83,7 +86,7 @@ Shader "AzureDreams/ActorGroundShadow"
    fixed4 frag(v2f i):SV_Target
    {
     fixed4 color=tex2D(_MainTex,i.texcoord);
-    fixed alpha=color.a;
+    fixed alpha=_RedCoverage>.5 ? step(.002,color.r) : color.a;
     if(_ColorKey>.5) alpha*=step(.002,distance(color.rgb,tex2D(_MainTex,float2(.0005,.0005)).rgb));
     alpha*=i.color.a*_Strength;
     clip(alpha-.004);

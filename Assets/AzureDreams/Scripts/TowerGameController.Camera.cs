@@ -308,6 +308,12 @@ namespace AzureDreamsReimagined
             float pitch = GameplayCameraPitch;
             float distance = (_interior ? InteriorCameraDistance : tower ? _towerCameraDistance : _townCameraDistance) * _cameraZoom;
             if (HomecomingPlaying) distance = _interior ? 13f : 17f;
+            float giantTree = GiantTreeFraming();
+            if (giantTree > 0f)
+            {
+                distance *= Mathf.Lerp(1f, 2.1f, giantTree);
+                pitch = Mathf.Lerp(pitch, 29f, giantTree);
+            }
             float yaw = CameraYaw();
             bool raceChase = RacetrackChaseCamera(out float raceYaw);
             if (raceChase)

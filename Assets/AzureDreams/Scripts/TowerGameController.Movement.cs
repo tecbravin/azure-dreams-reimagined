@@ -289,7 +289,7 @@ namespace AzureDreamsReimagined
             {
                 if (TownPeopleBlock(position, radius, ignored, ignoredPartner)) return false;
             }
-            if (RoostBlumeBlocks(position, radius, ignored) || RoostSnowmanBlocks(position, radius, ignored) || TshirtStallBlocks(position, radius)) return false;
+            if (RoostBlumeBlocks(position, radius, ignored) || RoostSnowmanBlocks(position, radius, ignored) || TshirtStallBlocks(position, radius) || TowerTreeBlocks(position, radius)) return false;
             if (TownDoorsBlock(position, radius)) return false;
             if (TownBuildingsBlock(position, radius, feetHeight)) return false;
             return TownObstacleTop(position, radius, ignored) <= feetHeight + TownGroundTolerance;

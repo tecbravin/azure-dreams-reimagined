@@ -13,7 +13,8 @@ namespace AzureDreamsReimagined
         // portrait plus the other speaker evicted and re-downloaded frames mid-conversation.
         // Textures are nonReadable (GPU copy only), so this is mostly video memory.
         private const int PortraitCacheSize = 24;
-        private const long ImageCacheBytes = 128L * 1024 * 1024;
+        // Phones reload an older portrait from the browser cache instead of holding 128 MB of them.
+        private static long ImageCacheBytes => (MobileProfile.Active ? 48L : 128L) * 1024 * 1024;
         private long _streamedImageBytes;
         private readonly Dictionary<string, string> _resolvedImagePaths = new();
         private readonly Dictionary<string, Texture2D> _streamedPortraits = new();

@@ -1553,7 +1553,8 @@ namespace AzureDreamsReimagined
                 if (!native && sliced)
                 {
                     // Phones: decode over several frames (PumpDecode steps it), register when done.
-                    _softJob = new DxtSoftwareDecoder.Job(raw, info.width, info.height, info.levels, info.dxt1, info.linear);
+                    _softJob = new DxtSoftwareDecoder.Job(raw, info.width, info.height, info.levels, info.dxt1, info.linear,
+                        path.EndsWith("_VariantMask", StringComparison.Ordinal) ? DxtSoftwareDecoder.UsedChannels(raw, info.rawBytes, info.dxt1) : 4);
                     _softJobPath = path;
                     return null;
                 }
@@ -1622,7 +1623,8 @@ namespace AzureDreamsReimagined
                 texture.mipMapBias = path.StartsWith("Monsters/", StringComparison.Ordinal) ? -0.75f : 0f;
                 texture.Apply(false, true);
                 // Software-decoded RGBA32 costs 4x DXT5 (8x DXT1): count what the GPU really holds.
-                long bytes = native ? info.rawBytes : info.rawBytes * (info.dxt1 ? 8 : 4);
+                int channels = texture.format switch { TextureFormat.R8 => 1, TextureFormat.RG16 => 2, _ => 4 };
+                long bytes = native ? info.rawBytes : info.rawBytes * (info.dxt1 ? 2 : 1) * channels;
                 var entry = new Entry { texture = texture, bytes = bytes, generation = _generation };
                 entry.legacyPinned = LegacyWaiters.Remove(path);
                 if (OwnerWaiters.Remove(path, out var owners))

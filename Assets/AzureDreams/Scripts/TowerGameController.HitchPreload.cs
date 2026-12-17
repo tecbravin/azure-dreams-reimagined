@@ -30,6 +30,7 @@ namespace AzureDreamsReimagined
         {
             "lift", "attack", "hit", "bag", "warming", "sleep", "return", "dining", "bath", "swimming", "swimsuit", "rider"
         };
+        private const int KohTowerBanks = 7; // the first ones of the list: what the tower uses
         private readonly List<Object> _kohActionBanks = new();
         private int _nextKohActionBank;
         private bool _kohActionBanksWanted;
@@ -46,12 +47,15 @@ namespace AzureDreamsReimagined
         private void LoadKohActionBanksInTransition(int count)
         {
             if (!_kohActionBanksWanted || !AssetMode.IsReimagined) return;
-            for (; count > 0 && _nextKohActionBank < KohActionBanks.Length; _nextKohActionBank++, count--)
+            // Phones expand every sheet to RGBA: the five town-only ones would hold 34 MB through the whole tower.
+            // Their scenes start behind a fade, where loading them on first use does not show.
+            int last = MobileProfile.Active ? KohTowerBanks : KohActionBanks.Length;
+            for (; count > 0 && _nextKohActionBank < last; _nextKohActionBank++, count--)
             {
                 var bank = AssetMode.Load<Texture2D>("Tower/KohActionsHD/" + KohActionBanks[_nextKohActionBank]);
                 if (bank) _kohActionBanks.Add(bank); // held so it stays resident until the style changes
             }
-            if (_nextKohActionBank >= KohActionBanks.Length) _kohActionBanksWanted = false;
+            if (_nextKohActionBank >= last) _kohActionBanksWanted = false;
         }
     }
 }

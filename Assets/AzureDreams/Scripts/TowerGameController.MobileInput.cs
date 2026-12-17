@@ -104,7 +104,7 @@ namespace AzureDreamsReimagined
         }
 
         private bool MobileControlsWanted => !_towerReturnCover && !_wakingInBed && !HideControlsForTowerTransition && !ShopTouchMenuOpen && OnScreenControlsEnabled && _titlePage == TitlePage.Closed && _prologue == Prologue.Off &&
-            !HomecomingPlaying && !IsDialogueWindowActive && // _dialogueLine keeps its last text after a talk ends
+            !HomecomingPlaying && !TowerTreeTalkOpen && !IsDialogueWindowActive && // _dialogueLine keeps its last text after a talk ends
             !_settingsOpen; // the settings window is tapped directly; the stick/buttons covered (and ate) its rows
         private bool ShouldShowMobileControls() => OnScreenControlsEnabled || RuntimeDeviceProfile.IsMobile() ||
             (Application.isEditor && _previewMobileControls);

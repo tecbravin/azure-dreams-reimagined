@@ -180,6 +180,7 @@ namespace AzureDreamsReimagined
             BuildTownPlanterSoil(town);
             BuildTownFlowerStems(town);
             BuildNaturalTownVegetation(town);
+            BuildTowerTree();
             BuildTownWindmillBlades();
             BuildRestaurantPigSign();
             PlaceGeneralStorePots();

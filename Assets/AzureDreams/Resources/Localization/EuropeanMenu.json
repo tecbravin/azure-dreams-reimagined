@@ -2,6 +2,31 @@
   "provenance": "New translations from the remake English strings, 2026-12-11. Not extracted PAL text. Official DE/FR source files unavailable locally.",
   "entries": [
     {
+      "en": "Northwest lot",
+      "de": "Nordwestliches Grundstück",
+      "fr": "Terrain nord-ouest"
+    },
+    {
+      "en": "Northeast lot",
+      "de": "Nordöstliches Grundstück",
+      "fr": "Terrain nord-est"
+    },
+    {
+      "en": "Southwest lot",
+      "de": "Südwestliches Grundstück",
+      "fr": "Terrain sud-ouest"
+    },
+    {
+      "en": "Southeast lot, below the bar",
+      "de": "Südöstliches Grundstück, unterhalb der Bar",
+      "fr": "Terrain sud-est, sous le bar"
+    },
+    {
+      "en": "Southeast lot, right of the bar",
+      "de": "Südöstliches Grundstück, rechts von der Bar",
+      "fr": "Terrain sud-est, à droite du bar"
+    },
+    {
       "en": "Defaults restored for this device.",
       "de": "Standardbelegung für dieses Gerät wiederhergestellt.",
       "fr": "Commandes par défaut rétablies pour cet appareil."
@@ -3465,6 +3490,26 @@
       "en": "The elevator leaves the tower behind. You are back in town.",
       "de": "Der Aufzug lässt den Turm hinter sich. Du bist zurück in der Stadt.",
       "fr": "L'ascenseur laisse la tour derrière lui. Te voilà de retour en ville."
+    },
+    {
+      "en": "I've heard of this plant. Its roots can stretch for miles until they find an oasis like the one that gave birth to this city. It's a good sign of prosperity.",
+      "de": "Von dieser Pflanze habe ich schon gehört. Ihre Wurzeln wachsen kilometerweit, bis sie eine Oase finden wie die, aus der diese Stadt entstand. Ein gutes Zeichen für Wohlstand.",
+      "fr": "J'ai entendu parler de cette plante. Ses racines peuvent s'étendre sur des kilomètres jusqu'à trouver une oasis comme celle qui a fait naître cette ville. C'est un bon signe de prospérité."
+    },
+    {
+      "en": "Look how cute! It's so much bigger already!",
+      "de": "Schau, wie niedlich! Sie ist schon viel größer!",
+      "fr": "Regarde comme il est mignon ! Il a déjà bien grandi !"
+    },
+    {
+      "en": "It seems to be feeding on the tower's energy... I wonder what's going to happen to it?",
+      "de": "Er scheint sich von der Energie des Turms zu nähren... Was wohl aus ihm wird?",
+      "fr": "On dirait qu'il se nourrit de l'énergie de la tour... Que va-t-il lui arriver ?"
+    },
+    {
+      "en": "How curious. I can smell lots of interesting things coming from inside. It looks like an adventure!",
+      "de": "Wie seltsam. Von da drinnen kommen viele interessante Gerüche. Das riecht nach Abenteuer!",
+      "fr": "Comme c'est curieux. Je sens plein d'odeurs intéressantes venant de l'intérieur. On dirait une aventure !"
     }
   ]
 }

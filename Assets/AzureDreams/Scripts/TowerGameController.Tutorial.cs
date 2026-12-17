@@ -366,6 +366,7 @@ namespace AzureDreamsReimagined
                         "Seu familiar executa a ordem depois que você fizer a sua ação."),
                 KewneImportantTopic => T("Hey, I smell something important here! Stay alert!",
                     "Ei, sinto cheiro de algo importante aqui! Fique atento!"),
+                > TowerTreeTopic => TowerTreeLine(_tutorialDialogue - TowerTreeTopic),
                 _ => T("Watch your step. There are hidden traps near the elevator.", "Cuidado onde pisa. Há armadilhas escondidas perto do elevador.")
             };
         }
@@ -376,7 +377,7 @@ namespace AzureDreamsReimagined
             string line = TutorialLine();
             var panel = StandardDialogueRect(width, height);
             DrawDialogueFrame(panel);
-            DrawDialoguePortrait(_tutorialDialogue == KewneImportantTopic
+            DrawDialoguePortrait(_tutorialDialogue is KewneImportantTopic or TowerTreeTopic + 4
                 ? KewneDialoguePortrait(KewnePortraitPrefix + "6_frame0", _tutorialDialogueStarted)
                 : FindDialoguePortrait("Kewne"), panel);
             // Speaker name sits in its own window above the text (shared with every other dialogue),

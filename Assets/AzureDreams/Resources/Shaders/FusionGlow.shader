@@ -98,6 +98,7 @@ Shader "AzureDreams/FusionGlow"
                 if (_MonsterIndexed > 0.5 && texel.a > 0)
                 {
                     float index = floor(texel.r * 255.0 + 0.5);
+                    if (index < 0.5) texel = fixed4(0, 0, 0, 0);
                     fixed4 colour = index < 64 ? tex2Dlod(_MonsterPaletteLut, float4((index + 0.5) / 64.0, (_MonsterPaletteRow + 0.5) / 4.0, 0, 0)) : fixed4(0, 0, 0, 0);
                     if (colour.a > 0.5) texel.rgb = colour.rgb;
                 }

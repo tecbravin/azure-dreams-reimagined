@@ -90,6 +90,7 @@ namespace AzureDreamsReimagined
 
         private void OnMonsterArtStyleChanged()
         {
+            if (AssetMode.IsClassic && _usingCommunityAtlas && isActiveAndEnabled) StartCommunityActionLoad();
             _holdCurrentStreamedArt = false;
             RefreshReimaginedPresentation();
         }

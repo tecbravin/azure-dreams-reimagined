@@ -128,6 +128,22 @@ namespace AzureDreamsReimagined
             return lut;
         }
 
+        /// <summary>Indexed sheet stored as one byte per texel (palette index; 0 = empty).</summary>
+        internal static bool IsSingleChannel(Texture texture) =>
+            texture is Texture2D { format: TextureFormat.R8 };
+
+        // Callers expect the RGBA layout of the source PNGs: coverage in alpha.
+        private static Color32[] WithCoverage(Texture2D source, Color32[] pixels)
+        {
+            if (!IsSingleChannel(source)) return pixels;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                byte index = pixels[i].r;
+                pixels[i] = new Color32(index, 0, 0, index == 0 ? (byte)0 : (byte)255);
+            }
+            return pixels;
+        }
+
         /// <summary>
         /// Pixels of a texture whether or not it keeps a CPU copy. The indexed monster sheets are imported
         /// without Read/Write (the shader path never reads them), so the rare CPU users read them back
@@ -142,7 +158,7 @@ namespace AzureDreamsReimagined
                 var cut = new Color32[region.width * region.height];
                 for (int y = 0; y < region.height; y++)
                     System.Array.Copy(all, (region.y + y) * source.width + region.x, cut, y * region.width, region.width);
-                return cut;
+                return WithCoverage(source, cut);
             }
             var target = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32,
                 RenderTextureReadWrite.Linear);
@@ -153,7 +169,7 @@ namespace AzureDreamsReimagined
                 Graphics.Blit(source, target);
                 RenderTexture.active = target;
                 copy.ReadPixels(new Rect(region.x, region.y, region.width, region.height), 0, 0, false);
-                return copy.GetPixels32();
+                return WithCoverage(source, copy.GetPixels32());
             }
             finally
             {
@@ -166,7 +182,7 @@ namespace AzureDreamsReimagined
 
         internal static Color32[] ReadPixels(Texture2D source)
         {
-            if (source.isReadable) return source.GetPixels32();
+            if (source.isReadable) return WithCoverage(source, source.GetPixels32());
             var target = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32,
                 RenderTextureReadWrite.Linear);
             var previous = RenderTexture.active;
@@ -176,7 +192,7 @@ namespace AzureDreamsReimagined
                 Graphics.Blit(source, target);
                 RenderTexture.active = target;
                 copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0, false);
-                return copy.GetPixels32();
+                return WithCoverage(source, copy.GetPixels32());
             }
             finally
             {

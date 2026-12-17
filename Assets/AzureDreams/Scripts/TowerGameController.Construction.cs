@@ -147,13 +147,17 @@ namespace AzureDreamsReimagined
         // These are the five interchangeable 16x14 construction slots from
         // the retail town layout. Other projects have one compatible lot and
         // remain fixed, exactly as the original land-selection rules require.
+        // Named as the player sees the town (x to the right, z down).
+        // Slot 4 was the far northwest parcel (24, 28) in the original; the owner moved it to the free grass
+        // right of the bar. The slot number stays, so a building already standing there moves with it.
+        // That grass is 13 tiles wide: the buildings use columns 1..13 of their parcel, which just fits.
         private static readonly ConstructionLot[] FlexibleConstructionLots =
         {
-            new(4, 24, 28, "West lot", "Terreno oeste"),
-            new(5, 40, 28, "West-central lot", "Terreno centro-oeste"),
+            new(5, 40, 28, "Northwest lot", "Terreno noroeste"),
             new(7, 88, 28, "Northeast lot", "Terreno nordeste"),
             new(28, 24, 86, "Southwest lot", "Terreno sudoeste"),
-            new(31, 88, 86, "Southeast lot", "Terreno sudeste")
+            new(31, 88, 86, "Southeast lot, below the bar", "Terreno sudeste, abaixo do bar"),
+            new(4, 105, 74, "Southeast lot, right of the bar", "Terreno sudeste, à direita do bar")
         };
 
         private const int ConstructionRows = 5;

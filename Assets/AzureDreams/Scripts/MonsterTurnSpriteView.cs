@@ -313,6 +313,9 @@ namespace AzureDreamsReimagined
         private void StartCommunityActionLoad()
         {
             if (_communityLoadStarted) return;
+            // The Redesigned sheet covers every action: the Classic set (up to 10 MB per species, kept for good) was
+            // downloaded and never shown. OnMonsterArtStyleChanged asks again when the player switches style.
+            if (AssetMode.IsReimagined && HdSpeciesName(_indexedSpecies) != null) return;
             _communityLoadStarted = true;
             StartCoroutine(LoadCommunityActions());
         }

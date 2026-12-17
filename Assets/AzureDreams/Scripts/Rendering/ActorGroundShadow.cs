@@ -44,6 +44,7 @@ namespace AzureDreamsReimagined.Rendering
         private static Material s_material;
         private static Sprite s_hardBlob, s_softBlob;
         private static readonly int ColorKeyId = Shader.PropertyToID("_ColorKey");
+        private static readonly int RedCoverageId = Shader.PropertyToID("_RedCoverage");
 
         private readonly List<SpriteRenderer> _spriteCandidates = new();
         private readonly List<MeshRenderer> _meshCandidates = new();
@@ -198,6 +199,7 @@ namespace AzureDreamsReimagined.Rendering
                     _properties ??= new MaterialPropertyBlock();
                     _silhouette.GetPropertyBlock(_properties);
                     _properties.SetFloat(ColorKeyId, colorKey);
+                    _properties.SetFloat(RedCoverageId, MonsterPalettes.IsSingleChannel(silTexture) ? 1f : 0f);
                     ActorSpriteDepth.SetExternalPropertyBlock(_silhouette, _properties);
                     _silTexture = silTexture; _silColorKey = colorKey;
                 }

@@ -1,0 +1,317 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AzureDreamsReimagined
+{
+    /// <summary>
+    /// The tree that grows as Koh climbs the tower (TowerGameController.TowerTree.cs). Every stage comes from the same
+    /// parts, so it reads as one plant: bent trunk, roots, boughs and a crown of leaf lobes. Submeshes: 0 bark,
+    /// 1 leaves, 2 the dark of the hollow (giant only).
+    /// </summary>
+    internal sealed class TowerTreeMesh
+    {
+        // Classic: islands of the captured town page the native trees use (Monsbaiya.obj, page 12, 256 px).
+        // The bark is drawn darker towards the crown; only its even lower half repeats without bands.
+        private static readonly Rect NativeBark = Rect.MinMaxRect(128.5f / 256f, 24.5f / 256f, 159.5f / 256f, 55.5f / 256f);
+
+        internal const float DoorHalfWidth = .68f, DoorHeight = 2.15f;
+
+        private readonly List<Vector3> _vertices = new();
+        private readonly List<Vector3> _normals = new();
+        private readonly List<Color> _colors = new();
+        private readonly List<Vector2> _uv = new();
+        private readonly List<int>[] _triangles = { new(), new(), new() };
+        private readonly System.Random _random;
+        private readonly bool _native;
+
+        private TowerTreeMesh(bool native, int seed) { _native = native; _random = new System.Random(seed); }
+
+        private float Range(float from, float to) => from + (to - from) * (float)_random.NextDouble();
+
+        internal static Mesh Build(int stage, bool native)
+        {
+            var tree = new TowerTreeMesh(native, 40 + stage);
+            switch (stage)
+            {
+                case 1: tree.Sprout(); break;
+                case 2: tree.Tree(1.75f, .8f, .1f, 8, 4, false); break;
+                case 3: tree.Tree(4.6f, 2.1f, .3f, 16, 6, false); break;
+                default: tree.Tree(9.4f, 5.6f, 1.9f, 46, 11, true); break;
+            }
+            return tree.Finish("Tower tree " + stage, stage == 1 ? 1.35f : 1f);
+        }
+
+        private Mesh Finish(string name, float scale)
+        {
+            if (scale != 1f) for (int i = 0; i < _vertices.Count; i++) _vertices[i] *= scale;
+            var mesh = new Mesh { name = name, subMeshCount = _triangles.Length };
+            if (_vertices.Count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(_vertices); mesh.SetNormals(_normals); mesh.SetColors(_colors); mesh.SetUVs(0, _uv);
+            for (int i = 0; i < _triangles.Length; i++) mesh.SetTriangles(_triangles[i], i, true);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private void Sprout()
+        {
+            // A little mound of roots, a curved stem and four young leaves.
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * 90f + 25f;
+                Tube(Arc(Polar(a, .02f, .05f), Polar(a, .22f, -.02f), .05f, 4), .035f, .012f, 5);
+            }
+            Vector3 top = new(.05f, .46f, .02f);
+            Tube(Arc(Vector3.zero, top, -.03f, 6), .035f, .018f, 6);
+            Leaf(top, Polar(80f, .34f, .16f), .15f);
+            Leaf(top, Polar(255f, .32f, .13f), .14f);
+            Leaf(top * .7f, Polar(170f, .22f, .06f), .1f);
+            Leaf(top * .75f, Polar(345f, .2f, .07f), .09f);
+        }
+
+        private void Tree(float height, float crown, float trunk, int lobes, int roots, bool hollow)
+        {
+            float fork = height * (hollow ? .42f : .48f);
+            var path = new List<Vector3>();
+            var radii = new List<float>();
+            for (int i = 0; i <= 9; i++)
+            {
+                float t = i / 9f;
+                // The giant stays straight up to the top of its doorway.
+                path.Add(new Vector3(Mathf.Sin(t * 2.6f) * trunk * .25f * (hollow ? Mathf.Clamp01(t * 2f - 1f) : 1f), fork * t - .05f, 0f));
+                radii.Add(TrunkRadius(trunk, t));
+            }
+            Tube(path, radii, hollow ? 28 : 12, hollow ? .09f : 0f);
+
+            for (int i = 0; i < roots; i++)
+            {
+                float angle = 360f * (i + .5f) / roots + Range(-7f, 7f);
+                // The front (+z, towards the path) belongs to the doorway.
+                if (hollow && Mathf.Abs(Mathf.DeltaAngle(angle, 90f)) < 38f) continue;
+                float reach = trunk * (hollow ? Range(2.1f, 2.7f) : Range(2.8f, 3.8f));
+                Tube(Arc(Polar(angle, trunk * .7f, trunk * Range(.65f, 1f)), Polar(angle + Range(-12f, 12f), reach, -trunk * .12f),
+                    trunk * .12f, 7), trunk * (hollow ? .36f : .5f), trunk * .08f, hollow ? 10 : 7);
+            }
+            if (hollow) Doorway(trunk, fork);
+
+            Vector3 crotch = path[^1];
+            int boughs = hollow ? 7 : 4;
+            for (int i = 0; i < boughs; i++)
+            {
+                Vector3 end = crotch + Polar(360f * i / boughs + Range(-12f, 12f), crown * Range(.45f, .6f), (height - fork) * Range(.3f, .5f));
+                Tube(Arc(crotch + Vector3.down * trunk * .4f, end, -crown * .08f, 6), trunk * (hollow ? .42f : .5f), trunk * .12f, 8);
+            }
+
+            // Crown: lobes on a flattened dome, smaller towards the top, a few hanging at the rim.
+            float middle = height * .72f, rise = height - middle;
+            Lobe(new Vector3(crotch.x, middle + rise * .1f, crotch.z), crown * .66f, rise * .8f, 1);
+            for (int i = 0; i < lobes; i++)
+            {
+                float t = (i + .5f) / lobes;
+                float size = crown * Mathf.Lerp(.36f, .3f, t) * Range(.88f, 1.12f) * (lobes < 12 ? 1.35f : 1f);
+                var centre = Polar(i * 137.5f, (crown - size * .7f) * Mathf.Sqrt(1f - t),
+                    middle + (rise - size * .55f) * Mathf.Sin(t * Mathf.PI * .5f) - (t < .3f ? size * .35f : 0f));
+                Lobe(centre, size, size * .72f, i);
+            }
+        }
+
+        // Widens into the roots.
+        private static float TrunkRadius(float trunk, float t) =>
+            trunk * (Mathf.Lerp(1f, .62f, t) + .32f * Mathf.Pow(1f - Mathf.Clamp01(t * 2.6f), 2f));
+
+        // A dark arch between two roots that rise beside it and meet above: a hole the size of a door.
+        private void Doorway(float trunk, float fork)
+        {
+            const int columns = 10, rows = 12;
+            const float arch = DoorHeight - DoorHalfWidth;
+            float Surface(float x, float y)
+            {
+                float r = TrunkRadius(trunk, Mathf.Clamp01((y + .05f) / fork)) * 1.1f;
+                return Mathf.Sqrt(Mathf.Max(.01f, r * r - x * x)) + .05f;
+            }
+            Vector3 Point(int column, int row, out Color color)
+            {
+                float y = DoorHeight * row / rows, side = column * 2f / columns - 1f;
+                float half = y <= arch ? DoorHalfWidth : Mathf.Sqrt(Mathf.Max(0f, DoorHalfWidth * DoorHalfWidth - (y - arch) * (y - arch)));
+                // Light reaches only the rim and the threshold.
+                float lit = Mathf.Pow(Mathf.Max(Mathf.Abs(side), y / DoorHeight), 5f) * .16f + Mathf.Pow(1f - y / DoorHeight, 6f) * .12f;
+                color = new Color(lit, lit * .68f, lit * .42f, 1f);
+                return new Vector3(side * half, y, Surface(side * half, y));
+            }
+            for (int row = 0; row < rows; row++)
+                for (int column = 0; column < columns; column++)
+                {
+                    int at = _vertices.Count;
+                    for (int corner = 0; corner < 4; corner++)
+                    {
+                        int c = column + (corner is 1 or 2 ? 1 : 0), r = row + (corner >= 2 ? 1 : 0);
+                        Add(Point(c, r, out var color), Vector3.forward, color, new Vector2(c / (float)columns, r / (float)rows));
+                    }
+                    Quad(2, at);
+                }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var path = new List<Vector3>();
+                var radii = new List<float>();
+                for (int i = 0; i <= 12; i++)
+                {
+                    // Down the side of the opening, then out over the grass.
+                    float t = i / 12f, x, y;
+                    if (t < .4f)
+                    {
+                        float a = Mathf.Lerp(94f, 0f, t / .4f) * Mathf.Deg2Rad;
+                        x = Mathf.Cos(a) * (DoorHalfWidth + .16f);
+                        y = arch + Mathf.Sin(a) * (DoorHalfWidth + .2f);
+                    }
+                    else
+                    {
+                        float s = (t - .4f) / .6f;
+                        x = DoorHalfWidth + .16f + s * s * 1.1f;
+                        y = Mathf.Lerp(arch, -.08f, s);
+                    }
+                    float reach = Mathf.Max(0f, t - .55f);
+                    path.Add(new Vector3(x * side, y, Surface(Mathf.Min(x, 1.2f), Mathf.Max(0f, y)) + reach * reach * 7f));
+                    radii.Add(t < .7f ? .3f : Mathf.Lerp(.3f, .1f, (t - .7f) / .3f));
+                }
+                Tube(path, radii, 10);
+            }
+        }
+
+        private static Vector3 Polar(float degrees, float radius, float y) =>
+            new(Mathf.Cos(degrees * Mathf.Deg2Rad) * radius, y, Mathf.Sin(degrees * Mathf.Deg2Rad) * radius);
+
+        private static List<Vector3> Arc(Vector3 from, Vector3 to, float bulge, int segments)
+        {
+            var path = new List<Vector3>(segments + 1);
+            for (int i = 0; i <= segments; i++)
+            {
+                float t = i / (float)segments;
+                path.Add(Vector3.Lerp(from, to, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * bulge));
+            }
+            return path;
+        }
+
+        private void Tube(List<Vector3> path, float from, float to, int sides)
+        {
+            var radii = new List<float>(path.Count);
+            for (int i = 0; i < path.Count; i++) radii.Add(Mathf.Lerp(from, to, i / (path.Count - 1f)));
+            Tube(path, radii, sides);
+        }
+
+        private void Tube(List<Vector3> path, List<float> radii, int sides, float ridges = 0f)
+        {
+            var points = new Vector3[path.Count, sides];
+            var normals = new Vector3[path.Count, sides];
+            var along = new float[path.Count];
+            var right = Vector3.zero;
+            for (int ring = 0; ring < path.Count; ring++)
+            {
+                var forward = (path[Mathf.Min(ring + 1, path.Count - 1)] - path[Mathf.Max(ring - 1, 0)]).normalized;
+                if (ring == 0) right = Mathf.Abs(forward.y) > .9f ? Vector3.right : Vector3.Cross(forward, Vector3.up);
+                else along[ring] = along[ring - 1] + (path[ring] - path[ring - 1]).magnitude;
+                right = Vector3.ProjectOnPlane(right, forward).normalized;
+                var up = Vector3.Cross(forward, right);
+                for (int side = 0; side < sides; side++)
+                {
+                    float angle = Mathf.PI * 2f * side / sides;
+                    var radial = right * Mathf.Cos(angle) + up * Mathf.Sin(angle);
+                    points[ring, side] = path[ring] + radial * (radii[ring] * (1f + ridges * Mathf.Sin(angle * 7f + ring * .25f)));
+                    normals[ring, side] = radial;
+                }
+            }
+            // Painted bark: about one repeat per 1.6 units, a whole number of times around.
+            float around = Mathf.Max(1f, Mathf.Round(radii[0] * Mathf.PI * 2f / 1.6f));
+            var brown = new Color(.36f, .26f, .16f) * Range(.9f, 1.1f);
+            for (int ring = 0; ring < path.Count - 1; ring++)
+                for (int side = 0; side < sides; side++)
+                {
+                    int at = _vertices.Count;
+                    for (int corner = 0; corner < 4; corner++)
+                    {
+                        int s = side + (corner is 1 or 2 ? 1 : 0), r = ring + (corner >= 2 ? 1 : 0);
+                        Add(points[r, s % sides], normals[r, s % sides], brown, _native
+                            ? Island(NativeBark, s & 1, r & 1) : new Vector2(around * s / sides, along[r] / 1.6f));
+                    }
+                    Quad(0, at);
+                }
+        }
+
+        private static Vector2 Island(Rect island, float u, float v) =>
+            new(Mathf.Lerp(island.xMin, island.xMax, u), Mathf.Lerp(island.yMin, island.yMax, v));
+
+        // Four 32 px leaf tiles above each other on the native page.
+        private static Rect NativeLeaves(int tile) =>
+            Rect.MinMaxRect(224.5f / 256f, (tile * 32 + .5f) / 256f, 255.5f / 256f, (tile * 32 + 31.5f) / 256f);
+
+        private void Lobe(Vector3 centre, float radius, float height, int index)
+        {
+            int around = radius > 1f ? 14 : 10;
+            const int rings = 8;
+            float phase = Range(0f, 6f), shade = Range(.88f, 1.12f);
+            var green = Color.Lerp(new Color(.24f, .34f, .12f), new Color(.43f, .49f, .21f), Range(0f, 1f)) * shade;
+            (Vector3 point, Vector3 normal) At(int ring, int segment)
+            {
+                float latitude = Mathf.PI * ring / rings, longitude = Mathf.PI * 2f * (segment % around) / around;
+                var n = new Vector3(Mathf.Sin(latitude) * Mathf.Cos(longitude), Mathf.Cos(latitude), Mathf.Sin(latitude) * Mathf.Sin(longitude));
+                float bump = 1f + .07f * Mathf.Sin(longitude * 4f + phase + ring) * Mathf.Sin(latitude);
+                return (centre + new Vector3(n.x * radius, n.y * height, n.z * radius) * bump,
+                    new Vector3(n.x / radius, n.y / height, n.z / radius).normalized);
+            }
+            for (int ring = 0; ring < rings; ring++)
+                for (int segment = 0; segment < around; segment++)
+                {
+                    int at = _vertices.Count;
+                    var tile = NativeLeaves((index + ring) & 3);
+                    for (int corner = 0; corner < 4; corner++)
+                    {
+                        int s = segment + (corner is 1 or 2 ? 1 : 0), r = ring + (corner >= 2 ? 1 : 0);
+                        var (point, normal) = At(r, s);
+                        Add(point, normal, green, _native ? Island(tile, s & 1, r & 1) : new Vector2(.5f + normal.x * .5f, .5f + normal.z * .5f));
+                    }
+                    Quad(1, at);
+                }
+        }
+
+        private void Leaf(Vector3 from, Vector3 reach, float width)
+        {
+            // Two-sided blade folded along its vein.
+            var side = Vector3.Cross(reach, Vector3.up).normalized * width;
+            var middle = from + reach * .45f + Vector3.up * .07f;
+            var normal = Vector3.Cross(side, reach).normalized;
+            if (normal.y < 0f) normal = -normal;
+            var green = new Color(.46f, .6f, .2f);
+            var tile = NativeLeaves(0);
+            for (int half = -1; half <= 1; half += 2)
+                for (int face = -1; face <= 1; face += 2)
+                {
+                    int at = _vertices.Count;
+                    Add(from, normal * face, green, _native ? Island(tile, 0f, 0f) : new Vector2(.5f, 0f));
+                    Add(middle + side * half + Vector3.up * .035f, normal * face, green, _native ? Island(tile, 1f, 0f) : new Vector2(half * .4f + .5f, .5f));
+                    Add(from + reach, normal * face, green, _native ? Island(tile, 1f, 1f) : new Vector2(.5f, 1f));
+                    Add(middle, normal * face, green * 1.1f, _native ? Island(tile, 0f, 1f) : new Vector2(.5f, .5f));
+                    Quad(1, at);
+                }
+        }
+
+        private void Add(Vector3 position, Vector3 normal, Color color, Vector2 uv)
+        {
+            color.a = 1f;
+            _vertices.Add(position); _normals.Add(normal); _colors.Add(color); _uv.Add(uv);
+        }
+
+        private void Quad(int surface, int at)
+        {
+            Triangle(surface, at, at + 1, at + 2);
+            Triangle(surface, at, at + 2, at + 3);
+        }
+
+        // Wound so the face looks along its normals; collapsed ones (poles) are dropped.
+        private void Triangle(int surface, int a, int b, int c)
+        {
+            var face = Vector3.Cross(_vertices[b] - _vertices[a], _vertices[c] - _vertices[a]);
+            if (face.sqrMagnitude < 1e-12f) return;
+            bool outward = Vector3.Dot(face, _normals[a] + _normals[b] + _normals[c]) >= 0f;
+            var list = _triangles[surface];
+            list.Add(a); list.Add(outward ? b : c); list.Add(outward ? c : b);
+        }
+    }
+}

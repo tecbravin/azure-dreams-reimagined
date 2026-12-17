@@ -9,7 +9,7 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private bool TownDialogueOpen => (_area == Area.Town &&
-            (_activeTownNpc || _storySpeaker || KewneMeetingSpeaking || _townObjectDialogueOpen)) || IsShowingVisitorDialogue;
+            (_activeTownNpc || _storySpeaker || KewneMeetingSpeaking || _townObjectDialogueOpen || TowerTreeTalkOpen)) || IsShowingVisitorDialogue;
 
         private void HaltKohWalkDuringDialogue()
         {

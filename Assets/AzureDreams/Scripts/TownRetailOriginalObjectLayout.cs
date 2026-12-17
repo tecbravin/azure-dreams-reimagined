@@ -59,7 +59,8 @@ namespace AzureDreamsReimagined
             { "gym",     new Lot(7,  88, 28, 16, 14, flexibleParcel: true) },
             { "theater", new Lot(5,  40, 28, 16, 14, flexibleParcel: true) },
             { "arcade",  new Lot(28, 24, 86, 16, 14, flexibleParcel: true) },
-            { "casino",  new Lot(4,  24, 28, 16, 14, flexibleParcel: true) },
+            // Slot 4 was at (24, 28) in the original; the owner moved it beside the bar.
+            { "casino",  new Lot(4, 105, 74, 16, 14, flexibleParcel: true) },
             { "alley",   new Lot(31, 88, 86, 16, 14, flexibleParcel: true) }
         };
 

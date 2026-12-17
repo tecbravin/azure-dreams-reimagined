@@ -654,7 +654,7 @@ namespace AzureDreamsReimagined
             if (HandleRestoredPoolEvents()) return;
             if (HandleNicoCheroArrival()) return;
             if (HandleOctopusDumplingStallInput() || HandleTownStory() || HandleCarpenterInput() || HandleGeneralStoreInput() || HandleBarryShopInput() || HandleMonsterShopInput() || HandleWeedyBookInput() || HandleKohHomeInput() || HandleInteriorInput()) return;
-            if (HandleKewneMeeting() || TryStartKewneMeeting()) return;
+            if (HandleKewneMeeting() || TryStartKewneMeeting() || TryTowerTreeTalk()) return;
             _inputRoute = InputRoute.Free; // past every menu: the wheel zooms the camera
             if (_area == Area.Tower && DebugKeyboard?.numpad1Key.wasPressedThisFrame == true &&
                 !_inventoryOpen && _inventoryMenu == InventoryMenu.Closed &&

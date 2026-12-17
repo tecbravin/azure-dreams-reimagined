@@ -2,6 +2,26 @@
   "provenance": "New Spanish localization authored locally; not an official translation. Formal variants are speaker-specific.",
   "entries": [
     {
+      "en": "Northwest lot",
+      "es": "Terreno noroeste"
+    },
+    {
+      "en": "Northeast lot",
+      "es": "Terreno noreste"
+    },
+    {
+      "en": "Southwest lot",
+      "es": "Terreno suroeste"
+    },
+    {
+      "en": "Southeast lot, below the bar",
+      "es": "Terreno sureste, debajo del bar"
+    },
+    {
+      "en": "Southeast lot, right of the bar",
+      "es": "Terreno sureste, a la derecha del bar"
+    },
+    {
       "en": "!!!\nMr. {name}... you appear to me like a prince on a white horse.",
       "es": "¡¡¡\nSr. {name}... pareces un príncipe sobre un caballo blanco."
     },
@@ -15172,6 +15192,22 @@
     {
       "en": "The elevator leaves the tower behind. You are back in town.",
       "es": "El ascensor deja atrás la torre. Estás de vuelta en la ciudad."
+    },
+    {
+      "en": "I've heard of this plant. Its roots can stretch for miles until they find an oasis like the one that gave birth to this city. It's a good sign of prosperity.",
+      "es": "He oído hablar de esta planta. Sus raíces pueden extenderse kilómetros hasta encontrar un oasis como el que dio origen a esta ciudad. Es una buena señal de prosperidad."
+    },
+    {
+      "en": "Look how cute! It's so much bigger already!",
+      "es": "¡Mira qué bonita! ¡Ya está mucho más grande!"
+    },
+    {
+      "en": "It seems to be feeding on the tower's energy... I wonder what's going to happen to it?",
+      "es": "Parece que se alimenta de la energía de la torre... ¿Qué irá a pasarle?"
+    },
+    {
+      "en": "How curious. I can smell lots of interesting things coming from inside. It looks like an adventure!",
+      "es": "Qué curioso. Huelo muchas cosas interesantes ahí dentro. ¡Parece una aventura!"
     }
   ]
 }

@@ -5427,3 +5427,28 @@ Auditei os checkpoints antigos de fluidez/CrispText, seletor de idiomas, preview
 - **Celular:** `CollectGarbageBehindFade` coleta com a tela coberta nas trocas de área/andar; `ReleaseIdleMemory` (aviso de memória baixa e `EnterBackground`) solta pré-cargas e atlas fora de uso; girar o aparelho solta os controles presos.
 - **Página web:** aviso com botão de recarregar quando o navegador encerra os gráficos (`webglcontextlost`, 5 idiomas), sem seleção de texto/menu de toque longo/rolagem elástica, pinça do iOS antigo não amplia a página, tela cheia só é pedida onde existe.
 - `Validation/MobileGc`: `Measure.cs` (métodos por quadro), `Gui.cs` (HUD, grava `gui.txt`), `Decode.cs` (pixels idênticos), `context.js` (Node).
+
+## 2026-12-16 — Lote de construção ao lado do bar (pedido do dono)
+- O lote 4 (casa 24, 28, noroeste no original) foi para a grama livre à direita do bar, origem (105, 74). O número do lote não mudou: um prédio já construído nele aparece no lugar novo. Cabem os cinco prédios (colunas 1–13 do lote; o muro começa em x 119).
+- Nomes no carpinteiro conforme a tela (x para a direita, z para baixo): noroeste (5), nordeste (7), sudoeste (28), sudeste abaixo do bar (31), sudeste à direita do bar (4). Traduções em es/de/fr.
+- `Validation/LotMove/Top.cs`: vista de cima e em perspectiva com os prédios nos lotes de `place.txt`.
+
+
+## 2026-12-17 — Reposicionar Pulunpa rosa na cama Rhodes
+
+A captura do dono mostrou o Pulunpa na área do tapete. O spawn foi movido da coordenada inferida anteriormente `(17.5,15.5,y0.5)` para `(17.5,11.5,y1.0)`, célula `(17,11)`, no centro entre os apoios capturados da cama (x11..12 e x23..24, z11..12). O ator continua estático, dormindo, sólido e sem interação/fala; paletas Classic e Redesigned não mudaram. Arquivo: `TowerGameController.RhodesSleepingPulunpa.cs`. Unity 6000.6.7f1 recompile passou sem erros. Não foi usado Play Mode. **Inferência:** a coordenada do colchão foi derivada dos apoios/obstáculos da geometria; falta conferir visualmente em Editor parado.
+
+## 2026-12-16 — Memória no celular, sem perda de qualidade
+- **Folhas indexadas Classic (45):** importadas em R8 (1 byte por texel) em vez de RGBA32: 6,6 → 1,6 MB cada, em todas as plataformas; ficam carregadas mesmo no Redesigned, como reserva. Só o vermelho tem dado e a cobertura é exatamente "índice diferente de 0". Leitores: `AzureMonsterPalette.hlsl`, `ActorSpriteDepth`, `FusionGlow`, `ActorGroundShadow` (`_RedCoverage`) e `MonsterPalettes.ReadPixels` (devolve alfa reconstruído). **Shader novo que leia o alfa dessas folhas precisa derivá-lo do índice.**
+- **Máscaras de variante HD (48):** DXT5 → DXT1 (o shader só lê RGB), cores idênticas: download 10,6 → 4,7 MB e metade da memória no PC. No celular decodificam em R8/RG16 quando verde/azul são vazios (`DxtSoftwareDecoder.UsedChannels`). Depois de refazer uma máscara com o encoder DXT5, rodar `python Tools/transcode_mask_blobs_dxt1.py --apply`.
+- **Redesigned não baixa mais as animações Classic** de Pulunpa e Flame (StreamingAssets/Monsters/Community), que nunca apareciam e ficavam na memória; são pedidas ao trocar para o Clássico.
+- **Só no celular:** os cinco bancos de poses do Koh usados só na cidade (34 MB em RGBA) não ficam presos; cache de retratos 48 MB em vez de 128.
+- `Validation/MobileMemory/Validate.cs` e `Validation/PaletteShader/*`: zero diferença de pixel. Não medido em aparelho.
+
+## 2026-12-16 — Árvore que cresce com a torre (pedido do dono, não existe no original)
+- `TowerGameController.TowerTree.cs` + `TowerTreeMesh.cs`. Fica em (32,5; 34), no gramado do antigo lote noroeste. Estágio pelo recorde: 8º andar broto, 18º pequena, 28º adulta, 10º da segunda torre gigante (`TowerTreeStage`). Vale para saves que já passaram desses andares.
+- A gigante tem um buraco em arco entre as raízes (1,36 x 2,15), voltado para o caminho. É só visual: não leva a lugar nenhum.
+- Kewne comenta cada estágio na primeira aproximação (janela do tutorial, tópicos 21–24), só se estiver ao lado do Koh; `town.tower_tree.seen` guarda o último estágio comentado. Estágio pulado não é comentado depois. Textos nos 5 idiomas.
+- Perto da gigante a câmera recua até 2,1x e baixa para 29°, senão só o tronco caberia na tela. Colisão só do tronco.
+- Clássico usa a página 12 capturada (casca e folhas das árvores da cidade); Redesigned usa `TreeBark`/`TreeLeaves`. A árvore só muda de estilo ao remontar a cidade, como a vegetação.
+- `Validation/TowerTree/Validate.cs` (26) e `preview.png`; não vista em partida.
