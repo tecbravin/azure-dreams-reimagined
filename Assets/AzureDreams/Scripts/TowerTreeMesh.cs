@@ -14,6 +14,7 @@ namespace AzureDreamsReimagined
         // The bark is drawn darker towards the crown; only its even lower half repeats without bands.
         private static readonly Rect NativeBark = Rect.MinMaxRect(128.5f / 256f, 24.5f / 256f, 159.5f / 256f, 55.5f / 256f);
 
+        internal const float GiantRadius = 3.5f;
         internal const float DoorHalfWidth = .68f, DoorHeight = 2.15f;
 
         private readonly List<Vector3> _vertices = new();
@@ -44,9 +45,9 @@ namespace AzureDreamsReimagined
             switch (stage)
             {
                 case 1: tree.Sprout(); break;
-                case 2: tree.Tree(1.75f, .8f, .1f, 8, 4, false); break;
-                case 3: tree.Tree(4.6f, 2.1f, .3f, 16, 6, false); break;
-                default: tree.Tree(9.4f, 5.6f, 1.9f, 46, 11, true); break;
+                case 2: tree.Tree(2.25f, .74f, .085f, 9, 4, false); break;
+                case 3: tree.Tree(4f, 1.45f, .28f, 22, 6, false); break;
+                default: tree.Tree(11f, 5.6f, GiantRadius, 46, 13, true); break;
             }
             return tree.Finish("Tower tree " + stage, stage == 1 ? 1.35f : 1f);
         }
@@ -64,42 +65,51 @@ namespace AzureDreamsReimagined
 
         private void Sprout()
         {
-            // A little mound of roots, a curved stem and four young leaves.
-            for (int i = 0; i < 4; i++)
-            {
-                float a = i * 90f + 25f;
-                Tube(Arc(Polar(a, .02f, .05f), Polar(a, .22f, -.02f), .05f, 4), .035f, .012f, 5);
-            }
-            Vector3 top = new(.05f, .46f, .02f);
-            Tube(Arc(Vector3.zero, top, -.03f, 6), .035f, .018f, 6);
-            Leaf(top, Polar(80f, .34f, .16f), .15f);
-            Leaf(top, Polar(255f, .32f, .13f), .14f);
-            Leaf(top * .7f, Polar(170f, .22f, .06f), .1f);
-            Leaf(top * .75f, Polar(345f, .2f, .07f), .09f);
+            Vector3 top = new(.015f, .26f, 0f);
+            Tube(Arc(Vector3.zero, top, 0f, 4), .027f, .017f, 6);
+            Leaf(top, Polar(15f, .37f, .16f), .14f);
+            Leaf(top, Polar(195f, .32f, .12f), .13f);
         }
 
         private void Tree(float height, float crown, float trunk, int lobes, int roots, bool hollow)
         {
-            float fork = height * (hollow ? .42f : .48f);
+            float fork = height * (hollow ? .46f : .44f);
             var path = new List<Vector3>();
             var radii = new List<float>();
             for (int i = 0; i <= 9; i++)
             {
                 float t = i / 9f;
                 // The giant stays straight up to the top of its doorway.
-                path.Add(new Vector3(Mathf.Sin(t * 2.6f) * trunk * .25f * (hollow ? Mathf.Clamp01(t * 2f - 1f) : 1f), fork * t - .05f, 0f));
+                path.Add(new Vector3(Mathf.Sin(t * 2.6f) * trunk * (hollow ? .09f : .25f) * (hollow ? Mathf.Clamp01(t * 2f - 1f) : 1f), fork * t, 0f));
                 radii.Add(TrunkRadius(trunk, t));
             }
-            Tube(path, radii, hollow ? 28 : 12, hollow ? .09f : 0f);
+            Tube(path, radii, hollow ? 28 : 12, hollow ? .035f : 0f);
 
             for (int i = 0; i < roots; i++)
             {
                 float angle = 360f * (i + .5f) / roots + Range(-7f, 7f);
                 // The front (+z, towards the path) belongs to the doorway.
                 if (hollow && Mathf.Abs(Mathf.DeltaAngle(angle, 90f)) < 38f) continue;
-                float reach = trunk * (hollow ? Range(2.1f, 2.7f) : Range(2.8f, 3.8f));
-                Tube(Arc(Polar(angle, trunk * .7f, trunk * Range(.65f, 1f)), Polar(angle + Range(-12f, 12f), reach, -trunk * .12f),
-                    trunk * .12f, 7), trunk * (hollow ? .36f : .5f), trunk * .08f, hollow ? 10 : 7);
+                float reach = trunk * (hollow ? Range(1.32f, 1.6f) : Range(2.8f, 3.8f));
+                float bend = Range(-12f, 12f);
+                if (hollow)
+                {
+                    var root = new List<Vector3>(11);
+                    var widths = new List<float>(11);
+                    float start = trunk * Range(.63f, .84f);
+                    for (int j = 0; j <= 10; j++)
+                    {
+                        float t = j / 10f;
+                        float angleAt = angle + bend * Mathf.Sin(t * Mathf.PI);
+                        root.Add(Polar(angleAt, Mathf.Lerp(trunk * .68f, reach, t),
+                            start * (1f - t) * (1f - t) - .15f * t));
+                        widths.Add(Mathf.Lerp(.76f, .05f, t * t));
+                    }
+                    Tube(root, widths, 10);
+                }
+                else
+                    Tube(Arc(Polar(angle, trunk * .7f, trunk * Range(.65f, 1f)), Polar(angle + bend, reach, -trunk * .12f),
+                        trunk * .12f, 7), trunk * .5f, trunk * .08f, 7);
             }
             if (hollow) Doorway(trunk, fork);
 
@@ -108,9 +118,23 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < boughs; i++)
             {
                 Vector3 end = crotch + Polar(360f * i / boughs + Range(-12f, 12f), crown * Range(.45f, .6f), (height - fork) * Range(.3f, .5f));
-                Tube(Arc(crotch + Vector3.down * trunk * .4f, end, -crown * .08f, 6), trunk * (hollow ? .42f : .5f), trunk * .12f, 8);
+                Tube(Arc(crotch + Vector3.down * trunk * .4f, end, -crown * .08f, 6), trunk * (hollow ? .29f : .5f), trunk * .12f, 8);
             }
 
+            if (lobes < 12)
+            {
+                // Small low shoots distinguish a sapling from a scaled-down mature canopy.
+                for (int i = 0; i < 2; i++)
+                {
+                    float angle = 20f + i * 180f;
+                    var bud = path[5 + i] + Polar(angle, .29f, .21f);
+                    Tube(Arc(path[5 + i], bud, -.03f, 4), .043f, .015f, 6);
+                    Leaf(bud, Polar(angle + 27f, .24f, .1f), .09f);
+                    Leaf(bud, Polar(angle - 38f, .19f, .16f), .08f);
+                }
+            }
+
+            int crownStart = _vertices.Count;
             // Crown: lobes on a flattened dome, smaller towards the top, a few hanging at the rim.
             float middle = height * .72f, rise = height - middle;
             Lobe(new Vector3(crotch.x, middle + rise * .1f, crotch.z), crown * .66f, rise * .8f, 1);
@@ -122,10 +146,24 @@ namespace AzureDreamsReimagined
                     middle + (rise - size * .55f) * Mathf.Sin(t * Mathf.PI * .5f) - (t < .3f ? size * .35f : 0f));
                 Lobe(centre, size, size * .72f, i);
             }
+
+            // Fit the actual canopy, including its irregular outer tufts. Keep the fork and doorway fixed.
+            var bounds = new Bounds(_vertices[crownStart], Vector3.zero);
+            for (int i = crownStart + 1; i < _vertices.Count; i++) bounds.Encapsulate(_vertices[i]);
+            float diameter = hollow ? 11.2f : lobes < 12 ? 1.5f : 3f;
+            Vector3 scale = new(diameter / bounds.size.x, (height - fork) / (bounds.max.y - fork), diameter / bounds.size.z);
+            Vector3 origin = new(bounds.center.x, fork, bounds.center.z);
+            for (int i = crownStart; i < _vertices.Count; i++)
+            {
+                _vertices[i] = Vector3.Scale(_vertices[i] - origin, scale) + Vector3.up * fork;
+                var n = _normals[i];
+                _normals[i] = new Vector3(n.x / scale.x, n.y / scale.y, n.z / scale.z).normalized;
+            }
         }
 
         // Widens into the roots.
         private static float TrunkRadius(float trunk, float t) =>
+            trunk == GiantRadius ? trunk * (1f - .19f * t - .24f * t * t) :
             trunk * (Mathf.Lerp(1f, .62f, t) + .32f * Mathf.Pow(1f - Mathf.Clamp01(t * 2.6f), 2f));
 
         // A dark arch between two roots that rise beside it and meet above: a hole the size of a door.
@@ -135,7 +173,7 @@ namespace AzureDreamsReimagined
             const float arch = DoorHeight - DoorHalfWidth;
             float Surface(float x, float y)
             {
-                float r = TrunkRadius(trunk, Mathf.Clamp01((y + .05f) / fork)) * 1.1f;
+                float r = TrunkRadius(trunk, Mathf.Clamp01(y / fork)) * 1.04f;
                 return Mathf.Sqrt(Mathf.Max(.01f, r * r - x * x)) + .05f;
             }
             Vector3 Point(int column, int row, out Color color)
@@ -224,7 +262,7 @@ namespace AzureDreamsReimagined
                 {
                     float angle = Mathf.PI * 2f * side / sides;
                     var radial = right * Mathf.Cos(angle) + up * Mathf.Sin(angle);
-                    points[ring, side] = path[ring] + radial * (radii[ring] * (1f + ridges * Mathf.Sin(angle * 7f + ring * .25f)));
+                    points[ring, side] = path[ring] + radial * (radii[ring] * (1f + (ring == 0 ? 0f : ridges) * Mathf.Sin(angle * 7f + ring * .25f)));
                     normals[ring, side] = radial;
                 }
             }
@@ -285,21 +323,29 @@ namespace AzureDreamsReimagined
         {
             // Two-sided blade folded along its vein.
             var side = Vector3.Cross(reach, Vector3.up).normalized * width;
-            var middle = from + reach * .45f + Vector3.up * .07f;
             var normal = Vector3.Cross(side, reach).normalized;
             if (normal.y < 0f) normal = -normal;
-            var green = new Color(.46f, .6f, .2f);
             var tile = NativeLeaves(0);
+            const int slices = 8;
             for (int half = -1; half <= 1; half += 2)
                 for (int face = -1; face <= 1; face += 2)
-                {
-                    int at = _vertices.Count;
-                    Add(from, normal * face, green, _native ? Island(tile, 0f, 0f) : new Vector2(.5f, 0f));
-                    Add(middle + side * half + Vector3.up * .035f, normal * face, green, _native ? Island(tile, 1f, 0f) : new Vector2(half * .4f + .5f, .5f));
-                    Add(from + reach, normal * face, green, _native ? Island(tile, 1f, 1f) : new Vector2(.5f, 1f));
-                    Add(middle, normal * face, green * 1.1f, _native ? Island(tile, 0f, 1f) : new Vector2(.5f, .5f));
-                    Quad(1, at);
-                }
+                    for (int i = 0; i < slices; i++)
+                    {
+                        int at = _vertices.Count;
+                        for (int j = 0; j < 4; j++)
+                        {
+                            float t = (i + (j >= 2 ? 1 : 0)) / (float)slices;
+                            float edge = j is 1 or 2 ? half : 0;
+                            float curve = Mathf.Sin(t * Mathf.PI);
+                            var point = from + reach * t + side * (edge * curve)
+                                + Vector3.up * (curve * width * (edge == 0 ? .65f : .38f));
+                            float u = .5f + edge * curve * .49f;
+                            Add(point, (normal + side.normalized * edge * .35f).normalized * face,
+                                edge == 0 ? new Color(.62f, .8f, .22f) : new Color(.35f, .55f, .12f),
+                                _native ? Island(tile, u, t) : new Vector2(u, t));
+                        }
+                        Quad(1, at);
+                    }
         }
 
         private void Add(Vector3 position, Vector3 normal, Color color, Vector2 uv)

@@ -311,7 +311,8 @@ namespace AzureDreamsReimagined
             float giantTree = GiantTreeFraming();
             if (giantTree > 0f)
             {
-                distance *= Mathf.Lerp(1f, 2.1f, giantTree);
+                target.y += 4.2f * giantTree;
+                distance *= Mathf.Lerp(1f, 2.75f, giantTree);
                 pitch = Mathf.Lerp(pitch, 29f, giantTree);
             }
             float yaw = CameraYaw();

@@ -874,7 +874,7 @@ Busca: `rg -n -i "palavra" Documentation/CODE_INDEX.md` ou Ctrl+F. Project rules
 - **`Assets/AzureDreams/Scripts/TowerTilemapGenerator.cs`** — Generates a visual tilemap from dungeon grid data using floor tileset prefab.
   - Métodos (nome:linha): `SetFloorManager:27`, `GenerateTilemap:32`, `GetPrefabForTile:68`, `ClearTilemap:87`
 - **`Assets/AzureDreams/Scripts/TowerTreeMesh.cs`** — The tree that grows as Koh climbs the tower (TowerGameController.TowerTree.cs).
-  - Métodos (nome:linha): `TowerTreeMesh:27`, `Range:29`, `Build:34`, `Create:41`, `Finish:54`, `Sprout:65`, `Tree:81`, `TrunkRadius:128`, `Doorway:132`, `Polar:189`, `Arc:192`, `Tube:203`, `Tube:210`, `Island:248`, `NativeLeaves:252`, `Lobe:255`, `Leaf:284`, `Add:305`, `Quad:311`, `Triangle:318`
+  - Métodos (nome:linha): `TowerTreeMesh:28`, `Range:30`, `Build:35`, `Create:42`, `Finish:55`, `Sprout:66`, `Tree:74`, `TrunkRadius:165`, `Doorway:170`, `Polar:227`, `Arc:230`, `Tube:241`, `Tube:248`, `Island:286`, `NativeLeaves:290`, `Lobe:293`, `Leaf:322`, `Add:351`, `Quad:357`, `Triangle:364`
 - **`Assets/AzureDreams/Scripts/TownBridgeUv.cs`** — Reimagined bridges use one small seamless masonry tile.
   - Métodos (nome:linha): `Configure:30`, `MaterialName:156`, `material.name.Replace:157`, `IsMasonryMaterial:159`, `IsBridgeMasonryFace:163`, `InBridge:185`, `AddMasonryVertex:194`, `ProjectMasonryUv:210`, `OnEnable:222`, `OnDisable:223`, `Refresh:225`, `OnDestroy:249`
 - **`Assets/AzureDreams/Scripts/TownCatAndBirds.cs`** — A cat stalking the birds that peck under a town tree.

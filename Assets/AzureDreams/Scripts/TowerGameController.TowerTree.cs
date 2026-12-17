@@ -80,7 +80,7 @@ namespace AzureDreamsReimagined
             return bark && leaves && hollow ? new[] { bark, leaves, hollow } : null;
         }
 
-        private static float TowerTreeBlockRadius(int stage) => stage switch { 2 => .2f, 3 => .45f, 4 => 2.5f, _ => 0f };
+        private static float TowerTreeBlockRadius(int stage) => stage switch { 2 => .12f, 3 => .37f, 4 => TowerTreeMesh.GiantRadius, _ => 0f };
 
         // Trunk only: Koh steps over the outer roots and can stand on the threshold of the hole.
         private bool TowerTreeBlocks(Vector3 position, float radius)

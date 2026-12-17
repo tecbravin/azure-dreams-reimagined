@@ -5487,3 +5487,10 @@ Tools/hd_frame_base.py guides patty --scale 8 gera as bases originais de paty (3
 
 ## 2026-12-17 — Vivian HD e repouso original
 Tools/hd_frame_base.py guides vivian --scale 8 cria guias do banco Classic. ArtExperiments/VivianSilhouetteHD guarda fontes imagegen, cópia anterior, preview e pack.py --install. Banco vivian.bytes e vivian.json HD com 36 desenhos adaptados do Classic e 7 vistas extras remapeadas de 39–45 para 36–42. Retirada a substituição por batidas de pé, reproduzindo os 12 clipes e tempos nativos. Caminhada de oito tempos já constava no JSON. Apoios medidos no DXT5, alturas adaptadas. Não reinstalar os scripts antigos de foot tap. Tools/check_vivian_hd.py passou, Editor parado carregou 626990 bytes e 12 mips. Compilação sem erros. Console com 16 avisos e erro de comando editor_status anterior à instalação. Graphify falhou no uv. Sem Play/build. Conferir a dança em partida.
+
+## 2026-12-17 — Árvore da missão noroeste
+TowerTreeMesh.cs remodelado nos dois estilos. Broto com duas folhas curvas, jovem com ramos baixos, adulta com copa de 3 e topo Y4, gigante com tronco de diâmetro 7 no chão, topo Y11 e arco 1,36 × 2,15 em X local zero. Raízes curvas e copa de 11,2. TowerGameController.TowerTree.cs atualiza raios e Camera.cs ajusta foco e distância. Sem alteração de destino, gatilhos ou falas. Validation/TowerTree/Validate.cs atualizado para novo raio, 26 PASS, stages.png prévia HD. Editor parado mediu oito malhas, compilação e Console sem erros. Sem partida ou build. Graphify falhou no uv.
+
+## 2026-12-17 — Revisão de performance em áreas novas (só medição)
+- `Documentation/PerformanceReview20261217.md`; scripts em `Validation/SceneDraws`. A malha da cidade é um objeto só: 111 desenhos e 47 mil triângulos por quadro em qualquer ponto (dividida por superfície e área de 64: ~42 e ~15 mil). No PC o ganho é desprezível; medir em celular antes de dividir (ver riscos no documento).
+- Medidos e sem o que ganhar: piso da torre, gravação do progresso no Windows, varredura da água, primeiro uso dos sons e componentes por quadro.

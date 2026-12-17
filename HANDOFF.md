@@ -7,6 +7,7 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 
 ## Open / blocked
 
+- [open] 2026-12-17 — Revisão de performance em áreas novas: `Documentation/PerformanceReview20261217.md`. Único candidato: a cidade é desenhada inteira sempre (111 desenhos por quadro; dividida, ~42). Sem ganho no PC; medir em celular antes de mexer. Perto da fonte o protótipo mudou a imagem, causa não investigada. Nada alterado no jogo. (Claude)
 - [needs test] 2026-12-17 — Fractal da torre a 30 imagens/s em faixas (`BakeFractal`). `Validation/MobileGc/FractalBands.cs` PASS. Conferir em partida se o giro do fundo continua suave num monitor de 144 Hz; a taxa é `FractalImageRate`. No celular, uma imagem por andar girada no shader (`ShowStillFractal`): conferir num aparelho nitidez e a demora ao trocar de andar. (Claude)
 - [needs test] 2026-12-17 — Turno da torre com 87% menos alocações (Core `ResolveTurn` + planejamento) e liberação de assets atrás do fade (`TowerGameController.AssetUnload.cs`). `Validation/TurnCost` e `Validation/SessionLeaks` PASS. Conferir em partida/WebGL: entrar e sair de 6+ prédios e voltar da torre sem nada cinza, se a tela preta ficou longa no celular, e se andares/armadilhas de terreno e a cidade (pontes, cerca, poço, janela da Cherrl) estão iguais depois da montagem otimizada (`RetailFacesOf`, `TownMeshScratch`). (Claude)
 - [needs test] 2026-12-16 — Árvore que cresce com a torre (`TowerGameController.TowerTree.cs`), no antigo lote noroeste: broto 8F, pequena 18F, adulta 28F, gigante com buraco no 10º da segunda torre; falas do Kewne. `Validation/TowerTree` 26 PASS. Conferir em partida câmera perto da gigante e as falas. Próximo (se o dono pedir): levar o buraco a algum lugar. (Claude)
@@ -1746,7 +1747,7 @@ Remaining (do not certify all game text or no clipping): shared2choice rows are 
 - [needs test] 2026-12-16 — Paleta espectral azul reutilizável no `RetailTownResidentSpriteView`, aplicável ao banco HD `gy` (Guy) sem editar atlas: modo 3 de `AzureResidentCostume` + opacidade configurável (padrão .62), restaura a cor original quando desligada e persiste na troca de frame. Nenhuma cena/personagem foi ativada globalmente porque não foi especificado um evento. CODE_INDEX regenerado; `git diff --check` passou. Graphify falhou (`uv trampoline failed to canonicalize script path`); Unity Editor/CLI não acessíveis, sem preview/compilação. Próximo: ativar `SetSpectralPalette(true)` no evento/instância pretendido para Guy e revisar a aparência nos estilos Classic/Redesigned. (Codex)
 
 <!-- workflow:5df2d1270aaecad56e4b -->
-- [in-progress] Árvore noroeste em quatro estágios (2026-12-17T17:04:53-03:00)
-  - Onde parou: TowerTree
-  - Próximo passo: Conferir medidas e arte
+- [complete] Árvore noroeste em quatro estágios (2026-12-17T17:09:28-03:00)
+  - Onde parou: TowerTreeMesh, TowerTree, Camera. Medidas Classic/HD conferidas, 26 PASS, Validation/TowerTree/stages.png.
+  - Próximo passo: Conferir câmera em percurso na cidade. Passagem continua visual.
 <!-- /workflow:5df2d1270aaecad56e4b -->
