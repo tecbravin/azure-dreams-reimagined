@@ -93,7 +93,7 @@ namespace AzureDreamsReimagined
             (_changingInterior && !_wakingInBed) || _portraitRequests.Count > 0 || _streamedTextureRequests.Count > 0 ||
             _groundItemIconLoader != null || WalkingDuringSlowFrame;
 
-        private bool WalkingDuringSlowFrame => _move != null && _move.ReadValue<Vector2>().sqrMagnitude > .01f &&
+        private bool WalkingDuringSlowFrame => ReadMove().sqrMagnitude > .01f &&
             StreamedTextures.IsSlowStreamingFrame(Time.unscaledDeltaTime, Application.targetFrameRate);
 
         private bool NearbyRoomNeedsPreload => _townInteriorPaths != null && _nextTownInteriorPath < _townInteriorPaths.Length;
@@ -120,7 +120,7 @@ namespace AzureDreamsReimagined
         private IEnumerator PreloadFirstFloorEmbeddedAssets()
         {
             while (FirstFloorPreloadCanContinue && (FirstFloorForegroundBusy || StreamedTextures.IsBusy ||
-                _move != null && _move.ReadValue<Vector2>().sqrMagnitude > .01f)) yield return null;
+                ReadMove().sqrMagnitude > .01f)) yield return null;
             if (!FirstFloorPreloadCanContinue) yield break;
             yield return WebDeferredResources.LoadPack(WebDeferredResources.Tower, background: true);
             if (!WebDeferredResources.Ready(WebDeferredResources.Tower)) yield break;
@@ -142,7 +142,7 @@ namespace AzureDreamsReimagined
         private IEnumerator PreloadFirstFloorEmbeddedAsset<T>(string path, bool hasOverlay = false) where T : Object
         {
             while (FirstFloorPreloadCanContinue && (FirstFloorForegroundBusy ||
-                _move != null && _move.ReadValue<Vector2>().sqrMagnitude > .01f)) yield return null;
+                ReadMove().sqrMagnitude > .01f)) yield return null;
             if (!FirstFloorPreloadCanContinue) yield break;
             var request = AssetMode.PreloadEmbedded<T>(path, hasOverlay);
             yield return request;

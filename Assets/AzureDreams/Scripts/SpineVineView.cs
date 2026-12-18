@@ -15,59 +15,39 @@ namespace AzureDreamsReimagined
 
         // Shared by every vine: a SpineWall raises up to six at once and they pile up during the fight.
         private static readonly Mesh[] _meshes = new Mesh[Shapes + 1]; // the last one is the leg hold
-        private static readonly Sprite[,] _artSprites = new Sprite[2, 5]; // style, wall/hold/trail/sprout/break
+        private static readonly Sprite[,] _artSprites = new Sprite[2, 2]; // style, trail/break
         private static Material _material;
         private static Texture2D _bark;
 
         private float _delay, _age;
-        private Sprite _wallArt;
+        private MeshRenderer _body;
         private SpriteRenderer _artRenderer, _trailRenderer;
         private bool _breaking;
 
         internal void Initialize(bool hold, int seed, float delay)
         {
             _delay = delay;
-            _wallArt = ArtSprite(hold ? 1 : 0);
-            var meshFilter = GetComponent<MeshFilter>();
-            meshFilter.sharedMesh = _wallArt ? null : Shape(hold ? Shapes : (seed & int.MaxValue) % Shapes);
-            if (!_wallArt && !_material && AssetMode.Load<Shader>("Shaders/TowerObstacleSurface") is { } shader)
+            _body = GetComponent<MeshRenderer>();
+            GetComponent<MeshFilter>().sharedMesh = Shape(hold ? Shapes : (seed & int.MaxValue) % Shapes);
+            if (!_material && AssetMode.Load<Shader>("Shaders/TowerObstacleSurface") is { } shader)
             {
                 if (!_bark) _bark = Bark();
                 _material = new Material(shader) { name = "Spine vine", mainTexture = _bark, hideFlags = HideFlags.DontSave };
             }
-            var meshRenderer = GetComponent<MeshRenderer>();
-            if (_wallArt)
+            if (_material) _body.sharedMaterial = _material;
+            _body.enabled = !Application.isPlaying || delay <= 0f;
+            if (!hold && ArtSprite(false) is { } trail)
             {
-                // Generated cutouts replace the blockout mesh while retaining the native cell-by-cell growth timing.
-                meshRenderer.enabled = false;
-                var artObject = new GameObject("Spine vine art");
-                artObject.transform.SetParent(transform, false);
-                artObject.transform.localPosition = new Vector3(0f, 0.006f, 0f);
-                artObject.transform.localScale = hold
-                    ? new Vector3(0.78f, 0.34f, 1f)
-                    : new Vector3(1.08f, 1f, 1f);
-                _artRenderer = artObject.AddComponent<SpriteRenderer>();
-                _artRenderer.sprite = hold ? _wallArt : ArtSprite(3) ?? _wallArt;
-                _artRenderer.sortingOrder = 0;
-                if (!hold)
-                {
-                    _artRenderer.flipX = (seed & 1) != 0;
-                    artObject.transform.localScale = new Vector3(1.08f, 0.96f + Hash(seed * 17 + 7) * 0.08f, 1f);
-                }
-                if (!hold && ArtSprite(2) is { } trail)
-                {
-                    var ground = new GameObject("SpineWall ground trail");
-                    ground.transform.SetParent(transform, false);
-                    ground.transform.localPosition = new Vector3(0f, 0.012f, 0f);
-                    ground.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                    ground.transform.localScale = Vector3.one * 0.9f;
-                    _trailRenderer = ground.AddComponent<SpriteRenderer>();
-                    _trailRenderer.sprite = trail;
-                    _trailRenderer.sortingOrder = -1;
-                    _trailRenderer.enabled = false;
-                }
+                var ground = new GameObject("SpineWall ground trail");
+                ground.transform.SetParent(transform, false);
+                ground.transform.localPosition = Vector3.up * .015f;
+                ground.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                ground.transform.localScale = Vector3.one * .9f;
+                _trailRenderer = ground.AddComponent<SpriteRenderer>();
+                _trailRenderer.sprite = trail;
+                _trailRenderer.sortingOrder = -1;
+                _trailRenderer.enabled = false;
             }
-            else if (_material) meshRenderer.sharedMaterial = _material;
             if (Application.isPlaying) transform.localScale = new Vector3(1f, 0.001f, 1f);
         }
 
@@ -78,9 +58,12 @@ namespace AzureDreamsReimagined
             _breaking = true;
             _delay = 0f;
             _age = 0f;
-            if (_artRenderer)
+            if (ArtSprite(true) is { } burst)
             {
-                if (ArtSprite(4) is { } burst) _artRenderer.sprite = burst;
+                _body.enabled = false;
+                _artRenderer = new GameObject("Thorn burst").AddComponent<SpriteRenderer>();
+                _artRenderer.transform.SetParent(transform, false);
+                _artRenderer.sprite = burst;
                 _artRenderer.transform.localPosition = new Vector3(0f, 0.65f, 0f);
                 _artRenderer.transform.localScale = Vector3.one * 1.12f;
             }
@@ -89,20 +72,17 @@ namespace AzureDreamsReimagined
             return BreakSeconds;
         }
 
-        private static Sprite ArtSprite(int kind)
+        private static Sprite ArtSprite(bool burst)
         {
+            int kind = burst ? 1 : 0;
             int style = AssetMode.IsReimagined ? 0 : 1;
             if (_artSprites[style, kind]) return _artSprites[style, kind];
-            string file = kind switch
-            {
-                0 => "SpineVine", 1 => "VineHold", 2 => "SpineVineTrail",
-                3 => "SpineVineSprout", _ => "SpineVineBreak"
-            };
+            string file = burst ? "SpineVineBreak" : "SpineVineTrail";
             string path = "Tower/Retail/Obstacles/" + file;
             var texture = AssetMode.Load<Texture2D>(path);
             if (!texture) return null;
             _artSprites[style, kind] = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
-                kind == 2 || kind == 4 ? Vector2.one * 0.5f : new Vector2(0.5f, 0f),
+                Vector2.one * 0.5f,
                 texture.width, 0, SpriteMeshType.FullRect);
             _artSprites[style, kind].name = file + (style == 0 ? " redesigned" : " classic");
             _artSprites[style, kind].hideFlags = HideFlags.DontSave;
@@ -112,7 +92,8 @@ namespace AzureDreamsReimagined
         /// <summary>Builds the shared shapes ahead of the first cast (floor setup).</summary>
         internal static void Prewarm()
         {
-            if (ArtSprite(0) && ArtSprite(1) && ArtSprite(2) && ArtSprite(3) && ArtSprite(4)) return;
+            ArtSprite(false);
+            ArtSprite(true);
             for (int i = 0; i <= Shapes; i++) Shape(i);
         }
 
@@ -145,7 +126,7 @@ namespace AzureDreamsReimagined
             _age += Time.deltaTime;
             float t = Mathf.Clamp01(_age / GrowSeconds);
             transform.localScale = new Vector3(1f, Mathf.Max(0.001f, 1f - (1f - t) * (1f - t)), 1f);
-            if (_artRenderer && t >= 0.65f && _wallArt) _artRenderer.sprite = _wallArt;
+            _body.enabled = true;
             if (_trailRenderer)
             {
                 if (t < 0.82f)
@@ -190,16 +171,27 @@ namespace AzureDreamsReimagined
             }
             else
             {
-                const int stems = 6;
+                const int stems = 8;
                 for (int i = 0; i < stems; i++)
                 {
                     float angle = (i + Hash(seed + i) * .6f) * Mathf.PI * 2f / stems, height = i == 0 ? 1.25f : .75f + Hash(seed * 3 + i) * .45f;
-                    float twist = 2.2f + Hash(seed * 5 + i) * 1.6f, reach = i == 0 ? .05f : .30f;
+                    float twist = 2.2f + Hash(seed * 5 + i) * 1.6f, reach = i == 0 ? .08f : .315f;
                     Stem(t =>
                     {
-                        float around = angle + t * twist, radius = reach * (1f - t * .55f) + .07f * Mathf.Sin(t * 9f + i);
-                        return new Vector3(Mathf.Cos(around) * radius, t * height - .02f, Mathf.Sin(around) * radius);
-                    }, i == 0 ? .085f : .062f, 12);
+                        float around = angle + t * twist * ((i & 1) == 0 ? 1f : -1f), radius = reach * (1f - t * .35f) + .05f * Mathf.Sin(t * 9f + i);
+                        return new Vector3(Mathf.Cos(around) * radius, t * height - .055f, Mathf.Sin(around) * radius);
+                    }, i == 0 ? .125f : .092f, 16);
+                }
+                // Two low, interlocking brambles bind the upright stems to the tile.
+                for (int ring = 0; ring < 2; ring++)
+                {
+                    Stem(t =>
+                    {
+                        float angle = t * 10f + ring * Mathf.PI;
+                        float radius = .34f - .09f * t;
+                        return new Vector3(Mathf.Cos(angle) * radius,
+                            -.04f + t * .84f + .075f * Mathf.Sin(angle * 3f), Mathf.Sin(angle) * radius);
+                    }, .075f, 32);
                 }
             }
             var mesh = new Mesh { name = hold ? "Vine hold" : "Spine vines" };
@@ -214,13 +206,15 @@ namespace AzureDreamsReimagined
             {
                 const int sides = 5;
                 int start = vertices.Count;
+                Vector3 right = Vector3.zero;
                 var thorns = new List<(Vector3 At, Vector3 Out, Vector3 Along, float Radius)>(); // added after the rings
                 for (int s = 0; s <= segments; s++)
                 {
                     float t = s / (float)segments;
                     var center = path(t);
                     var forward = (path(Mathf.Min(1f, t + .01f)) - path(Mathf.Max(0f, t - .01f))).normalized;
-                    var right = Vector3.Cross(Mathf.Abs(forward.y) > .95f ? Vector3.forward : Vector3.up, forward).normalized;
+                    right = s > 0 ? Vector3.ProjectOnPlane(right, forward).normalized :
+                        Vector3.Cross(Mathf.Abs(forward.y) > .95f ? Vector3.forward : Vector3.up, forward).normalized;
                     var up = Vector3.Cross(forward, right);
                     float radius = thickness * (1f - t * .82f);
                     for (int i = 0; i < sides; i++)
@@ -229,7 +223,13 @@ namespace AzureDreamsReimagined
                         vertices.Add(center + (right * Mathf.Cos(a) + up * Mathf.Sin(a)) * radius);
                         uvs.Add(new Vector2((i + .5f) / sides, (s * 2 % 7 + .5f) / 8f));
                     }
-                    if (s == segments) break;
+                    if (s == segments)
+                    {
+                        int end = start + s * sides;
+                        for (int k = 1; k < sides - 1; k++)
+                            faces.AddRange(new[] { end, end + k, end + k + 1 });
+                        break;
+                    }
                     for (int i = 0; i < sides; i++)
                     {
                         int a = start + s * sides + i, b = start + s * sides + (i + 1) % sides;

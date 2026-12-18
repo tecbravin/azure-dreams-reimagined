@@ -56,6 +56,8 @@ namespace AzureDreamsReimagined
         /// <remarks>Lists that replace a GUI scroll view pass their own row pitch with gap 0.</remarks>
         private bool HudFormRow(float height, out Rect rect, float indent = 0f, float gap = HudRowGap)
         {
+            _formRowFocused = _formNavNext;
+            _formNavNext = false;
             rect = new Rect(_formViewport.x + indent, _formViewport.y + _formCursor - _formScroll, HudFormWidth - indent, height);
             _formCursor += height + gap;
             _formLastGap = gap;
@@ -151,8 +153,9 @@ namespace AzureDreamsReimagined
         {
             Color previous = GUI.color;
             if (!GUI.enabled) GUI.color = new Color(previous.r, previous.g, previous.b, previous.a * 0.45f);
-            bool clicked = DrawInventoryButton(rect, text, selected);
+            bool clicked = DrawInventoryButton(rect, text, selected || _formRowFocused && !_formNavInChoice);
             GUI.color = previous;
+            if (!_formNavInChoice && FormNavConfirmed()) clicked = true;
             if (clicked && confirmSound) PlayRetailSound(RetailSfx.Confirm);
             return clicked;
         }
@@ -168,8 +171,8 @@ namespace AzureDreamsReimagined
                 DrawHudBorder(box, HudDim(HudGold), 1f);
                 if (value) DrawHudFill(new Rect(box.x + 4f, box.y + 4f, box.width - 8f, box.height - 8f), HudDim(HudGoldBright));
             }
-            HudFormLabel(new Rect(box.xMax + 10f, rect.y, rect.xMax - box.xMax - 10f, rect.height), label);
-            if (PointerButton(rect, GUIContent.none, GUIStyle.none))
+            HudFormLabel(new Rect(box.xMax + 10f, rect.y, rect.xMax - box.xMax - 10f, rect.height), label, _formRowFocused);
+            if (PointerButton(rect, GUIContent.none, GUIStyle.none) | (FormNavConfirmed() || FormNavSide() != 0))
             {
                 PlayRetailSound(RetailSfx.Cursor);
                 value = !value;
@@ -183,7 +186,13 @@ namespace AzureDreamsReimagined
         {
             const float valueWidth = 70f;
             labelWidth = Mathf.Min(labelWidth, rect.width * 0.45f);
-            HudFormLabel(new Rect(rect.x, rect.y, labelWidth, rect.height), label, focused);
+            HudFormLabel(new Rect(rect.x, rect.y, labelWidth, rect.height), label, focused || _formRowFocused);
+            int side = FormNavSide();
+            if (side != 0)
+            {
+                value = Mathf.Clamp(value + side * (max - min) * 0.05f, Mathf.Min(min, max), Mathf.Max(min, max));
+                PlayRetailSound(RetailSfx.Cursor);
+            }
             var track = new Rect(rect.x + labelWidth + 8f, rect.y + rect.height * 0.5f - 4f,
                 Mathf.Max(20f, rect.width - labelWidth - valueWidth - 16f), 8f);
             var hit = new Rect(track.x - 6f, rect.y, track.width + 12f, rect.height);
@@ -232,15 +241,21 @@ namespace AzureDreamsReimagined
         private int HudFormChoice(Rect rect, string label, float labelWidth, bool focused, string[] options, int selected)
         {
             labelWidth = Mathf.Min(labelWidth, rect.width * 0.4f);
-            HudFormLabel(new Rect(rect.x, rect.y, labelWidth, rect.height), label, focused);
+            HudFormLabel(new Rect(rect.x, rect.y, labelWidth, rect.height), label, focused || _formRowFocused);
             float x = rect.x + labelWidth + 6f;
             float width = (rect.xMax - x - 6f * (options.Length - 1)) / options.Length;
             int clicked = -1;
+            int side = FormNavSide();
+            if (side != 0) clicked = Mathf.Clamp(selected + side, 0, options.Length - 1);
+            else if (FormNavConfirmed()) clicked = (selected + 1) % options.Length;
+            if (clicked >= 0) PlayRetailSound(RetailSfx.Confirm);
+            _formNavInChoice = true;
             for (int i = 0; i < options.Length; i++)
             {
                 var button = new Rect(x + i * (width + 6f), rect.y, width, rect.height);
                 if (HudFormButton(button, (i == selected ? "› " : "") + options[i], i == selected)) clicked = i;
             }
+            _formNavInChoice = false;
             return clicked;
         }
 

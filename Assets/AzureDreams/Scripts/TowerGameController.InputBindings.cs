@@ -55,7 +55,10 @@ namespace AzureDreamsReimagined
                 pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame || pad.leftTrigger.wasPressedThisFrame ||
                 pad.rightTrigger.wasPressedThisFrame || pad.dpad.ReadValue().sqrMagnitude > .1f))
                 _usingGamepad = true;
-            Vector2 move = _move?.ReadValue<Vector2>() ?? Vector2.zero;
+            if (Touchscreen.current?.primaryTouch.press.wasPressedThisFrame == true) _usingGamepad = false;
+            Vector2 move = DigitalStick(ReadMove());
+            // One step at a time: a stick pushed slightly off an axis must not move both ways.
+            if (_moveFromStick) move = Mathf.Abs(move.x) > Mathf.Abs(move.y) ? new Vector2(move.x, 0f) : new Vector2(0f, move.y);
             TrackMessageLogInput(move);
             _menuPressedX = MenuAxisPress(move.x, ref _menuHeldX, ref _menuRepeatX);
             _menuPressedY = MenuAxisPress(move.y, ref _menuHeldY, ref _menuRepeatY);
@@ -76,7 +79,7 @@ namespace AzureDreamsReimagined
         private string BindingLabel(InputAction action, string fallback = "", int direction = 0)
         {
             if (action == null) return fallback;
-            if (_mobileControls && TryMobileBindingLabel(action, out string touchLabel)) return touchLabel;
+            if (_mobileControls && !_usingGamepad && TryMobileBindingLabel(action, out string touchLabel)) return touchLabel;
             if (_inputMapping == null) return direction > 0 ? action.GetBindingDisplayString(direction) : action.GetBindingDisplayString();
             foreach (var entry in _inputMapping.Entries)
             {

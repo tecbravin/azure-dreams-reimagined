@@ -24,6 +24,7 @@ namespace AzureDreamsReimagined
         private readonly List<int>[] _triangles = { new(), new(), new() };
         private readonly System.Random _random;
         private readonly bool _native;
+        private bool _paintedGiant;
 
         private TowerTreeMesh(bool native, int seed) { _native = native; _random = new System.Random(seed); }
 
@@ -47,7 +48,7 @@ namespace AzureDreamsReimagined
                 case 1: tree.Sprout(); break;
                 case 2: tree.Tree(2.25f, .74f, .085f, 9, 4, false); break;
                 case 3: tree.Tree(4f, 1.45f, .28f, 22, 6, false); break;
-                default: tree.Tree(11f, 5.6f, GiantRadius, 46, 13, true); break;
+                default: tree._paintedGiant = !native; tree.Tree(11f, 5.6f, GiantRadius, 46, 13, true); break;
             }
             return tree.Finish("Tower tree " + stage, stage == 1 ? 1.35f : 1f);
         }
@@ -266,8 +267,9 @@ namespace AzureDreamsReimagined
                     normals[ring, side] = radial;
                 }
             }
-            // Painted bark: about one repeat per 1.6 units, a whole number of times around.
-            float around = Mathf.Max(1f, Mathf.Round(radii[0] * Mathf.PI * 2f / 1.6f));
+            // Keep whole repeats around the tube so the bark closes without a seam.
+            float repeat = _paintedGiant ? 5.5f : 1.6f;
+            float around = Mathf.Max(1f, Mathf.Round(radii[0] * Mathf.PI * 2f / repeat));
             var brown = new Color(.36f, .26f, .16f) * Range(.9f, 1.1f);
             for (int ring = 0; ring < path.Count - 1; ring++)
                 for (int side = 0; side < sides; side++)
@@ -276,8 +278,17 @@ namespace AzureDreamsReimagined
                     for (int corner = 0; corner < 4; corner++)
                     {
                         int s = side + (corner is 1 or 2 ? 1 : 0), r = ring + (corner >= 2 ? 1 : 0);
-                        Add(points[r, s % sides], normals[r, s % sides], brown, _native
-                            ? Island(NativeBark, s & 1, r & 1) : new Vector2(around * s / sides, along[r] / 1.6f));
+                        var point = points[r, s % sides];
+                        var tint = brown;
+                        if (_paintedGiant)
+                        {
+                            // Occlusion beneath the canopy and in the flutes between buttresses.
+                            float groove = ridges > 0f ? Mathf.Sin(Mathf.PI * 14f * s / sides + r * .25f) : .5f;
+                            float light = (.83f + .17f * groove) * Mathf.Lerp(1f, .72f, Mathf.SmoothStep(0f, 1f, point.y / 6f));
+                            tint = new Color(.61f, .57f, .62f) * light;
+                        }
+                        Add(point, normals[r, s % sides], tint, _native
+                            ? Island(NativeBark, s & 1, r & 1) : new Vector2(around * s / sides, along[r] / repeat));
                     }
                     Quad(0, at);
                 }
@@ -296,6 +307,8 @@ namespace AzureDreamsReimagined
             const int rings = 8;
             float phase = Range(0f, 6f), shade = Range(.88f, 1.12f);
             var green = Color.Lerp(new Color(.24f, .34f, .12f), new Color(.43f, .49f, .21f), Range(0f, 1f)) * shade;
+            if (_paintedGiant)
+                green = Color.Lerp(new Color(.64f, .77f, .74f), new Color(1f, 1f, .92f), Mathf.Clamp01((centre.y - 6f) / 4f)) * shade;
             (Vector3 point, Vector3 normal) At(int ring, int segment)
             {
                 float latitude = Mathf.PI * ring / rings, longitude = Mathf.PI * 2f * (segment % around) / around;

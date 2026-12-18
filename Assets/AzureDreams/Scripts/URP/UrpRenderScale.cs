@@ -23,10 +23,13 @@ namespace AzureDreamsReimagined.URP
         // Upper bound for the rendered height (8x8 of 240p = 1920 lines). Keeps 4K screens and the
         // 480p mode from rendering absurd sizes; the box filter simply averages fewer samples there.
         const float MaxRenderedHeight = 2160f;
+        // Integer-scaled grid: a 1200-line window may go to 2400, otherwise it would only get 2x2 samples.
+        const float MaxIntegerHeight = 2400f;
 
         static UniversalRenderPipelineAsset s_asset;
         static float s_originalScale = 1f;
         static UpscalingFilterSelection s_originalFilter;
+        static HDRColorBufferPrecision s_originalPrecision;
         static bool s_modified;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -62,7 +65,12 @@ namespace AzureDreamsReimagined.URP
                 s_asset = asset;
                 s_originalScale = asset.renderScale;
                 s_originalFilter = asset.upscalingFilter;
+                s_originalPrecision = asset.hdrColorBufferPrecision;
             }
+            // The project is in gamma space: the 32-bit HDR format keeps only 33 of the 128 bright blues (65 for
+            // red and green). 64-bit on computers; phones stay at 32, where the memory bandwidth matters more.
+            var precision = AzureDreamsReimagined.MobileProfile.Active ? HDRColorBufferPrecision._32Bits : HDRColorBufferPrecision._64Bits;
+            if (asset.hdrColorBufferPrecision != precision) asset.hdrColorBufferPrecision = precision;
 
             float scale = s_originalScale;
             float ditherPixel = 1f; // Render pixels per final pixel (KohWallFade dither grid).
@@ -92,7 +100,7 @@ namespace AzureDreamsReimagined.URP
                 // Integer-scaled grid (480p): only 1x or 2x, so low pixel -> intermediate -> window
                 // are all whole multiples and every pixel keeps exactly the same size on screen.
                 if (lowRes.integerScale)
-                    scale = 2f * camera.pixelHeight <= MaxRenderedHeight && sourceHeight * supersampling >= 2f * camera.pixelHeight
+                    scale = 2f * camera.pixelHeight <= MaxIntegerHeight && sourceHeight * supersampling >= 2f * camera.pixelHeight
                         ? 2f : 1f;
                 // Phones: at most 2x the low-res grid and never above the screen (was up to 8x / 2160
                 // lines, ~10 M shaded pixels a frame on a 1080p phone). The grid itself is unchanged.
@@ -110,7 +118,7 @@ namespace AzureDreamsReimagined.URP
             if (Mathf.Abs(asset.renderScale - scale) > 0.001f) asset.renderScale = scale;
             var filter = reduced ? UpscalingFilterSelection.Point : s_originalFilter;
             if (asset.upscalingFilter != filter) asset.upscalingFilter = filter;
-            s_modified = Mathf.Abs(scale - s_originalScale) > 0.001f || filter != s_originalFilter;
+            s_modified = Mathf.Abs(scale - s_originalScale) > 0.001f || filter != s_originalFilter || precision != s_originalPrecision;
         }
 
         static void Restore()
@@ -119,6 +127,7 @@ namespace AzureDreamsReimagined.URP
             {
                 s_asset.renderScale = s_originalScale;
                 s_asset.upscalingFilter = s_originalFilter;
+                s_asset.hdrColorBufferPrecision = s_originalPrecision;
             }
             s_modified = false;
             s_asset = null;

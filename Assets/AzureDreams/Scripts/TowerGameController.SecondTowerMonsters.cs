@@ -21,7 +21,10 @@ namespace AzureDreamsReimagined
         private bool CanBeHunted(CreatureState prey, ActorRecord hunter) =>
             prey.Actor != hunter && prey.Health > 0 && prey.Actor.Hp > 0 && prey.Actor.Species is >= 1 and <= 47 &&
             prey.Actor != _landingMonster && !IsSubmerged(prey.Actor) && !IsInvisible(prey.Actor) &&
-            !_manoevaDisguised.ContainsKey(prey.Actor);
+            !_manoevaDisguised.ContainsKey(prey.Actor) &&
+            // Second tower: hunters leave their own kind alone (owner, 2026-12-18).
+            !(InSecondTower && prey.Actor.Species == hunter.Species) &&
+            !prey.Boss; // bosses are never prey (owner, 2026-12-18)
 
         // Fights elsewhere on the floor are resolved without sounds, log lines or a pause in Koh's walk.
         private bool SeesMonsterFight(Vector2Int cell)

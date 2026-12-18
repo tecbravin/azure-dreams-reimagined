@@ -396,7 +396,7 @@ namespace AzureDreamsReimagined
         {
             color = new Color(color.r * MapMarkerShade, color.g * MapMarkerShade, color.b * MapMarkerShade, color.a);
             float tileSize = map.width / _mapTexture.width;
-            float markerSize = Mathf.Max(3f, tileSize * 0.85f);
+            float markerSize = Mathf.Max(5f, tileSize * 1.5f); // a little larger than a tile, readable on the small map
             float x = map.x + (cell.x + 0.5f) * tileSize;
             float y = map.yMax - (cell.y + 0.5f) * tileSize;
             GUI.DrawTexture(new Rect(x - markerSize * 0.5f, y - markerSize * 0.5f, markerSize, markerSize),

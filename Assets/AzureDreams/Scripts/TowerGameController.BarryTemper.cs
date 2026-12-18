@@ -50,28 +50,32 @@ namespace AzureDreamsReimagined
             _barryFeedback=T("Improved by +1.","Melhorado em +1.");
         }
 
+        // Same layout as Barry's buy/sell pages (BarryShop.DrawBarryShop): text 128-210, rows from 212, footer 350.
         private void DrawBarryTemper()
         {
-            ShopLabel(new Rect(103,132,432,52),_barryFeedback ?? (_barryOffers.Count==0 ?
-                T("No swords, shields or Trained Wands below +99.","Nenhuma espada, escudo ou Varinha Treinada abaixo de +99.") :
-                T("Temper: +1, up to +99. Cost: resulting level × 100 G.","Temperar: +1, até +99. Preço: nível resultante × 100 G.")));
             if(_barryConfirm)
             {
                 var offer=_barryOffers[_barrySelection];
-                ShopLabel(new Rect(103,185,432,50),T($"Temper {InventoryItemName(offer.Item)} to {offer.Item.Param+1:+0;-0;+0} for {offer.Price} G?",
+                var question=new Rect(103,139,432,52);
+                if(_barryFeedback==null) question=DrawEquipmentCurseIcon(question,offer.Item);
+                ShopLabel(question,_barryFeedback ?? T($"Temper {InventoryItemName(offer.Item)} to {offer.Item.Param+1:+0;-0;+0} for {offer.Price} G?",
                     $"Temperar {InventoryItemName(offer.Item)} para {offer.Item.Param+1:+0;-0;+0} por {offer.Price} G?"));
-                if(ShopButton(new Rect(103,244,215,26), WithInteractHint("Temper","Temperar")))TradeWithBarry();
-                if(ShopBackButton(new Rect(320,244,215,26)))BackFromBarryShop();
+                if(ShopButton(new Rect(103,212,215,26), WithInteractHint("Temper","Temperar")))TradeWithBarry();
+                if(ShopButton(new Rect(320,212,215,26), WithCancelHint("Back","Voltar")))BackFromBarryShop();
                 return;
             }
+            ShopDialogue(new Rect(103,128,432,82),_barryFeedback ?? (_barryOffers.Count==0 ?
+                T("No swords, shields or Trained Wands below +99.","Nenhuma espada, escudo ou Varinha Treinada abaixo de +99.") :
+                T("Temper: +1, up to +99. Cost: resulting level × 100 G.","Temperar: +1, até +99. Preço: nível resultante × 100 G.")),_messageStyle);
             int first=(_barrySelection/BarryRowsPerPage)*BarryRowsPerPage;
             for(int i=first;i<Mathf.Min(first+BarryRowsPerPage,_barryOffers.Count);i++)
             {
                 var offer=_barryOffers[i];
                 string label=$"{InventoryItemName(offer.Item)} → +{offer.Item.Param+1}   {offer.Price} G";
-                if(ShopButton(new Rect(103,195+(i-first)*26,432,24),(_barrySelection==i ? "> " : "")+label)){ChooseBarryOption(i);break;}
+                var row=DrawEquipmentCurseIcon(new Rect(103,212+(i-first)*26,432,24),offer.Item);
+                if(ShopButton(row,(_barrySelection==i ? "> " : "")+label)){ChooseBarryOption(i);break;}
             }
-            if(first>0 && ShopArrowButton(new Rect(103,350,110,26), true))_barrySelection=first-1;
+            if(first>0 && ShopArrowButton(new Rect(103,350,110,26), true))_barrySelection=first-BarryRowsPerPage;
             if(first+BarryRowsPerPage<_barryOffers.Count && ShopArrowButton(new Rect(218,350,110,26), false))_barrySelection=first+BarryRowsPerPage;
             if(ShopBackButton(new Rect(416,350,119,26)))BackFromBarryShop();
         }

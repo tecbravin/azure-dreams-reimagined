@@ -187,7 +187,7 @@ namespace AzureDreamsReimagined
             if (_inventoryOpen && HandleFamiliarInventoryPrompt()) return true;
             bool switchingWindows = keyboard != null && (keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed);
             if (HandleInventoryRoot(keyboard, switchingWindows)) return true;
-            if (!switchingWindows && _inventoryAction != null && _inventoryAction.WasPressedThisFrame())
+            if (InventoryPressed(switchingWindows))
             {
                 PlayRetailSound(RetailSfx.Cancel);
                 _inventoryOpen = false;
@@ -439,7 +439,7 @@ namespace AzureDreamsReimagined
             {
                 if (FamiliarInventoryCount > 0 && _itemCommandIndex < 0 &&
                     DrawInventoryFittedButton(new Rect(shortcuts.x+8f,shortcuts.y+4f,shortcuts.width-16f,24f),
-                        _familiarStatus ? T("Items [F]", "Itens [F]") : T("Familiars [F]", "Familiares [F]")))
+                        (_familiarStatus ? T("Items", "Itens") : T("Familiars", "Familiares")) + $" [{BindingLabel(_attackAction, "F")}]"))
                     ToggleInventoryFamiliars();
                 DrawInventoryFittedText(new Rect(shortcuts.x+8f,shortcuts.y+30f,shortcuts.width-16f,22f),
                     T($"Left/Right: tabs · {InventoryCharacterKeys}: character", $"Esq./Dir.: abas · {InventoryCharacterKeys}: personagem"),_messageStyle);

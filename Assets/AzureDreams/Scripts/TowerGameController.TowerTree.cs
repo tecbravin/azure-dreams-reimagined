@@ -31,7 +31,7 @@ namespace AzureDreamsReimagined
         private GameObject CreateTowerTree(int stage, Vector3 at)
         {
             bool native = !AssetMode.IsReimagined;
-            var materials = native ? NativeTowerTreeMaterials() : PaintedTowerTreeMaterials();
+            var materials = native ? NativeTowerTreeMaterials() : PaintedTowerTreeMaterials(stage == 4);
             if (materials == null) return null;
             var mesh = TowerTreeMesh.Build(stage, native);
             var tree = new GameObject("Tower tree, stage " + stage);
@@ -43,7 +43,7 @@ namespace AzureDreamsReimagined
             return tree;
         }
 
-        private Material[] PaintedTowerTreeMaterials()
+        private Material[] PaintedTowerTreeMaterials(bool giant)
         {
             var bark = NewTownSurface("Tower tree bark", 0, Color.white, true);
             var leaves = NewTownSurface("Tower tree leaves", 1, Color.white, true);
@@ -61,6 +61,12 @@ namespace AzureDreamsReimagined
                 leaves.mainTexture = leafArt;
                 leaves.SetFloat("_UsePaintedTexture", 1f);
                 leaves.SetFloat("_TreeProjection", 1f);
+            }
+            if (giant)
+            {
+                bark.SetFloat("_PaintedVertexShade", 1f);
+                leaves.SetFloat("_PaintedVertexShade", 1f);
+                leaves.SetFloat("_ProjectionScale", .17f);
             }
             return new[] { bark, leaves, hollow };
         }

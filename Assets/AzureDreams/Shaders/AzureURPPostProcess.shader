@@ -14,6 +14,10 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
     //   3 Bloom up        dual-filter upsample blended with the matching down level
     //   4 AO              10-tap crease occlusion against the local depth plane
     //   5 AO blur         depth-aware 5-tap blur (horizontal or vertical)
+    //   6 Depth reduce    scene depth averaged per grid cell (eye depth, fog amount)
+    //   7 Area downsample exact box average for any ratio below 4:1 (1440p -> 480 is 3:1)
+    //   8 Gather          the first half of 0 (no bloom or grading), on the grid
+    //   9 Finish          enlarges 8 with hard pixels and adds the bloom smoothly + the second half of 0
     // Per-pass values (_AzureSourceTexelSize, _AzurePassParams, the extra textures) are command
     // buffer globals so passes recorded in the same frame never share the last value.
     SubShader
@@ -26,7 +30,8 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
-        TEXTURE2D_X_FLOAT(_AzureSceneDepth);
+        TEXTURE2D_X_FLOAT(_AzureSceneDepth); // raw scene depth, or the output of "Depth reduce"
+        float _AzureDepthReduced;            // 1: x = eye depth, y = fog amount, on the working grid
         float4 _AzureSourceTexelSize; // 1/w, 1/h, w, h of the source
         float4 _AzurePassParams;      // per pass (AO: radius px, range, blur dir xy)
         float4 _AzureEffectFlags;     // x FXAA allowed, y bloom texture valid, z AO texture valid, w output dither
@@ -48,16 +53,21 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
         float4 SampleSource(float2 uv) { return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv); }
         float3 SampleColor(float2 uv) { return SampleSource(uv).rgb; }
         // URP's scene depth already shares the blit UV orientation, so no manual flip.
-        float EyeDepth(float2 uv) { return LinearEyeDepth(SAMPLE_TEXTURE2D_X(_AzureSceneDepth, sampler_PointClamp, UnityStereoTransformScreenSpaceTex(uv)).r, _ZBufferParams); }
-        float GradientNoise(float2 p) { return frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715)))); }
-        ENDHLSL
-
-        Pass
+        float2 DepthSample(float2 uv) { return SAMPLE_TEXTURE2D_X_LOD(_AzureSceneDepth, sampler_PointClamp, UnityStereoTransformScreenSpaceTex(uv), 0).rg; }
+        float EyeDepth(float2 uv)
         {
-            Name "AzureDreams Post Process"
-            HLSLPROGRAM
-            #pragma vertex Vert
-            #pragma fragment frag
+            float d=DepthSample(uv).x;
+            return _AzureDepthReduced>0.5 ? d : LinearEyeDepth(d, _ZBufferParams);
+        }
+        // Depth fog (the game's shaders ignore Unity fog). The backdrop writes no depth, so the far
+        // plane gets its own amount (_AzureFogColor.a).
+        float FogAmount(float z)
+        {
+            return z>=_ProjectionParams.z*0.98 ? _AzureFogColor.a
+                : saturate((z-_AzureFog.x)/(_AzureFog.y-_AzureFog.x))*_AzureFog.z;
+        }
+        float GradientNoise(float2 p) { return frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715)))); }
+
             float3 Fxaa(float2 uv)
             {
                 float2 px = abs(_AzureSourceTexelSize.xy);
@@ -89,10 +99,9 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 return c * (t / m);
             }
 
-            float4 frag(Varyings i) : SV_Target
+            // Scene colour with everything that depends on depth or on neighbouring pixels.
+            float3 Gather(float2 uv, float2 px)
             {
-                float2 uv=i.texcoord;
-                float2 px=abs(_AzureSourceTexelSize.xy);
                 // FXAA only when the frame was not supersampled (the box downsample already
                 // anti-aliases); the feature clears _AzureEffectFlags.x otherwise.
                 float3 c=(_AAAndBloom.x>0.5 && _AzureEffectFlags.x>0.5) ? Fxaa(uv) : SampleColor(uv);
@@ -138,15 +147,15 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 }
                 if (_AzureFog.w>0.5)
                 {
-                    // Depth fog (the game's shaders ignore Unity fog). The backdrop writes no depth, so
-                    // the far plane gets its own amount (_AzureFogColor.a).
-                    float z=EyeDepth(uv);
-                    float amount=z>=_ProjectionParams.z*0.98 ? _AzureFogColor.a
-                        : saturate((z-_AzureFog.x)/(_AzureFog.y-_AzureFog.x))*_AzureFog.z;
+                    float amount=_AzureDepthReduced>0.5 ? DepthSample(uv).y : FogAmount(EyeDepth(uv));
                     c=lerp(c,_AzureFogColor.rgb,amount);
                 }
-                if (_AzureEffectFlags.y>0.5)
-                    c+=SAMPLE_TEXTURE2D_X(_AzureBloomTex, sampler_LinearClamp, uv).rgb*_AAAndBloom.z;
+                return c;
+            }
+
+            // Grading, highlight shoulder, vignette, grain and the output dither.
+            float3 Finish(float3 c, float2 uv, float2 px, float2 ditherPixel)
+            {
                 if (_AzureAreaGrade.x>0)
                 {
                     // Area mood: exposure, split toning (shadow tint -> highlight tint by luminance),
@@ -174,11 +183,27 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 // backdrop, fades). Skipped when the retro pass quantizes with its own Bayer dither.
                 if (_AzureEffectFlags.w>0.5)
                 {
-                    float2 p=floor(uv*_AzureSourceTexelSize.zw);
+                    float2 p=ditherPixel;
                     c+=(GradientNoise(p)+GradientNoise(p+float2(37.1,17.7))-1.0)/255.0;
                 }
                 // The colour quantization pass after this one expects 0..1.
-                return float4(saturate(c),SampleSource(uv).a);
+                return saturate(c);
+            }
+        ENDHLSL
+
+        Pass
+        {
+            Name "AzureDreams Post Process"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            float4 frag(Varyings i) : SV_Target
+            {
+                float2 uv=i.texcoord, px=abs(_AzureSourceTexelSize.xy);
+                float3 c=Gather(uv,px);
+                if (_AzureEffectFlags.y>0.5)
+                    c+=SAMPLE_TEXTURE2D_X(_AzureBloomTex, sampler_LinearClamp, uv).rgb*_AAAndBloom.z;
+                return float4(Finish(c,uv,px,floor(uv*_AzureSourceTexelSize.zw)),SampleSource(uv).a);
             }
             ENDHLSL
         }
@@ -298,6 +323,112 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                     }
                 }
                 return float4((sum/weights).xxx,1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "AzureDreams Depth Reduce"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            // The colour of a grid pixel averages the whole cell; one depth sample made fog, AO and DOF
+            // edges jump when the camera moved. x: mean depth of the nearest surface in the cell (a plain
+            // mean would invent a surface between an actor and the far background). y: mean fog amount.
+            float4 frag(Varyings i) : SV_Target
+            {
+                int n=(int)clamp(_AzurePassParams.x,1,4);
+                float2 cell=abs(_AzureSourceTexelSize.xy)/n, first=i.texcoord-cell*(n-1)*0.5;
+                float nearest=1e9, fog=0;
+                [loop] for (int y=0;y<n;y++)
+                    [loop] for (int x=0;x<n;x++)
+                    {
+                        float z=LinearEyeDepth(DepthSample(first+cell*float2(x,y)).x, _ZBufferParams);
+                        nearest=min(nearest,z);
+                        fog+=FogAmount(z);
+                    }
+                float limit=nearest*1.06+0.1, sum=0, count=0;
+                [loop] for (int v=0;v<n;v++)
+                    [loop] for (int u=0;u<n;u++)
+                    {
+                        float z=LinearEyeDepth(DepthSample(first+cell*float2(u,v)).x, _ZBufferParams);
+                        float w=z<=limit ? 1 : 0;
+                        sum+=z*w; count+=w;
+                    }
+                return float4(sum/max(count,1),fog/(n*n),0,1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "AzureDreams Area Downsample"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            // Every source texel counts for exactly the area it covers (_AzurePassParams.xy: target size).
+            float4 frag(Varyings i) : SV_Target
+            {
+                float2 ratio=_AzureSourceTexelSize.zw/_AzurePassParams.xy;
+                float2 a=floor(i.texcoord*_AzurePassParams.xy)*ratio, b=a+ratio;
+                int2 first=(int2)floor(a+0.001), last=(int2)ceil(b-0.001)-1, size=(int2)_AzureSourceTexelSize.zw;
+                float4 sum=0; float weights=0;
+                [loop] for (int y=first.y;y<=min(last.y,first.y+4);y++)
+                {
+                    float wy=min(b.y,y+1.0)-max(a.y,(float)y);
+                    [loop] for (int x=first.x;x<=min(last.x,first.x+4);x++)
+                    {
+                        float w=max((min(b.x,x+1.0)-max(a.x,(float)x))*wy,0);
+                        sum+=LOAD_TEXTURE2D_X(_BlitTexture, clamp(int2(x,y),int2(0,0),size-1))*w;
+                        weights+=w;
+                    }
+                }
+                return sum/max(weights,1e-5);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "AzureDreams Gather"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            float4 frag(Varyings i) : SV_Target
+            {
+                return float4(Gather(i.texcoord,abs(_AzureSourceTexelSize.xy)),SampleSource(i.texcoord).a);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "AzureDreams Finish"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Filtering.hlsl"
+            // B-spline upsample in 4 taps: plain bilinear shows diamonds around small lights.
+            float3 SmoothBloom(float2 uv)
+            {
+                float2 size=_AzurePassParams.xy, xy=uv*size+0.5, ic=floor(xy), fc=frac(xy);
+                float2 w[2], o[2];
+                BicubicFilter(fc,w,o);
+                float3 c=0;
+                [unroll] for (int y=0;y<2;y++)
+                    [unroll] for (int x=0;x<2;x++)
+                        c+=w[x].x*w[y].y*SAMPLE_TEXTURE2D_X_LOD(_AzureBloomTex, sampler_LinearClamp,
+                            (ic+float2(o[x].x,o[y].y)-0.5)/size, 0).rgb;
+                return c;
+            }
+            float4 frag(Varyings i) : SV_Target
+            {
+                float2 cell=floor(i.texcoord*_AzureSourceTexelSize.zw), px=abs(_AzureSourceTexelSize.xy);
+                float4 source=LOAD_TEXTURE2D_X(_BlitTexture, (int2)cell);
+                float3 c=source.rgb;
+                if (_AzureEffectFlags.y>0.5) c+=SmoothBloom(i.texcoord)*_AAAndBloom.z;
+                return float4(Finish(c,(cell+0.5)*px,px,floor(i.positionCS.xy)),source.a);
             }
             ENDHLSL
         }

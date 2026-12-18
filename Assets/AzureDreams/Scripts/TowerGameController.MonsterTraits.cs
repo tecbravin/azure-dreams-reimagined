@@ -18,8 +18,13 @@ namespace AzureDreamsReimagined
         private readonly List<(ActorRecord Attacker, ActorRecord Target)> _pendingAttackDowns = new();
 
         // spend_actor_mp: talent 0x100 halves every MP cost, rounding up (8.8 units).
-        private static int ConservedMpCost(ActorRecord actor, int rawCost) =>
-            HasTalent(actor, MpConservationTalent) || IsGuy(actor) ? (rawCost + 1) >> 1 : rawCost;
+        private static int ConservedMpCost(ActorRecord actor, int rawCost)
+        {
+            if (HasTalent(actor, MpConservationTalent)) rawCost = (rawCost + 1) >> 1;
+            // A boss with more than 255 MP holds MP / divisor and pays costs / divisor (BossMpDivisor).
+            if (actor != null && BossMpDivisor.TryGetValue(actor, out int divisor)) rawCost = (rawCost + divisor - 1) / divisor;
+            return rawCost;
+        }
 
         // Retail party-shared resistances (check_entity_flag_4000, is_linked_entity_flagged_80000,
         // advance_eligible_actor_or_perform_action): an active familiar protects Koh and the other one.

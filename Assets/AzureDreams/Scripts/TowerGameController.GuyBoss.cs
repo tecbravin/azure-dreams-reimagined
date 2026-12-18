@@ -26,8 +26,12 @@ namespace AzureDreamsReimagined
         private static bool IsGuy(ActorRecord actor) => actor != null && actor.Species == (byte)MonsterSpecies.GUY;
 
         /// <summary>Full HP of a monster; a boss may have more than its one-byte record can hold.</summary>
+        // Bosses whose HP passes a byte keep their real maximum here (SpawnBossAt).
+        private readonly System.Collections.Generic.Dictionary<ActorRecord, int> _bossMaxHealth = new();
+        private static readonly System.Collections.Generic.Dictionary<ActorRecord, int> BossMpDivisor = new();
+
         private int MonsterMaxHealth(ActorRecord actor) =>
-            _floorBoss?.Health > byte.MaxValue && actor.Species == (byte)_floorBoss.Species && IsBoss(actor) ? _floorBoss.Health : actor.MaxHp;
+            actor != null && _bossMaxHealth.TryGetValue(actor, out int max) ? max : actor?.MaxHp ?? 0;
 
         /// <summary>A three-genus caster uses each spell's own element instead of its three at once.</summary>
         private int CastElement(ActorRecord caster, int spell)
@@ -81,19 +85,65 @@ namespace AzureDreamsReimagined
             if (from == kohCell || !IsAligned(from, kohCell) || IsSacredTile(kohCell)) return false;
             var step = new Vector2Int(System.Math.Sign(kohCell.x - from.x), System.Math.Sign(kohCell.y - from.y));
             for (var cell = from; cell != kohCell; cell += step)
+            {
                 if (!HasTowerPassage(cell, step)) return false;
+                // He dashes up to Koh: nobody may stand in the way.
+                if (cell != from && !GuyDashCellFree(cell, from)) return false;
+            }
+            return true;
+        }
+
+        private bool GuyDashCellFree(Vector2Int cell, Vector2Int guyCell)
+        {
+            if (!InsideMap(cell) || cell == _playerCell || _walls.Contains(cell)) return false;
+            if (_towerFloorLayout != null && !_towerFloorLayout.IsWalkable(cell.x, cell.y)) return false;
+            if (_familiar && _familiarHealth > 0 && cell == _familiarCell) return false;
+            if (_blueCollarAlly != null && _blueCollarAlly.View && _blueCollarAlly.Actor.Hp > 0 && cell == _blueCollarAlly.Cell) return false;
+            for (int i = 0; i < _creatures.Count; i++)
+                if (_creatures[i].Health > 0 && _creatures[i].Cell == cell && _creatures[i].Cell != guyCell) return false;
+            for (int i = 0; i < _thrownEggs.Count; i++)
+                if (_thrownEggs[i].View && _thrownEggs[i].Turns > 0 && _thrownEggs[i].Actor.Hp > 0 && _thrownEggs[i].Cell == cell) return false;
             return true;
         }
 
         private void GuyLineStrike(CreatureState guy, Vector2Int kohCell)
         {
             var step = new Vector2Int(System.Math.Sign(kohCell.x - guy.Cell.x), System.Math.Sign(kohCell.y - guy.Cell.y));
+            // Owner (2026-12-18): a dash along the line that stops right in front of Koh, then the 30-damage blow.
+            var dashTo = kohCell - step;
             QueueMonsterSpriteAction(guy.View, step, sound: RetailSfx.CycloneDash);
-            for (var cell = guy.Cell + step; cell != kohCell + step; cell += step) SpawnFx(_fxMagic, CellPosition(cell));
-            AddSpeciesMessage(T("Guy strikes in a straight line!", "Guy ataca em linha reta!"));
+            if (dashTo != guy.Cell)
+            {
+                var actor = guy.Actor;
+                _pendingSpeciesEffects.Add((actor, () => GuyDash(actor, dashTo)));
+            }
+            AddSpeciesMessage(T("Guy dashes at Koh!", "Guy avança contra Koh!"));
             if (BlocksDamage(_playerActor)) return;
             _pendingPlayerDamage += GuyLineDamage;
             RecordTowerHit(guy.Actor, _playerActor, GuyLineDamage);
+        }
+
+        private void GuyDash(ActorRecord guy, Vector2Int to)
+        {
+            int index = CreatureIndexOf(guy);
+            if (index < 0) return;
+            var view = _creatures[index].View;
+            var from = view ? view.transform.position : CellPosition(to);
+            for (var cell = _creatures[index].Cell; cell != to; cell += new Vector2Int(System.Math.Sign(to.x - cell.x), System.Math.Sign(to.y - cell.y)))
+                SpawnFx(_fxMagic, CellPosition(cell));
+            PlaceActorAt(guy, to);
+            if (view && isActiveAndEnabled) StartCoroutine(SlideGuyDash(view, from, view.transform.position));
+        }
+
+        private System.Collections.IEnumerator SlideGuyDash(GameObject view, Vector3 from, Vector3 to)
+        {
+            const float duration = 0.18f;
+            for (float t = 0f; t < duration && view; t += Time.deltaTime)
+            {
+                view.transform.position = Vector3.Lerp(from, to, t / duration);
+                yield return null;
+            }
+            if (view) view.transform.position = to;
         }
 
         private void EatGuyFruit(ActorRecord guy) => _pendingSpeciesEffects.Add((guy, () =>

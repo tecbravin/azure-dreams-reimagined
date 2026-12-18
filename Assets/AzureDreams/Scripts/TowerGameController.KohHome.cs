@@ -375,7 +375,7 @@ namespace AzureDreamsReimagined
                     nearest = i;
                     closest = delta.sqrMagnitude;
                 }
-                if (nearest >= 0) { _hutSlot = nearest; _hutFusionTarget = -1; _homePanel = 2; return true; }
+                if (nearest >= 0) { _hutSlot = nearest; _hutFusionTarget = -1; _homePanel = 2; ResetFormNavigation(); return true; }
             }
             return false;
         }
@@ -399,6 +399,12 @@ namespace AzureDreamsReimagined
                 return true;
             }
             _hutStatusConfirm = false;
+            if (_homePanel == 2 && _hutFormShown)
+            {
+                // Egg / empty slot: up-down walk the buttons, confirm presses (FormNavigation).
+                ReadFormNavigation();
+                return true;
+            }
             if (_homePanel == 2)
             {
                 // Take / Fuse: left-right arrows (and the menu wheel, which steps up/down) move the choice.
@@ -417,7 +423,8 @@ namespace AzureDreamsReimagined
             return _homePanel != 0;
         }
 
-        private int _hutSlot;
+        private int _hutSlot;
+        private bool _hutFormShown;
         private int _hutStatusChoice; // 0 = Take, 1 = Fuse
         private bool _hutStatusConfirm;
         private Vector2 _hutEggScroll;
@@ -489,6 +496,7 @@ namespace AzureDreamsReimagined
             var roster = ReadHutRoster();
             string slot = roster[_hutSlot];
             var storedFamiliar = HutDefinition(slot);
+            _hutFormShown = !storedFamiliar;
             if (storedFamiliar)
             {
                 DrawHutFamiliarStatus(roster, slot, storedFamiliar);
@@ -498,12 +506,18 @@ namespace AzureDreamsReimagined
             // The whole panel scrolls as one list; rows outside the viewport are skipped.
             var hutPanel = new Rect((width - 560f) * .5f, (height - 420f) * .5f, 560f, 420f);
             DrawDialogueFrame(hutPanel);
-            BeginHudForm(WindowDesignSystem.Content(hutPanel, footer: true), _hutEggScroll.y, _hutFormHeight);
+            var hutView = WindowDesignSystem.Content(hutPanel, footer: true);
+            BeginFormNavigation();
+            BeginHudForm(hutView, _hutEggScroll.y, _hutFormHeight);
             void Line(string text, GUIStyle style, float rightInset = 0f)
             {
                 if (HudFormRow(60f, out var row)) DrawInventoryText(new Rect(row.x, row.y, row.width - rightInset, row.height), text, style);
             }
-            bool Button(string label) => HudFormRow(48f, out var row) && HudFormButton(row, label, confirmSound: false);
+            bool Button(string label)
+            {
+                FormNavItem();
+                return HudFormRow(48f, out var row) && HudFormButton(row, label, confirmSound: false);
+            }
             Line(T("Monster hut", "Alojamento de monstros") + T(" - slot ", " - vaga ") + $"{_hutSlot + 1}/{HutPads.Length}", _bodyStyle, 30f);
             Line(_familiarDefinition ? T("Traveling with Koh: ", "Viajando com Koh: ") + _familiarDefinition.DisplayName : T("No traveling familiar", "Sem acompanhante"), _messageStyle);
             bool changed = false;
@@ -556,7 +570,7 @@ namespace AzureDreamsReimagined
                     }
                 }
             }
-            _hutEggScroll.y = EndHudForm(out _hutFormHeight);
+            _hutEggScroll.y = EndFormNavigation(EndHudForm(out _hutFormHeight), hutView.height);
             DrawHutCloseButton(hutPanel);
             if (changed) SaveHutRoster(roster);
         }

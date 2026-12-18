@@ -132,10 +132,10 @@ namespace AzureDreamsReimagined
             DrawPartyVitalsBar(new Rect(left, card.y + 26f, barWidth, 12f), PartyGaugeFraction(cache, actor, false, hp, maxHp, Time.unscaledTime), PartyHpColor(hp, maxHp));
             if (!koh)
                 DrawPartyVitalsBar(new Rect(left, card.y + 44f, barWidth, 10f), PartyGaugeFraction(cache, actor, true, actor.CurrentMp, actor.MaxMp, Time.unscaledTime),
-                    new Color(.35f, .80f, 1f));
+                    actor.CurrentMp >= Mathf.Max(1, (int)actor.MaxMp) ? new Color(.12f, .36f, .86f) : new Color(.35f, .80f, 1f)); // darker when full
             // Experience towards the next level, below MP (Koh has no MP, so it takes that place).
             DrawPartyVitalsBar(new Rect(left, card.y + (koh ? 44f : 60f), barWidth, 8f),
-                PartyExperienceFraction(cache, actor, Time.unscaledTime), new Color(1f, .86f, .16f));
+                PartyExperienceFraction(cache, actor, Time.unscaledTime), new Color(.78f, .80f, .84f)); // silver
             if (!koh && actor.Hp > 0) DrawPartyQuickAi(card, actor, cache);
         }
 

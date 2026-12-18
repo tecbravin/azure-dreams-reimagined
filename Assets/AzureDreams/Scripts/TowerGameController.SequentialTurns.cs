@@ -51,6 +51,7 @@ namespace AzureDreamsReimagined
             _finishSequentialImmediately = false;
             _partyWalkingTurn = false;
             _quickMonsterPhasePending = false;
+            _wokenByPartyThisTurn.Clear();
         }
 
         private void AdvanceSequentialTowerTurn()

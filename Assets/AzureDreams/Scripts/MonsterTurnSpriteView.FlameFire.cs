@@ -112,7 +112,7 @@ namespace AzureDreamsReimagined
             if (!s_flameFireQuad)
             {
                 // The retail spawn_animated_monster uses child displays and animation
-                // entries 0x19â€“0x1B for fire. One quad carries all of the HD flames.
+                // entries 0x19–0x1B for fire. One quad carries all of the HD flames.
                 s_flameFireQuad = new Mesh
                 {
                     name = "Flame HD fire quad",

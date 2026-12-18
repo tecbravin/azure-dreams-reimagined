@@ -922,6 +922,45 @@ namespace AzureDreamsReimagined
             if (hand.sprite != sprite) hand.sprite = sprite;
         }
 
+        // Glove centres measured from the top left of the 192px attack cells.
+        // The first two columns share the wind-up pose. The rear glove is obscured.
+        private static readonly Vector2[,] AttackGloves =
+        {
+            { new(97,139), new(72,122) },
+            { new(71,141), new(83,130) },
+            { new(64,126), new(75,124) },
+            { new(97,104), new(128,119) },
+            { new(114,107), new(121,126) }
+        };
+
+        private int _shownAttack = -1;
+
+        private void PlaceAttackWeapon(SpriteRenderer hand, bool wand)
+        {
+            int row = _shownAttack / 3;
+            bool followThrough = _shownAttack % 3 == 2;
+            var glove = AttackGloves[row, followThrough ? 1 : 0];
+            var body = _renderer.sprite;
+            glove.y = 192 - glove.y;
+            var anchor = glove / (RetailPixelsPerUnit * 3f) - body.pivot / body.pixelsPerUnit;
+
+            // Rotate the side view around its handle, never around the feet pivot.
+            var grip = wand ? WandGrip[2, 0] : new Vector2(113, 153);
+            grip.y = (wand ? HdWandMotionCellSize : HdStaticWeaponCellSize) - grip.y;
+            var handle = grip / HdKohWeaponPixelsPerUnit - hand.sprite.pivot / hand.sprite.pixelsPerUnit;
+            bool mirror = hand.flipX = _renderer.flipX;
+            if (mirror) { anchor.x = -anchor.x; handle.x = -handle.x; }
+            float arc = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.29f, .78f, _attackProgress));
+            float angle = row >= 3
+                ? Mathf.Lerp(-118f, row == 3 ? -162f : -178f, arc)
+                : Mathf.Lerp(-61f, 54f - row * 16f, arc);
+            var rotation = Quaternion.Euler(0, 0, mirror ? -angle : angle);
+            hand.transform.localRotation = rotation;
+            hand.transform.localPosition = (Vector3)anchor - rotation * (Vector3)handle;
+            hand.sortingOrder = _renderer.sortingOrder + (row >= 3 && !followThrough ? -1 : 1);
+        }
+
+
         private void PresentEquipment(Vector3 facing, int octant, bool walking, bool running, Camera camera)
         {
             var right = camera ? _renderer.transform.right : Vector3.right;
@@ -932,9 +971,12 @@ namespace AzureDreamsReimagined
             float swing = _attackProgress < 0f ? 0f : Mathf.Sin(_attackProgress * Mathf.PI);
             bool handsFree = _returnPoseTick < 0 && _levelUpProgress < 0f && !_ridingBike && !_wearingSwimsuit && !_sleeping && !_bathPose && _warmingPhase < 0 && !_bagPose && _pushEffort == 0f && !_swimming && !_dining;
             int facingRow = AtlasRowByOctant[octant];
-            int wandIndex = WandEquipmentIndex(facingRow, walking, running);
+            bool striking = !_inTown && _shownAttack >= 0;
+            int wandIndex = striking && TowerWandEquipped
+                ? ((_weaponRow - EquipmentSwords) * AtlasRows + 2) * WandPoseColumns
+                : WandEquipmentIndex(facingRow, walking, running);
             var wandFrame = WandEquipmentFrame(wandIndex);
-            Sprite weaponFrame = wandFrame ? wandFrame : EquipmentFrame(_weaponRow, facingRow);
+            Sprite weaponFrame = wandFrame ? wandFrame : EquipmentFrame(_weaponRow, striking ? 2 : facingRow);
             Sprite shieldFrame = EquipmentFrame(_shieldRow, facingRow);
             SetHandSprite(ref _rightWeapon, weaponFrame ? weaponFrame : _weaponIcon, "Koh right-hand weapon");
             SetHandSprite(ref _leftShield, shieldFrame ? shieldFrame : _shieldIcon, "Koh left-arm shield");
@@ -958,6 +1000,12 @@ namespace AzureDreamsReimagined
                     // Match their pivots so the run-frame corrections do not move the
                     // hands away from the original equipment positions.
                     hand.transform.localScale = Vector3.one;
+                    if (striking && !shield)
+                    {
+                        PlaceAttackWeapon(hand, wandFrame);
+                        return;
+                    }
+                    if (PlaceTowerEquipment(hand, shield, !shield && wandFrame, octant, facingRow)) return;
                     // The HD body has its own pixel scale/anchors. Equipment still uses
                     // the corresponding original pose's 64px coordinates.
                     var bodyFrame = _renderer.sprite;
@@ -1120,6 +1168,7 @@ namespace AzureDreamsReimagined
 
         private void PresentBody(int octant, bool walking, bool running)
         {
+            _shownAttack = -1;
             _returnPoseOctant=octant;
             if(PresentReturnPoseFrame(octant)) return;
             if (_bathPose)
@@ -1233,7 +1282,7 @@ namespace AzureDreamsReimagined
                 }
                 if (_attackFrames != null && _attackProgress >= 0f)
                 {
-                    int index = AtlasRowByOctant[octant] * 3 + Mathf.Min(2, Mathf.FloorToInt(_attackProgress * 3f));
+                    int index = _shownAttack = AtlasRowByOctant[octant] * 3 + Mathf.Min(2, Mathf.FloorToInt(_attackProgress * 3f));
                     _renderer.sprite = HdPoseFrame("attack", index, 3, AtlasRows, CellSize,
                         RetailPixelsPerUnit, new Vector2(CellSize * 0.5f, 11f), _attackFrames) ?? _attackFrames[index];
                 }

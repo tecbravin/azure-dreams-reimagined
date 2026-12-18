@@ -4,6 +4,58 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class KohSpriteView
     {
+        // KohLocomotion: right glove XY and left wrist ZW in 192px cells, top-left origin.
+        // Rows start facing down and turn towards screen left. Idle, then eight walk poses.
+        // Hidden hands follow the forearm behind the torso. Right-facing poses swap near hands.
+        private static readonly Vector4[,] TowerGloves =
+        {
+            { new(81, 113, 112, 111), new(77, 116, 114, 115), new(78, 119, 115, 114), new(78, 116, 114, 115), new(79, 113, 111, 111), new(77, 116, 114, 116), new(76, 115, 114, 118), new(78, 113, 112, 117), new(79, 110, 113, 114) },
+            { new(81, 113, 108, 113), new(85, 111, 104, 117), new(81, 119, 110, 117), new(79, 116, 114, 116), new(74, 110, 118, 113), new(78, 114, 114, 115), new(81, 111, 113, 117), new(85, 118, 106, 117), new(88, 113, 96, 114) },
+            { new(89, 111, 101, 112), new(98, 111, 92, 116), new(90, 111, 106, 117), new(82, 109, 108, 117), new(78, 101, 115, 116), new(83, 108, 105, 116), new(93, 112, 101, 117), new(102, 114, 87, 113), new(108, 115, 82, 108) },
+            { new(113, 108, 82, 109), new(116, 114, 75, 111), new(111, 110, 85, 119), new(105, 108, 87, 119), new(97, 103, 91, 114), new(105, 107, 88, 115), new(111, 111, 85, 120), new(120, 111, 79, 112), new(121, 116, 72, 107) },
+            { new(118, 109, 75, 107), new(115, 115, 75, 106), new(115, 109, 76, 105), new(116, 104, 79, 111), new(118, 101, 83, 111), new(117, 104, 79, 112), new(121, 108, 79, 110), new(118, 114, 78, 106), new(115, 115, 79, 101) },
+            { new(109, 110, 79, 108), new(117, 113, 76, 110), new(106, 120, 80, 111), new(106, 118, 86, 108), new(101, 115, 95, 101), new(105, 115, 86, 107), new(108, 121, 81, 111), new(114, 113, 72, 111), new(120, 110, 70, 116) },
+            { new(93, 114, 104, 110), new(104, 120, 91, 111), new(84, 120, 101, 111), new(83, 121, 110, 110), new(76, 120, 113, 101), new(85, 121, 108, 108), new(92, 122, 100, 112), new(107, 117, 90, 114), new(111, 112, 85, 115) },
+            { new(85, 116, 110, 112), new(88, 121, 108, 109), new(81, 123, 111, 116), new(78, 120, 112, 114), new(74, 114, 117, 108), new(77, 119, 113, 112), new(80, 121, 111, 110), new(87, 121, 107, 115), new(96, 117, 105, 111) },
+        };
+
+        // Grip points in the 4x equipment sheets. Motion wands change angle with each step.
+        private static readonly Vector2[] SwordGrip = { new(99, 152), new(101, 153), new(117, 148), new(138, 148), new(159, 156) };
+        private static readonly Vector2[] ShieldGrip = { new(172, 140), new(163, 146), new(134, 151), new(101, 145), new(89, 138) };
+        private static readonly Vector2[,] WandGrip =
+        {
+            { new(28, 38), new(31, 35), new(28, 38), new(27, 34), new(23, 26), new(27, 34), new(28, 38), new(31, 35), new(33, 37) },
+            { new(48, 34), new(48, 38), new(48, 34), new(48, 35), new(45, 33), new(48, 35), new(48, 34), new(48, 38), new(45, 40) },
+            { new(51, 35), new(50, 37), new(51, 35), new(48, 35), new(44, 58), new(48, 30), new(51, 35), new(50, 37), new(46, 36) },
+            { new(30, 29), new(31, 33), new(30, 29), new(30, 59), new(29, 57), new(30, 59), new(30, 29), new(31, 33), new(31, 35) },
+            { new(37, 31), new(39, 35), new(37, 31), new(37, 60), new(35, 56), new(37, 60), new(37, 31), new(39, 35), new(39, 35) },
+        };
+
+        private bool PlaceTowerEquipment(SpriteRenderer hand, bool shield, bool wand, int octant, int facingRow)
+        {
+            int column = _locomotionPoseIndex % AtlasColumns;
+            if (_inTown || _reimaginedLocomotionLayout?.rows != 8 || (uint)column > FramesPerCycle ||
+                !UsesReimaginedGait) return false;
+
+            int row = _reimaginedLocomotionLayout.rowByOctant[octant];
+            if (_renderer.sprite != _reimaginedLocomotionFrames[row * AtlasColumns + column]) return false;
+            var pose = TowerGloves[row, column];
+            var point = shield ? new Vector2(pose.z, pose.w) : new Vector2(pose.x, pose.y);
+            point.y = _reimaginedLocomotionLayout.cellSize - point.y;
+            var glove = (point - _renderer.sprite.pivot) / _renderer.sprite.pixelsPerUnit;
+
+            var grip = shield ? ShieldGrip[facingRow] : wand ? WandGrip[facingRow, column] : SwordGrip[facingRow];
+            grip.y = (wand ? HdWandMotionCellSize : HdStaticWeaponCellSize) - grip.y;
+            var offset = grip / HdKohWeaponPixelsPerUnit - hand.sprite.pivot / hand.sprite.pixelsPerUnit;
+            hand.flipX = row > 4;
+            if (hand.flipX) offset.x = -offset.x;
+            hand.transform.localPosition = glove - offset;
+            hand.transform.localRotation = Quaternion.identity;
+            bool behind = shield ? row >= 5 : row is >= 1 and <= 4;
+            hand.sortingOrder = _renderer.sortingOrder + (behind ? -1 : 1);
+            return true;
+        }
+
         private const int HdKohWeaponScale = 4;
         private const int HdStaticWeaponCellSize = 256;
         private const int HdWandMotionCellSize = 128;

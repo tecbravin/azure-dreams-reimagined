@@ -281,7 +281,7 @@ namespace AzureDreamsReimagined
             }
             if (_bowlingPhase == BowlingPhase.Position)
             {
-                float direction = _move?.ReadValue<Vector2>().x ?? 0f;
+                float direction = ReadMove().x;
                 float screenRight = _gameCamera && _gameCamera.transform.right.x < 0f ? -1f : 1f;
                 _bowlingPosition = Mathf.Clamp(_bowlingPosition + direction * screenRight * Time.unscaledDeltaTime * 1.9f, -1.32f, 1.32f);
                 PresentBowlingPosition();

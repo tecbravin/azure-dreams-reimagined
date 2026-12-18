@@ -562,7 +562,7 @@ namespace AzureDreamsReimagined
                 if (seated && npc.TryGetComponent<TownHumanoidView>(out var humanoid))
                     humanoid.SetSeated(0.5f);
                 if (placedId is "bar_hunter_1" or "bar_hunter_2" or "bar_hunter_3")
-                    npc.GetComponent<CharacterStats>().displayName = T("Hunter", "CaÃƒÂ§ador");
+                    npc.GetComponent<CharacterStats>().displayName = T("Hunter", "Caçador");
                 if (npc.npcId == "hush") MatchHushVisualToKoh(npc);
                 npc.ConfigureConversation(_townFlow.State);
                 if (!instance.TryGetComponent<TownDialogueProgress>(out var progress))

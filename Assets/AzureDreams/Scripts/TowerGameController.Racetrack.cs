@@ -282,7 +282,7 @@ namespace AzureDreamsReimagined
             while (_raceTickClock >= step && !_race.Finished)
             {
                 _raceTickClock -= step;
-                float steer = _move?.ReadValue<Vector2>().x ?? 0f;
+                float steer = ReadMove().x;
                 _race.Tick(new NyuelRaceSimulation.Pad
                 {
                     Forward = _interact?.IsPressed() == true,

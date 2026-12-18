@@ -156,6 +156,15 @@ namespace AzureDreamsReimagined
         internal static int EquipmentStat(AzureDreams.Core.DungeonItemEntry item, InventoryText.Entry text) =>
             Mathf.Clamp((text?.gear ?? 1) + AzureDreams.Core.ItemSystem.GetEquipmentModifier(item), 1, 99);
 
+        /// <summary>Lifts the curse (and reveals) the carried item at this index. DungeonItems only hands out copies.</summary>
+        internal bool RemoveCurseAt(int index)
+        {
+            if (index < 0 || index >= _dungeonItems.Count || !IsCursedEquipment(_dungeonItems[index])) return false;
+            var item = _dungeonItems[index];
+            item.Flags = (byte)(item.Flags & ~(CursedEquipmentFlag | UnrevealedEquipmentFlag));
+            return true;
+        }
+
         internal void RemoveEquipmentCurse()
         {
             foreach (var item in _dungeonItems)

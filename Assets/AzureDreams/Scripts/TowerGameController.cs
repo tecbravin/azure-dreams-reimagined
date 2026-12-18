@@ -42,6 +42,7 @@ namespace AzureDreamsReimagined
         private bool _towerInteractPending;
         private InputAction _cancel;
         private InputAction _skipAction;
+        private float _fastWaitReady;
         private GameObject _player;
         /// <summary>Per-creature runtime state — supports multiple monsters per floor.</summary>
         private struct CreatureState
@@ -77,7 +78,6 @@ namespace AzureDreamsReimagined
         private readonly List<string> _messageStack = new List<string>();
         private int _messageScroll;
         private int _messageRevision;
-        private int _messageLineScroll = int.MaxValue;
         private float _messageStackActivity;
         private int _combatMessageLines;
         private string _message
@@ -99,7 +99,6 @@ namespace AzureDreamsReimagined
                 _messageStack.Add(value);
                 _messageStackActivity = Time.unscaledTime;
                 _messageScroll = _messageStack.Count - 1;
-                _messageLineScroll = int.MaxValue;
             }
         }
 
@@ -120,7 +119,6 @@ namespace AzureDreamsReimagined
             _messageRevision++;
             _messageStack.Clear();
             _messageScroll = 0;
-            _messageLineScroll = int.MaxValue;
             _messageStackActivity = 0f;
         }
 
@@ -591,13 +589,14 @@ namespace AzureDreamsReimagined
             TickMouseMenu();
             _inputRoute = InputRoute.Menu; // until free play or a minigame claims this frame
             StreamedTextures.SetFocus(_player ? _player.transform.position : Vector3.zero,
-                _move != null && _move.ReadValue<Vector2>().sqrMagnitude > .01f,
+                ReadMove().sqrMagnitude > .01f,
                 _player && _area == Area.Town && !_interior);
             ExpireIdleMessageLog();
             TickLevelUpMusic();
             UpdateOutdoorSelfiMusic();
             TickNicoWaitingPose();
             TickResidentDialoguePose();
+            TickMiaStalker();
             if (_applicationUnfocused && Application.isFocused) OnApplicationFocus(true);
             if (_applicationUnfocused || _focusChangedFrame == Time.frameCount) return;
             if (HandleVideoDoubleTap()) return;
@@ -670,6 +669,7 @@ namespace AzureDreamsReimagined
             bool runHeld = RunRequested;
             bool passTurns = _area == Area.Tower && RunButtonHeld && _liftAction != null && _liftAction.IsPressed();
             CaptureTowerActionBuffer();
+            QueueInventoryPress();
             bool wasBusy = _turnBusy;
             bool wasQuickStep = _quickTowerStep;
             bool wasRunningStep = _towerRunningStep;
@@ -686,7 +686,7 @@ namespace AzureDreamsReimagined
             {
                 if (!_turnBusy && ConsumeTowerActionBuffer()) return;
                 // Chain held movement; only one fresh, short-lived attack/lift intention can precede it.
-                if ((wasQuickStep || wasRunningStep) && !_turnBusy && !MonsterDenPlaying && !passTurns && _area == Area.Tower && !_pickupView &&
+                if ((wasQuickStep || wasRunningStep) && !_inventoryQueued && !_turnBusy && !MonsterDenPlaying && !passTurns && _area == Area.Tower && !_pickupView &&
                     !KohSkipsAction && !_groundItemPrompt.HasValue && _checkpointMenu == CheckpointMenu.Closed &&
                     !_inventoryOpen && _inventoryMenu == InventoryMenu.Closed && _faceAction?.IsPressed() != true && _interact?.IsPressed() != true &&
                     _interact?.WasReleasedThisFrame() != true &&
@@ -701,12 +701,24 @@ namespace AzureDreamsReimagined
                 return;
             }
             if (TryPassStatusBlockedTurn()) return;
-            if (HandleTowerInventory()) { _inputRoute = InputRoute.Menu; return; }
+            bool inventoryHandled = HandleTowerInventory();
+            _inventoryQueued = false;
+            if (inventoryHandled) { _inputRoute = InputRoute.Menu; return; }
             if (passTurns || (_area == Area.Tower && _skipAction?.IsPressed() == true))
             {
                 _towerInteractPending = false;
                 ResetTowerPushHold();
+                // Holding pass-turn with no monster near the party skips the turn presentation:
+                // up to 20 turns a second instead of one full turn animation each (owner, 2026-12-17).
+                bool fastWait = _area == Area.Tower && _skipAction?.IsPressed() == true && !HasNearbyPartyMonster(_playerCell);
+                if (fastWait && Time.unscaledTime < _fastWaitReady) return;
                 TryTowerAction(Vector2Int.zero);
+                if (fastWait && _turnBusy)
+                {
+                    _finishSequentialImmediately = true;
+                    TickTurnPresentation(float.MaxValue);
+                    _fastWaitReady = Time.unscaledTime + 0.05f;
+                }
                 return;
             }
             if (TryOpenDebugTrapPicker() || TryOpenDebugQuestPicker() || TryOpenDebugItemPicker() || TryOpenDebugMonsterPicker() || TrySpawnDebugMonsterDen()) return;
@@ -762,7 +774,7 @@ namespace AzureDreamsReimagined
         }
 
         private Vector2 ReadMovementDirection() =>
-            CameraRelativeMovement(_move != null ? _move.ReadValue<Vector2>() : Vector2.zero);
+            CameraRelativeMovement(_area == Area.Tower ? DigitalStick(ReadMove()) : ReadMove());
 
         private bool HandleTowerInteractInput(Vector2 direction, bool pushHeld)
         {
@@ -1042,7 +1054,6 @@ namespace AzureDreamsReimagined
         {
             // Every floor transition starts a fresh log, including elevator and trap travel.
             _message = string.Empty;
-            _messageLineScroll = int.MaxValue;
             _combatMessageLines = 0;
             _messageStackActivity = 0f;
             // The second tower (floors 41+) does not count towards the main tower's record.
@@ -1844,7 +1855,6 @@ namespace AzureDreamsReimagined
             float logLineHeight = Mathf.Max(21f, CachedTextHeight(_logLineStyle, "Ag", 1000f));
             const float inset = 13f;
             const float padding = 9f;
-            const float sliderWidth = 14f;
             const float choiceGap = 6f;
             float boxWidth = width * 0.87f;
             float textWidth = boxWidth - inset * 2f;
@@ -1929,33 +1939,12 @@ namespace AzureDreamsReimagined
                 return;
             }
 
-            if (UseCompactMobileHud)
-            {
-                DrawCompactMobileLog(width, height, logLineHeight);
-                return;
-            }
-
-            var lines = WrapTowerLogLines(_messageStack, textWidth, _logLineStyle);
-            if (lines.Count > MaxVisibleMessages)
-            {
-                textWidth -= sliderWidth + choiceGap;
-                lines = WrapTowerLogLines(_messageStack, textWidth, _logLineStyle);
-            }
-            int visibleCount = Mathf.Min(lines.Count, MaxVisibleMessages);
-            float boxHeight = Mathf.Max(Mathf.Min(height * 0.23f, maxHeight), visibleCount * logLineHeight + padding * 2f);
-            var box = new Rect(width * 0.065f, windowBottom - boxHeight, boxWidth, boxHeight);
-            DrawDialogueFrame(box, dialoguePole: true);
-            int maxScroll = Mathf.Max(0, lines.Count - visibleCount);
-            _messageLineScroll = Mathf.Clamp(_messageLineScroll, 0, maxScroll);
-            if (maxScroll > 0)
-            {
-                var slider = new Rect(box.xMax - sliderWidth - 8f, box.y + padding, sliderWidth, visibleCount * logLineHeight);
-                _messageLineScroll = Mathf.RoundToInt(GUI.VerticalSlider(slider, _messageLineScroll, 0f, maxScroll));
-            }
-            for (int i = 0; i < visibleCount; i++)
-                DrawHudText(new Rect(box.x + inset, box.y + padding + i * logLineHeight, textWidth, logLineHeight),
-                    lines[_messageLineScroll + i], _logLineStyle, dialogue: true);
+            // The log always sits at the top, like on mobile (owner, 2026-12-17); dialogue keeps its window.
+            DrawCompactMobileLog(width, height, logLineHeight);
         }
+
+        // Six lines on desktop, three on mobile (owner, 2026-12-18).
+        private int CompactLogLines => UseCompactMobileHud ? 3 : 6;
 
         private bool UseCompactMobileHud => RuntimeDeviceProfile.IsMobile() ||
             (Application.isEditor && _previewMobileControls);
@@ -1980,8 +1969,8 @@ namespace AzureDreamsReimagined
                 _mobileControls.TryVisibleControlsBounds(out _, out float controlsTop, screenLeft, screenRight,
                     Screen.height - GUI.matrix.MultiplyPoint3x4(new Vector3(0f, top, 0f)).y, forCompactLog: true))
                 bottom = Mathf.Min(bottom, inverse.MultiplyPoint3x4(new Vector3(0f, Screen.height - controlsTop, 0f)).y - 8f);
-            // Reserve three lines regardless of the number of pending messages.
-            float requiredHeight = lineHeight * 3f + 16f;
+            // Reserve the log's lines (CompactLogLines) regardless of the number of pending messages.
+            float requiredHeight = lineHeight * CompactLogLines + 16f;
             top = Mathf.Max(topLeft.y + 8f, Mathf.Min(top, bottom - requiredHeight));
             return new Rect(left, top, panelWidth, requiredHeight);
         }
@@ -1990,7 +1979,7 @@ namespace AzureDreamsReimagined
         {
             const float padding = 8f;
             Rect available = CompactMobileLogBounds(width, height, lineHeight);
-            const int capacity = 3;
+            int capacity = CompactLogLines;
             float textWidth = available.width - padding * 2f;
             var lines = WrapTowerLogLines(_messageStack, textWidth, _logLineStyle);
             int visible = Mathf.Min(capacity, lines.Count);

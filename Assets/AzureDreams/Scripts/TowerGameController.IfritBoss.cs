@@ -110,10 +110,34 @@ namespace AzureDreamsReimagined
             return renderer;
         }
 
+        private bool RainFireDue => _rainCaster != null && _rainMarks.Count > 0 && _completedTowerTurns > _rainTurn;
+
+        private void QueueRainFireCues()
+        {
+            if (!RainFireDue) return;
+            int index = 0;
+            foreach (var cell in _rainMarks.Keys)
+            {
+                var landing = new Vector3(cell.x, TowerGroundY(cell) + .12f, cell.y);
+                _spellCues.Add(new SpellCue
+                {
+                    From = landing + Vector3.up * 3.2f,
+                    To = landing,
+                    Family = SpellFamily(BallSpellIds[4]),
+                    Element = Element.Fire,
+                    Color = new Color(1f, .36f, .045f),
+                    Impact = "FX_Fire",
+                    FallingDrop = true,
+                    Delay = index++ * .025f,
+                    Travel = .48f
+                });
+            }
+        }
+
         private void ResolveRainFire()
         {
             if (_rainCaster == null) return;
-            bool impact = _rainMarks.Count > 0 && _completedTowerTurns > _rainTurn;
+            bool impact = RainFireDue;
             RainHit(_playerActor, _playerCell, impact);
             if (_familiar) RainHit(_familiarActor, _familiarCell, impact);
             if (_blueCollarAlly?.View) RainHit(_blueCollarAlly.Actor, _blueCollarAlly.Cell, impact);
@@ -129,11 +153,9 @@ namespace AzureDreamsReimagined
                     AssetMode.Load<Texture2D>("Tower/Retail/Obstacles/VolcanoLavaTile");
                 _lavaSprite = RainTileSprite(lava ? lava : Texture2D.whiteTexture);
             }
-            var fire = AssetMode.Load<GameObject>("FX/FX_Fire");
             foreach (var pair in _rainMarks)
             {
                 var cell = pair.Key;
-                SpawnFx(fire, CellPosition(cell));
                 if (_rainLava.ContainsKey(cell)) { RemoveGenerated(pair.Value.gameObject); continue; }
                 var tile = pair.Value;
                 tile.transform.localScale = Vector3.one;

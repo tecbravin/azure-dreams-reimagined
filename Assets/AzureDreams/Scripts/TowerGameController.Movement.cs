@@ -467,6 +467,8 @@ namespace AzureDreamsReimagined
                 bool monsterActs = _towerActionPhase == TowerActionPhase.Monsters ||
                     (_towerActionPhase == TowerActionPhase.QuickMonsters && TakesQuickMonsterTurn(cs));
                 if (monsterActs && BossRestsThisTurn(cs.Actor)) monsterActs = false;
+                // Woken by a blow from Koh or a familiar this turn: it only acts from the next turn on.
+                if (monsterActs && _wokenByPartyThisTurn.Contains(cs.Actor)) monsterActs = false;
                 if (!monsterActs || cs.Health <= 0 || cs.Actor.Hp == 0)
                 {
                     AddIntent(cs.Actor, Vector2Int.zero, CoreTurns.PriorityMonster);
@@ -1216,6 +1218,7 @@ namespace AzureDreamsReimagined
             ResolveItemCommand();
             Animate(_playerAnimation, false); Animate(_familiarAnimation, false);
             foreach (var cs in _creatures) Animate(cs.Animation, false);
+            if (FinalTowerActionPhase) QueueRainFireCues();
             if (_spellCues.Count > 0)
             {
                 _spellPresentationStarted = true;
@@ -1573,8 +1576,9 @@ namespace AzureDreamsReimagined
             if (_towerRun?.Rng is not { } rng) return;
             // Resolve after the committed actions, before any new sleep from a trap.
             foreach (var hit in _turnDamageMessages)
-                if (hit.isAttack && (hit.target != _playerActor || !_testInvulnerable) && (!hit.needsActiveFamiliar || _familiar))
-                    TryWakeMonsterFromAttack(hit.target, rng);
+                if (hit.isAttack && (hit.target != _playerActor || !_testInvulnerable) && (!hit.needsActiveFamiliar || _familiar) &&
+                    TryWakeMonsterFromAttack(hit.target, rng) && hit.source != null && CreatureIndexOf(hit.source) < 0)
+                    _wokenByPartyThisTurn.Add(hit.target); // owner rule: no action until the next turn
         }
 
         private string TakeTowerDamageMessages()

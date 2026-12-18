@@ -34,11 +34,15 @@ namespace AzureDreamsReimagined
             public HunterDialogue[] hunters;
             public EggPrice[] eggs;
         }
+        // Any carried item can be sold here (owner, 2026-12-17); eggs keep the Master's own prices.
         private readonly struct EggOffer
         {
             public readonly int Index;
-            public readonly EggPrice Price;
-            public EggOffer(int index, EggPrice price) { Index = index; Price = price; }
+            public readonly byte Kind, Subtype;
+            public readonly string Name;
+            public readonly int Sell;
+            public EggOffer(int index, byte kind, byte subtype, string name, int sell)
+            { Index = index; Kind = kind; Subtype = subtype; Name = name; Sell = sell; }
         }
         private readonly List<EggOffer> _eggOffers = new();
         private readonly List<EggPrice> _eggsForSale = new();
@@ -226,10 +230,18 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < items.Count; i++)
             {
                 var item = items[i];
-                if (item.Kind != RetailEggKind) continue;
-                var price = Array.Find(_monsterShopData.eggs, row => row.id == item.Subtype);
-                if (price != null) _eggOffers.Add(new EggOffer(i, price));
+                if (Equipped(item)) continue;
+                _eggOffers.Add(MonsterShopOffer(i, item));
             }
+        }
+
+        private EggOffer MonsterShopOffer(int index, DungeonItemEntry item)
+        {
+            if (item.Kind == RetailEggKind && _monsterShopData?.eggs != null)
+                foreach (var row in _monsterShopData.eggs)
+                    if (row.id == item.Subtype && row.sell > 0)
+                        return new EggOffer(index, item.Kind, item.Subtype, T(row.name, null), row.sell);
+            return new EggOffer(index, item.Kind, item.Subtype, InventoryItemName(item), CurrentItemResalePrice(item));
         }
 
         private static int PurchasePrice(EggPrice egg) => 2 * egg.sell;
@@ -289,14 +301,16 @@ namespace AzureDreamsReimagined
             PlayRetailSound(RetailSfx.Confirm);
             var offer = _eggOffers[_monsterShopSelection];
             var items = _townInventory.DungeonItems;
-            if (offer.Index >= items.Count || items[offer.Index].Kind != RetailEggKind ||
-                items[offer.Index].Subtype != offer.Price.id || _gold > int.MaxValue - offer.Price.sell)
+            if (offer.Index >= items.Count || Equipped(items[offer.Index]) || items[offer.Index].Kind != offer.Kind ||
+                items[offer.Index].Subtype != offer.Subtype || _gold > int.MaxValue - offer.Sell)
                 return;
-            if (!_townInventory.ConsumeDungeonItem(offer.Index, RetailEggKind)) return;
-            _gold += offer.Price.sell;
+            if (!_townInventory.ConsumeDungeonItem(offer.Index, offer.Kind)) return;
+            _gold += offer.Sell;
+            if (offer.Kind != RetailEggKind) OnTownItemSold(offer.Kind, offer.Subtype);
             PersistTownProgress();
             ReadEggOffers();
-            _shopPurchaseMessage = T($"(Receives {offer.Price.sell}G.)", $"(Recebe {offer.Price.sell}G.)");
+            _monsterShopSelection = Mathf.Clamp(_monsterShopSelection, 0, Mathf.Max(0, _eggOffers.Count - 1));
+            _shopPurchaseMessage = T($"(Receives {offer.Sell}G.)", $"(Recebe {offer.Sell}G.)");
             SetMonsterShopPage(MonsterShopPage.Sell);
         }
 
@@ -399,12 +413,12 @@ namespace AzureDreamsReimagined
                     ? T(_monsterShopData.buy, _monsterShopData.buyPtBr)
                     : T("Select an egg to buy.", "Escolha um ovo para comprar.")),
                 MonsterShopPage.ConfirmBuy => _shopPurchaseMessage ??
-                    $"Buy {_eggsForSale[_monsterShopSelection].name} Egg for {PurchasePrice(_eggsForSale[_monsterShopSelection])}G?",
+                    string.Format(T("Buy {0} Egg for {1}G?", "Comprar Ovo de {0} por {1}G?"), T(_eggsForSale[_monsterShopSelection].name, null), PurchasePrice(_eggsForSale[_monsterShopSelection])),
                 MonsterShopPage.Sell => _shopPurchaseMessage ?? (_eggOffers.Count > 0
                     ? T(_monsterShopData.sellPrompt, _monsterShopData.sellPromptPtBr)
-                    : T("No eggs to sell.", "Nenhum ovo para vender.")),
+                    : T("You have nothing to sell.", "Você não tem nada para vender.")),
                 MonsterShopPage.InfusionFamiliar or MonsterShopPage.InfusionSpell => MagicInfusionDialogue(),
-                MonsterShopPage.Confirm => T("How about for ", "Que tal por ") + _eggOffers[_monsterShopSelection].Price.sell + "G.",
+                MonsterShopPage.Confirm => T("How about for ", "Que tal por ") + _eggOffers[_monsterShopSelection].Sell + "G.",
                 _ => ""
             };
             _shopDialogueStyle ??= new GUIStyle(_messageStyle) { wordWrap = true, fontSize = MinTextSize };
@@ -450,8 +464,8 @@ namespace AzureDreamsReimagined
                     int start = _monsterShopSelection / ShopPageSize * ShopPageSize;
                     for (int i = start; i < Mathf.Min(start + ShopPageSize, _eggOffers.Count); i++)
                     {
-                        var price = _eggOffers[i].Price;
-                        if (DrawShopOption(i, i - start, T(price.name, null) + "   " + price.sell + "G"))
+                        var offer = _eggOffers[i];
+                        if (DrawShopOption(i, i - start, offer.Name + "   " + offer.Sell + "G"))
                         { SelectMonsterShopOption(i); break; }
                     }
                     if (ShopBackButton(MonsterShopBackRect)) SetMonsterShopPage(MonsterShopPage.Services);

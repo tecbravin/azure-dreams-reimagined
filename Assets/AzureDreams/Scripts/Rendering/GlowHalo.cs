@@ -67,7 +67,7 @@ namespace AzureDreamsReimagined.Rendering
             halo._renderer = go.AddComponent<SpriteRenderer>();
             halo._renderer.sprite = Sprite();
             halo._renderer.sharedMaterial = material;
-            halo._renderer.sortingOrder = -1;
+            halo._renderer.sortingOrder = -2; // behind the item it surrounds (items draw at -1, actors at 0)
             halo._speed = speed;
             halo._color = color;
             halo._size = worldSize;

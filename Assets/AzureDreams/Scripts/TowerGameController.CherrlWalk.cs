@@ -122,7 +122,10 @@ namespace AzureDreamsReimagined
         {
             // Native actor command 0D:16 switches to the original seated/faint bank.
             RetailResidentBanks.ApplyBank(cherrl.gameObject,"cheril_recovery");
-            cherrl.GetComponent<RetailTownResidentSpriteView>()?.PlayClip("idle");
+            // The HD descent ends seated within the existing script wait.
+            if (cherrl.TryGetComponent<RetailTownResidentSpriteView>(out var view) &&
+                (!AssetMode.IsReimagined || !view.PlayClip("faint")))
+                view.PlayClip("idle");
             PlayAreaMusic("Town.mp3");
             yield return new WaitForSecondsRealtime(20f/60f); // original script wait 0x14
             if (version != _cherrlWalkVersion || !cherrl || !ghosh) yield break;

@@ -135,9 +135,20 @@ namespace AzureDreamsReimagined
             }
         }
 
+        // The restaurant floor is flat at 0; a hole or wall sample in the height grid keeps that floor.
+        private Vector3 RestaurantFloorPosition(Vector3 point)
+        {
+            float ground = RetailTownActorPosition(point, 0f).y;
+            point.y = (ground is > -.5f and < 1f ? ground : 0f) + TownActorFootOffset;
+            return point;
+        }
+
         private IEnumerator MoveRestaurantBillKoh(Vector3 target, bool running)
         {
             if (!_player) yield break;
+            // Route points carry the seated (lowered) chair height; stand Koh on the real floor instead,
+            // or his boots sink into it while Patty leads him to the kitchen (owner report, 2026-12-17).
+            target = RestaurantFloorPosition(target);
             var origin = _player.transform.position;
             var direction = target - origin;
             direction.y = 0f;
@@ -145,7 +156,7 @@ namespace AzureDreamsReimagined
             var duration = direction.magnitude / speed;
             for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
             {
-                _player.transform.position = Vector3.Lerp(origin, target, elapsed / duration);
+                _player.transform.position = RestaurantFloorPosition(Vector3.Lerp(origin, target, elapsed / duration));
                 _townFacing = new Vector2(direction.x, direction.z).normalized;
                 _kohSprite?.SetFacing(_townFacing);
                 _playerLocomotion?.Present(direction, elapsed * speed, true, running);

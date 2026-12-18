@@ -20,11 +20,16 @@ namespace AzureDreamsReimagined
                 ActorStatusEffects.SetOrClear(actor, StatusId.SLEEP, (sbyte)(RollTowerRange(rng, 64) | 0x20));
         }
 
-        // Naplass always wakes when struck, in time to answer in the same turn (AD_Maths 2.14).
-        private void TryWakeMonsterFromAttack(ActorRecord actor, RetailRng rng)
+        // Naplass always wakes when struck (AD_Maths 2.14). A monster woken by Koh or a familiar waits
+        // until the next turn before acting (owner, 2026-12-17; _wokenByPartyThisTurn).
+        private readonly HashSet<ActorRecord> _wokenByPartyThisTurn = new();
+
+        private bool TryWakeMonsterFromAttack(ActorRecord actor, RetailRng rng)
         {
-            if (actor.Hp > 0 && Combat.HasStatus(actor, StatusId.SLEEP) && (actor.Species == (byte)MonsterSpecies.NAPLASS || RollTowerRange(rng, 10) < 3))
-                Status(actor, StatusId.SLEEP, 0);
+            if (actor.Hp <= 0 || !Combat.HasStatus(actor, StatusId.SLEEP) ||
+                (actor.Species != (byte)MonsterSpecies.NAPLASS && RollTowerRange(rng, 10) >= 3)) return false;
+            Status(actor, StatusId.SLEEP, 0);
+            return true;
         }
 
         private bool SpendMonsterMp(ActorRecord actor, int rawCost)

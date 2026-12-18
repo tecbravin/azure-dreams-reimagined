@@ -22,6 +22,7 @@ namespace AzureDreamsReimagined
         private void DrawGraphicsSettings(Rect viewport)
         {
             BeginHudForm(viewport, _graphicsScroll.y, _graphicsContentHeight);
+            BeginFormNavigation();
             // Independent of the post-processing effects below (works without them).
             DrawInternalResolutionSetting();
             DrawTileReliefSetting();
@@ -32,7 +33,7 @@ namespace AzureDreamsReimagined
             {
                 if (HudFormRow(SettingsRowHeight, out var missing))
                     HudFormLabel(missing, T("Graphics effects are unavailable.", "Os efeitos gráficos estão indisponíveis."));
-                _graphicsScroll.y = EndHudForm(out _graphicsContentHeight);
+                _graphicsScroll.y = EndFormNavigation(EndHudForm(out _graphicsContentHeight), viewport.height);
                 return;
             }
             if (!effects.EffectSupported && HudFormRow(SettingsRowHeight, out var unsupported))
@@ -41,6 +42,7 @@ namespace AzureDreamsReimagined
             effects.enablePostProcessing = GraphicsToggle(T("Post-processing", "Pós-processamento"), effects.enablePostProcessing);
             bool previouslyEnabled = GUI.enabled;
             GUI.enabled = previouslyEnabled && effects.RetroSupported;
+            FormNavItem();
             if (HudFormRow(SettingsRowHeight, out var preset) && HudFormButton(preset, T("Pixel Art Preset", "Predefinição Pixel Art")))
                 effects.ApplyPixelArtPreset();
             GUI.enabled = GUI.enabled && effects.enablePostProcessing;
@@ -103,14 +105,16 @@ namespace AzureDreamsReimagined
             effects.filmGrain = GraphicsEffect(T("Film grain", "Granulação"), effects.filmGrain, ref effects.grainIntensity);
             GUI.enabled = previouslyEnabled;
             effects.msaa = false;
+            FormNavItem();
             if (HudFormRow(SettingsRowHeight, out var reset) && HudFormButton(reset, T("Reset to preset", "Restaurar padrão")))
                 effects.ApplyPrefabPreset(_postProcessPrefab);
-            _graphicsScroll.y = EndHudForm(out _graphicsContentHeight);
+            _graphicsScroll.y = EndFormNavigation(EndHudForm(out _graphicsContentHeight), viewport.height);
             effects.ApplyPsxVertexGlobals();
         }
 
         private bool GraphicsToggle(string label, bool value)
         {
+            FormNavItem();
             if (!HudFormRow(SettingsRowHeight, out var row)) return value;
             HudFormTooltip(row, GraphicsOptionDescription(label));
             return HudFormToggle(row, label, value);
@@ -126,6 +130,7 @@ namespace AzureDreamsReimagined
         /// <summary>Indented slider row (it belongs to the toggle above it).</summary>
         private float GraphicsSlider(string label, float value, float min, float max, bool integer = false)
         {
+            FormNavItem();
             if (!HudFormRow(SettingsRowHeight, out var row, GraphicsIndent)) return value;
             HudFormTooltip(row, GraphicsOptionDescription(label));
             return HudFormSlider(row, label, value, min, max,

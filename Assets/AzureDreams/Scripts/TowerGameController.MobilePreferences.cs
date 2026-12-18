@@ -15,21 +15,25 @@ namespace AzureDreamsReimagined
             float nextSize = size, nextAlpha = alpha;
             bool nextLeft = left;
             int nextFps = fps;
+            FormNavItem();
             if (HudFormRow(SettingsRowHeight, out var row))
             {
                 nextSize = HudFormSlider(row, T("Touch button size", "Tamanho dos botões"), size, .75f, 1.25f, Mathf.RoundToInt(size*100f)+"%");
                 HudFormTooltip(row, T("Resize the touch buttons and their spacing.", "Ajusta o tamanho e o espaçamento dos botões de toque."));
             }
+            FormNavItem();
             if (HudFormRow(SettingsRowHeight, out row))
             {
                 nextAlpha = HudFormSlider(row, T("Touch button opacity", "Opacidade dos botões"), alpha, .25f, 1f, Mathf.RoundToInt(alpha*100f)+"%");
                 HudFormTooltip(row, T("Lower values make touch controls more transparent.", "Valores menores deixam os controles mais transparentes."));
             }
+            FormNavItem();
             if (HudFormRow(SettingsRowHeight, out row))
             {
                 nextLeft = HudFormToggle(row, T("Left-handed controls", "Controles para canhotos"), left);
                 HudFormTooltip(row, T("Place movement on the right and actions on the left.", "Coloca o direcional à direita e as ações à esquerda."));
             }
+            if (UseCompactMobileHud) FormNavItem();
             if (UseCompactMobileHud && HudFormRow(SettingsRowHeight, out row))
             {
                 int pick = HudFormChoice(row, T("Frame rate", "Quadros por segundo"), 180f, false, MobileFpsChoices, fps == 60 ? 1 : 0);

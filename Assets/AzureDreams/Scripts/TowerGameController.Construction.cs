@@ -1011,7 +1011,7 @@ namespace AzureDreamsReimagined
             OpenBarryServices();
         }
 
-        private const int BarryCharityGold = 100;
+        private const int BarryCharityGold = 200;
 
         // Every Barry conversation ends here, so the gift comes after his usual lines.
         private void OpenBarryServices()
@@ -1030,7 +1030,7 @@ namespace AzureDreamsReimagined
                     return;
                 }
                 StoryTalk(barry, "Alone? Can't he see me right here? How rude!",
-                    "Sozinho? Ele não está me vendo aqui, não? Que desaforado!", KewneFace(6), GiveBarrySword);
+                    "Sozinho? Ele não está me vendo aqui, não? Que desaforado!", KewneFace(4), GiveBarrySword);
                 _dialogueSpeaker = kewne; // Kewne answers from Koh's side of the counter
             });
         }
@@ -1426,6 +1426,87 @@ namespace AzureDreamsReimagined
                 CreateConstructionMesh(RetailTownObjectRoot(town.transform.parent), shader, data, placedProject);
             }
             CutBuiltLots(town);
+            CleanNortheastPlanting(town);
+        }
+
+        private void CleanNortheastPlanting(GameObject town)
+        {
+            bool built = false;
+            foreach (var project in _builtTownLots)
+                if (project.LotOrigin + project.WorldOffset == new Vector2(88f, 28f)) { built = true; break; }
+            if (!built) return;
+
+            // Monsbaiya.obj: cultivated ground at x88–98, z28–36. The well to
+            // the east remains untouched. Reuse the neighboring grass atlas.
+            var filters = town.GetComponentsInChildren<MeshFilter>();
+            Material grass = null;
+            foreach (var filter in filters)
+            {
+                if (grass) break;
+                var renderer = filter.GetComponent<MeshRenderer>();
+                if (!renderer) continue;
+                foreach (var material in renderer.sharedMaterials)
+                    if (material && material.name.StartsWith("page_13_clut_30145"))
+                        grass = material;
+            }
+            if (!grass) return;
+            var vertices = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var triangles = new List<int>();
+            var bounds = Rect.MinMaxRect(88, 28, 98, 36);
+            foreach (var filter in filters)
+            {
+                var source = filter.sharedMesh;
+                var renderer = filter.GetComponent<MeshRenderer>();
+                if (!source || !source.isReadable || !renderer) continue;
+                var materials = renderer.sharedMaterials;
+                var positions = TownMeshScratch.Vertices(source);
+                // CutBuiltLots already gave each readable filter a private mesh.
+                for (int sub = 0; sub < Mathf.Min(source.subMeshCount, materials.Length); sub++)
+                {
+                    if (!materials[sub]) continue;
+                    string name = materials[sub].name.Replace(" (Instance)", "");
+                    bool soil = name == "page_13_clut_30147" || name == "page_13_clut_30148";
+                    bool foliage = name == "page_8_clut_29577" || name == "page_8_clut_29711";
+                    if (!soil && !foliage) continue;
+                    var indices = TownMeshScratch.Triangles(source, sub);
+                    List<int> kept = null;
+                    for (int i = 0; i < indices.Count; i += 3)
+                    {
+                        var a = filter.transform.TransformPoint(positions[indices[i]]);
+                        var b = filter.transform.TransformPoint(positions[indices[i + 1]]);
+                        var c = filter.transform.TransformPoint(positions[indices[i + 2]]);
+                        var center = (a + b + c) / 3f;
+                        if (!bounds.Contains(new Vector2(center.x, center.z)) || (soil && Mathf.Abs(center.y) > .01f))
+                        {
+                            if (kept != null) { kept.Add(indices[i]); kept.Add(indices[i + 1]); kept.Add(indices[i + 2]); }
+                            continue;
+                        }
+                        kept ??= TownMeshScratch.Kept(indices, i);
+                        if (!soil) continue;
+                        int tileX = Mathf.FloorToInt(center.x), tileZ = Mathf.FloorToInt(center.z);
+                        for (int corner = 0; corner < 3; corner++)
+                        {
+                            var p = corner == 0 ? a : corner == 1 ? b : c;
+                            triangles.Add(vertices.Count);
+                            vertices.Add(p);
+                            // The grass island spans 2x2 tiles (OBJ x86..88, z28..30).
+                            uv.Add(new Vector2(.001953125f + (tileX & 1) * .125f + (p.x - tileX) * .12109375f,
+                                .751953125f + (tileZ & 1) * .125f + (p.z - tileZ) * .12109375f));
+                        }
+                    }
+                    if (kept != null) source.SetTriangles(kept, sub, false);
+                }
+            }
+            if (vertices.Count == 0) return;
+            var mesh = new Mesh { name = "Northeast parcel grass" };
+            mesh.SetVertices(vertices); mesh.SetUVs(0, uv); mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            _constructionGeometry.Add(mesh);
+            var view = new GameObject("Northeast parcel grass");
+            view.transform.SetParent(town.transform, true);
+            view.AddComponent<MeshFilter>().sharedMesh = mesh;
+            view.AddComponent<MeshRenderer>().sharedMaterial = grass;
         }
 
         /// <summary>Removes the captured scenery standing on the lots that now hold a building.</summary>

@@ -6,6 +6,11 @@ R=P/'ArtExperiments/CalmHeroinesIdle'
 O=P/'Assets/AzureDreams/Resources/Reimagined/Town/Residents/Retail'
 
 def apply(bank,manifest):
+    # The replacement Selfi sheet has four authored idle phases per facing.
+    if bank == 'niko' and manifest.get('frameCount', 0) >= 62:
+        return manifest
+    if bank == 'selfy_equipped' and manifest.get('frameCount', 0) >= 55:
+        return manifest
     if bank not in ['niko','selfy_equipped']:return manifest
     # Authored HD pacing: long rest, short blink/breath, then settle. Not a native value.
     pairs=[(44,45),(42,43),(44,45),(46,46)] if bank=='niko' else [(0,2),(4,6),(8,10),(12,12)]

@@ -53,7 +53,7 @@ namespace AzureDreamsReimagined
 
             // Reused content (was a new GUIContent per OnGUI event); the tooltip follows the language.
             _cornerSettingsContent ??= new GUIContent(string.Empty);
-            _cornerSettingsContent.tooltip = T("Settings [O]","Configurações [O]");
+            _cornerSettingsContent.tooltip = T("Settings", "Configurações") + $" [{BindingLabel(_settingsAction, "O")}]";
             // Preserve the shared pointer/touch handling without Unity's button chrome.
             bool hovered = GUI.enabled && button.Contains(Event.current.mousePosition);
             if (CrispButton(button,_cornerSettingsContent,GUIStyle.none))

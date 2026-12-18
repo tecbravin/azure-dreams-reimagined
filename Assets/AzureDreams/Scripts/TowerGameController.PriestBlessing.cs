@@ -30,11 +30,13 @@ namespace AzureDreamsReimagined
 
         private bool InTempleRoom => StoryRoom is "Interior_11_temple" or "Interior_12_temple_2";
 
-        private List<DungeonItemEntry> CarriedCursedItems()
+        // Index and copy of each cursed item Koh carries: the copies only give the names Jorda says.
+        private List<(int Index, DungeonItemEntry Item)> CarriedCursedItems()
         {
-            var cursed = new List<DungeonItemEntry>();
-            foreach (var item in _townInventory.DungeonItems)
-                if (Inventory.IsCursedEquipment(item)) cursed.Add(item);
+            var cursed = new List<(int, DungeonItemEntry)>();
+            var items = _townInventory.DungeonItems;
+            for (int i = 0; i < items.Count; i++)
+                if (Inventory.IsCursedEquipment(items[i])) cursed.Add((i, items[i]));
             return cursed;
         }
 
@@ -48,14 +50,14 @@ namespace AzureDreamsReimagined
             void Purify()
             {
                 PlayRetailSound(RetailSfx.Punch);
-                foreach (var item in cursed)
-                    item.Flags = (byte)(item.Flags & ~(Inventory.CursedEquipmentFlag | Inventory.UnrevealedEquipmentFlag));
+                // The items he named, in the real inventory (the list held copies, so the curse used to stay).
+                foreach (var (index, _) in cursed) _townInventory.RemoveCurseAt(index);
                 TownSaveVariables.SetInt(PriestDecurseVisitsKey, visits);
                 if (blessing) TownSaveVariables.SetBool(PriestBlessingKey, true);
                 PersistTownProgress();
             }
 
-            string names = string.Join(", ", cursed.ConvertAll(InventoryItemName));
+            string names = string.Join(", ", cursed.ConvertAll(entry => InventoryItemName(entry.Item)));
             if (blessing)
                 return JordaTalk(npc, "Again? Boy, you need a blessing.", "De novo? Rapaz, você precisa de uma bênção.",
                     () => JordaTalk(npc, "Mumble, mumble, mumble, mumble...", "Murmura, murmura, murmura, murmura...",

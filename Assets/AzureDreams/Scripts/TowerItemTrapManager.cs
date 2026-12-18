@@ -82,14 +82,11 @@ namespace AzureDreamsReimagined
         private const int RetailMaxTrapsPerFloor = 32;
         private readonly TowerFloorManager _floor;
         private CoreRng _rng;
-        private System.Random _rareLootRng;
         private readonly List<int> _pickedIndices = new List<int>();
         private readonly HashSet<Vector2Int> _triggeredTraps = new HashSet<Vector2Int>();
         private readonly Dictionary<Vector2Int, TowerTrapState> _traps = new();
         private readonly Dictionary<Vector2Int, int> _cellToSlot = new Dictionary<Vector2Int, int>();
         private readonly Dictionary<Vector2Int, CoreDungeon.TileType> _trapTerrain = new Dictionary<Vector2Int, CoreDungeon.TileType>();
-        private static readonly byte[] ProceduralSwords = { 2, 3, 4, TowerGameController.RustySwordSubtype };
-        private static readonly byte[] ProceduralShields = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, TowerGameController.GoldShield, TowerGameController.DemonHunterShield };
 
         private CoreDungeon _trackedDungeon;
 
@@ -97,7 +94,6 @@ namespace AzureDreamsReimagined
         {
             if (ReferenceEquals(_trackedDungeon, _floor.Dungeon)) return;
             _trackedDungeon = _floor.Dungeon;
-            _rareLootRng = new System.Random(_floor.Seed ^ 0x4B5A3);
             _pickedIndices.Clear();
             _triggeredTraps.Clear();
             _traps.Clear();
@@ -209,38 +205,6 @@ namespace AzureDreamsReimagined
             foreach (var cell in _floor.Retail.RoomItems)
                 if (GetItemAt(cell) == null) TryPlaceItem(cell, SelectItem());
         }
-
-        internal void AddEquipmentToGeneratedLoot()
-        {
-            // Preserve item positions, counts and the run RNG while supplementing the existing loot table.
-            var random = new System.Random(_floor.Seed ^ 0x6A17D);
-            var items = _floor.Dungeon.FloorItems;
-            for (int i = 0; i < items.Length; i++)
-            {
-                if (items[i] == null) continue;
-                int roll = random.Next(100);
-                var rare = RollRareFloorItem();
-                if (roll < 5)
-                    items[i] = CreateTowerEquipment(CoreItems.Kind.Sword,
-                        ProceduralSwords[random.Next(ProceduralSwords.Length)], random.Next(1024));
-                else if (roll < 10)
-                    items[i] = CreateTowerEquipment(CoreItems.Kind.Shield,
-                        ProceduralShields[random.Next(ProceduralShields.Length)], random.Next(1024));
-                else if (roll < 15)
-                    items[i] = CoreItems.CreateFloorItem(5, CoreItems.Kind.Scroll, 0);
-                if (rare != null) items[i] = rare;
-
-                // Retail floor balls have discrete charge counts. Acid Rain is
-                // the one exception and always spawns with a single charge.
-                if (items[i]?.Kind == CoreItems.Kind.Ball)
-                {
-                    int charges = items[i].Subtype == AcidRainBall ? 1 : 4 + random.Next(4);
-                    items[i] = new CoreItem(items[i].Subtype, items[i].Kind, (sbyte)charges, items[i].Flags);
-                }
-            }
-        }
-
-        private const byte AcidRainBall = 17;
 
         internal static CoreItem CreateTowerEquipment(byte kind, byte subtype, int roll)
         {
@@ -549,36 +513,9 @@ namespace AzureDreamsReimagined
             return -1;
         }
 
-        // NON-RETAIL FALLBACK: SelectItem uses a 4-way modulo roll. Retail uses
-        // rarity-weighted selection (build_cumulative_item_weights / select_weighted_floor_item
-        // in spawn.c) with definition flags and floor-specific overrides. Tables not yet
-        // ported. Do not claim retail fidelity for item spawns.
-        private CoreItem RollRareFloorItem()
-        {
-            // Seven distinct outcomes out of 5,000, one per rare item (Dark Shield included).
-            return _rareLootRng.Next(5000) switch
-            {
-                0 => CreateTowerEquipment(CoreItems.Kind.Sword, 15, _rareLootRng.Next(1024)), // Bow Gun
-                1 => CreateTowerEquipment(CoreItems.Kind.Sword, TowerGameController.DarkSword, _rareLootRng.Next(1024)),
-                2 => CreateTowerEquipment(CoreItems.Kind.Sword, 10, _rareLootRng.Next(1024)), // Holy Sword
-                3 => CoreItems.CreateFloorItem(7, CoreItems.Kind.Fruit, 0), // Roche Fruit
-                4 => CreateTowerEquipment(CoreItems.Kind.Wand, 2, _rareLootRng.Next(1024)), // Trained Wand
-                5 => CreateTowerEquipment(CoreItems.Kind.Shield, TowerGameController.DarkShield, _rareLootRng.Next(1024)), // Dark Shield
-                6 => CreateTowerEquipment(CoreItems.Kind.Wand, 11, _rareLootRng.Next(1024)), // Archmage Wand
-                _ => null
-            };
-        }
-
-        private CoreItem SelectItem()
-        {
-            int r = _rng.Next() % 4;
-            return RollRareFloorItem() ?? (r switch
-            {
-                0 => CoreItems.CreateFloorItem(1, CoreItems.Kind.Herb, 20),
-                1 => CoreItems.CreateFloorItem(CoreItems.Id.PitaFruit, CoreItems.Kind.Fruit, 40),
-                2 => CoreItems.CreateFloorItem(CoreItems.Id.LightSeed, CoreItems.Kind.Seed, 0),
-                _ => CoreItems.CreateFloorItem(CoreItems.Id.CopperCoin, CoreItems.Kind.Coin, 10),
-            });
-        }
+        // dungeon/level/spawn.c select_weighted_floor_item: the disc's rarity-weighted table (mode 0 here;
+        // the second tower rerolls with its mode-2 table in ApplySecondTowerLoot). random16 % total.
+        private CoreItem SelectItem() =>
+            SecondTowerItems.RollLoot(count => (_rng.Next() & 0xFFFF) % count, secondTower: false);
     }
 }

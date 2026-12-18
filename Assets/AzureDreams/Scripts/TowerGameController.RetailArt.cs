@@ -143,7 +143,7 @@ namespace AzureDreamsReimagined
                 cellWidth, 0, SpriteMeshType.FullRect);
         }
 
-        /// <summary>Eggs, quest items (kind 0x0D) and the five rare drops of RollRareFloorItem get a glow (Reimagined).</summary>
+        /// <summary>Eggs, quest items (kind 0x0D) and the rare drops (Bow Gun, Dark/Holy Sword, Trained Wand, Roche, ...) get a glow (Reimagined).</summary>
         private static bool HasGroundItemHalo(CoreItem item) =>
             item.Kind == MonsterEgg.Kind || item.Kind == QuestItemKind ||
             (item.Kind == Items.Kind.Sword && item.Subtype is 15 or DarkSword or 10) ||

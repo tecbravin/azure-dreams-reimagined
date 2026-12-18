@@ -421,7 +421,8 @@ namespace AzureDreamsReimagined
                 if (excluded) continue;
                 sbyte param = kind == ItemKind.Ball ? (subtype == 17 ? (sbyte)1 :
                     (sbyte)((_barongRecycleLevel + 15) / 16)) : (sbyte)0;
-                return new DungeonItemEntry((byte)subtype, (byte)kind, param, kind == ItemKind.Ball ? (byte)0x80 : (byte)0);
+                var (outKind, outId) = SecondTowerItems.RemapRetailItem((byte)kind, (byte)subtype);
+                return new DungeonItemEntry(outId, outKind, param, kind == ItemKind.Ball ? (byte)0x80 : (byte)0);
             }
             return null;
         }

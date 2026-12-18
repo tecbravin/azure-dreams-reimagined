@@ -8,7 +8,7 @@ namespace AzureDreamsReimagined
         private Texture2D _killerNativeAtlas;
         private float _killerNativePivot;
 
-        // extract_killer_shared_effect.py: five lift cels then five views Ã— five
+        // extract_killer_shared_effect.py: five lift cels then five views × five
         // dynamic cels. Red bytes contain the original palette index, as RetailActions.
         private void PrepareKillerNativeFrames()
         {

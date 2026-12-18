@@ -29,12 +29,14 @@ namespace AzureDreamsReimagined.URP
         readonly Vector4[] _glowShapes = new Vector4[GlowHalo.MaxScreenGlows];
         readonly Vector4[] _glowColors = new Vector4[GlowHalo.MaxScreenGlows];
         AzurePostProcessPass _pass;
+        SceneCopyPass _copies;
         static readonly int WaterDepthId = Shader.PropertyToID("_AzureWaterDepth");
         static readonly int WaterRefractionId = Shader.PropertyToID("_AzureWaterRefraction");
 
         public override void Create()
         {
             _pass = new AzurePostProcessPass { renderPassEvent = _event };
+            _copies = new SceneCopyPass { renderPassEvent = RenderPassEvent.AfterRenderingOpaques };
         }
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
@@ -43,17 +45,15 @@ namespace AzureDreamsReimagined.URP
             if (renderingData.cameraData.cameraType != CameraType.Game || !camera) return;
             camera.TryGetComponent(out PostProcessingController effects);
             camera.TryGetComponent(out PsxLowResRender lowRes);
-            bool useEffects = effects && effects.isActiveAndEnabled && effects.enablePostProcessing && EnsureMaterials();
+            bool materials = EnsureMaterials(); // the low-res reduction uses the shader even with the effects off
+            bool useEffects = effects && effects.isActiveAndEnabled && effects.enablePostProcessing && materials;
             bool useLowRes = lowRes && lowRes.isActiveAndEnabled && !lowRes.nativeResolution;
             // Water (AzureWater.hlsl): the depth texture for shore foam, the opaque texture for refraction.
-            // Asked both through this pass's inputs and the camera's own options (the latter apply from
-            // the next frame on); the shader flags say what this frame really has.
+            // Asked through a pass that runs right after the opaque geometry (SceneCopyPass): URP makes the
+            // copies just before the first pass that wants them. Asking in the post-process pass made the
+            // depth copy AFTER the water was drawn, so the water read an unfilled texture (no foam at the
+            // banks, a block of foam in the screen corner).
             int water = camera.TryGetComponent(out PostProcessingController _) ? PostProcessingController.WaterQuality : 0;
-            if (camera.TryGetComponent(out UniversalAdditionalCameraData cameraData))
-            {
-                cameraData.requiresDepthOption = water >= 1 ? CameraOverrideOption.On : CameraOverrideOption.UsePipelineSettings;
-                cameraData.requiresColorOption = water >= 2 ? CameraOverrideOption.On : CameraOverrideOption.UsePipelineSettings;
-            }
             bool waterInputs = water >= 1 && (useEffects || useLowRes);
             Shader.SetGlobalFloat(WaterDepthId, waterInputs || renderingData.cameraData.requiresDepthTexture ? 1f : 0f);
             Shader.SetGlobalFloat(WaterRefractionId, (waterInputs && water >= 2) || renderingData.cameraData.requiresOpaqueTexture ? 1f : 0f);
@@ -64,11 +64,16 @@ namespace AzureDreamsReimagined.URP
             _pass.Setup(useEffects ? effects : null, useLowRes ? lowRes : null, _effect, _retro, lowWidth, lowHeight);
             int glows = EnsureGlowMaterial() ? GlowHalo.CollectScreenGlows(camera, _glowShapes, _glowColors) : 0;
             _pass.SetupGlows(glows > 0 ? _glow : null, _glowShapes, _glowColors, glows, camera.aspect);
-            var inputs = useEffects && effects.NeedsDepth ? ScriptableRenderPassInput.Depth : ScriptableRenderPassInput.None;
-            if (glows > 0) inputs |= ScriptableRenderPassInput.Depth;
-            if (water >= 1) inputs |= ScriptableRenderPassInput.Depth;
-            if (water >= 2) inputs |= ScriptableRenderPassInput.Color;
+            // The effects read the final depth attachment, not URP's copy: asking for the copy here made URP
+            // duplicate the whole supersampled depth buffer every frame (with MSAA there is no other source).
+            bool multisampled = renderingData.cameraData.cameraTargetDescriptor.msaaSamples > 1;
+            var inputs = useEffects && effects.NeedsDepth && multisampled ? ScriptableRenderPassInput.Depth : ScriptableRenderPassInput.None;
             _pass.ConfigureInput(inputs);
+            if (water >= 1 || glows > 0)
+            {
+                _copies.ConfigureInput(water >= 2 ? ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Color : ScriptableRenderPassInput.Depth);
+                renderer.EnqueuePass(_copies);
+            }
             renderer.EnqueuePass(_pass);
         }
 
@@ -104,6 +109,12 @@ namespace AzureDreamsReimagined.URP
         }
     }
 
+    /// <summary>Draws nothing: its inputs make URP copy the scene depth/colour before the transparent water.</summary>
+    sealed class SceneCopyPass : ScriptableRenderPass
+    {
+        public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData) { }
+    }
+
     sealed class AzurePostProcessPass : ScriptableRenderPass
     {
         static readonly int CameraDepth = Shader.PropertyToID("_AzureSceneDepth");
@@ -118,7 +129,9 @@ namespace AzureDreamsReimagined.URP
         static readonly int GlowInfo = Shader.PropertyToID("_AzureGlowInfo");
 
         // Passes of Hidden/AzureDreams/URP/PostProcess.
-        const int CompositePass = 0, BloomPrefilterPass = 1, BloomDownPass = 2, BloomUpPass = 3, AOPass = 4, AOBlurPass = 5;
+        const int CompositePass = 0, BloomPrefilterPass = 1, BloomDownPass = 2, BloomUpPass = 3, AOPass = 4, AOBlurPass = 5,
+            DepthReducePass = 6, AreaDownPass = 7, GatherPass = 8, FinishPass = 9;
+        static readonly int DepthReduced = Shader.PropertyToID("_AzureDepthReduced");
         const int MaxBloomLevels = 6;
 
         PostProcessingController _effects;
@@ -129,6 +142,7 @@ namespace AzureDreamsReimagined.URP
         Material _glow;
         Vector4[] _glowShapes, _glowColors;
         Vector4 _glowInfo;
+        bool _depthReduced; // this frame's depth handle is the reduced one
         readonly TextureHandle[] _bloomDown = new TextureHandle[MaxBloomLevels];
         readonly int[] _bloomWidth = new int[MaxBloomLevels], _bloomHeight = new int[MaxBloomLevels];
 
@@ -141,7 +155,7 @@ namespace AzureDreamsReimagined.URP
             public Vector4 texelSize;
             public Vector4 passParams;
             public Vector4 effectFlags;
-            public bool bilinear;
+            public bool bilinear, depthReduced;
             public bool hasExtra0, hasExtra1;
             public TextureHandle extra0, extra1;
             public int extra0Id, extra1Id;
@@ -212,10 +226,11 @@ namespace AzureDreamsReimagined.URP
             {
                 int lowWidth = Mathf.Clamp(_lowWidth, 1, SystemInfo.maxTextureSize);
                 int lowHeight = Mathf.Clamp(_lowHeight, 1, SystemInfo.maxTextureSize);
-                // Exact 2:1 bilinear steps (each averages 2x2 texels): a supersampled scene is fully
-                // averaged into every low-res pixel. A single bilinear tap from far above only reads 2x2.
+                // Exact 2:1 bilinear steps (each averages 2x2 texels) while at least 2:1 is left for the
+                // last one, which writes the grid: a bilinear blit when it is 2:1 (1080p, 4K, 240p) and an
+                // exact area average otherwise (1440p -> 480 is 3:1; a bilinear tap weighed its texels unevenly).
                 int stepWidth = width, stepHeight = height;
-                while (stepWidth / 2 >= lowWidth && stepHeight / 2 >= lowHeight)
+                while (stepWidth / 4 >= lowWidth && stepHeight / 4 >= lowHeight || CloseTo(stepHeight, lowHeight * 4))
                 {
                     stepWidth /= 2;
                     stepHeight /= 2;
@@ -225,16 +240,32 @@ namespace AzureDreamsReimagined.URP
                 }
                 workFilter = _lowRes.filterMode;
                 var low = Target(renderGraph, desc, "AzureDreams Low Res", lowWidth, lowHeight, workFilter);
-                Draw(renderGraph, "AzureDreams Low Res Down", color, low, null, 0, stepWidth, stepHeight, TextureHandle.nullHandle, true);
+                bool plainBlit = !_effect || CloseTo(stepHeight, lowHeight * 2) || CloseTo(stepHeight, lowHeight);
+                Draw(renderGraph, "AzureDreams Low Res Down", color, low, plainBlit ? null : _effect, plainBlit ? 0 : AreaDownPass,
+                    stepWidth, stepHeight, TextureHandle.nullHandle, true, passParams: new Vector4(lowWidth, lowHeight, 0f, 0f));
                 color = low;
                 workWidth = lowWidth;
                 workHeight = lowHeight;
             }
 
             // 2. Effects on the working image.
+            bool finished = false; // the Finish pass already wrote the camera target
+            _depthReduced = false;
             if (_effects)
             {
                 _effects.ApplyEffectParameters(_effect);
+                // One depth value per grid pixel that represents the whole cell, like its colour does.
+                int cellSamples = Mathf.Clamp(Mathf.RoundToInt((float)height / workHeight), 1, 4);
+                if (depth.IsValid() && cellSamples > 1 && SystemInfo.IsFormatSupported(GraphicsFormat.R32G32_SFloat, GraphicsFormatUsage.Render))
+                {
+                    var depthDesc = desc;
+                    depthDesc.colorFormat = GraphicsFormat.R32G32_SFloat;
+                    var reduced = Target(renderGraph, depthDesc, "AzureDreams Grid Depth", workWidth, workHeight, FilterMode.Point);
+                    Draw(renderGraph, "AzureDreams Depth Reduce", depth, reduced, _effect, DepthReducePass, workWidth, workHeight, depth, false,
+                        passParams: new Vector4(cellSamples, 0f, 0f, 0f));
+                    depth = reduced;
+                    _depthReduced = true;
+                }
                 // FXAA is redundant (and blurs) when the frame is supersampled: the box downsample
                 // or the URP downscale to the screen already anti-aliases it.
                 bool fxaaAllowed = !_lowRes && cameraData.renderScale <= 1.001f;
@@ -258,6 +289,19 @@ namespace AzureDreamsReimagined.URP
                     Draw(renderGraph, "AzureDreams Color Quantization", pixels, retroOut, _retro, 0, retroWidth, retroHeight, TextureHandle.nullHandle, false);
                     color = retroOut;
                 }
+                else if (bloomTex.IsValid() && _lowRes && _lowRes.filterMode == FilterMode.Point && !MobileProfile.Active)
+                {
+                    // The scene keeps its hard pixels; the bloom is added at the camera target's resolution, so a
+                    // soft light is not cut into blocks (most visible in 240p). Phones keep the cheaper single pass.
+                    var gathered = Target(renderGraph, desc, "AzureDreams Gather", workWidth, workHeight, FilterMode.Point);
+                    Draw(renderGraph, "AzureDreams Gather", color, gathered, _effect, GatherPass, workWidth, workHeight, depth, true,
+                        flags: flags, extra0: aoTex, extra0Id: AOTex);
+                    Draw(renderGraph, "AzureDreams Finish", gathered, cameraColor, _effect, FinishPass, workWidth, workHeight,
+                        TextureHandle.nullHandle, false, passParams: new Vector4(workWidth / 2, workHeight / 2, 0f, 0f),
+                        flags: flags, extra0: bloomTex, extra0Id: BloomTex);
+                    color = gathered;
+                    finished = true;
+                }
                 else
                 {
                     var effectOut = Target(renderGraph, desc, "AzureDreams Effect", workWidth, workHeight, workFilter);
@@ -273,7 +317,7 @@ namespace AzureDreamsReimagined.URP
             if (!color.Equals(cameraColor))
             {
                 bool bilinear = _lowRes && _lowRes.filterMode != FilterMode.Point;
-                Draw(renderGraph, _lowRes ? "AzureDreams Low Res Up" : "AzureDreams Copy Back", color, cameraColor, null, 0,
+                if (!finished) Draw(renderGraph, _lowRes ? "AzureDreams Low Res Up" : "AzureDreams Copy Back", color, cameraColor, null, 0,
                     workWidth, workHeight, TextureHandle.nullHandle, bilinear);
                 // 4. Soft glows over the enlarged image, so they are not cut into the low-res pixels.
                 if (_glow && resources.cameraDepthTexture.IsValid())
@@ -353,6 +397,8 @@ namespace AzureDreamsReimagined.URP
             return blurY;
         }
 
+        static bool CloseTo(int size, int target) => Mathf.Abs(size - target) <= target * 0.01f;
+
         static TextureHandle Target(RenderGraph renderGraph, TextureDesc desc, string name, int width, int height, FilterMode filter)
         {
             desc.name = name;
@@ -376,6 +422,7 @@ namespace AzureDreamsReimagined.URP
             data.passParams = passParams;
             data.effectFlags = flags;
             data.bilinear = bilinear;
+            data.depthReduced = _depthReduced;
             data.hasExtra0 = extra0Id != 0 && extra0.IsValid();
             data.hasExtra1 = extra1Id != 0 && extra1.IsValid();
             data.extra0 = extra0;
@@ -401,6 +448,7 @@ namespace AzureDreamsReimagined.URP
                 if (d.material)
                 {
                     if (d.depth.IsValid()) context.cmd.SetGlobalTexture(CameraDepth, d.depth);
+                    context.cmd.SetGlobalFloat(DepthReduced, d.depthReduced ? 1f : 0f);
                     context.cmd.SetGlobalVector(SourceTexelSize, d.texelSize);
                     context.cmd.SetGlobalVector(PassParams, d.passParams);
                     context.cmd.SetGlobalVector(EffectFlags, d.effectFlags);

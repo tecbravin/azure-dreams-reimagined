@@ -33,6 +33,7 @@ namespace AzureDreamsReimagined
             public int[] Growth; // attack, defence, agility, luck, MP, HP; null = the species' own
             public int Health; // final HP (may exceed a byte); 0 = three times the normal HP
             public int Attack, Defense, Mp; // fixed values; 0 = the level's own (MP above 255: see Guy)
+            public int ExtraHealth, ExtraMp; // added on top (owner's balance); may pass a byte
             public int SpellOdds = 4; // one turn in this many tries one of Spells
             public int[] Spells; // null = the species' own
         }
@@ -57,9 +58,9 @@ namespace AzureDreamsReimagined
             new() { Floor = 50, Species = MonsterSpecies.NYUEL, HdPalette = "black", ClassicPalette = MonsterPalettes.NyuelBlack },
             // Their skills are in TowerGameController.BossAbilities.cs.
             new() { Floor = 60, Species = MonsterSpecies.MANOEVA, Palette = MonsterPaletteVariant.Fire, HdPalette = "boss" },
-            new() { Floor = 70, Species = MonsterSpecies.IFRIT, HdPalette = "brown" },
-            new() { Floor = 80, Species = MonsterSpecies.MANDARA, Palette = MonsterPaletteVariant.Water, HdPalette = "oleem_blue" },
-            new() { Floor = 90, Species = MonsterSpecies.SNOWMAN, Palette = MonsterPaletteVariant.Water, HdPalette = "white_blue" },
+            new() { Floor = 70, Species = MonsterSpecies.IFRIT, HdPalette = "brown", ExtraMp = 250 },
+            new() { Floor = 80, Species = MonsterSpecies.MANDARA, Palette = MonsterPaletteVariant.Water, HdPalette = "oleem_blue", ExtraMp = 250 },
+            new() { Floor = 90, Species = MonsterSpecies.SNOWMAN, Palette = MonsterPaletteVariant.Water, HdPalette = "white_blue", ExtraHealth = 60 },
             // Guy's ghost: TowerGameController.GuyBoss.cs. DeoWall, DeaMirror, Breath, LoGrave and LoBlind.
             new()
             {
@@ -132,6 +133,8 @@ namespace AzureDreamsReimagined
             _snowBlue = _snowRed = null;
             _snowDefeats = 0;
             _floorBossTurnStart = -1;
+            _bossMaxHealth.Clear();
+            BossMpDivisor.Clear();
             if (!InSecondTower) return;
             var boss = FindBoss(SecondTowerFloorNumber);
             if (boss == null) return;
@@ -140,7 +143,7 @@ namespace AzureDreamsReimagined
             _bossSeal = !TownSaveVariables.GetBool(BossDefeatedKey + SecondTowerFloorNumber);
             Vector2Int cell;
             if (boss.Cell is { } fixedCell && _towerFloorLayout?.Retail != null) cell = fixedCell;
-            else if (!TryFindManagedCreatureCell(false, out cell)) return;
+            else if (!TryFindManagedCreatureCell(false, out cell) && !TryFindAnyBossCell(out cell)) return;
             if (boss.Species == MonsterSpecies.SNOWMAN)
             {
                 if (!FindSnowTile(cell, out var other))
@@ -167,13 +170,25 @@ namespace AzureDreamsReimagined
             SpawnBossAt(boss, cell, Mathf.Min(99, SecondTowerFloorNumber + BossLevelBonus));
         }
 
+        // Every tenth floor must have its boss: any free walkable tile when no room tile is left.
+        private bool TryFindAnyBossCell(out Vector2Int cell)
+        {
+            var open = _towerFloorLayout?.OpenCells;
+            cell = default;
+            if (open == null) return false;
+            foreach (var candidate in open)
+                if (candidate != _stairCell && candidate != _towerFloorLayout.StairsDownCell &&
+                    CanGarudaBossTeleportTo(candidate, null)) { cell = candidate; return true; }
+            return false;
+        }
+
         private ActorRecord SpawnBossAt(BossEncounter boss, Vector2Int cell, int level)
         {
             SpawnManagedCreature(cell, boss.Species, levelOverride: level, allowSpawnSleep: false, paletteOverride: boss.Palette);
             var creature = _creatures[^1];
             creature.Boss = true;
-            ApplyBossStats(creature.Actor, boss, level);
-            creature.Health = boss.Health > 0 ? boss.Health : creature.Actor.MaxHp;
+            creature.Health = ApplyBossStats(creature.Actor, boss, level);
+            if (creature.Health > creature.Actor.MaxHp) _bossMaxHealth[creature.Actor] = creature.Health; // beyond a byte
             _creatures[^1] = creature;
             if (boss.Species == MonsterSpecies.GUY) PrepareGuyBoss(creature.View);
             else if (boss.Species == MonsterSpecies.MANDARA) SpineVineView.Prewarm();
@@ -184,9 +199,13 @@ namespace AzureDreamsReimagined
             return creature.Actor;
         }
 
-        private void ApplyBossStats(ActorRecord actor, BossEncounter boss, int level)
+        // Owner (2026-12-18): boss attributes are not limited to 255. The record keeps one byte each, so the
+        // rest goes to OverflowAttack/OverflowDefense (Core combat adds them), to _bossMaxHealth (HP) and to an
+        // MP divisor (the boss holds MP / divisor and pays costs / divisor). Returns the real maximum HP.
+        private int ApplyBossStats(ActorRecord actor, BossEncounter boss, int level)
         {
-            if (boss.Growth != null && UnitProfile((int)boss.Species) is { } unit && TryGetLevelStats((int)boss.Species, level, out var stats))
+            bool known = TryGetLevelStats((int)boss.Species, level, out var stats);
+            if (boss.Growth != null && UnitProfile((int)boss.Species) is { } unit && known)
             {
                 stats.atk = stats.unboostedAttack = Leveling.BaseStatAt(0, unit.baseAtk, boss.Growth[0], level);
                 stats.def = stats.unboostedDefense = Leveling.BaseStatAt(1, unit.baseDef, boss.Growth[1], level);
@@ -196,12 +215,22 @@ namespace AzureDreamsReimagined
                 stats.hp = stats.unboostedHp = Leveling.BaseStatAt(5, unit.baseHp, boss.Growth[5], level);
                 ApplyFreshStats(actor, stats);
             }
-            // Owner's balance: every boss has half as much MP again (one byte, 255 at most).
-            actor.MaxMp = AttributeByte(boss.Mp > 0 ? boss.Mp / 2 : actor.MaxMp * 3 / 2); // Guy: half the MP, half the costs
-            if (boss.Attack > 0) actor.CurrentAttack = actor.EffectiveAttack = actor.BaseAttack = AttributeByte(boss.Attack);
-            if (boss.Defense > 0) actor.CurrentDefense = actor.EffectiveDefense = actor.BaseDefense = AttributeByte(boss.Defense);
+            int attack = boss.Attack > 0 ? boss.Attack : known ? stats.atk : actor.CurrentAttack;
+            int defense = boss.Defense > 0 ? boss.Defense : known ? stats.def : actor.CurrentDefense;
+            int hp = (boss.Health > 0 ? boss.Health : (known ? stats.hp : actor.MaxHp) * BossHealthFactor) + boss.ExtraHealth;
+            // Every boss has half as much MP again, plus ExtraMp.
+            int mp = (boss.Mp > 0 ? boss.Mp : (known ? stats.mp : actor.MaxMp) * 3 / 2) + boss.ExtraMp;
+
+            actor.CurrentAttack = actor.EffectiveAttack = actor.BaseAttack = AttributeByte(attack);
+            actor.CurrentDefense = actor.EffectiveDefense = actor.BaseDefense = AttributeByte(defense);
+            actor.OverflowAttack = Mathf.Max(0, attack - byte.MaxValue);
+            actor.OverflowDefense = Mathf.Max(0, defense - byte.MaxValue);
+            int divisor = Mathf.Max(1, (mp + byte.MaxValue - 1) / byte.MaxValue);
+            if (divisor > 1) BossMpDivisor[actor] = divisor;
+            actor.MaxMp = AttributeByte((mp + divisor - 1) / divisor);
             actor.CurrentMp = actor.MaxMp;
-            actor.MaxHp = actor.Hp = AttributeByte(boss.Health > 0 ? boss.Health : actor.MaxHp * BossHealthFactor);
+            actor.MaxHp = actor.Hp = AttributeByte(hp);
+            return hp;
         }
 
         /// <summary>One of the boss's own spells, or 0 when it has none of its own.</summary>

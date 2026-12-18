@@ -56,12 +56,14 @@ namespace AzureDreamsReimagined
             public Vector3 From, To;
             public Vector3? ReflectFrom;
             public bool FireWall, CycloneSmoke;
-            public bool AcidRain;
-            public int Family;
+            public bool FallingDrop;
+            public int Family, Variant;
             public Color Color;
             public string Impact;
             public float Travel, Delay;
             public SpriteRenderer Orb;
+            public MeshRenderer Wall;
+            public SpellShape Shape;
             public bool HitShown, ReflectionShown;
             public Vector3? MixSource;
             public Vector2Int MixDirection;
@@ -182,8 +184,11 @@ namespace AzureDreamsReimagined
             int element = MixSpellElement(spell, actor);
             var direction = _towerFacing;
             var front = origin + direction;
-            bool canHitFront = FamiliarHasSight(origin, front);
-            int adjacent = canHitFront ? CreatureAt(front) : -1;
+            // Koh swings his own weapon: the front cell follows the strike rule (CanStrike). The line-of-sight test
+            // refused diagonals beside a hole or a low step, and then the mixture ate a hit that would have landed.
+            bool strikeFront = CanStrike(origin, front);
+            bool canHitFront = strikeFront || FamiliarHasSight(origin, front);
+            int adjacent = strikeFront ? CreatureAt(front) : -1;
             var weapon = CombatGear(_playerActor, false);
             byte wand = weapon?.Kind == ItemSystem.Kind.Wand ? weapon.Subtype : (byte)0;
 
@@ -392,7 +397,7 @@ namespace AzureDreamsReimagined
             float distance = Vector3.Distance(from, reflection ?? to) + (reflection.HasValue ? Vector3.Distance(reflection.Value, to) : 0f);
             _spellCues.Add(new SpellCue
             {
-                From = from, To = to, ReflectFrom = reflection, Family = family, Color = color, Impact = impact, Element = element,
+                From = from, To = to, ReflectFrom = reflection, Family = family, Variant = SpellVariant(spell), Color = color, Impact = impact, Element = element,
                 FireWall = spell == FireWallSpell, CycloneSmoke = cycloneSmoke,
                 Travel = Mathf.Clamp(0.30f + distance * 0.08f, 0.30f, 1.05f)
             });
@@ -423,7 +428,7 @@ namespace AzureDreamsReimagined
                     Element = Element.Water,
                     Color = new Color(0.70f, 1f, 0.58f),
                     Impact = "FX_Water",
-                    AcidRain = true,
+                    FallingDrop = true,
                     Delay = i * 0.025f,
                     Travel = 0.48f
                 });
@@ -450,13 +455,27 @@ namespace AzureDreamsReimagined
                     continue;
                 }
                 float hitTime = charge + cue.Travel;
-                if (elapsed >= hitTime + impactHold)
+                float endTime = hitTime + impactHold;
+                if (elapsed >= endTime)
                 {
+                    ReleaseSpellShape(cue);
+                    if (cue.Wall) RemoveGenerated(cue.Wall.gameObject);
+                    cue.Wall = null;
                     if (cue.Orb) RemoveGenerated(cue.Orb.gameObject);
                     cue.Orb = null;
                     continue;
                 }
                 waiting = true;
+                if (cue.Family == 5 && !cue.Mix)
+                {
+                    // Use the existing time budget. Self casts need no projectile.
+                    bool self = !cue.ReflectFrom.HasValue && cue.From == cue.To;
+                    float arrival = self ? charge : hitTime - .16f;
+                    if (elapsed >= arrival && PresentWall(cue, (elapsed - arrival) / (endTime - arrival)))
+                        continue;
+                    if (!self && elapsed > charge && elapsed < arrival)
+                        elapsed = charge + (elapsed - charge) * cue.Travel / (arrival - charge);
+                }
                 if (cue.CycloneSmoke)
                 {
                     if (!cue.HitShown && elapsed >= hitTime)
@@ -466,13 +485,9 @@ namespace AzureDreamsReimagined
                     }
                     continue;
                 }
-                if (!cue.Orb)
-                {
-                    cue.Orb = CreateSpellOrb(cue.Color);
-                    if (!cue.AcidRain) AttachSpellTrail(cue.Orb, cue.Family, cue.Element, cue.Color);
-                }
                 float t = Mathf.Clamp01((elapsed - charge) / cue.Travel);
-                Vector3 position = Vector3.Lerp(cue.From, cue.To, t);
+                bool meteor = cue.FallingDrop && cue.Element == Element.Fire;
+                Vector3 position = Vector3.Lerp(cue.From, cue.To, meteor ? t * t : t);
                 if (cue.ReflectFrom is Vector3 mirror)
                 {
                     position = t < 0.5f ? Vector3.Lerp(cue.From, mirror, t * 2f) : Vector3.Lerp(mirror, cue.To, t * 2f - 1f);
@@ -482,16 +497,27 @@ namespace AzureDreamsReimagined
                         PresentImpactBurst(mirror, 0);
                     }
                 }
-                else if (cue.AcidRain) { /* a straight falling drop, not a travelling spell orb */ }
+                else if (cue.FallingDrop) { /* a straight falling drop, not a travelling spell orb */ }
                 else if (cue.Family == 1) position.y -= 0.35f;
                 else if (cue.Family is 3 or 14 or 16)
                     position.y += Mathf.Sin(t * Mathf.PI) * (cue.Family == 3 ? 1.15f : 0.75f);
                 else position.y += Mathf.Sin(t * Mathf.PI) * 0.18f;
-                cue.Orb.transform.position = position;
+
                 float hold = Mathf.Clamp01((elapsed - hitTime) / impactHold);
+                float phase = cue.From == cue.To && !cue.ReflectFrom.HasValue
+                    ? Mathf.Clamp01((elapsed - charge) / (endTime - charge)) : hold;
+                if (PresentSpellShape(cue, position, t, phase, Mathf.Clamp01(elapsed / charge))) continue;
+                if (!cue.Orb)
+                {
+                    cue.Orb = CreateSpellOrb(cue.Color);
+                    if (!cue.FallingDrop || cue.Element == Element.Fire) AttachSpellTrail(cue.Orb, cue.Family, cue.Element, cue.Color);
+                }
+                cue.Orb.transform.position = position;
                 float size = t >= 1f ? Mathf.Lerp(0.48f, 0.82f, hold) :
                     Mathf.Lerp(0.18f, cue.Family == 2 ? 0.48f : 0.34f, Mathf.Clamp01(elapsed / charge));
-                cue.Orb.transform.localScale = cue.AcidRain
+                cue.Orb.transform.localScale = meteor
+                    ? (t < 1f ? new Vector3(.32f, .36f + .42f * t, .32f) : new Vector3(size, .2f, size))
+                    : cue.FallingDrop
                     ? new Vector3(0.12f, Mathf.Lerp(0.62f, 0.28f, t), 0.12f)
                     : cue.Family switch
                     {
@@ -728,6 +754,8 @@ namespace AzureDreamsReimagined
             foreach (var cue in _spellCues)
             {
                 if (cue.Orb) RemoveGenerated(cue.Orb.gameObject);
+                ReleaseSpellShape(cue);
+                if (cue.Wall) RemoveGenerated(cue.Wall.gameObject);
                 if (cue.MixSource.HasValue && _kohSprite) _kohSprite.PresentAttack(cue.MixDirection, 1f);
             }
             _spellCues.Clear();

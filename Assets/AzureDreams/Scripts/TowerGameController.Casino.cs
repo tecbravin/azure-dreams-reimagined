@@ -29,6 +29,9 @@ namespace AzureDreamsReimagined
     /// </summary>
     public sealed partial class TowerGameController
     {
+        // The attendants named the PS1 × button; they now name the current confirm binding (keyboard or pad).
+        private string CasinoConfirmKey => BindingLabel(_interact, "OK");
+
         private const string CasinoRouletteRoom = "Interior_06_casino_2";
         private const string CasinoSlotsRoom = CasinoRouletteRoom; // legacy name used by older code paths
         private const float CasinoTick = 1f / 30f;
@@ -329,11 +332,11 @@ namespace AzureDreamsReimagined
                 {
                     void Explain(string first, string firstPt) => TownDialogueSequence(npc, null, null,
                         (first, firstPt),
-                        ("Hit the switch in front of the\nlever by pressing × button.", "Aperte o botão na frente da\nalavanca com o botão ×."),
+                        ($"Hit the switch in front of the\nlever by pressing {CasinoConfirmKey}.", $"Aperte o botão na frente da\nalavanca com {CasinoConfirmKey}."),
                         ("And adjust the amount you wish\nto bet by pressing up or down\non Directional button.",
                             "E ajuste quanto quer apostar\napertando para cima ou para baixo\nnos direcionais."),
-                        ("When you’ve decided how much\nyou wish to wager,\npress × button.", "Quando decidir quanto quer\napostar, aperte o botão ×."),
-                        ("While rotating,\nthe slot machine can be stopped\nby pressing × button.", "Enquanto gira, o caça-níqueis\npode ser parado com o botão ×."),
+                        ($"When you’ve decided how much\nyou wish to wager,\npress {CasinoConfirmKey}.", $"Quando decidir quanto quer\napostar, aperte {CasinoConfirmKey}."),
+                        ($"While rotating,\nthe slot machine can be stopped\nby pressing {CasinoConfirmKey}.", $"Enquanto gira, o caça-níqueis\npode ser parado com {CasinoConfirmKey}."),
                         ("If you match three of the same\nimage, money will be paid out.", "Se alinhar três figuras iguais,\no dinheiro sai da máquina."),
                         ("Make sure you remember to\ncollect this money.", "Não se esqueça de\npegar esse dinheiro."));
                     void Offer() => StoryAsk(npc, "Won’t you play a little now\nyou’re here?", "Que tal jogar um pouco,\njá que está aqui?",
@@ -369,11 +372,11 @@ namespace AzureDreamsReimagined
                     return StoryTalk(npc, "Welcome to the casino.", "Bem-vindo ao cassino.", () =>
                         StoryAsk(npc, "Would you like an explanation\non the game?", "Quer uma explicação\nsobre o jogo?",
                             (T("Yes, I’m listening.", "Sim, estou ouvindo."), () => TownDialogueSequence(npc, null, null,
-                                ("Press × button for the\nswitch you want to bet on.", "Aperte o botão × no\nbotão em que quer apostar."),
+                                ($"Press {CasinoConfirmKey} for the\nswitch you want to bet on.", $"Aperte {CasinoConfirmKey} no\nbotão em que quer apostar."),
                                 ("Adjust the amount you want to\nbet by pressing up or down on\nDirectional button.",
                                     "Ajuste quanto quer apostar\napertando para cima ou para baixo\nnos direcionais."),
-                                ("Press × button\nwhen the betting amount\nhas been determined.", "Aperte o botão ×\nquando decidir o valor\nda aposta."),
-                                ("Press × button when moving\non to the diving board.", "Aperte o botão × para pular\ndo trampolim."),
+                                ($"Press {CasinoConfirmKey}\nwhen the betting amount\nhas been determined.", $"Aperte {CasinoConfirmKey}\nquando decidir o valor\nda aposta."),
+                                ($"Press {CasinoConfirmKey} when moving\non to the diving board.", $"Aperte {CasinoConfirmKey} para pular\ndo trampolim."),
                                 ("If you win a bet, the roulette\nwill spit out money. Make sure\nto collect this money.",
                                     "Se ganhar a aposta, a roleta\nvai cuspir dinheiro. Não se\nesqueça de pegar esse dinheiro."),
                                 ("Good luck.", "Boa sorte."))),
@@ -481,7 +484,7 @@ namespace AzureDreamsReimagined
         /// <summary>Up/Down with the retail auto-repeat (first step, then every tick after 5 held ticks).</summary>
         private int CasinoBetStep()
         {
-            float y = _move?.ReadValue<Vector2>().y ?? 0f;
+            float y = ReadMove().y;
             bool upPressed = MenuDirectionPressed(1), downPressed = MenuDirectionPressed(2);
             bool held = Mathf.Abs(y) > 0.5f;
             if (!held) _casinoHoldTimer = 5;

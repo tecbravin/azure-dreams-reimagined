@@ -77,6 +77,7 @@ namespace AzureDreamsReimagined
             }
         }
 
+        internal const int GroundItemSortingOrder = -1; // actors draw at 0
         private void BindGroundItemIcon(GameObject view, string iconName, float fallbackSize = 0f)
         {
             iconName = iconName switch
@@ -89,6 +90,8 @@ namespace AzureDreamsReimagined
             if (string.IsNullOrEmpty(iconName)) return;
             // Items on the floor get the same ground shadow as the actors (Rendering/ActorGroundShadow.cs).
             if (!view.TryGetComponent<ActorGroundShadow>(out _)) view.AddComponent<ActorGroundShadow>();
+            // An item and a monster standing on it share the cell centre: the item is drawn first, so the monster covers it.
+            foreach (var sprite in view.GetComponentsInChildren<SpriteRenderer>(true)) sprite.sortingOrder = GroundItemSortingOrder;
             if (!_groundItemIcons.TryGetValue(iconName, out var icon))
             {
                 string path = "GroundItems/" + iconName + ".png";
@@ -106,6 +109,7 @@ namespace AzureDreamsReimagined
                 visual.transform.localScale = Vector3.one * (fallbackSize / view.transform.lossyScale.x);
                 visual.AddComponent<CameraFacingSprite>();
                 renderer = visual.AddComponent<SpriteRenderer>();
+                renderer.sortingOrder = GroundItemSortingOrder;
             }
             var binding = new GroundItemIconView(renderer, placeholder);
             icon.Views.RemoveAll(existing => !existing.Renderer);

@@ -300,7 +300,7 @@ namespace AzureDreamsReimagined
         {
             // The captured navigation mask deliberately excludes the game board.
             // During the activity, use its captured one/two-unit platforms.
-            var input = Vector2.ClampMagnitude(_move?.ReadValue<Vector2>() ?? Vector2.zero, 1);
+            var input = Vector2.ClampMagnitude(ReadMove(), 1);
             Vector3 direction = new(-input.x, 0, -input.y);
             bool run = _runAction?.IsPressed() == true;
             float speed = _townMoveSpeed * (run ? 1.6f : 1f);
@@ -326,7 +326,7 @@ namespace AzureDreamsReimagined
 
         private void TickArcadeBatting(float dt)
         {
-            Vector2 input = _move?.ReadValue<Vector2>() ?? Vector2.zero;
+            Vector2 input = ReadMove();
             _arcadeLane = Mathf.Clamp(_arcadeLane - input.y * dt * 3.3f, 14.8f, 18.2f);
             _player.transform.position = new Vector3(ArcadeBatX + .6f, TownActorFootOffset, _arcadeLane);
             _townFacing = Vector2.left;

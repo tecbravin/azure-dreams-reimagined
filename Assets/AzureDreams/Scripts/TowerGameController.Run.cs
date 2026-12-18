@@ -77,6 +77,7 @@ namespace AzureDreamsReimagined
             _towerActionTurnNumber = 0;
             _familiarOrders.Clear();
             _towerRun = new TowerRunManager();
+            ResetRetailFloorLoot();
             int potions = _potionItem ? _townInventory.GetCount(_potionItem) : 0;
             int seed = InTowerTutorial ? 173 : UnityEngine.Random.Range(1, int.MaxValue);
             _towerRun.BeginRun(seed, _floor, _townInventory, _health, _gold, _townLevel,

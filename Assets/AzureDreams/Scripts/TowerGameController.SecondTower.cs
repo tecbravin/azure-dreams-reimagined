@@ -149,7 +149,17 @@ namespace AzureDreamsReimagined
                 if (items[i] != null && items[i].Kind != MonsterEgg.Kind)
                     items[i] = SecondTowerItems.RollLoot(RollSpawnRange);
 
-            int budget = SecondTowerFloorNumber * 200;
+            PlaceFloorGold(SecondTowerFloorNumber * 200);
+        }
+
+        /// <summary>
+        /// generate_random_dungeon_item_drops (spawn.c): the floor budget swings by up to half either way, then
+        /// becomes gold (160-240), silver (80-120) and copper (16-24) piles until it runs out.
+        /// </summary>
+        private void PlaceFloorGold(int budget)
+        {
+            var dungeon = _towerFloorLayout?.Dungeon;
+            if (dungeon == null) return;
             int swing = RollSpawnRange(budget / 2 + 1);
             budget += RollSpawnRange(2) == 0 ? swing : -swing;
             var cells = new List<Vector2Int>();

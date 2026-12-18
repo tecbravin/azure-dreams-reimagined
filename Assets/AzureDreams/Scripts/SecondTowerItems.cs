@@ -179,32 +179,55 @@ namespace AzureDreamsReimagined
             (10,2,85,false),(10,3,85,false),(15,1,85,false),(15,2,128,false),(15,3,128,false),(15,4,85,false),
             (15,5,32,false),(15,6,32,false),(15,7,32,false),(15,8,32,false),(15,9,1,false),(15,10,1,false),
             (15,13,32,false),(15,14,32,false),(15,15,1,false),(16,1,128,false),(16,2,1,true),(16,3,32,false),
-            (16,4,85,false),(16,5,32,false),(16,6,85,false),(16,7,85,false),(16,8,85,false),(16,9,32,false),(16,11,2,true),
+            (16,4,85,false),(16,5,32,false),(16,6,85,false),(16,7,85,false),(16,8,85,false),(16,9,32,false),(16,11,2,false),
             (17,1,128,false),(17,2,128,false),(17,3,32,false),(17,4,85,false),(17,5,85,false),(17,6,85,false),
             (17,7,32,false),(17,8,32,false),(17,9,32,false),(17,10,32,false),(17,11,32,false),
+            (12,9,128,false), // Oleem: the disc keeps the generated Oleem as kind 12 id 9 (RemapRetailItem)
+            // Remake equipment (not on the disc), in both towers. Archmage Wand stays as rare as the old 1/5000
+            // roll; Dark Shield as rare as the Dark Sword; Rusty Sword a common junk find; Gold and Demon Hunter
+            // shields at the uncommon weight.
+            (15,16,85,false),(17,12,1,false),(17,13,32,false),(17,14,32,false),
         };
 
-        private static int _lootTotal = -1;
+        private static int _lootTotal = -1, _firstTowerLootTotal = -1;
 
-        /// <summary>select_weighted_floor_item for mode 2 (every record, flag-0x40 ones included).</summary>
-        internal static DungeonItemEntry RollLoot(Func<int, int> roll)
+        /// <summary>
+        /// select_weighted_floor_item (spawn.c): mode 2 takes every record, the first tower (mode 0) skips
+        /// the flag-0x40 ones. Eggs are not in this table: they come from the port's egg roll.
+        /// </summary>
+        internal static DungeonItemEntry RollLoot(Func<int, int> roll, bool secondTower = true)
         {
             if (_lootTotal < 0)
             {
-                _lootTotal = 0;
-                foreach (var entry in Loot) _lootTotal += entry.weight;
+                _lootTotal = _firstTowerLootTotal = 0;
+                foreach (var entry in Loot)
+                {
+                    _lootTotal += entry.weight;
+                    if (!entry.tower2) _firstTowerLootTotal += entry.weight;
+                }
             }
-            int pick = roll(_lootTotal);
+            int pick = roll(secondTower ? _lootTotal : _firstTowerLootTotal);
             foreach (var entry in Loot)
             {
+                if (entry.tower2 && !secondTower) continue;
                 pick -= entry.weight;
                 if (pick >= 0) continue;
                 if (entry.kind is ItemSystem.Kind.Sword or ItemSystem.Kind.Wand or ItemSystem.Kind.Shield)
                     return TowerItemTrapManager.CreateTowerEquipment(entry.kind, entry.id, roll(1024));
                 sbyte param = entry.kind == ItemSystem.Kind.Ball ? (sbyte)(entry.id == 17 ? 1 : 4 + roll(4)) : (sbyte)0;
-                return new DungeonItemEntry(entry.id, entry.kind, param, 0);
+                var (kind, id) = RemapRetailItem(entry.kind, entry.id);
+                return new DungeonItemEntry(id, kind, param, 0);
             }
-            return new DungeonItemEntry(15, ItemSystem.Kind.Herb, 0, 0);
+            return new DungeonItemEntry(1, ItemSystem.Kind.Herb, 0, 0);
         }
+
+        /// <summary>
+        /// The disc generates its floor Medicinal Herb as herb 15; the remake uses herb 15 for the shop herb and herb 1
+        /// for the tower one, so tower-made herb 15 becomes herb 1 (owner, 2026-12-17: shop herbs never spawn in the tower).
+        /// </summary>
+        internal static (byte kind, byte id) RemapRetailItem(byte kind, byte id) =>
+            kind == ItemSystem.Kind.Herb && id == 15 ? (kind, (byte)1)
+            : kind == 12 && id == 9 ? (ItemSystem.Kind.Fruit, (byte)9) // Oleem record of the collar/misc category
+            : (kind, id);
     }
 }

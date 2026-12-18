@@ -676,6 +676,15 @@ namespace AzureDreamsReimagined
         private System.Collections.IEnumerator PlayPattyServeAnimation(NPCController patty)
         {
             if (!patty) yield break;
+            if (AssetMode.IsReimagined && patty.TryGetComponent<RetailTownResidentSpriteView>(out var resident)
+                && resident.PlayClip("serve"))
+            {
+                _servingPatty = resident;
+                // The HD gesture returns to rest after 60 ticks at 60 Hz.
+                yield return new WaitForSecondsRealtime(1f);
+                EndPattyServe();
+                yield break;
+            }
             var view = patty.GetComponent<ActorLocomotionView>();
             Vector3 direction = patty.transform.forward.sqrMagnitude > 0.001f ? patty.transform.forward : Vector3.forward;
             for (float elapsed = 0f; patty && elapsed < 0.45f; elapsed += Time.unscaledDeltaTime)

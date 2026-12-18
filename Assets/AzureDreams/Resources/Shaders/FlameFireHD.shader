@@ -114,7 +114,13 @@ Shader "AzureDreams/FlameFireHD"
                 // A dark red shield or blue trim must still occlude a boot mouth.
                 darkMetal *= 1.0 - smoothstep(0.06, 0.24, bright - min(body.r, min(body.g, body.b)));
 
-                float2 crown = Plume(pos - _FlameSockets.zw, 0.161 * flameHeight, 0.029, time);
+                // Widen the rising column behind the rim. Leave room for the tallest
+                // attack pose and drifting sparks inside the quad (top at 0.72).
+                float awake = 1.0 - extinguish;
+                float2 chimney = pos - _FlameSockets.zw;
+                float headroom = (0.712 - _FlameSockets.w) / 0.21;
+                float2 scale = lerp(float2(1.0, 1.0), float2(1.68, min(1.75, headroom)), awake);
+                float2 crown = Plume(chimney / scale, 0.161 * flameHeight, 0.029, time);
                 crown.x *= exposed;
                 float2 visor = pos - _FlameSockets.xy;
                 float visorMask = SoftEllipse(visor - float2(0.0, 0.023), float2(0.065, 0.036)) *
@@ -122,6 +128,22 @@ Shader "AzureDreams/FlameFireHD"
                 float2 eyes = Ribbon(visor, float2(-0.018, 0.005), 0.035, 0.060 * flameHeight, time + 0.7, 0.010);
                 eyes = max(eyes, Ribbon(visor, float2(0.019, 0.002), 0.037, 0.067 * flameHeight, time + 3.5, 0.003));
                 eyes.x *= visorMask;
+
+                // Hot gas vents through the open slit and curls up on either side.
+                // The visor socket is absent on rear views. Keep the steel brow visible.
+                if (_FlameSockets.y > 0.02 && abs(visor.x) < 0.115 && abs(visor.y) < 0.135)
+                {
+                    float pulse = 0.94 + 0.06 * sin(time + 0.8);
+                    float2 throat = visor - float2(0.0, 0.019);
+                    float core = SoftEllipse(throat, float2(0.076, 0.033) * pulse);
+                    float2 vent = Ribbon(visor, float2(-0.036, 0.009), 0.032, 0.105, time + 1.5, -0.031);
+                    vent = max(vent, Ribbon(visor, float2(0.032, 0.008), 0.030, 0.094, time + 4.1, 0.027));
+                    float opening = max(exposed, darkMetal);
+                    vent.x *= opening * awake * smoothstep(0.0, 0.014, visor.y);
+                    float glow = SoftEllipse(throat, float2(0.096, 0.058));
+                    float light = max(core * darkMetal, glow * 0.38) * coverage * awake;
+                    eyes = Merge(eyes, Merge(vent, float2(light, core * pulse)));
+                }
 
                 float2 left = BootFire(pos, _FlameJets.xy, -0.032, time + 2.3, exposed, darkMetal);
                 float2 right = BootFire(pos, _FlameJets.zw, 0.035, time + 5.0, exposed, darkMetal);

@@ -13,9 +13,10 @@ namespace AzureDreamsReimagined
         private const int BarryRowsPerPage = 5;
         private const byte ShopMedicinalHerbSubtype = 15;
         private const int ShopMedicinalHerbPrice = 20;
-        // Owner's item (2026-12-15), inspired by the disc's unused "Bundled Medicinal": a Medicinal Herb that heals 100.
+        // Owner's item (2026-12-15), inspired by the disc's unused "Bundled Medicinal": heals 150 HP, no max-HP bonus (2026-12-17).
         private const byte BundledHerbsSubtype = 16;
         private const int BundledHerbsPrice = 100;
+        private const int BundledHerbsRecovery = 150;
         private const int HushMedicinalHerbPrice = 15;
         private static readonly (byte Kind, byte Subtype, int Price) ShopMedicinalHerb =
             (ItemKind.Herb, ShopMedicinalHerbSubtype, HushMedicinalHerbPrice);
@@ -77,6 +78,9 @@ namespace AzureDreamsReimagined
             _barryStockRows.Clear();
             for (int i = 0; i < BarryStock.Length; i++)
             {
+                // Bundled Herbs come from Roost's field: sold only once his first quest (the Blume) is done.
+                if (BarryStock[i].Kind == ItemKind.Herb && BarryStock[i].Subtype == BundledHerbsSubtype &&
+                    TownSaveVariables.GetInt(RoostQuestKey) < 1) continue;
                 string flag = BarryStock[i].Floor switch { 10 => BarryFloor10Stock, 15 => BarryFloor15Stock, 20 => BarryFloor20Stock, 25 => BarryFloor25Stock, _ => null };
                 if (flag == null || TownSaveVariables.GetBool(flag)) _barryStockRows.Add(i);
             }
@@ -93,9 +97,17 @@ namespace AzureDreamsReimagined
         private bool _wreathItemSale;
         private static byte[] _nativeResaleValues;
 
+        // Every shop buys any carried item except equipped gear (owner, 2026-12-17): gear keeps
+        // Barry's prices, everything else the native resale table, and an item worth nothing sells for 1G.
         private int CurrentItemResalePrice(DungeonItemEntry item)
         {
-            if (!_wreathItemSale || Inventory.IsGear(item)) return BarryResalePrice(item);
+            int price = Inventory.IsGear(item) ? BarryResalePrice(item) : 0;
+            if (price <= 0) price = NativeResalePrice(item);
+            return Mathf.Max(1, price);
+        }
+
+        private static int NativeResalePrice(DungeonItemEntry item)
+        {
             if (_nativeResaleValues == null)
                 _nativeResaleValues = AssetMode.Load<TextAsset>("Town/Retail/item_resale")?.bytes;
             int offset = (item.Kind * 256 + item.Subtype) * 2;
@@ -125,8 +137,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < items.Count; i++)
             {
                 var item = items[i];
-                int price = CurrentItemResalePrice(item);
-                if (price > 0 && !Equipped(item)) _barryOffers.Add((i, item, price));
+                if (!Equipped(item)) _barryOffers.Add((i, item, CurrentItemResalePrice(item)));
             }
         }
 

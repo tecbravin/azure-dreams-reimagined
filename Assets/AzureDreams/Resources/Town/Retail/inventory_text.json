@@ -205,8 +205,8 @@
       "id": 16,
       "en": "Bundled Herbs",
       "ptBr": "Maço de Ervas",
-      "descriptionEn": "Restores 100 HP. At full HP, raises maximum HP by 1. Koh loses the bonus when he returns to town.",
-      "descriptionPtBr": "Restaura 100 PV. Com os PV cheios, aumenta o máximo em 1. Koh perde o bônus ao voltar à cidade.",
+      "descriptionEn": "Restores 150 HP.",
+      "descriptionPtBr": "Restaura 150 PV.",
       "gear": 0,
       "icon": "herb"
     },

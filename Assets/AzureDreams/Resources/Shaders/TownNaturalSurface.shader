@@ -8,6 +8,8 @@ Shader "AzureDreams/TownNaturalSurface"
   _UseVertexColor ("Use mesh colors", Float) = 1
   [HideInInspector] _UsePaintedTexture ("Use full UV painted surface", Float) = 0
   [HideInInspector] _TreeProjection ("Tree foliage world projection", Float) = 0
+  [HideInInspector] _PaintedVertexShade ("Painted vertex shade", Float) = 0
+  [HideInInspector] _ProjectionScale ("Foliage repeats per unit", Float) = .45
   _AtlasCell ("Texture scale and offset", Vector) = (0.5,1,0,0)
  }
  SubShader
@@ -24,7 +26,7 @@ Shader "AzureDreams/TownNaturalSurface"
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    CBUFFER_START(UnityPerMaterial)
    float4 _Tint, _AtlasCell;
-   float _SurfaceKind, _UseVertexColor, _UsePaintedTexture, _TreeProjection;
+   float _SurfaceKind, _UseVertexColor, _UsePaintedTexture, _TreeProjection, _PaintedVertexShade, _ProjectionScale;
    CBUFFER_END
    struct Vertex {float4 vertex:POSITION;float3 normal:NORMAL;float4 color:COLOR;float2 uv:TEXCOORD0;};
    struct Pixel {float4 position:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float4 color:COLOR;float2 uv:TEXCOORD2;};
@@ -47,14 +49,14 @@ Shader "AzureDreams/TownNaturalSurface"
     if(_TreeProjection>.5)
     {
      float3 w=pow(abs(normalize(i.normal)),8);w/=max(dot(w,float3(1,1,1)),.0001);
-     float3 p=i.world*.45;
+     float3 p=i.world*_ProjectionScale;
      painted=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,p.zy).rgb*w.x+SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,p.xz).rgb*w.y+SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,p.xy).rgb*w.z;
     }
     float3 natural=NaturalSurface(i.color.rgb,i.normal,i.world,i.uv,_SurfaceKind,painted);
     float light=.62+.48*saturate(dot(normalize(i.normal),normalize(float3(-.5,1,-.35))));
     // Preserve the lighting of every existing material; extra modelling only belongs to HD tree leaves.
     light=lerp(.72+.38*saturate(dot(normalize(i.normal),normalize(float3(-.5,1,-.35)))),light,saturate(_TreeProjection));
-    return half4(lerp(natural,painted*light,saturate(_UsePaintedTexture)),1);
+    return half4(lerp(natural,painted*light*lerp(float3(1,1,1),i.color.rgb,_PaintedVertexShade),saturate(_UsePaintedTexture)),1);
    }
    ENDHLSL
   }
@@ -71,7 +73,7 @@ Shader "AzureDreams/TownNaturalSurface"
    #include "Assets/AzureDreams/Shaders/TownNaturalSurface.cginc"
    sampler2D _MainTex;
    float4 _Tint, _AtlasCell;
-   float _SurfaceKind, _UseVertexColor, _UsePaintedTexture, _TreeProjection;
+   float _SurfaceKind, _UseVertexColor, _UsePaintedTexture, _TreeProjection, _PaintedVertexShade, _ProjectionScale;
    struct Vertex {float4 vertex:POSITION;float3 normal:NORMAL;float4 color:COLOR;float2 uv:TEXCOORD0;};
    struct Pixel {float4 position:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float4 color:COLOR;float2 uv:TEXCOORD2;};
    Pixel vert(Vertex v) {Pixel o;o.position=UnityObjectToClipPos(v.vertex);o.world=mul(unity_ObjectToWorld,v.vertex).xyz;o.normal=UnityObjectToWorldNormal(v.normal);o.color=lerp(float4(1,1,1,1),v.color,_UseVertexColor)*_Tint;o.uv=v.uv;return o;}
@@ -81,12 +83,12 @@ Shader "AzureDreams/TownNaturalSurface"
     float3 painted=tex2D(_MainTex,uv).rgb;
     if(_TreeProjection>.5)
     {
-     float3 w=pow(abs(normalize(i.normal)),8);w/=max(dot(w,float3(1,1,1)),.0001);float3 p=i.world*.45;
+     float3 w=pow(abs(normalize(i.normal)),8);w/=max(dot(w,float3(1,1,1)),.0001);float3 p=i.world*_ProjectionScale;
      painted=tex2D(_MainTex,p.zy).rgb*w.x+tex2D(_MainTex,p.xz).rgb*w.y+tex2D(_MainTex,p.xy).rgb*w.z;
     }
     float3 natural=NaturalSurface(i.color.rgb,i.normal,i.world,i.uv,_SurfaceKind,painted);
     float n=saturate(dot(normalize(i.normal),normalize(float3(-.5,1,-.35))));float light=lerp(.72+.38*n,.62+.48*n,saturate(_TreeProjection));
-    return fixed4(lerp(natural,painted*light,saturate(_UsePaintedTexture)),1);
+    return fixed4(lerp(natural,painted*light*lerp(float3(1,1,1),i.color.rgb,_PaintedVertexShade),saturate(_UsePaintedTexture)),1);
    }
    ENDCG
   }

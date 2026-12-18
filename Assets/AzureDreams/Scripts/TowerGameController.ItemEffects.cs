@@ -172,7 +172,7 @@ namespace AzureDreamsReimagined
 
             ShowItemRecovery(target, ItemTargetHealth(target) - hp, target.CurrentMp - mp);
             int hpGain = target.MaxHp - maxHp, mpGain = target.MaxMp - maxMp;
-            if ((hpGain > 0 && item.Kind == ItemKind.Herb && item.Subtype is 1 or ShopMedicinalHerbSubtype or BundledHerbsSubtype) ||
+            if ((hpGain > 0 && item.Kind == ItemKind.Herb && item.Subtype == 1) ||
                 (mpGain > 0 && IsPitaFruit(item)))
                 PlayRetailSound(RetailSfx.AttributeIncrease);
 
@@ -547,11 +547,11 @@ namespace AzureDreamsReimagined
         private static void RestoreDefense(ActorRecord actor) =>
             actor.CurrentDefense = AttributeByte(Mathf.Max(actor.CurrentDefense, actor.EffectiveDefense));
 
-        private void ApplyMedicinalHerb(ActorRecord actor, int recovery = 0)
+        private void ApplyMedicinalHerb(ActorRecord actor, int recovery = 0, bool raisesMaxHp = true)
         {
             if (recovery <= 0) recovery = 32 + RollActorRange(8); // use_random_healing_item.c
             int health = ItemTargetHealth(actor);
-            if (health > 0 && health == actor.MaxHp && actor.MaxHp < byte.MaxValue)
+            if (raisesMaxHp && health > 0 && health == actor.MaxHp && actor.MaxHp < byte.MaxValue)
             {
                 actor.BaseHp = AttributeByte(actor.BaseHp + 1);
                 actor.MaxHp++;
@@ -565,8 +565,10 @@ namespace AzureDreamsReimagined
             switch (item.Subtype)
             {
                 case 1: ApplyMedicinalHerb(actor); break;
-                case ShopMedicinalHerbSubtype: ApplyMedicinalHerb(actor); break;
-                case BundledHerbsSubtype: ApplyMedicinalHerb(actor, 100); break;
+                // Shop herbs (Barry, Hush) heal but never raise max HP (owner, 2026-12-17).
+                case ShopMedicinalHerbSubtype: ApplyMedicinalHerb(actor, raisesMaxHp: false); break;
+                // Bundled Herbs heal 150 but never raise max HP (owner, 2026-12-17).
+                case BundledHerbsSubtype: ApplyMedicinalHerb(actor, BundledHerbsRecovery, raisesMaxHp: false); break;
                 case 2: Status(actor, StatusId.POISON, 0); break;
                 case 3: Status(actor, StatusId.CONFUSION, 0); break;
                 case 4: Status(actor, StatusId.SLEEP, 0); break;
@@ -937,8 +939,13 @@ namespace AzureDreamsReimagined
             int oldActorFlags = actor.Flags1C;
             byte oldHitBaseline = actor.HitBaseline;
             byte oldLuck = actor.Luck;
+            short oldActorHeight = actor.GroundHeight, oldTargetHeight = target.GroundHeight;
             try
             {
+                // Original height rule (resolve_attack_damage_and_effects, Combat.HeightModifier): from 32 units above the
+                // target, attack power +1/8; from 32 below, -1/8. The record holds PSX height (negative is up).
+                actor.GroundHeight = (short)-TowerTileHeight(attackerCell);
+                target.GroundHeight = (short)-TowerTileHeight(targetCell);
                 if (MonsterExhausted(target) && target != _playerActor) target.Flags1C |= ActorFlag.MP_EMPTY;
                 if (Combat.HasStatus(target, StatusId.SLEEP)) target.Flags1C |= ActorFlag.ASLEEP;
                 if (Combat.HasStatus(target, StatusId.PARALYSIS)) target.Flags1C |= ActorFlag.PARALYZED;
@@ -994,7 +1001,6 @@ namespace AzureDreamsReimagined
                 int attackElements = UnitElement(actor) | GearElement(weapon) | mixElement;
                 int damage = -Combat.ResolvePhysicalDamage(actor, target, power, critical,
                     attackElements, UnitElement(target) | GearElement(shield));
-                damage = ScaleElevationDamage(damage, TowerTileHeight(attackerCell), TowerTileHeight(targetCell));
                 damage = ApplyDarkShieldPenalty(ApplyElementalShield(damage, attackElements, shield), shield);
                 if (shield?.Subtype == LiveShield) ApplyLiveShield(target, actor, damage);
                 if (!IsSword(weapon, VitalSword) && damage > 0) RevertManoevaDisguise(target);
@@ -1014,6 +1020,8 @@ namespace AzureDreamsReimagined
                 actor.Flags1C = oldActorFlags;
                 actor.HitBaseline = oldHitBaseline;
                 actor.Luck = oldLuck;
+                actor.GroundHeight = oldActorHeight;
+                target.GroundHeight = oldTargetHeight;
             }
         }
 
@@ -1089,13 +1097,6 @@ namespace AzureDreamsReimagined
             if (success && adjustment < 0)
                 return favorable > 0 && RollSpawnRange(100 * favorable) >= -adjustment;
             return success;
-        }
-
-        private static int ScaleElevationDamage(int damage, int attackerHeight, int targetHeight)
-        {
-            if (damage <= 0 || attackerHeight == targetHeight) return damage;
-            int adjustment = (damage + 3) / 4;
-            return attackerHeight > targetHeight ? damage + adjustment : Mathf.Max(1, damage - adjustment);
         }
 
         private static int WandSpellPower(DungeonItemEntry wand, int power, int spellLevel, int element)

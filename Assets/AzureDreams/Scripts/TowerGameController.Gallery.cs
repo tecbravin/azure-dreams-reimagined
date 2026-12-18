@@ -11,8 +11,11 @@ namespace AzureDreamsReimagined
     {
         private static readonly string[] GalleryFolders =
             { "Reimagined/Portraits/Dialogue", "Portraits/Dialogue", "Portraits/Book", "Fanart" };
-        private static readonly string[] GalleryTabs =
-            { "Redesigned Portraits", "Portraits", "Monster book", "Fanart" };
+        private static readonly (string En, string Pt)[] GalleryTabs =
+        {
+            ("Redesigned Portraits", "Retratos redesenhados"), ("Portraits", "Retratos"),
+            ("Monster book", "Livro dos monstros"), ("Fanart", "Fanart")
+        };
         private string[][] _galleryFiles;
         private int _gallerySelection;
         private bool _galleryDownloading;
@@ -26,7 +29,7 @@ namespace AzureDreamsReimagined
             int tab = _galleryTab;
             float tabWidth = (area.width - gap * (GalleryTabs.Length - 1)) / GalleryTabs.Length;
             for (int i = 0; i < GalleryTabs.Length; i++)
-                if (DrawInventoryButton(new Rect(area.x + i * (tabWidth + gap), area.y, tabWidth, rowHeight), GalleryTabs[i], i == _galleryTab))
+                if (DrawInventoryButton(new Rect(area.x + i * (tabWidth + gap), area.y, tabWidth, rowHeight), T(GalleryTabs[i].En, GalleryTabs[i].Pt), i == _galleryTab))
                     tab = i;
             float y = area.y + rowHeight + gap;
             if (tab != _galleryTab)
@@ -78,6 +81,32 @@ namespace AzureDreamsReimagined
         }
 
         private GUIStyle _galleryCounterStyle;
+
+        // Keyboard / gamepad: up-down change the tab, left-right the picture, confirm downloads it.
+        private void HandleGalleryInput(int step, bool confirm)
+        {
+            _galleryFiles ??= ReadGalleryFiles();
+            if (step != 0)
+            {
+                _galleryTab = (_galleryTab + step + GalleryTabs.Length) % GalleryTabs.Length;
+                _gallerySelection = 0;
+                _galleryDownloadStatus = null;
+                PlayRetailSound(RetailSfx.Cursor);
+            }
+            var files = _galleryFiles[_galleryTab];
+            if (files.Length == 0) return;
+            int side = (MenuDirectionPressed(4) ? 1 : 0) - (MenuDirectionPressed(3) ? 1 : 0);
+            if (side != 0)
+            {
+                _gallerySelection = (Mathf.Clamp(_gallerySelection, 0, files.Length - 1) + side + files.Length) % files.Length;
+                PlayRetailSound(RetailSfx.Cursor);
+            }
+            if (confirm && !_galleryDownloading)
+            {
+                PlayRetailSound(RetailSfx.Confirm);
+                StartCoroutine(DownloadGalleryFile(files[Mathf.Clamp(_gallerySelection, 0, files.Length - 1)]));
+            }
+        }
 
         private static string[][] ReadGalleryFiles()
         {

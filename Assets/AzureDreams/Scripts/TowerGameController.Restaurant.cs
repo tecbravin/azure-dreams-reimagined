@@ -272,6 +272,15 @@ namespace AzureDreamsReimagined
             _restaurantMealAnimating = false;
         }
 
+        private RetailTownResidentSpriteView _servingPatty;
+
+        private void EndPattyServe()
+        {
+            if (_servingPatty && _servingPatty.CurrentClip == "serve")
+                _servingPatty.ResumeLocomotion();
+            _servingPatty = null;
+        }
+
         private void ResetRestaurantMeal(bool endingVisit = false)
         {
             EndRestaurantGhoshMusic();
@@ -282,6 +291,7 @@ namespace AzureDreamsReimagined
             if (_diningDepth) _diningDepth.SetSeated(false, Vector3.zero);
             _diningDepth = null;
             if (_restaurantMealRoutine != null) StopCoroutine(_restaurantMealRoutine);
+            EndPattyServe();
             _restaurantMealRoutine = null;
             _restaurantMealAnimating = false;
             if (!_restaurantMealActive) return;

@@ -433,9 +433,12 @@ namespace AzureDreamsReimagined
                 windCrystal: item.Kind == ItemKind.Crystal && item.Subtype == 3);
         }
 
-        private void ShowLockedEquipmentMessage() => _message = T(
-            "Cursed equipment is stuck. Use a De-curse Scroll.",
-            "O equipamento amaldiçoado está preso. Use um pergaminho de purificação.");
+        private void ShowLockedEquipmentMessage()
+        {
+            PlayRetailSound(RetailSfx.LiftFail); // the game's "can't do that" sound
+            _message = T("Cursed equipment is stuck. Use a De-curse Scroll.",
+                "O equipamento amaldiçoado está preso. Use um pergaminho de purificação.");
+        }
 
         private void RestoreFamiliarFromScroll(Inventory inventory, int row, int sourceIndex, Vector2Int? groundCell)
         {

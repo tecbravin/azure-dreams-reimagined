@@ -22,12 +22,8 @@ namespace AzureDreamsReimagined
             if (_checkpointMenu == CheckpointMenu.Closed) return false;
             if (HandleSecondTowerExitMenuInput()) return true;
             if ((_cancel?.WasPressedThisFrame() == true)) CancelCheckpointMenu();
-            else if (_checkpointMenu == CheckpointMenu.SaveBeforeAscend)
-            {
-                // E goes up without saving, F opens the save slots.
-                if (ConfirmPressed) AscendFromElevator();
-                else if (_attackAction?.WasPressedThisFrame() == true) { PlayRetailSound(RetailSfx.Restore); OpenSaveSlots(true); }
-            }
+            else if (_checkpointMenu == CheckpointMenu.SaveBeforeAscend && _attackAction?.WasPressedThisFrame() == true)
+            { PlayRetailSound(RetailSfx.Confirm); OpenSaveSlots(true); } // shortcut for the first row
             else if (_checkpointMenu == CheckpointMenu.SaveSlots)
             {
                 int delta = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
@@ -36,17 +32,45 @@ namespace AzureDreamsReimagined
                 if (_checkpointSelection != previous) PlayRetailSound(RetailSfx.Cursor);
                 if (_interact != null && _interact.WasPressedThisFrame()) SelectCheckpoint(_checkpointSelection);
             }
-            else if (_interact != null && _interact.WasPressedThisFrame())
+            else
             {
-                PlayRetailSound(RetailSfx.Confirm);
-                switch (_checkpointMenu)
+                int step = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
+                if (step != 0)
                 {
-                    case CheckpointMenu.Ascend: _checkpointMenu = CheckpointMenu.SaveBeforeAscend; break;
-                    case CheckpointMenu.SaveBeforeAscend: PlayRetailSound(RetailSfx.Restore); OpenSaveSlots(true); break;
-                    case CheckpointMenu.Overwrite: WriteCheckpoint(_checkpointSelection); break;
+                    SetCheckpointRow((CheckpointRow + step + CheckpointRowCount) % CheckpointRowCount);
+                    PlayRetailSound(RetailSfx.Cursor);
                 }
+                else if (ConfirmPressed) ChooseCheckpointRow(CheckpointRow);
             }
             return true;
+        }
+
+        // Yes/No, Save/Go up without saving/Back and Overwrite/Back. The row belongs to the menu that set it, so
+        // every menu opens on its usual answer: confirming twice at the elevator still goes up without saving.
+        private CheckpointMenu _checkpointRowMenu;
+        private int _checkpointRow;
+        private int CheckpointRowCount => _checkpointMenu == CheckpointMenu.SaveBeforeAscend ? 3 : 2;
+        private int CheckpointRow => _checkpointRowMenu == _checkpointMenu ? _checkpointRow :
+            _checkpointMenu == CheckpointMenu.SaveBeforeAscend ? 1 : 0;
+
+        private void SetCheckpointRow(int row)
+        {
+            _checkpointRowMenu = _checkpointMenu;
+            _checkpointRow = row;
+        }
+
+        private void ChooseCheckpointRow(int row)
+        {
+            var menu = _checkpointMenu;
+            _checkpointRowMenu = CheckpointMenu.Closed;
+            if (row == CheckpointRowCount - 1) { CancelCheckpointMenu(); return; }
+            switch (menu)
+            {
+                case CheckpointMenu.Ascend: PlayRetailSound(RetailSfx.Confirm); _checkpointMenu = CheckpointMenu.SaveBeforeAscend; break;
+                case CheckpointMenu.SaveBeforeAscend when row == 0: PlayRetailSound(RetailSfx.Confirm); OpenSaveSlots(true); break;
+                case CheckpointMenu.SaveBeforeAscend: AscendFromElevator(); break;
+                case CheckpointMenu.Overwrite: PlayRetailSound(RetailSfx.Confirm); WriteCheckpoint(_checkpointSelection); break;
+            }
         }
 
         private void OpenSaveSlots(bool elevator)
@@ -326,9 +350,15 @@ namespace AzureDreamsReimagined
             // HUD controls in place of a GUILayout area (its clip kept the text stretched/blurry).
             var content = WindowDesignSystem.Content(rect, footer: true);
             var row = new Rect(content.x, content.y, content.width, 40f);
+            int drawn = 0;
+            // The confirm button's name (E, Cross, A...) is shown on the selected row only.
             bool Button(string label)
             {
-                bool clicked = HudFormButton(row, label, confirmSound: false);
+                bool selected = drawn == CheckpointRow;
+                if (selected) label = WithInteractHint(label, label);
+                bool clicked = HudFormButton(row, label, selected, confirmSound: false);
+                if (clicked) ChooseCheckpointRow(drawn);
+                drawn++;
                 row.y += row.height + 8f;
                 return clicked;
             }
@@ -349,20 +379,16 @@ namespace AzureDreamsReimagined
             switch (_checkpointMenu)
             {
                 case CheckpointMenu.Ascend:
-                    if (Button(WithInteractHint("Yes", "Sim"))) _checkpointMenu = CheckpointMenu.SaveBeforeAscend;
+                    if (Button(T("Yes", "Sim")) || Button(T("No", "Não"))) return;
                     break;
                 case CheckpointMenu.SaveBeforeAscend:
-                    if (Button(T($"Save [{BindingLabel(_attackAction)}]", $"Salvar [{BindingLabel(_attackAction)}]"))) { PlayRetailSound(RetailSfx.Restore); OpenSaveSlots(true); }
-                    else if (Button(WithInteractHint("Go up without saving", "Subir sem salvar"))) AscendFromElevator();
+                    string save = CheckpointRow == 0 ? T("Save", "Salvar")
+                        : T($"Save [{BindingLabel(_attackAction)}]", $"Salvar [{BindingLabel(_attackAction)}]");
+                    if (Button(save) || Button(T("Go up without saving", "Subir sem salvar")) || Button(T("Back", "Voltar"))) return;
                     break;
                 case CheckpointMenu.Overwrite:
-                    if (Button(WithInteractHint("Overwrite", "Substituir"))) WriteCheckpoint(_checkpointSelection);
+                    if (Button(T("Overwrite", "Substituir")) || Button(T("Back", "Voltar"))) return;
                     break;
-            }
-            if (_checkpointMenu is CheckpointMenu.Ascend or CheckpointMenu.SaveBeforeAscend or CheckpointMenu.Overwrite)
-            {
-                string cancel = _checkpointMenu == CheckpointMenu.Ascend ? WithCancelHint("No", "Não") : WithCancelHint("Back", "Voltar");
-                if (Button(cancel)) CancelCheckpointMenu();
             }
         }
     }

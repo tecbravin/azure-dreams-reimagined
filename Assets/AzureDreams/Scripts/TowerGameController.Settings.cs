@@ -67,9 +67,9 @@ namespace AzureDreamsReimagined
 
         private string CancelKey => BindingLabel(_cancel, "Q");
         // Mobile shows the touch buttons themselves; no "[Back / Jump]" key hints.
-        private string WithCancelHint(string en, string pt) => _mobileControls ? T(en, pt) : $"{T(en, pt)} [{CancelKey}]";
+        private string WithCancelHint(string en, string pt) => _mobileControls && !_usingGamepad ? T(en, pt) : $"{T(en, pt)} [{CancelKey}]";
         private string InteractKey => BindingLabel(_interact, "E");
-        private string WithInteractHint(string en, string pt) => _mobileControls ? T(en, pt) : $"{T(en, pt)} [{InteractKey}]";
+        private string WithInteractHint(string en, string pt) => _mobileControls && !_usingGamepad ? T(en, pt) : $"{T(en, pt)} [{InteractKey}]";
 
         private void SetAutorun(bool value)
         {
@@ -210,7 +210,7 @@ namespace AzureDreamsReimagined
                 else CloseSettings();
                 return true;
             }
-            if (_graphicsSettingsOpen) return true;
+            if (_graphicsSettingsOpen) { ReadFormNavigation(); return true; }
 
             int vertical = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
             bool confirm = ConfirmPressed;
@@ -292,6 +292,7 @@ namespace AzureDreamsReimagined
         {
             _settingsRow = 5;
             _graphicsScroll = Vector2.zero;
+            ResetFormNavigation();
             _graphicsSettingsOpen = true;
         }
 

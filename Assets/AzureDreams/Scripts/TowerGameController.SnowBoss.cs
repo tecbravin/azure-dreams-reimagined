@@ -9,7 +9,7 @@ namespace AzureDreamsReimagined
         private static readonly BossEncounter RedSnowman = new()
         {
             Floor = 90, Species = MonsterSpecies.SNOWMAN,
-            Palette = MonsterPaletteVariant.Fire, HdPalette = "white_red"
+            Palette = MonsterPaletteVariant.Fire, HdPalette = "white_red", ExtraHealth = 60
         };
 
         private ActorRecord _snowBlue, _snowRed;

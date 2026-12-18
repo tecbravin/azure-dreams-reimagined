@@ -60,6 +60,7 @@ namespace AzureDreamsReimagined
         private void DrawInternalResolutionSetting()
         {
             var current = CurrentInternalResolution;
+            FormNavItem();
             if (HudFormRow(SettingsRowHeight, out var row))
             {
                 int pick = HudFormChoice(row, T("Internal resolution", "Resolução interna"), 200f, false,

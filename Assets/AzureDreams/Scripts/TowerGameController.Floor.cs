@@ -56,11 +56,12 @@ namespace AzureDreamsReimagined
 
         private void ApplyWindCrystalFindProtection()
         {
-            if (_runInventory == null) return;
+            // populate_floor_item_records: mode 0 only, while Koh carries fewer than two Wind Crystals.
+            if (_runInventory == null || InSecondTower) return;
             int count = 0;
             foreach (var item in _runInventory.DungeonItems)
                 if (item.Kind == AzureDreams.Core.ItemSystem.Kind.Crystal && item.Subtype == 3) count++;
-            if (count > 2) return;
+            if (count >= 2) return;
 
             var random = new System.Random(_towerFloorLayout.Seed ^ WindCrystalFindProtection.Length);
             if (random.Next(4) == 0)
@@ -91,9 +92,10 @@ namespace AzureDreamsReimagined
             else
             {
                 _towerItemTraps.PopulateRetailFloorItems();
-                _towerItemTraps.AddEquipmentToGeneratedLoot();
+                if (!InSecondTower) ApplyRetailPitaFind();
                 PlaceSkippedTutorialStarterGear();
-                if (InSecondTower) ApplySecondTowerLoot();
+                if (InSecondTower) { ApplySecondTowerLoot(); ApplyRetailPitaFind(); }
+                else PlaceFloorGold(FirstTowerGoldBudget);
                 bool cherrlHerbActive = TownSaveVariables.GetInt(StoryPrefix + "cherrl.stage") >= CherrlHerbAvailable;
                 _towerItemTraps.ConfigureCherrlHealingHerb(!cherrlHerbActive ||
                     TownSaveVariables.GetBool(CherrlHealingQuestCompleted));

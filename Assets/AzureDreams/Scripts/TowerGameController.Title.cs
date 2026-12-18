@@ -264,6 +264,7 @@ namespace AzureDreamsReimagined
             }
             else if (_titlePage == TitlePage.Manual)
                 ChangeManualPage((MenuDirectionPressed(4) ? 1 : 0) - (MenuDirectionPressed(3) ? 1 : 0));
+            else if (_titlePage == TitlePage.Gallery) HandleGalleryInput(step, confirm);
             return true;
         }
 

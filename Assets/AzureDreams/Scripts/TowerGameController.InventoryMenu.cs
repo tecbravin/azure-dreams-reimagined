@@ -79,7 +79,7 @@ namespace AzureDreamsReimagined
 
         private bool HandleInventoryRoot(Keyboard keyboard, bool switchingWindows)
         {
-            if (!switchingWindows && _inventoryAction?.WasPressedThisFrame() == true && !_inventoryOpen)
+            if (!_inventoryOpen && InventoryPressed(switchingWindows))
             {
                 PlayRetailSound(_inventoryMenu == InventoryMenu.Closed ? RetailSfx.Confirm : RetailSfx.Cancel);
                 if (_area == Area.Town) OpenInventoryItems();

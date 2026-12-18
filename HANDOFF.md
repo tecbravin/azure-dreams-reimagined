@@ -7,6 +7,8 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 
 ## Open / blocked
 
+- [needs test] 2026-12-17 — Controle e HUD (ver CLAUDE.md, seção de 17/12): analógico lido como vetor (`GamepadFeel.cs`), inventário pelo controle com Alt marcado e aperto guardado durante o passo, rótulos do controle com botões de toque, menu do elevador com cima/baixo, efeitos gráficos navegáveis pelo controle (`FormNavigation.cs`), Jorda purificando os itens certos, som de negativa no equipamento amaldiçoado, Barry 200 G e retrato 4, itens atrás dos monstros, marcas do minimapa, XP prata e MP cheio escuro. Compilado; `Validation/ButtonsOffGamepad/After.cs` PASS. Conferir em partida com controle. Golpe diagonal que sumia com mistura de magia corrigido (`CanStrike` no alvo da frente); conferir em partida no 1º andar com o Kewne. (Claude)
+- [needs test] 2026-12-17 — Supersamplagem/bloom/efeitos: os 7 itens de `Documentation/PostEffectsReview20261217.md` aplicados (feature, shader, `UrpRenderScale`, `TowerGameController.WaterView.cs`). `Validation/PostFx/Validate.cs` OK. Conferir em Play/WebGL: bloom liso em 240p, bordas com névoa/oclusão em movimento, água ao entrar na tela, FPS com HDR de 64 bits. Bloco claro no canto da água corrigido (`SceneCopyPass`). Não rodar `Validation/PostFx/Measure.cs` (derrubou o Editor). (Claude)
 - [open] 2026-12-17 — Revisão de performance em áreas novas: `Documentation/PerformanceReview20261217.md`. Único candidato: a cidade é desenhada inteira sempre (111 desenhos por quadro; dividida, ~42). Sem ganho no PC; medir em celular antes de mexer. Perto da fonte o protótipo mudou a imagem, causa não investigada. Nada alterado no jogo. (Claude)
 - [needs test] 2026-12-17 — Fractal da torre a 30 imagens/s em faixas (`BakeFractal`). `Validation/MobileGc/FractalBands.cs` PASS. Conferir em partida se o giro do fundo continua suave num monitor de 144 Hz; a taxa é `FractalImageRate`. No celular, uma imagem por andar girada no shader (`ShowStillFractal`): conferir num aparelho nitidez e a demora ao trocar de andar. (Claude)
 - [needs test] 2026-12-17 — Turno da torre com 87% menos alocações (Core `ResolveTurn` + planejamento) e liberação de assets atrás do fade (`TowerGameController.AssetUnload.cs`). `Validation/TurnCost` e `Validation/SessionLeaks` PASS. Conferir em partida/WebGL: entrar e sair de 6+ prédios e voltar da torre sem nada cinza, se a tela preta ficou longa no celular, e se andares/armadilhas de terreno e a cidade (pontes, cerca, poço, janela da Cherrl) estão iguais depois da montagem otimizada (`RetailFacesOf`, `TownMeshScratch`). (Claude)
@@ -1746,8 +1748,13 @@ Remaining (do not certify all game text or no clipping): shared2choice rows are 
 
 - [needs test] 2026-12-16 — Paleta espectral azul reutilizável no `RetailTownResidentSpriteView`, aplicável ao banco HD `gy` (Guy) sem editar atlas: modo 3 de `AzureResidentCostume` + opacidade configurável (padrão .62), restaura a cor original quando desligada e persiste na troca de frame. Nenhuma cena/personagem foi ativada globalmente porque não foi especificado um evento. CODE_INDEX regenerado; `git diff --check` passou. Graphify falhou (`uv trampoline failed to canonicalize script path`); Unity Editor/CLI não acessíveis, sem preview/compilação. Próximo: ativar `SetSpectralPalette(true)` no evento/instância pretendido para Guy e revisar a aparência nos estilos Classic/Redesigned. (Codex)
 
+- [complete] Fur HD com vestido do retrato instalada. 41 quadros, Validation em ArtExperiments/FurPortraitDress/Validate.cs, 544 amostras no Unity. pool_far intacto.
+
+ 
+- [complete] Mia HD cidade e piscina instaladas. ArtExperiments/MiaHD-Prep/preview.html e Validate.cs, 864 amostras no Editor. (Codex 2026-12-18)
+
 <!-- workflow:5df2d1270aaecad56e4b -->
-- [complete] Árvore noroeste em quatro estágios (2026-12-17T17:09:28-03:00)
-  - Onde parou: TowerTreeMesh, TowerTree, Camera. Medidas Classic/HD conferidas, 26 PASS, Validation/TowerTree/stages.png.
-  - Próximo passo: Conferir câmera em percurso na cidade. Passagem continua visual.
+- [complete] Refazer Tio criança e fazendeiro HD (2026-12-18T17:01:02-03:00)
+  - Onde parou: 84 quadros instalados em ozisan, nouhuko, miru e kiku. ArtExperiments/ResidentsV3, Unity 1536 amostras PASS
+  - Próximo passo: Concluído no Editor. Conferência opcional em partida.
 <!-- /workflow:5df2d1270aaecad56e4b -->

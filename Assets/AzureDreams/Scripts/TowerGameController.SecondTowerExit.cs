@@ -70,6 +70,7 @@ namespace AzureDreamsReimagined
             {
                 string label = i == count - 1 ? T("Cancel", "Cancelar") :
                     i == 0 && (CanAscendFromFloor || AtSecondTowerTop) ? T("Go up", "Subir") : T("Leave tower", "Sair da torre");
+                if (i == _secondTowerElevatorSelection) label = WithInteractHint(label, label);
                 if (HudFormButton(row, label, i == _secondTowerElevatorSelection, confirmSound: false))
                 { SelectSecondTowerElevatorOption(i); break; }
                 row.y += 36f;

@@ -1,6 +1,6 @@
 {
   "assembly": "Assets/Plugins/AzureDreams.Core.dll",
-  "sha256": "a951877342a722da719238da2b75cf9126d4cc4811f658b0cd88916d7c355945",
+  "sha256": "b681b051b0771ef9e93c3f04a79e589cf8afb574b25e9c4315776d76f52f95f6",
   "framework": "netstandard2.1",
   "build_property": "UnityPort=true",
   "excluded": [
@@ -9,10 +9,10 @@
   ],
   "sources": {
     "ActorFlags.cs": "f9eaa63df993adde0b0c101ac53dcf3a516db2755466b6c7f27531b297fc7e07",
-    "ActorRecord.cs": "dcfb1fb4739748321bd92361fd821561b840d77d20f2ab3d397094372d185d1b",
+    "ActorRecord.cs": "f4ce7d7432c232c49cd5c17df4a2856937865881042aedbdd8790baf3600ce4b",
     "ActorStatusEffects.cs": "7f00c3a5fcf67dcee15a75590d41de823bd4bc3f5bb050d8b4c1be9494eafc25",
     "AudioSystem.cs": "6c8eed21245d15263ace058e46141d09c8356c9a2080be0d7fafac65f7b98362",
-    "Combat.cs": "275cd7c32ca76b2657c5121d8c101c4ee9d1b408e7f77c62dd042b66badc07c9",
+    "Combat.cs": "f7ad62af55deb2150c96cd42e7ac7f476f93c7a2a27337152faa9163216ddeaa",
     "DirStep.cs": "b8fd1fb0cdea5c2d98f867439e7a85d6d4ea0d8e22eb329dc7e6fdbd3a17cbe6",
     "DungeonGenerator.cs": "ec33c7dfd8535d28701df9aa21ddbf7af64fb1aa1db72143a99a6d5530c2be34",
     "DungeonItemEntry.cs": "07643f26ad0820afd5e717d98b444649547ad23d7bb40490c589cec3102f26af",

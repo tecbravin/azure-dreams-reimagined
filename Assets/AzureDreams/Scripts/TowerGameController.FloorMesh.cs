@@ -204,6 +204,11 @@ namespace AzureDreamsReimagined
                 foreach (var sprite in _closeBagFrames) if (sprite) Destroy(sprite);
             ReleaseElevatorSprites();
             if (_streamedElevatorSheet) Destroy(_streamedElevatorSheet);
+            if (_elementalWallMaterial) Destroy(_elementalWallMaterial);
+            if (_wallMesh) Destroy(_wallMesh);
+            if (_spellShapeMaterial) Destroy(_spellShapeMaterial);
+            foreach (var shape in _spellShapes) if (shape.Geometry) Destroy(shape.Geometry);
+            _spellShapes.Clear();
             if (_spellOrbSprite) Destroy(_spellOrbSprite);
             if (_spellOrbTexture) Destroy(_spellOrbTexture);
             if (_softOrbSprite) Destroy(_softOrbSprite);
