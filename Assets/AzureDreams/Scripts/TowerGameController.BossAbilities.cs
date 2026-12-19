@@ -141,9 +141,166 @@ namespace AzureDreamsReimagined
             return true;
         }
 
+        private const int ChargeRange = 5;
+        private readonly SpriteRenderer[] _chargeWarnings = new SpriteRenderer[ChargeRange];
+        private ActorRecord _chargingNyuel, _runningNyuel;
+        private Vector2Int _chargeImpact;
+        private Vector2Int _chargeFrom, _chargeStep;
+        private int _chargeLength, _chargeTurn;
+        private int _nextRoar, _nextSwap;
+        private readonly HashSet<ActorRecord> _bossCopies = new();
+
+        private void ClearNyuelCharge()
+        {
+            for (int i = 0; i < _chargeLength; i++)
+            {
+                if (_chargeWarnings[i]) RemoveGenerated(_chargeWarnings[i].gameObject);
+                _chargeWarnings[i] = null;
+            }
+            _chargingNyuel = null;
+            _chargeLength = 0;
+        }
+
+        private bool ChargePassage(Vector2Int cell, Vector2Int step)
+        {
+            if (!CanTowerStep(cell, step)) return false;
+            int index = CreatureAt(cell + step);
+            return index < 0 || _creatures[index].Actor.Species != RockSpecies;
+        }
+
+        private bool MarkNyuelCharge(CreatureState boss, Vector2Int target)
+        {
+            int distance = TileDistance(boss.Cell, target);
+            if (distance is < 1 or > ChargeRange || !IsAligned(boss.Cell, target) ||
+                boss.Actor.MpRaw < 512 || IsHeldByVine(boss.Actor) || IsSacredTile(target)) return false;
+            var step = (target - boss.Cell) / distance;
+            int length = 0;
+            while (length < ChargeRange && ChargePassage(boss.Cell + step * length, step)) length++;
+            if (length < distance || !QueueSpeciesAbility(boss.Actor, boss.View, step, 2, 0x80C, true, null)) return false;
+            _chargingNyuel = boss.Actor;
+            _chargeTurn = _completedTowerTurns;
+            _chargeFrom = boss.Cell;
+            _chargeStep = step;
+            _chargeLength = length;
+            for (int i = 0; i < length; i++)
+                _chargeWarnings[i] = RainMarker(boss.Cell + step * (i + 1));
+            AddSpeciesMessage(T("Nyuel is preparing to charge!", "Nyuel está preparando uma investida!"));
+            return true;
+        }
+
+        // Resolve after ordinary movement so an occupied destination cannot be shared.
+        private void RunNyuelCharge()
+        {
+            var actor = _chargingNyuel;
+            if (actor == null || _completedTowerTurns <= _chargeTurn) return;
+            int index = CreatureIndexOf(actor);
+            if (index >= 0 && actor.Hp > 0 && _creatures[index].Cell == _chargeFrom &&
+                !IsHeldByVine(actor) && _creatureDamage.ForTarget(index) < _creatures[index].Health)
+            {
+                var boss = _creatures[index];
+                var cell = _chargeFrom;
+                var landing = cell;
+                for (int i = 0; i < _chargeLength && ChargePassage(cell, _chargeStep); i++)
+                {
+                    cell += _chargeStep;
+                    if (IsSacredTile(cell)) continue;
+                    if (!TryActorAt(cell, actor, out var victim))
+                    {
+                        if (cell != _stairCell) landing = cell;
+                        continue;
+                    }
+                    if (victim.Hp == 0) continue;
+                    if (victim != _playerActor && victim != _familiarActor && victim != _blueCollarAlly?.Actor)
+                    {
+                        StrikeBystander(boss, cell);
+                        continue;
+                    }
+                    int damage = WithItemCombatEffects(actor, actor.CurrentAttack, victim, boss.Cell, cell);
+                    if (victim == _playerActor) _pendingPlayerDamage += damage;
+                    else if (victim == _familiarActor) _pendingFamiliarDamage += damage;
+                    else _pendingBlueCollarDamage += damage;
+                    RecordTowerHit(actor, victim, damage, needsActiveFamiliar: victim == _familiarActor);
+                    QueueKrakenShock(actor, victim, damage);
+                    QueueViperAttackDown(actor, victim, damage);
+                }
+                if (cell != _chargeFrom)
+                {
+                    _runningNyuel = actor;
+                    _chargeImpact = cell;
+                    _specialPresentationDuration = Mathf.Max(_specialPresentationDuration,
+                        .12f + .035f * TileDistance(_chargeFrom, cell));
+                }
+                SetActorCell(actor, landing);
+                boss.Cell = landing;
+                _creatures[index] = boss;
+                PlayRetailSound(RetailSfx.MonsterAttack);
+                AddSpeciesMessage(T("Nyuel charged!", "Nyuel avançou!"));
+            }
+            ClearNyuelCharge();
+        }
+
+        private bool TryBossRoar(CreatureState boss)
+        {
+            if (_completedTowerTurns < _nextRoar) return false;
+            bool InRange(ActorRecord actor, Vector2Int cell) =>
+                actor != null && actor.Hp > 0 && TileDistance(boss.Cell, cell) <= 4;
+            bool koh = InRange(_playerActor, _playerCell);
+            bool red = _familiar && InRange(_familiarActor, _familiarCell);
+            bool blue = _blueCollarAlly?.View && InRange(_blueCollarAlly.Actor, _blueCollarAlly.Cell);
+            if (!koh && !red && !blue) return false;
+            _nextRoar = _completedTowerTurns + 7;
+            QueueMonsterSpriteAction(boss.View, _playerCell - boss.Cell, casting: true);
+            _pendingSpeciesEffects.Add((boss.Actor, () =>
+            {
+                AddSpeciesMessage(T("Pulunpa used Fierce Roar!", "Pulunpa usou Rugido Feroz!"));
+                if (koh) RoarAt(_playerActor);
+                if (red && _familiar) RoarAt(_familiarActor);
+                if (blue && _blueCollarAlly?.View) RoarAt(_blueCollarAlly.Actor);
+            }));
+            return true;
+        }
+
+        private void RoarAt(ActorRecord target)
+        {
+            if (target == null || target.Hp == 0) return;
+            string name = TowerCombatName(target);
+            _statusShruggedOff = false;
+            if (RollActorRange(100) < 40 && InflictSpeciesStatus(target, StatusId.CONFUSION, SpeciesStatusTurns))
+                AddSpeciesMessage(T($"{name} is confused!", $"{name} ficou em confusão!"));
+            else if (!_statusShruggedOff) AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
+        }
+
+        private bool TryManoevaSwap(CreatureState boss)
+        {
+            if (_completedTowerTurns < _nextSwap || _bossCopies.Count == 0) return false;
+            ActorRecord partner = null;
+            int count = 0;
+            foreach (var copy in _creatures)
+                if (copy.Health > 0 && copy.Actor.Hp > 0 && _bossCopies.Contains(copy.Actor) &&
+                    RollActorRange(++count) == 0) partner = copy.Actor;
+            if (partner == null) return false;
+            _pendingSpeciesEffects.Add((boss.Actor, () =>
+            {
+                if (partner.Hp == 0 || !TryActorCell(partner, out var to) || !TryActorCell(boss.Actor, out var from)) return;
+                RevertManoevaDisguise(boss.Actor);
+                RevertManoevaDisguise(partner);
+                PlaceActorAt(boss.Actor, to);
+                PlaceActorAt(partner, from);
+                _nextSwap = _completedTowerTurns + 5;
+                SpawnFx(_fxMagic, CellPosition(from));
+                SpawnFx(_fxMagic, CellPosition(to));
+                PlayRetailSound((RetailSfx)0x705);
+                AddSpeciesMessage(T("Manoeva swapped places with a copy!", "Manoeva trocou de lugar com uma cópia!"));
+            }));
+            return true;
+        }
+
         private void ResetBossAbilities()
         {
             _pendingSpineWalls.Clear();
+            ClearNyuelCharge();
+            _nextRoar = _nextSwap = 0;
+            _bossCopies.Clear();
             _vines.Clear();
             _vineHolds.Clear(); // the views belong to the floor and go with it
         }
@@ -156,6 +313,7 @@ namespace AzureDreamsReimagined
             {
                 var candidate = cell + step;
                 if (!InsideMap(candidate) || _walls.Contains(candidate) || _npcCells.Contains(candidate) || candidate == _stairCell ||
+                    (_blueCollarAlly?.View && candidate == _blueCollarAlly.Cell) ||
                     BellCellOccupied(candidate) || _towerItemTraps?.GetItemAt(candidate) != null) continue;
                 return candidate;
             }
@@ -174,9 +332,10 @@ namespace AzureDreamsReimagined
             for (; made < ManoevaBossCopies && _creatures.Count < SpeciesSpawnLimit; made++)
             {
                 if (FindManoevaCopyCell(cell) is not { } open) break;
-                SpawnManagedCreature(open, MonsterSpecies.MANOEVA, levelOverride: boss.Level, allowSpawnSleep: false,
-                    paletteOverride: _floorBoss?.Palette ?? MonsterPaletteVariant.Enemy);
+                if (!SpawnManagedCreature(open, MonsterSpecies.MANOEVA, levelOverride: boss.Level, allowSpawnSleep: false,
+                    paletteOverride: _floorBoss?.Palette ?? MonsterPaletteVariant.Enemy)) break;
                 var copy = _creatures[^1];
+                _bossCopies.Add(copy.Actor);
                 copy.Health = Mathf.Max(1, left / 2);
                 copy.Actor.Hp = StatByte(copy.Health);
                 _creatures[^1] = copy;

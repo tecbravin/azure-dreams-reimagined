@@ -30,8 +30,8 @@ namespace AzureDreamsReimagined
         private readonly List<(int Index, DungeonItemEntry Item)> _itemTargets = new();
         private int _itemTargetSelection;
         private Vector2 _itemTargetScroll;
-        private const float ItemTargetRowHeight = 28f;
-        private float ItemTargetListHeight => Mathf.Min(6, _itemTargets.Count) * ItemTargetRowHeight;
+        private const float ItemTargetRowHeight = 46f;
+        private float _itemTargetListHeight;
 
         private void OpenItemTargetPicker(int sourceIndex, Vector2Int? groundCell, ItemTargetMode mode)
         {
@@ -82,7 +82,7 @@ namespace AzureDreamsReimagined
             {
                 _itemTargetSelection = Mathf.Clamp(_itemTargetSelection + delta, 0, _itemTargets.Count - 1);
                 float top = _itemTargetSelection * ItemTargetRowHeight;
-                _itemTargetScroll.y = Mathf.Clamp(_itemTargetScroll.y, top + ItemTargetRowHeight - ItemTargetListHeight, top);
+                _itemTargetScroll.y = Mathf.Clamp(_itemTargetScroll.y, top + ItemTargetRowHeight - _itemTargetListHeight, top);
             }
             if (_interact?.WasPressedThisFrame() == true) ConfirmItemTarget(_itemTargetSelection);
             return true;
@@ -104,10 +104,6 @@ namespace AzureDreamsReimagined
 
         private void DrawItemTargetPicker(float width, float height)
         {
-            float panelWidth = Mathf.Min(360f, width - 24f);
-            float panelHeight = ItemTargetListHeight + 68f;
-            var panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f, panelWidth, panelHeight);
-            DrawDialogueFrame(panel);
             var mode = _itemTargetSource.Value.Mode;
             string title = mode switch
             {
@@ -115,36 +111,52 @@ namespace AzureDreamsReimagined
                 ItemTargetMode.Identify => T("Choose an item to identify", "Escolha um item para identificar"),
                 _ => T("Choose a magic ball", "Escolha uma bola de cristal")
             };
-            DrawInventoryText(new Rect(panel.x + 10f, panel.y + 6f, panel.width - 20f, 24f), title, _bodyStyle);
-            var viewport = new Rect(panel.x + 10f, panel.y + 31f, panel.width - 20f, ItemTargetListHeight);
+            float panelWidth = Mathf.Min(560f, width - 24f);
+            float innerWidth = panelWidth - 28f;
+            var header = InventoryFitStyle(_bodyStyle, _bodyStyle.fontSize, true);
+            float titleHeight = Mathf.Max(36f, CachedTextHeight(header, title, innerWidth) + 10f);
+            float fixedHeight = 28f + titleHeight + 52f;
+            int rows = Mathf.Clamp(Mathf.FloorToInt((height - fixedHeight - 24f) / ItemTargetRowHeight), 1, 6);
+            _itemTargetListHeight = Mathf.Min(rows, _itemTargets.Count) * ItemTargetRowHeight;
+            float panelHeight = fixedHeight + _itemTargetListHeight;
+            var panel = new Rect((width - panelWidth) * .5f, (height - panelHeight) * .5f, panelWidth, panelHeight);
+            DrawDialogueFrame(panel);
+            DrawInventoryText(new Rect(panel.x + 14f, panel.y + 14f, innerWidth, titleHeight), title, header);
+            var viewport = new Rect(panel.x + 14f, panel.y + 14f + titleHeight, innerWidth, _itemTargetListHeight);
             // Own row list instead of GUI.BeginScrollView, so the labels stay crisp (HudForm.cs).
             BeginHudForm(viewport, _itemTargetScroll.y, _itemTargets.Count * ItemTargetRowHeight);
             int clicked = -1;
             for (int i = 0; i < _itemTargets.Count; i++)
             {
                 if (!HudFormRow(ItemTargetRowHeight, out var row, gap: 0f)) continue;
-                row.height -= 2f;
+                row.height -= 4f;
                 var item = _itemTargets[i].Item;
                 bool focused = i == _itemTargetSelection;
                 if (focused) DrawInventoryFocusBand(row);
                 string label = mode == ItemTargetMode.Restore
                     ? ReserveForRow(_itemTargets[i].Index)?.Name ?? FamiliarDisplayName
                     : InventoryItemName(item);
-                if (mode == ItemTargetMode.Recharge) label += "  " + BallChargeText(item);
                 if (Event.current.type == EventType.Repaint)
                 {
-                    var icon = new Rect(row.x + 4f, row.center.y - 10f, 20f, 20f);
+                    var icon = new Rect(row.x + 28f, row.center.y - 12f, 24f, 24f);
                     if (mode != ItemTargetMode.Restore) DrawInventoryItemIcon(icon, item);
                     else if (_hatchedEggInventoryIcon) GUI.DrawTexture(icon, _hatchedEggInventoryIcon, ScaleMode.ScaleToFit);
                 }
                 if (focused) DrawInventoryFocusMarker(row);
                 var text = row;
-                text.xMin += 28f;
-                DrawInventoryText(text, label, InventoryNameStyle(item));
+                text.xMin += 58f;
+                if (mode == ItemTargetMode.Recharge)
+                {
+                    var charges = text;
+                    charges.xMin = text.xMax - Mathf.Min(160f, text.width * .35f);
+                    text.xMax = charges.xMin - 8f;
+                    DrawInventoryFittedText(charges, BallChargeText(item), _bodyStyle);
+                }
+                DrawInventoryFittedText(text, label, InventoryNameStyle(item));
                 if (CrispButton(row, GUIContent.none, GUIStyle.none)) clicked = i;
             }
             _itemTargetScroll.y = EndHudForm(out _, ItemTargetRowHeight);
-            if (DrawInventoryButton(new Rect(viewport.x, viewport.yMax + 5f, viewport.width, 25f), T("Cancel", "Cancelar")))
+            if (DrawInventoryFittedButton(new Rect(viewport.x, viewport.yMax + 10f, viewport.width, 42f), T("Cancel", "Cancelar")))
                 _itemTargetSource = null;
             else if (clicked >= 0) ConfirmItemTarget(clicked);
         }
@@ -425,10 +437,7 @@ namespace AzureDreamsReimagined
                         T("E: Familiar actions", "E: Ações do familiar"));
                 else if (selected != null)
                     DrawInventoryParagraph(new Rect(description.x + 10f, description.y + 6f, description.width - 20f, description.height - 12f - WindowDesignSystem.Footer),
-                        ItemDescription(selected) + (selected.Kind == ItemKind.Ball && !SecondTowerItems.IsUnknown(selected) ?
-                            "  " + BallChargeText(selected) + (selected.Param >= 10
-                                ? T(" · A familiar learns it at Lv. ", " · Um familiar aprende no nív. ") + BallSpellLevel(selected.Param)
-                                : "") : ""));
+                        InventoryDescription(selected));
             }
 
             int actorRow = _familiarStatus ? SelectedRawIndex : InventoryActorRow(_inventoryActorSlot);
@@ -1009,11 +1018,17 @@ namespace AzureDreamsReimagined
         private Texture2D KohHastePortrait() => !AssetMode.IsClassic && KohStatusFace() == 10
             ? FamiliarStatusTexture("Tower/StatusPortraits/portrait_koh_haste") : null;
 
+        private string InventoryDescription(DungeonItemEntry item) =>
+            ItemDescription(item) + (item.Kind == ItemKind.Ball && !SecondTowerItems.IsUnknown(item) ?
+            "  " + BallChargeText(item) + (item.Param >= 10
+                ? T(" · A familiar learns it at Lv. ", " · Um familiar aprende no nív. ") + BallSpellLevel(item.Param)
+                : "") : "");
+
         private string ItemDescription(DungeonItemEntry item)
         {
             if (Inventory.IsUnrevealedEquipment(item))
                 return T("The properties of this equipment are unknown.", "As propriedades deste equipamento são desconhecidas.");
-            if (SecondTowerItems.IsUnknown(item))
+            if (IsUnidentifiedItem(item))
                 return T("An unidentified item. Use it or look at it through Truth Glasses to learn what it is.",
                     "Um item não identificado. Use-o ou examine-o com os Óculos da Verdade para descobrir o que é.");
             var text = InventoryText.Find(item);

@@ -92,7 +92,7 @@ namespace AzureDreamsReimagined
 
         private static bool IsDirectionalSpecies(ActorRecord actor) =>
             actor != null && (MonsterSpecies)actor.Species is MonsterSpecies.VOLCANO or MonsterSpecies.GLACIER or
-                MonsterSpecies.DREAMIN or MonsterSpecies.ZU or MonsterSpecies.MANDARA or MonsterSpecies.NOISE or
+                MonsterSpecies.BLUME or MonsterSpecies.DREAMIN or MonsterSpecies.ZU or MonsterSpecies.MANDARA or MonsterSpecies.NOISE or
                 MonsterSpecies.CYCLONE or MonsterSpecies.SABER or MonsterSpecies.SNOWMAN or MonsterSpecies.WEADOG or
                 MonsterSpecies.GOLEM or MonsterSpecies.TYRANT or MonsterSpecies.KILLER;
 
@@ -102,6 +102,7 @@ namespace AzureDreamsReimagined
             return (MonsterSpecies)actor.Species switch
             {
                 MonsterSpecies.VOLCANO => CanCreateRockAt(from, direction),
+                MonsterSpecies.BLUME => BlumeTarget(from, direction) != null,
                 MonsterSpecies.GLACIER => IceBoulderStep(from, direction),
                 _ => true
             };
@@ -116,6 +117,10 @@ namespace AzureDreamsReimagined
             {
                 case MonsterSpecies.GLACIER:
                     used = QueueIceBoulder(actor, view, from, direction);
+                    break;
+                case MonsterSpecies.BLUME:
+                    var enemy = BlumeTarget(from, direction);
+                    used = enemy != null && QueueBrainwash(actor, view, direction, enemy, recruit: true);
                     break;
                 case MonsterSpecies.DREAMIN:
                     used = QueueHypnosis(actor, view, from, direction, FirstActorAlong(actor, from, direction, HypnosisRange));
@@ -295,16 +300,44 @@ namespace AzureDreamsReimagined
             });
 
         // Lavagem cerebral: rand % sorte do alvo + nivel/4 >= 48.
-        private bool QueueBrainwash(ActorRecord caster, GameObject view, Vector2Int direction, ActorRecord target)
+        private ActorRecord BlumeTarget(Vector2Int from, Vector2Int direction)
+        {
+            var cell = from + direction;
+            int index = CreatureAt(cell);
+            if (index < 0 || !CanStrike(from, cell)) return null;
+            var creature = _creatures[index];
+            var actor = creature.Actor;
+            // Keep scripted actors, obstacles and tower bosses in their encounter.
+            return !creature.Boss && creature.Health > 0 && actor != null && actor.Hp > 0 &&
+                actor.Species < HolyScrollSpeciesLimit && !IsSubmerged(actor) ? actor : null;
+        }
+
+        // monster/blume/spawn_directional_particles_and_reset_actor.c spends 0x1000.
+        // actor/state/toggle_attacker_target_status_pair.c uses caster luck + level/4 and PLAYER_SIDE for 0x10.
+        private bool QueueBrainwash(ActorRecord caster, GameObject view, Vector2Int direction, ActorRecord target, bool recruit = false)
         {
             int bonus = caster.Level / 4;
             return QueueSpeciesAbility(caster, view, direction, 16, (int)RetailSfx.Spell, true, () =>
             {
                 if (target.Hp == 0) return;
-                int luck = TargetLuck(target);
+                int index = recruit ? CreatureIndexOf(target) : -1;
+                if (recruit && index < 0) return;
+                int luck = TargetLuck(recruit ? caster : target);
                 if ((luck > 0 ? RollSpawnRange(luck) : 0) + bonus < 48 ||
-                    !InflictSpeciesStatus(target, StatusId.BRAINWASH, SpeciesStatusTurns))
+                    !InflictSpeciesStatus(target, recruit ? StatusId.PLAYER_SIDE : StatusId.BRAINWASH, SpeciesStatusTurns))
                     AddSpeciesMessage(T($"{TowerCombatName(target)} resisted.", $"{TowerCombatName(target)} resistiu."));
+                else if (recruit)
+                {
+                    // Species callbacks run after indexed damage and deaths, before enemy planning.
+                    var creature = _creatures[index];
+                    _creatures.RemoveAt(index);
+                    _thrownEggs.Add(new ThrownEggAlly
+                    {
+                        Actor = target, Cell = creature.Cell, View = creature.View,
+                        OriginalEnemy = creature, Turns = int.MaxValue
+                    });
+                    AddSpeciesMessage(T($"{TowerCombatName(target)} joined your side!", $"{TowerCombatName(target)} passou para o seu lado!"));
+                }
                 else
                     AddSpeciesMessage(T($"{TowerCombatName(target)} was brainwashed!",
                         $"{TowerCombatName(target)} sofreu lavagem cerebral!"));

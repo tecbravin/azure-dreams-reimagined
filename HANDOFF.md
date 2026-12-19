@@ -1754,7 +1754,7 @@ Remaining (do not certify all game text or no clipping): shared2choice rows are 
 - [complete] Mia HD cidade e piscina instaladas. ArtExperiments/MiaHD-Prep/preview.html e Validate.cs, 864 amostras no Editor. (Codex 2026-12-18)
 
 <!-- workflow:5df2d1270aaecad56e4b -->
-- [complete] Refazer Tio criança e fazendeiro HD (2026-12-18T17:01:02-03:00)
-  - Onde parou: 84 quadros instalados em ozisan, nouhuko, miru e kiku. ArtExperiments/ResidentsV3, Unity 1536 amostras PASS
-  - Próximo passo: Concluído no Editor. Conferência opcional em partida.
+- [complete] Mix Magic por magia e área (2026-12-18T23:12:55-03:00)
+  - Onde parou: Validation/SpellCommands/Effects.cs 102 casos PASS e Validate.cs PASS no Editor parado. Documentation/FamiliarMagic.md atualizado. Sem alteração de runtime.
+  - Próximo passo: Concluído. Sem Play ou comparação em emulador.
 <!-- /workflow:5df2d1270aaecad56e4b -->

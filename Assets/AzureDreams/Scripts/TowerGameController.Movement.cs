@@ -423,6 +423,7 @@ namespace AzureDreamsReimagined
             _pendingSpineWalls.Clear();
             _pendingEnemyThefts.Clear();
             _thiefFollowUps.Clear();
+            _runningNyuel = null;
             _thiefMidCells.Clear();
             Vector2Int? reservedPushCell = yieldingDestination ??
                 (pushedActor == null ? (Vector2Int?)null : _playerCell + pushStep * 2);
@@ -518,6 +519,31 @@ namespace AzureDreamsReimagined
                 }
                 bool ableToChoose = !skipsAction && !IsFrog(cs.Actor) && !fleeing && !carryingStolenItem &&
                     !IsSubmerged(cs.Actor);
+                if (cs.Boss && _towerActionPhase == TowerActionPhase.Monsters)
+                {
+                    bool ready = ableToChoose && !confused && !blind;
+                    if (cs.Actor == _chargingNyuel)
+                    {
+                        // MP was paid at wind-up, including when it spent the last two points.
+                        if (ItemImmobilized(cs.Actor) || IsFrog(cs.Actor) || confused || blind ||
+                            IsSubmerged(cs.Actor) || SlowBlocksAction(cs.Actor))
+                            ClearNyuelCharge();
+                        AddIntent(cs.Actor, Vector2Int.zero, CoreTurns.PriorityMonster);
+                        continue;
+                    }
+                    if (ready && ((MonsterSpecies)cs.Actor.Species switch
+                    {
+                        MonsterSpecies.NYUEL => (hasTarget || aware) &&
+                            MarkNyuelCharge(cs, hasTarget ? targetCell : kohActedCell),
+                        MonsterSpecies.PULUNPA => TryBossRoar(cs),
+                        MonsterSpecies.MANOEVA => TryManoevaSwap(cs),
+                        _ => false
+                    }))
+                    {
+                        AddIntent(cs.Actor, Vector2Int.zero, CoreTurns.PriorityMonster);
+                        continue;
+                    }
+                }
                 if (ableToChoose && !blind && !confused && cs.Boss &&
                     cs.Actor.Species == (byte)MonsterSpecies.IFRIT && TryRainFire(cs, kohActedCell))
                 {
@@ -822,6 +848,8 @@ namespace AzureDreamsReimagined
                 if (_familiarCell != next) RevertManoevaDisguise(_familiarActor);
                 _familiarCell = next;
             }
+            if (_chargingNyuel != null && !TryActorCell(_chargingNyuel, out _)) ClearNyuelCharge();
+            if (_towerActionPhase == TowerActionPhase.Monsters) RunNyuelCharge();
             if (_jumpBlue) _jumpBlue = JumpSnowman(_snowBlue);
             if (_jumpRed) _jumpRed = JumpSnowman(_snowRed);
             _familiarActsAfterKoh = delayFamiliarCommand;
@@ -1370,6 +1398,8 @@ namespace AzureDreamsReimagined
                     if (_floor == TowerFloorRules.BeldoFloor && creature.Actor.Species == (byte)BeldoBossSpecies)
                         defeatedBeldo = true;
                 }
+                if (creature.Actor == _chargingNyuel) ClearNyuelCharge();
+                _bossCopies.Remove(creature.Actor);
                 if (!KeepGuyForFarewell(creature)) RetireTowerHitView(creature.View);
                 _creatures.RemoveAt(ci);
             }

@@ -113,19 +113,34 @@ namespace AzureDreamsReimagined
 
         private string MasterServicesPrompt()
         {
-            return T("My stock has been low for some time on familiars.\nI’m especially interested in the eggs, I’ll offer a lot more for them.",
-                "Meu estoque de familiares está baixo há algum tempo.\nTenho interesse especial em ovos e vou oferecer muito mais por eles.");
+            return T("I buy eggs for half their purchase price.",
+                "Pago pelos ovos metade do preço de compra.");
+        }
+
+        private void EnsureMonsterShopData()
+        {
+            if (_monsterShopData == null)
+            {
+                var text = AssetMode.Load<TextAsset>("Town/Retail/monster_shop");
+                if (text) _monsterShopData = JsonUtility.FromJson<MonsterShopData>(text.text);
+            }
+        }
+
+        private EggPrice FindShopEgg(DungeonItemEntry item)
+        {
+            if (item.Kind != RetailEggKind) return null;
+            EnsureMonsterShopData();
+            if (_monsterShopData?.eggs != null)
+                foreach (var row in _monsterShopData.eggs)
+                    if (row.id == item.Subtype && row.sell > 0) return row;
+            return null;
         }
 
         private void SetupMonsterShop()
         {
             ResetMonsterShop();
             if (!InMonsterShop) return;
-            if (_monsterShopData == null)
-            {
-                var text = AssetMode.Load<TextAsset>("Town/Retail/monster_shop");
-                if (text) _monsterShopData = JsonUtility.FromJson<MonsterShopData>(text.text);
-            }
+            EnsureMonsterShopData();
             int hunterNumber = 0;
             foreach (var npc in _townPeople)
             {
@@ -237,11 +252,9 @@ namespace AzureDreamsReimagined
 
         private EggOffer MonsterShopOffer(int index, DungeonItemEntry item)
         {
-            if (item.Kind == RetailEggKind && _monsterShopData?.eggs != null)
-                foreach (var row in _monsterShopData.eggs)
-                    if (row.id == item.Subtype && row.sell > 0)
-                        return new EggOffer(index, item.Kind, item.Subtype, T(row.name, null), row.sell);
-            return new EggOffer(index, item.Kind, item.Subtype, InventoryItemName(item), CurrentItemResalePrice(item));
+            var egg = FindShopEgg(item);
+            return new EggOffer(index, item.Kind, item.Subtype, egg == null ? InventoryItemName(item) : T(egg.name, null),
+                CurrentItemResalePrice(item));
         }
 
         private static int PurchasePrice(EggPrice egg) => 2 * egg.sell;

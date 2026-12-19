@@ -31,6 +31,7 @@ namespace AzureDreamsReimagined
             MonsterSpecies.U_BOAT => IsSubmerged(actor) ? T("Surface", "Emergir") : T("Dive", "Mergulhar"),
             MonsterSpecies.VOLCANO => T("Create Rock", "Criar pedra"),
             MonsterSpecies.GLACIER => T("Ice Boulder", "Bloco de gelo"),
+            MonsterSpecies.BLUME => T("Brainwash", "Lavagem cerebral"),
             MonsterSpecies.DREAMIN => T("Hypnosis", "Hipnose"),
             MonsterSpecies.ZU => T("Bark", "Latir"),
             MonsterSpecies.MANDARA => T("Spin", "Girar alvo"),

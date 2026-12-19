@@ -933,6 +933,33 @@ namespace AzureDreamsReimagined
             { new(114,107), new(121,126) }
         };
 
+        // Left wrist anchors in the 3x attack cels (192px, top-left origin).
+        private static readonly Vector2[,] AttackShieldGloves =
+        {
+            { new(113, 111), new(110, 131) },
+            { new(116, 116), new(115, 115) },
+            { new(110, 114), new(123, 111) },
+            { new(92, 115), new(75, 118) },
+            { new(84, 112), new(85, 110) }
+        };
+
+        private void PlaceAttackShield(SpriteRenderer hand, int facingRow)
+        {
+            int row = _shownAttack / 3;
+            bool follow = _shownAttack % 3 == 2;
+            var point = AttackShieldGloves[row, follow ? 1 : 0];
+            point.y = 192 - point.y;
+            var anchor = point / (RetailPixelsPerUnit * 3f) - _renderer.sprite.pivot / _renderer.sprite.pixelsPerUnit;
+            var grip = ShieldGrip[facingRow];
+            grip.y = HdStaticWeaponCellSize - grip.y;
+            var handle = grip / HdKohWeaponPixelsPerUnit - hand.sprite.pivot / hand.sprite.pixelsPerUnit;
+            hand.flipX = _renderer.flipX;
+            if (hand.flipX) { anchor.x = -anchor.x; handle.x = -handle.x; }
+            hand.transform.localRotation = Quaternion.identity;
+            hand.transform.localPosition = anchor - handle;
+            hand.sortingOrder = _renderer.sortingOrder + (follow && row is 1 or 2 or 4 ? -1 : 1);
+        }
+
         private int _shownAttack = -1;
 
         private void PlaceAttackWeapon(SpriteRenderer hand, bool wand)
@@ -1000,6 +1027,11 @@ namespace AzureDreamsReimagined
                     // Match their pivots so the run-frame corrections do not move the
                     // hands away from the original equipment positions.
                     hand.transform.localScale = Vector3.one;
+                    if (striking && shield)
+                    {
+                        PlaceAttackShield(hand, facingRow);
+                        return;
+                    }
                     if (striking && !shield)
                     {
                         PlaceAttackWeapon(hand, wandFrame);

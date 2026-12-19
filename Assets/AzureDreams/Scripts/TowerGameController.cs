@@ -977,6 +977,8 @@ namespace AzureDreamsReimagined
         private void EnterTower()
         {
             ClearTowerActionBuffer();
+            // into_dn_door_jobs (door.c): reset sn_mam_pan_give on each tower entry.
+            TownRetailScriptFlags.CreatePersistent().ClearBit(WreathFruitGivenFlag);
             TownSaveVariables.SetBool(WreathFruitAvailable, true);
             TownSaveVariables.SetBool(WeedyFruitGivenKey, false);
             TownSaveVariables.Save();

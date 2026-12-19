@@ -98,9 +98,11 @@ namespace AzureDreamsReimagined
         private static byte[] _nativeResaleValues;
 
         // Every shop buys any carried item except equipped gear (owner, 2026-12-17): gear keeps
-        // Barry's prices, everything else the native resale table, and an item worth nothing sells for 1G.
+        // Barry's prices, eggs use half the shop purchase price, other items use the native resale table, and an item worth nothing sells for 1G.
         private int CurrentItemResalePrice(DungeonItemEntry item)
         {
+            var egg = FindShopEgg(item);
+            if (egg != null) return PurchasePrice(egg) / 2;
             int price = Inventory.IsGear(item) ? BarryResalePrice(item) : 0;
             if (price <= 0) price = NativeResalePrice(item);
             return Mathf.Max(1, price);

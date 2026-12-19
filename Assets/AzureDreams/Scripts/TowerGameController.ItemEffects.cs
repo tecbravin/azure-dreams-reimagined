@@ -45,7 +45,9 @@ namespace AzureDreamsReimagined
             public Vector2Int Cell;
             public ActorRecord Actor;
             public int Turns = 3;
+            public CreatureState? OriginalEnemy;
             public bool Salamander;
+            public SalamanderSpriteView SalamanderView;
         }
         private readonly List<ThrownEggAlly> _thrownEggs = new();
 
@@ -396,7 +398,8 @@ namespace AzureDreamsReimagined
             if (!prefab) prefab = MonsterPrefab(visualSpecies);
             summon.View = SpawnActor(prefab, summon.Cell, "Salamander - Fire Crystal",
                 species: (int)visualSpecies, palette: MonsterPaletteVariant.Fire);
-            summon.View.AddComponent<SalamanderSpriteView>().Initialize();
+            summon.SalamanderView = summon.View.AddComponent<SalamanderSpriteView>();
+            summon.SalamanderView.Initialize();
             ConfigureLocomotion(summon.View);
         }
 
@@ -1642,8 +1645,7 @@ namespace AzureDreamsReimagined
                     cell = ally.Cell + direction;
                     if (confused) target = CanStrike(ally.Cell, cell) ? CreatureAt(cell) : -1;
                     QueueMonsterSpriteAction(ally.View, direction);
-                    if (ally.Salamander && ally.View.TryGetComponent<SalamanderSpriteView>(out var salamander))
-                        salamander.PresentAttack(direction);
+                    if (ally.SalamanderView) ally.SalamanderView.PresentAttack(direction);
                     SpendMonsterMp(ally.Actor, 256);
                     if (target >= 0)
                         QueueCreatureDamage(ally.Actor, target, WithItemCombatEffects(ally.Actor, ally.Actor.CurrentAttack,
@@ -1669,6 +1671,7 @@ namespace AzureDreamsReimagined
                         next = extra;
                     ally.View.GetComponent<ActorLocomotionView>()?.FaceMonster(new Vector3(step.x, 0f, step.y));
                     ally.View.GetComponent<KewneSpriteView>()?.Face(step);
+                    if (ally.SalamanderView) ally.SalamanderView.Face(step);
                     ally.Cell = next;
                     ally.View.transform.position = CellPosition(next);
                     if (step != Vector2Int.zero)
@@ -1691,7 +1694,23 @@ namespace AzureDreamsReimagined
             }
             for (int i = _thrownEggs.Count - 1; i >= 0; i--)
             {
-                if (_thrownEggs[i].Turns > 0) continue;
+                var ally = _thrownEggs[i];
+                if (ally.OriginalEnemy is CreatureState enemy)
+                {
+                    if (ally.View && ally.Actor.Hp > 0)
+                    {
+                        if (Combat.HasStatus(ally.Actor, StatusId.PLAYER_SIDE)) continue;
+                        enemy.Cell = ally.Cell;
+                        enemy.Health = ally.Actor.Hp;
+                        _creatures.Add(enemy);
+                        _thrownEggs.RemoveAt(i);
+                        continue;
+                    }
+                    if (enemy.CarriesWaterMedal) DropWaterMedal(ally.Cell);
+                    DropEnemyStolenItem(ally.Actor, ally.Cell);
+                    DropViperCarriedEgg(ally.Actor, ally.Cell);
+                }
+                else if (ally.Turns > 0) continue;
                 if (_thrownEggs[i].View) RetireTowerHitView(_thrownEggs[i].View);
                 _thrownEggs.RemoveAt(i);
             }

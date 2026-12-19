@@ -195,6 +195,13 @@ namespace AzureDreamsReimagined
         private Vector3 CreaturePresentationPosition(CreatureState creature, float progress)
         {
             var origin = CreatureTurnOrigin(creature);
+            if (creature.Actor == _runningNyuel)
+            {
+                // Reach the last victim before settling back onto the nearest free tile.
+                if (creature.Cell == _chargeImpact) return TowerStepPosition(origin, creature.Cell, progress);
+                return progress < .75f ? TowerStepPosition(origin, _chargeImpact, progress / .75f)
+                    : TowerStepPosition(CellPosition(_chargeImpact), creature.Cell, (progress - .75f) * 4f);
+            }
             if ((_jumpBlue && creature.Actor == _snowBlue) || (_jumpRed && creature.Actor == _snowRed))
                 return Vector3.Lerp(origin, CellPosition(creature.Cell), progress) +
                     Vector3.up * (6f * progress * (1f - progress));
@@ -219,6 +226,7 @@ namespace AzureDreamsReimagined
         private Vector3 CreaturePresentationDelta(CreatureState creature, float progress)
         {
             var origin = CreatureTurnOrigin(creature);
+            if (creature.Actor == _runningNyuel) return CellPosition(_chargeImpact) - origin;
             if (!_thiefMidCells.TryGetValue(creature.Actor, out var middle))
                 return CellPosition(creature.Cell) - origin;
             return progress < 0.5f ? CellPosition(middle) - origin : CellPosition(creature.Cell) - CellPosition(middle);

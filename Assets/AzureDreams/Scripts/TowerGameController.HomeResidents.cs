@@ -217,6 +217,10 @@ namespace AzureDreamsReimagined
 
             // TOWN.BIN 0x3E5000, loaded at 0x80016000. Each pair is a
             // message page, and the selected address owns its own ending.
+            void OfferDeparture()
+            {
+                if (TownSaveVariables.GetBool(WreathFruitAvailable)) WreathDepartureChoice(npc);
+            }
             switch (address)
             {
                 case 0x8001602A or 0x80016359 when PendingWreathHomecoming:
@@ -225,20 +229,20 @@ namespace AzureDreamsReimagined
                 case 0x800164CC:
                     return StoryAsk(npc, "What? You're buying something for the house?",
                         "O quê? Vai comprar alguma coisa pra casa?", WreathPortrait,
-                        (T("Yes I am.", "Sim."), () => WreathSequence(npc, null,
+                        (T("Yes I am.", "Sim."), () => WreathSequence(npc, OfferDeparture,
                             ("You've made my day.", "Que alegria ouvir isso!"),
                             ("Well, let's see.", "Bem, vamos ver."),
                             ("Why don't you go out to the town and browse through the stores to see what you can get.",
                                 "Que tal dar uma volta pela cidade e olhar nas lojas para ver o que você encontra?"),
                             ("It would be great if you could get something that everyone could use, like a TV or refrigerator, but within a price range you're comfortable with.",
                                 "Seria ótimo comprar alguma coisa pra todo mundo usar, como uma TV ou uma geladeira. Mas só se couber no seu bolso."))),
-                        (T("I'm buying it for my own use.", "Vou comprar algo para mim."), () => WreathSequence(npc, null,
+                        (T("I'm buying it for my own use.", "Vou comprar algo para mim."), () => WreathSequence(npc, OfferDeparture,
                             ("Is that so.\nHmm...", "É mesmo.\nHmm..."),
                             ("You've become so cold hearted. Oh, Guy.", "Você anda tão insensível... Ah, Guy."),
                             ("What did I do wrong in bringing up this child? Whew!",
                                 "Onde foi que eu errei na criação desse menino? Ai, ai!"))));
                 case 0x8001688A:
-                    return WreathSequence(npc, null,
+                    return WreathSequence(npc, OfferDeparture,
                         ("Good morning. {name}.", "Bom dia, {name}."),
                         ("Until now, every time you went on an adventure, you have had to sell all items you could not take with you, right?",
                             "Até agora, toda vez que saía pra se aventurar, você tinha que vender os itens que não podia levar, não é?"),
@@ -270,7 +274,7 @@ namespace AzureDreamsReimagined
                         WreathDepartureChoice(npc, afterHelper: true);
                     }, page);
                 case 0x80016E0C:
-                    return WreathSequence(npc, null,
+                    return WreathSequence(npc, OfferDeparture,
                         ("{name}.", "{name}."),
                         ("Thanks to you, {name}, the house has become a much more comfortable place to live in.",
                             "Graças a você, {name}, nossa casa ficou muito mais confortável."),
@@ -285,27 +289,27 @@ namespace AzureDreamsReimagined
                         ("It might be a good thing to make the temple look more impressive.",
                             "O templo podia ficar mais bonito."));
                 case 0x80017152:
-                    return WreathSequence(npc, null,
+                    return WreathSequence(npc, OfferDeparture,
                         ("By the way, Mr. Issac, who lives in front of the pond, just dropped by.",
                             "Aliás, o Sr. Isaac, que mora em frente ao lago, acabou de passar por aqui."),
                         ("He seemed to be somewhat troubled.", "Ele parecia um pouco preocupado."),
                         ("{name}, could you not talk to him and find out what's on his mind?",
                             "{name}, será que você pode falar com ele e ver o que está acontecendo?"));
                 case 0x800172A3:
-                    return WreathSequence(npc, null,
+                    return WreathSequence(npc, OfferDeparture,
                         ("Could you not talk to Mr. Issac to see what's on his mind?",
                             "Será que você pode falar com o Sr. Isaac e ver o que está preocupando ele?"),
                         ("Mr. Issac lives by the fields where there is a windmill, south of the city.",
                             "O Sr. Isaac mora perto dos campos onde fica o moinho, ao sul da cidade."),
                         ("Do you know where it is?", "Você sabe onde fica?"));
                 case 0x800173E4:
-                    return WreathSequence(npc, null,
+                    return WreathSequence(npc, OfferDeparture,
                         ("Oh, I've got something to tell you.", "Ah, tenho uma coisa pra te contar."),
                         ("You know Wotta who manages the Woogie Woogie Pool?",
                             "Você conhece o Wotta, que cuida da piscina Woogie Woogie?"),
                         ("Well, he was telling me that he needed to talk to you.", "Ele me disse que precisava falar com você."));
                 case 0x80017501:
-                    return WreathSequence(npc, null,
+                    return WreathSequence(npc, OfferDeparture,
                         ("Have you been to the Woogie Woogie Pool?", "Você já foi à piscina Woogie Woogie?"),
                         ("Wotta was looking for you.", "O Wotta estava procurando por você."));
                 default: return WreathDepartureChoice(npc);
@@ -328,6 +332,7 @@ namespace AzureDreamsReimagined
             {
                 TownSaveVariables.SetInt(WreathHomecomingKey, (int)WreathHomecoming.Seen);
                 PersistTownProgress();
+                if (TownSaveVariables.GetBool(WreathFruitAvailable)) WreathDepartureChoice(npc);
             }
 
             void ExplainSafe()
@@ -394,7 +399,7 @@ namespace AzureDreamsReimagined
             if (TownSaveVariables.GetBool(BeldoClearedKey))
             {
                 // TOWN.BIN 0x415871–0x415A44.
-                WreathSequence(npc, () => WeedyHomeReply("It’s always the same.", "É sempre a mesma coisa."),
+                WreathSequence(npc, () => GiveWreathFruit(npc, () => WeedyHomeReply("It’s always the same.", "É sempre a mesma coisa.")),
                     ("You’re up! You don’t need to be up so early.", "Você acordou! Não precisa levantar tão cedo."),
                     ("What? Are you going to the tower?", "O quê? Já vai à torre?"),
                     ("You can’t get your mind away from the tower, can you?", "Você não consegue parar de pensar na torre, né?"),
@@ -406,7 +411,7 @@ namespace AzureDreamsReimagined
             }
 
             // TOWN.BIN 0x3E658F–0x3E6732.
-            WreathSequence(npc, null,
+            WreathSequence(npc, () => GiveWreathFruit(npc),
                 ("You’re up! You don’t need to be up so early.", "Você acordou! Não precisa levantar tão cedo."),
                 ("What? Are you going to the tower?", "O quê? Já vai à torre?"),
                 ("You can’t get your mind away from the tower, can you?", "Você não consegue parar de pensar na torre, né?"),
@@ -423,21 +428,35 @@ namespace AzureDreamsReimagined
                 (T("I'm not leaving yet.", "Ainda não vou sair."), () =>
                     StoryTalk(npc, "Tell me when you're ready to leave.", "Avise quando estiver pronto para sair.", WreathPortrait)));
 
+        private bool HasRoomForWreathFruit =>
+            _townInventory.TotalItems + FamiliarInventoryCount < Inventory.SlotCapacity;
+
         private void WreathOfferFruit(NPCController npc)
         {
-            if (!TownSaveVariables.GetBool(WreathFruitAvailable) ||
-                _townInventory.TotalItems + FamiliarInventoryCount >= Inventory.SlotCapacity)
+            if (!TownSaveVariables.GetBool(WreathFruitAvailable)) { WreathFarewell(npc); return; }
+            if (!HasRoomForWreathFruit)
             {
-                WreathFarewell(npc);
+                GiveWreathFruit(npc);
                 return;
             }
-            StoryTalk(npc, "Then take this with you.", "Então leva isso com você.", WreathPortrait, () =>
+            StoryTalk(npc, "Then take this with you.", "Então leva isso com você.", WreathPortrait,
+                () => GiveWreathFruit(npc));
+        }
+
+        private void GiveWreathFruit(NPCController npc, Action done = null)
+        {
+            if (!TownSaveVariables.GetBool(WreathFruitAvailable)) { done?.Invoke(); return; }
+            if (!HasRoomForWreathFruit)
             {
-                _townInventory.AddDungeonItem(ItemSystem.CreateFloorItem(ItemSystem.Id.PitaFruit, ItemSystem.Kind.Fruit, 40));
-                TownSaveVariables.SetBool(WreathFruitAvailable, false);
-                PersistTownProgress();
-                StoryTalk(npc, "(A Pita Fruit is received!)", "(Você recebeu uma Fruta Pita!)", WreathPortrait);
-            });
+                StoryTalk(npc, "Your bag is full. Come back when you have room for the fruit.",
+                    "Sua sacola está cheia. Volte quando tiver espaço pra fruta.", WreathPortrait, done);
+                return;
+            }
+            _townInventory.AddDungeonItem(ItemSystem.CreateFloorItem(ItemSystem.Id.PitaFruit, ItemSystem.Kind.Fruit, 40));
+            TownSaveVariables.SetBool(WreathFruitAvailable, false);
+            TownRetailScriptFlags.CreatePersistent().SetBit(WreathFruitGivenFlag);
+            PersistTownProgress();
+            StoryTalk(npc, "(A Pita Fruit is received!)", "(Você recebeu uma Fruta Pita!)", WreathPortrait, done);
         }
 
         private void WreathFarewell(NPCController npc) => StoryTalk(npc, "Take care.", "Tome cuidado.", WreathPortrait);

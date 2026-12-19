@@ -318,7 +318,7 @@ namespace AzureDreamsReimagined
             var item = ItemUnderKoh(_groundItemPrompt.Value);
             if (item == null) return;
             const float inset = 14f;
-            float panelWidth = Mathf.Min(480f, width - 32f);
+            float panelWidth = Mathf.Min(560f, width - 32f);
             _groundItemTitleStyle ??= new GUIStyle(InventoryNameStyle(item)) { wordWrap = true, clipping = TextClipping.Overflow };
             var sourceStyle = InventoryNameStyle(item);
             _groundItemTitleStyle.font = sourceStyle.font;
@@ -326,13 +326,19 @@ namespace AzureDreamsReimagined
             _groundItemTitleStyle.normal.textColor = sourceStyle.normal.textColor;
             string name = InventoryItemName(item);
             float titleHeight = Mathf.Max(36f, _groundItemTitleStyle.CalcHeight(new GUIContent(name), panelWidth - inset * 2f - 24f) + 8f);
-            _groundItemActionsTop = inset + titleHeight + 10f;
             int rows = _groundItemActionsOpen ? (CanRearmUnderKoh ? 5 : 4) : 1;
+            string description = InventoryDescription(item);
+            float innerWidth = panelWidth - inset * 2f;
+            var body = InventoryFitStyle(_messageStyle, _messageStyle.fontSize, true);
+            float available = height - 24f - inset * 2f - titleHeight - 10f - rows * 44f;
+            float descriptionHeight = Mathf.Min(CachedTextHeight(body, description, innerWidth) + 8f, Mathf.Max(32f, available));
+            _groundItemActionsTop = inset + titleHeight + descriptionHeight + 10f;
             float panelHeight = _groundItemActionsTop + rows * 44f + inset;
             var panel = new Rect((width - panelWidth) * .5f, Mathf.Max(12f, (height - panelHeight) * .5f), panelWidth, panelHeight);
             DrawDialogueFrame(panel);
             var title = DrawEquipmentCurseIcon(new Rect(panel.x + inset, panel.y + inset, panel.width - inset * 2f, titleHeight), item);
             DrawHudText(title, name, _groundItemTitleStyle);
+            DrawInventoryParagraph(new Rect(panel.x + inset, title.yMax + 4f, innerWidth, descriptionHeight), description, 12);
             if (!_groundItemActionsOpen)
             {
                 if (CrispButton(new Rect(panel.x + inset, panel.y + _groundItemActionsTop, panel.width - inset * 2f, 40f), WithInteractHint("Actions", "Ações")))
