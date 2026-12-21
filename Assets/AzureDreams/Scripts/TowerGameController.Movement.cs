@@ -55,9 +55,9 @@ namespace AzureDreamsReimagined
         private int _pendingBlueCollarDamage;
         private readonly List<(CoreActor Caster, CoreActor Target, Vector2Int Cell, sbyte Status, bool Reflected, int Spell)> _pendingMonsterStatuses = new();
         private readonly TowerDamageLedger _creatureDamage = new TowerDamageLedger();
-        private readonly List<(CoreActor Attacker, int TargetIndex, int Damage, byte Wand)> _creatureHits = new();
+        private readonly List<(CoreActor Attacker, int TargetIndex, int Damage, byte Wand, int Message)> _creatureHits = new();
         private readonly Dictionary<CoreActor, (CoreActor Actor, byte Wand)> _finishingBlows = new();
-        private readonly List<(CoreActor target, string line, bool needsActiveFamiliar, bool isAttack, CoreActor source, int element, int damage, bool shock)> _turnDamageMessages = new();
+        private readonly List<(CoreActor target, string line, bool needsActiveFamiliar, bool isAttack, CoreActor source, int element, int damage, bool shock, bool critical, bool lethal)> _turnDamageMessages = new();
         private readonly Dictionary<CoreActor, Vector3> _creatureFroms = new();
         private PsxSpriteRenderer _playerAnimation, _familiarAnimation;
         private bool _townWasMoving;
@@ -417,6 +417,7 @@ namespace AzureDreamsReimagined
             _huntedThisPhase.Clear();
             _finishingBlows.Clear();
             _turnDamageMessages.Clear();
+            _turnCriticals.Clear();
             _speciesActionMessages = null;
             _pendingSpeciesEffects.Clear();
             _pendingIceBoulders.Clear();
@@ -1165,6 +1166,16 @@ namespace AzureDreamsReimagined
         {
             if (!_turnBusy || _area != Area.Tower || deltaTime < 0f || float.IsNaN(deltaTime)) return;
             if (deltaTime == float.MaxValue) _finishSequentialImmediately = true;
+            if (_oleemTarget != null)
+            {
+                if (AdvanceOleem(deltaTime)) FinishItemPresentation(deltaTime);
+                return;
+            }
+            if (_bellCrystals.Count > 0)
+            {
+                if (AdvanceBellCrystals(deltaTime)) FinishItemPresentation(deltaTime);
+                return;
+            }
             if (_spellPresentationStarted)
             {
                 if (TickSpellPresentation(deltaTime)) ResolveTowerTurnEffects();
@@ -1213,6 +1224,7 @@ namespace AzureDreamsReimagined
             {
                 _towerPushing = false;
             }
+            if (_plantToCut is Vector2Int plant && t >= 0.5f) ResolvePlantCut(plant);
             if (t >= 1f) _kohAttacking = false;
             float releaseProgress = ThrowInFlight
                 ? Mathf.Clamp01(_turnElapsed / ThrowFlightDuration(_releaseFrom, _releaseTo))
@@ -1246,6 +1258,11 @@ namespace AzureDreamsReimagined
             ResolveItemCommand();
             Animate(_playerAnimation, false); Animate(_familiarAnimation, false);
             foreach (var cs in _creatures) Animate(cs.Animation, false);
+            if (_oleemTarget == null && _bellCrystals.Count == 0) FinishItemPresentation(deltaTime);
+        }
+
+        private void FinishItemPresentation(float deltaTime)
+        {
             if (FinalTowerActionPhase) QueueRainFireCues();
             if (_spellCues.Count > 0)
             {
@@ -1284,6 +1301,7 @@ namespace AzureDreamsReimagined
             ResolveSpineWalls();
             if (FinalTowerActionPhase) ResolveRainFire();
             ResolveSetDamageRedirect();
+            int kohBefore = _health, redBefore = _familiarHealth, blueBefore = _blueCollarAlly?.Actor.Hp ?? 0;
             if (!_testInvulnerable && _pendingPlayerDamage > 0)
             {
                 _health -= _pendingPlayerDamage;
@@ -1315,6 +1333,10 @@ namespace AzureDreamsReimagined
                         remaining -= hit.Damage;
                         if (remaining > 0) continue;
                         _finishingBlows[cs.Actor] = (hit.Attacker, hit.Wand);
+                        // One attacker can hit twice. Only the blow that crossed zero gets the kill.
+                        var recorded = _turnDamageMessages[hit.Message];
+                        recorded.lethal = true;
+                        _turnDamageMessages[hit.Message] = recorded;
                         break;
                     }
                 }
@@ -1363,7 +1385,7 @@ namespace AzureDreamsReimagined
                 ResolveGarudaBossRetreats(ref creature);
                 _creatures[i] = creature;
             }
-            string damage = TakeTowerDamageMessages();
+            string damage = TakeTowerDamageMessages(kohBefore, redBefore, blueBefore);
             string defeats = null;
             bool defeatedBeldo = false;
             for (int ci = _creatures.Count - 1; ci >= 0; ci--)
@@ -1400,9 +1422,11 @@ namespace AzureDreamsReimagined
                 }
                 if (creature.Actor == _chargingNyuel) ClearNyuelCharge();
                 _bossCopies.Remove(creature.Actor);
-                if (!KeepGuyForFarewell(creature)) RetireTowerHitView(creature.View);
+                if (creature.Actor == _oleemRemoved) RemoveGenerated(creature.View);
+                else if (!KeepGuyForFarewell(creature)) RetireTowerHitView(creature.View);
                 _creatures.RemoveAt(ci);
             }
+            _oleemRemoved = null;
             if (_familiar && _familiarHealth <= 0)
             {
                 RetireTowerHitView(_familiar);
@@ -1524,7 +1548,7 @@ namespace AzureDreamsReimagined
             var target = _creatures[targetIndex].Actor;
             damage = CapBossDamage(damage, target);
             _creatureDamage.Add(targetIndex, damage);
-            if (damage > 0) _creatureHits.Add((attacker, targetIndex, damage, wand));
+            if (damage > 0) _creatureHits.Add((attacker, targetIndex, damage, wand, _turnDamageMessages.Count));
             RecordTowerHit(attacker, target, damage, element: element, shock: shock);
             if (!contact) return;
             QueueKrakenShock(attacker, target, damage);
@@ -1590,7 +1614,7 @@ namespace AzureDreamsReimagined
                 : T($"{source} hit {name} for {amount} damage.", $"{source} atingiu {name} e causou {amount} de dano.");
             _turnDamageMessages.Add((target, line, needsActiveFamiliar, !shock, attacker,
                 element ?? (GearElement(CombatGear(attacker, false)) is var weaponElement && weaponElement != 0
-                    ? weaponElement : UnitElement(attacker)), damage, shock));
+                    ? weaponElement : UnitElement(attacker)), damage, shock, !shock && _turnCriticals.Remove((attacker, target)), false));
         }
 
         private void RecordTowerHazard(CoreActor target, int damage, string sourceEn, string sourcePt)
@@ -1598,7 +1622,7 @@ namespace AzureDreamsReimagined
             if (damage <= 0) return;
             string name = TowerCombatName(target);
             _turnDamageMessages.Add((target, T($"{name} took {DamageLogSpan(damage)} damage from {sourceEn}.",
-                $"{name} sofreu {DamageLogSpan(damage)} de dano por {sourcePt}."), false, false, null, 0, damage, false));
+                $"{name} sofreu {DamageLogSpan(damage)} de dano por {sourcePt}."), false, false, null, 0, damage, false, false, false));
         }
 
         private void ResolveMonsterWakeUps()
@@ -1611,7 +1635,7 @@ namespace AzureDreamsReimagined
                     _wokenByPartyThisTurn.Add(hit.target); // owner rule: no action until the next turn
         }
 
-        private string TakeTowerDamageMessages()
+        private string TakeTowerDamageMessages(int kohHp, int redHp, int blueHp)
         {
             string report = TakeTowerEvasionMessages();
             foreach (var hit in _turnDamageMessages)
@@ -1619,15 +1643,33 @@ namespace AzureDreamsReimagined
                 if (hit.target == _playerActor && _testInvulnerable) continue;
                 if (hit.needsActiveFamiliar && !_familiar) continue;
                 if (IsUnseenMonsterFight(hit.source, hit.target)) continue;
-                bool critical = hit.isAttack && IsTowerCritical(hit.source, hit.target);
+                bool critical = hit.critical;
+                bool lethal;
+                if (hit.target == _playerActor) lethal = CrossedZero(ref kohHp, hit.damage);
+                else if (hit.target == _familiarActor) lethal = CrossedZero(ref redHp, hit.damage);
+                else if (hit.target == _blueCollarAlly?.Actor) lethal = CrossedZero(ref blueHp, hit.damage);
+                else lethal = hit.lethal || (critical && hit.target.Hp == 0 && ThrownEggOf(hit.target) != null);
                 if (critical) report = JoinTowerMessages(report, PresentTowerCritical(hit.target, hit.source));
                 if (hit.isAttack) PlayRetailSound(RetailSfx.Hit);
                 PresentTowerHit(hit.target, hit.source, hit.element, hit.damage, hit.shock, critical);
-                report = JoinTowerMessages(report, hit.line);
+                string line = hit.line;
+                if (critical && lethal && hit.target.Hp == 0)
+                {
+                    string attacker = TowerCombatName(hit.source), victim = TowerCombatName(hit.target);
+                    line = T($"{attacker} whacked {victim}.", $"{attacker} acabou com {victim}.");
+                }
+                report = JoinTowerMessages(report, line);
             }
             _turnDamageMessages.Clear();
             _turnCriticals.Clear();
             return report;
+        }
+
+        private static bool CrossedZero(ref int hp, int amount)
+        {
+            bool lethal = hp > 0 && amount >= hp;
+            hp -= amount;
+            return lethal;
         }
 
         private void PresentTowerHit(CoreActor target, CoreActor source, int element, int damage, bool shock, bool critical = false)
@@ -1644,13 +1686,14 @@ namespace AzureDreamsReimagined
             if (!view || IsSubmerged(target)) return;
 
             ShowDamageNumber(view, damage, critical);
-            HitJuice(view, damage, target.MaxHp);
+            HitJuice(view, damage, target.MaxHp, !critical || _criticalFlashesEnabled);
             if (critical) CriticalJuice(view);
             var away = source == null ? Vector3.zero :
                 new Vector3(target.TileX - source.TileX, 0f, target.TileY - source.TileY);
             if (!view.TryGetComponent<ActorLocomotionView>(out var locomotion))
                 locomotion = ConfigureLocomotion(view);
-            locomotion.PresentHit(away, shock);
+            locomotion.PresentHit(away, shock, critical);
+            if (critical && target == _playerActor) ShakeCamera(.21f, .3f, allowClassic: true);
             var center = view.transform.position + Vector3.up * 0.3f;
             if (shock)
             {
@@ -1773,6 +1816,8 @@ namespace AzureDreamsReimagined
         }
         private void CancelTurn()
         {
+            ClearOleem();
+            ClearBellPresentation();
             ClearSpecialEffectPresentations(cancel: true);
             _pendingSpeciesEffects.Clear();
             ClearTowerActionBuffer();
@@ -1786,6 +1831,7 @@ namespace AzureDreamsReimagined
             foreach (var cs in _creatures) if (cs.Locomotion) cs.Locomotion.Present(Vector3.zero, 0f, false);
             if (_familiarLocomotion) _familiarLocomotion.Present(Vector3.zero, 0f, false);
             _kohAttacking = false;
+            _plantToCut = null;
             _turnBusy = false; _turnElapsed = 0f;
             _quickTowerStep = false;
             _towerRunningStep = false;
@@ -1803,6 +1849,7 @@ namespace AzureDreamsReimagined
             _creatureHits.Clear();
             _finishingBlows.Clear();
             _turnDamageMessages.Clear();
+            _turnCriticals.Clear();
             ClearTurnIntents();
             _jumpBlue = _jumpRed = false;
             _kohMixingThisTurn = false; _townWasMoving = false;

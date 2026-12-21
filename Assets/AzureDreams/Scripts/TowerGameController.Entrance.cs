@@ -268,8 +268,9 @@ namespace AzureDreamsReimagined
                 foreach (var creature in _creatures)
                     if (creature.Actor != null)
                         MonsterTurnSpriteView.CollectStreamedHdPresentation(creature.Actor.Species, art);
-                const string kewneArt = "Monsters/HD/Kewne";
-                if (_familiar && StreamedTextures.Handles(kewneArt)) art.Add(kewneArt);
+                if (_familiar) MonsterTurnSpriteView.CollectStreamedHdPresentation(_familiarActor.Species, art);
+                if (_blueCollarAlly?.View)
+                    MonsterTurnSpriteView.CollectStreamedHdPresentation(_blueCollarAlly.Actor.Species, art);
                 if (InTowerTutorial)
                 {
                     const string firstPortrait = "Media/Reimagined/Portraits/Dialogue/Kewne_variant6_frame0";
@@ -298,11 +299,17 @@ namespace AzureDreamsReimagined
                 var endCell = path[path.Count - 1];
                 _playerCell = endCell;
                 if (_playerActor != null) SetActorCell(_playerActor, endCell);
-                bool walkingKewne = TowerEntryKewneWalks && _familiar;
-                if (walkingKewne)
+                _towerFacing = path.Count > 1 ? endCell - path[path.Count - 2] : _towerEntranceInward;
+                var blue = _blueCollarAlly;
+                if (_familiar)
                 {
                     _familiarCell = FindArrivalFamiliarCell(false);
                     SetActorCell(_familiarActor, _familiarCell);
+                }
+                if (blue?.View)
+                {
+                    blue.Cell = FindArrivalFamiliarCell(true, _familiar ? _familiarCell : null);
+                    SetActorCell(blue.Actor, blue.Cell);
                 }
                 float approachDistance = Vector3.Distance(start, CellPosition(path[0]));
                 float walkDistance = approachDistance + path.Count - 1;
@@ -320,12 +327,16 @@ namespace AzureDreamsReimagined
                     float walk = Mathf.Clamp01((time - 0.38f) / walkSeconds);
                     var position = TowerArrivalWalkPosition(path, start, approachDistance, walk * walkDistance, out var walkForward);
                     PresentEntranceWalk(actor, position, walkForward, time, walk > 0f && walk < 1f);
-                    if (walkingKewne && _familiar)
-                    {
-                        var companionStart = start + door.transform.right * .72f - forward * .22f;
-                        PresentGateKewne(_familiar, Vector3.Lerp(companionStart, CellPosition(_familiarCell), walk),
+                    // Stay alongside Koh through turns, then spread into the chosen formation.
+                    float spread = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.62f, 1f, walk));
+                    var behind = position - walkForward * .22f;
+                    var side = Vector3.Cross(Vector3.up, walkForward) * .72f;
+                    if (_familiar)
+                        PresentGateKewne(_familiar, Vector3.Lerp(behind - side, CellPosition(_familiarCell), spread),
                             walkForward, time, walk > 0f && walk < 1f);
-                    }
+                    if (blue?.View)
+                        PresentGateKewne(blue.View, Vector3.Lerp(behind + side, CellPosition(blue.Cell), spread),
+                            walkForward, time, walk > 0f && walk < 1f);
                     if (!closing && time >= closeStart)
                     {
                         closing = true;
@@ -363,8 +374,8 @@ namespace AzureDreamsReimagined
                     PresentEntranceWalk(actor, CellPosition(_playerCell), new Vector3(finalStep.x, 0f, finalStep.y), duration, false);
                     Animate(_playerAnimation, false);
                 }
-                if (walkingKewne && _familiar)
-                    PresentGateKewne(_familiar, CellPosition(_familiarCell), forward, duration, false);
+                if (_familiar) PresentGateKewne(_familiar, CellPosition(_familiarCell), forward, duration, false);
+                if (blue?.View) PresentGateKewne(blue.View, CellPosition(blue.Cell), forward, duration, false);
                 // Let the arch go back to being scenery, like every other archway in the
                 // tower, regardless of how this sequence ended.
                 if (door == _innerTowerDoor) _innerTowerDoor = null;
@@ -372,8 +383,6 @@ namespace AzureDreamsReimagined
 
             ResetEntranceCamera();
             UpdateCameraFollow(snap: true);
-            if (_towerArrivalPlaying && _player == actor && actor && _familiarDefinition)
-                yield return SummonTowerEntryFamiliars(actor);
             if (!_towerArrivalPlaying || _player != actor) yield break;
 
             _towerArrivalPlaying = false;

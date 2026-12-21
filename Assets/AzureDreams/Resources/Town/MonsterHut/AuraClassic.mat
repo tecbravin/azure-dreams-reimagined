@@ -30,6 +30,8 @@ Material:
     - _Opacity: 0.16
     - _PreviewTime: -1
     - _Speed: 0.22
+    - _SrcBlend: 1
+    - _DstBlend: 1
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

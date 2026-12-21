@@ -15,7 +15,16 @@ function listPng(root, relative) {
     });
 }
 
-function deduplicate(source, output, files) {
+function writeChanged(file, content, undo) {
+    const bytes = Buffer.isBuffer(content) ? content : Buffer.from(content);
+    const stat = fs.statSync(file, { throwIfNoEntry: false });
+    const previous = stat ? fs.readFileSync(file) : null;
+    if (previous?.equals(bytes)) return;
+    undo.set(file, previous);
+    fs.writeFileSync(file, bytes);
+}
+
+function deduplicate(source, output, files, undo) {
     const canonicalByHash = new Map();
     const aliases = new Map();
     let saved = 0;
@@ -33,12 +42,25 @@ function deduplicate(source, output, files) {
             canonicalByHash.set(hash, file);
         }
         fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-        fs.writeFileSync(outputPath, original);
+        writeChanged(outputPath, original, undo);
     }
     return { aliases, saved };
 }
 
 function deduplicateMedia(source, output) {
+    const undo = new Map();
+    try {
+        return updateMedia(source, output, undo);
+    } catch (error) {
+        for (const [file, previous] of undo) {
+            if (previous === null) fs.rmSync(file, { force: true });
+            else fs.writeFileSync(file, previous);
+        }
+        throw error;
+    }
+}
+
+function updateMedia(source, output, undo) {
     source = fs.realpathSync(source);
     output = fs.realpathSync(output);
     const outputFromSource = path.relative(source, output);
@@ -47,11 +69,11 @@ function deduplicateMedia(source, output) {
     if (!separate(outputFromSource) || !separate(sourceFromOutput))
         throw new Error('StreamingAssets source and build output must be separate.');
 
-    const media = deduplicate(source, output, mediaFolders.flatMap(folder => listPng(source, 'Media/' + folder)));
+    const media = deduplicate(source, output, mediaFolders.flatMap(folder => listPng(source, 'Media/' + folder)), undo);
     const text = '# Media image aliases v1\n' + [...media.aliases].map(([file, canonical]) =>
         file.slice('Media/'.length) + '\t' + canonical.slice('Media/'.length) + '\n').join('');
     fs.mkdirSync(path.join(output, 'Media'), { recursive: true });
-    fs.writeFileSync(path.join(output, aliasFile), text);
+    writeChanged(path.join(output, aliasFile), text, undo);
 
     const communityFolder = 'Monsters/Community/';
     const manifestPath = communityFolder + 'manifest.json';
@@ -60,15 +82,23 @@ function deduplicateMedia(source, output) {
     const actions = manifest.monsters.flatMap(monster => monster.actions);
     for (const action of actions)
         if (!/^[a-z0-9_]+\.png$/.test(action.file)) throw new Error('Unexpected Community atlas: ' + action.file);
-    const community = deduplicate(source, output, actions.map(action => communityFolder + action.file));
+    const referenced = new Set(actions.map(action => communityFolder + action.file));
+    const community = deduplicate(source, output, referenced, undo);
+    for (const file of listPng(source, 'Monsters/Community'))
+        if (!referenced.has(file)) writeChanged(path.join(output, file), fs.readFileSync(path.join(source, file)), undo);
     for (const action of actions) {
         const canonical = community.aliases.get(communityFolder + action.file);
         if (canonical) action.file = canonical.slice(communityFolder.length);
     }
     const packedManifest = JSON.stringify(manifest, null, 2) + '\n';
-    fs.writeFileSync(path.join(output, manifestPath), packedManifest);
+    writeChanged(path.join(output, manifestPath), packedManifest, undo);
     for (const aliases of [media.aliases, community.aliases])
-        for (const file of aliases.keys()) fs.rmSync(path.join(output, file), { force: true });
+        for (const file of aliases.keys()) {
+            const target = path.join(output, file);
+            if (!fs.existsSync(target)) continue;
+            undo.set(target, fs.readFileSync(target));
+            fs.rmSync(target);
+        }
 
     return {
         mediaAliases: media.aliases.size,

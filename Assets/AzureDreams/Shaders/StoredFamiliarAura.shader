@@ -6,13 +6,15 @@ Shader "AzureDreams/StoredFamiliarAura"
         _Opacity ("Opacity", Range(0,1)) = .16
         _Speed ("Upward speed", Float) = .22
         _PreviewTime ("Preview time (-1 uses game time)", Float) = -1
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Source blend", Float) = 5
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Destination blend", Float) = 10
     }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent" }
         Pass
         {
-            Blend SrcAlpha OneMinusSrcAlpha
+            Blend [_SrcBlend] [_DstBlend]
             ZWrite Off
             Cull Off
             HLSLPROGRAM
@@ -23,10 +25,17 @@ Shader "AzureDreams/StoredFamiliarAura"
             float _HD, _Opacity, _Speed, _PreviewTime;
             CBUFFER_END
             struct Attributes { float4 positionOS:POSITION; float2 uv:TEXCOORD0; };
-            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; };
+            struct Varyings { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; float3 classicColor:COLOR0; };
             Varyings vert(Attributes v)
             {
-                Varyings o; o.positionCS=TransformObjectToHClip(v.positionOS.xyz); o.uv=v.uv; return o;
+                Varyings o; o.positionCS=TransformObjectToHClip(v.positionOS.xyz); o.uv=v.uv;
+                // PS1 G4 strips use a neutral base, a colored middle and black top.
+                // The source's three phase offsets and the Hut linkage are inferred.
+                float time = _PreviewTime >= 0 ? _PreviewTime : _Time.y;
+                float phase = v.uv.x * 12.5663706 + floor(time * 30) / 30 * _Speed * 6.2831853;
+                float3 mid = (sin(phase + float3(0, 2.0943951, 4.1887902)) + 1) * (32.0 / 255.0);
+                o.classicColor = v.uv.y < .25 ? float3(56,56,56) / 255.0 : (v.uv.y < .75 ? mid : float3(0,0,0));
+                return o;
             }
             float3 spectrum(float h)
             {
@@ -38,7 +47,12 @@ Shader "AzureDreams/StoredFamiliarAura"
                 // The native effect data/timing have not been extracted; these are inferred values.
                 float time=_PreviewTime>=0 ? _PreviewTime : _Time.y;
                 float2 uv=i.uv;
-                if (_HD<.5) { uv=floor(uv*float2(32,64))/float2(32,64); time=floor(time*30)/30; }
+                if (_HD<.5)
+                {
+                    // PS1 framebuffer channels are five bits. G4 colors interpolate
+                    // across each triangle before this quantization.
+                    return half4(floor(saturate(i.classicColor)*31+.5)/31, 1);
+                }
                 float phase=uv.y-time*_Speed;
                 float hue=phase*.8+sin(uv.x*6.283185)*.16;
                 float3 color=lerp(float3(.75,.78,1),spectrum(hue),.58);

@@ -125,7 +125,7 @@ namespace AzureDreamsReimagined
 
         private void LateUpdate()
         {
-            var camera = Camera.main;
+            var camera = Rendering.ActorVisualBudget.Camera;
             if (!camera || !_depth) return;
             // Furniture art reaches under its anchor. Put the upright depth plane at the object's near
             // edge, far enough that the floor does not cut those rows off.

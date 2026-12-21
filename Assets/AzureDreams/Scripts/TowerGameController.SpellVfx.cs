@@ -57,11 +57,81 @@ namespace AzureDreamsReimagined
             return _spellParticleMaterial;
         }
 
+        // Each key has immutable module settings. Never share a sword arc with a wand or another element.
+        private const int CombatBurstLimit = 24;
+        private const int CriticalBurstKey = 26, PollenBurstKey = 27;
+        private Transform _spellParticleRoot;
+        private readonly List<(int Key, ParticleSystem System, float Until)> _combatBursts = new(CombatBurstLimit);
+
+        private bool ReplayCombatBurst(int key, Vector3 position, float duration)
+        {
+            for (int i = 0; i < _combatBursts.Count; i++)
+            {
+                var entry = _combatBursts[i];
+                if (entry.Key != key || entry.Until > 0 || !entry.System) continue;
+                var system = entry.System;
+                system.transform.position = position;
+                system.gameObject.SetActive(true);
+                system.Play();
+                // Keep the least recently played systems at the front.
+                _combatBursts.RemoveAt(i);
+                _combatBursts.Add((key, system, Time.time + duration));
+                return true;
+            }
+            return false;
+        }
+
+        private void PlayCombatBurst(int key, ParticleSystem system, float duration)
+        {
+            system.Play();
+            if (_combatBursts.Count == CombatBurstLimit)
+            {
+                for (int i = 0; i < _combatBursts.Count; i++)
+                {
+                    var entry = _combatBursts[i];
+                    if (entry.System && entry.Until > 0) continue;
+                    _combatBursts.RemoveAt(i);
+                    if (entry.System)
+                    {
+                        if (Application.isPlaying) Destroy(entry.System.gameObject);
+                        else DestroyImmediate(entry.System.gameObject);
+                    }
+                    break;
+                }
+            }
+            if (_combatBursts.Count < CombatBurstLimit)
+                _combatBursts.Add((key, system, Time.time + duration));
+            else Destroy(system.gameObject, duration);
+        }
+
+        private void TickCombatBursts(float now)
+        {
+            for (int i = _combatBursts.Count - 1; i >= 0; i--)
+            {
+                var entry = _combatBursts[i];
+                if (entry.Until <= 0 || now < entry.Until) continue;
+                if (!entry.System) { _combatBursts.RemoveAt(i); continue; }
+                entry.System.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                entry.System.gameObject.SetActive(false);
+                _combatBursts[i] = (entry.Key, entry.System, 0f);
+            }
+        }
+
         private ParticleSystem NewSpellParticles(string name, Transform parent, Vector3 position, int max)
         {
             var go = new GameObject(name);
-            if (parent) go.transform.SetParent(parent, false);
-            else { go.transform.SetParent(transform, false); _generated.Add(go); }
+            // Track one floor owner, so expiring one-shots never leave dead entries in _generated.
+            if (!parent)
+            {
+                if (!_spellParticleRoot)
+                {
+                    _spellParticleRoot = new GameObject("Spell particles").transform;
+                    _spellParticleRoot.SetParent(transform, false);
+                    _generated.Add(_spellParticleRoot.gameObject);
+                }
+                parent = _spellParticleRoot;
+            }
+            go.transform.SetParent(parent, false);
             go.transform.position = position;
             var system = go.AddComponent<ParticleSystem>();
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -157,49 +227,52 @@ namespace AzureDreamsReimagined
             var kind = mix ? (element == Element.Water ? VfxKind.Water : element == Element.Wind ? VfxKind.Wind : VfxKind.Fire)
                 : SpellVfxKind(family, element, color);
             var (a, b) = VfxColors(kind);
-            var system = NewSpellParticles("Spell impact", null, position, 160);
-            var main = system.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(.35f, .8f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.2f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.06f, .16f);
-            main.startColor = a;
-            var shape = system.shape;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = .15f;
-            ShapeForKind(system, kind, false);
-            if (mix && sword)
+            int burstKey = (int)kind + (mix ? (sword ? 16 : 8) : 0);
+            if (!ReplayCombatBurst(burstKey, position, 2.2f))
             {
-                // Sword mix: bright slashes thrown out in a flat arc.
-                var renderer = system.GetComponent<ParticleSystemRenderer>();
-                renderer.renderMode = ParticleSystemRenderMode.Stretch;
-                renderer.velocityScale = .12f;
-                renderer.lengthScale = 2.5f;
-                main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 7f);
-                main.startLifetime = new ParticleSystem.MinMaxCurve(.15f, .3f);
-                shape.shapeType = ParticleSystemShapeType.Circle;
-                shape.arc = 200f;
-                shape.rotation = new Vector3(90f, 0f, 0f);
-                main.gravityModifier = 0f;
+                var system = NewSpellParticles("Spell impact", null, position, 160);
+                var main = system.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(.35f, .8f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.2f);
+                main.startSize = new ParticleSystem.MinMaxCurve(.06f, .16f);
+                main.startColor = a;
+                var shape = system.shape;
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = .15f;
+                ShapeForKind(system, kind, false);
+                if (mix && sword)
+                {
+                    // Sword mix: bright slashes thrown out in a flat arc.
+                    var renderer = system.GetComponent<ParticleSystemRenderer>();
+                    renderer.renderMode = ParticleSystemRenderMode.Stretch;
+                    renderer.velocityScale = .12f;
+                    renderer.lengthScale = 2.5f;
+                    main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 7f);
+                    main.startLifetime = new ParticleSystem.MinMaxCurve(.15f, .3f);
+                    shape.shapeType = ParticleSystemShapeType.Circle;
+                    shape.arc = 200f;
+                    shape.rotation = new Vector3(90f, 0f, 0f);
+                    main.gravityModifier = 0f;
+                }
+                else if (mix)
+                {
+                    // Wand mix: a spiral of sparks rising from the target.
+                    var vel = system.velocityOverLifetime;
+                    vel.enabled = true; vel.space = ParticleSystemSimulationSpace.Local;
+                    vel.orbitalY = new ParticleSystem.MinMaxCurve(10f);
+                    vel.y = new ParticleSystem.MinMaxCurve(1.6f);
+                    main.startSpeed = new ParticleSystem.MinMaxCurve(.3f, .8f);
+                    main.startLifetime = new ParticleSystem.MinMaxCurve(.6f, 1f);
+                    shape.shapeType = ParticleSystemShapeType.Circle;
+                    shape.radius = .45f;
+                    shape.rotation = new Vector3(90f, 0f, 0f);
+                }
+                var emission = system.emission;
+                emission.enabled = true;
+                emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(mix ? 60 : 45)), new ParticleSystem.Burst(.08f, (short)20) });
+                Fade(system, a, b);
+                PlayCombatBurst(burstKey, system, 2.2f);
             }
-            else if (mix)
-            {
-                // Wand mix: a spiral of sparks rising from the target.
-                var vel = system.velocityOverLifetime;
-                vel.enabled = true; vel.space = ParticleSystemSimulationSpace.Local;
-                vel.orbitalY = new ParticleSystem.MinMaxCurve(10f);
-                vel.y = new ParticleSystem.MinMaxCurve(1.6f);
-                main.startSpeed = new ParticleSystem.MinMaxCurve(.3f, .8f);
-                main.startLifetime = new ParticleSystem.MinMaxCurve(.6f, 1f);
-                shape.shapeType = ParticleSystemShapeType.Circle;
-                shape.radius = .45f;
-                shape.rotation = new Vector3(90f, 0f, 0f);
-            }
-            var emission = system.emission;
-            emission.enabled = true;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(mix ? 60 : 45)), new ParticleSystem.Burst(.08f, (short)20) });
-            Fade(system, a, b);
-            system.Play();
-            Destroy(system.gameObject, 2.2f);
             StartCoroutine(SpellLightFlash(position + Vector3.up * .5f, Color.Lerp(a, b, .4f), mix ? 4f : 3f));
             ShakeCamera(mix ? .09f : .06f, .22f);
         }
@@ -240,9 +313,9 @@ namespace AzureDreamsReimagined
 
         private readonly Stack<Light> _idleSpellLights = new();
 
-        private void ShakeCamera(float strength, float seconds)
+        private void ShakeCamera(float strength, float seconds, bool allowClassic = false)
         {
-            if (!AssetMode.IsReimagined) return;
+            if (!allowClassic && !AssetMode.IsReimagined) return;
             _impactShakeStrength = Mathf.Max(strength, Time.time < _impactShakeUntil ? _impactShakeStrength : 0f);
             _impactShakeUntil = Time.time + seconds;
         }
@@ -257,26 +330,29 @@ namespace AzureDreamsReimagined
         }
 
         /// <summary>Melee/impact juice: white flash on the target, small sparks, a light shake on big hits.</summary>
-        private void HitJuice(GameObject view, int damage, int targetMaxHp)
+        private void HitJuice(GameObject view, int damage, int targetMaxHp, bool flash)
         {
             if (!AssetMode.IsReimagined || !view) return;
-            ActorSpriteDepth.Flash(view);
+            if (flash) ActorSpriteDepth.Flash(view);
             bool heavy = targetMaxHp > 0 && damage * 4 >= targetMaxHp;
             if (!SpellParticleMaterial()) return;
-            var system = NewSpellParticles("Hit sparks", null, view.transform.position + Vector3.up * .45f, 30);
-            var main = system.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(.12f, .28f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(2f, heavy ? 5f : 3.5f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.04f, .08f);
-            main.startColor = new Color(1f, .95f, .8f);
-            var renderer = system.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Stretch;
-            renderer.velocityScale = .08f;
-            var emission = system.emission;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(heavy ? 7 : 4)) }); // a few sparks (was 12/22)
-            Fade(system, new Color(1f, .97f, .85f), new Color(1f, .6f, .2f));
-            system.Play();
-            Destroy(system.gameObject, 1f);
+            int burstKey = heavy ? 25 : 24;
+            if (!ReplayCombatBurst(burstKey, view.transform.position + Vector3.up * .45f, 1f))
+            {
+                var system = NewSpellParticles("Hit sparks", null, view.transform.position + Vector3.up * .45f, 30);
+                var main = system.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(.12f, .28f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(2f, heavy ? 5f : 3.5f);
+                main.startSize = new ParticleSystem.MinMaxCurve(.04f, .08f);
+                main.startColor = new Color(1f, .95f, .8f);
+                var renderer = system.GetComponent<ParticleSystemRenderer>();
+                renderer.renderMode = ParticleSystemRenderMode.Stretch;
+                renderer.velocityScale = .08f;
+                var emission = system.emission;
+                emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(heavy ? 7 : 4)) }); // a few sparks (was 12/22)
+                Fade(system, new Color(1f, .97f, .85f), new Color(1f, .6f, .2f));
+                PlayCombatBurst(burstKey, system, 1f);
+            }
             ShakeCamera(heavy ? .07f : .03f, heavy ? .2f : .1f);
         }
     }

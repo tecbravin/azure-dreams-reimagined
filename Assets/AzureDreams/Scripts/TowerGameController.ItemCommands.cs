@@ -7,7 +7,7 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
-        private enum ItemCommand { Use, Equip, Unequip, Drop, Hold, Give, Warm, Select, Deselect, Return, Rename }
+        private enum ItemCommand { Use, Equip, Unequip, Drop, Hold, Give, Warm, Select, Deselect, Return, Rename, EntryRed, EntryBlue }
         private const byte PlayerEquipped = 0x80;
         private const byte FamiliarEquipped = 0x40;
         private const byte BlueFamiliarEquipped = 0x20;
@@ -128,6 +128,11 @@ namespace AzureDreamsReimagined
                 _availableItemCommands.Clear();
                 var reserve = ReserveForRow(SelectedRawIndex);
                 bool lost = _area == Area.Tower && IsFamiliarLost(reserve?.Actor ?? _familiarActor);
+                if (_area == Area.Town)
+                {
+                    _availableItemCommands.Add(ItemCommand.EntryRed);
+                    if (HasBlueCollar) _availableItemCommands.Add(ItemCommand.EntryBlue);
+                }
                 if (_area == Area.Tower && !_carriedFamiliar && !lost)
                     _availableItemCommands.Add((reserve == null && _familiar) || (reserve != null && reserve == _blueCollarFamiliar) ? ItemCommand.Deselect : ItemCommand.Select);
                 if (!lost && (reserve != null ? !reserve.Temporary && reserve != _blueCollarFamiliar : _parkedFamiliarActor == null))
@@ -151,7 +156,7 @@ namespace AzureDreamsReimagined
             PlayRetailSound(RetailSfx.Confirm);
         }
 
-        private static string CommandText(ItemCommand command) => command switch
+        private string CommandText(ItemCommand command) => command switch
         {
             ItemCommand.Use => T("Use", "Usar"),
             ItemCommand.Equip => T("Equip", "Equipar"),
@@ -159,6 +164,10 @@ namespace AzureDreamsReimagined
             ItemCommand.Drop => T("Discard", "Descartar"),
             ItemCommand.Hold => T("Hold", "Segurar"),
             ItemCommand.Give => T("Give to familiar", "Dar para o familiar"),
+            ItemCommand.EntryRed => TownCollarIcon(ReserveForRow(SelectedRawIndex)) == RedCollarIconSlot
+                ? T("Remove red collar", "Tirar colar vermelho") : T("Red collar", "Colar vermelho"),
+            ItemCommand.EntryBlue => TownCollarIcon(ReserveForRow(SelectedRawIndex)) == BlueCollarIconSlot
+                ? T("Remove blue collar", "Tirar colar azul") : T("Blue collar", "Colar azul"),
             ItemCommand.Select => T("Select", "Selecionar"),
             ItemCommand.Deselect => T("Deselect", "Desselecionar"),
             ItemCommand.Return => T("Return", "Enviar ao alojamento"),
@@ -242,6 +251,7 @@ namespace AzureDreamsReimagined
             _blueCollarAlly = null;
             _iceBlocks.Clear();
             _sacredTiles.Clear();
+            _maliciousTiles.Clear();
             _demoItemsConvertedToGold = false;
             _returnWithCrystal = false;
             if (_area != Area.Tower) ResetWindCrystalCharge();
@@ -292,6 +302,7 @@ namespace AzureDreamsReimagined
                 }
                 ScheduleInventoryAction(() =>
                 {
+                    var previousSet = ActiveEquipmentSet();
                     if (!inventory.SetEquipped(index, wearer, inTower)) return;
                     if (wearer == PlayerEquipped) PlayRetailSound(RetailSfx.Equip);
                     if (inTower && wearer == PlayerEquipped && Inventory.IsCursedEquipment(inventory.DungeonItems[index]))
@@ -299,6 +310,14 @@ namespace AzureDreamsReimagined
                     if (inTower && HasHolySwordProtection(_playerActor))
                         Status(_playerActor, StatusId.CONFUSION, 0);
                     _message = CommandText(command) + ": " + InventoryItemName(inventory.DungeonItems[index]);
+                    var activeSet = ActiveEquipmentSet();
+                    if (wearer == PlayerEquipped && activeSet != EquipmentSet.None && activeSet != previousSet)
+                    {
+                        string power = EquipmentSetLabel(activeSet);
+                        string effect = EquipmentEffect(activeSet);
+                        _message = T($"{HeroName} gained the power of {power}, {effect}",
+                            $"{HeroName} adquiriu o poder de {power}, {effect}");
+                    }
                     RefreshInventoryCommands();
                 });
                 return;
@@ -468,7 +487,7 @@ namespace AzureDreamsReimagined
                 _familiarInBag = true;
             }
             else reserve.Defeated = false;
-            _message = T($"{name} recovered {actor.Hp} HP.", $"{name} recuperou {actor.Hp} PV.");
+            _message = T($"{name} has recovered from fainting.", $"{name} recuperou a consciência.");
             RefreshInventoryCommands();
         }
 

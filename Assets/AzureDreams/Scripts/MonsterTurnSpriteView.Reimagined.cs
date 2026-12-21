@@ -231,7 +231,20 @@ namespace AzureDreamsReimagined
                 _hdActions = shared.Actions;
                 _hdFrames = shared.Frames;
             }
-            if (_hdAssetName == "Flame" && !_flameFire) CreateFlameFire();
+            if (_hdAssetName == "Flame" && !_flameFire)
+            {
+                CreateFlameFire();
+                var sleep = AssetMode.Load<Texture2D>("Monsters/FlameSleep");
+                if (sleep)
+                {
+                    _flameSleepMask = AssetMode.Load<Texture2D>("Monsters/FlameSleepMask");
+                    _flameSleepFrames = new Sprite[5];
+                    int size = sleep.height;
+                    for (int i = 0; i < 5; ++i)
+                        _flameSleepFrames[i] = Sprite.Create(sleep, new Rect(i * size, 0, size, size),
+                            new Vector2(.5f, 0), _hdLayout.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                }
+            }
             SetHdPaletteProperties(true);
             if (_beldoSprites != null)
             {
@@ -423,7 +436,8 @@ namespace AzureDreamsReimagined
                 _ => "enemy"
             };
             string speciesName = _hdAssetName;
-            var mask = active ? HdVariantTexture("Monsters/HD/" + speciesName + "_VariantMask") : null;
+            var mask = !active ? null : _showingFlameSleep ? _flameSleepMask :
+                HdVariantTexture("Monsters/HD/" + speciesName + "_VariantMask");
             var lut = active ? HdVariantTexture("Monsters/HD/" + speciesName + "_Lut_" + variant) : null;
             bool recolor = mask && lut;
             if (recolor)
@@ -447,6 +461,10 @@ namespace AzureDreamsReimagined
             }
             return sequence.frames[sequence.frames.Length - 1];
         }
+
+        private Sprite[] _flameSleepFrames;
+        private Texture2D _flameSleepMask;
+        private bool _showingFlameSleep;
 
         private bool PresentReimaginedFrame(int octant, bool hit, float sleepTime)
         {
@@ -478,10 +496,18 @@ namespace AzureDreamsReimagined
             }
             int frame = HdFrameAt(sequence, progress, loop);
             PresentHdIdleBreathing(action == 0, AnimationTime);
-            _renderer.sprite = _hdFrames[frame];
+            // Keep the standing helmet until the fire has faded, then rest on the ground.
+            bool resting = action == 4 && _flameSleepFrames != null && sleepTime >= FlameFireDimSeconds;
+            if (resting != _showingFlameSleep)
+            {
+                _showingFlameSleep = resting;
+                SetHdPaletteProperties(true);
+            }
+            _renderer.sprite = resting ? _flameSleepFrames[Mathf.Abs(4 - (octant & 7))] : _hdFrames[frame];
             _renderer.flipX = _hdLayout.flipX[octant & 7];
             UpdateHypnosisWatch(action == 3, _progress, octant);
-            PresentFlameFire(frame);
+            if (resting) HideFlameFire();
+            else PresentFlameFire(frame);
             PresentUBoatPropeller(frame);
             return true;
         }
@@ -520,6 +546,11 @@ namespace AzureDreamsReimagined
             ResetHdIdleBreathing();
             ReleaseHypnosisWatch();
             ReleaseFlameFire();
+            if (_flameSleepFrames != null)
+                foreach (var sprite in _flameSleepFrames) ReleaseSprite(sprite);
+            _flameSleepFrames = null;
+            _flameSleepMask = null;
+            _showingFlameSleep = false;
             // HD frames are shared per species (SharedHdPresentation): never destroyed by one view.
             if (_propellerFrame >= 0 && _renderer)
             {

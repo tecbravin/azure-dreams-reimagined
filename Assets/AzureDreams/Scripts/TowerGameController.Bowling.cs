@@ -465,6 +465,31 @@ namespace AzureDreamsReimagined
 
         private GUIStyle _bowlingActionStyle;
 
+        private (string, int, int, BowlingPhase, int, string) _bowlingTextState;
+        private string _bowlingScoreText, _bowlingActionText;
+
+        private void RefreshBowlingText()
+        {
+            string key = _bowlingPhase == BowlingPhase.Rolling ? null : InteractKey;
+            var state = (GameLanguage.CurrentCode, _bowlingFrame, _bowlingScore, _bowlingPhase, _bowlingKnocked, key);
+            if (_bowlingActionText != null && state == _bowlingTextState) return;
+            _bowlingScoreText = T($"Frame {Mathf.Min(_bowlingFrame + 1, 8)}/8\nPins: {_bowlingScore}/64",
+                $"Rodada {Mathf.Min(_bowlingFrame + 1, 8)}/8\nPinos: {_bowlingScore}/64");
+            string prompt = _bowlingPhase switch
+            {
+                BowlingPhase.Pickup => T("Pick up the ball", "Pegar a bola"),
+                BowlingPhase.Position => T("Move left or right and confirm your position", "Mova-se para os lados e confirme a posição"),
+                BowlingPhase.Aim => T("Lock the aim", "Travar a direção"),
+                BowlingPhase.Spin => T("Set the spin and bowl", "Definir o efeito e lançar"),
+                BowlingPhase.Rolling => T("Ball in play…", "Bola em jogo…"),
+                BowlingPhase.Score when _bowlingKnocked == BowlingPinCount => T("Strike! Next frame", "Strike! Próxima rodada"),
+                BowlingPhase.Score => T($"{_bowlingKnocked} pins. Continue", $"{_bowlingKnocked} pinos. Continuar"),
+                _ => T("Finish game", "Encerrar partida")
+            };
+            _bowlingActionText = _bowlingPhase == BowlingPhase.Rolling ? prompt : $"{prompt} [{key}]";
+            _bowlingTextState = state;
+        }
+
         private bool DrawBowling(float width, float height)
         {
             if (_bowlingPhase == BowlingPhase.Closed) return false;
@@ -503,20 +528,9 @@ namespace AzureDreamsReimagined
 
             var body = InventoryFitStyle(_bodyStyle, _bodyStyle.fontSize, true);
             var message = InventoryFitStyle(_messageStyle, _messageStyle.fontSize, true);
-            string score = T($"Frame {Mathf.Min(_bowlingFrame + 1, 8)}/8\nPins: {_bowlingScore}/64",
-                $"Rodada {Mathf.Min(_bowlingFrame + 1, 8)}/8\nPinos: {_bowlingScore}/64");
-            string prompt = _bowlingPhase switch
-            {
-                BowlingPhase.Pickup => T("Pick up the ball", "Pegar a bola"),
-                BowlingPhase.Position => T("Move left or right and confirm your position", "Mova-se para os lados e confirme a posição"),
-                BowlingPhase.Aim => T("Lock the aim", "Travar a direção"),
-                BowlingPhase.Spin => T("Set the spin and bowl", "Definir o efeito e lançar"),
-                BowlingPhase.Rolling => T("Ball in play…", "Bola em jogo…"),
-                BowlingPhase.Score when _bowlingKnocked == BowlingPinCount => T("Strike! Next frame", "Strike! Próxima rodada"),
-                BowlingPhase.Score => T($"{_bowlingKnocked} pins. Continue", $"{_bowlingKnocked} pinos. Continuar"),
-                _ => T("Finish game", "Encerrar partida")
-            };
-            string action = _bowlingPhase == BowlingPhase.Rolling ? prompt : $"{prompt} [{InteractKey}]";
+            RefreshBowlingText();
+            string score = _bowlingScoreText;
+            string action = _bowlingActionText;
             // Narrow box: long instructions break into lines instead of stretching across the lane.
             _bowlingActionStyle ??= new GUIStyle(GUI.skin.button) { padding = new RectOffset(10, 10, 6, 6) };
             _bowlingActionStyle.font = message.font;

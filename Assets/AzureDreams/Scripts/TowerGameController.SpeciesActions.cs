@@ -365,8 +365,9 @@ namespace AzureDreamsReimagined
             return view;
         }
 
-        private void RevealStarGlassesTargets()
+        private void RevealStarGlassesTargets(bool revealMap = false)
         {
+            if (revealMap) _starMapRevealed = true;
             _seeMonsters = _seeElevator = true;
             RevealAllInvisible();
             ActivateSeeAllLoupe();

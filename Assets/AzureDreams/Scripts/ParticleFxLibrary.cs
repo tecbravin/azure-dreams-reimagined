@@ -39,6 +39,17 @@ namespace AzureDreamsReimagined
             };
         }
 
+        internal static void Stench(Vector3 center)
+        {
+            if (!EnsureMaterials()) return;
+            var smoke = Layer(null, "Stench", _puff, 5, new Vector2(.46f, .78f), new Vector2(.08f, .32f),
+                new Vector2(.32f, .63f), Rgba(.35f, .85f, .08f, .9f), Rgba(.7f, 1f, .2f, .75f), (0f, 9), (.09f, 5))
+                .Sphere(.18f, 0f).Rise(1.55f, 0f).Spin(.7f).Size(Growing()).Alpha(SoftAlpha());
+            smoke.transform.position = center + Vector3.up * Floor;
+            smoke.Play();
+            UnityEngine.Object.Destroy(smoke.gameObject, 1f);
+        }
+
         private static GameObject Smoke()
         {
             var root = Layer(null, "FX_Smoke", _puff, 5, new Vector2(.75f, 1.25f), new Vector2(.35f, 1.05f),

@@ -165,12 +165,6 @@ namespace AzureDreamsReimagined
             return true;
         }
 
-        internal void RemoveEquipmentCurse()
-        {
-            foreach (var item in _dungeonItems)
-                if (IsCursedEquipment(item)) item.Flags = (byte)(item.Flags & ~CursedEquipmentFlag);
-        }
-
         public const int SlotCapacity = 20;
         public bool HasSpace(int count = 1) => count > 0 && TotalItems <= SlotCapacity - count;
 

@@ -129,9 +129,9 @@ namespace AzureDreamsReimagined
                 _partyHpLabels[cache].Get(Mathf.Max(0, hp), Mathf.Max(1, maxHp)), _partyHpLabelStyle);
             float left = portrait.xMax + 8f, barWidth = card.xMax - left;
             DrawInventoryFittedText(new Rect(left, card.y - 2f, barWidth, 24f), name, _bodyStyle);
-            DrawPartyVitalsBar(new Rect(left, card.y + 26f, barWidth, 12f), PartyGaugeFraction(cache, actor, false, hp, maxHp, Time.unscaledTime), PartyHpColor(hp, maxHp));
+            DrawPartyResourceBar(new Rect(left, card.y + 26f, barWidth, 12f), cache, actor, false, hp, maxHp, PartyHpColor(hp, maxHp));
             if (!koh)
-                DrawPartyVitalsBar(new Rect(left, card.y + 44f, barWidth, 10f), PartyGaugeFraction(cache, actor, true, actor.CurrentMp, actor.MaxMp, Time.unscaledTime),
+                DrawPartyResourceBar(new Rect(left, card.y + 44f, barWidth, 10f), cache, actor, true, actor.CurrentMp, actor.MaxMp,
                     actor.CurrentMp >= Mathf.Max(1, (int)actor.MaxMp) ? new Color(.12f, .36f, .86f) : new Color(.35f, .80f, 1f)); // darker when full
             // Experience towards the next level, below MP (Koh has no MP, so it takes that place).
             DrawPartyVitalsBar(new Rect(left, card.y + (koh ? 44f : 60f), barWidth, 8f),

@@ -532,8 +532,11 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < options.Length; i++)
                 if (DrawShopOption(i, i, options[i])) { SelectMonsterShopOption(i); break; }
         }
-        private bool DrawShopOption(int index, int row, string label) =>
-            ShopButton(new Rect(MonsterShopX, _monsterShopListY + row * MonsterShopRowPitch, MonsterShopWidth, MonsterShopRowPitch - 2f),
-                index == _monsterShopSelection ? "> " + label : label);
+        private bool DrawShopOption(int index, int row, string label, int spell = 0)
+        {
+            var rect = new Rect(MonsterShopX, _monsterShopListY + row * MonsterShopRowPitch, MonsterShopWidth, MonsterShopRowPitch - 2f);
+            if (spell > 0 && EffectHovered(rect)) _hoverEffect = SpellEffect(spell);
+            return ShopButton(rect, index == _monsterShopSelection ? "> " + label : label);
+        }
     }
 }

@@ -976,6 +976,74 @@ namespace AzureDreamsReimagined
 
         // ================================================================== HUD
 
+        private (int amount, string language) _casinoPrizeState;
+        private string _casinoPrizeText, _casinoPanelText, _casinoHintText;
+        private (SlotMode, int, int, int, RouletteMode, int, int, bool, int, string, bool, string) _casinoTextState;
+        private bool _casinoTextReady;
+
+        private string CasinoPrizeText()
+        {
+            var state = (_casinoPrizeTotal, GameLanguage.CurrentCode);
+            if (_casinoPrizeText == null || _casinoPrizeState != state)
+            {
+                _casinoPrizeText = T($"Prize {_casinoPrizeTotal:000000}G", $"Prêmio {_casinoPrizeTotal:000000}G");
+                _casinoPrizeState = state;
+            }
+            return _casinoPrizeText;
+        }
+
+        private void RefreshCasinoText()
+        {
+            // Always sample proximity before testing the text cache. -2 denotes the slot switch.
+            int nearby = -1;
+            if (_player && !_activeTownNpc)
+            {
+                if (AtCasinoSlots && _slotMode == SlotMode.Idle && Flat(_player.transform.position - SlotSwitch) < 0.9f)
+                    nearby = -2;
+                else if (AtCasinoRoulette && _rouletteMode == RouletteMode.Idle)
+                    nearby = NearestRoulettePad(1.5f);
+            }
+            bool touch = _mobileControls && !_usingGamepad;
+            string key = (_slotMode == SlotMode.Idle && _rouletteMode == RouletteMode.Idle && nearby == -1)
+                ? null : InteractKey;
+            var state = (_slotMode, _slotCoins, _slotReel, _slotWinnings, _rouletteMode, _roulettePad,
+                _rouletteBet, _wheelPhase == 2, nearby, GameLanguage.CurrentCode, touch, key);
+            if (_casinoTextReady && state == _casinoTextState) return;
+
+            string panelText = null, hint = null;
+            if (_slotMode == SlotMode.Bet)
+            {
+                panelText = T($"Bet: {_slotCoins} coin{(_slotCoins > 1 ? "s" : "")} ({_slotCoins * 100} G)\nLines: " +
+                              (_slotCoins == 1 ? "middle" : _slotCoins == 2 ? "3 rows" : "3 rows + diagonals"),
+                    $"Aposta: {_slotCoins} moeda{(_slotCoins > 1 ? "s" : "")} ({_slotCoins * 100} G)\nLinhas: " +
+                    (_slotCoins == 1 ? "do meio" : _slotCoins == 2 ? "3 fileiras" : "3 fileiras + diagonais"));
+                hint = T($"↑↓ bet · [{key}] start · cancel: refund", $"↑↓ aposta · [{key}] girar · cancelar: devolve");
+            }
+            else if (_slotMode == SlotMode.Spinning && _slotReel < 3)
+                hint = T($"[{key}] stop reel {_slotReel + 1}", $"[{key}] parar o rolo {_slotReel + 1}");
+            else if (_slotMode == SlotMode.Paying)
+                panelText = T($"You won {_slotWinnings} G! Collect the coins.", $"Você ganhou {_slotWinnings} G! Pegue as moedas.");
+            else if (_rouletteMode == RouletteMode.Bet)
+            {
+                panelText = T($"Switch x{6 / (_roulettePad + 1)} · Bet {_rouletteBet} G", $"Botão x{6 / (_roulettePad + 1)} · Aposta {_rouletteBet} G");
+                hint = T($"↑↓ bet · [{key}] decide · cancel: refund", $"↑↓ aposta · [{key}] confirmar · cancelar: devolve");
+            }
+            else if (_rouletteMode == RouletteMode.Ready)
+                hint = _wheelPhase == 2 ? T($"[{key}] jump from the diving board", $"[{key}] pular do trampolim")
+                    : T("The roulette is speeding up…", "A roleta está acelerando…");
+            else if (_rouletteMode == RouletteMode.Paying)
+                panelText = T("You won! Collect the money.", "Você ganhou! Pegue o dinheiro.");
+            else if (nearby == -2)
+                hint = WithInteractHint("Hit the switch (100 G)", "Apertar o botão (100 G)");
+            else if (nearby >= 0)
+                hint = WithInteractHint($"Bet on x{6 / (nearby + 1)}", $"Apostar no x{6 / (nearby + 1)}");
+
+            _casinoPanelText = panelText;
+            _casinoHintText = hint;
+            _casinoTextState = state;
+            _casinoTextReady = true;
+        }
+
         private bool DrawCasino(float width, float height)
         {
             if (!AtCasinoSlots && !AtCasinoRoulette) return false;
@@ -986,41 +1054,11 @@ namespace AzureDreamsReimagined
                 var prize = new Rect(184f * sx, 20f * sy, 124f * sx, 24f * sy + 8f);
                 DrawDialogueFrame(prize);
                 DrawHudText(new Rect(prize.x + 10f, prize.y + 4f, prize.width - 20f, prize.height - 8f),
-                    T($"Prize {_casinoPrizeTotal:000000}G", $"Prêmio {_casinoPrizeTotal:000000}G"), _bodyStyle);
+                    CasinoPrizeText(), _bodyStyle);
             }
 
-            string panelText = null, hint = null;
-            if (_slotMode == SlotMode.Bet)
-            {
-                panelText = T($"Bet: {_slotCoins} coin{(_slotCoins > 1 ? "s" : "")} ({_slotCoins * 100} G)\nLines: " +
-                              (_slotCoins == 1 ? "middle" : _slotCoins == 2 ? "3 rows" : "3 rows + diagonals"),
-                    $"Aposta: {_slotCoins} moeda{(_slotCoins > 1 ? "s" : "")} ({_slotCoins * 100} G)\nLinhas: " +
-                    (_slotCoins == 1 ? "do meio" : _slotCoins == 2 ? "3 fileiras" : "3 fileiras + diagonais"));
-                hint = T($"↑↓ bet · [{InteractKey}] start · cancel: refund", $"↑↓ aposta · [{InteractKey}] girar · cancelar: devolve");
-            }
-            else if (_slotMode == SlotMode.Spinning && _slotReel < 3)
-                hint = T($"[{InteractKey}] stop reel {_slotReel + 1}", $"[{InteractKey}] parar o rolo {_slotReel + 1}");
-            else if (_slotMode == SlotMode.Paying)
-                panelText = T($"You won {_slotWinnings} G! Collect the coins.", $"Você ganhou {_slotWinnings} G! Pegue as moedas.");
-            else if (_rouletteMode == RouletteMode.Bet)
-            {
-                panelText = T($"Switch x{6 / (_roulettePad + 1)} · Bet {_rouletteBet} G", $"Botão x{6 / (_roulettePad + 1)} · Aposta {_rouletteBet} G");
-                hint = T($"↑↓ bet · [{InteractKey}] decide · cancel: refund", $"↑↓ aposta · [{InteractKey}] confirmar · cancelar: devolve");
-            }
-            else if (_rouletteMode == RouletteMode.Ready)
-                hint = _wheelPhase == 2 ? T($"[{InteractKey}] jump from the diving board", $"[{InteractKey}] pular do trampolim")
-                    : T("The roulette is speeding up…", "A roleta está acelerando…");
-            else if (_rouletteMode == RouletteMode.Paying)
-                panelText = T("You won! Collect the money.", "Você ganhou! Pegue o dinheiro.");
-            else if (_player && !_activeTownNpc)
-            {
-                if (AtCasinoSlots && Flat(_player.transform.position - SlotSwitch) < 0.9f && _slotMode == SlotMode.Idle)
-                    hint = WithInteractHint("Hit the switch (100 G)", "Apertar o botão (100 G)");
-                if (AtCasinoRoulette && _rouletteMode == RouletteMode.Idle)
-                    for (int pad = 0; pad < 3; pad++)
-                        if (pad == NearestRoulettePad(1.5f))
-                            hint = WithInteractHint($"Bet on x{6 / (pad + 1)}", $"Apostar no x{6 / (pad + 1)}");
-            }
+            RefreshCasinoText();
+            string panelText = _casinoPanelText, hint = _casinoHintText;
 
             float casinoWidth = Mathf.Min(width - 32f, 520f);
             float hintHeight = hint == null ? 0f : CachedTextHeight(_messageStyle, hint, casinoWidth - 24f) + 24f;

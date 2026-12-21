@@ -96,7 +96,13 @@ namespace AzureDreamsReimagined
         {
             if ((uint)dish >= RestaurantMeals.Length) return null;
             var artwork = CreateRestaurantDishArt(dish, position);
-            if (artwork) return artwork;
+            var meal = artwork ? artwork : CreateFallbackDish(dish, position);
+            meal.transform.localScale *= 1.2f;
+            return meal;
+        }
+
+        private GameObject CreateFallbackDish(int dish, Vector3 position)
+        {
             var plate = new GameObject(RestaurantMeals[dish].English);
             plate.transform.SetParent(transform, false);
             plate.transform.position = position;

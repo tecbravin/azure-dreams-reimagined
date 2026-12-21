@@ -29,6 +29,19 @@ namespace AzureDreamsReimagined
         private float _criticalFlashStarted = -10f;
         private bool _criticalFlashRed;
         private Texture2D _criticalFlashTexture;
+        private const int DodgeAfterImagePoolLimit = 12;
+        private readonly List<DodgeAfterImageEntry> _dodgeAfterImages = new(DodgeAfterImagePoolLimit);
+
+        private sealed class DodgeAfterImageEntry
+        {
+            internal GameObject Root;
+            internal SpriteRenderer Renderer;
+            internal float Elapsed;
+            internal float Duration;
+            internal Vector3 From;
+            internal Vector3 Aside;
+            internal Material DefaultMaterial;
+        }
 
         private void NoteTowerEvasion(CoreActor attacker, CoreActor target)
         {
@@ -42,8 +55,20 @@ namespace AzureDreamsReimagined
             _turnCriticals.Add((attacker, target));
         }
 
-        private bool IsTowerCritical(CoreActor attacker, CoreActor target) =>
-            attacker != null && target != null && _turnCriticals.Contains((attacker, target));
+        private readonly CoreActor[] _criticalBarActors = new CoreActor[3];
+        private readonly float[] _criticalBarUntil = new float[3];
+
+        private void DrawLowHealthBorder()
+        {
+            if (!_lowHealthBorderEnabled || _area != Area.Tower || _health <= 0 || _health * 4 >= KohMaxHealth) return;
+            float w = Screen.width, h = Screen.height;
+            float thickness = Mathf.Max(2f, Mathf.Min(w, h) * .012f);
+            var red = new Color(1f, .025f, .015f, .34f + .32f * Mathf.Sin(Time.unscaledTime * Mathf.PI));
+            DrawHudFill(new Rect(0, 0, w, thickness), red);
+            DrawHudFill(new Rect(0, h - thickness, w, thickness), red);
+            DrawHudFill(new Rect(0, thickness, thickness, h - 2 * thickness), red);
+            DrawHudFill(new Rect(w - thickness, thickness, thickness, h - 2 * thickness), red);
+        }
 
         private string TakeTowerEvasionMessages()
         {
@@ -70,6 +95,12 @@ namespace AzureDreamsReimagined
         {
             PlayRetailSound(RetailSfx.Critical);
             Haptics.Pulse(45);
+            int slot = target == _playerActor ? 0 : target == _familiarActor ? 1 : target == _blueCollarAlly?.Actor ? 2 : -1;
+            if (slot >= 0)
+            {
+                _criticalBarActors[slot] = target;
+                _criticalBarUntil[slot] = Time.unscaledTime + .32f;
+            }
             _criticalFlashStarted = Time.unscaledTime;
             // Owner's rule: red only when an enemy lands it; Koh, his familiars and egg allies flash white.
             _criticalFlashRed = source != _playerActor && source != _familiarActor &&
@@ -102,6 +133,7 @@ namespace AzureDreamsReimagined
         /// <summary>The type-212 full-screen flash: 4 frames at 30 Hz, intensity 192, 144, 96, 48 (additive on PS1; red there, white here for the party).</summary>
         private void DrawCriticalFlash()
         {
+            if (!_criticalFlashesEnabled) return;
             float elapsed = Time.unscaledTime - _criticalFlashStarted;
             if (elapsed < 0f || elapsed >= 4f / 30f || _area != Area.Tower) return;
             int framesLeft = 4 - Mathf.FloorToInt(elapsed * 30f);
@@ -122,10 +154,10 @@ namespace AzureDreamsReimagined
         private void CriticalJuice(GameObject view)
         {
             if (!AssetMode.IsReimagined || !view) return;
-            ActorSpriteDepth.Flash(view);
             ShakeCamera(.13f, .28f);
             if (!SpellParticleMaterial()) return;
             var center = view.transform.position + Vector3.up * .45f;
+            if (ReplayCombatBurst(CriticalBurstKey, center, 1.2f)) return;
             var burst = NewSpellParticles("Critical burst", null, center, 40);
             var main = burst.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.18f, .4f);
@@ -138,8 +170,7 @@ namespace AzureDreamsReimagined
             var emission = burst.emission;
             emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 18) });
             Fade(burst, new Color(1f, .95f, .6f), new Color(1f, .45f, .1f));
-            burst.Play();
-            Destroy(burst.gameObject, 1.2f);
+            PlayCombatBurst(CriticalBurstKey, burst, 1.2f);
         }
 
         private void DodgeJuice(GameObject view, CoreActor attacker, CoreActor target)
@@ -151,40 +182,84 @@ namespace AzureDreamsReimagined
                 new Vector3(target.TileX - attacker.TileX, 0f, target.TileY - attacker.TileY);
             if (attack.sqrMagnitude < .01f) attack = Vector3.forward;
             var aside = Vector3.Cross(Vector3.up, attack.normalized);
-            StartCoroutine(DodgeAfterImage(view, aside));
+            DodgeAfterImage(view, aside);
         }
 
-        private IEnumerator DodgeAfterImage(GameObject view, Vector3 aside)
+        private DodgeAfterImageEntry AcquireDodgeAfterImage(SpriteRenderer source)
         {
-            var ghosts = new List<(Transform T, SpriteRenderer R, Vector3 From)>();
-            foreach (var source in view.GetComponentsInChildren<SpriteRenderer>(false))
+            DodgeAfterImageEntry entry = null;
+            for (int i = 0; i < _dodgeAfterImages.Count; i++)
+            {
+                if (_dodgeAfterImages[i].Root.activeSelf) continue;
+                entry = _dodgeAfterImages[i];
+                break;
+            }
+            if (entry == null && _dodgeAfterImages.Count < DodgeAfterImagePoolLimit)
+            {
+                var root = new GameObject("Dodge after-image");
+                root.transform.SetParent(transform, false);
+                var renderer = root.AddComponent<SpriteRenderer>();
+                entry = new DodgeAfterImageEntry { Root = root, Renderer = renderer, DefaultMaterial = renderer.sharedMaterial };
+                _dodgeAfterImages.Add(entry);
+                _generated.Add(root);
+            }
+            if (entry == null) return null;
+
+            var ghost = entry.Root.transform;
+            ghost.SetPositionAndRotation(source.transform.position, source.transform.rotation);
+            ghost.localScale = source.transform.lossyScale;
+            entry.Renderer.enabled = true;
+            entry.Renderer.sprite = source.sprite;
+            MonsterTurnSpriteView.CopyPalette(source, entry.Renderer, _dodgePalette ??= new MaterialPropertyBlock());
+            entry.Renderer.flipX = source.flipX;
+            entry.Renderer.sortingLayerID = source.sortingLayerID;
+            entry.Renderer.sortingOrder = source.sortingOrder - 1;
+            entry.Renderer.color = new Color(.6f, .85f, 1f, .6f);
+            ghost.gameObject.SetActive(true);
+            return entry;
+        }
+
+        private void ReleaseDodgeAfterImage(DodgeAfterImageEntry entry)
+        {
+            if (entry == null || !entry.Root) return;
+            entry.Renderer.enabled = false;
+            entry.Renderer.sprite = null;
+            entry.Renderer.sharedMaterial = entry.DefaultMaterial;
+            entry.Renderer.SetPropertyBlock(null);
+            entry.Root.SetActive(false);
+        }
+
+        private readonly List<SpriteRenderer> _dodgeSources = new();
+        private MaterialPropertyBlock _dodgePalette;
+
+        private void DodgeAfterImage(GameObject view, Vector3 aside)
+        {
+            view.GetComponentsInChildren(false, _dodgeSources);
+            foreach (var source in _dodgeSources)
             {
                 if (!source.enabled || !source.sprite) continue;
-                var ghost = new GameObject("Dodge after-image");
-                ghost.transform.SetParent(transform, false);
-                ghost.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
-                ghost.transform.localScale = source.transform.lossyScale;
-                var renderer = ghost.AddComponent<SpriteRenderer>();
-                renderer.sprite = source.sprite;
-                MonsterTurnSpriteView.CopyPalette(source, renderer);
-                renderer.flipX = source.flipX;
-                renderer.sortingLayerID = source.sortingLayerID;
-                renderer.sortingOrder = source.sortingOrder - 1;
-                renderer.color = new Color(.6f, .85f, 1f, .6f);
-                ghosts.Add((ghost.transform, renderer, ghost.transform.position));
+                var ghost = AcquireDodgeAfterImage(source);
+                if (ghost == null) break;
+                ghost.Elapsed = 0f;
+                ghost.Duration = .3f;
+                ghost.Aside = aside;
+                ghost.From = ghost.Root.transform.position;
             }
-            for (float t = 0f; t < .3f; t += Time.deltaTime)
+            _dodgeSources.Clear();
+            _dodgePalette?.Clear();
+        }
+
+        private void TickDodgeAfterImages()
+        {
+            foreach (var ghost in _dodgeAfterImages)
             {
-                float k = t / .3f;
-                foreach (var (ghostTransform, renderer, from) in ghosts)
-                {
-                    if (!ghostTransform) continue;
-                    ghostTransform.position = from + aside * (.4f * Mathf.Sin(k * Mathf.PI * .5f));
-                    renderer.color = new Color(.6f, .85f, 1f, .6f * (1f - k));
-                }
-                yield return null;
+                if (!ghost.Root.activeSelf) continue;
+                ghost.Elapsed += Time.deltaTime;
+                float k = Mathf.Clamp01(ghost.Elapsed / ghost.Duration);
+                ghost.Root.transform.position = ghost.From + ghost.Aside * (.4f * Mathf.Sin(k * Mathf.PI * .5f));
+                ghost.Renderer.color = new Color(.6f, .85f, 1f, .6f * (1f - k));
+                if (k >= 1f) ReleaseDodgeAfterImage(ghost);
             }
-            foreach (var (ghostTransform, _, _) in ghosts) if (ghostTransform) Destroy(ghostTransform.gameObject);
         }
     }
 }

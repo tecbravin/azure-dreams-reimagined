@@ -413,6 +413,22 @@ namespace AzureDreamsReimagined
         /// <summary>Is the cell a wall/empty (blocked)?</summary>
         public bool IsBlocked(int x, int y) => !IsWalkable(x, y);
 
+        internal bool CutPlant(Vector2Int cell)
+        {
+            int x = cell.x, y = cell.y;
+            if (Retail == null || x <= 0 || y <= 0 || x >= SideLength - 1 || y >= SideLength - 1) return false;
+            int index = Retail.Index(x, y);
+            if (!Retail.HasPlant(index)) return false;
+            Retail.Flags[index] &= 0x7fff;
+            Heights[y, x] = Retail.GroundHeight(x, y);
+            if (Retail.IsWalkable(x, y))
+            {
+                Dungeon.Grid[y, x] = Retail.InRoom(x, y) ? CoreDungeon.TileType.Floor : CoreDungeon.TileType.Corridor;
+                _openCells.Add(cell);
+            }
+            return true;
+        }
+
         /// <summary>Closes a built cell to movement without changing how it is drawn.</summary>
         internal void CloseCell(Vector2Int cell)
         {

@@ -92,10 +92,10 @@ namespace AzureDreamsReimagined
         }
 
         /// <summary>Lets a temporary copy of the body (dodge after-image) show the same colours.</summary>
-        internal static void CopyPalette(SpriteRenderer source, SpriteRenderer copy)
+        internal static void CopyPalette(SpriteRenderer source, SpriteRenderer copy, MaterialPropertyBlock scratch = null)
         {
             if (!source || !copy || !source.HasPropertyBlock()) return;
-            var block = new MaterialPropertyBlock();
+            var block = scratch ?? new MaterialPropertyBlock();
             source.GetPropertyBlock(block);
             if (block.GetFloat(MonsterPalettes.IndexedId) < .5f) return;
             copy.sharedMaterial = source.sharedMaterial;

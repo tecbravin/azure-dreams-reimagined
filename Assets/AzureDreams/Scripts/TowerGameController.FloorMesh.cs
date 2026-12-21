@@ -112,9 +112,9 @@ namespace AzureDreamsReimagined
                 hit.y >= a.y - 0.05f && hit.y <= a.y + TowerWallHeight;
         }
 
-        private void LevelTowerFloor()
+        private bool LevelTowerFloor()
         {
-            if (!UsesManagedTowerLayout || _towerFloorLayout?.Heights == null || InTowerTutorial) return;
+            if (!UsesManagedTowerLayout || _towerFloorLayout?.Heights == null || InTowerTutorial) return false;
             bool uneven = false;
             foreach (var cell in _towerFloorLayout.OpenCells)
             {
@@ -122,11 +122,12 @@ namespace AzureDreamsReimagined
                 uneven = true;
                 break;
             }
-            if (!uneven) return;
+            if (!uneven) return false;
 
             _trapTerrainChanges.Clear();
             _terrainTrapUntil = -1;
             ApplyTowerHeightChanges(_ => 0);
+            return true;
         }
 
         private void ApplyTowerHeightChanges(System.Func<Vector2Int, int> newHeight)
@@ -145,6 +146,7 @@ namespace AzureDreamsReimagined
             foreach (var ally in _thrownEggs) MoveWithTerrain(ally.View, ally.Cell);
             foreach (var pair in _itemMarkers) MoveWithTerrain(pair.Value, pair.Key);
             foreach (var pair in _trapMarkers) MoveWithTerrain(pair.Value, pair.Key);
+            foreach (var pair in _maliciousTiles) MoveWithTerrain(pair.Value.View, pair.Key);
             foreach (var pair in _sacredTiles) MoveWithTerrain(pair.Value.View, pair.Key);
             foreach (var block in _iceBlocks) MoveWithTerrain(block.view, block.cell);
             foreach (var visitor in new[] { _towerEventGhosh, _towerEventSelfi })

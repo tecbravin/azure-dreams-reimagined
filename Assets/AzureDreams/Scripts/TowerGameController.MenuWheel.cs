@@ -18,6 +18,47 @@ namespace AzureDreamsReimagined
         private InputRoute _inputRoute = InputRoute.Free;
         private int _menuWheelFrame = -1;
 
+        private int _scrollPanelFrame = -2, _stickScrollFrame = -2, _stickScrollHeld;
+        private float _stickScrollRepeat;
+        private Rect _lastScrollPanel, _stickScrollPanel;
+        private bool _preferredScrollPanel;
+
+        private static float GamepadZoomValue(InputAction action) =>
+            action?.activeControl?.device is Gamepad ? action.ReadValue<float>() : 0f;
+
+        // Multiple lists can share a screen. Route the stick to the last scrollable
+        // panel painted, unless a column has focus. No mouse position is required.
+        private float ScrollMenuWithStick(Rect viewport, float scroll, float max, float rowStep, bool preferred = false)
+        {
+            if (max <= 0f || Event.current.type != EventType.Repaint || !GUI.enabled) return scroll;
+            int frame = Time.frameCount;
+            if (_scrollPanelFrame != frame)
+            {
+                _stickScrollPanel = _scrollPanelFrame == frame - 1 ? _lastScrollPanel : viewport;
+                _scrollPanelFrame = frame;
+                _preferredScrollPanel = false;
+            }
+            if (!_preferredScrollPanel || preferred) _lastScrollPanel = viewport;
+            _preferredScrollPanel |= preferred;
+            if (_stickScrollPanel != viewport || _stickScrollFrame == frame) return scroll;
+            if (_stickScrollFrame != frame - 1) _stickScrollHeld = 0;
+            _stickScrollFrame = frame;
+            float axis = GamepadZoomValue(_zoomOutAction) - GamepadZoomValue(_zoomInAction);
+            if (_rebindingRow >= 0 || _listTouchHeld || GUIUtility.hotControl != 0) axis = 0f;
+            float delta;
+            if (rowStep > 0f)
+                delta = MenuAxisPress(axis, ref _stickScrollHeld, ref _stickScrollRepeat) * rowStep;
+            else
+            {
+                _stickScrollHeld = 0;
+                delta = StickScrollDistance(axis, Time.unscaledDeltaTime);
+            }
+            return Mathf.Clamp(scroll + delta, 0f, max);
+        }
+
+        private static float StickScrollDistance(float axis, float seconds) =>
+            Mathf.Sign(axis) * Mathf.InverseLerp(.22f, 1f, Mathf.Abs(axis)) * 480f * Mathf.Min(.05f, seconds);
+
         private bool WheelNavigatesMenu => !_settingsOpen && _inputRoute == InputRoute.Menu;
 
         /// <summary>Menus that are really open (not just an animation frame): used by the mouse click confirm.</summary>

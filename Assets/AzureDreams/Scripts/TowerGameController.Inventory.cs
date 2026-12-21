@@ -55,7 +55,7 @@ namespace AzureDreamsReimagined
                 if (mode == ItemTargetMode.Recharge) { ReportNoAppropriateEquipment(); return; }
                 _message = mode switch
                 {
-                    ItemTargetMode.Restore => T("No familiar has 0 HP.", "Nenhum familiar está com 0 PV."),
+                    ItemTargetMode.Restore => ScrollNoEffect(),
                     ItemTargetMode.Identify => T("There are no unidentified items in the bag.", "Não há itens não identificados na bolsa."),
                     _ => T("There are no magic balls with 8 or fewer charges in the bag.",
                         "Não há bolas de cristal com 8 cargas ou menos na bolsa.")
@@ -421,13 +421,19 @@ namespace AzureDreamsReimagined
                     OpenItemCommands(); // items and familiars open their action submenu (mobile too)
                 }
             }
-            if (touchList) _mobileInventoryScroll = EndHudForm(out _, touchRowHeight);
+            if (touchList) _mobileInventoryScroll = EndHudForm(out _, touchRowHeight,
+                preferStick: _inventoryOffset >= FamiliarInventoryCount, allowStick: _itemCommandIndex < 0 && _giveRecipientAction == null);
             float descriptionY = layout.Description.y;
             var shortcuts = new Rect(items.x,items.yMax+10f,items.width,56f);
             // Mobile: no empty frame here, only the Confirm/Cancel touch buttons.
             if (!_mobileControls) DrawDialogueFrame(shortcuts);
             DrawInventoryFamiliarStrip(stats,layout.Description.y-10f);
-            if (_inventoryOffset >= 0)
+            int actorRow = _familiarStatus ? SelectedRawIndex : InventoryActorRow(_inventoryActorSlot);
+            bool viewingFamiliar = actorRow <= FamiliarInventoryRow;
+            var actor = DrawInventoryActorStatus(stats, actorRow);
+            bool showingEffect = _hoverEffect != null && _itemCommandIndex < 0;
+            if (showingEffect) DrawEffectDialogue(layout.Description);
+            else if (_inventoryOffset >= 0)
             {
                 var description = new Rect(items.x, descriptionY, layout.Description.width, layout.Description.height);
                 DrawDialogueFrame(description);
@@ -440,9 +446,6 @@ namespace AzureDreamsReimagined
                         InventoryDescription(selected));
             }
 
-            int actorRow = _familiarStatus ? SelectedRawIndex : InventoryActorRow(_inventoryActorSlot);
-            bool viewingFamiliar = actorRow <= FamiliarInventoryRow;
-            var actor = DrawInventoryActorStatus(stats, actorRow);
             if (_mobileControls) PlaceMobileInventoryButtons(shortcuts);
             else
             {
@@ -453,7 +456,7 @@ namespace AzureDreamsReimagined
                 DrawInventoryFittedText(new Rect(shortcuts.x+8f,shortcuts.y+30f,shortcuts.width-16f,22f),
                     T($"Left/Right: tabs · {InventoryCharacterKeys}: character", $"Esq./Dir.: abas · {InventoryCharacterKeys}: personagem"),_messageStyle);
             }
-            if (_familiarStatus && actor != null && _itemCommandIndex < 0)
+            if (!showingEffect && _familiarStatus && actor != null && _itemCommandIndex < 0)
             {
                 var talents = new Rect(layout.Description.x+10f,descriptionY+33f,layout.Description.width-20f,layout.Description.height-40f);
                 DrawInventoryParagraph(talents,T("Talents: ", "Talentos: ")+DescribeTalents(actor),3);
@@ -512,7 +515,8 @@ namespace AzureDreamsReimagined
                 DrawFamiliarInventoryName(label, reserve?.Name ?? FamiliarDisplayName, _bodyStyle, reserve);
                 if (_itemCommandIndex < 0 && CrispButton(row, GUIContent.none, GUIStyle.none)) clicked = i;
             }
-            _inventoryFamiliarScroll.y = EndHudForm(out _, rowHeight);
+            _inventoryFamiliarScroll.y = EndHudForm(out _, rowHeight,
+                preferStick: _inventoryOffset < count, allowStick: _itemCommandIndex < 0 && _giveRecipientAction == null);
             if (clicked >= 0)
             {
                 _inventoryOffset = clicked;
@@ -538,7 +542,7 @@ namespace AzureDreamsReimagined
 
         private void DrawFamiliarInventoryName(Rect row, string label, GUIStyle style, BagFamiliar reserve)
         {
-            int collarSlot = 0;
+            int collarSlot = _area == Area.Town ? TownCollarIcon(reserve) : 0;
             if (_area == Area.Tower)
             {
                 if (reserve == null && (_familiar || _carriedFamiliar)) collarSlot = RedCollarIconSlot;
@@ -556,7 +560,7 @@ namespace AzureDreamsReimagined
             var badge = new Rect(row.xMax - badgeSize, row.center.y - badgeSize * 0.5f, badgeSize, badgeSize);
             if (Event.current.type == EventType.Repaint)
             {
-                bool lost = IsFamiliarLost(reserve?.Actor ?? _familiarActor);
+                bool lost = _area == Area.Tower && IsFamiliarLost(reserve?.Actor ?? _familiarActor);
                 var icon = SuppliedItemSprite(lost
                     ? (collarSlot == RedCollarIconSlot ? "lost_red_collar" : "lost_blue_collar")
                     : GroundIconNames[collarSlot]);
@@ -692,7 +696,8 @@ namespace AzureDreamsReimagined
             float headerHeight = Mathf.Max(60f, nameHeight + speciesHeight) + 6f;
             bool heldFruit = familiar && HasLevaFruit(actor);
             bool hasHeldItem = familiar && (actor.Weapon != null || heldFruit);
-            string setName = familiar ? null : EquipmentSetLabel(ActiveEquipmentSet());
+            var set = familiar ? EquipmentSet.None : ActiveEquipmentSet();
+            string setName = EquipmentSetLabel(set);
             float heldHeight = hasHeldItem ? Mathf.Max(rowHeight, CachedTextHeight(headingStyle,
                 actor.Weapon != null ? InventoryItemName(actor.Weapon) : T("Leva Fruit", "Fruta Leva"), width - 26f) + 2f) : 0f;
             float setHeight = string.IsNullOrEmpty(setName) ? 0f : Mathf.Max(rowHeight, CachedTextHeight(headingStyle, setName, width) + 2f);
@@ -782,13 +787,19 @@ namespace AzureDreamsReimagined
                         float x = (i % 2) * (columnWidth + 12f), y = nextY + (i / 2) * spellGridRowHeight;
                         int element = spell.Id == 49 ? Element.Water : (spell.Id - 1) % 3 == 0 ? Element.Fire :
                             (spell.Id - 1) % 3 == 1 ? Element.Water : Element.Wind;
+                        if (EffectHovered(new Rect(x, y, columnWidth, spellGridRowHeight))) _hoverEffect = SpellEffect(spell.Id);
                         DrawFamiliarStatusIcon(new Rect(x, y + 4f, 16.25f, 16.25f), FamiliarGenusIcon(element));
                         DrawHudText(new Rect(x + 23f, y, columnWidth - 23f, spellGridRowHeight),
                             GameLanguage.Localize(CommandSpellName(spell.Id)) + " " + Mathf.Clamp(spell.Level, 1, 99), headingStyle, dialogue: true);
                     }
                 }
                 else if (familiar) DrawFamiliarSpells(new Rect(0f, nextY, width, spellRowHeight * Mathf.Max(1, spellCount)), actor);
-                else if (!string.IsNullOrEmpty(setName)) DrawHudText(new Rect(0f, nextY, width, setHeight), setName, headingStyle, dialogue: true);
+                else if (!string.IsNullOrEmpty(setName))
+                {
+                    var setRow = new Rect(0f, nextY, width, setHeight);
+                    if (EffectHovered(setRow)) _hoverEffect = EquipmentEffect(set);
+                    DrawHudText(setRow, setName, headingStyle, dialogue: true);
+                }
 
                 void DrawVital(float x, string icon, string value, float available)
                 {
@@ -992,6 +1003,7 @@ namespace AzureDreamsReimagined
                 var spell = _statusSpells[row];
                 int id = spell.Id;
                 float y = panel.y + row * rowHeight;
+                if (EffectHovered(new Rect(panel.x, y, panel.width, rowHeight))) _hoverEffect = SpellEffect(id);
                 int element = id == 49 ? Element.Water : (id - 1) % 3 == 0 ? Element.Fire :
                     (id - 1) % 3 == 1 ? Element.Water : Element.Wind;
                 DrawFamiliarStatusIcon(new Rect(panel.x, y + (rowHeight - 16.25f) * .5f, 16.25f, 16.25f), FamiliarGenusIcon(element));

@@ -67,3 +67,7 @@ O script usa o decoder local `../extracted_assets/verified_decode/verify_contain
 **Limite observado:** renderizados como quads comuns, os recortes produzem um pequeno ícone colorido e uma faixa de quatro formas claras, não a composição circular completa. A prévia GPU desse protótipo foi inspecionada; os recortes ampliados e os arquivos de importação do protótipo estão arquivados em `HolyVram/PrototypeImport`. Não está instalada no build. É necessário recuperar o draw callback/contexto completo e comparar com uma captura do original antes de ativá-la. O jogo mantém o círculo procedural estável de onze glows, com caches separados por estilo.
 
 As primeiras tentativas de ler diretamente os UVs do Killer no atlas local e os recortes Holy ainda sem CLUT foram diagnósticos, não arte aprovada. Permanecem em Validation para rastreabilidade. Não houve Play Mode, build ou escrita de saves.
+
+## Holy Scroll atualizado em 19/12/2026
+
+O protótipo anterior foi substituído no jogo. Tools/extract_holy_scroll_vram.py recupera o centro 16×16 e a faixa 64×208. HolyScrollCircleView e HolyBeam.shader usam o centro e 11 faixas verticais tangentes com cores nos vértices inferiores e topo preto. Fonte em dungeon/effect/dispatch.c, create_central_and_child_effects, callback 0x800D0774 e transform_sprite_parts_to_quads. O giro de 0x40 por tick, V inicial 55−5i, avanço (V−4)&0xBF e pulso de 64 ticks seguem update_timed_tile_effect e update_pulsing_color_fade. Adaptação a 30 Hz, sem comparação quadro a quadro com o console. HolyNative e Holy passaram no Editor parado.

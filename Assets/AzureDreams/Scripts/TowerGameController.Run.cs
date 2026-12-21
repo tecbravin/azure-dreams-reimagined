@@ -80,6 +80,8 @@ namespace AzureDreamsReimagined
             ResetRetailFloorLoot();
             int potions = _potionItem ? _townInventory.GetCount(_potionItem) : 0;
             int seed = InTowerTutorial ? 173 : UnityEngine.Random.Range(1, int.MaxValue);
+            // dungeon/level/setup.c initializes 0x3624 to rand() & 0xFF.
+            _eggFindCounter = seed & 0xFF;
             _towerRun.BeginRun(seed, _floor, _townInventory, _health, _gold, _townLevel,
                 _familiarDefinition ? _familiarDefinition.DisplayName : string.Empty, potions);
             _runInventory = _towerRun.RunInventory;

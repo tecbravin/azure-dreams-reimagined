@@ -31,6 +31,7 @@ namespace AzureDreamsReimagined
 
             private readonly Transform _familiar;
             private readonly Vector3 _startPosition, _startScale;
+            private readonly Vector3? _landing;
             private readonly float _insideScale, _hue;
             private readonly GameObject _view;
             private readonly Mesh _mesh;
@@ -42,10 +43,11 @@ namespace AzureDreamsReimagined
             private Vector3 _position;
             private float _angle, _age, _clock, _yaw;
 
-            internal FamiliarCrystal(GameObject familiar, int slot, int element)
+            internal FamiliarCrystal(GameObject familiar, int slot, int element, Vector3? landing = null)
             {
                 _familiar = familiar.transform;
                 _startPosition = _familiar.position;
+                _landing = landing;
                 _startScale = _familiar.localScale;
                 _position = _startPosition + Vector3.down * RootHeight;
                 _angle = slot * 0x800;
@@ -115,9 +117,13 @@ namespace AzureDreamsReimagined
             {
                 _clock += ticks;
                 _yaw -= 0x80 * ticks;
-                float growth = Mathf.Min(ticks, GrowTicks - _age);
-                _age += growth;
-                for (float left = ticks - growth; left > 0f; left -= 1f)
+                // update_orbiting_teleport_effect, mode 3: 32 grow, 32 orbit, 16 land, 16 dissolve.
+                float grow = _landing.HasValue ? 32f : GrowTicks;
+                float previous = _age;
+                _age += ticks;
+                float orbitEnd = _landing.HasValue ? 64f : float.PositiveInfinity;
+                float orbitTicks = Mathf.Min(_age, orbitEnd) - Mathf.Max(previous, grow);
+                for (float left = orbitTicks; left > 0f; left -= 1f)
                 {
                     float step = Mathf.Min(left, 1f);
                     float radians = _angle * Mathf.PI * 2f / 4096f;
@@ -127,7 +133,15 @@ namespace AzureDreamsReimagined
                     _angle += (0x40 + Random.Range(0, 32)) * step;
                 }
 
-                float grown = _age / GrowTicks;
+                float grown = Mathf.Clamp01(_age / grow);
+                if (_landing.HasValue && _age > 64f)
+                {
+                    float remaining = 80f - Mathf.Max(previous, 64f);
+                    if (remaining > 0f)
+                        _position = Vector3.Lerp(_position, _landing.Value - Vector3.up * RootHeight,
+                            (_age - Mathf.Max(previous, 64f)) / remaining);
+                    grown = Mathf.Clamp01((96f - _age) / 16f);
+                }
                 if (_familiar)
                 {
                     float scale = Mathf.Lerp(1f, _insideScale, grown);
@@ -159,7 +173,7 @@ namespace AzureDreamsReimagined
             {
                 if (_familiar)
                 {
-                    _familiar.position = _startPosition;
+                    _familiar.position = _landing ?? _startPosition;
                     _familiar.localScale = _startScale;
                 }
                 if (_shadow) _shadow.ContactOverride = _shadowWasHidden;

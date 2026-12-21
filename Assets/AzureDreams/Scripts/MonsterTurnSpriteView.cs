@@ -172,8 +172,13 @@ namespace AzureDreamsReimagined
             };
         }
 
+        internal void BindLocomotion(ActorLocomotionView view) => _locomotion = view;
+
+        private void OnTransformParentChanged() => _locomotion = GetComponentInParent<ActorLocomotionView>(true);
+
         private void Start()
         {
+            if (!_locomotion) _locomotion = GetComponentInParent<ActorLocomotionView>();
             if (IsCyclone && _renderer) PrepareCycloneWhirls();
             // SpawnActor can assign the indexed fallback before Start runs. Do
             // not let that temporary sheet prevent the full source sequences
@@ -590,7 +595,6 @@ namespace AzureDreamsReimagined
             }
             if (_beldoSprites != null)
             {
-                if (!_locomotion) _locomotion = GetComponentInParent<ActorLocomotionView>();
                 PresentRetailBeldo(octant);
                 return;
             }
@@ -601,7 +605,6 @@ namespace AzureDreamsReimagined
                 localPosition.y = _baseLocalY + hop;
                 transform.localPosition = localPosition;
             }
-            if (!_locomotion) _locomotion = GetComponentInParent<ActorLocomotionView>();
             bool hit = _locomotion && _locomotion.HitProgress < 1f;
             int presentationOctant = CycloneAttacking ? (octant + Mathf.FloorToInt(_progress * 16f)) & 7 : octant;
             bool reimagined = PresentReimaginedFrame(presentationOctant, hit, sleepTime);

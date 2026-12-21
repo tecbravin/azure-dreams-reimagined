@@ -24,6 +24,14 @@ namespace AzureDreamsReimagined
         private Vector3[] _vertices;
         private Color32[] _colours;
         private Vector2[] _seeds;
+        private struct Puff
+        {
+            public int Life;
+            public Vector3 Origin;
+            public float Phase, Speed, Scale, Seed;
+        }
+
+        private Puff[] _puffs;
         private float _started;
 
         /// <param name="overTop">Draw over everything (the bath room is painted without a depth buffer).</param>
@@ -51,6 +59,7 @@ namespace AzureDreamsReimagined
             _material.renderQueue = overTop ? 3150 : 3050;
 
             int puffs = settings.Puffs;
+            _puffs = new Puff[puffs];
             _vertices = new Vector3[puffs * 4];
             _colours = new Color32[puffs * 4];
             _seeds = new Vector2[puffs * 4];
@@ -58,6 +67,7 @@ namespace AzureDreamsReimagined
             var triangles = new int[puffs * 6];
             for (int i = 0; i < puffs; i++)
             {
+                _puffs[i].Life = int.MinValue;
                 int v = i * 4, t = i * 6;
                 uv[v] = new Vector2(0f, 0f); uv[v + 1] = new Vector2(1f, 0f);
                 uv[v + 2] = new Vector2(0f, 1f); uv[v + 3] = new Vector2(1f, 1f);
@@ -69,6 +79,8 @@ namespace AzureDreamsReimagined
             _mesh.vertices = _vertices;
             _mesh.uv = uv;
             _mesh.triangles = triangles;
+            float reach = _settings.Rise * 1.5f + _settings.EndSize + _settings.Spread.magnitude;
+            _mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (reach * 2f));
             gameObject.AddComponent<MeshFilter>().sharedMesh = _mesh;
             var view = gameObject.AddComponent<MeshRenderer>();
             view.sharedMaterial = _material;
@@ -82,31 +94,44 @@ namespace AzureDreamsReimagined
 
         private void LateUpdate()
         {
-            var view = Camera.main;
+            var view = Rendering.ActorVisualBudget.Camera;
             if (!view || !_mesh) return;
             Vector3 right = view.transform.right, up = view.transform.up;
-            float time = Time.unscaledTime - _started;
+            UpdatePuffs(Time.unscaledTime - _started, right, up);
+        }
+
+        private void UpdatePuffs(float time, Vector3 right, Vector3 up)
+        {
             for (int i = 0; i < _settings.Puffs; i++)
             {
                 // The puffs are spread evenly over one life, so the plume is already full when it appears.
                 float cycle = time / _settings.Life + (i + 0.5f) / _settings.Puffs;
                 int life = Mathf.FloorToInt(cycle);
                 float age = cycle - life;
-                var spread = _settings.Spread;
-                var centre = new Vector3(
-                    (Random01(i, life, 0) * 2f - 1f) * spread.x,
-                    (Random01(i, life, 1) * 2f - 1f) * spread.y,
-                    (Random01(i, life, 2) * 2f - 1f) * spread.z);
-                float phase = Random01(i, life, 3) * 6.2832f;
-                float climb = _settings.Rise * age * (0.75f + 0.5f * Random01(i, life, 4));
+                ref Puff puff = ref _puffs[i];
+                if (puff.Life != life)
+                {
+                    puff.Life = life;
+                    var spread = _settings.Spread;
+                    puff.Origin = new Vector3(
+                        (Random01(i, life, 0) * 2f - 1f) * spread.x,
+                        (Random01(i, life, 1) * 2f - 1f) * spread.y,
+                        (Random01(i, life, 2) * 2f - 1f) * spread.z);
+                    puff.Phase = Random01(i, life, 3) * 6.2832f;
+                    puff.Speed = 0.75f + 0.5f * Random01(i, life, 4);
+                    puff.Scale = 0.8f + 0.4f * Random01(i, life, 5);
+                    puff.Seed = Random01(i, life, 6);
+                }
+                var centre = puff.Origin;
+                float climb = _settings.Rise * age * puff.Speed;
                 centre.y += climb;
-                centre += right * (Mathf.Sin(phase + age * 4.2f) * _settings.Sway * age);
+                centre += right * (Mathf.Sin(puff.Phase + age * 4.2f) * _settings.Sway * age);
                 float half = 0.5f * Mathf.Lerp(_settings.StartSize, _settings.EndSize, age) *
-                    (0.8f + 0.4f * Random01(i, life, 5));
+                    puff.Scale;
                 float alpha = _settings.Opacity * Mathf.SmoothStep(0f, 1f, age / 0.25f) *
                     (1f - Mathf.SmoothStep(0f, 1f, (age - 0.4f) / 0.6f));
                 var colour = new Color32(244, 247, 250, (byte)Mathf.RoundToInt(Mathf.Clamp01(alpha) * 255f));
-                var seed = new Vector2(Random01(i, life, 6), age);
+                var seed = new Vector2(puff.Seed, age);
                 // A little taller than wide, which reads as rising vapour.
                 Vector3 side = right * half, lift = up * (half * 1.15f);
                 int v = i * 4;
@@ -114,11 +139,9 @@ namespace AzureDreamsReimagined
                 _vertices[v + 2] = centre - side + lift; _vertices[v + 3] = centre + side + lift;
                 for (int k = 0; k < 4; k++) { _colours[v + k] = colour; _seeds[v + k] = seed; }
             }
-            _mesh.vertices = _vertices;
+            _mesh.SetVertices(_vertices, 0, _vertices.Length, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
             _mesh.colors32 = _colours;
             _mesh.uv2 = _seeds;
-            float reach = _settings.Rise * 1.5f + _settings.EndSize + _settings.Spread.magnitude;
-            _mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (reach * 2f));
         }
 
         private void OnDestroy()

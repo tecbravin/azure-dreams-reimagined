@@ -23,6 +23,8 @@ namespace AzureDreamsReimagined
             private readonly int[] _keyboardIndices;
             private readonly int[] _gamepadIndices;
             private readonly string _preferenceToken;
+            internal readonly (string path, string language, int revision, string text)[] Labels =
+                new (string, string, int, string)[4];
 
             public InputAction Action { get; }
             public string English { get; }
@@ -211,14 +213,37 @@ namespace AzureDreamsReimagined
             }
         }
 
+        // Static callbacks never retain a mapping or its actions across scene changes.
+        private static class LabelVersion
+        {
+            internal static int Current;
+            static LabelVersion()
+            {
+                InputSystem.onDeviceChange += (_, __) => Current++;
+                InputSystem.onLayoutChange += (_, __) => Current++;
+                InputSystem.onActionChange += (_, change) =>
+                {
+                    if (change == InputActionChange.BoundControlsChanged) Current++;
+                };
+            }
+        }
+
         public string Display(Entry entry, Device device, int slot)
         {
             if (!Contains(entry) || (uint)slot > 1u) return "—";
             int index = entry.BindingIndex(device, slot);
             try
             {
+                var bindings = entry.Action.bindings;
+                if ((uint)index >= (uint)bindings.Count) return "—";
+                string path = bindings[index].effectivePath;
+                string language = GameLanguage.CurrentCode;
+                ref var cached = ref entry.Labels[device == Device.KeyboardMouse ? slot : slot + 2];
+                if (cached.text != null && cached.path == path && cached.language == language &&
+                    cached.revision == LabelVersion.Current) return cached.text;
                 string display = entry.Action.GetBindingDisplayString(index);
-                return string.IsNullOrEmpty(display) ? "—" : display;
+                cached = (path, language, LabelVersion.Current, string.IsNullOrEmpty(display) ? "—" : display);
+                return cached.text;
             }
             catch (ArgumentOutOfRangeException)
             {

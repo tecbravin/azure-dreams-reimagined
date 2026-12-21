@@ -464,6 +464,7 @@ namespace AzureDreamsReimagined
                     var view = CreateEggView(cell, egg, RetailTownHeight(CellPosition(cell)) + WorldItemHeight);
                     if (view)
                     {
+                        BindGroundItemIcon(view, "egg");
                         AddStoredFamiliarLight(view);
                         _hutViews.Add(view);
                     }

@@ -1,6 +1,5 @@
 using AzureDreams.Core;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace AzureDreamsReimagined
 {
@@ -58,7 +57,15 @@ namespace AzureDreamsReimagined
                 _groundItemPrompt = null;
                 return true;
             }
-            var keyboard = Keyboard.current;
+            if (MenuDirectionPressed(3) || MenuDirectionPressed(4))
+            {
+                _groundItemPrompt = null;
+                _groundItemActionsOpen = false;
+                OpenInventoryItems();
+                SelectInventoryPage(MenuDirectionPressed(3) ? OccupiedInventoryPageCount - 1 : 0);
+                if (_inventoryPage == 0) PlayRetailSound(RetailSfx.Cursor);
+                return true;
+            }
             if (_groundItemActionsOpen && InputAvailable)
             {
                 int delta = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
@@ -319,13 +326,15 @@ namespace AzureDreamsReimagined
             if (item == null) return;
             const float inset = 14f;
             float panelWidth = Mathf.Min(560f, width - 32f);
-            _groundItemTitleStyle ??= new GUIStyle(InventoryNameStyle(item)) { wordWrap = true, clipping = TextClipping.Overflow };
             var sourceStyle = InventoryNameStyle(item);
-            _groundItemTitleStyle.font = sourceStyle.font;
-            _groundItemTitleStyle.fontSize = Mathf.Max(MinTextSize, sourceStyle.fontSize);
+            int titleSize = Mathf.Max(MinTextSize, sourceStyle.fontSize);
+            if (_groundItemTitleStyle == null || _groundItemTitleStyle.font != sourceStyle.font ||
+                _groundItemTitleStyle.fontSize != titleSize || _groundItemTitleStyle.fontStyle != sourceStyle.fontStyle)
+                _groundItemTitleStyle = new GUIStyle(sourceStyle)
+                    { wordWrap = true, clipping = TextClipping.Overflow, fontSize = titleSize };
             _groundItemTitleStyle.normal.textColor = sourceStyle.normal.textColor;
             string name = InventoryItemName(item);
-            float titleHeight = Mathf.Max(36f, _groundItemTitleStyle.CalcHeight(new GUIContent(name), panelWidth - inset * 2f - 24f) + 8f);
+            float titleHeight = Mathf.Max(36f, CachedTextHeight(_groundItemTitleStyle, name, panelWidth - inset * 2f - 24f) + 8f);
             int rows = _groundItemActionsOpen ? (CanRearmUnderKoh ? 5 : 4) : 1;
             string description = InventoryDescription(item);
             float innerWidth = panelWidth - inset * 2f;

@@ -12,6 +12,58 @@ const marker = Buffer.from('ADBR');
 const deltaMarker = Buffer.from('ADDX');
 const options = { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } };
 
+const crypto = require('node:crypto');
+const hash = (...parts) => parts.reduce((h, p) => h.update(p), crypto.createHash('sha256')).digest();
+const cache = process.env.AZURE_WEB_HD_CACHE;
+let version, hits = 0;
+
+// One replaceable entry per logical name. The checksum covers the key and size flag too.
+async function cached(name, key, build) {
+    if (!cache) return build();
+    const file = path.join(cache, hash(name).toString('hex'));
+    try {
+        const data = await fs.readFile(file);
+        if (data.length >= 65 && data.subarray(32, 64).equals(key) &&
+                hash(data.subarray(32)).equals(data.subarray(0, 32))) {
+            hits++;
+            return { packed: data.subarray(65), small: data[64] === 1 };
+        }
+    } catch (e) { if (e.code !== 'ENOENT') console.warn(e.message); }
+    const result = await build();
+    const body = Buffer.concat([key, Buffer.from([Number(!!result.small)]), result.packed]);
+    try {
+        const tmp = file + '.' + process.pid + '.tmp';
+        await fs.writeFile(tmp, Buffer.concat([hash(body), body]));
+        await fs.rename(tmp, file);
+    } catch (e) { console.warn('HD cache write skipped: ' + e.message); }
+    return result;
+}
+
+async function preflight(source, entries) {
+    require('./dedupe_webgl_media.cjs');
+    let checked = 0;
+    for (const [name, fields] of entries) {
+        if (!eligible(fields)) continue;
+        const file = path.join(source, name + '.dxt5z');
+        try {
+            const bytes = await fs.readFile(file);
+            await cached('check:' + name, hash(version, JSON.stringify(fields), bytes), async () => {
+                const trim = trimAtlas(await gunzip(bytes), name);
+                if (trim.reason || trim.alreadyReduced) throw new Error(trim.reason || 'Expected full source mip chain');
+                return { packed: Buffer.alloc(0) };
+            });
+            checked++;
+        } catch (e) {
+            if (e.code === 'ENOENT') {
+                await fs.access(path.join(__dirname, '../Assets/AzureDreams/Resources/BaseGameData', name + '.bytes'));
+                continue;
+            }
+            throw new Error(name + ': ' + e.message);
+        }
+    }
+    console.log(JSON.stringify({ checked, hits }));
+}
+
 async function listBlobs(root) {
     const blobs = [];
     for (const entry of await fs.readdir(root, { withFileTypes: true })) {
@@ -30,6 +82,19 @@ function decodeBlob(blob) {
     return hasMarker(blob, marker) ? decompress(blob.subarray(marker.length)) : gunzip(blob);
 }
 
+// Hold atlas pages until the delta decision so only the final bytes reach disk.
+const pages = new Map();
+let unchanged = 0;
+async function writeChanged(file, packed) {
+    try {
+        if ((await fs.stat(file)).size === packed.length && (await fs.readFile(file)).equals(packed)) {
+            unchanged++;
+            return;
+        }
+    } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    await replaceBlob(file, packed);
+}
+
 async function replaceBlob(file, packed) {
     const staging = file + '.tmp';
     await fs.writeFile(staging, packed);
@@ -46,7 +111,7 @@ async function atlasFamilies(blobs, output, entries, reduced) {
         const parts = name.split('/');
         const key = [parts[0], parts[1], parts.at(-1), ...fields.slice(1, 4), fields[7] === '1', reduced.has(name)].join(',');
         if (!families.has(key)) families.set(key, []);
-        families.get(key).push({ file, name, size: (await fs.stat(file)).size });
+        families.get(key).push({ file, name, size: pages.get(file)?.length ?? (await fs.stat(file)).size });
     }
     return [...families.values()].filter(group => group.length > 1);
 }
@@ -67,42 +132,138 @@ async function findPreviousDelta(group) {
 
 async function packAtlasFamily(group, stats) {
     // A family uses one full base, including on repeat runs over a staged output.
-    if (await findPreviousDelta(group)) return;
+    if (!pages.has(group[0].file) && await findPreviousDelta(group)) return;
     group.sort((a, b) => a.size - b.size || a.name.localeCompare(b.name));
     const [canonical, ...variants] = group;
-    const base = await decodeBlob(await fs.readFile(canonical.file));
+    const base = await decodeBlob(pages.get(canonical.file) ?? await fs.readFile(canonical.file));
     const name = Buffer.from(canonical.name, 'utf8');
     const prefix = Buffer.alloc(7);
     deltaMarker.copy(prefix);
     prefix.writeUInt16LE(name.length, 5);
     for (const variant of variants) {
         stats.deltaTested++;
-        const raw = await decodeBlob(await fs.readFile(variant.file));
-        if (raw.length !== base.length) throw new Error('Incompatible mip chains: ' + variant.name);
-        const delta = Buffer.allocUnsafe(raw.length);
-        for (let i = 0; i < raw.length; i++) delta[i] = raw[i] ^ base[i];
-        const [gz, br] = await Promise.all([gzip(delta), compress(delta, options)]);
-        const useBrotli = br.length < gz.length;
-        const encoded = useBrotli ? br : gz;
-        const size = prefix.length + name.length + encoded.length;
-        if (size >= variant.size) continue;
+        const input = pages.get(variant.file) ?? await fs.readFile(variant.file);
+        const result = await cached('delta:' + variant.name, hash(version, JSON.stringify(canonical.name), base, input), async () => {
+            const raw = await decodeBlob(input);
+            if (raw.length !== base.length) throw new Error('Incompatible mip chains: ' + variant.name);
+            const delta = Buffer.allocUnsafe(raw.length);
+            for (let i = 0; i < raw.length; i++) delta[i] = raw[i] ^ base[i];
+            const [gz, br] = await Promise.all([gzip(delta), compress(delta, options)]);
+            const useBrotli = br.length < gz.length;
+            const encoded = useBrotli ? br : gz;
+            const size = prefix.length + name.length + encoded.length;
+            if (size >= variant.size) return { packed: Buffer.alloc(0) };
 
-        const restored = await (useBrotli ? decompress(encoded) : gunzip(encoded));
-        if (restored.length !== base.length) throw new Error('Unexpected delta length: ' + variant.name);
-        for (let i = 0; i < raw.length; i++) restored[i] ^= base[i];
-        if (!restored.equals(raw)) throw new Error('XOR round trip failed: ' + variant.name);
-        prefix[4] = useBrotli ? 1 : 0;
-        await replaceBlob(variant.file, Buffer.concat([prefix, name, encoded]));
+            const restored = await (useBrotli ? decompress(encoded) : gunzip(encoded));
+            if (restored.length !== base.length) throw new Error('Unexpected delta length: ' + variant.name);
+            for (let i = 0; i < raw.length; i++) restored[i] ^= base[i];
+            if (!restored.equals(raw)) throw new Error('XOR round trip failed: ' + variant.name);
+            prefix[4] = useBrotli ? 1 : 0;
+            return { packed: Buffer.concat([prefix, name, encoded]) };
+        });
+        const size = result.packed.length;
+        if (!size) continue;
+        if (pages.has(variant.file)) pages.set(variant.file, result.packed);
+        else await writeChanged(variant.file, result.packed);
         stats.deltaCount++;
         stats.deltaSaved += variant.size - size;
     }
 }
 
+// Compatible with the previous Editor cache. Never trust a truncated table.
+function groupTextures(source, output, entries, plan) {
+    const io = require('node:fs');
+    const start = Date.now();
+    const file = cache && path.join(cache, 'raw-v1.tsv');
+    let known = new Map();
+    if (file) {
+        try {
+            const text = io.readFileSync(file, 'utf8');
+            const end = text.lastIndexOf('\n') + 1;
+            if (end && hash(text.slice(0, end)).toString('base64') === text.slice(end))
+                known = new Map(text.slice(0, end).trimEnd().split(/\r?\n/).map(row => row.split('\t')));
+        } catch (e) { if (e.code !== 'ENOENT') console.warn(e.message); }
+    }
+    const groups = new Map(), current = new Map();
+    let misses = 0;
+    for (const [name, fields] of entries) {
+        const input = path.join(source, name + '.dxt5z');
+        let bytes;
+        try { bytes = io.readFileSync(input); }
+        catch (e) {
+            if (e.code === 'ENOENT' && io.existsSync(path.join(__dirname,
+                '../Assets/AzureDreams/Resources/BaseGameData', name + '.bytes'))) continue;
+            throw e;
+        }
+        const digest = hash(bytes).toString('base64');
+        let raw = known.get(digest);
+        if (!raw) {
+            raw = hash(zlib.gunzipSync(bytes)).toString('base64');
+            known.set(digest, raw);
+            misses++;
+        }
+        current.set(digest, raw);
+        const key = [+fields[1], +fields[2], fields[3] === '1', fields[7] === '1', raw].join(',');
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push({ name, source: input, digest, size: bytes.length });
+    }
+    if (file && (misses || known.size !== current.size)) {
+        const body = [...current].map(([a,b]) => a + '\t' + b + '\n').join('');
+        const tmp = file + '.' + process.pid + '.tmp';
+        try {
+            io.writeFileSync(tmp, body + hash(body).toString('base64'));
+            io.renameSync(tmp, file);
+        } catch (e) { console.warn('Raw hash cache skipped: ' + e.message); }
+    }
+    const aliases = [];
+    for (const group of groups.values()) {
+        group.sort((a,b) => a.size - b.size || (a.name < b.name ? -1 : 1));
+        const [base, ...others] = group;
+        plan.set(path.join(output, base.name + '.dxt5z'), base);
+        for (const other of others) aliases.push(other.name + '\t' + base.name);
+    }
+    console.log(JSON.stringify({ groupMs: Date.now() - start, misses, aliases: aliases.length }));
+    return ['# HdArt aliases v1', ...aliases.sort()];
+}
+
 async function main(output, decoderPath, manifestPath) {
-    const entries = new Map((await fs.readFile(manifestPath, 'utf8')).trim().split(/\r?\n/)
-        .filter(Boolean).map(line => line.split('\t')).map(fields => [fields[0], fields]));
+    const entries = new Map();
+    for (const line of (await fs.readFile(manifestPath, 'utf8')).replace(/^\uFEFF/, '').split(/\r?\n/)) {
+        if (!line) continue;
+        const fields = line.split('\t'), name = fields[0];
+        if (fields.length < 7 || entries.has(name) || /[\\:\0]/.test(name) ||
+            name.split('/').some(part => !part || part === '.' || part === '..') ||
+            !fields.slice(1,3).every(n => /^\d+$/.test(n)))
+            throw new Error('Invalid HD manifest row: ' + name);
+        entries.set(name, fields);
+    }
+    if (cache) await fs.mkdir(cache, { recursive: true });
+    const mips = await fs.readFile(require.resolve('./webgl_scenery_mips.cjs'));
+    // Preflight depends on mip validation only, independently of the worker and compressor.
+    if (output === '--check') {
+        version = hash('check-v2', process.versions.node, mips, preflight.toString());
+        return preflight(process.argv[5], entries);
+    }
+    version = hash('pack-v2', JSON.stringify(process.versions), mips, JSON.stringify(options),
+        marker, deltaMarker, main.toString(), packAtlasFamily.toString(), decodeBlob.toString());
     const aliasPath = path.join(output, 'aliases.txt');
-    const aliasRows = (await fs.readFile(aliasPath, 'utf8')).trimEnd().split(/\r?\n/);
+    const plan = new Map();
+    const direct = process.argv[5];
+    let aliasRows;
+    if (direct) {
+        const source = await fs.realpath(path.join(process.argv[5], 'HdArt'));
+        const destination = await fs.realpath(output);
+        const outside = (a, b) => {
+            const rel = path.relative(a, b);
+            return path.isAbsolute(rel) || rel === '..' || rel.startsWith('..' + path.sep);
+        };
+        if (!outside(source, destination) || !outside(destination, source))
+            throw new Error('HD source overlaps output');
+        aliasRows = groupTextures(source, output, entries, plan);
+        if (!plan.size) throw new Error('Empty HD plan');
+        for (const folder of new Set([...plan.keys()].map(file => path.dirname(file))))
+            await fs.mkdir(folder, { recursive: true });
+    } else aliasRows = (await fs.readFile(aliasPath, 'utf8')).trimEnd().split(/\r?\n/);
     const reduced = new Set();
     const protectedBases = new Set();
     for (const line of aliasRows.slice(1)) {
@@ -111,13 +272,14 @@ async function main(output, decoderPath, manifestPath) {
         else if (!eligible(entries.get(name))) protectedBases.add(target);
     }
     const scenery = { interior: 0, exterior: 0, rejected: 0, saved: 0, maxMean: 0, maxAbove12: 0 };
-    const blobs = await listBlobs(output);
+    const existing = await listBlobs(output);
+    const blobs = direct ? [...plan.keys()].sort() : existing;
     const brotli = await fs.readFile(decoderPath, 'utf8');
     const gzipDecoder = await fs.readFile(path.join(path.dirname(decoderPath), 'Gzip.js'), 'utf8');
     const workerLogic = await fs.readFile(path.join(__dirname, 'webgl_hd_texture_worker.js'), 'utf8');
     const worker = `const requireBrotli = ${brotli};\nconst requireGzip = ${gzipDecoder};\n${workerLogic}`;
     const workerPath = path.join(output, 'brotli-worker.js');
-    await fs.writeFile(workerPath, worker);
+
 
     let cursor = 0;
     let saved = 0;
@@ -126,64 +288,92 @@ async function main(output, decoderPath, manifestPath) {
     async function convert() {
         while (cursor < blobs.length) {
             const file = blobs[cursor++];
-            const original = await fs.readFile(file);
+            const input = plan.get(file);
+            const original = await fs.readFile(input ? input.source : file);
+            if (input && hash(original).toString('base64') !== input.digest)
+                throw new Error('HD source changed during build: ' + input.source);
             if (hasMarker(original, marker) || hasMarker(original, deltaMarker)) {
                 previous++;
                 continue;
             }
             const name = path.relative(output, file).split(path.sep).join('/').slice(0, -6);
-            let raw = await gunzip(original);
-            if (!reduced.has(name) && eligible(entries.get(name)) && !protectedBases.has(name)) {
-                const trim = trimAtlas(raw);
-                if (trim.data) {
-                    const br = await compress(trim.data, options);
-                    const gz = await gzip(trim.data);
-                    const packed = br.length + marker.length < gz.length ? Buffer.concat([marker, br]) : gz;
-                    // Compare against the best packaging of the full chain.
-                    const full = Math.min(original.length, (await compress(raw, options)).length + marker.length);
-                    const metadata = Buffer.byteLength(name) + '\t@size\t512\n'.length;
-                    if (packed.length + metadata < full) {
-                        if (!(await decodeBlob(packed)).equals(trim.data)) throw new Error('Scene mip round trip: ' + name);
-                        await replaceBlob(file, packed);
-                        reduced.add(name);
-                        scenery[name.startsWith('Town/InteriorObjects/') ? 'interior' : 'exterior']++;
-                        scenery.saved += full - packed.length - metadata;
-                        scenery.maxMean = Math.max(scenery.maxMean, trim.mean);
-                        scenery.maxAbove12 = Math.max(scenery.maxAbove12, trim.above12);
-                        if (hasMarker(packed, marker)) converted++;
-                        continue;
+            const canTrim = !reduced.has(name) && eligible(entries.get(name)) && !protectedBases.has(name);
+            const key = hash(version, JSON.stringify([name, !!canTrim, entries.get(name)]), original);
+            const result = await cached('texture:' + name, key, async () => {
+                let fullBr;
+                const raw = await gunzip(original);
+                if (canTrim) {
+                    const trim = trimAtlas(raw, name);
+                    if (trim.reason) throw new Error(trim.reason);
+                    if (trim.alreadyReduced) {
+                        return { packed: original, small: true };
                     }
+                    if (trim.data) {
+                        const br = await compress(trim.data, options);
+                        const gz = await gzip(trim.data);
+                        const packed = br.length + marker.length < gz.length ? Buffer.concat([marker, br]) : gz;
+                        // Compare against the best packaging of the full chain.
+                        fullBr = await compress(raw, options);
+                        const full = Math.min(original.length, fullBr.length + marker.length);
+                        const metadata = Buffer.byteLength(name) + '\t@size\t512\n'.length;
+                        if (packed.length + metadata < full) {
+                            if (!(await decodeBlob(packed)).equals(trim.data)) throw new Error('Scene mip round trip: ' + name);
+                            scenery[name.startsWith('Town/InteriorObjects/') ? 'interior' : 'exterior']++;
+                            scenery.saved += full - packed.length - metadata;
+                            scenery.maxMean = Math.max(scenery.maxMean, trim.mean);
+                            scenery.maxAbove12 = Math.max(scenery.maxAbove12, trim.above12);
+                            return { packed, small: true };
+                        }
+                    }
+                    scenery.rejected++;
                 }
-                scenery.rejected++;
-            }
-            const encoded = await compress(raw, options);
-            if (encoded.length + marker.length >= original.length) continue;
-            if (!(await decompress(encoded)).equals(raw)) throw new Error('Brotli round trip failed: ' + file);
-            const packed = Buffer.concat([marker, encoded]);
-            await replaceBlob(file, packed);
-            saved += original.length - packed.length;
-            converted++;
+                const encoded = fullBr || await compress(raw, options);
+                if (encoded.length + marker.length >= original.length) return { packed: original };
+                if (!(await decompress(encoded)).equals(raw)) throw new Error('Brotli round trip failed: ' + file);
+                const packed = Buffer.concat([marker, encoded]);
+                saved += original.length - packed.length;
+                return { packed };
+            });
+            if (result.small) reduced.add(name);
+            if (hasMarker(result.packed, marker)) converted++;
+            if (input && /\/page_\d+_clut_\d+$/.test(name)) pages.set(file, result.packed);
+            else if (input || !result.packed.equals(original)) await writeChanged(file, result.packed);
         }
     }
     await Promise.all([convert(), convert(), convert()]);
     const families = await atlasFamilies(blobs, output, entries, reduced);
     const rows = aliasRows.filter(line => !line.includes('\t@size\t'));
     for (const name of [...reduced].sort()) rows.push(name + '\t@size\t512');
-    await fs.writeFile(aliasPath, rows.join('\n') + '\n', 'utf8');
+
     const stats = { families: families.length, deltaTested: 0, deltaCount: 0, deltaSaved: 0 };
     cursor = 0;
     async function convertFamilies() {
         while (cursor < families.length) await packAtlasFamily(families[cursor++], stats);
     }
     await Promise.all([convertFamilies(), convertFamilies(), convertFamilies()]);
+    if (direct) {
+        const pending = pages.keys();
+        async function flush() {
+            for (let item = pending.next(); !item.done; item = pending.next()) {
+                await writeChanged(item.value, pages.get(item.value));
+                pages.delete(item.value);
+            }
+        }
+        await Promise.all([flush(), flush(), flush()]);
+        const keep = new Set(blobs.map(file => process.platform === 'win32' ? file.toLowerCase() : file));
+        for (const file of existing)
+            if (!keep.has(process.platform === 'win32' ? file.toLowerCase() : file)) await fs.unlink(file);
+    }
     const workerBytes = converted + previous + stats.deltaCount > 0 ? Buffer.byteLength(worker) : 0;
-    if (!workerBytes) await fs.unlink(workerPath);
-    console.log(JSON.stringify({ tested: blobs.length, converted, previous, saved, workerBytes, ...stats, scenery }));
+    if (workerBytes) await writeChanged(workerPath, Buffer.from(worker));
+    else await fs.rm(workerPath, {force:true});
+    await writeChanged(aliasPath, Buffer.from(rows.join('\n') + '\n'));
+    console.log(JSON.stringify({ hits, unchanged, tested: blobs.length, converted, previous, saved, workerBytes, ...stats, scenery }));
 }
 
 main(process.argv[2], process.argv[3], process.argv[4]).then(() => {
     const source = process.argv[5];
-    if (source) {
+    if (source && process.argv[2] !== '--check') {
         const deduplicateMedia = require('./dedupe_webgl_media.cjs');
         console.log(JSON.stringify(deduplicateMedia(source, path.dirname(process.argv[2]))));
     }

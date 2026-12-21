@@ -322,6 +322,8 @@ namespace AzureDreamsReimagined
             switch (effect)
             {
                 case TowerTrapEffect.Stench:
+                    ParticleFxLibrary.Stench(CellPosition(cell));
+                    if (GuyResistsDebuff(actor)) break;
                     // Remake addition: Weaken uses current stats, cured by restoratives/return.
                     // Permanent and effective baselines remain intact; stats never fall below 1.
                     if (actor.CurrentAttack > 1) actor.CurrentAttack--;
@@ -713,21 +715,33 @@ namespace AzureDreamsReimagined
 
         private void DrawTrapRearm(float width, float height)
         {
-            if (_trapDisarmCell.HasValue)
-            {
-                BeginHudPanelMenu("trap_disarm", new Rect(width * 0.5f - 145f, height * 0.5f - 90f, 290f, 180f));
-                HudMenuLabel(T("Disarm this trap?", "Desarmar esta armadilha?"), _bodyStyle);
-                if (HudMenuButton(WithInteractHint("Yes", "Sim"))) ConfirmTrapDisarm();
-                else if (HudMenuButton(WithCancelHint("No", "Não"))) _trapDisarmCell = null;
-                EndHudPanelMenu();
-                return;
-            }
-            if (!_trapRearmCell.HasValue) return;
-            BeginHudPanelMenu("trap_rearm", new Rect(width * 0.5f - 145f, height * 0.5f - 90f, 290f, 180f));
-            HudMenuLabel(T("Rearm this trap?", "Reativar esta armadilha?"), _bodyStyle);
-            if (HudMenuButton(WithInteractHint("Yes", "Sim"))) ConfirmTrapRearm();
-            else if (HudMenuButton(WithCancelHint("No", "Não"))) _trapRearmCell = null;
+            bool disarm = _trapDisarmCell.HasValue;
+            if (!disarm && !_trapRearmCell.HasValue) return;
+            string question = disarm ? T("Disarm this trap?", "Desarmar esta armadilha?")
+                                     : T("Rearm this trap?", "Reativar esta armadilha?");
+            const float buttonHeight = 42f;
+            float w = Mathf.Min(460f, width - 16f);
+            var style = InventoryFitStyle(_bodyStyle, _bodyStyle.fontSize, true);
+            float labelHeight = Mathf.Max(24f, CachedTextHeight(style, question, w - 2f * WindowDesignSystem.Padding) + 4f);
+            float h = Mathf.Min(height - 12f, 2f * WindowDesignSystem.Padding + WindowDesignSystem.Footer +
+                labelHeight + 2f * (buttonHeight + HudRowGap + WindowDesignSystem.Gap));
+            BeginHudPanelMenu(disarm ? "trap_disarm" : "trap_rearm", new Rect((width-w)*.5f, (height-h)*.5f, w, h));
+            HudMenuLabel(question, _bodyStyle, wrap: true);
+            HudFormSkip(WindowDesignSystem.Gap);
+            bool yes = HudMenuButton(WithInteractHint("Yes", "Sim"), height: buttonHeight);
+            HudFormSkip(WindowDesignSystem.Gap);
+            bool no = HudMenuButton(WithCancelHint("No", "Não"), height: buttonHeight);
             EndHudPanelMenu();
+            if (yes)
+            {
+                if (disarm) ConfirmTrapDisarm();
+                else ConfirmTrapRearm();
+            }
+            else if (no)
+            {
+                if (disarm) _trapDisarmCell = null;
+                else _trapRearmCell = null;
+            }
         }
     }
 }

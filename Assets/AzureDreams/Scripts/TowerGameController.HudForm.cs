@@ -75,7 +75,7 @@ namespace AzureDreamsReimagined
         /// <summary>Ends the form: mouse wheel, scrollbar, clamping. Returns the new scroll and the content height.</summary>
         /// <param name="rowStep">Uniform lists: the wheel moves one row per notch and the scroll rests on
         /// row boundaries, so no row is left half outside the viewport (and therefore hidden).</param>
-        private float EndHudForm(out float contentHeight, float rowStep = 0f)
+        private float EndHudForm(out float contentHeight, float rowStep = 0f, bool preferStick = false, bool allowStick = true)
         {
             contentHeight = Mathf.Max(0f, _formCursor - _formLastGap);
             // Lists that need a scrollbar get breathing room under the last element (one row, or 40 px
@@ -91,6 +91,8 @@ namespace AzureDreamsReimagined
                 _formScroll += rowStep > 0f ? Mathf.Sign(e.delta.y) * rowStep : e.delta.y * 18f;
                 e.Use();
             }
+            if (allowStick && max > 0f)
+                _formScroll = ScrollMenuWithStick(_formViewport, _formScroll, max, rowStep, preferStick);
             if (max > 0f) _formScroll = DrawHudScrollbar(_formScroll, max, contentHeight);
             _formScroll = DragHudList(_formViewport, _formScroll, max);
             if (rowStep > 0f && !_listTouchHeld) _formScroll = Mathf.Round(_formScroll / rowStep) * rowStep;

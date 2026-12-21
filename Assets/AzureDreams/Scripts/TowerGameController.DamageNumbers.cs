@@ -105,6 +105,9 @@ namespace AzureDreamsReimagined
             float now = Time.unscaledTime;
             for (int i = _damageNumbers.Count - 1; i >= 0; i--)
                 if (now - _damageNumbers[i].Started >= DamageNumberSeconds) _damageNumbers.RemoveAt(i);
+            DrawBellFlash();
+            DrawScrollFlash();
+            DrawLowHealthBorder();
             DrawCriticalFlash();
             if (!_gameCamera || (_damageNumbers.Count == 0 && (_area != Area.Tower || _levelUpPopups.Count == 0))) return;
             // Do not inherit the window label's background or draw a black outline.

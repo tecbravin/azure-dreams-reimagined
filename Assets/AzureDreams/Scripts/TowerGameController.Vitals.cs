@@ -151,16 +151,22 @@ namespace AzureDreamsReimagined
             if (_familiar) PresentMonsterExhaustion(_familiar, _familiarActor);
             if (_carriedFamiliar) PresentMonsterExhaustion(_carriedView, _familiarActor, carried: true);
             else if (_carriedMonster.Actor != null) PresentMonsterExhaustion(_carriedView, _carriedMonster.Actor, carried: true);
-            foreach (var ally in _thrownEggs) PresentMonsterExhaustion(ally.View, ally.Actor);
+            foreach (var ally in _thrownEggs) PresentMonsterExhaustion(ally.View, ally.Actor, salamander: ally.SalamanderView);
         }
 
-        private void PresentMonsterExhaustion(GameObject view, ActorRecord actor, bool carried = false)
+        private void PresentMonsterExhaustion(GameObject view, ActorRecord actor, bool carried = false, SalamanderSpriteView salamander = null)
         {
             if (!view) return;
             PresentFrogForm(view, actor);
             bool exhausted = !carried && MonsterExhausted(actor);
             bool sleeping = exhausted || (!carried && actor != null && Combat.HasStatus(actor, StatusId.SLEEP));
             bool paralyzed = actor != null && Combat.HasStatus(actor, StatusId.PARALYSIS);
+            if (salamander && !_frogViews.ContainsKey(view))
+            {
+                salamander.Sleeping = sleeping;
+                PresentFallbackMonsterStatus(view, false, false, paralyzed);
+                return;
+            }
             var sprite = _frogViews.TryGetValue(view, out var form)
                 ? form.Sprite : StatusSpriteView(view);
             if (sprite?.PresentStatus(sleeping, exhausted, paralyzed) == true ||

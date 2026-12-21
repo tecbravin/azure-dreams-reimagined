@@ -51,7 +51,9 @@ namespace AzureDreamsReimagined.Editor
                 BuildWebPlayer(scenes, rawBuild);
                 Debug.Log($"WebGL build complete. Packaging for Cloudflare from {rawBuild}");
 
+                var packagingTimer = Stopwatch.StartNew();
                 string summary = await Task.Run(() => Package(python, project, script, rawBuild, publish));
+                Debug.Log($"[WebGL build] Cloudflare packaging: {packagingTimer.Elapsed.TotalSeconds:F2}s");
                 Debug.Log($"Cloudflare build ready at {publish}\n{summary}");
                 try { Directory.Delete(rawBuild, recursive: true); }
                 catch (IOException error) { Debug.LogWarning($"Temporary WebGL build kept at {rawBuild}. {error.Message}"); }
@@ -86,7 +88,7 @@ namespace AzureDreamsReimagined.Editor
                     scenes = scenes,
                     locationPathName = destination,
                     target = BuildTarget.WebGL,
-                    options = BuildOptions.None
+                    options = BuildOptions.DetailedBuildReport
                 });
                 if (report.summary.result != BuildResult.Succeeded)
                     throw new InvalidOperationException(

@@ -263,8 +263,18 @@ namespace AzureDreamsReimagined
             if (BossLocksElevator) _message = BossSealMessage;
         }
 
-        private bool BossResistsStatus(ActorRecord actor, sbyte status)
+        private bool GuyResistsDebuff(ActorRecord actor)
         {
+            if (!IsGuy(actor) || !IsBoss(actor)) return false;
+            ShowBossImmunity(actor);
+            return true;
+        }
+
+        private bool BossResistsStatus(ActorRecord actor, sbyte status, sbyte turns)
+        {
+            // Recruitment is hostile to an enemy, even though PLAYER_SIDE normally shows a benefit flash.
+            if ((!IsBeneficialStatus(status) || status == StatusId.PLAYER_SIDE ||
+                 (status == StatusId.SPEED && turns < 0)) && GuyResistsDebuff(actor)) return true;
             if (status is not (StatusId.FROG or StatusId.CONFUSION or StatusId.PARALYSIS) || !IsBoss(actor)) return false;
             ShowBossImmunity(actor);
             return true;

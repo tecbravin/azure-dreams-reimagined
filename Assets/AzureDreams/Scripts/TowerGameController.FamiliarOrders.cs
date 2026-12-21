@@ -72,7 +72,7 @@ namespace AzureDreamsReimagined
             {
                 var cell = queue.Dequeue();
                 if (cell != _playerCell && cell != _stairCell && cell != occupied && cell != reserveBlue &&
-                    TrapAt(cell)?.IsActive != true)
+                    TrapAt(cell)?.IsActive != true && CreatureAt(cell) < 0)
                 {
                     int distance = (cell - preferred).sqrMagnitude;
                     if (distance < bestDistance) { best = cell; bestDistance = distance; }

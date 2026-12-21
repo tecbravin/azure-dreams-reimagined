@@ -643,6 +643,8 @@ namespace AzureDreamsReimagined
             Vector2 enlarged=fitted.size*1.8f;
             // Leave room for both scrollbars; every edge remains reachable in zoom.
             var content=new Rect(0f,0f,Mathf.Max(viewport.width-20f,enlarged.x),Mathf.Max(viewport.height-20f,enlarged.y));
+            _titleImageScroll.y = ScrollMenuWithStick(viewport, _titleImageScroll.y,
+                content.height - viewport.height + (content.width > viewport.width ? 20f : 0f), 0f);
             _titleImageScroll=GUI.BeginScrollView(viewport,_titleImageScroll,content);
             GUI.DrawTexture(new Rect(content.center-enlarged*.5f,enlarged),image,ScaleMode.ScaleToFit);
             GUI.EndScrollView();

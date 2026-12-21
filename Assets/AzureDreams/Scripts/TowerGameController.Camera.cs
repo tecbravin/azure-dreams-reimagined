@@ -43,7 +43,9 @@ namespace AzureDreamsReimagined
                 if (Mathf.Abs(pinch) > .0001f)
                     _cameraZoom = Mathf.Clamp(_cameraZoom * Mathf.Exp(-pinch), .55f, 1.8f);
             }
-            float scroll = MenuWheelUsedThisFrame ? 0f : // the wheel is moving a menu cursor this frame
+            bool scrollingMenu = _scrollPanelFrame == Time.frameCount - 1 &&
+                (GamepadZoomValue(_zoomInAction) > 0f || GamepadZoomValue(_zoomOutAction) > 0f);
+            float scroll = MenuWheelUsedThisFrame || scrollingMenu ? 0f :
                 (_zoomInAction?.WasPressedThisFrame() == true ? 1f : 0f) -
                 (_zoomOutAction?.WasPressedThisFrame() == true ? 1f : 0f);
             if (Mathf.Abs(scroll) > 0.01f)

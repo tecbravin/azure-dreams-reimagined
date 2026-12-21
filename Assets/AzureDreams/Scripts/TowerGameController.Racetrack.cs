@@ -415,6 +415,60 @@ namespace AzureDreamsReimagined
             return true;
         }
 
+        private (string, int, int, int, int, string) _raceBoardState;
+        private string _raceHeading, _raceDetail, _raceLeader, _raceSkipText;
+        private (string, string, string, string, string, string) _raceControlsState;
+        private string _raceControlsText;
+        private readonly (string language, int ticks, string text)[] _raceLapRows =
+            new (string, int, string)[NyuelRaceSimulation.LapCount];
+
+        private void RefreshRaceBoard(int lap, int focus, int standing, int bestTicks)
+        {
+            string lift = BindingLabel(_liftAction);
+            var state = (GameLanguage.CurrentCode, lap, focus, standing, bestTicks, lift);
+            if (_raceHeading != null && state == _raceBoardState) return;
+            if (focus >= 0)
+            {
+                _raceHeading = T("Watching the race", "Assistindo à corrida");
+                _raceDetail = T($"Lap {lap}/{NyuelRaceSimulation.LapCount}", $"Volta {lap}/{NyuelRaceSimulation.LapCount}");
+                _raceLeader = T($"Leader: #{focus + 1} {RaceNames[focus]}", $"Líder: #{focus + 1} {RaceNames[focus]}");
+            }
+            else
+            {
+                _raceHeading = T($"Lap {lap}/{NyuelRaceSimulation.LapCount} · Place {standing}/4",
+                    $"Volta {lap}/{NyuelRaceSimulation.LapCount} · Posição {standing}/4");
+                string best = RaceTime(bestTicks);
+                _raceDetail = T($"Best lap   {best}", $"Recorde   {best}");
+            }
+            _raceSkipText = T($"Hold [{lift}] 3s to skip", $"Segure [{lift}] 3s para pular");
+            _raceBoardState = state;
+        }
+
+        private string RaceLapText(int index, int ticks)
+        {
+            ref var row = ref _raceLapRows[index];
+            string language = GameLanguage.CurrentCode;
+            if (row.text == null || row.language != language || row.ticks != ticks)
+            {
+                string time = ticks > 0 ? RaceTime(ticks) : "--.--";
+                row = (language, ticks, T($"Lap {index + 1}   {time}", $"Volta {index + 1}   {time}"));
+            }
+            return row.text;
+        }
+
+        private string RaceControlsText()
+        {
+            string left = BindingLabel(_move, direction: 3) ?? "A";
+            string right = BindingLabel(_move, direction: 4) ?? "D";
+            string jump = BindingLabel(_inventoryAction) ?? "I";
+            string forward = InteractKey, back = CancelKey;
+            var state = (GameLanguage.CurrentCode, left, right, jump, forward, back);
+            if (_raceControlsText != null && state == _raceControlsState) return _raceControlsText;
+            _raceControlsState = state;
+            return _raceControlsText = T($"[{forward}] forward (tap to trot faster) · [{back}] back · [{jump}] jump · [{left}/{right}] steer",
+                $"[{forward}] avançar (toque repetido: mais rápido) · [{back}] ré · [{jump}] pular · [{left}/{right}] virar");
+        }
+
         private void DrawRaceHud(float width, float height)
         {
             if (_race == null) return;
@@ -435,27 +489,15 @@ namespace AzureDreamsReimagined
                 DrawHudText(line, text, style);
                 line.y += row;
             }
+            RefreshRaceBoard(lap, focus, _raceSpectating ? 0 : _race.Standing(0), _race.BestLapTicks);
+            Row(_raceHeading, _bodyStyle);
+            Row(_raceDetail, _messageStyle);
             if (_raceSpectating)
-            {
-                Row(T("Watching the race", "Assistindo à corrida"), _bodyStyle);
-                Row(T($"Lap {lap}/{NyuelRaceSimulation.LapCount}", $"Volta {lap}/{NyuelRaceSimulation.LapCount}"), _messageStyle);
-                Row(T($"Leader: #{focus + 1} {RaceNames[focus]}", $"Líder: #{focus + 1} {RaceNames[focus]}"), _messageStyle);
-            }
+                Row(_raceLeader, _messageStyle);
             else
-            {
-                int standing = _race.Standing(0);
-                Row(T($"Lap {lap}/{NyuelRaceSimulation.LapCount} · Place {standing}/4",
-                    $"Volta {lap}/{NyuelRaceSimulation.LapCount} · Posição {standing}/4"), _bodyStyle);
-                // The retail board: best lap on record, then one time per lap.
-                Row(T($"Best lap   {RaceTime(_race.BestLapTicks)}", $"Recorde   {RaceTime(_race.BestLapTicks)}"), _messageStyle);
                 for (int i = 0; i < NyuelRaceSimulation.LapCount; i++)
-                {
-                    string time = horse.LapTimes[i] > 0 ? RaceTime(horse.LapTimes[i]) : "--.--";
-                    Row(T($"Lap {i + 1}   {time}", $"Volta {i + 1}   {time}"), _messageStyle);
-                }
-            }
-
-            Row(T($"Hold [{BindingLabel(_liftAction)}] 3s to skip", $"Segure [{BindingLabel(_liftAction)}] 3s para pular"), _messageStyle);
+                    Row(RaceLapText(i, horse.LapTimes[i]), _messageStyle);
+            Row(_raceSkipText, _messageStyle);
             if (_raceSkipHeld > 0f)
                 DrawHudText(new Rect(panel.xMax + 8f, panel.y, 100f, 44f), $"{Mathf.Clamp01(_raceSkipHeld / 3f):P0}", _messageStyle);
             if (_raceScreen == RaceScreen.Countdown)
@@ -469,11 +511,7 @@ namespace AzureDreamsReimagined
                 DrawHudText(WindowDesignSystem.Content(count), countdownText, _bodyStyle);
             }
             if (_raceSpectating || (_raceScreen == RaceScreen.Racing && Time.unscaledTime >= _raceHintUntil)) return;
-            string left = BindingLabel(_move, direction: 3) ?? "A";
-            string right = BindingLabel(_move, direction: 4) ?? "D";
-            string jump = BindingLabel(_inventoryAction) ?? "I";
-            string hint = T($"[{InteractKey}] forward (tap to trot faster) · [{CancelKey}] back · [{jump}] jump · [{left}/{right}] steer",
-                $"[{InteractKey}] avançar (toque repetido: mais rápido) · [{CancelKey}] ré · [{jump}] pular · [{left}/{right}] virar");
+            string hint = RaceControlsText();
             float boxWidth = Mathf.Min(width - 24f, 520f);
             float textHeight = CachedTextHeight(_messageStyle, hint, boxWidth - padding * 2f);
             var box = new Rect((width - boxWidth) * 0.5f, height - textHeight - padding * 2f - 18f,

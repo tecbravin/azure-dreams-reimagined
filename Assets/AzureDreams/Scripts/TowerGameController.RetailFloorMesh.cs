@@ -231,7 +231,8 @@ namespace AzureDreamsReimagined
                 if (filter && filter.sharedMesh)
                 {
                     _ownedManagedFloorMeshes.Remove(filter.sharedMesh);
-                    Destroy(filter.sharedMesh);
+                    if (Application.isPlaying) Destroy(filter.sharedMesh);
+                    else DestroyImmediate(filter.sharedMesh);
                 }
                 surface.SetActive(false);
                 RemoveGenerated(surface);
@@ -269,7 +270,7 @@ namespace AzureDreamsReimagined
                 {
                     ref var face = ref faces[f];
                     // Only the leaf cards go: the floor face and gameplay cell remain retail.
-                    if (naturalFoliage && face.Leaf) continue;
+                    if (face.Leaf && (naturalFoliage || (retail.IsPlantBed(index) && !retail.HasPlant(index)))) continue;
                     z[0] = face.Z0 - offset; z[1] = face.Z1 - offset; z[2] = face.Z2 - offset; z[3] = face.Z3 - offset;
                     if (RetailFaceHiddenByNeighbor(retail, x, y, face.Nx, face.Ny, face.Nz, z)) continue;
                     points[0] = new Vector3(x - 0.5f + face.X0 * RetailUnit, -z[0] * RetailUnit, y - 0.5f + face.Y0 * RetailUnit);

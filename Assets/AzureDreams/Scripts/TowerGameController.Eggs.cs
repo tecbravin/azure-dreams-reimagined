@@ -142,11 +142,15 @@ namespace AzureDreamsReimagined
                 MonsterSpecies.UNIVERN or MonsterSpecies.ASHRA or MonsterSpecies.SABER or
                 MonsterSpecies.METAL or MonsterSpecies.BATTNEL or MonsterSpecies.DRAGON);
 
+        private int _eggFindCounter;
+
         private void PlaceGeneratedEgg()
         {
-            // The previous implementation rolled 50% on each floor. Apply the
-            // requested 50% reduction while keeping the tower's seeded RNG.
-            if (!TowerFloorRules.AllowsRandomMonsters(_floor) || RollSpawnRange(4) != 0) return;
+            if (!TowerFloorRules.AllowsRandomMonsters(_floor)) return;
+            // dungeon/level/spawn.c, populate_floor_item_records: 0x3626 carries
+            // over via snapshot_inventory_and_familiars.c (0x3624).
+            _eggFindCounter += 0x33 + RollSpawnRange(4);
+            if (RollSpawnRange(4) != 0 || _eggFindCounter < 0x101) return;
             var floors = GetEggCatalog()?.floors;
             var choices = floors == null ? null : Array.Find(floors, e => e.floor == _floor)?.choices;
             if (InSecondTower) choices = SecondTowerEggChoices(floors);
@@ -170,9 +174,10 @@ namespace AzureDreamsReimagined
                 if (!IsRandomTowerEggSpecies(choice.species)) continue;
                 roll -= Mathf.Max(0, choice.weight);
                 if (roll >= 0) continue;
-                _towerItemTraps.TryPlaceItem(candidates[RollSpawnRange(candidates.Count)],
+                if (_towerItemTraps.TryPlaceItem(candidates[RollSpawnRange(candidates.Count)],
                     MonsterEgg.CreateTowerSpawn((byte)choice.species, identified: false,
-                        color: RollSpawnRange(8), heat: 1 + RollSpawnRange(40)));
+                        color: RollSpawnRange(8), heat: 1 + RollSpawnRange(40))))
+                    _eggFindCounter &= 0x3F;
                 return;
             }
         }

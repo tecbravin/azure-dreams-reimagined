@@ -18,6 +18,7 @@ namespace AzureDreamsReimagined
         private bool _seeAllItems;
         private bool _seeMonsters;
         private bool _seeElevator;
+        private bool _starMapRevealed;
         private readonly Plane[] _itemVisibilityPlanes = new Plane[6];
         private readonly Dictionary<Vector2Int, GameObject> _revealedMapItems = new();
         public void ActivateSeeAllLoupe() => _seeAllItems = true;
@@ -78,12 +79,98 @@ namespace AzureDreamsReimagined
         private float _mapExpansion;
         private float _mapBlackout;
 
+        // DUNGEON.BIN 0xF7CA4: Focus and Monster both request the red marker (0x800BF5A4).
+        // Keep the remake's additional Focus discoveries independent of this presentation.
+        private readonly List<Vector2Int> _loupeCells = new();
+        private Texture2D _loupeGlow;
+        private Color _loupeColor;
+        private float _loupeStart = -10f;
+        private bool _loupeChime;
+
+        private void StartLoupeMarkers(int subtype)
+        {
+            _loupeCells.Clear();
+            // draw_green_type_two_markers / draw_purple_entry_markers /
+            // draw_red_active_entry_markers / draw_blue_enabled_entry_markers, neutral = 0x80.
+            switch (subtype)
+            {
+                case 1:
+                    _loupeColor = new Color(.25f, 1f, .25f);
+                    _loupeCells.Add(_stairCell);
+                    if (_floor == 2) _loupeCells.Add(SecondTowerElevatorCell);
+                    break;
+                case 2:
+                    _loupeColor = new Color(1f, .25f, 1f);
+                    foreach (var cell in _trapMarkers.Keys)
+                        if (TrapAt(cell) is { IsActive: true }) _loupeCells.Add(cell);
+                    break;
+                case 3:
+                case 4:
+                    _loupeColor = new Color(1f, .25f, .25f);
+                    foreach (var enemy in _creatures)
+                        if (enemy.Health > 0 && enemy.View) _loupeCells.Add(enemy.Cell);
+                    break;
+                case 5:
+                    _loupeColor = new Color(.25f, .25f, 1f);
+                    foreach (var pair in _itemMarkers)
+                        if (pair.Value) _loupeCells.Add(pair.Key);
+                    if (_hasLoot && _salvageMarker) _loupeCells.Add(_lootCell);
+                    break;
+                default: return;
+            }
+            _loupeStart = Time.unscaledTime;
+            _loupeChime = _loupeCells.Count > 0;
+            if (!_loupeChime || _loupeGlow) return;
+            // submit_activation_command, D_800DD80C: 32x32, radius 16, neutral center to black.
+            _loupeGlow = new Texture2D(32, 32, TextureFormat.RGBA32, false)
+                { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 32; x++)
+                {
+                    float radius = new Vector2(x - 15.5f, y - 15.5f).magnitude;
+                    _loupeGlow.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(1 - radius / 16f)));
+                }
+            _loupeGlow.Apply(false, true);
+        }
+
+        private void DrawLoupeMarkers(Rect map)
+        {
+            // create_transformed_render_object / interpolate_delayed_target_values:
+            // wait 8 ticks, tint over 8, contract the 2x sprite over 16.
+            float tick = (Time.unscaledTime - _loupeStart) * 30f;
+            if (tick < 8f || tick >= 32f || !_loupeGlow) return;
+            float size = map.width * (64f / 224f) * Mathf.Clamp01((32f - tick) / 16f);
+            var color = Color.Lerp(Color.white, _loupeColor, (tick - 8f) / 8f);
+            float tile = map.width / _mapTexture.width;
+            foreach (var cell in _loupeCells)
+            {
+                float x = map.x + (cell.x + .5f) * tile;
+                float y = map.yMax - (cell.y + .5f) * tile;
+                GUI.DrawTexture(new Rect(x - size / 2, y - size / 2, size, size),
+                    _loupeGlow, ScaleMode.StretchToFill, true, 0f, color, 0f, 0f);
+            }
+        }
+
         private void UpdateMinimap()
         {
             if (_area != Area.Tower || !_player || _mapAction == null) return;
             if (KohIsBlind)
             {
                 CloseMinimap();
+                return;
+            }
+
+            // update_viewport_transition: eight ticks to expand, thirty on hold, eight to return.
+            float tick = (Time.unscaledTime - _loupeStart) * 30f;
+            if (_loupeChime && tick >= 8f)
+            {
+                _loupeChime = false;
+                if (tick < 32f) PlayRetailSound(RetailSfx.ScrollFlash);
+            }
+            if (tick < 46f)
+            {
+                _mapExpansion = _mapView == MapView.Full ? 1f :
+                    Mathf.Clamp01(Mathf.Min(tick, 46f - tick) / 8f);
                 return;
             }
 
@@ -137,7 +224,7 @@ namespace AzureDreamsReimagined
         {
             if (_area != Area.Tower || !_player || KohIsBlind) return;
             int size = ActiveMapSize;
-            bool fullFloor = _floor is 2 or TowerFloorRules.BeldoFloor or TowerFloorRules.GuyFloor;
+            bool fullFloor = _starMapRevealed || _floor is 2 or TowerFloorRules.BeldoFloor or TowerFloorRules.GuyFloor;
             if (!_mapTexture)
             {
                 _mapTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
@@ -147,15 +234,17 @@ namespace AzureDreamsReimagined
                     wrapMode = TextureWrapMode.Clamp
                 };
                 _mapPixels = new Color32[size * size];
-                if (fullFloor)
-                {
-                    for (int y = 0; y < size; y++)
-                        for (int x = 0; x < size; x++)
-                            if (IsMinimapWalkable(new Vector2Int(x, y)))
-                                _mapPixels[y * size + x] = MapFloorColor;
-                    _mapTexture.SetPixels32(_mapPixels);
-                    _mapTexture.Apply(false, true);
-                }
+            }
+            // Star Glasses can be used after a partial map has already been uploaded.
+            if (fullFloor && _mapTexture.isReadable)
+            {
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                        if (IsMinimapWalkable(new Vector2Int(x, y)))
+                            RevealMinimapPixel(y * size + x);
+                _mapTexture.SetPixels32(_mapPixels);
+                _mapTexture.Apply(false, true);
+                MinimapTextureUploads++;
             }
             if (_mapLastPlayerCell == _playerCell) return;
             _mapLastPlayerCell = _playerCell;
@@ -212,18 +301,23 @@ namespace AzureDreamsReimagined
 
         private void ResetMinimap()
         {
+            if (_loupeGlow) Destroy(_loupeGlow);
+            _loupeGlow = null;
             if (_mapTexture) Destroy(_mapTexture);
             _mapTexture = null;
             _mapPixels = null;
             InvalidateMinimapTopology();
             _mapSight.Clear();
             _revealedMapItems.Clear();
-            _seeAllItems = _seeMonsters = _seeElevator = false;
+            _starMapRevealed = _seeAllItems = _seeMonsters = _seeElevator = false;
             CloseMinimap();
         }
 
         private void CloseMinimap()
         {
+            _loupeCells.Clear();
+            _loupeStart = -10f;
+            _loupeChime = false;
             _mapView = MapView.Sidebar;
             _mapHeldSeconds = _mapExpansion = _mapBlackout = 0f;
         }
@@ -386,6 +480,7 @@ namespace AzureDreamsReimagined
                     DrawMinimapMarker(map, ally.Cell, familiarColor);
             // Deep green: the common darkening alone would blend Koh into the green floor.
             DrawMinimapMarker(map, _playerCell, new Color(0f, 0.6f, 0.12f, opacity));
+            DrawLoupeMarkers(map);
             GUI.matrix = previousMatrix;
             GUI.color = previousColor;
         }

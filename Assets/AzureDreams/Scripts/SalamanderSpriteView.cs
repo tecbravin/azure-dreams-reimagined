@@ -7,7 +7,8 @@ namespace AzureDreamsReimagined
     {
         private const string Art = "Monsters/Salamander/";
         private SpriteRenderer _body, _otherHalf, _fire, _attack;
-        private Sprite[] _poses, _flames, _hits;
+        private Sprite[] _poses, _flames, _hits, _sleep;
+        internal bool Sleeping { get; set; }
         private float _attackTime = float.NegativeInfinity;
         private Vector3 _impact;
         private Vector2Int _direction = Vector2Int.down;
@@ -58,6 +59,14 @@ namespace AzureDreamsReimagined
         {
             var hd = AssetMode.IsReimagined ? AssetMode.Load<Texture2D>(Art + "Atlas") : null;
             _hd = hd;
+            var sleep = AssetMode.Load<Texture2D>(Art + "Sleep");
+            if (sleep)
+            {
+                int size = sleep.height;
+                _sleep = new Sprite[5];
+                for (int i = 0; i < 5; i++)
+                    _sleep[i] = Cut(sleep, i * size, 0, size, size, size == 32 ? 24 : 164);
+            }
             if (hd)
             {
                 _poses = new[] {
@@ -107,6 +116,16 @@ namespace AzureDreamsReimagined
             float yaw = camera ? camera.transform.eulerAngles.y : 0f;
             int octant = Mathf.RoundToInt((Mathf.Atan2(_direction.x, _direction.y) * Mathf.Rad2Deg - yaw) / 45f) & 7;
             int row = Mathf.Abs(4 - octant);
+            _fire.enabled = !Sleeping || _sleep == null;
+            if (Sleeping && _sleep != null)
+            {
+                _attackTime = float.NegativeInfinity;
+                _otherHalf.enabled = _attack.enabled = false;
+                _body.sprite = _sleep[row];
+                _body.flipX = octant is >= 1 and <= 3;
+                _body.transform.localPosition = Vector3.zero;
+                return;
+            }
             float now = Time.time;
             float elapsed = now - _attackTime;
             _attack.enabled = elapsed >= 0 && elapsed < 10f / 14f;
@@ -139,6 +158,8 @@ namespace AzureDreamsReimagined
 
         private void Release()
         {
+            ReleaseFrames(_sleep);
+            _sleep = null;
             ReleaseFrames(_poses);
             if (_hits != _flames) ReleaseFrames(_hits);
             ReleaseFrames(_flames);

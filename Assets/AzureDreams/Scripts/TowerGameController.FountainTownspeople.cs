@@ -46,7 +46,7 @@ namespace AzureDreamsReimagined
                     var startPosition=npc.transform.position;
                     var center=new Vector2(64f,72f);
                     var angle=Mathf.Atan2(startPosition.z-center.y,startPosition.x-center.x);
-                    npc.ConfigureCircularPatrol(center,loopRadius,angle,.28f,_walls,
+                    npc.ConfigureCircularPatrol(center,loopRadius,angle,.50f,_walls,
                         UsingRetailTown?RetailTownSize:MapSize,_townBuildings,FountainChildGroundPosition);
                 }
                 var toward=new Vector3(64f,0f,72f)-npc.transform.position;toward.y=0;

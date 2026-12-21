@@ -479,13 +479,28 @@ namespace AzureDreamsReimagined
             return true;
         }
 
+        private (string, bool, int, int, int) _arcadeScoreState;
+        private string _arcadeTitle, _arcadeScoreText;
+
+        private void RefreshArcadeScore(int best)
+        {
+            var state = (GameLanguage.CurrentCode, ArcadeBatting, _arcadeScore, best, _arcadeSpawned);
+            if (_arcadeScoreText != null && state == _arcadeScoreState) return;
+            _arcadeTitle = ArcadeBatting ? T("Takopoo batting center", "Rebatidas dos Takopoos") : T("Hit the Mole", "Acerte a Toupeira");
+            _arcadeScoreText = T($"Score {_arcadeScore}  ·  Best {best}  ·  {_arcadeSpawned}/30",
+                $"Pontos {_arcadeScore}  ·  Recorde {best}  ·  {_arcadeSpawned}/30");
+            _arcadeScoreState = state;
+        }
+
         private bool DrawArcade(float width, float height)
         {
             if (_arcadePhase == ArcadePhase.Closed || _storyChoices != null) return false;
-            string title = ArcadeBatting ? T("Takopoo batting center", "Rebatidas dos Takopoos") : T("Hit the Mole", "Acerte a Toupeira");
+            int best = TownSaveVariables.GetInt(ArcadeBatting ? "arcade.batting.best" : "arcade.moles.best");
+            RefreshArcadeScore(best);
+            string title = _arcadeTitle;
             var body = InventoryFitStyle(_bodyStyle, _bodyStyle.fontSize, true);
             var message = InventoryFitStyle(_messageStyle, _messageStyle.fontSize, true);
-            string score = T($"Score {_arcadeScore}  ·  Best {TownSaveVariables.GetInt(ArcadeScoreKey + ".best")}  ·  {_arcadeSpawned}/30", $"Pontos {_arcadeScore}  ·  Recorde {TownSaveVariables.GetInt(ArcadeScoreKey + ".best")}  ·  {_arcadeSpawned}/30");
+            string score = _arcadeScoreText;
             float hudWidth = Mathf.Min(480f, width - 24f);
             float titleHeight = Mathf.Max(36f, CachedTextHeight(body, title, hudWidth - 24f) + 8f);
             float scoreHeight = Mathf.Max(36f, CachedTextHeight(message, score, hudWidth - 24f) + 8f);
@@ -495,11 +510,6 @@ namespace AzureDreamsReimagined
             var content = WindowDesignSystem.Content(hud);
             DrawHudText(new Rect(content.x, content.y, content.width, titleHeight), title, body);
             DrawHudText(new Rect(content.x, content.y + titleHeight + 8f, content.width, scoreHeight), score, message);
-            string attack = BindingLabel(_interact) ?? "OK";
-            string cancel = BindingLabel(_cancel) ?? "Q";
-            string controls = ArcadeBatting ? T($"Up/down: move · {attack}: hit · {cancel}: stop", $"Cima/baixo: mover · {attack}: rebater · {cancel}: parar") :
-                T($"Move · {attack}: attack · {BindingLabel(_liftAction)}: jump", $"Mover · {attack}: atacar · {BindingLabel(_liftAction)}: pular");
-            // Controls are explained before the match; keep the active HUD off the arena.
             if (_arcadePhase == ArcadePhase.Countdown)
             {
                 string ready = T("Ready, set, ", "Preparar, ") + Mathf.Max(1, Mathf.CeilToInt(3 - _arcadeClock));

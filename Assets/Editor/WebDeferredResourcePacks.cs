@@ -133,6 +133,16 @@ namespace AzureDreamsReimagined.Editor
             return manifest;
         }
 
+        internal static string DependencyKey()
+        {
+            var key = new System.Text.StringBuilder();
+            foreach (var candidate in DiscoverCandidates())
+                key.AppendLine(candidate.AssetPath).AppendLine(candidate.Address).AppendLine(candidate.Pack)
+                    .AppendLine(string.Join(",", candidate.LoadableTypes))
+                    .AppendLine(AssetDatabase.GetAssetDependencyHash(candidate.AssetPath).ToString());
+            return Hash128.Compute(key.ToString()).ToString();
+        }
+
         private static List<Candidate> DiscoverCandidates()
         {
             var candidates = new List<Candidate>();

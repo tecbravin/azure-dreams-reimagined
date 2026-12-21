@@ -47,7 +47,8 @@ namespace AzureDreamsReimagined
         private SpriteRenderer _renderer;
         private Camera _camera;
         private double _ticks;
-        private bool _moving, _explicitClip;
+        private bool _moving, _explicitClip, _childBank, _childRunning;
+        private float _runDistance;
         private Vector3 _lastPosition;
         internal bool UsesAtlas(Texture2D atlas) => _atlas == atlas && _frames != null;
         internal bool UsesResidentPath(string path) => _residentArtPath == path && (_frames != null || _residentArtSuspended);
@@ -77,6 +78,7 @@ namespace AzureDreamsReimagined
             }
             _atlas = atlas;
             _animationData = animations;
+            _childBank = animations && (animations.name is "miru" or "kiku");
             if (previousArtPath != artPath && previousArtPath != null)
                 StreamedTextures.ReleaseOwnerPath(previousArtPath, this);
             _pixelsPerUnit = pixelsPerUnit;
@@ -142,8 +144,10 @@ namespace AzureDreamsReimagined
 
         internal bool ShowFrontPose { get; set; }
 
-        internal void Present(Vector3 direction, bool moving)
+        internal void Present(Vector3 direction, bool moving, bool running = false, float distance = 0f)
         {
+            _childRunning = _childBank && moving && running;
+            _runDistance = distance;
             _moving = moving;
             direction.y = 0f;
             if (direction.sqrMagnitude > 0.0001f)
@@ -330,6 +334,14 @@ namespace AzureDreamsReimagined
             int entry = 0;
             while (entry + 1 < sequence.frames.Length && time >= sequence.ticks[entry])
                 time -= sequence.ticks[entry++];
+            // Fountain patrol supplies cumulative distance. Keep the eight poses, but
+            // shorten the feet-together frames (3 and 7) to give each stride a flight phase.
+            if (_childRunning && !_explicitClip && _clip.key == "walk" && sequence.frames.Length == 8)
+            {
+                const float stride = .8f;
+                float phase = Mathf.Repeat(_runDistance / stride, 2f);
+                entry = (phase >= 1f ? 4 : 0) + (int)((phase % 1f) * 3.4f);
+            }
             int frameIndex = sequence.frames[entry];
             if (_frames == null || frameIndex >= _frames.Length) return; // sprites lost to a script reload; the next load refills them
             _renderer.sprite = _frames[frameIndex];

@@ -171,6 +171,21 @@ def main() -> int:
             raise ValueError(f"Unexpected retail image entry {sprite['descriptor']}")
 
         flags, code, offset_x, offset_y, tpage, clut, u, v, width, height = sprite["entry"]
+        # dispatch.c writes the child phase over V at node+0x24+9. The
+        # callback in screen/menu.c scrolls it through (V-4)&0xBF.
+        if label == "Light":
+            spritesheet_height = 192 + height
+            sheet = bytearray()
+            for row in range(spritesheet_height):
+                for x in range(width):
+                    pos = (256 + row) * VRAM_WIDTH + 640 + x // 4
+                    index = (struct.unpack_from("<H", vram, pos * 2)[0] >> (4 * (x % 4))) & 15
+                    palette = 504 * VRAM_WIDTH + 240 + index
+                    if not coverage[pos] or not coverage[palette]:
+                        raise ValueError(f"Missing child VRAM row {row}")
+                    sheet.extend(psx_color(struct.unpack_from("<H", vram, palette * 2)[0]))
+            OUT.mkdir(parents=True, exist_ok=True)
+            write_png(OUT / "HolyScrollBeam.png", width, spritesheet_height, bytes(sheet))
         depth = (tpage >> 7) & 3
         if depth != 0:
             raise ValueError(f"Expected 4bpp entry for {label}, found depth {depth}")

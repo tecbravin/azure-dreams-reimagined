@@ -361,6 +361,8 @@ namespace AzureDreamsReimagined
 
         private void OnDisable()
         {
+            foreach (var ghost in _dodgeAfterImages) ReleaseDodgeAfterImage(ghost);
+            TickCombatBursts(float.PositiveInfinity);
             CancelInteriorTransition();
             ClearSpecialEffectPresentations(cancel: true);
             _pendingSpeciesEffects.Clear();
@@ -375,6 +377,7 @@ namespace AzureDreamsReimagined
             ResetRacetrack();
             ResetRestaurantMeal(endingVisit: true);
             EndHomeBath();
+            ReleaseWaterCrystal();
             ReleaseReturnMagic();
             StopPrologueAct();
             if (_prologueRoutine != null) StopCoroutine(_prologueRoutine);
@@ -402,6 +405,8 @@ namespace AzureDreamsReimagined
             ResetElevatorAscent();
             if (_entranceAudio) _entranceAudio.Stop();
             if (_turnBusy) TickTurnPresentation(float.MaxValue);
+            ClearOleem();
+            ClearBellPresentation();
             _move?.Dispose();
             _interact?.Dispose();
             _cancel?.Dispose();
@@ -518,6 +523,7 @@ namespace AzureDreamsReimagined
                 _familiarHealth = _familiarActor.Hp;
             }
             LoadBagRoster();
+            ReadEntryCollars();
             EnterTown();
             var openedInterior = FindAnyObjectByType<TownInteriorScene>();
             if (openedInterior) AdoptInterior(openedInterior);
@@ -990,9 +996,8 @@ namespace AzureDreamsReimagined
             _floor = 1;
             _runLoot = 0;
             if (!_familiarDefinition && _bagFamiliars.Count > 0) ActivateBagFamiliar(_bagFamiliars[0]);
-            PreferKewneForTowerEntry();
-            _familiarInBag = _familiarDefinition;
-            if (_familiarInBag)
+            PrepareEntryCollars();
+            if (_familiarDefinition)
             {
                 _familiarHealth = FamiliarMaxHealth;
                 _familiarActor.Hp = StatByte(_familiarHealth);
@@ -1022,7 +1027,7 @@ namespace AzureDreamsReimagined
                 _starterJoinedThisRun = true;
             }
             // The first Kewne meeting (including skipped dialogue) enters with Kewne on foot.
-            _familiarInBag = _familiarDefinition && !_familiarDefeated && !TowerEntryKewneWalks;
+            if (_starterJoinedThisRun) _familiarInBag = false;
             BeginManagedTowerRun();
             BuildTowerFloor();
             _firstFloorPreloadedAssets?.Clear();
@@ -1492,6 +1497,7 @@ namespace AzureDreamsReimagined
             ResetArcade();
             ResetRestaurantMeal(endingVisit: true);
             EndHomeBath();
+            ReleaseWaterCrystal();
             ReleaseReturnMagic();
             ResetPoolPresentation();
             ResetLevelUpCelebration();
@@ -1512,6 +1518,7 @@ namespace AzureDreamsReimagined
             _tutorialDialogue = 0;
             _tutorialKewne = null;
             _townKewne = null;
+            System.Array.Clear(_partyGaugeStates, 0, _partyGaugeStates.Length);
             ResetMinimap();
             ReleaseTowerTiles(_area == Area.Tower ? TowerTileLabel(_floor) : null);
             ResetCarry();
@@ -1560,6 +1567,9 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < _generated.Count; i++)
                 if (_generated[i]) Destroy(_generated[i]);
             _generated.Clear();
+            _combatBursts.Clear();
+            _spellParticleRoot = null;
+            _dodgeAfterImages.Clear();
             ClearRainFire();
             _exhaustedViews.Clear();
             _frogViews.Clear();
@@ -1638,7 +1648,17 @@ namespace AzureDreamsReimagined
             try
             {
                 DrawDamageNumbers();
+                _hoverEffect = null;
                 DrawGameGui(previousMatrix);
+                if (_hoverEffect != null)
+                {
+                    float scale = Mathf.Max(.5f, Mathf.Min(Screen.width / 640f, Screen.height / 480f));
+                    GUI.matrix = previousMatrix * Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+                    float width = Mathf.Min(640f, Screen.width / scale - 32f);
+                    float y = Event.current.mousePosition.y > Screen.height / scale * .5f ? 12f : Screen.height / scale - 88f;
+                    DrawEffectDialogue(new Rect((Screen.width / scale - width) * .5f, y, width, 76f));
+                    GUI.matrix = previousMatrix;
+                }
                 DrawDoorFade(previousMatrix);
             }
             finally

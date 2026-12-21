@@ -725,8 +725,8 @@
       "id": 2,
       "en": "Star Glasses",
       "ptBr": "Óculos Estrela",
-      "descriptionEn": "Reveal all enemies, the elevator, items, and traps on this floor.",
-      "descriptionPtBr": "Revelam todos os inimigos, o elevador, os itens e as armadilhas deste andar.",
+      "descriptionEn": "Reveal the full floor map, enemies, elevator, items, and traps.",
+      "descriptionPtBr": "Revelam o mapa completo do andar, os inimigos, o elevador, os itens e as armadilhas.",
       "gear": 0,
       "icon": "glasses"
     },

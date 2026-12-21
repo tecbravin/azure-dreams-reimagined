@@ -31,37 +31,6 @@ namespace AzureDreamsReimagined
             if (animateSummon) StartCoroutine(PresentFamiliarSummoning(view, true));
         }
 
-        private IEnumerator SummonTowerEntryFamiliars(GameObject arrivingKoh)
-        {
-            // The inventory lists the primary familiar first, then the reserves in roster order.
-            if (_familiarDefinition && !_familiarDefeated && _familiarInBag &&
-                TryEntrySummonDirection(Vector2Int.left, out var redDirection))
-            {
-                SummonFromBag(redDirection);
-                while (_towerArrivalPlaying && _player == arrivingKoh && _pullingFamiliarFromBag)
-                    yield return null;
-            }
-
-            if (!_towerArrivalPlaying || _player != arrivingKoh || !HasBlueCollar || _bagFamiliars.Count == 0) yield break;
-            var second = _bagFamiliars[0];
-            if (second.Defeated || second.Actor.Hp == 0 ||
-                !TryEntrySummonDirection(Vector2Int.right, out var blueDirection)) yield break;
-
-            SpawnBlueCollarFamiliar(second, _playerCell + blueDirection, animateSummon: true);
-            while (_towerArrivalPlaying && _player == arrivingKoh && _pullingFamiliarFromBag)
-                yield return null;
-        }
-
-        private bool TryEntrySummonDirection(Vector2Int side, out Vector2Int direction)
-        {
-            var left = new Vector2Int(-_towerFacing.y, _towerFacing.x);
-            var preferred = side == Vector2Int.left ? left : -left;
-            direction = CanSummonFamiliarAt(preferred) ? preferred :
-                CanSummonFamiliarAt(_towerFacing) ? _towerFacing :
-                CanSummonFamiliarAt(-_towerFacing) ? -_towerFacing : -preferred;
-            return CanSummonFamiliarAt(direction);
-        }
-
         private void RestoreBlueCollarSummon()
         {
             if (!HasBlueCollar || _blueCollarFamiliar == null || _blueCollarFamiliar.Actor.Hp == 0) return;
@@ -122,6 +91,7 @@ namespace AzureDreamsReimagined
                 if (!familiar.Temporary || includeTemporary)
                     entries.Add(EncodeFamiliar(familiar.Definition, familiar.Species, familiar.Actor, familiar.Nickname) +
                         "@" + (familiar.Defeated ? "1" : "0") + "@" + (familiar.Temporary ? "1" : "0"));
+            SaveEntryCollars();
             TownSaveVariables.SetString(BagRosterKey, string.Join("|", entries));
         }
 
@@ -230,6 +200,13 @@ namespace AzureDreamsReimagined
             }
             switch (command)
             {
+                case ItemCommand.EntryRed:
+                case ItemCommand.EntryBlue:
+                    if (_area != Area.Town) return;
+                    ToggleEntryCollar(reserve?.Actor ?? _familiarActor, command == ItemCommand.EntryBlue);
+                    _itemCommandIndex = -1;
+                    PersistTownProgress();
+                    return;
                 case ItemCommand.Select:
                     if (_area != Area.Tower || _carriedFamiliar) return;
                     bool useBlueCollar = _familiar && HasBlueCollar && reserve != null && _blueCollarFamiliar == null;

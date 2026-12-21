@@ -16,7 +16,26 @@ namespace AzureDreamsReimagined
         // Cosmetic only: numbers, status, damage and turn resolution use the real values immediately.
         private float PartyGaugeFraction(int cache, ActorRecord actor, bool mp, int current, int max, float now)
         {
-            return GaugeFraction(ref _partyGaugeStates[cache * 2 + (mp ? 1 : 0)], actor, current, max, now);
+            return GaugeFraction(ref _partyGaugeStates[cache * 2 + (mp ? 1 : 0)], actor, current, max, now, !mp);
+        }
+
+        private void DrawPartyResourceBar(Rect bar, int cache, ActorRecord actor, bool mp, int current, int max, Color color)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            float now = Time.unscaledTime;
+            float edge = PartyGaugeFraction(cache, actor, mp, current, max, now);
+            ref var state = ref _partyGaugeStates[cache * 2 + (mp ? 1 : 0)];
+            DrawPartyVitalsBar(bar, Mathf.Min(edge, state.Target), color);
+            if (!mp && _criticalFlashesEnabled && _criticalBarActors[cache] == actor && now < _criticalBarUntil[cache])
+                DrawHudFill(bar, new Color(1f, 0f, 0f, Mathf.Min(.95f, (_criticalBarUntil[cache] - now) * 5f)));
+            if (edge <= state.Target) return;
+
+            float remaining = (edge - state.Target) / (state.From - state.Target);
+            Color trail = mp ? new Color(.65f, .90f, 1f, .48f * remaining)
+                             : new Color(1f, .49f + .33f * remaining, .38f + .29f * remaining, .95f * remaining);
+            float width = Mathf.Max(0f, bar.width - 4f);
+            DrawHudFill(new Rect(bar.x + 2f + width * state.Target, bar.y + 2f,
+                width * (edge - state.Target), bar.height - 4f), trail);
         }
 
         /// <summary>Experience inside the current level: empty right after a level up, full at the next one.</summary>
@@ -28,7 +47,7 @@ namespace AzureDreamsReimagined
             return GaugeFraction(ref _partyGaugeStates[6 + cache], actor, actor.Experience - start, end - start, now);
         }
 
-        private static float GaugeFraction(ref PartyGaugeState state, ActorRecord actor, int current, int max, float now)
+        private static float GaugeFraction(ref PartyGaugeState state, ActorRecord actor, int current, int max, float now, bool health = false)
         {
             float target = Mathf.Clamp01(current / (float)Mathf.Max(1, max));
             if (state.Actor != actor || state.Max != max || now < state.Started)
@@ -37,9 +56,15 @@ namespace AzureDreamsReimagined
                 state.From = state.Target = target; state.Started = now;
                 return target;
             }
-            float displayed = Mathf.Lerp(state.From, state.Target, Mathf.SmoothStep(0f, 1f, (now - state.Started) / .15f));
+            bool damage = health && state.From > state.Target;
+            float elapsed = now - state.Started;
+            float progress = damage ? (elapsed - .10f) / .34f : elapsed / .15f;
+            float displayed = Mathf.SmoothStep(state.From, state.Target, progress);
             if (state.Target != target)
             {
+                // Chain hits from the visible edge. Healing cancels any remaining loss overlay.
+                if (target < state.Target) displayed = Mathf.Max(displayed, state.Target);
+                else displayed = Mathf.Min(displayed, state.Target);
                 state.From = displayed; state.Target = target; state.Started = now;
             }
             return displayed;

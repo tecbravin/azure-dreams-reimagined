@@ -52,6 +52,8 @@ namespace AzureDreamsReimagined
             TrapTrigger = 0x614,
             // apply_holy_beam_tile_item.c
             HolyTile = 0x816,
+            MaliciousTile = 0x60D,
+            ScrollFlash = 0x80F,
             TrapSlow = 0x615,
             TrapSleep = 0x520,
             TrapBars = 0x50D,

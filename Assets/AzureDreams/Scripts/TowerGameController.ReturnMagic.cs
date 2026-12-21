@@ -39,7 +39,8 @@ namespace AzureDreamsReimagined
             };
 
             _message = T("The return magic is activated.", "A magia de retorno foi ativada.");
-            _returnMagicShow = new ReturnMagicShow(ground, _player, familiars);
+            _returnMagicShow = new ReturnMagicShow(ground, _player, familiars, oleem: _oleemDeparture);
+            _oleemDeparture = false;
             PlayRetailSound(RetailSfx.ReturnCircle);
 
             float clock = 0f;
@@ -86,7 +87,7 @@ namespace AzureDreamsReimagined
             _returnMagicPlaying = false;
         }
 
-        private sealed class ReturnMagicShow
+        private sealed partial class ReturnMagicShow
         {
             internal const float FeetOffset = 0.55f;          // player transform above its feet
             private const float Unit = 1f / 64f;              // 64 native units = 1 tile
@@ -99,9 +100,10 @@ namespace AzureDreamsReimagined
             internal const int EndTick = CircleCompleteTick + DissolveTicks + 30;
             private const int Size = 68, Rows = 70;           // offscreen rect 0x44 x 0x46, 68 x 68 shown
 
-            private sealed class Shaft
+            private struct Shaft
             {
                 public int Angle, Delta, Age;
+                public Vector3 Offset;
                 public Color Target;
                 public float Height;
             }
@@ -140,19 +142,19 @@ namespace AzureDreamsReimagined
 
             internal bool HasCrystals => _crystals.Count > 0;
 
-            internal ReturnMagicShow(Vector3 ground, GameObject player, List<(GameObject View, int Element)> familiars)
+            internal ReturnMagicShow(Vector3 ground, GameObject player, List<(GameObject View, int Element)> familiars, bool water = false, bool oleem = false)
             {
                 _ground = ground;
                 _player = player;
                 _familiars = familiars;
-                _shader = Resources.Load<Shader>("Shaders/ReturnMagic");
+                _shader = AssetMode.Load<Shader>("Shaders/ReturnMagic");
                 if (!_shader) _shader = Shader.Find("AzureDreams/ReturnMagic");
-                var glow = AssetMode.Load<TextAsset>("Tower/Retail/ReturnMagicGlow");
+                var glow = AssetMode.Load<TextAsset>(water ? "Tower/Retail/WaterCrystalGlow" : "Tower/Retail/ReturnMagicGlow");
                 _glow = glow ? glow.bytes : null;
 
                 _circleTexture = Own(new Texture2D(Size, Size, TextureFormat.RGBA32, false)
                     { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp });
-                _streakTexture = Own(new Texture2D(64, 64, TextureFormat.RGBA32, false)
+                if (!water) _streakTexture = Own(new Texture2D(64, 64, TextureFormat.RGBA32, false)
                     { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp });
 
                 // Flat on the floor: the retail sprite has no rotation, 68 px drawn at 2 units per pixel.
@@ -163,9 +165,11 @@ namespace AzureDreamsReimagined
                 circleMesh.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
                 circleMesh.colors = new[] { Color.white, Color.white, Color.white, Color.white };
                 circleMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-                _circle = MeshView("Return magic circle", circleMesh, NewMaterial(_circleTexture, true));
+                var surface = water || oleem ? FivePointSurface(water) : NewMaterial(_circleTexture, true);
+                _circle = MeshView(water ? "Water crystal" : "Return magic circle", circleMesh, surface);
+                if (water) PrepareRecoveryCircles(circleMesh, surface);
                 _circle.transform.position = ground + Vector3.up * 0.04f;
-                DrawCircle(0, 0);
+                if (!_waterHd) DrawCircle(0, 0);
 
                 _shaftMesh = Own(new Mesh { name = "Return magic shafts" });
                 _shaftMesh.MarkDynamic();
@@ -203,7 +207,10 @@ namespace AzureDreamsReimagined
             internal void Tick(int tick)
             {
                 if (_circle.activeSelf && tick < CircleLastTick)
-                    DrawCircle(Mathf.Min(tick - 1, 31), tick);
+                {
+                    if (_waterHd) _waterHd.SetFloat(WaterTickId, tick);
+                    else DrawCircle(Mathf.Min(tick - 1, 31), tick);
+                }
                 if (tick == CircleCompleteTick) BeginDeparture();
 
                 TickShafts();
@@ -252,7 +259,7 @@ namespace AzureDreamsReimagined
                     }
                 }
 
-                int frame = (tick / 2 % 8) * 4;
+                int frame = (tick / 2 % 8) * (_water ? 2 : 4);
                 for (int y = 0; y < Size; y++)
                 for (int x = 0; x < Size; x++)
                 {
@@ -292,6 +299,7 @@ namespace AzureDreamsReimagined
                     var shaft = _shafts[i];
                     shaft.Angle += shaft.Delta;
                     if (++shaft.Age >= 16) _shafts.RemoveAt(i);
+                    else _shafts[i] = shaft;
                 }
             }
 
@@ -307,7 +315,7 @@ namespace AzureDreamsReimagined
                     float radians = shaft.Angle * Mathf.PI * 2f / 4096f;
                     var around = new Vector3(Mathf.Cos(radians), 0f, Mathf.Sin(radians));
                     var along = new Vector3(-around.z, 0f, around.x) * (16f * Unit);
-                    var foot = _ground + around;
+                    var foot = _ground + shaft.Offset + around;
                     var color = shaft.Target * light;
                     color.a = 1f;
                     int first = _vertices.Count;
@@ -327,7 +335,7 @@ namespace AzureDreamsReimagined
                 _shaftMesh.Clear();
                 _shaftMesh.SetVertices(_vertices);
                 _shaftMesh.SetColors(_colors);
-                _shaftMesh.SetUVs(0, new Vector2[_vertices.Count]);
+                // The shaft material samples a solid white texture at every UV.
                 _shaftMesh.SetTriangles(_triangles, 0);
             }
 
@@ -400,7 +408,7 @@ namespace AzureDreamsReimagined
                     _crystalTime = time;
                 }
                 SpriteRenderer body = _ghosts.Count > 0 ? _ghosts[0].Source : null;
-                var camera = Camera.main;
+                var camera = view3D ? view3D : Camera.main;
                 foreach (var ghost in _ghosts)
                 {
                     var source = ghost.Source;
@@ -442,7 +450,8 @@ namespace AzureDreamsReimagined
                 {
                     if (!item) continue;
                     if (item is GameObject view) view.SetActive(false);
-                    Object.Destroy(item);
+                    if (Application.isPlaying) Object.Destroy(item);
+                    else Object.DestroyImmediate(item);
                 }
                 _owned.Clear();
             }

@@ -46,14 +46,55 @@ namespace AzureDreamsReimagined
             new Rect(width-55f,town ? 15f : 58f,39f,39f);
 
         private GUIContent _cornerSettingsContent;
+        private string _cornerHintLanguage;
+        private bool _cornerHintGamepad, _cornerHintTouch;
+        private UnityEngine.InputSystem.InputAction _cornerHintAction;
+        private string[] _cornerHintPaths;
+
+        private bool CornerHintBindingMatches()
+        {
+            if (_cornerHintAction != _settingsAction) return false;
+            if (_settingsAction == null) return true;
+            var bindings = _settingsAction.bindings;
+            if (_cornerHintPaths == null || _cornerHintPaths.Length != bindings.Count) return false;
+            for (int i = 0; i < bindings.Count; i++)
+                if (_cornerHintPaths[i] != bindings[i].effectivePath) return false;
+            return true;
+        }
+
+        private void CaptureCornerHintBindings()
+        {
+            _cornerHintAction = _settingsAction;
+            if (_settingsAction == null) { _cornerHintPaths = null; return; }
+            var bindings = _settingsAction.bindings;
+            if (_cornerHintPaths == null || _cornerHintPaths.Length != bindings.Count)
+                _cornerHintPaths = new string[bindings.Count];
+            for (int i = 0; i < bindings.Count; i++) _cornerHintPaths[i] = bindings[i].effectivePath;
+        }
+
+        private void RefreshCornerHint()
+        {
+            // Reused content (was a new GUIContent per OnGUI event); the tooltip follows the language.
+            _cornerSettingsContent ??= new GUIContent(string.Empty);
+            string language = GameLanguage.CurrentCode;
+            bool touch = _mobileControls && !_usingGamepad;
+            if (_cornerHintLanguage != language || _cornerHintGamepad != _usingGamepad ||
+                _cornerHintTouch != touch || !CornerHintBindingMatches())
+            {
+                _cornerHintLanguage = language;
+                _cornerHintGamepad = _usingGamepad;
+                _cornerHintTouch = touch;
+                string binding = BindingLabel(_settingsAction, "O");
+                _cornerSettingsContent.tooltip = T("Settings", "Configurações") + $" [{binding}]";
+                CaptureCornerHintBindings();
+            }
+        }
 
         private void DrawCornerSettingsButton(Rect button)
         {
             LoadCornerHudIcons();
 
-            // Reused content (was a new GUIContent per OnGUI event); the tooltip follows the language.
-            _cornerSettingsContent ??= new GUIContent(string.Empty);
-            _cornerSettingsContent.tooltip = T("Settings", "Configurações") + $" [{BindingLabel(_settingsAction, "O")}]";
+            RefreshCornerHint();
             // Preserve the shared pointer/touch handling without Unity's button chrome.
             bool hovered = GUI.enabled && button.Contains(Event.current.mousePosition);
             if (CrispButton(button,_cornerSettingsContent,GUIStyle.none))

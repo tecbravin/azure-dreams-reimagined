@@ -333,9 +333,15 @@ namespace AzureDreamsReimagined
         // ---------------------------------------------------------------- queries
         public int Index(int x, int y) => (x + y * SideLength) & (Kind.Length - 1);
 
+        // geometry_2b, tile 115: five leaf cards above a soil quad at local Z=0.
+        // The fixed layout's solid bit belongs to the plant, not its soil.
+        internal bool IsPlantBed(int index) => Kind[index] == 115 && TextureSet == "tiles_t2";
+        internal bool HasPlant(int index) => IsPlantBed(index) && (Flags[index] & 0x8000) != 0;
+
         private int WalkSurface(int x,int y)
         {
             int index=Index(x,y);
+            if (IsPlantBed(index) && !HasPlant(index)) return -Value[index];
             // Doorway emits four orientations, five variants each (79..98).
             // All contain an overhead lintel; sample the passage floor beneath it.
             int minimum=Kind[index] is >=79 and <=98 ? -Value[index]-TowerFloorManager.TerrainBlockHeight : -0x400;

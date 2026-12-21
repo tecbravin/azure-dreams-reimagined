@@ -5,20 +5,6 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
-        // Owner request: whenever Kewne is the familiar entering the tower he walks in beside Koh,
-        // already summoned, instead of being taken out of the bag after the gate.
-        private bool TowerEntryKewneWalks => _familiarDefinition && !_familiarDefeated &&
-            (_starterJoinedThisRun ? _familiarDefinition == _kewneDefinition : IsKewneRecord(_familiarDefinition, _familiarActor));
-
-        /// <summary>A healthy Kewne waiting in the bag becomes the entering familiar (the previous one goes to the bag).</summary>
-        private void PreferKewneForTowerEntry()
-        {
-            if (_familiarDefinition && IsKewneRecord(_familiarDefinition, _familiarActor)) return;
-            var kewne = _bagFamiliars.Find(familiar => !familiar.Temporary && !familiar.Defeated &&
-                familiar.Actor != null && familiar.Actor.Hp > 0 && IsKewneRecord(familiar.Definition, familiar.Actor));
-            if (kewne != null) ActivateBagFamiliar(kewne);
-        }
-
         // User-requested staging: three grid steps inside the first-floor gate.
         private List<Vector2Int> TowerArrivalWalkPath()
         {
@@ -37,8 +23,7 @@ namespace AzureDreamsReimagined
                     var next = from + direction;
                     if (path.Contains(next) || !CanTowerStep(from, direction) || next == _stairCell ||
                         CreatureAt(next) >= 0 || TrapAt(next)?.IsActive == true ||
-                        (_familiar && _familiarCell == next) ||
-                        _thrownEggs.Exists(ally => ally.View && ally.Cell == next)) continue;
+                        _thrownEggs.Exists(ally => ally != _blueCollarAlly && ally.View && ally.Cell == next)) continue;
                     path.Add(next);
                     if (Extend(next, remaining - 1)) return true;
                     path.RemoveAt(path.Count - 1);

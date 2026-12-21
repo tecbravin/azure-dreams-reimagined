@@ -82,10 +82,13 @@ namespace AzureDreamsReimagined
         }
 
         // Any of the eight neighbours, less than two blocks of height and no wall beside a diagonal.
-        private bool CanStrike(Vector2Int from, Vector2Int target)
+        private bool CanStrike(Vector2Int from, Vector2Int target) =>
+            InsideMap(target) && CanStrikeAtHeight(from, target, TowerTileHeight(target));
+
+        private bool CanStrikeAtHeight(Vector2Int from, Vector2Int target, int height)
         {
-            if (TileDistance(from, target) != 1 || !InsideMap(target) ||
-                Mathf.Abs(TowerTileHeight(target) - TowerTileHeight(from)) >= TowerFloorManager.TerrainBlockHeight * 2)
+            if (TileDistance(from, target) != 1 ||
+                Mathf.Abs(height - TowerTileHeight(from)) >= TowerFloorManager.TerrainBlockHeight * 2)
                 return false;
             var step = target - from;
             if (step.x == 0 || step.y == 0) return !CrossesClosedTowerDoor(from, step);

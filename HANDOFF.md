@@ -1753,8 +1753,14 @@ Remaining (do not certify all game text or no clipping): shared2choice rows are 
  
 - [complete] Mia HD cidade e piscina instaladas. ArtExperiments/MiaHD-Prep/preview.html e Validate.cs, 864 amostras no Editor. (Codex 2026-12-18)
 
+<!-- workflow:e5f97ef010eb126dd148 -->
+- [complete] Add Quick Build and Release Build menu commands (2026-12-20T23:52:29-03:00)
+  - Onde parou: WebDeferredPlayerBuild.cs adds stable Builds/WebGL/Quick and Release destinations, named menu commands, and finally restoration of four WebGL settings
+  - Próximo passo: Root compiles and validates menu availability on active WebGL profile
+<!-- /workflow:e5f97ef010eb126dd148 -->
+
 <!-- workflow:5df2d1270aaecad56e4b -->
-- [complete] Mix Magic por magia e área (2026-12-18T23:12:55-03:00)
-  - Onde parou: Validation/SpellCommands/Effects.cs 102 casos PASS e Validate.cs PASS no Editor parado. Documentation/FamiliarMagic.md atualizado. Sem alteração de runtime.
-  - Próximo passo: Concluído. Sem Play ou comparação em emulador.
+- [in-progress] Revisar oportunidades após Quick v9 (2026-12-21T17:56:18-03:00)
+  - Onde parou: Auditoria Quick v9
+  - Próximo passo: Medir assinaturas e conferir saídas
 <!-- /workflow:5df2d1270aaecad56e4b -->

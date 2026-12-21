@@ -113,7 +113,9 @@ namespace AzureDreamsReimagined
         private void RoostBlumePollen(Vector3 position)
         {
             if (!SpellParticleMaterial()) return;
-            var puff = NewSpellParticles("Blume pollen", null, position + Vector3.up * 0.55f, 40);
+            var center = position + Vector3.up * 0.55f;
+            if (ReplayCombatBurst(PollenBurstKey, center, 2.5f)) return;
+            var puff = NewSpellParticles("Blume pollen", null, center, 40);
             var main = puff.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.6f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.15f, 0.5f);
@@ -126,8 +128,7 @@ namespace AzureDreamsReimagined
             shape.shapeType = ParticleSystemShapeType.Sphere;
             shape.radius = 0.25f;
             Fade(puff, new Color(1f, 0.9f, 0.55f), new Color(0.95f, 0.6f, 0.8f));
-            puff.Play();
-            Destroy(puff.gameObject, 2.5f);
+            PlayCombatBurst(PollenBurstKey, puff, 2.5f);
         }
     }
 }

@@ -2,222 +2,161 @@ using UnityEngine;
 
 namespace AzureDreamsReimagined
 {
-    /// <summary>
-    /// Presentation for the Holy Scroll tile effect with shared soft glows.
-    /// Native image crops remain research outputs until their draw geometry is recovered.
-    /// </summary>
+    // dungeon/effect/dispatch.c create_central_and_child_effects, draw callback
+    // 0x800D0774 -> transform_sprite_parts_to_quads. The tile root is rotated +90 X.
     [DisallowMultipleComponent]
     public sealed class HolyScrollCircleView : MonoBehaviour
     {
-        // Source: azure-dreams-decomp-master/src/dungeon/effect/dispatch.c,
-        // create_central_and_child_effects (remaining = 0xB).
         private const int LightCount = 11;
-        private const int TextureSize = 64;
-        // Source centers at tile center + rcos/rsin(angle) >> 7; with a 64-unit
-        // tile that is a half-tile radius. Unity visual extents are approximate.
-        private const float RingRadius = 0.5f;
-        // Original render size ratio is center 0x1800 : child 0x410 (about 6:1).
-        private const float LightSize = 0.13f;
-        private const float CenterSize = 0.78f;
-        // The source uses a frame-based pulse callback; the pulse cadence is
-        // approximate while preserving the existing presentation.
-        private const float PulseSpeed = 4.1f;
-
+        private const float Degrees = 360f / 4096f;
         private sealed class SpriteSet
         {
             internal Sprite Center, Light;
-            internal bool CenterTextureOwned, LightTextureOwned;
+            internal Material Beam, DarkBeam, Floor;
             internal int Users;
+
+            internal bool Acquire()
+            {
+                if (Users == 0)
+                {
+                    var center = AssetMode.Load<Texture2D>("Tower/Retail/Obstacles/HolyScrollCenter");
+                    var beam = AssetMode.Load<Texture2D>("Tower/Retail/Obstacles/HolyScrollBeam");
+
+                    var beamShader = AssetMode.Load<Shader>("Shaders/HolyBeam");
+                    if (!center || !beam || !beamShader) return false;
+                    // Center (-8,-14) minus origin (-1,-5). Child extends from x=-16 to +48.
+                    Center = Sprite.Create(center, new Rect(0, 0, 16, 16), new Vector2(7f/16, 7f/16), 16, 0, SpriteMeshType.FullRect);
+                    Light = Sprite.Create(beam, new Rect(0, 0, 64, 208), new Vector2(.25f, 0), 64, 0, SpriteMeshType.FullRect);
+
+                    Floor = new Material(beamShader) { hideFlags = HideFlags.HideAndDontSave };
+                    Floor.SetFloat("_Disc", 1f);
+                    Beam = new Material(beamShader) { hideFlags = HideFlags.HideAndDontSave };
+                    // dispatch.c negative height sets TPAGE 0x40 (background minus foreground).
+                    DarkBeam = new Material(Beam) { hideFlags = HideFlags.HideAndDontSave };
+                    DarkBeam.SetFloat("_BlendOp", (float)UnityEngine.Rendering.BlendOp.ReverseSubtract);
+                }
+                Users++;
+                return true;
+            }
+
+            internal void Release()
+            {
+                if (--Users != 0) return;
+                Dispose(Center);
+                Dispose(Light);
+
+                Dispose(Beam);
+                Dispose(DarkBeam);
+                Dispose(Floor);
+                Center = Light = null;
+                Floor = Beam = DarkBeam = null;
+            }
+
+            private static void Dispose(Object value)
+            {
+                if (Application.isPlaying) Object.Destroy(value);
+                else Object.DestroyImmediate(value);
+            }
         }
+
         private static readonly SpriteSet ClassicSprites = new();
         private static readonly SpriteSet HdSprites = new();
         private SpriteSet _sprites;
-        private bool _classic;
+        private bool _malicious;
 
-        private readonly SpriteRenderer[] _lightRenderers = new SpriteRenderer[LightCount];
-        private readonly float[] _lightPhases = new float[LightCount];
-        private SpriteRenderer _centerRenderer;
+        internal void SetMalicious()
+        {
+            _malicious = true;
+            if (_sprites == null) return;
+            foreach (var light in _lights) light.sharedMaterial = _sprites.DarkBeam;
+        }
+        private readonly SpriteRenderer[] _lights = new SpriteRenderer[LightCount];
+        private readonly Transform[] _strips = new Transform[LightCount];
+        private SpriteRenderer _center;
+        private Transform _disc;
         private float _elapsed;
-        private bool _registered;
+        private int _tick;
 
         private void Awake()
         {
-            _classic = AssetMode.IsClassic;
-            _sprites = _classic ? ClassicSprites : HdSprites;
-            EnsureSprites(_sprites, _classic);
-            _sprites.Users++;
-            _registered = true;
-
-            _centerRenderer = CreateRenderer("Holy Scroll center", _sprites.Center, CenterSize);
-            _centerRenderer.transform.localPosition = new Vector3(0f, 0f, -0.0015f);
-            _centerRenderer.color = new Color(1f, 0.91f, 0.58f, 0.78f);
-
-            // Source units are a 0x1000 revolution: preserve the exact original
-            // start and step rather than rounding them to degrees.
-            const int startAngle = 0xEA7;
-            const int angleStep = 0x155;
+            _center = new GameObject("Holy Scroll center").AddComponent<SpriteRenderer>();
+            _disc = _center.transform;
+            _disc.SetParent(transform, false);
+            _disc.localScale = new Vector3(.75f, .75f, 1);
+            _center.sortingOrder = -1;
+            _center.color = new Color(.5f, .5f, .5f, 1);
             for (int i = 0; i < LightCount; i++)
             {
-                int angleUnits = startAngle - i * angleStep;
-                float angle = angleUnits * (Mathf.PI * 2f / 0x1000);
-                float x = Mathf.Cos(angle) * RingRadius;
-                float y = Mathf.Sin(angle) * RingRadius;
-                var renderer = CreateRenderer("Holy Scroll light", _sprites.Light, LightSize);
-                renderer.transform.localPosition = new Vector3(x, y, -0.002f);
-                _lightRenderers[i] = renderer;
-
-                // The original child frame advances by -5 per child. Staggering
-                // their pulse phases preserves that traveling shimmer.
-                _lightPhases[i] = (55f - i * 5f) * (Mathf.PI * 2f / 64f);
+                var light = new GameObject("Holy Scroll light").AddComponent<SpriteRenderer>();
+                _lights[i] = light;
+                var strip = _strips[i] = light.transform;
+                strip.SetParent(transform, false);
+                float angle = (0xEA7 - i * 0x155) * Degrees * Mathf.Deg2Rad;
+                int x = Mathf.RoundToInt(Mathf.Cos(angle) * 4096) >> 7;
+                int y = Mathf.RoundToInt(Mathf.Sin(angle) * 4096) >> 7;
+                strip.localPosition = new Vector3(x / 64f, y / 64f, 0);
+                strip.localRotation = Quaternion.Euler(0, 0, -(-0xAA7 + i * 0x155) * Degrees)
+                                    * Quaternion.Euler(-90, 0, 0);
+                light.sortingOrder = -1;
             }
+            OnArtStyleChanged();
+            DrawTick(0);
+        }
+
+        private void OnEnable()
+        {
+            AssetMode.Changed += OnArtStyleChanged;
+            OnArtStyleChanged();
+        }
+
+        private void OnDisable() => AssetMode.Changed -= OnArtStyleChanged;
+
+        private void OnDestroy()
+        {
+            _sprites?.Release();
+            _sprites = null;
+        }
+
+        private void OnArtStyleChanged()
+        {
+            var next = AssetMode.IsClassic ? ClassicSprites : HdSprites;
+            if (_sprites == next || !next.Acquire()) return;
+            _center.sprite = next.Center;
+            _center.sharedMaterial = next.Floor;
+            foreach (var light in _lights)
+            {
+                light.sprite = next.Light;
+                light.sharedMaterial = _malicious ? next.DarkBeam : next.Beam;
+            }
+            _sprites?.Release();
+            _sprites = next;
         }
 
         private void LateUpdate()
         {
             _elapsed += Time.deltaTime;
-            float centerPulse = 0.70f + 0.16f * Mathf.Sin(_elapsed * PulseSpeed);
-            _centerRenderer.color = PulseColor(centerPulse);
+            int tick = Mathf.FloorToInt(_elapsed * 30f);
+            if (tick != _tick) DrawTick(tick);
+        }
 
+        // screen/menu.c update_timed_tile_effect and update_pulsing_color_fade.
+        // Evaluate from the absolute tick so dropped frames do not slow the pulse.
+        private void DrawTick(int tick)
+        {
+            _tick = tick;
+            _disc.localRotation = Quaternion.Euler(0, 0, -(tick & 63) * 64 * Degrees);
             for (int i = 0; i < LightCount; i++)
             {
-                float pulse = 0.48f + 0.42f * Mathf.Sin(_elapsed * PulseSpeed + _lightPhases[i]);
-                _lightRenderers[i].color = PulseColor(pulse);
+                int start = 55 - 5 * i;
+                int phase = (start + tick) & 63;
+                float value = (phase < 32 ? phase + 16 : 48 - (phase & 31)) / 128f;
+                int row = start - 4 * tick;
+                if (row < 0) row = 128 + (row & 63);
+                _lights[i].color = new Color(value, value, value, (row + 1) / 255f);
+                // First callback clamps the default scale to 0x4000 (amount < 0x4001).
+                int sy = tick == 0 ? 0x1000 : 0x4000;
+                _strips[i].localScale = new Vector3(2f * 0x410 / 4096, sy / (4096f * 2) * 64 / 208, 1);
             }
-        }
-
-        private Color PulseColor(float alpha)
-        {
-            if (_classic)
-            {
-                // dispatch.c:create_central_and_child_effects sets the native
-                // render color to 0x404040 (RGB 64,64,64), not warm gold.
-                const float sourceShade = 64f / 128f; // PS1 modulation128 is neutral.
-                return new Color(sourceShade, sourceShade, sourceShade, alpha);
-            }
-            return new Color(1f, 0.9f, 0.57f, alpha);
-        }
-
-        private void OnDestroy()
-        {
-            if (!_registered) return;
-            _registered = false;
-            ReleaseSprites(_sprites);
-            _sprites = null;
-        }
-
-        private void OnEnable() => AssetMode.Changed += OnArtStyleChanged;
-        private void OnDisable() => AssetMode.Changed -= OnArtStyleChanged;
-
-        private void OnArtStyleChanged()
-        {
-            if (!_registered || _classic == AssetMode.IsClassic) return;
-            bool classic = AssetMode.IsClassic;
-            var next = classic ? ClassicSprites : HdSprites;
-            EnsureSprites(next, classic);
-            next.Users++;
-            var previous = _sprites;
-            _sprites = next;
-            _classic = classic;
-            _centerRenderer.sprite = next.Center;
-            for (int i = 0; i < LightCount; i++) _lightRenderers[i].sprite = next.Light;
-            ReleaseSprites(previous);
-        }
-
-        private static void ReleaseSprites(SpriteSet sprites)
-        {
-            if (sprites == null || --sprites.Users > 0) return;
-            sprites.Users = 0;
-            DestroySpriteAndTexture(sprites.Center, true, sprites.CenterTextureOwned);
-            DestroySpriteAndTexture(sprites.Light, true, sprites.LightTextureOwned);
-            sprites.Center = null;
-            sprites.Light = null;
-            sprites.CenterTextureOwned = false;
-            sprites.LightTextureOwned = false;
-        }
-
-        private static void DestroySpriteAndTexture(Sprite sprite, bool ownsSprite, bool ownsTexture)
-        {
-            if (!sprite || !ownsSprite) return;
-            var texture = sprite.texture;
-            if (Application.isPlaying)
-            {
-                Object.Destroy(sprite);
-                if (ownsTexture && texture) Object.Destroy(texture);
-            }
-            else
-            {
-                Object.DestroyImmediate(sprite);
-                if (ownsTexture && texture) Object.DestroyImmediate(texture);
-            }
-        }
-
-        private SpriteRenderer CreateRenderer(string objectName, Sprite sprite, float size)
-        {
-            var child = new GameObject(objectName);
-            child.transform.SetParent(transform, false);
-            child.transform.localScale = new Vector3(size, size, 1f);
-            var renderer = child.AddComponent<SpriteRenderer>();
-            renderer.sprite = sprite;
-            renderer.sortingOrder = -1;
-            return renderer;
-        }
-
-        private static void EnsureSprites(SpriteSet sprites, bool classic)
-        {
-            if (sprites.Center && sprites.Light) return;
-
-            // The extracted native entries yield an icon and a wide strip when
-            // rendered as ordinary quads (see Validation/SpecialEffects/HolyVram).
-            // Their original draw transform/context is not reproduced yet; keep
-            // stable glows here rather than publishing the unverified prototype.
-            if (!sprites.Center)
-            {
-                sprites.Center = CreateRadialSprite("Holy Scroll center glow", 0.48f, 0.82f);
-
-                sprites.CenterTextureOwned = true;
-            }
-            if (!sprites.Light)
-            {
-                sprites.Light = CreateRadialSprite("Holy Scroll point light", 0.5f, 1f);
-
-                sprites.LightTextureOwned = true;
-            }
-        }
-
-        private static Sprite CreateRadialSprite(string textureName, float coreRadius, float peakAlpha)
-        {
-            var texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false, true)
-            {
-                name = textureName,
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                hideFlags = HideFlags.HideAndDontSave
-            };
-
-            var pixels = new Color32[TextureSize * TextureSize];
-            float half = (TextureSize - 1) * 0.5f;
-            for (int y = 0; y < TextureSize; y++)
-            {
-                float py = (y - half) / half;
-                for (int x = 0; x < TextureSize; x++)
-                {
-                    float px = (x - half) / half;
-                    float distance = Mathf.Sqrt(px * px + py * py);
-                    float halo = Mathf.Clamp01(1f - distance);
-                    float core = Mathf.Clamp01(1f - distance / coreRadius);
-                    float alpha = Mathf.Max(halo * halo * 0.52f, core * core * peakAlpha);
-                    byte a = (byte)Mathf.RoundToInt(alpha * 255f);
-                    pixels[y * TextureSize + x] = new Color32(255, 246, 206, a);
-                }
-            }
-
-            texture.SetPixels32(pixels);
-            texture.Apply(false, true);
-            var sprite = Sprite.Create(texture, new Rect(0f, 0f, TextureSize, TextureSize),
-                new Vector2(0.5f, 0.5f), TextureSize, 0, SpriteMeshType.FullRect);
-            sprite.name = textureName;
-            sprite.hideFlags = HideFlags.HideAndDontSave;
-            return sprite;
         }
     }
 }

@@ -409,6 +409,11 @@ namespace AzureDreamsReimagined
                     GUI.enabled = enabled && CommandSpellAt(row) != 0 &&
                         (CommandOrderAt(row) != ManualOrder.Assist || MixtureFor(CommandSpellAt(row)).Type != Mixture.None);
                 if (!GUI.enabled) GUI.color = color * new Color(1f, 1f, 1f, 0.48f);
+                if (_inventoryMenu == InventoryMenu.Commands && CommandSpellAt(row) > 0 && EffectHovered(button))
+                {
+                    int spellId = CommandSpellAt(row);
+                    _hoverEffect = CommandOrderAt(row) == ManualOrder.Assist ? MixEffect(spellId) : SpellEffect(spellId);
+                }
                 bool clicked = DrawInventoryButton(button, label, GUI.enabled && row == _inventoryMenuRow);
                 GUI.enabled = enabled;
                 GUI.color = color;

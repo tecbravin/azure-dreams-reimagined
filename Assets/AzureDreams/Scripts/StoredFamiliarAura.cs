@@ -3,14 +3,14 @@ using UnityEngine;
 namespace AzureDreamsReimagined
 {
     /// <summary>
-    /// Presents the Monster Hut's stored-familiar aura. The Classic material is a visual
-    /// reconstruction from the owner's original-game capture; no native effect resource
-    /// or palette pointer has been authenticated yet.
+    /// Presents the Monster Hut's stored-familiar aura. Classic reconstructs the
+    /// town overlay's shaded rings. The link to the Hut callback remains inferred.
     /// </summary>
     public sealed class StoredFamiliarAura : MonoBehaviour
     {
         private MeshRenderer _renderer;
         private Mesh _mesh;
+        private Mesh _classicMesh;
 
         private void OnEnable() { AssetMode.Changed += Refresh; Refresh(); }
         private void OnDisable() => AssetMode.Changed -= Refresh;
@@ -49,8 +49,42 @@ namespace AzureDreamsReimagined
                 _mesh.vertices = vertices; _mesh.uv = uv; _mesh.triangles = triangles;
                 _mesh.RecalculateBounds();
                 filter.sharedMesh = _mesh;
+                _classicMesh = BuildClassicRing();
             }
             Refresh();
+        }
+
+        private static Mesh BuildClassicRing()
+        {
+            // Native town/map/queue_adjacent_shaded_quads.c draws two G4 strips
+            // through three projected levels. Ring radius, height and 16 sides
+            // are inferred for the Hut pad; the native callback link is unverified.
+            const int segments = 16;
+            var vertices = new Vector3[(segments + 1) * 3];
+            var uv = new Vector2[vertices.Length];
+            var triangles = new int[segments * 12];
+            for (int i = 0; i <= segments; i++)
+            {
+                float angle = i * Mathf.PI * 2f / segments;
+                var radial = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+                for (int row = 0; row < 3; row++)
+                {
+                    int index = i * 3 + row;
+                    vertices[index] = radial + Vector3.up * (row * 1.25f);
+                    uv[index] = new Vector2((float)i / segments, row * .5f);
+                }
+                if (i == segments) continue;
+                for (int row = 0; row < 2; row++)
+                {
+                    int t = i * 12 + row * 6, v = i * 3 + row;
+                    triangles[t] = v; triangles[t+1] = v+1; triangles[t+2] = v+3;
+                    triangles[t+3] = v+3; triangles[t+4] = v+1; triangles[t+5] = v+4;
+                }
+            }
+            var mesh = new Mesh { name = "Stored familiar classic shaded rings" };
+            mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles;
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         public void AnchorAt(Vector3 floorPosition)
@@ -68,6 +102,8 @@ namespace AzureDreamsReimagined
                 ? "Town/MonsterHut/Aura"
                 : "Town/MonsterHut/AuraClassic");
             _renderer.sharedMaterial = material;
+            var filter = _renderer.GetComponent<MeshFilter>();
+            if (filter) filter.sharedMesh = AssetMode.IsReimagined ? _mesh : _classicMesh;
             _renderer.enabled = material;
             _renderer.sortingOrder = AssetMode.IsReimagined ? 0 : -2;
         }
@@ -80,6 +116,10 @@ namespace AzureDreamsReimagined
             }
             if (!_mesh) return;
             if (Application.isPlaying) Destroy(_mesh); else DestroyImmediate(_mesh);
+            if (_classicMesh)
+            {
+                if (Application.isPlaying) Destroy(_classicMesh); else DestroyImmediate(_classicMesh);
+            }
         }
     }
 }

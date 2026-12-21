@@ -37,8 +37,20 @@ function bilinear(raw, offset, size, x, y, channel) {
     return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
 }
 
-function trimAtlas(raw) {
-    if (raw.length !== topMipBytes + reducedBytes) throw new Error('Unexpected 1024 BC1 mip chain');
+function trimAtlas(raw, name = 'unknown atlas') {
+    const expectedBytes = topMipBytes + reducedBytes;
+
+    // A previous pass may have written the gzip before updating aliases.txt.
+    if (raw.length === reducedBytes) return { alreadyReduced: true };
+    if (raw.length !== expectedBytes) {
+        return {
+            data: null,
+            mean: null,
+            above12: null,
+            reason: `Unexpected 1024 BC1 mip chain for ${name}: ` +
+                `${raw.length} bytes, expected ${expectedBytes}`
+        };
+    }
 
     // At 512 px the trilinear reference uses the existing 512 mip. Stress test at
     // 640 px equivalent (80 px for an eighth-width tile), where the top mip contributes.

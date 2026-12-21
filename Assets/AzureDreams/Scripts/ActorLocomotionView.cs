@@ -25,6 +25,7 @@ namespace AzureDreamsReimagined
         private TownCharacterSpriteView _townCharacterSprite;
         private TownHumanoidView _townHumanoid;
         private RetailTownResidentSpriteView _retailTownSprite;
+        private bool _criticalHit;
         private Vector3 _walkOffset, _hitDirection;
         private float _hitStartedAt = float.NegativeInfinity;
         private bool _shocked;
@@ -39,13 +40,15 @@ namespace AzureDreamsReimagined
                 float amount = Mathf.Sin(Mathf.Sqrt(progress) * Mathf.PI);
                 if (_shocked)
                     return (_hitDirection * (0.065f * Mathf.Sin(progress * 8f * Mathf.PI)) + Vector3.up * 0.06f) * amount;
+                if (_criticalHit) return (_hitDirection * .32f + Vector3.up * .085f) * amount;
                 return (_hitDirection * 0.17f + Vector3.up * 0.035f) * amount;
             }
         }
 
-        internal void PresentHit(Vector3 away, bool shock = false)
+        internal void PresentHit(Vector3 away, bool shock = false, bool critical = false)
         {
-            if (!shock && _shocked && HitProgress < 1f) return;
+            if (!critical && (_criticalHit || (!shock && _shocked)) && HitProgress < 1f) return;
+            _criticalHit = critical;
             away.y = 0f;
             _hitDirection = away.sqrMagnitude > 0.0001f ? away.normalized : -transform.forward;
             _shocked = shock;
@@ -63,6 +66,8 @@ namespace AzureDreamsReimagined
         {
             if (_initialized) return;
             _initialized = true;
+            var monster = GetComponentInChildren<MonsterTurnSpriteView>(true);
+            if (monster) monster.BindLocomotion(this);
             _billboard = GetComponentInChildren<SpriteRenderer>() != null;
             _kohSprite = GetComponent<KohSpriteView>();
             _kewneSprite = GetComponent<KewneSpriteView>();
@@ -121,6 +126,7 @@ namespace AzureDreamsReimagined
 
             _monsterBillboards = GetComponentsInChildren<CameraFacingSprite>();
             _monsterSprite = GetComponentInChildren<MonsterTurnSpriteView>();
+            if (_monsterSprite) _monsterSprite.BindLocomotion(this);
             _billboard |= _monsterBillboards.Length > 0;
         }
 
@@ -144,7 +150,7 @@ namespace AzureDreamsReimagined
             direction.y = 0f;
             if (_retailTownSprite)
             {
-                _retailTownSprite.Present(direction, moving);
+                _retailTownSprite.Present(direction, moving, IsRunningNow, cycle);
                 return;
             }
             if (_townHumanoid)

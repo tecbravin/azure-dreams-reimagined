@@ -252,25 +252,26 @@ namespace AzureDreamsReimagined
             }
             else if (item.Kind == ItemKind.Scroll)
             {
-                PlayRetailSound(item.Subtype == 1 ? RetailSfx.HolyTile : RetailSfx.Spell);
+                SecondTowerItems.Learn(item);
+                _message = ItemUseMessage(item, recipient);
                 ApplyScroll(item, target);
+                return;
             }
             // Dragon (e qualquer especie com likesMetal>0) come o sino em vez de toca-lo
             // quando ele e dado/jogado para ela - mesma mecanica de comer espada/escudo/moeda.
             else if (item.Kind == ItemKind.Bell &&
                 !(target != _playerActor && (UnitProfile(target.Species)?.likesMetal ?? 0) > 0))
             {
-                PlayRetailSound(RetailSfx.Spell);
                 ApplyBell(item.Subtype);
             }
             else if (item.Kind == ItemKind.Glasses && item.Subtype == 2)
             {
                 PlayRetailSound(RetailSfx.Spell);
-                RevealStarGlassesTargets();
+                RevealStarGlassesTargets(revealMap: true);
             }
             else if (item.Kind == ItemKind.Loupe)
             {
-                PlayRetailSound(RetailSfx.Spell);
+                StartLoupeMarkers(item.Subtype);
                 switch (item.Subtype)
                 {
                     case 1: _seeElevator = true; break;
@@ -380,6 +381,7 @@ namespace AzureDreamsReimagined
                     PlayRetailSound(RetailSfx.Summon);
                     break;
                 case 2:
+                    PlayWaterCrystal();
                     RestoreNearbyFamiliarVitals();
                     PlayRetailSound(RetailSfx.Restore);
                     break;
@@ -492,6 +494,7 @@ namespace AzureDreamsReimagined
 
         private void Status(ActorRecord actor, sbyte status, sbyte turns, bool exactTurns = false)
         {
+            if (turns != 0 && BossResistsStatus(actor, status, turns)) return;
             // Green flash (Reimagined): a protective status, or a harmful one being cured.
             if (turns != 0 ? IsBeneficialStatus(status) && !(status == StatusId.SPEED && turns < 0)
                     : !IsBeneficialStatus(status) && Combat.HasStatus(actor, status))
@@ -499,7 +502,7 @@ namespace AzureDreamsReimagined
             if (turns != 0)
             {
                 if (status == StatusId.CONFUSION && HasHolySwordProtection(actor)) return;
-                if (BossResistsStatus(actor, status)) return;
+
                 int immunity = status switch
                 {
                     StatusId.SLEEP => SleepProofTalent,
@@ -580,8 +583,8 @@ namespace AzureDreamsReimagined
                 case 7: RestoreDefense(actor); break;
                 case 9: Status(actor, StatusId.POISON, 8); break;
                 case 10: Status(actor, StatusId.PARALYSIS, 8); break;
-                case 11: if (actor.CurrentAttack > 1) actor.CurrentAttack--; break;
-                case 12: if (actor.CurrentDefense > 1) actor.CurrentDefense--; break;
+                case 11: if (!GuyResistsDebuff(actor) && actor.CurrentAttack > 1) actor.CurrentAttack--; break;
+                case 12: if (!GuyResistsDebuff(actor) && actor.CurrentDefense > 1) actor.CurrentDefense--; break;
                 case 13: Status(actor, StatusId.SLEEP, 8); break;
                 case 14: Status(actor, StatusId.BLIND, 0); break;
             }
@@ -622,7 +625,8 @@ namespace AzureDreamsReimagined
                 case 1: case 2:
                     if (actor == _playerActor) break;
                     bool isFamiliar = actor == _familiarActor || (_blueCollarAlly != null && actor == _blueCollarAlly.Actor);
-                    if (actor.MpRaw == actor.MaxMp * 256)
+                    // Match the HUD even when the fractional MP byte is nonzero after fusion.
+                    if (actor.CurrentMp >= actor.MaxMp)
                     {
                         actor.BaseMp = AttributeByte(actor.BaseMp + 1);
                         actor.MaxMp = AttributeByte(actor.MaxMp + 1);
@@ -653,8 +657,7 @@ namespace AzureDreamsReimagined
                 case 8: Status(actor, StatusId.ANGER, 96); break;
                 case 9:
                     var target = actor == _playerActor ? (_familiar ? _familiarActor : _blueCollarAlly?.Actor) : actor;
-                    if (target != null && RemoveFruitTarget(target, out bool familiar) && familiar)
-                        _returnWithCrystal = true;
+                    if (target != null) UseOleem(target, returnHome: true);
                     break;
                 case 10: actor.CurrentMp = 0; break;
             }
@@ -1155,6 +1158,7 @@ namespace AzureDreamsReimagined
 
         private void ApplyBell(int subtype)
         {
+            if (subtype is 1 or 2) StartBellFlash(subtype);
             switch (subtype)
             {
                 case 1: _holyBellTurns = 15; break;
@@ -1229,6 +1233,7 @@ namespace AzureDreamsReimagined
             bool redActive = _familiar && _familiarHealth > 0;
             int count = allies.Count + (redActive ? 1 : 0);
             if (count == 0) return;
+            PlayRetailSound(RetailSfx.CoinBounce); // apply_familiar_call_item, 0x501
 
             int room = BellRoomAt(_playerCell);
             var destinations = new Queue<Vector2Int>();
@@ -1274,27 +1279,13 @@ namespace AzureDreamsReimagined
             {
                 cell = destinations.Dequeue();
                 SetActorCell(actor, cell);
-                view.transform.position = CellPosition(cell);
-                SpawnFx(_fxMagic, view.transform.position);
-            }
-        }
-
-        private void ApplyScroll(DungeonItemEntry item, ActorRecord actor)
-        {
-            // Efeito visual generico de magia no local de quem usou o pergaminho - antes nao
-            // havia nenhum feedback visual aqui (so o som RetailSfx.Spell tocado pelo chamador).
-            Vector2Int scrollCell = actor == _playerActor ? _playerCell : actor == _familiarActor ? _familiarCell :
-                actor == _blueCollarAlly?.Actor ? _blueCollarAlly.Cell :
-                _creatures.Find(creature => creature.Actor == actor).Cell;
-            SpawnFx(_fxMagic, CellPosition(scrollCell));
-            switch (item.Subtype)
-            {
-                case 1: ApplyHolyScroll(actor, scrollCell); break;
-                case 2: Status(actor, StatusId.CONFUSION, 10); break;
-                case 3: RevealTowerTraps(rearm: true); break;
-                case 5: CarriedInventory?.RemoveEquipmentCurse(); break;
-                case 6: LevelTowerFloor(); break;
-                case 7: TurnGroundItemsIntoGold(); break;
+                var destination = CellPosition(cell);
+                if (_turnBusy && _player && !_finishSequentialImmediately)
+                {
+                    if (_bellCrystals.Count == 0) PlayRetailSound(RetailSfx.ReturnMagic);
+                    _bellCrystals.Add(new FamiliarCrystal(view, _bellCrystals.Count, CrystalElement(actor), destination));
+                }
+                else view.transform.position = destination;
             }
         }
 
@@ -1307,33 +1298,49 @@ namespace AzureDreamsReimagined
 
         private void CreateSacredTile(Vector2Int cell)
         {
-            if (_sacredTiles.TryGetValue(cell, out var existing))
+            CreateScrollTile(cell, false);
+        }
+
+        private void CreateScrollTile(Vector2Int cell, bool malicious)
+        {
+            var tiles = malicious ? _maliciousTiles : _sacredTiles;
+            if (tiles.TryGetValue(cell, out var existing))
             {
-                _sacredTiles[cell] = (existing.View, 20);
+                tiles[cell] = (existing.View, 20);
                 return;
             }
-            var view = new GameObject("Sacred tile");
+            var view = new GameObject(malicious ? "Malicious tile" : "Sacred tile");
             view.transform.SetParent(transform, true);
             view.transform.SetPositionAndRotation(new Vector3(cell.x, TowerGroundY(cell) + 0.018f, cell.y),
                 Quaternion.Euler(90f, 0f, 0f));
             // Original create_central_and_child_effects (dispatch.c) creates a
             // central sprite plus eleven pulsing lights around the affected tile.
-            view.AddComponent<HolyScrollCircleView>();
+            var circle = view.AddComponent<HolyScrollCircleView>();
+            if (malicious) circle.SetMalicious();
             _generated.Add(view);
-            _sacredTiles.Add(cell, (view, 20));
+            tiles.Add(cell, (view, 20));
         }
 
         private void TickSacredTiles()
         {
-            if (_sacredTiles.Count == 0) return;
-            foreach (var cell in new List<Vector2Int>(_sacredTiles.Keys))
+            TickScrollTiles(_sacredTiles);
+            TickScrollTiles(_maliciousTiles);
+        }
+
+        private readonly List<Vector2Int> _scrollCells = new();
+        private void TickScrollTiles(Dictionary<Vector2Int, (GameObject View, int Turns)> tiles)
+        {
+            if (tiles.Count == 0) return;
+            _scrollCells.Clear();
+            foreach (var key in tiles.Keys) _scrollCells.Add(key);
+            foreach (var cell in _scrollCells)
             {
-                var tile = _sacredTiles[cell];
-                if (tile.Turns > 1) _sacredTiles[cell] = (tile.View, tile.Turns - 1);
+                var tile = tiles[cell];
+                if (tile.Turns > 1) tiles[cell] = (tile.View, tile.Turns - 1);
                 else
                 {
                     RemoveGenerated(tile.View);
-                    _sacredTiles.Remove(cell);
+                    tiles.Remove(cell);
                 }
             }
         }
@@ -1591,11 +1598,7 @@ namespace AzureDreamsReimagined
                 ApplyInventoryEffect(item, target, thrown: true);
             else if (target != null && item.Kind == ItemKind.Scroll && item.Subtype is 1 or 2)
             {
-                // Pergaminho arremessado nao tinha nenhum feedback visual/sonoro de magia.
-                PlayRetailSound(item.Subtype == 1 ? RetailSfx.HolyTile : RetailSfx.Spell);
-                SpawnFx(_fxMagic, CellPosition(impact));
-                if (item.Subtype == 1) ApplyHolyScroll(target, impact, InventoryItemName(item));
-                else if (item.Subtype == 2) Status(target, StatusId.CONFUSION, 16);
+                ApplyTileScroll(item, target, impact, InventoryItemName(item));
             }
             else if (target != null && item.Kind is ItemKind.Herb or ItemKind.Fruit)
             {
@@ -1603,7 +1606,7 @@ namespace AzureDreamsReimagined
                 {
                     if (item.Subtype == 7 && !CanRevertToEgg(target)) DropItemNear(impact, item);
                     else if (item.Subtype == 7) RevertToEgg(target);
-                    else RemoveFruitTarget(target, out _);
+                    else UseOleem(target, returnHome: false);
                 }
                 else if (IsPitaFruit(item) ? target != _playerActor :
                     CanUseInventoryEffect(item, target == _familiarActor || target == _blueCollarAlly?.Actor))

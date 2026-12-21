@@ -262,6 +262,7 @@ namespace AzureDreamsReimagined
             _hatchedSpecies = data.familiarSpecies;
             _familiarDefinition = RestoreCheckpointFamiliar(data.familiar, data.familiarSpecies, data.familiarActor);
             _familiarHealth = _familiarActor.Hp;
+            ReadEntryCollars();
             if (data.floor == 0)
             {
                 EnterTown();

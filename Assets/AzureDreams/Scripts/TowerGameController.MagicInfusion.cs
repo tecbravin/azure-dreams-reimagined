@@ -113,7 +113,7 @@ namespace AzureDreamsReimagined
                 string label = familiars
                     ? $"{_infusionFamiliars[i].Name}   LV {(int)_infusionFamiliars[i].Actor.Level}"
                     : InfusionSpellRow(spells[i]);
-                if (DrawShopOption(i, i - first, label)) { SelectMonsterShopOption(i); break; }
+                if (DrawShopOption(i, i - first, label, familiars ? 0 : spells[i].Spell)) { SelectMonsterShopOption(i); break; }
             }
             if (familiars && count > ShopPageSize)
             {

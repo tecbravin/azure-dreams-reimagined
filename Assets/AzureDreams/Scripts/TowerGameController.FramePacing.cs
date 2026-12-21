@@ -293,6 +293,8 @@ namespace AzureDreamsReimagined
 
         private void TickFxPool()
         {
+            TickCombatBursts(Time.time);
+            TickDodgeAfterImages();
             float now = Time.time;
             for (int i = _activeFx.Count - 1; i >= 0; i--)
             {

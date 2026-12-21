@@ -39,11 +39,10 @@ Shader "AzureDreams/TowerObstacleSurface"
                 float3 n = normalize(i.normal);
                 float3 light = normalize(float3(-.4,.85,-.35));
                 half3 color = SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv).rgb;
-                color *= .62 + .38 * saturate(dot(n,light));
-                // Hot rock: the dark creases of the painted stone glow and pulse.
-                half crease = 1 - smoothstep(.16, .42, dot(SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,i.uv).rgb, half3(.3,.59,.11)));
+                // Only the molten veins emit light. Leave the basalt shaded.
+                half molten = _Heat * smoothstep(.18, .78, color.r - color.b);
                 half pulse = .80 + .20 * sin(_Time.y * 3.2 + i.world.y * 7 + i.world.x * 4);
-                color = lerp(color, color * half3(.95,.50,.36) + half3(1.5,.46,.07) * crease * pulse, _Heat);
+                color *= lerp(.62 + .38 * saturate(dot(n,light)), .75 + .65 * pulse, molten);
                 float3 view = normalize(_WorldSpaceCameraPos - i.world);
                 color += _Ice * (.10 * pow(1-saturate(dot(n,view)),3) + .22 * pow(saturate(dot(n,normalize(light+view))),24));
                 return half4(AzureApplyLightPools(color,i.world),1);

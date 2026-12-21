@@ -73,15 +73,19 @@ namespace AzureDreamsReimagined
         }
 
 
+        private readonly List<ActorRecord> _mirrorActors = new();
+
         private void TickMonsterMirrors()
         {
             if (_monsterMirrors.Count == 0) return;
-            foreach (var actor in new List<ActorRecord>(_monsterMirrors.Keys))
+            _mirrorActors.AddRange(_monsterMirrors.Keys);
+            foreach (var actor in _mirrorActors)
             {
                 var (turns, elements) = _monsterMirrors[actor];
                 if (actor.Hp == 0 || turns <= 1) _monsterMirrors.Remove(actor);
                 else _monsterMirrors[actor] = (turns - 1, elements);
             }
+            _mirrorActors.Clear();
         }
 
         /// <summary>Hidden spells that are neither damage, status nor healing: DeWall, DeMirror, DeRock and LoDown.</summary>

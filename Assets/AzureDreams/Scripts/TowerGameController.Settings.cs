@@ -8,6 +8,10 @@ namespace AzureDreamsReimagined
         private const string BgmVolumePref = "ad_settings_bgm";
         private const string SfxVolumePref = "ad_settings_sfx";
         private const string AutorunPref = "ad_settings_autorun";
+        private const int LowHealthRow = 10, CriticalFlashesRow = 11, ReturnTitleRow = 12, CloseOptionsRow = 13;
+        private const string LowHealthPref = "ad_settings_low_health_border";
+        private const string CriticalFlashesPref = "ad_settings_critical_flashes";
+        private bool _lowHealthBorderEnabled = true, _criticalFlashesEnabled = true;
         private const string AutoPickingPref = "ad_settings_auto_picking";
         private const string OnScreenButtonsPref = "ad_settings_on_screen_buttons";
         private const float DefaultMusicVolume = 0.32f;
@@ -44,6 +48,8 @@ namespace AzureDreamsReimagined
             _bgmVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(BgmVolumePref, 1f));
             _sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxVolumePref, 1f));
             _autorun = PlayerPrefs.GetInt(AutorunPref, 1) != 0;
+            _lowHealthBorderEnabled = PlayerPrefs.GetInt(LowHealthPref, 1) != 0;
+            _criticalFlashesEnabled = PlayerPrefs.GetInt(CriticalFlashesPref, 1) != 0;
             _autoPicking = PlayerPrefs.GetInt(AutoPickingPref, 1) != 0;
             _onScreenButtonsExplicit = PlayerPrefs.HasKey(OnScreenButtonsPref);
             _onScreenButtons = PlayerPrefs.GetInt(OnScreenButtonsPref, OnScreenButtonsDefault ? 1 : 0) != 0;
@@ -78,6 +84,28 @@ namespace AzureDreamsReimagined
             PlayerPrefs.SetInt(AutorunPref, value ? 1 : 0);
             PlayerPrefs.Save();
             PlayRetailSound(RetailSfx.Confirm);
+        }
+
+        private void SetCombatVisual(int row, bool value)
+        {
+            bool border = row == LowHealthRow;
+            if ((border ? _lowHealthBorderEnabled : _criticalFlashesEnabled) == value) return;
+            if (border) _lowHealthBorderEnabled = value;
+            else _criticalFlashesEnabled = value;
+            PlayerPrefs.SetInt(border ? LowHealthPref : CriticalFlashesPref, value ? 1 : 0);
+            PlayerPrefs.Save();
+            PlayRetailSound(RetailSfx.Confirm);
+        }
+
+        private void DrawCombatVisualOption(int index, string label, string help, bool active)
+        {
+            if (!HudFormRow(SettingsRowHeight, out var row)) return;
+            int pick = HudFormChoice(row, label, 180f, _settingsRow == index,
+                new[] { T("On", "Ligado"), T("Off", "Desligado") }, active ? 0 : 1);
+            HudFormTooltip(row, help);
+            if (pick < 0) return;
+            _settingsRow = index;
+            SetCombatVisual(index, pick == 0);
         }
 
         private void SetAutoPicking(bool value)
@@ -247,10 +275,10 @@ namespace AzureDreamsReimagined
             else
             {
                 int previous = _settingsRow;
-                _settingsRow = Mathf.Clamp(_settingsRow + vertical, 0, 11);
+                _settingsRow = Mathf.Clamp(_settingsRow + vertical, 0, CloseOptionsRow);
                 // "Return to title screen" is not offered while the title screen is underneath.
-                if (_settingsRow == 10 && !SettingsOfferReturnToTitle)
-                    _settingsRow = vertical < 0 ? 9 : 11;
+                if (_settingsRow == ReturnTitleRow && !SettingsOfferReturnToTitle)
+                    _settingsRow = vertical < 0 ? CriticalFlashesRow : CloseOptionsRow;
                 // Scrolling (only when the row is off screen) is done when drawing: forcing the scroll
                 // here moved every row up whenever the cursor passed Autorun, even if all rows fit.
                 if (_settingsRow != previous) PlayRetailSound(RetailSfx.Cursor);
@@ -279,11 +307,13 @@ namespace AzureDreamsReimagined
                 if (_settingsRow == 7 && (horizontal != 0 || confirm)) SetAutoPicking(!_autoPicking);
                 if (_settingsRow == 8 && (horizontal != 0 || confirm)) SetOnScreenButtons(!OnScreenButtonsEnabled);
                 if (_settingsRow == 9 && (horizontal != 0 || confirm)) SetOnScreenJoystick(!OnScreenJoystickEnabled);
-                if (confirm && (_settingsRow == 5 || _settingsRow == 6 || _settingsRow == 10 && SettingsOfferReturnToTitle)) PlayRetailSound(RetailSfx.Confirm);
+                if (_settingsRow == LowHealthRow && (horizontal != 0 || confirm)) SetCombatVisual(LowHealthRow, !_lowHealthBorderEnabled);
+                if (_settingsRow == CriticalFlashesRow && (horizontal != 0 || confirm)) SetCombatVisual(CriticalFlashesRow, !_criticalFlashesEnabled);
+                if (confirm && (_settingsRow == 5 || _settingsRow == 6 || _settingsRow == ReturnTitleRow && SettingsOfferReturnToTitle)) PlayRetailSound(RetailSfx.Confirm);
                 if (_settingsRow == 5 && confirm) OpenGraphicsSettings();
                 if (_settingsRow == 6 && confirm) OpenInputMapping();
-                if (_settingsRow == 10 && confirm && SettingsOfferReturnToTitle) OpenReturnTitleConfirmation();
-                if (_settingsRow == 11 && confirm) CloseSettings();
+                if (_settingsRow == ReturnTitleRow && confirm && SettingsOfferReturnToTitle) OpenReturnTitleConfirmation();
+                if (_settingsRow == CloseOptionsRow && confirm) CloseSettings();
             }
             return true;
         }
@@ -468,14 +498,18 @@ namespace AzureDreamsReimagined
                     "Mostra o direcional de movimento independentemente dos outros botões de toque."));
                 if (pick >= 0) { _settingsRow = 9; SetOnScreenJoystick(pick == 0); }
             }
+            DrawCombatVisualOption(LowHealthRow, T("Low HP border", "Borda de vida baixa"),
+                T("Pulse the screen border red below 25% HP.", "A borda pisca em vermelho quando Koh tem menos de 25% de vida."), _lowHealthBorderEnabled);
+            DrawCombatVisualOption(CriticalFlashesRow, T("Critical flashes", "Flashes de crítico"),
+                T("Flash the screen, target and HP bar on critical hits.", "Faz a tela, o alvo e a barra de vida piscarem em golpes críticos."), _criticalFlashesEnabled);
             if (SettingsOfferReturnToTitle && HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row,
-                T("Return to title screen", "Voltar à tela de título"), _settingsRow == 10))
+                T("Return to title screen", "Voltar à tela de título"), _settingsRow == ReturnTitleRow))
                 OpenReturnTitleConfirmation();
             bool closeRow = false;
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                closeRow = HudFormButton(row, string.Empty, _settingsRow == 11, confirmSound: false);
-                if (_settingsRow == 11) DrawHudFocusMarker(row);
+                closeRow = HudFormButton(row, string.Empty, _settingsRow == CloseOptionsRow, confirmSound: false);
+                if (_settingsRow == CloseOptionsRow) DrawHudFocusMarker(row);
                 DrawDoorIcon(row);
             }
             if (closeRow)
@@ -494,7 +528,7 @@ namespace AzureDreamsReimagined
             if (_settingsRowShown == _settingsRow) return;
             _settingsRowShown = _settingsRow;
             const float step = SettingsRowHeight + HudRowGap;
-            int visual = _settingsRow > 10 && !SettingsOfferReturnToTitle ? _settingsRow - 1 : _settingsRow;
+            int visual = _settingsRow > ReturnTitleRow && !SettingsOfferReturnToTitle ? _settingsRow - 1 : _settingsRow;
             float top = visual * step, bottom = top + SettingsRowHeight;
             float scroll = Mathf.Clamp(_settingsScroll.y, Mathf.Max(0f, bottom - viewportHeight), top);
             float max = Mathf.Max(0f, _settingsContentHeight - viewportHeight);
@@ -511,7 +545,7 @@ namespace AzureDreamsReimagined
 
         private void OpenReturnTitleConfirmation()
         {
-            _settingsRow = 10;
+            _settingsRow = ReturnTitleRow;
             _returnTitleChoice = 1;
             _returnTitleConfirmation = true;
         }

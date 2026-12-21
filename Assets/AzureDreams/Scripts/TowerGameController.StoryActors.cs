@@ -419,9 +419,7 @@ namespace AzureDreamsReimagined
             },
             new VisitorLine[]
             {
-                new(true, "Hi there, Puffy lips!", "Oi, Bocão!"),
-                new(true, "Well, I thought I did...", "Bem, achei que sabia..."),
-                new(true, "{name} is such a mystery.", "{name} é um verdadeiro mistério."),
+                // DUNGEON.BIN: the encounter at 0x7D37D2 ends before this one (0x7D38F9).
                 new(true, "Hi there, Puffy lips!", "Oi, Bocão!"),
                 new(true, "I thought I knew so much about you.", "Achei que sabia tanto sobre você."),
                 new(true, "But there is still a lot I don’t yet know.", "Mas ainda há muita coisa que não sei."),
