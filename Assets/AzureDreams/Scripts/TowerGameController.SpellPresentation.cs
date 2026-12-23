@@ -10,11 +10,15 @@ namespace AzureDreamsReimagined
     {
         private static readonly int[] BallSpellIds =
         {
-            0, 1, 4, 7, 10, 13, 17, 20, 23, 26, 29, 33, 36, 39, 42, 45, 44, 49
+            0, 1, 4, 7, 10, 13, 17, 20, 23, 26, 29, 33, 36, 39, 42, 45, 44, 49, GoldStormSpell, BoingSpell, FlashSpell, JinxSpell
         };
         private const int FireWallSpell = 16;
         private const int FireWallSpecies = 51;
         private const int AcidRainSpell = 49;
+        // Tao's Adventure (DS), "Lv. 3 Spell. Cures all status ailments.": Croakkel's spell, one form for all elements.
+        // Golden Orb: Heelan's Gold Storm, only in the orb.
+        private const int GoldStormSpell = 51, GoldStormFamily = 19;
+        private const int SalalSpell = 50, SalalFamily = 18; // 17 = no spell (QueueSpellCue)
         private static sbyte WallProtectionStatus(int spell) => spell switch
         {
             FireWallSpell => StatusId.FIRE_PROTECT,
@@ -22,7 +26,7 @@ namespace AzureDreamsReimagined
             _ => StatusId.WATER_PROTECT
         };
 
-        private static int SpellFamily(int spell) => spell is >= 1 and <= 48 ? (spell - 1) / 3 : spell == 49 ? 16 : -1;
+        private static int SpellFamily(int spell) => spell is >= 1 and <= 48 ? (spell - 1) / 3 : spell == 49 ? 16 : spell == SalalSpell ? SalalFamily : spell is >= GoldStormSpell and <= CutterSpell ? GoldStormFamily + spell - GoldStormSpell : -1;
         private static int DirectSpellPower(int spell) => SpellFamily(spell) switch
         {
             0 => 16, // Breath
@@ -34,11 +38,13 @@ namespace AzureDreamsReimagined
         };
 
         // NTSC spell_mp_costs at 0x800DD880. One MP is 256 internal units.
-        private static readonly byte[] SpellMpByFamily = { 12, 8, 10, 16, 8, 8, 8, 6, 10, 16, 8, 12, 10, 9, 12, 20, 32 };
+        private static readonly byte[] SpellMpByFamily = { 12, 8, 10, 16, 8, 8, 8, 6, 10, 16, 8, 12, 10, 9, 12, 20, 32, 0, 12 };
         private static int NativeSpellCost(int spell)
         {
             int family = SpellFamily(spell);
             if (family < 0) return 0;
+            if (IsBoostSpell(spell)) return BoostMp * 256;
+            if (spell == CutterSpell) return Cutter.Mp * 256;
             return SpellMpByFamily[family] * 256; // base cost, see ConservedMpCost
         }
 
@@ -64,7 +70,8 @@ namespace AzureDreamsReimagined
             public SpriteRenderer Orb;
             public MeshRenderer Wall;
             public SpellShape Shape;
-            public bool HitShown, ReflectionShown;
+            public bool HitShown, ReflectionShown, Sounded;
+            public int Sound; // original recording (SpellSound.cs), 0 = none
             public Vector3? MixSource;
             public Vector2Int MixDirection;
             public int MixPalette;
@@ -182,6 +189,7 @@ namespace AzureDreamsReimagined
                 }
             level = EffectiveSpellLevel(actor, level);
             int element = MixSpellElement(spell, actor);
+            _mixtureSpell = SpellForElement(spell, element);
             var direction = _towerFacing;
             var front = origin + direction;
             // Koh swings his own weapon: the front cell follows the strike rule (CanStrike). The line-of-sight test
@@ -310,7 +318,7 @@ namespace AzureDreamsReimagined
         {
             var creature = _creatures[enemy];
             if (creature.Health <= 0) return;
-            int damage = SpellOrImpactDamage(creature.Actor, power, level, element, _playerActor);
+            int damage = SpellOrImpactDamage(creature.Actor, power, level, MixtureElements(element), _playerActor);
             QueueCreatureDamage(_playerActor, enemy, damage, element: element);
         }
 
@@ -328,7 +336,7 @@ namespace AzureDreamsReimagined
             {
                 From = CellPosition(origin) + Vector3.up * 0.36f,
                 To = CellPosition(end) + Vector3.up * 0.36f,
-                Color = color, Impact = impact, Delay = delay, Element = element, Mix = true,
+                Color = color, Impact = impact, Delay = delay, Element = element, Mix = true, Sound = MixtureSoundOffset + _mixtureSpell,
                 MixSword = CombatGear(_playerActor, false)?.Kind == ItemSystem.Kind.Sword,
                 Travel = Mathf.Clamp(0.23f + Distance(origin, end) * 0.08f, 0.23f, 1.05f)
             });
@@ -345,7 +353,7 @@ namespace AzureDreamsReimagined
                 MixSource = CellPosition(familiar) + Vector3.up * 0.40f,
                 MixDirection = direction,
                 MixPalette = palette,
-                Element = element, Mix = true,
+                Element = element, Mix = true, Sound = MixtureSoundOffset + _mixtureSpell,
                 MixSword = CombatGear(_playerActor, false)?.Kind == ItemSystem.Kind.Sword,
                 Color = color,
                 Impact = impact,
@@ -357,6 +365,9 @@ namespace AzureDreamsReimagined
             Vector2Int? reflectFrom = null, bool cycloneSmoke = false)
         {
             int family = spell > 0 ? SpellFamily(spell) : 17;
+            if (family == SalalFamily) family = 8; // drawn like the healing spells
+            if (IsBoostSpell(spell)) family = 5; // Rage like the wall of fire, Hardback like the wall of water
+            if (family == JinxFamily) family = 10; // and the curse like the blinding ones
             // Familias 0,1,2,3,6,7,8,9,13,14,15,16 sao todas magias elementais (fogo/agua/vento)
             // tanto na forma nativa (conjurada por um monstro) quanto na mistura manual do Koh
             // (MixtureFor/MixtureArt usam o elemento do conjurador para elas - sword, blade,
@@ -372,7 +383,7 @@ namespace AzureDreamsReimagined
             Color color = family switch
             {
                 4 => new Color(0.38f, 0.95f, 0.2f),
-                5 when spell == FireWallSpell => MixtureArt(Element.Fire).Color,
+                5 when spell is FireWallSpell or RageSpell => MixtureArt(Element.Fire).Color,
                 5 when spell == 18 => MixtureArt(Element.Wind).Color,
                 5 => MixtureArt(Element.Water).Color,
                 10 or 17 => new Color(0.76f, 0.38f, 1f),
@@ -384,7 +395,7 @@ namespace AzureDreamsReimagined
             string impact = family switch
             {
                 4 or 10 or 12 or 17 => "FX_Smoke",
-                5 when spell == FireWallSpell => "FX_Fire",
+                5 when spell is FireWallSpell or RageSpell => "FX_Fire",
                 5 when spell == 18 => "FX_Lightning",
                 5 => "FX_Water",
                 11 => "FX_Lightning",
@@ -397,7 +408,7 @@ namespace AzureDreamsReimagined
             float distance = Vector3.Distance(from, reflection ?? to) + (reflection.HasValue ? Vector3.Distance(reflection.Value, to) : 0f);
             _spellCues.Add(new SpellCue
             {
-                From = from, To = to, ReflectFrom = reflection, Family = family, Variant = SpellVariant(spell), Color = color, Impact = impact, Element = element,
+                From = from, To = to, ReflectFrom = reflection, Family = family, Variant = SpellVariant(spell), Color = color, Impact = impact, Element = element, Sound = SpellSoundIndex(spell, element),
                 FireWall = spell == FireWallSpell, CycloneSmoke = cycloneSmoke,
                 Travel = Mathf.Clamp(0.30f + distance * 0.08f, 0.30f, 1.05f)
             });
@@ -428,6 +439,7 @@ namespace AzureDreamsReimagined
                     Element = Element.Water,
                     Color = new Color(0.70f, 1f, 0.58f),
                     Impact = "FX_Water",
+                    Sound = AcidRainSpell,
                     FallingDrop = true,
                     Delay = i * 0.025f,
                     Travel = 0.48f
@@ -456,6 +468,13 @@ namespace AzureDreamsReimagined
                 }
                 float hitTime = charge + cue.Travel;
                 float endTime = hitTime + impactHold;
+                // Walls and spells on the caster have no flight: they sound as they form.
+                bool forms = cue.From == cue.To && !cue.ReflectFrom.HasValue || cue.Family == 5 && !cue.Mix;
+                if (!cue.Sounded && elapsed >= (forms ? charge : hitTime - 0.04f))
+                {
+                    if (deltaTime == float.MaxValue) cue.Sounded = true; // presentation skipped
+                    else PlaySpellSound(cue);
+                }
                 if (elapsed >= endTime)
                 {
                     ReleaseSpellShape(cue);
@@ -594,6 +613,7 @@ namespace AzureDreamsReimagined
             if (strike >= 0.7f && !cue.HitShown)
             {
                 cue.HitShown = true;
+                if (elapsedAfterStrike < fadeDuration) PlaySpellSound(cue);
                 SpawnFx(AssetMode.Load<GameObject>("FX/" + cue.Impact), cue.To);
                 SpellImpactVfx(cue.To, 0, cue.Element, cue.Color, mix: true, sword: cue.MixSword);
             }
@@ -655,7 +675,7 @@ namespace AzureDreamsReimagined
                 Element.Fire or Element.Water or Element.Wind => MixtureArt(element).Color,
                 _ => new Color(1f, 0.94f, 0.78f)
             };
-            StartCoroutine(AnimateImpactBurst(center, color));
+            if (isActiveAndEnabled) StartCoroutine(AnimateImpactBurst(center, color));
         }
 
         private System.Collections.IEnumerator AnimateImpactBurst(Vector3 center, Color color, bool swirl = false)

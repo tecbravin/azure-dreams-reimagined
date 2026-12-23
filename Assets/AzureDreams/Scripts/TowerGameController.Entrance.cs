@@ -99,6 +99,8 @@ namespace AzureDreamsReimagined
                 ? CreateSoftEntrancePortal(gate, portalPosition, portalSize, portalMaterial)
                 : TownGateDoor.AddPanel(gate, "Tower entrance light", portalPosition, portalSize, portalMaterial);
             float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            int gateTime = Shader.PropertyToID("_GateTime");
+            bool animatePortal = AssetMode.IsReimagined && portalMaterial && portalMaterial.HasProperty(gateTime);
             const float duration = 2.25f;
             bool playedDoor = false;
             Animate(_playerAnimation, true);
@@ -128,6 +130,7 @@ namespace AzureDreamsReimagined
                 }
                 SetEntranceCamera(Vector3.Lerp(start - Vector3.up * TownActorFootOffset, center, 0.65f),
                     yaw, 18f, UsingRetailTown ? 8.9f : 5.6f);
+                if (animatePortal) portalMaterial.SetFloat(gateTime, time);
                 AnimateEntranceIcons(icons, center, gate.right, forward, time);
                 _entranceFade = Mathf.InverseLerp(1.93f, duration, time);
                 yield return null;
@@ -422,7 +425,7 @@ namespace AzureDreamsReimagined
             return portal;
         }
 
-        private Transform[] CreateEntranceIcons(Transform parent)
+        private Sprite EntranceGlowSprite()
         {
             if (!_entranceGlow)
             {
@@ -430,7 +433,14 @@ namespace AzureDreamsReimagined
                 if (texture) _entranceGlow = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
                     Vector2.one * 0.5f, 64f * texture.width / 256f);
             }
-            var icons = new Transform[EntranceIconKinds.Length];
+            return _entranceGlow;
+        }
+
+        private Transform[] CreateEntranceIcons(Transform parent)
+        {
+            EntranceGlowSprite();
+            bool hd = AssetMode.IsReimagined;
+            var icons = new Transform[EntranceIconKinds.Length + (hd ? 1 : 0)];
             for (int i = 0; i < icons.Length; i++)
             {
                 var icon = new GameObject("Tower seal icon");
@@ -438,7 +448,13 @@ namespace AzureDreamsReimagined
                 _generated.Add(icon);
                 var glow = icon.AddComponent<SpriteRenderer>();
                 glow.sprite = _entranceGlow;
-                glow.color = Color.HSVToRGB(i / (float)icons.Length, 0.37f, 1f);
+                if (i == EntranceIconKinds.Length)
+                {
+                    icon.name = "Tower crystal flare";
+                    icons[i] = icon.transform;
+                    continue;
+                }
+                if (!hd) glow.color = Color.HSVToRGB(i / (float)icons.Length, 0.37f, 1f);
                 var glyph = new GameObject("Seal glyph");
                 glyph.transform.SetParent(icon.transform, false);
                 glyph.transform.localPosition = Vector3.back * 0.015f;
@@ -453,6 +469,29 @@ namespace AzureDreamsReimagined
 
         private void AnimateEntranceIcons(Transform[] icons, Vector3 center, Vector3 right, Vector3 forward, float time)
         {
+            int count = EntranceIconKinds.Length;
+            if (icons.Length > count)
+            {
+                // The two halves of the HD crystal meet 53.5% up the door.
+                float size = UsingRetailTown ? 1f : 0.34f;
+                var origin = center + Vector3.up * (UsingRetailTown ? 0.105f : -0.024f) - forward * 0.19f;
+                var facing = _gameCamera ? _gameCamera.transform.rotation : Quaternion.LookRotation(forward);
+                float appear = Mathf.SmoothStep(0f, 1f, time / 0.13f);
+                for (int i = 0; i < count; i++)
+                {
+                    float t = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.08f, 0.51f + i * 0.019f, time));
+                    float angle = i * (Mathf.PI * 2f / count) - time * 3.6f;
+                    var offset = right * Mathf.Cos(angle) + Vector3.up * (0.68f * Mathf.Sin(angle));
+                    icons[i].SetPositionAndRotation(origin + offset * (1.58f * size * (1f - t)), facing);
+                    icons[i].localScale = Vector3.one * (0.32f * size * appear * (1f - t * t));
+                }
+                // Pulse at the door sound and clear the path before Koh crosses.
+                float pulse = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.32f, 0.53f, time)) *
+                    Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.53f, 0.89f, time));
+                icons[count].SetPositionAndRotation(origin, facing);
+                icons[count].localScale = Vector3.one * (0.72f * size * pulse);
+                return;
+            }
             float gather = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 1.24f, time));
             for (int i = 0; i < icons.Length; i++)
             {

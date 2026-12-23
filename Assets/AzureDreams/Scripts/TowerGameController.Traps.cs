@@ -318,25 +318,25 @@ namespace AzureDreamsReimagined
             RefreshTrapMarker(cell);
             var effect = TrapAt(cell).Effect;
             bool audible = TrapSoundAudible(effect, actor, cell);
-            if (audible) PlayTrapSound(TrapCue(effect));
+            if (audible) PlayTrapSound(TrapCue(effect), CellPosition(cell));
             switch (effect)
             {
                 case TowerTrapEffect.Stench:
                     ParticleFxLibrary.Stench(CellPosition(cell));
-                    if (GuyResistsDebuff(actor)) break;
+                    if (ResistsDebuff(actor)) break;
                     // Remake addition: Weaken uses current stats, cured by restoratives/return.
                     // Permanent and effective baselines remain intact; stats never fall below 1.
                     if (actor.CurrentAttack > 1) actor.CurrentAttack--;
                     if (actor.CurrentDefense > 1) actor.CurrentDefense--;
                     break;
                 case TowerTrapEffect.Rust:
-                    if (RustEquippedGear(actor) && audible) PlayTrapSound("615");
+                    if (RustEquippedGear(actor) && audible) PlayTrapSound("615", CellPosition(cell));
                     break;
                 case TowerTrapEffect.Prison:
                     if (_towerRun?.Rng == null || RollSpawnRange(Mathf.Max(1, AttackLuck(actor))) < 0x40)
                     {
                         Status(actor, StatusId.PARALYSIS, PrisonTrapTurns);
-                        if (audible) StartCoroutine(PlayPrisonTrapSounds());
+                        if (audible) StartCoroutine(PlayPrisonTrapSounds(CellPosition(cell)));
                     }
                     break;
                 case TowerTrapEffect.Chaos: Status(actor, StatusId.CONFUSION, ChaosTurns); break;
@@ -425,7 +425,7 @@ namespace AzureDreamsReimagined
             var end = CellPosition(cell);
             var rock = CreatePrimitive(PrimitiveType.Sphere, "Slam trap weight",
                 end + Vector3.up * 2f, Vector3.one * 0.4f, _wallMaterial, false);
-            PlayTrapSound("50D");
+            PlayTrapSound("50D", end);
             const float fallSeconds = TrapLandingTick * RetailTrapTick;
             bool whistled = false;
             float elapsed = 0f;
@@ -436,13 +436,13 @@ namespace AzureDreamsReimagined
                 if (!whistled && elapsed >= TrapWhistleTick * RetailTrapTick)
                 {
                     whistled = true;
-                    PlayTrapSound("701");
+                    PlayTrapSound("701", end);
                 }
                 float fall = Mathf.Clamp01(elapsed / fallSeconds);
                 if (rock) rock.transform.position = end + Vector3.up * (2f * (1f - fall * fall));
             }
             if (!rock) yield break;
-            if (hurts) PlayTrapSound("601");
+            if (hurts) PlayTrapSound("601", end);
             SpawnFx(_fxDust, end, TrapAnimationSpeed);
             RemoveGenerated(rock);
         }
@@ -450,7 +450,7 @@ namespace AzureDreamsReimagined
         private bool DamageFromTrap(ActorRecord actor, int power, string source, string sourcePt)
         {
             if (actor.Hp == 0 || (actor == _playerActor && _testInvulnerable)) return false;
-            int damage = Mathf.Min(actor.Hp, SpellOrImpactDamage(actor, power, actor.Level));
+            int damage = Mathf.Min(actor.Hp, ChaosBarrier(SpellOrImpactDamage(actor, power, actor.Level), actor));
             if (damage <= 0) return false;
             int remaining = actor.Hp - damage;
             AdjustItemHealth(actor, -damage);
@@ -492,7 +492,7 @@ namespace AzureDreamsReimagined
                 foreach (var ally in _thrownEggs)
                     if (ally.View && ally.Cell == cell) hit |= DamageFromBomb(ally.Actor, power, level);
             }
-            if (hit) PlayTrapSound("601"); // the retail damage routine's hit, together with the blast
+            if (hit) PlayTrapSound("601", CellPosition(center)); // the retail damage routine's hit, together with the blast
         }
 
         private void DestroyBombedObjects(Vector2Int cell)
@@ -517,7 +517,7 @@ namespace AzureDreamsReimagined
         private bool DamageFromBomb(ActorRecord actor, int power, int kohLevel)
         {
             if (actor == null || actor.Hp == 0 || (actor == _playerActor && _testInvulnerable)) return false;
-            int damage = Mathf.Min(actor.Hp, SpellOrImpactDamage(actor, power, kohLevel));
+            int damage = Mathf.Min(actor.Hp, ChaosBarrier(SpellOrImpactDamage(actor, power, kohLevel), actor));
             if (damage <= 0) return false;
             int remaining = actor.Hp - damage;
             AdjustItemHealth(actor, -damage);
@@ -591,6 +591,12 @@ namespace AzureDreamsReimagined
 
         private void WarpTrapActor(Vector2Int from, ActorRecord actor)
         {
+            if (IsCaptured(actor)) { ReportCaptureHeld(actor); return; }
+            if (HasSharedTalent(actor, LoyalFriendTalent))
+            {
+                AddSpeciesMessage(T($"A loyal friend keeps {TowerCombatName(actor)} here!", $"Um amigo leal manteve {TowerCombatName(actor)} aqui!"));
+                return;
+            }
             var cells = new List<Vector2Int>();
             for (int y = 1; y < ActiveMapSize - 1; y++)
             for (int x = 1; x < ActiveMapSize - 1; x++)

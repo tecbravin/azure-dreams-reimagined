@@ -19,7 +19,7 @@ namespace AzureDreamsReimagined
 
         private string NameField(Rect rect, string value, int maxLength, GUIStyle style, string title)
         {
-            if (!BrowserTextPrompt)
+            if (!BrowserTextPrompt && !NameKeyboardOpen)
                 return style != null ? GUI.TextField(rect, value, maxLength, style) : GUI.TextField(rect, value, maxLength);
             style ??= GUI.skin.textField;
             if (Event.current.type == EventType.Repaint)
@@ -28,6 +28,7 @@ namespace AzureDreamsReimagined
                 bool caret = Mathf.Repeat(Time.unscaledTime, 1f) < .5f;
                 style.Draw(rect, new GUIContent((value ?? string.Empty) + (caret ? "|" : " ")), false, false, false, false);
             }
+            if (NameKeyboardOpen) return value; // the gamepad letters edit it (NameKeyboard.cs)
             if (PointerButton(rect, GUIContent.none, GUIStyle.none))
             {
 #if UNITY_WEBGL && !UNITY_EDITOR

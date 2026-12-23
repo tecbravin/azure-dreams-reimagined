@@ -73,10 +73,11 @@ namespace AzureDreamsReimagined
                 _sequentialFamiliarCasting, _sequentialSummonCell, continuing: true);
             if (_finishSequentialImmediately && _turnBusy) TickTurnPresentation(float.MaxValue);
             else if (_turnBusy && (!SequentialPhaseHasPresentation() ||
-                (distantMovementOnly && FinalTowerActionPhase && !HasNearbyPartyMonster(_playerCell) &&
+                (distantMovementOnly && !HasNearbyPartyMonster(_playerCell) &&
                     !SequentialPhaseHasEffects())))
             {
                 // Distant monsters still take their logical turn, but do not stall held walking.
+                // A hasted one (Picket, Quick) far away adds its second decision silently as well.
                 TickTurnPresentation(_turnDuration * 2f);
                 if (!_turnBusy && _partyWalkingTurn) _turnCarry = movementCarry;
             }

@@ -13,7 +13,7 @@ namespace AzureDreamsReimagined
         public const int NativeAnimationTicks = NativeTicksPerFrame * NativeFrameCount;
         public const float ImpactProgress = 0.5f;
 
-        private const int CellSize = 96;
+        private const int ClassicCell = 96, HdCell = 128;
         private const int AtlasColumns = 4;
         private const int AtlasRows = 4;
         private const string AtlasPath = "Monsters/NativeEffects/GolemRocketPunch";
@@ -29,7 +29,7 @@ namespace AzureDreamsReimagined
 
         /// <summary>
         /// Creates the view under owner. The sprite source is used only to match draw order and
-        /// orientation; the effect texture is the extracted native animation entry 0x3F.
+        /// orientation; both atlases follow the timing of native animation entry 0x3F.
         /// </summary>
         public static GolemRocketPunchView Create(
             Transform owner,
@@ -70,7 +70,7 @@ namespace AzureDreamsReimagined
             spriteObject.transform.SetParent(transform, false);
             _projectile = spriteObject.AddComponent<SpriteRenderer>();
             _projectile.sprite = _sharedFrames[0];
-            _projectile.color = new Color(1f, 1f, 1f, 0.5f); // Native source colour is RGB 0x80.
+            _projectile.color = _sharedAtlas.width == HdCell * AtlasColumns ? Color.white : new Color(1f, 1f, 1f, 0.5f); // Native source colour is RGB 0x80.
             if (sourceRenderer)
             {
                 _projectile.sortingLayerID = sourceRenderer.sortingLayerID;
@@ -92,22 +92,25 @@ namespace AzureDreamsReimagined
             if (_sharedFrames is { Length: NativeFrameCount } && _sharedAtlas) return true;
 
             var atlas = AssetMode.Load<Texture2D>(AtlasPath);
-            if (!atlas || atlas.width != AtlasColumns * CellSize || atlas.height != AtlasRows * CellSize)
+            if (!atlas || atlas.width != atlas.height) return false;
+            int cellSize = atlas.width / AtlasColumns;
+            if (atlas.width != cellSize * AtlasColumns || (cellSize != ClassicCell && cellSize != HdCell))
                 return false;
 
+            // The HD artwork fills its cell. Classic includes the original transparent margins.
+            float pixelsPerUnit = cellSize == HdCell ? HdCell * 3f : ClassicCell;
             _sharedAtlas = atlas;
-            // This is the exact low-resolution native effect in both modes; preserve its pixel edges.
             _sharedFrames = new Sprite[NativeFrameCount];
             for (int index = 0; index < NativeFrameCount; index++)
             {
-                int x = (index % AtlasColumns) * CellSize;
+                int x = (index % AtlasColumns) * cellSize;
                 int rowFromTop = index / AtlasColumns;
-                int y = (AtlasRows - 1 - rowFromTop) * CellSize;
+                int y = (AtlasRows - 1 - rowFromTop) * cellSize;
                 _sharedFrames[index] = Sprite.Create(
                     _sharedAtlas,
-                    new Rect(x, y, CellSize, CellSize),
+                    new Rect(x, y, cellSize, cellSize),
                     new Vector2(0.5f, 0.5f),
-                    CellSize,
+                    pixelsPerUnit,
                     0,
                     SpriteMeshType.FullRect);
             }

@@ -45,7 +45,7 @@ namespace AzureDreamsReimagined
         private int FrameSize => UsesRetailLayout ? _atlas.height / Rows : CellSize;
         private int SleepColumn => UsesRetailLayout ? IndexedSleepStart : SleepStart;
         private Vector2 _direction = Vector2.down;
-        private bool _walking;
+        private bool _walking, _partyStrideActive;
         private bool _running;
         private bool _frogAtlas;
         private float _walkProgress;
@@ -117,7 +117,7 @@ namespace AzureDreamsReimagined
             // The authored Cyclone/Noise sheets are loaded by path (not referenced by the prefabs) so the main
             // scene does not keep them resident before either species is ever spawned.
             if (!retailAtlas && !_atlas && !_frogAtlas && AuthoredAtlasName(communitySpecies) is { } authored)
-                _atlas = Resources.Load<Texture2D>("Monsters/Authored/" + authored);
+                _atlas = AssetMode.Load<Texture2D>("Monsters/Authored/" + authored); // in a web pack, not in Resources
             bool keepRetailCycloneAtlas = retailAtlas || (KeepsAuthoredAtlas(communitySpecies) && _atlas);
             if (communitySpecies > 0 && !keepRetailCycloneAtlas)
             {
@@ -168,7 +168,7 @@ namespace AzureDreamsReimagined
                 "Kraken" => 33, "Weadog" => 34, "Stealth" => 35, "Viper" => 36,
                 "Naplass" => 37, "Zu" => 38, "Mandara" => 39, "Killer" => 40,
                 "Garuda" => 41, "Glacier" => 42, "Tyrant" => 43, "Golem" => 44,
-                "Maximum" => 45, _ => 0
+                "Maximum" => 45, "Bowder" => 58, "Howhoot" => 59, "Croakkel" => 60, "Madillon" => 61, "KingMadillon" => 62, "Louie" => 63, "Gonphanto" => 64, "Demoroid" => 65, "Missure" => 66, "Bloody" => 67, "Capran" => 68, "Gundagal" => 69, "Gecola" => 70, "Leostar" => 71, "Heelan" => 72, "Agoil" => 73, "Unigon" => 74, "Metalbee" => 75, "Holip" => 76, "Dynamon" => 77, "Hootkun" => 78, "TiWu" => 79, "Meturtle" => 80, "DoguraChaos" => 81, _ => 0
             };
         }
 
@@ -538,7 +538,8 @@ namespace AzureDreamsReimagined
             _walking = false;
             _casting = false;
             _progress = 1f;
-            _defeatStartedAt = AnimationTime;
+            StartDefeatClock();
+            if (_indexedSpecies == ArachneSpecies) return ArachneDefeatSeconds;
             // Do not hold up a turn for unusually long source banks, while
             // still letting even a one-pose defeat read on screen.
             return Mathf.Clamp(longest / (float)CommunityFramesPerSecond, 0.18f, 0.55f);
@@ -572,6 +573,14 @@ namespace AzureDreamsReimagined
             // Weadog stores its complete retail banks back-to-front.
             if (!_usingCommunityAtlas && _indexedSpecies == 34) row = 4 - row;
             _renderer.flipX = octant is >= 1 and <= 3;
+            if (_locomotion && _locomotion.PartyWalking && !_defeated && !_sleeping && _progress >= 1f)
+            {
+                _walking = true;
+                _walkProgress = _locomotion.PartyStride;
+            }
+            else if (_partyStrideActive)
+                _walking = _locomotion && _locomotion.IsMoving;
+            _partyStrideActive = _locomotion && _locomotion.PartyWalking;
             float sleepTime = AnimationTime - _sleepStartedAt;
             if ((_exhausted || _paralyzed) && !_tinted)
             {
@@ -607,26 +616,33 @@ namespace AzureDreamsReimagined
             }
             bool hit = _locomotion && _locomotion.HitProgress < 1f;
             int presentationOctant = CycloneAttacking ? (octant + Mathf.FloorToInt(_progress * 16f)) & 7 : octant;
+            bool resting = ShowsRest(hit);
             bool reimagined = PresentReimaginedFrame(presentationOctant, hit, sleepTime);
             if (!reimagined && _communityFrames.Count > 0)
             {
-                string action = _defeated ? "defeated" : hit ? "hit" : _sleeping ? "sleep" :
-                    _progress < 1f ? (_casting ? "magic" : "attack") : _walking ? "walk" : "idle";
+                string action = FallenFlame ? "sleep" : _defeated ? "defeated" : hit ? "hit" : _sleeping ? "sleep" :
+                    _progress < 1f ? (_casting ? "magic" : "attack") : _walking ? "walk" : resting ? "rest" : "idle";
                 Sprite[] frames = CommunityFrames(action, row) ?? CommunityFrames("idle", row);
                 if (frames is { Length: > 0 })
-                    _renderer.sprite = frames[CommunityFrameIndex(action, frames.Length, sleepTime)];
+                    _renderer.sprite = frames[FallenFlame ? 0 : CommunityFrameIndex(action, frames.Length, sleepTime)];
             }
             else if (!reimagined)
             {
                 int column = Mathf.FloorToInt(AnimationTime * 4f) & 1;
-                if (hit && UsesRetailLayout && _columns > IndexedHitColumn)
+                if (FallenFlame && _columns > SleepColumn)
+                    column = SleepColumn;
+                else if (ShowsCurl && UsesRetailLayout)
+                    column = IndexedSleepStart - 1; // last cel of the skill: the ball
+                else if (hit && UsesRetailLayout && _columns > IndexedHitColumn)
                     column = IndexedHitColumn;
-                else if (_sleeping)
+                else if (_sleeping || resting)
                     column = SleepColumn + (Mathf.FloorToInt(sleepTime * 2f) & 1);
                 else if (!hit && _progress < 1f)
                     column = _casting && _columns > CastStart
                         ? CastColumn()
                         : AttackStart + Mathf.Clamp((int)(_progress * 5f), 0, 4);
+                else if (!hit && BeatsWings(_indexedSpecies))
+                    column = WingFallbackColumn();
                 else if (!hit && _walking)
                     column = WalkStart + Mathf.Clamp((int)(_walkProgress * 5f), 0, 4);
                 else if (!hit && UsesNativeFidgetIdle)
@@ -669,6 +685,8 @@ namespace AzureDreamsReimagined
                     else if (!_walking && _progress >= 1f && _indexedSpecies == 28)
                         worldOffset.y = (1f - Mathf.Cos(AnimationTime * 4f)) * 0.012f;
                 }
+                if (BeatsWings(_indexedSpecies) && !_frogAtlas)
+                    worldOffset.y += WingHeight(!_sleeping && !_defeated, !hit && _progress >= 1f);
                 Vector3 localOffset = transform.parent.InverseTransformVector(worldOffset);
                 transform.localPosition += localOffset - _previousLunge;
                 _previousLunge = localOffset;
@@ -781,8 +799,13 @@ namespace AzureDreamsReimagined
             if (frameCount <= 1) return 0;
             if (action is "attack" or "magic")
                 return Mathf.Clamp(Mathf.FloorToInt(_progress * frameCount), 0, frameCount - 1);
+            if ((action is "idle" or "walk") && BeatsWings(_indexedSpecies))
+                return Mathf.Min(WingCel(_indexedSpecies, AnimationTime), frameCount - 1);
             if (action == "walk")
                 return Mathf.Clamp(Mathf.FloorToInt(_walkProgress * frameCount), 0, frameCount - 1);
+            if (action == "rest") return Mathf.Min(GolemRestCel(RestTicks), frameCount - 1);
+            if (action == "defeated" && _indexedSpecies == ArachneSpecies)
+                return ArachneDefeatCel(AnimationTime - _defeatStartedAt, frameCount);
             if (action == "defeated")
                 return Mathf.Min(Mathf.FloorToInt((AnimationTime - _defeatStartedAt) * CommunityFramesPerSecond),
                     frameCount - 1);

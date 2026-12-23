@@ -221,31 +221,36 @@ namespace AzureDreamsReimagined
         private void DrawOctopusDumplingStall()
         {
             if (!_octopusDumplingStallOpen) return;
-            DrawHudPanel(new Rect(85, 120, 470, 235));
-            CrispLabel(new Rect(103, 136, 320, 24), T("Shin's Octopus Dumplings", "Bolinhos de polvo do Shin"));
+            FlexBegin(T("Shin's Octopus Dumplings", "Bolinhos de polvo do Shin"));
             if (_octopusDumplingConfirm)
             {
-                CrispLabel(new Rect(103, 180, 432, 46), _octopusDumplingFeedback ??
-                    T("Buy Dumplings for 100G?", "Comprar bolinhos por 100G?"));
-                if (CrispButton(new Rect(103, 252, 215, 26), WithInteractHint("Confirm", "Confirmar"))) BuyOctopusDumplings();
-                if (ShopBackButton(new Rect(320, 252, 215, 26)))
+                FlexText(_octopusDumplingFeedback ?? T("Buy Dumplings for 100G?", "Comprar bolinhos por 100G?"));
+                FlexPair(0, WithInteractHint("Confirm", "Confirmar"), FlexBack, null);
+                switch (FlexShow(ShopWindowX, ShopWindowWidth))
                 {
-                    _octopusDumplingConfirm = false;
-                    _octopusDumplingFeedback = null;
+                    case 0: BuyOctopusDumplings(); break;
+                    case FlexBack:
+                        _octopusDumplingConfirm = false;
+                        _octopusDumplingFeedback = null;
+                        break;
                 }
                 return;
             }
 
-            CrispLabel(new Rect(103, 180, 432, 42), _octopusDumplingFeedback ??
+            FlexText(_octopusDumplingFeedback ??
                 T("Delicious Octopus Dumplings. They restore HP and MP in the Tower.",
                     "Deliciosos bolinhos de polvo. Eles recuperam PV e PM na Torre."));
-            if (CrispButton(new Rect(103, 244, 432, 26), T("Dumplings   100G", "Bolinhos de polvo   100G")))
+            FlexButton(0, T("Dumplings   100G", "Bolinhos de polvo   100G"));
+            FlexFooter(false, false);
+            switch (FlexShow(ShopWindowX, ShopWindowWidth))
             {
-                _octopusDumplingConfirm = true;
-                _octopusDumplingFeedback = null;
-                PlayRetailSound(RetailSfx.Confirm);
+                case 0:
+                    _octopusDumplingConfirm = true;
+                    _octopusDumplingFeedback = null;
+                    PlayRetailSound(RetailSfx.Confirm);
+                    break;
+                case FlexBack: CloseOctopusDumplingStall(); break;
             }
-            if (ShopBackButton(new Rect(416, 306, 119, 26))) CloseOctopusDumplingStall();
         }
     }
 }

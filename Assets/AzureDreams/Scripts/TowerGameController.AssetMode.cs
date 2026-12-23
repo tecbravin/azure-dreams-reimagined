@@ -30,6 +30,7 @@ namespace AzureDreamsReimagined
             if (_titlePage == TitlePage.Closed) StartKohActionPreload();
             ReleaseInventorySprite(ref _archmageWandIcon);
             ReleaseMusicBoxInventorySprite();
+            ReleaseGreyPortraits();
             ReleaseDumplingsInventorySprite();
             RefreshRetailSurfaceStyle();
             if (_entranceDoorMaterial) _entranceDoorMaterial.mainTexture = AssetMode.Load<Texture2D>(EntranceResources + "Door");

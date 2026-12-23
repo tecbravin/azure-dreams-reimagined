@@ -5356,7 +5356,7 @@ Bosses/SnowBoss, Movement, SequentialTurns, EnemyTheft, SpeciesActions e ItemEff
 - **HP 700 / MP 500:** não cabem no byte do registro. O HP vive em `CreatureState.Health` (`MonsterMaxHealth(actor)` dá o máximo real; o limite de 34% por golpe vira 238). O MP é 250 com todos os custos pela metade (`ConservedMpCost`).
 - **Três gêneros:** `UnitElement` devolve os três bits; pela fórmula original, qualquer elemento tem vantagem sobre ele. Ao lançar magia usa o elemento da própria magia (`CastElement`). Nos dados extraídos, o Hikewne aparece sem gênero; não foi alterado.
 - Seraphim (subtipos 11 e 12) causa o dobro. Mudança de nível não tem efeito nele.
-- **Turnos** (contam quando ele percebe o Koh): no 5º teleporta 4 casas para trás (menos, se não houver espaço); no seguinte, se o Koh estiver em linha livre, golpe de 30 fixos ou fruta de 40 HP (50% cada; sem ferimento, sempre o golpe); fora de linha, fruta. Lavagem cerebral em familiar à vista até 6 casas: 1 em 4 turnos, acerto do Blume. Magias DeoWall, DeaMirror, Breath, LoGrave e LoBlind: 1 em 2 turnos (`SpellOdds`).
+- **Turnos** (contam quando ele percebe o Koh): no 7º (5º até 22/12) teleporta 4 casas para trás (menos, se não houver espaço); no seguinte, se o Koh estiver em linha livre, golpe de 70 fixos (30 até 22/12) ou fruta de 40 HP (50% cada; sem ferimento, sempre o golpe); fora de linha, fruta. Lavagem cerebral em familiar à vista até 6 casas: 1 em 4 turnos, acerto do Blume. Magias DeoWall, DeaMirror, Breath, LoGrave e LoBlind: 1 em 2 turnos (`SpellOdds`).
 - **Despedida:** `BeldoScene.Farewell`, no fim do turno da derrota: vira para o Koh, ajoelha (`gy_kneel`, só de perfil), fala, e some em 1,8 s. Música MemoriesOfHerosFather durante a cena. Se o Koh cair no mesmo turno não há cena.
 - `Validation/GuyBoss/Validate.cs` (759) passou; a cena não foi vista em partida.
 
@@ -5555,7 +5555,7 @@ KohSpriteView.cs e KohSpriteView.EquipmentHD.cs usam pontos de contato medidos n
 - **Log:** 6 linhas no PC, 3 no celular (`CompactLogLines`).
 - **Segunda torre:** monstros que caçam outros monstros ignoram os da mesma espécie (`CanBeHunted`). Na primeira torre (Tyrant furioso) não muda.
 - **Chefes (ajustes do dono):** Ifrit e Mandara +250 de MP, cada Snowman +60 de HP (`ExtraMp`/`ExtraHealth` em `BossEncounter`). MP acima de 255 não cabe no registro: o chefe guarda metade e paga metade de cada custo (`BossHalfMp` em `ConservedMpCost`, como já era o Guy). HP acima de 255 fica em `_bossMaxHealth` (`MonsterMaxHealth`, usado também no teto de 34% por golpe).
-- **Guy:** o golpe em linha reta virou um avanço até a casa na frente do Koh (`GuyDash`, 0,18 s) e então os 30 de dano; só acontece se ninguém estiver no caminho.
+- **Guy:** o golpe em linha reta virou um avanço até a casa na frente do Koh (`GuyDash`, 0,18 s) e então os 70 de dano fixo; só acontece se ninguém estiver no caminho.
 - **Chefes sempre nascem:** se não sobrar casa livre em sala, `TryFindAnyBossCell` usa qualquer casa livre. Monstros que caçam monstros nunca atacam chefes (`CanBeHunted`).
 - **Atributos dos chefes sem limite de 255** (pedido do dono): `ApplyBossStats` calcula sem teto. ATQ/DEF acima de 255 vão para `ActorRecord.OverflowAttack/OverflowDefense` (novos no Core, fora do registro do PS1, zero para todos os outros; `Combat` soma no poder de ataque e na defesa efetiva; Core reimportado com `Tools/sync_core.py`). HP em `_bossMaxHealth`. MP: o chefe guarda MP ÷ divisor e paga custo ÷ divisor (`BossMpDivisor`, divisor = ⌈MP/255⌉; o Guy cai no mesmo caminho com 2). HP base agora usa o HP da tabela do nível ×3, não mais o byte já limitado. Sorte e agilidade continuam de um byte.
 - **Menu de temperar (Barry):** mesmo layout das páginas de comprar/vender (texto 128–210, linhas a partir de 212, rodapé em 350), com o ícone de maldição e "Voltar" com a dica de cancelar.
@@ -5923,3 +5923,338 @@ Somente auditoria e testes isolados, Console atual limpo, sem build ou envio.
 WebDeferredPlayerBuild.cs assina StreamingAssets em paralelo com a validação do player novo no Quick completo e scripts-only. Aguarda a tarefa mesmo em falha. O recibo v9 inclui o hash de validate_unity_play.cjs separado das ferramentas geradoras. Mudança apenas no validador exige nova validação antes de atualizar o recibo e reutilizar o player. Primeira execução Quick exige recibo novo. O validador usa buffers de 256 KiB para leitura e Gzip e emite aviso com nomes e bytes dos arquivos extras de player na pasta Build, sem excluir arquivos. Scripts-only registra quantidade, bytes, tempo de inventário e limpeza da cópia bruta quando produzida.
 
 Unity recompilou e Console atual sem erros ou avisos. Validation/Publish21/ValidatePlayer9.cjs passou 10 casos, inclusive aviso de 4 arquivos antigos preservados. CacheV9.cs no Editor confirmou que as assinaturas paralelas com e sem dicionário correspondem à sequencial nos 2.445 arquivos da cópia Quick6 (557.938.711 bytes de StreamingAssets já processados). Sem novo build ou publicação. Volume temporário real e economia total só poderão ser medidos na próxima compilação de scripts. Nenhuma mudança no mecanismo de cópia da Unity.
+
+## 2026-12-21 — Auditoria posterior ao Quick v9
+
+- WebDeferredPlayerBuild.QuickPlayer aguarda o scan da saída imediatamente após BuildSettingsKey. Adiar o join até depois de CollectQuickInputs, com finally antes de qualquer gravação. Somente a leitura dos arquivos da saída roda fora do thread do Editor. Testar contenção de disco.
+- Medições isoladas no Editor, sem Refresh ou troca de perfil, em ms. BuildSettingsKey 876/181/187, CollectQuickInputs 956/618/620 para 9958 arquivos, 593 scripts 102/99/85 e 183 mídias 113/51/55. Ganho potencial depende do tempo restante do scan, sem estimativa de tempo total.
+- A chave inclui ProjectSettings/ProjectSettings.asset.before-diag e sete Markdown em Assets fora de Resources e StreamingAssets. Excluir apenas backups identificados e documentação sem dependência do player ou dos geradores. Manter arquivos usados pelo processo e assinaturas de dependências.
+- MediaMatches em QuickPlayer retorna o relatório de sucesso sem recibo se alguma mídia divergir. Informar qual arquivo divergiu e impedir seleção automática se mídia obrigatória estiver faltando ou for inválida. Teste byte a byte nas 183 mídias avulsas da cópia publicada Quick6 encontrou zero divergências.
+- Nenhum recibo v9 encontrado. Sem nova build, publicação ou alteração no pipeline. Console atual sem erros ou avisos.
+
+## 2026-12-21 — Quick v9, entradas e validação das mídias
+WebDeferredPlayerBuild.cs aguarda o scan da saída após coletar as entradas no thread principal. Exclui da assinatura apenas sete notas por caminho e ProjectSettings.asset.before-diag. VerifyMedia agora lança InvalidDataException com o caminho antes do recibo e da seleção automática de uma saída inválida. Atualização incremental com divergência tenta Full.
+Unity recompilou e Console atual sem erros ou avisos. Validation/Publish21/Inputs.cs passou na cópia Quick6 com 183 mídias, três falhas simuladas em memória e sete notas fora das dependências de 3748 raízes. Configurações 965 ms e coleta 580 ms em uma execução isolada. Sem build completa, Play ou envio. A mudança de chave pode exigir uma primeira build completa. Medir o tempo total em duas execuções seguintes do Quick.
+
+## 2026-12-21 — Auditoria das leituras do Quick v9
+Cinco rodadas isoladas no Editor sobre a cópia de validação Quick6. Medianas em ms. Mesmas assinaturas em todas as comparações. Ensaios em Validation/Publish21/ReadGroups.cs e MetaGroups.cs.
+- CollectQuickInputs, 2594 metadados de imagens e HD. ScanOrderedFiles com limite 4 levou 279 ms e com limite 8 levou 174 ms. Preferir o limite 8 apenas para lotes grandes de arquivos pequenos. O ensaio de dependências de 9365 caminhos levou 33 ms. Sobrepor essa fase ao lote de 8 levou 178 ms em conjunto. Evitar cache persistente de dependências.
+- QuickPlayer, assinaturas dos scripts, mídias e player em série 164 ms, concorrentes 100 ms. Só iniciar a leitura do player com recibo elegível e entradas compatíveis. Aguardar todas as tarefas inclusive em exceção e conferir contenção com disco frio.
+- TryRefreshMedia ainda lê a saída toda após trocar uma mídia e depois relê fontes. A cópia tem 557938711 bytes em 2445 arquivos e as mídias de entrada somam 133 MiB. Avaliar leituras concorrentes mantendo verificação integral, sem presumir integridade por data ou tamanho. Ganho não medido.
+Sem alteração no pipeline, build ou envio. Medir tempo completo antes de projetar ganho conjunto.
+
+## 2026-12-21 — Leituras paralelas do Quick implementadas
+WebDeferredPlayerBuild.cs permite até oito leitores em grandes lotes de metadados pequenos. ReadSignatures aguarda todos os grupos mesmo em falha. Scripts e mídias são lidos junto do player quando elegível. Após troca de mídia avulsa, confere fontes e saída em paralelo antes do recibo. Formato v9 mantido.
+Validation/Publish21/ParallelReads.cs no Unity, cinco pares com assinaturas idênticas, medianas em ms para 2594 metadados 284→181, 593 scripts + 183 mídias + player 173→142, saída + fontes 425→377. Teste de falha aguardou o leitor restante. RefreshParallel.cs substituiu mídia em pasta isolada e recusou chave divergente sem deixar recibo. Compile e Console atual sem erros ou avisos. Sem build completa ou publicação.
+
+## 2026-12-21 — Auditoria da preparação HD
+Validation/Publish21/PreflightBench.cjs distribuiu os candidatos reais de repack_webgl_hd_textures.cjs entre quatro grupos. 741 entradas elegíveis e 722 acertos por execução com cache aquecido. Medianas de cinco pares 503→232 ms. Com cache isolado vazio 7450→3865 ms, uma execução por modo, sem limpar cache do sistema operacional. Priorizar quatro leitores com fila limitada, aguardar todos em falha e preservar diagnóstico por arquivo. A checagem pode coincidir com a dos bundles.
+A versão do cache de compressão inclui main.toString(). Separar a lógica de orquestração das funções que geram bytes para evitar invalidar texturas com ajustes de agendamento. Manter os parâmetros e funções relevantes na assinatura e testar invalidação. Ganho não medido.
+Validation/Publish21/ImageBench.cjs, cinco pares após aquecimento, manter canônicos de dedupe_webgl_media.cjs em memória economizou 19 ms (269→250 ms) por cerca de 4 MiB de buffers acumulados. Contagens iguais de aliases 55 e 92. Baixa prioridade. Sem alteração de produção, build ou publicação.
+
+## 2026-12-21 — Otimizações HD implementadas
+Tools/repack_webgl_hd_textures.cjs usa quatro leitores compartilhando a fila, para de distribuir trabalho em falha e espera os leitores. check-v3 e pack-v3 separam validação e compressão do agendamento. Primeira execução renova os caches. Tools/dedupe_webgl_media.cjs mantém até 8 MiB de PNGs por grupo, com releitura acima do limite e comparação byte a byte.
+Pré-validação real de 722 atlas em 3838 ms e 419 ms com 722 acertos. Validation/Publish21/HDRegression.cjs com os backups repack e media de id 9cdd70f7-2535-47be-981c-88bc196c01c6 em ~/edits/orig, amostra de 16 entradas e decodificadores simulados. 643 saídas idênticas, 26 acertos incluindo 12 deltas após mudar concorrência, zero após alterar qualidade Brotli, atlas inválido rejeitado pelo nome. Node syntax e diff-check passaram. Unity atualizado e Console sem erros ou avisos. Sem build WebGL completa ou upload.
+
+## 2026-12-21 — Exportar / importar saves
+TowerGameController.Settings e SaveTransfer oferecem transferência acima de Voltar à tela de título, inclusive em Opções no título. Cada JSON AzureDreamsReimagined/1 leva um checkpoint com verificação de integridade. Progresso automático convertido para checkpoint de cidade, importação nos seis espaços com confirmação para substituir e atualização imediata de Continuar. SaveFilePicker e Receiver + jslib WebGL, painéis do Editor, diálogo Windows e AzureSave.json em persistentDataPath nos outros players nativos (não sobrescreve). Até 1 MiB por arquivo. Unity compilou e Console atual limpo. Validation/SaveTransfer/RoundTrip.cs passou no Editor, simulação Node da ponte WebGL passou. Sem Play, gravação em PlayerPrefs, build, publicação ou teste dos seletores em dispositivo. Verificar download, importação e Continuar no Unity Play.
+
+## 2026-12-21 — Fazendeiro da praça
+FountainTownspeople.cs exige fonte construída e WindmillQuestCompleteFlag (5216) para criar center_jacof. Regra pedida pelo dono. Compilação limpa e quatro combinações da condição isolada com flags em memória passaram. Sem Play ou gravação de saves.
+
+## 2026-12-22 — Monster Hut, colar azul e queda do Flame (Claude)
+- **Monster Hut:** os familiares guardados nasciam com a direção padrão (−Z), que na câmera da cidade (yaw 180) é de costas. `RefreshHutMonsters` (KohHome.cs) agora os vira para +Z, para baixo na tela, inclusive o Kewne.
+- **Dar item só com o colar azul:** a opção aparece com qualquer familiar azul vivo (antes só arma de Troll). `OpenGiveRecipientPicker` (GiveFamiliar.cs) lia o nome do familiar vermelho inexistente e lançava NullReferenceException; agora só o inclui se houver `_familiarDefinition`.
+- **Derrota do Flame** (iniciada em 21/12): fogo apaga, armadura cai e some no fim (0,83 s), conferida em Classic e HD.
+- `Validation/HutFacing22/Validate.cs` PASS 14 no Editor parado. Não visto em partida.
+
+## 2026-12-22 — Areia, Oleem, Cristal de Água, minimapa, Kung Fu e ritmo com veneno (Claude)
+- **Kung Fu:** Varinha de madeira com Escudo de couro também dá o bônus (`ActiveEquipmentSet`); livro da biblioteca atualizado nos 5 idiomas.
+- **Andar devagar:** a caminhada com só monstros distantes não era acelerada quando havia um monstro rápido (Picket, Quick) em qualquer lugar do andar: 143 → 95 ms por passo. Veneno em monstro fora da vista tira a vida sem faíscas, tremor de câmera nem linha no log. Nenhum estado deixado pelo veneno foi achado; o relato não foi reproduzido por inteiro (`Validation/PoisonPace`).
+- **Areia vermelha/azul na torre** (`TowerGameController.Sand.cs`, `KohSpriteView.SandPose.cs`, `Tools/extract_koh_sand_pose.py`): ação 0x2E do original (`advance_direction_gated_actor_action`). Koh vira para a câmera 45° por tick, faz o floreio (grupo 214 a partir do quadro 2) ou ergue o escudo (179), e a espiral de `update_radial_effect`/`update_spiral_effect` dura 60 ticks a 30/s com o som 0x600. O equipamento melhora no fim. Arma e escudo são as partes originais de cada quadro. Areia branca usa o som 0x80F. Adaptação: Koh volta à direção anterior no fim.
+- No Redesigned a pose usa o braço erguido da folha `lift` até existir `Reimagined/Tower/KohActionsHD/sand.png` (ver HANDOFF).
+- **Oleem arremessado:** a animação agora toca também no Clássico (antes o monstro sumia sem ela), e o Barong não engole mais a fruta (pedido do dono). Chefes continuam imunes. `Validation/OleemThrow` (30 arremessos).
+- **Cristal de Água** recupera todos os PV do Koh (regra do dono; antes só curava status dele).
+- **Minimapa recolhido:** mostra uma janela em volta do Koh com casas 30% maiores (`SidebarMapZoom`); o mapa aberto mostra o andar inteiro. Koh e elevador em cor cheia, sem contorno (o contorno preto saiu a pedido do dono). Marcador novo deve usar `TryMapPoint`.
+- **Koh dormindo ou paralisado:** familiares ativos atacam qualquer inimigo a até 1 casa dele, seja qual for a ordem, inclusive Esperar (`TryDefendHelplessKoh`). Não vale para sapo, confuso ou cego.
+- `Validation/SandUse`: `Checks.cs` 25, `render.png`; `Validation/MinimapWindow/preview.png`. Não visto em partida. `Validation/PartyWalking` falha no primeiro caso (o familiar azul não anda), num trecho que estas mudanças não tocam; não investigado.
+
+## 2026-12-22 — Monstros passeando entre salas, arremessos e aviso d3d12 (Claude)
+- **Passeio dos monstros que não viram Koh** (`ActorAI.cs`): as saídas de sala do original são a casa **de fora** (`pick_relative_room_edge_point`); o port mirava a última casa de dentro e, ao chegar, escolhia outra porta da mesma sala. O teste de piso da rota agora considera a altura (`IsFloorFor`). Guarda do remake: depois de 24 turnos rumo à mesma porta, usa o caminho mais curto (`PathHeading`). Familiares perdidos usam a mesma rota. `Validation/EnemyWander`, 94 monstros por 300 turnos: 87 → 0 que nunca saíam da sala, 1,1 → 5,2 salas visitadas em média.
+- **Arremesso** (`Lift.cs`): item arremessado sempre sai da mão. Unidade a 1 casa é atingida sempre que um golpe a alcançaria (antes um obstáculo no arco ou canto baixo na diagonal deixava o item na mão ou aos pés do Koh; causa provável do Oleem no Troll vizinho: em andares reais a regra antiga barrava 32 de 1.147 arremessos, a nova nenhum; `Validation/OleemThrow/RealFloors.cs`).
+- **Regra do dono:** erva ou fruta arremessada sempre faz efeito em quem acerta, mesmo curando o inimigo; monstro não a recusa. Exceções mantidas: chefes (Roche, Oleem), Roche sem lugar para o ovo e Barong, que engole tudo menos Oleem. `Validation/OleemThrow/Throws.cs` 106.
+- **"d3d12: Attempting to bind a NULL or empty texture":** o aquecimento de shaders desenhava as fontes OpenDyslexic antes do primeiro caractere (atlas 0x0). Agora são puladas.
+- Testes desatualizados por mudanças de 16–17/12: `MonsterAiParity` (Barong pode devolver a fruta 2/9) e `ItemParity` (`ApplyMedicinalHerb`).
+- **Desempenho dos arquivos novos:** a espiral da areia só refaz a malha quando anda (30 Hz) ou a câmera gira (~115 µs → 0,4 µs nos demais quadros, Editor), e as folhas de arma/escudo da pose não ficam presas na memória. A rota dos monstros custa 3 µs por monstro por turno (pior caso 0,16 ms). `Validation/SandUse/Cost.cs`. Transferência de saves só trabalha com o menu aberto.
+
+## 2026-12-22 — Areia HD, caminhada dos familiares, Flame e colar azul
+KohActionsHD/sand.png e meta novo, oito poses ImageGen montadas com cabeça da locomocão HD, equipamento separado. KohSpriteView.SandPose ajusta encaixes HD e descarte no Editor. Validation/SandUse/Render.cs passou nas quatro combinações de espada e escudo nos dois estilos. ActorLocomotionView, Movement, MonsterTurnSpriteView e KewneSpriteView usam ciclo visual de 0,55 s nos dois colares com tolerância de 85 ms entre passos. Valores visuais escolhidos para o remake. MonsterDefeatPresenter e MonsterTurnSpriteView (FlameFire e Reimagined) apagam fogo, derrubam armadura e esmaecem. ItemCommands usa GiveRecipientAvailable no azul, GiveFamiliar já protege o nome ausente. Editor parado passou 69 amostras Flame (64 HD e 5 movimento Classic), fase de passos e seleção vazia/azul/derrotado. Unity compilou e Console atual sem erros. Sem Play, build ou saves. Conferir ritmo em partida.
+
+## 2026-12-22 — Build e publicação mais rápidos (Claude)
+- **Publicar pelo menu `Azure Dreams > WebGL > Unity Play`** (saída em `Builds/WebGL/Release` ou `Quick`, já selecionada na janela Publish). O caminho normal da Unity (`Master_WebGL`) levou 811 s: 643 s só de Brotli do `.data`.
+- `Release` usa Gzip (Brotli só reduzia ~2% do `.data`). `Release` e `Quick` desligam, só durante o build, o diagnóstico de 4/12 que continua em `ProjectSettings` (stack trace completo e símbolos embutidos): exceções `FullWithoutStacktrace`, símbolos `Off`. Para diagnosticar um erro no navegador, usar o build normal da Unity.
+- Corrigido: a Unity gravava os valores temporários em `ProjectSettings.asset`; o menu agora salva os restaurados no fim (`AssetDatabase.SaveAssets`).
+- Medido: Release do zero 451 s (link 159 s), repetido 23 s; Quick primeiro 147 s, sem mudança 1 s. WASM 72 → 45 MB sem compressão. Release aberto no Chrome até a escolha de estilo, sem erros no console. Não medido: rebuild após mudança real de código.
+- Zip do Publish: 6 s. O envio (~720 MB) depende da rede.
+
+### 2026-12-22 — Porta da torre HD
+Resources/Reimagined/Tower/Entrance/{Door,IconGlow,Portal}.png por ImageGen. TowerGameController.Entrance.cs reúne os seis símbolos no cristal, pulso no som e passagem livre. TowerEntrancePortal.shader gira o vórtice com tempo local. Criação artística, Classic preservado. Prévia estática Validation/GateHD22.png, Roslyn, diff e 2251 amostras de UV/tempo OK. Editor ocupado com Incremental Player Build, recompile e script eval expiraram. Conferir shader e sequência depois do build. Sem Play.
+Atualização após build: unity recompile up_to_date 0/0, script eval PASS três resoluções e shader sem erro com _GateTime.
+
+### 2026-12-22 — Saída do familiar da mochila HD
+SummoningLightHD.png.meta mantém 1024x712 (antes 1024x512 e fallback Classic). TowerGameController.Summoning.cs separa mochila e feixe, anima núcleo, pulso e pouso. SummoningJump.cs compartilha arco com a trilha opcional. Entrance.cs compartilha o sprite de brilho. Ritmo mantido. Editor isolado 366 amostras com/sem partículas, compile e Console 0/0. Sem Play ou WebGL.
+
+## 2026-12-22 — Desempenho medido no navegador (Claude)
+- **Método:** build Release aberto no Chrome isolado, com medidor por quadro e CPU limitada em 6x (`Validation/WebPerf22`: `Serve.cjs`, `Control.cjs`, `inject.js`, `lib.txt`; `unity.SendMessage("Tower Game Controller", método)` entra na torre etc.). As teclas de debug só existem no Editor.
+- **Cidade (`TownSurfaceCulling.cs`):** a malha capturada era desenhada inteira. O renderer continua dono da malha, dos materiais e dos property blocks (fica com `forceRenderingOff`), e só as superfícies visíveis são submetidas com `Graphics.RenderMesh`. Desenhos por quadro 150 → 79, CPU -20%; com CPU 6x mais lenta, 31 → 1 quadros acima de 33 ms. Tem de ser o último passo de `BuildTownMap`. Imagem igual (`Validation/SceneDraws/CullingHd.cs`/`CullingClassic.cs`; só água e vento diferem). `ToggleTownSurfaceCulling` serve para comparar no navegador.
+- **Abertura:** o Unity Play não envia `Content-Encoding`, então o carregador da Unity descomprimia em JavaScript. `UseNativeGzip` (`WebDeferredPlayerBuild.cs`) faz o carregador usar `DecompressionStream`, com o método antigo de reserva: ~3,5 → 1,9 s até o jogo iniciar (arquivos locais, PC). Se a Unity mudar o carregador, o menu avisa e mantém o método lento.
+- **`boot_shared` (42 MB)** baixa durante a abertura, não depois de "Novo jogo". Entraram nele móveis, papéis de parede e banho da casa do Koh e os Nyuels da corrida ("Novo jogo" e "Continuar" já esperam esse pacote).
+- **Pacote inicial (pedido do dono):** estrada de blocos e exterior do templo, restaurante, casa dos Rhodes, casas genéricas e blacksmith (43 atlas, 16,4 MB) em `BaseGameData` (`Tools/embed_town_exteriors.py`). NPCs, grama, árvores, arbustos e vasos já estavam. Os interiores continuam em streaming. `.data`: 174 → 171 MB.
+- **Assets em pacote web não aparecem em `Resources.Load`:** usar `AssetMode.Load`. As folhas autorais de Cyclone/Noise (Clássico) não eram achadas no navegador por isso.
+- Botões de toque somem durante a conversa do Kewne na torre. Última linha da escolha de estilo não é mais cortada.
+- **Medido e sem necessidade de mudança:** torre 62–78 desenhos, ~60 fps com CPU 6x mais lenta; trocar de andar 13–20 ms (6x: ~150 ms, uma vez).
+
+### 2026-12-22 — Koh montado HD
+KohSpriteView.cs e TowerGameController.AuraBike.cs ancoram o piloto HD ao contato da moto e restauram sortingOrder ao desmontar. rider.png ImageGen com joelhos dobrados e abertura no centro para o farol. Poses fixas por direção, vibração da moto. Não regenerar pelo antigo build_koh_bag_bike_hd.py sem preservar rider.png. Clássico intacto. Validation/AuraSeat22.png montagem, Editor 8 direções e ordem restaurada, JSON ambos os clips, compile e Console limpos. Sem Play ou WebGL. Posições por ajuste visual, luvas aproximadas.
+2026-12-22 — Aura Bike HD norte: pivô Y 81→92 nos quadros 12/13 em KohSpriteView.ActionsHD.cs. Validation/AuraSeatNorth.png antes/depois, 8 direções e compile no Editor OK, sem Play.
+
+## 2026-12-22 — Textos cortados em janelas pequenas: mini flex e auditoria (Claude)
+- **Causa:** a fonte de 16 precisa de 28 px por linha, e várias janelas tinham linhas de 24–26 e caixas de texto de altura fixa; no tamanho mínimo o texto era cortado.
+- **`TowerGameController.FlexWindow.cs`:** coluna que mede o conteúdo e dimensiona a moldura (`FlexBegin`, `FlexText`, `FlexButton`, `FlexPair`, `FlexFooter`, `FlexShow` devolve o id clicado). Usado no ferreiro/hospital/Wreath, temperar, loja geral, bolinhos, voltar ao título e exportar/importar saves. **Janela nova de menu: usar isto, não retângulos fixos.** Escolha de estilo, novo jogo e aviso de download também medem o texto.
+- **Rede central (`CrispText.cs`, `GrowToText`):** linha um pouco menor que a fonte cresce em volta do texto em vez de raspar as letras. Só para não perder palavras o texto pode descer de 16 até 12 (`LastResortTextSize`).
+- Configurações: a coluna dos rótulos usa até 290 px onde há espaço.
+- **Auditoria:** `bash Validation/TextFit/run.sh` (Editor parado) desenha 61 janelas em 5 idiomas, com fonte de PC e de celular, e lista o que não cabe (`TextFitProbe`, só no Editor). 0 cortados em 2.888 textos em 16:9.
+- UI Toolkit (flexbox da Unity) foi avaliado e não adotado: exigiria refazer todo o HUD, que é IMGUI.
+
+## 2026-12-22 — Grama HD de Monsbaya
+Meadow.png (ImageGen, Vegetation, base, DXT1 1024 Mirror) em TownCaptured.shader/TownGroundDetail.cginc, RetailTown e Construction. Amostragem contínua de 10 tiles com deslocamento orgânico só no gramado HD. Preview isolado 12×8 com page_13_clut_30145 em Validation/Grass22.png. Unity compilou. Sem Play ou build WebGL.
+
+## 2026-12-22 — Teclado de letras para nomes com o controle (Claude)
+- `TowerGameController.NameKeyboard.cs`: com o controle em uso (`_usingGamepad`), as três telas de nome (Koh no prólogo, Kewne no portão, apelido do familiar) abrem um teclado na tela. Analógico/direcional movem, Confirmar digita, Cancelar apaga (segurar repete), botão de cima = espaço, da esquerda = maiúsculas/minúsculas, Start = confirmar. O apelido tem também a tecla Cancelar.
+- Edita o mesmo rascunho do campo normal: usar teclado, mouse ou toque fecha as letras e devolve o campo com o texto. Tem os acentos dos 5 idiomas; limites iguais (12 para Koh, 24 para os outros).
+- Enquanto está aberto, Start não abre Configurações e segurar Cancelar não pula a cena. Tela nova que peça nome: incluir em `EditedName` e chamar `HandleNameKeyboard()` antes da entrada dela.
+- `Validation/NameKeyboard`: `Validate.cs` (controle virtual, 17) e `Preview.cs` (imagens). Não testado em partida.
+
+## 2026-12-22 — Casa genérica HD e calçamento
+TownGroundLight em RetailTown e Construction cobre page_10_clut_30146 e sombras 74/30155 e 77/30155,30153 na projeção TownGroundDetail. Atlas ImageGen exec-e9250e1c registrado nos BC1 base 879272db, e9308071 e d5945d63 (page8 29955/7/6), blocos locais mips0..5. Backup ~/edits/orig/House22. Unity compile e previews isolados Validation/HouseFront22.png e House22.png na malha de (112,98), sem porta móvel. Sem Play/build.
+
+## 2026-12-22 — Porta e duas janelas da casa HD
+CarpenterFenceUv.MapResidenceWalls conserva uma janela de cada lado da porta e remapeia as outras para reboco do atlas e9308071. TownHouseDoor, TowerGameController.RetailTown e TownExteriorArtView usam a folha compartilhada ArchedResidence nas dez entradas residenciais com arco HD. Perfil ajustado visualmente, dobradiça e colisão preservadas. Prévia isolada da malha em Validation/DoorFront22.png. Unity compilou e Console atual sem erros ou avisos. Sem partida ou build WebGL.
+
+## 2026-12-22 — Arcos abertos e zoom do portão HD
+CarpenterFenceUv completa os cantos de dez vãos residenciais com uma malha conjunta (260 vértices), continuando a pedra de 29957. TownHouseDoor acompanha a curva. Validation/ArchOpen22.png e ArchClosed22.png conferidas em render isolado. Door.png.meta de Reimagined/Tower/Entrance com 12 mips, trilinear e aniso 4. Hipótese de cintilação por subamostragem. Blit GPU 160x240 com escala UV 1→0,998, variação absoluta média RGB 3,758 sem mip vs 1,316 com mip. Compilação e Console atual limpos. Sem partida ou WebGL.
+
+## 2026-12-22 — Som espacial e eco da torre (Claude)
+- **Medido** (`Validation/AudioReview/measure.py`): músicas já são estéreo e no mesmo volume; quase todos os efeitos são mono e tocavam no centro, sem eco.
+- **`TowerGameController.SpatialSound.cs`:** `PlayRetailSound(som, at: posição)` e `PlayTrapSound(cue, posição)` fazem o efeito sair do lado da tela onde aconteceu (golpes, ataques, magias de monstros, críticos, derrotas, esquivas, armadilhas). Sem posição = centro e seco (menus). PC usa `panStereo`; a Unity não tem pan no navegador, então lá a voz é um som 3D em volta do ouvinte, com volume compensado.
+- **Eco da torre (só Redesigned, não é do original):** `Tools/build_tower_room_tails.py` gera um arquivo só com o eco para cada efeito (`Reimagined/Sfx/TowerRoom`, 33, 637 KB), tocado junto do original intacto. Pré-gravado porque o navegador não tem reverb. `Trap817/818` já têm o reverb da SPU. Rodar de novo se um efeito mudar.
+- Opção "Som espacial" nas Configurações (`ad_settings_spatial_sound`, ligada).
+- **Avaliado e não feito:** reforço de grave (músicas já têm grave forte; mexer nelas no navegador exigiria tirá-las do `<audio>`) e surround 5.1 (não há material com esses canais; a saída do jogo é estéreo).
+
+## 2026-12-22 — Areia além da muralha
+TowerGameController.RetailTown.ExtendTownSand e TownCaptured.shader continuam o tile page_11_clut_28674 por 384 unidades, com seis faixas sem colisão e declives junto ao penhasco. Prévia isolada da malha importada, FOV40 distância17,1 pitch35 em 920x400, zero pixels de fundo nos quatro cantos Validation/SandCorner220..3.png. Sem Play ou WebGL.
+
+## 2026-12-22 — Janela arqueada da Cherrl
+TowerGameController.CherrlFacade.BuildCherrlCasement usa o recorte da janela genérica page_8_clut_29957, com fundo e moldura em arco, folha de treliça aberta a 128 graus para fora com pivô lateral fixo. Âncora e evento preservados. Prévia isolada Validation/ChWindow22.png e ChWall22.png com pose cheril_window e parede, pose cheril_bed também verificada no vão. Compilação e Console limpos. Sem Play/WebGL.
+
+## 2026-12-22 — Gradiente de perigo
+TowerGameController.CombatOutcomes.cs usa duas rampas quadráticas reutilizadas nas quatro bordas, liberadas em FloorMesh.cs. Profundidade de 16% do lado menor, opacidade pulsante 15–47%, mesmo limite e opção. Unity compilou e leitura GPU isolada das duas rampas passou. Sem Play/WebGL.
+
+## 2026-12-22 — Sons de magia originais, ambiente, transição de músicas e vento na cidade (Claude)
+- **Impacto das magias (`TowerGameController.SpellSound.cs`, `Tools/extract_spell_sounds.py`):** no PS1 cada magia toca uma gravação do CD (`spell_audio_cues`, DUNGEON.BIN 0x800DD918 → `STR/MERGE.STR`, áudio XA; as misturas têm tabela própria, índice 52 + magia). As 66 gravações foram cortadas no trecho mais forte (até 1,6 s) e tocam na hora do impacto, nos dois estilos. O corte é nosso: no original o som dura a animação toda. Ficam em `Resources/Tower/Spells` (vão no pacote da torre). Magia nova: preencher `SpellCue.Sound`.
+- **Ambiente (`TowerGameController.AmbientSound.cs`, `Tools/build_ambience.py`), só Redesigned, sintetizado (não existe no original):** vento e braseiros na torre; rio/lago, fonte, brisa e pássaros pousados na cidade. Segue o volume dos efeitos. Loops em PCM cru (`.bytes`) porque o navegador deixa folga na emenda de áudio comprimido.
+- **Músicas:** a antiga some em 0,6 s e a nova entra em 0,5 s (`Music.cs`, `AzureBgm.jslib`). No iPhone a troca continua direta: o Safari ignora mudanças de volume. Durante a troca, `_oldMusic` é a faixa que está saindo.
+- **Variação:** golpes, ataques, arremessos, saltos e passos na água variam até 4% no tom (`VariesInPitch`), só Redesigned.
+- **Som espacial:** completado para teleportes, bloco de gelo, soco do Golem, chefes, arremesso, comer, invocar e bomba. Sem posição de propósito: menus, tremor do andar inteiro.
+- **Vento (`TowerGameController.TownWind.cs`, `TownLeaf.shader`), só Redesigned e com Partículas ligada:** folhas e riscos de ar nas mesmas rajadas que já balançam as árvores (`TownGust`).
+- `Validation/AmbienceWind`: `Validate.cs` (29), `music.cjs` (11, executa o jslib real), `Render.cs`. Nada ouvido nem visto em partida.
+
+## 2026-12-22 — Tutorial pulado: erva e ovo na entrada (Claude)
+- `TowerGameController.SkipTutorialGear.cs`: além da espada e do escudo de cobre, a sala de entrada do 1º andar recebe a Erva Medicinal (param 20) e o ovo de Pulunpa (calor 80) do andar do tutorial. Item igual gerado em outro ponto do andar é movido, não duplicado. `Validation/SkipTutorialGear` PASS (16 andares); não visto em partida.
+
+## 2026-12-22 — Nyuel preto com veneno e lentidão; espada e varinha mais visíveis no chão (Claude)
+- **Nyuel chefe (50º da segunda torre, pedido do dono):** o golpe comum que acerta envenena e a investida que acerta deixa lento, com 60% de chance (`NyuelStatusPercent`), por 8 turnos (`QueueNyuelStatus`, `NyuelBoss.cs`). Valem imunidades, resistência e esquiva. Nyuel comum não muda. `Validation/BossMoves3/Status.cs` (7).
+- **Ícones do chão:** só no Redesigned, espadas e varinhas 25% maiores (`GroundItemIconView`) e com contorno claro fino (`Tools/outline_ground_icons.py`, originais em `../Old Files/GroundItems - sem contorno`). Inventário não muda.
+- `Validation/SequentialTurns/Smoke.cs` está desatualizado: ele mesmo apaga as mensagens de dano no meio do turno.
+
+## 2026-12-22 — Witcher e Escudo Caça-Demônios (Claude)
+- Cegueira do conjunto Witcher: 4 turnos exatos (antes caía na regra geral de 20) e não encurta nem renova uma cegueira já ativa. Golpe em linha do Guy: 70 fixos, no máximo 1 vez a cada 8 turnos (`GuyRetreatEvery` 7: teleporte no 7º, golpe ou fruta no 8º; antes 5º e 6º).
+- Escudo Caça-Demônios conferido (`Validation/DemonHunterShield/Check.cs`): magia causa 70%. O bloco de gelo do Glacier (`HitWithProjectile`) ignora os efeitos de escudo; lava do Ifrit e golpe do Guy são fixos.
+
+## 2026-12-22 — Revisão da fila de arte
+Conferência de arquivos: 101/101 bancos HD de moradores com bytes na base, 51/51 JSONs de monstros HD com textura correspondente. ArtGenerationPending e SharedVramEffects revisados. GolemRocketPunch tem apenas atlas comum e UBoatPuddleView usa primitivas, ambos candidatos opcionais. Recorte de Koh na margem segue aberto. Sem testar partida, WebGL ou cada pose. Console sem falha de compilação, erros prévios de Destroy em Edit Mode observados em BuildRetailBackdrop.
+
+## 2026-12-22 — Seeding: jogo com regras e código compartilhável (Claude)
+- Pedido em `Documentation/Seed.txt` (texto do dono + decisões). Configurações → Seeding cria um código com 46 opções; "Novo jogo" pergunta se quer digitar um código, usar um salvo ou jogar normal. Um save guarda o código em `seed.code`.
+- **Arquivos:** `SeedRules.cs` (opções, código, seeds salvos), `TowerGameController.SeedMenu.cs`, `SeedTexts.cs` (5 idiomas) e `SeedGame.cs` (o que cada opção faz). Sem seed: `Validation/Seeding/Floors.cs` (andares 3–39, duas vezes) e `Validation/TurnCost/Trace.cs` (400 turnos) deram o mesmo resultado com o código de antes e o novo; magias, chefes, arremessos e fusão passaram nos testes que já existiam. Desatualizados por mudanças de 19–20/12: `SecondTowerMonsters` e `TowerArrival/Validate` e `Sequence`.
+- **Códigos antigos nunca podem deixar de valer:** opção nova entra logo antes de `Count`; não reordenar, remover, mudar o padrão nem o significado de um valor. Também não mudar as listas de sorteio de `SeedGame.cs` (espécies, magias, itens iniciais) nem `SeedSalt`. `Golden.cs` confere os códigos de `Documentation/SeedCodes.golden.txt`, que só recebe linhas novas. Um código que usa opção de versão mais nova é recusado na antiga.
+- **Escolhas do agente:** "ameaças maiores" (não antes do 4º andar, nível 25% menor) = Dragon, Ifrit, Grineut, Saber, Ashra, Battnel, Death, Univern, Metal, Killer, Glacier, Tyrant, Golem, Maximum; quem se cura não aparece antes do 6º. Taxa 1 de monstros = um terço (nunca zero); de itens e armadilhas = nenhum. Barong continua nos andares dele.
+- **Sobrevivência:** o 1º andar vira um salão com ~60 itens (`CreateSurvivalHall`), inclusive os itens de missão que faltarem; nos outros andares nada aparece no chão. O tutorial não acontece.
+- **Elevador portátil** (tipo 12, id 16): sobe um andar; arremessado, o monstro some (chefes não).
+- **Ferreiro completo:** vende todas as espadas, escudos e bolas que não vendia, pelo dobro do que as lojas pagam (Seraphim 50.000 G).
+- **Torre por seed:** o andar depende do seed, do andar e do número da visita (`seed.visits`); o que acontece depois de chegar continua aleatório.
+- `Validation/Seeding`: `Code.cs`, `Golden.cs`, `Rules.cs` (cada opção em andares reais), `Hall.cs` (`hall.png`), `make_preview.py` (menu nos 5 idiomas). Nada visto em partida.
+
+## 2026-12-22 — U-Boat submerso HD
+UBoatPuddleView.cs + Resources/Shaders/UBoatSubmerged.shader. Malha curva azul e lente turquesa inspiradas em ArtExperiments/UBoatHD/FullSheet-v1/raw/idle.png. Giro, flutuação e poça animada são adaptações HD. Classic preservado. Unity compilou, duas malhas em Validation/UBoatSubmerged/preview.png, ShaderHasError=false. Sem Play/WebGL.
+
+## 2026-12-22 — Soco HD do Golem
+GolemRocketPunchView aceita também atlas HD 512x512 com 16 desenhos em rotação, centralizados no rastro, 384 PPU e opacidade cheia. Adaptação gráfica inspirada no idle HD e no aro vermelho clássico. Recursos em Reimagined/Monsters/NativeEffects. ArtExperiments/GolemPunchHD/Bake.ps1 e Validate.cs, 37 checks por estilo no Editor parado, Console atual limpo. Sem Play/WebGL.
+
+## 2026-12-22 — Margem do rio
+TowerGameController.StreamWading.cs usa a grade arredondada para localizar triângulos e testa os pés de Koh em XZ com altura interpolada antes de recortar ou tocar passos. Grade de som ambiente e exceções da fonte, pedras e pontes preservadas. Validation/RiverBank/Validate.cs passou 760 verificações com malha sintética no Editor, incluindo diagonais, limites, altura e reconstrução. Compilação e Console atual limpos. Sem Play ou reprodução no navegador.
+
+## 2026-12-22 — Som do vento em 20% do tempo (Claude)
+- `WindSoundLevel` (`TowerGameController.AmbientSound.cs`): o vento da torre e a brisa da cidade tocavam sem parar; agora soam ~7 s a cada ~36 s, no pico de uma rajada sim, outra não (`TownGustPhase`, a mesma das folhas). Volume máximo igual. Não ouvido em partida.
+- Timbre refeito (`moving_wind`, `Tools/build_ambience.py TowerWind Breeze`): a rajada fica mais aguda ao crescer, com turbulência; assobio oco na torre, folhas na cidade. Cada rajada começa num ponto diferente do loop. Anterior em `Validation/AmbienceWind/Before`.
+- Os loops de ambiente são criados ao montar a cidade/torre, atrás do fade, e os da outra área são liberados (`PrepareAmbientSound`); antes o vento era decodificado na primeira rajada, no meio do jogo. Custo: `Validation/AmbienceWind/Cost.cs`.
+
+## 2026-12-22 — Voz do gato caçador (Claude)
+- `Tools/build_cat_sounds.py` recorta gravações reais CC0 do Freesound (fontes e licenças em `../_Redesigned assets/SFX/critters`) para `Resources/Sfx/Critters` (não existe no original; toca nos dois estilos). `TownCatAndBirds` mia quando o Koh chega a 6 casas (de novo só depois que ele se afasta), rosna ao agachar, solta um trinado no bote, e os pássaros batem asas ao fugir. Alcance 10 casas, com lado da tela (`PlayCritterSound`). Não ouvido em partida.
+
+## 2026-12-22 — Ciclone esticando no HD e importar seed (Claude)
+- **Ciclone derrotado:** no Redesigned os 12 passos originais (`fade_reshape_and_remove_entity`: largura x0,75, altura x1,5, some somando luz) são contínuos e duram 0,8 s em vez de 0,4 (`PresentSmoothStretch`, `MonsterDefeatPresenter.cs`); no ritmo original mal se via. Clássico intacto. `Validation/CycloneDefeat`.
+- **Importar seed** (`TowerGameController.SeedMenu.cs`): primeira linha de Criar seed e de Seeds salvas. Digitar ou colar o código, dar um nome (sugere "Seed N") e ele entra em `SavedSeeds`, disponível em Novo jogo. Código inválido é recusado; repetido só troca o nome. `Validation/Seeding/Import.cs`. Nada visto em partida.
+
+## 2026-12-22 — Desmontagem do Golem
+MonsterDefeatPresenter.cs divide o quadro atual da espécie 44 no Redesigned em nove partes que giram, caem, quicam e somem em 0,88 s. Recortes e tempos autorais. Mantém paleta do chefe e fade original no Classic. Validation/GolemHD/Defeat.cs substitui teste de fade HD obsoleto. Unity compilou, Console atual limpo, 6 renders isolados por paleta (normal e chefe), cobertura da área, fim do fade e duração Classic conferidos. Sem Play/WebGL.
+
+## 2026-12-22 — Death puxado por vórtice
+MonsterDefeatPresenter.cs e Resources/Shaders/DeathVortex.shader. Espécie 15, Redesigned, efeito autoral de 0,96 s. Instâncias compartilham material com fase individual e mantêm a paleta do último quadro. Classic preservado. Unity recompilou, Validation/DeathVortex/Defeat.cs passou com 6 renders, fechamento e duração Classic verificados. Sem Play/WebGL.
+
+## 2026-12-22 — Derretimento do Snowman
+MonsterDefeatPresenter.cs e SnowmanPuddle.shader, espécie 10 Redesigned. Efeito autoral de 1,18 s, com recorte WaterClip, poça horizontal e onda final. Camadas compartilhadas com Death. Validation/SnowmanMelt 18 renders nas paletas enemy, white_blue e white_red, duração Classic e sumiço final, regressão Death 6 renders, compile e Console atual limpos. Sem Play ou WebGL.
+
+## 2026-12-22 — Ifrit vira cinzas
+MonsterDefeatPresenter.cs e IfritAsh.shader. Efeito autoral no Redesigned, espécie 5, duração 1,16 s. Carbonização da pose, fragmentos e pilha com brasas. Validation/IfritAsh/Defeat.cs e Boss.cs passaram com 12 quadros no Editor, remoção final e duração Classic verificadas. Compile e Console atual limpos, sem Play/WebGL.
+
+## 2026-12-22 — Queda do Nyuel
+MonsterDefeatPresenter.cs, MonsterTurnSpriteView.Reimagined.cs e NyuelTongue.shader. Espécie 14 sem jóquei, poses HD 28/26/25/29 de Nyuel.json em três quartos espelháveis, língua no impacto, duração autoral 1,14 s. Validation/NyuelFall/Defeat.cs e Boss.cs passaram, 12 renders nas duas orientações, paleta preta, duração Classic e remoção conferidas. Compile e Console atual limpos. Sem Play/WebGL.
+
+## 2026-12-22 — Manoeva e Nyuel HD
+MonsterDefeatPresenter.cs e SnowmanPuddle.shader. Manoeva derrete em 1,18 s usando a primeira faixa da paleta do corpo. Nyuel com língua 40% menor mantendo a origem na boca. Ajustes autorais. Validation/ManoevaMelt e NyuelFall passaram para comum e chefe, SnowmanMelt também passou. Sem Play ou WebGL.
+
+## 2026-12-22 — Seed no cartão do save e Kid HD com tamanho único (Claude)
+- **Cartão do save** (`TowerGameController.SaveSummary.cs`): com seed (`seed.code` do save), contorno azul claro, "Seed: nome" (se estiver na lista do jogador) e o código, cortado se não couber. O ouro passou para a segunda linha. Corrigido: o cartão mostrava sempre "Koh", porque `ProgressText` procurava um tipo (3) que `Capture` nunca grava. `Validation/SaveSeed/Preview.cs`.
+- **Kid HD:** o empacotador esticava cada pose até a caixa do sprite nativo, em largura e altura, e o corpo mudava de tamanho. `ArtExperiments/KidHD/UniformScale-v2/pack.py --install` remonta da arte-fonte 1:1, com escala única e pés no chão (Before na pasta). Não rodar de novo `Tools/install_kid_hd.py`. Outros `install_*_hd.py` usam o mesmo encaixe por pose: usar este pack como modelo se aparecer o mesmo defeito.
+
+## 2026-12-22 — Monstros HD: tamanho único entre os quadros (Claude)
+- O defeito do Kid existia em quase todas as folhas: os `install_*_hd.py` esticavam cada pose até a caixa do sprite nativo. 43 atlas remontados das artes-fonte, sem esticar: todos menos Flame, U-Boat, Manoeva, Noise, Pulunpa e Cyclone. Tamanho médio no mundo, altura do chão, ações e tamanho dos arquivos mantidos; máscaras de cor movidas junto.
+- `Tools/monster_hd_scale.py` mede o defeito; `Tools/repack_monster_hd_uniform.py Nome [--install]` corrige (precisa de opencv). Saída, `Before/` e prévias em `ArtExperiments/MonsterUniformScale/<Nome>`; `manual.json` guarda os quadros que já vieram desenhados maiores ou menores (medidos a olho). **Não rodar de novo os `install_*_hd.py` antigos:** desfazem isto.
+- Pontos presos ao desenho convertidos: mão do Dreamin (`DreaminHand`) e boca do Nyuel caído (`PresentNyuelFall`). O ataque de lado e de costas do Barong mostrava quadros de frente; agora usa os de magia da direção certa (`SWAP`).
+- Flame tem poses de magia um pouco menores; não alterado porque as chamas têm posição fixa por quadro (`FlameSockets`/`FlameJets`).
+- `Validation/HdArtContract/Validate.cs` PASS (51 monstros); quedas do Nyuel renderizadas. Não visto em partida.
+
+## 2026-12-22 — Derrota da Arachne e descanso do Golem familiar (Claude)
+- **Arachne (original, DUNGEON.BIN 0xB6824C):** rola de costas (grupos 25), esperneia cada vez mais devagar enquanto some (35) e dorme de costas com as patas dobradas (30). Agora vale nos dois estilos, na derrota e no sono (antes dormia em pé). Terminar a derrota com as patas dobradas é pedido do dono; o original termina esperneando. Duração 0,8 s antes de sumir.
+- **HD:** linha nova no atlas (quadros 90–99) feita dos desenhos aprovados: `ArtExperiments/ArachneHD/DefeatV2/pack.py --install`. Rodar de novo depois de `repack_monster_hd_uniform.py Arachne`.
+- **Golem familiar (original, `advance_timed_directional_reset`):** 4 s sem nenhum comando (2 s até a espera do Koh + 2 s do Golem) e ele se desliga: abaixa o tronco e respira devagar até qualquer botão. `MonsterTurnSpriteView.Rest.cs`, `TowerGameController.FamiliarRest.cs`. No HD usa a pose curvada do sono, movida por escala. A espera do Kewne continua em 30 s no remake.
+- **Clássico:** `Tools/extract_arachne_golem_poses.py --install` recupera as peças compactadas no disco. Ataque, magia e dano do Golem mostravam textura embaralhada no lugar do tronco. Não rodar `build_community_monster_atlases.py` para 12 e 44 sem repetir isto.
+- Pendente: o ataque do Golem ainda usa poses que não são de ataque no Clássico (grupo 10 = desligar; o golpe original é o grupo 35, com o tronco saltando).
+- `Validation/ArachneGolem/Validate.cs` (83) e `strip.png`; `HdArtContract` PASS. Não visto em partida.
+
+## 2026-12-22 — Batida de asas do Univern e do Kid (Claude)
+- No original a batida é dividida em dois grupos (0 = asas subindo, 5 = descendo) que se alternam sem parar, parado ou andando. O remake repetia só a subida parado e só a descida andando. Agora toca a batida inteira no ritmo original (38 e 36 ticks a 60/s), nos dois estilos (`MonsterTurnSpriteView.Wings.cs`; JSON HD, manifesto e `monster_11/04_idle.png` com as duas metades).
+- O corpo sobe e desce contra as asas (0,25 casa no Univern, 0,06 no Kid), como no original. Adaptação: o original paira 0,5 a 0,75 casa acima do chão; aqui só o bastante para a descida não afundar no piso, e pousa ao dormir.
+- `Validation/WingBeat/Validate.cs`; arquivos anteriores em `Before/`. Não visto em partida.
+
+## 2026-12-22 — Quedas do Dragon, Mandara, Garuda e Pulunpa chefe; Escudo de espinhos (Claude)
+- **Quedas (pedido do dono, só Redesigned; o Clássico mantém o efeito original):** `MonsterDefeatPresenter.Falls.cs`. Dragon tomba de cara no chão; Mandara cai de joelhos e larga a lança e o escudo; Garuda grita e os dois leques de pedra se soltam; o Pulunpa chefe do 10º da segunda torre (`BossDefeat`, ligado em `SpawnBossAt`) salta e cai de costas. Pulunpa comum não muda.
+- **Arte nova feita das poses aprovadas:** uma linha a mais no atlas, por `ArtExperiments/{Dragon,Mandara,Garuda}HD/DefeatV2/pack.py --install` (peças comuns em `Tools/monster_hd_pose.py`). Rodar de novo depois de `repack_monster_hd_uniform.py` nessas espécies: ele apaga a linha. Sem ela, volta o efeito antigo.
+- **Escudo de espinhos (escudo 15):** DEF 3 e ATQ 3 (`PlayerGearAttack`), enferruja (só a DEF cai), 300 G no Barry a partir do 10º andar, e vale 300 G na revenda. No chão das duas torres com peso 32 (incomum); com isso os itens dos andares de seeds já compartilhados mudam (o código continua valendo). Arte = escudo de aço escurecido (`Tools/build_spike_shield_art.py`), nos dois estilos. Alemão e francês mostram o nome em inglês.
+- `Validation/MonsterFalls/Defeat.cs` (e `falls.png`) e `Validation/SpikeShield/Validate.cs`. Nada visto em partida.
+
+## 2026-12-23 — Picket dourado mais frequente (Claude)
+- Pedido do dono: a chance por andar elegível passou de 1/200 para 1/120 (`TryRollGoldenPicketFloorSpawn`, `TowerGameController.Floor.cs`). Andares e recompensas não mudaram.
+
+## 2026-12-23 — Golem, Zu, Dragon, Maximum, Tyrant, Dreamin e Saber HD: quadros coerentes (Claude)
+- **Zu:** ataque, magia, sono e golpe eram outro desenho (juba enorme, até quatro asas). Refeitos a partir dos quadros de voo: `ArtExperiments/ZuHD/PosesV2/pack.py --install`. Poses do original: mordida (grupo 30), uivo (35), dormindo (20), golpe (45).
+- **Golem:** parado marchava no lugar e misturava duas folhas. Agora respira parado (grupo 5) e anda passo a passo (grupo 0): `ArtExperiments/GolemHD/WalkV2/pack.py --install`. O Clássico ainda usa o grupo 5 também para andar.
+- **Outros cinco:** `Tools/even_monster_hd_frames.py [Nome] --install` acha a cabeça de um quadro de referencia nos outros e iguala tamanho, posição, altura do passo e brilho. Dragon e Saber: parado e andando vem da mesma folha. Dragon de costas na diagonal: trocados dois quadros desenhados totalmente de costas. Dreamin: mesmo pulo nas cinco direções.
+- Rodar de novo depois de `repack_monster_hd_uniform.py` nessas espécies (no Dragon, depois do `DefeatV2/pack.py`; apagar antes `EvenV1/Before`).
+- `Validation/HdArtContract` e `Validation/MonsterFalls`. Nada visto em partida.
+
+## 2026-12-23 — Evolução como no original, magias na fusão, bônus de altura do U-Boat e do Univern, Death e Clown HD (Claude)
+- **Evolução** (`TowerGameController.EvolutionPresentation.cs`, arte e som do CD por `Tools/extract_evolution_effect.py`): o familiar vira para a câmera, ela se aproxima, o andar escurece para 1/4 e fica só a cor do gênero, toca a gravação original e sete estrelas brilham atrás do monstro, que vira silhueta, muda de tamanho e aparece na forma nova. Vale nos dois estilos. Adaptação: o original tem desenhos próprios da troca para cada espécie (Kid em `Validation/Evolution/kid.png`); aqui são usados os sprites dos dois monstros. Dois familiares evoluindo juntos: um de cada vez.
+- `ActorSpriteDepth.Glow` mostra a força pedida no quadro (antes perdia um pouco antes de aparecer). Em `NativeAdditiveSprite.shader` a cor do `SpriteRenderer` não chega: usar `_Tint` no material.
+- **Fusão:** a prévia (torre e alojamento) mostra as magias do resultado com o nível (`DescribeFusionSpells`).
+- **Bônus de altura (pedido do dono, não existe no original; só golpe físico, selvagem ou familiar, desnível de 1 casa ou mais):** U-Boat atacando de baixo causa +15% e não sofre a perda normal; Univern atacando de cima causa +10% além do bônus normal (`SpeciesHeightBonus`, `ItemEffects.cs`).
+- **Death HD:** tamanho do elmo igual entre as folhas (`Tools/even_monster_hd_frames.py Death`). **Clown HD:** uma foice só em todos os quadros de ataque, magia com a foice na mão (`ArtExperiments/ClownHD/ScytheV3/pack.py --install`). Rodar de novo depois de `repack_monster_hd_uniform.py` nessas espécies.
+- **Auditoria das outras 41 folhas HD:** correções na seção abaixo.
+- `Validation/Evolution/Validate.cs` (282) e `Render.cs` (`render.png`). Nada visto em partida; as janelas de fusão não foram vistas.
+
+## 2026-12-23 — Folhas de 12 monstros HD, ícone da Oleem, familiar perdido em cinza e itens conhecidos na segunda torre (Claude)
+- **Folhas HD** (`Tools/fix_monster_hd_cels.py [Nome] --install`, originais em `ArtExperiments/<Nome>HD/CelFixV1/Before`): quadros errados refeitos só com desenhos aprovados da mesma direção. Griffon (golpe, asas laranja de costas), Mandara (sono, lança e escudo na mão certa), Baloon (dorme deitado, andar na diagonal), Blume (pétalas no golpe de costas), Barong (ataque de lado), Garuda (sono balançando na corrente, golpe). Tamanho ou brilho igualado em U-Boat, Weadog, Grineut, Kraken, Ashra e Pulunpa. Rodar de novo depois de `repack_monster_hd_uniform.py` ou `DefeatV2/pack.py` nessas espécies (apagar antes o `Before`). U-Boat: a hélice tem posição no atlas (`propellerFrames`), acertada junto.
+- **O que precisa de arte nova** (Griffon, Barong, Mandara de lado, Viper, Glacier, Troll com espada) está no `HANDOFF.md`.
+- **Fruta Oleem** usa `blue_fruit` na bolsa, nas lojas e no chão, nos dois estilos. Na segunda torre continua azul mesmo sem identificar: o dono quer que dê para reconhecê-la.
+- **HUD:** o retrato do familiar perdido fica cinza (`PortraitShade`, `PartyVitalsHud.cs`); o contato só é consultado entre turnos.
+- **Segunda torre:** os tipos de item que Koh leva na bolsa ao chegar continuam identificados; só os outros nascem desconhecidos (`BeginSecondTowerFloor`).
+- **Espada Serafim:** o disco tem dois registros; o 11 (sem ataque) saiu do catálogo e só existe o 12 (ATQ 8). Saves, familiares e códigos de seed com a 11 recebem a 12 (`Inventory.CurrentSubtype`); o ferreiro completo e a lista de itens iniciais vendiam a errada. `Validation/SeraphimSword`.
+- `Validation/OleemIcon`, `HdArtContract` e `MonsterFalls` PASS. Nada visto em partida.
+
+## 2026-12-23 — Loja de monstros e cor do Mandara chefe (Claude, pedidos do dono)
+- A loja não vende mais Death; Kid só a partir do recorde no 35º andar (`KidShopFloor`, `MonsterShop.cs`). Os outros mantêm os andares (0 na lista = nada novo naquele andar). Vender esses ovos ao Master continua igual.
+- Mandara chefe (80º da segunda torre) no azul do ícone da Oleem, com os detalhes dourados: `Tools/build_mandara_oleem_palette.py` (Redesigned) e `MonsterPalettes.MandaraOleem` (Clássico). `Validation/ShopStock` e `BossMonsters` PASS; não visto em partida.
+
+## 2026-12-23 — Rays, Alacseed e Eyegrass (Claude, itens do dono; não existem no original)
+- **Fire/Water/Wind Ray** (tipo 12, ids 17–19; `TowerGameController.FloorRay.cs`): uso único, só na torre. Todos os monstros comuns do andar, e os que nascerem depois nele, passam a ser do gênero do Ray (cores, fraquezas e magias). Não mudam: familiares, chefes, Picket dourado, Picket da missão e personagens de história. Acaba ao sair do andar. O original não tem elemento de andar; a regra foi escolhida pelo dono.
+- **Alacseed** (semente 11): +1 de agilidade; fica nos familiares, e Koh volta ao normal porque toda subida recomeça com atributos novos (`ResetKohProgression`). Na segunda torre pode vir como "Semente laranja". A agilidade agora define a esquiva (abaixo).
+- Achados no chão das duas torres com peso 32 (incomum); não vendidos em loja. Revenda 50 G e 80 G. Por isso os itens dos andares de seeds já compartilhados mudam (o código continua valendo).
+- Ícones `fire_ray`/`water_ray`/`wind_ray` feitos do cristal aprovado (Redesigned); no Clássico usam o ícone de cristal.
+- Roeam Herb agora se chama **Eyegrass** em todos os idiomas.
+- `Validation/FloorRay` (`Check.cs` 78, `Alacseed.cs` 10). Não visto em partida.
+
+## 2026-12-23 — Esquiva pela agilidade (Claude, regra do dono)
+- `Combat.PhysicalDodgeRoll` (Core, reimportado com `Tools/sync_core.py`): esquiva = agilidade ÷ 8 em %, cada ponto conta (de 800), mínimo 1%. Antes era sorte ÷ 8 (~8% fixo). Vale também para o Koh, que antes só tinha o mínimo de 1%. O teto é ~32% (agilidade 255); o Kung Fu continua somando 10%.
+- Mediana dos monstros: ~1% no nível 1, 5% no 30, 10% no 60, 17% no 99. A sorte continua no crítico, na precisão, na resistência a status e na armadilha de prisão (a única que a sorte evita hoje).
+- `Validation/AgilityDodge/Check.cs`.
+- **Acerto do Koh:** +5 pontos percentuais sobre o original com qualquer arma, mesmo cego, até 100% (`KohAccuracyPercent`, `ItemEffects.cs`). O alvo ainda pode esquivar. `Validation/AgilityDodge/Accuracy.cs`.
+
+## 2026-12-23 — Monstros de Tao's Adventure (DS) extraídos (Claude)
+- `Tools/extract_taos_monsters.py` (com `Tools/taos_pak.py`) lê a ROM e grava 73 modelos GLB com textura, esqueleto e 1206 animações em `../extracted_assets/taos_adventure` (`README.md`, `monsters.json`, `preview/all.png`). `Tools/render_glb_sheet.py` desenha folhas de qualquer ângulo sem GPU.
+- Pacotes `.pak`: cabeçalho `xubuyi--19780629`, pares offset/tamanho, LZ10 depois do marcador `78 19 29 06`. Do modelo 49 ao 66 a tabela de nomes anda 3 registros.
+- Só extração: nada foi importado no Unity.
+
+## 2026-12-23 — Bowder, primeiro monstro de Tao's Adventure no jogo (Claude, pedido do dono; não existe no original)
+- Espécie **58** (`MonsterSpecies.BOWDER`, 0x3A; 56 é o Beldo de combate e 57 o Kewne do tutorial). Aparece nos andares 10 a 13 (nível 11, mesma chance de cada monstro do andar) e no sorteio da segunda torre; ovo no chão dos andares 11 a 13 e na loja de monstros a partir do recorde no 12º (3.200 G). Fogo, magia Breath, atributos perto dos do Griffon. Andares, atributos, magia, preço e cores de fogo/água/vento são escolhas do agente; o DS só tem o azul, que ficou como cor de inimigo.
+- **Com um seed ativo ele não aparece** (`GuestMonstersAppear`), para os códigos já compartilhados darem os mesmos andares.
+- **Regras "espécie 1 a 45":** usar `IsTowerMonster(species)` (`TowerGameController.GuestMonsters.cs`) em código novo, não `<= MAXIMUM`.
+- **Arte:** `python Tools/build_taos_sprites.py Bowder --install` e depois `Tools/transcode_mask_blobs_dxt1.py --apply`. Renderiza o modelo em 5 vistas (3 espelhadas): Redesigned com textura ampliada, malha suavizada, luz e contorno; Classic indexado em baixa resolução. A máscara de gênero vem da textura, não de matiz. A textura ampliada fica em `ArtExperiments/BowderHD/texture_4x.png`.
+- Fora: página no livro da Weedy, som próprio. Derrota usa o efeito padrão.
+- `Validation/Bowder`: `Logic.cs` (291), `Render.cs` (4108, `render.png`). `Seeding/Rules.cs` passou a aceitar o Picket dourado. Core: 139 testes. Não visto em partida nem no navegador. Backups em `~/edits/orig/Bowder`.
+
+## 2026-12-23 — Howhoot, segundo monstro de Tao's Adventure (Claude, pedido do dono; não existe no original)
+- Espécie **59** (`HOWHOOT`, 0x3B). Só no andar 26 (nível 26), no sorteio da segunda torre, ovo no chão do 26º e na loja com recorde no 26º (10.000 G). Vento, LoBlind, voa. Fora de jogos com seed, como o Bowder.
+- **Monstro novo do DS:** `Tools/inspect_taos_monster.py N` (clipes e textura ampliada), entrada em `MONSTERS` de `Tools/build_taos_sprites.py` (substitui o gerador só do Bowder, saída idêntica), espécie no Core, dados em `Town/Retail`, linha em `Guests` (`TowerGameController.GuestMonsters.cs`; só acrescentar no fim) e as duas tabelas de nomes do `MonsterTurnSpriteView`.
+- **Evil Eye / Mau-olhado** (`TowerGameController.EvilEye.cs`): rouba vida de quem está em linha reta a até 3 casas; 12 MP, poder 8 + nível sem elemento, cura o que tirou. Selvagem: 1 em 3 turnos com alvo na linha. Familiar: comando direcional. A ideia vem da ficha do DS; alcance, dano, MP e chance são do remake.
+- **Atributos:** o limite de 99 do DS não vale aqui. Usar base e crescimento na escala do Azure; o crescimento multiplica a base (`base + base x crescimento x (nível-1)/64`), então conferir com `Validation/Howhoot/Curve.cs`: dentro da faixa dos 45 nativos em todos os níveis, acima de 99 e abaixo de 255 no nível 99.
+- `../extracted_assets/taos_adventure/preview/nomes.png`: todos os 73 com número e nome (`Tools/build_taos_name_sheet.py`).
+- `Validation/Howhoot`: `Logic.cs`, `Render.cs` (`render.png`), `EvilEye.cs` (2748), `Curve.cs` (840). Não visto em partida. Backups em `~/edits/orig/Howhoot`.
+
+## 2026-12-23 — Mais 13 monstros de Tao's Adventure, habilidades de chefes e orbes (Claude, pedidos do dono; nada disto existe no original)
+- **Espécies 60 a 72** (`GuestMonsters.cs`; fora de jogos com seed). Primeira torre: Croakkel 17–19, Madillon 7–9, King Madillon 16, Louie 37, Gonphanto 29–31, Demoroid 22–24, Capran 12–14. Só na segunda: Missure, Bloody, Gecola, Heelan. Só por evolução: Gundagal (Bowder no 20) e Leostar (Gundagal no 50, `evolveLevel`). O dono fixou só os andares do King e do Louie; os outros, atributos, elementos, preços e magias são do agente.
+- **Monstro novo:** entrada em `MONSTERS` (`Tools/build_taos_sprites.py`) e em `SPECS` (`Tools/add_taos_monster.py`, que cria dados, prefab, retratos e nomes); depois `transcode_mask_blobs_dxt1.py --apply`.
+- **Habilidades** (`GuestAbilities.cs`, `FlameRush.cs`): Salal, Flame Rush, Curl Up, Death Vacuum, Capture, Boing-Boing Dance, Bloodsucking, Super-Sticky Goo, Self-Destruct (selvagem só abaixo de 40%), Gold Storm. O DS só dá nomes e textos curtos: números são do remake, nas constantes de cada seção. **Capture** usa `_vineHolds` com `Captor`: quem está preso não anda, não é teleportado e não sai do andar (`IsCaptured`), mas ataca e usa magia; todo teleporte novo precisa consultar isso.
+- **Traits** = bits de `StatusFlags` que nenhum monstro do PS1 usa: 0x200 Frog-proof, 0x400 Euphoria, 0x800 Quick Step, 0x1000 Good Boy, 0x2000 Loyal Friend. `HasSharedTalent` vale para o monstro e para Koh com o familiar ativo. `ResistsDebuff` antes de qualquer efeito que baixe atributo ou nível.
+- **Aprendidas no nível 40** (`LearnedSkills.cs`): Missure Cover, Blume Poison Spores, Kraken Inky Hell, Weadog Poison Fangs, Dreamin Jinx. Selvagens de nível 40+ também usam, menos Cover.
+- **Ovo do Bet** (fim da quest, `BetGift.cs`): agora é de Heelan (era de Dragon), também com seed. A chave `bet.dragon_egg_given` não mudou, para quem já recebeu não receber de novo.
+- **Chefes:** Nyuel Poke-Poke, Mandara Hack 'n' Slash, Pulunpa Tail Whip, Guy cinco magias (`GuySpells.cs`): Cutter, Whoosh, Salaban, Shocker e Fira Shock.
+- **As bolas agora se chamam "… Orb" / "Orbe …".** Novas: Golden (18), Boing (19), Flash (20) e Jinx (21), `GuestOrbs.cs`, peso 32 nas duas torres, só Koh usa (não são ensinadas nem dadas ao familiar). Flash: 60% por inimigo na sala. Areia branca recarrega qualquer orbe até 99. Gold Storm (habilidade do Heelan e Golden Orb): só cura, sem dano (regra do dono): 1/4 dos PV máximos dos aliados a até 4 casas, quem lança incluído; um Heelan selvagem cura monstros. Boing-Boing Dance só aumenta evasão (regra do dono; não faz dormir): +20 pontos contra golpes físicos por 10 turnos (`_boingEvasion`). Orbe: Koh. Demoroid: ele mesmo e, se familiar, também Koh a até 2 casas. Jinx: um inimigo à frente, metade da sorte e 1/16 dos PV por turno por 8 turnos, sem matar. Por serem itens novos do chão, os itens dos andares de seeds já compartilhados mudam (o código continua valendo).
+- Testes: `Validation/Guests` (`Logic`, `Abilities`, `Traits`, `Turns` = pelo turno real, `Render*`, `all.png`), `Validation/Orbs/Check.cs`, `Validation/Howhoot/Curve.cs` (atributos na faixa dos nativos; evolução nunca perde). Nada visto em partida nem no navegador. Backups em `~/edits/orig/Guests2` e `Orbs`.
+
+## 2026-12-23 — Orbes DeForth e LoGrave na segunda torre; quatro monstros do DS no chão (Claude, pedidos do dono)
+- **Orbes 10 e 15** agora aparecem no chão da segunda torre (peso 32, incomum); na primeira, só com a opção de seed "Novos orbes", que não os duplica. LeoGrave (16) continua só com a opção. Descrições novas nos 5 idiomas: "Orbe que contém uma magia de cura poderosa." e "Invoca o poder do vento para ferir um adversário." Sem identificar, usam nomes de aparência como os outros ("Orbe morno" e "Orbe gelado" entraram na lista). Os itens da segunda torre em seeds já compartilhadas mudam (o código continua valendo).
+- **Croakkel, King Madillon, Missure e Gonphanto flutuavam** ao andar, atacar ou usar magia (até 0,27 casa): o chão era um só por vista. `grounded` em `Tools/build_taos_sprites.py` põe cada quadro no chão, nos dois estilos; `feet` separa os pés da tromba do Gonphanto; o Croakkel mantém um quarto do salto. **Usar `grounded={}` em monstro novo do DS que não voa.** Demoroid (mantém um pulinho ao andar) e Louie corrigidos do mesmo jeito.
+- `Validation/DeForthOrb/Check.cs`, `Orbs`, `Seeding/Rules`, `HdArtContract` e `Guests` PASS. Não visto em partida. Backups em `~/edits/orig/TaosGround`.
+
+## 2026-12-23 — Mais nove monstros de Tao's Adventure (73 a 81), Rage, Hardback, Cutter, Mega Flash, Tumna e Coração Puro (Claude, pedidos do dono; nada disto existe no original)
+- **Primeira torre** (e sorteio da segunda, ovos e loja; fora de jogos com seed): Hootkun 11–13, Agoil 14–16, Metalbee 18–20, Dynamon 32–34, Holip 34 (dono). **Só na segunda torre** (dono; ovo lá, fora da loja): Unigon, Meturtle, Ti-Wu. **Evoluções do dono:** Hootkun → Howhoot no 20, Agoil → Demoroid no 30; a Roche faz o caminho inverso. Andares, atributos, elementos e preços são do agente.
+- **Dogura Chaos (81):** só chefe, sem ovo, loja, familiar nem andar comum. Fica no **95º da segunda torre** (`ChaosFloor`, `Bosses.cs`) porque as dezenas já têm chefe; elevador selado até a primeira vitória, sem Go up. O 95º não tem chefe em jogos com seed. `TowerGameController.ChaosBoss.cs`, números do dono: 500 HP, 700 MP, ATQ 170, DEF 150; **recebe metade de qualquer dano enquanto tiver pelo menos metade do MP** (`ChaosBarrier`, aplicado uma vez onde o dano é dado: fonte nova de dano direto precisa chamar). **Regeneração demoníaca:** com até 40% do HP gasta um turno preparando e no seguinte paga 100 MP por 200 HP, quantas vezes puder; um status ruim que pegue (ou a maldição da orbe de azaração) impede a magia pelo resto da luta. **Espada sagrada** (golpe ou arremesso): também tira a proteção de metade do dano e ele causa 20% menos dano até o fim da luta (`WeakenChaosBoss`). Golpes: Vácuo (puxa, sem dano; sem alvo, puxa um item), Azaração, Empalar (alcance 2, 1,25x), Bola da morte (poder 28, 28 MP, pode envenenar) e Flame Rush; alcance, força, MP e a frequência (1 em 2 turnos) são do agente.
+- **Rage** (Ti-Wu) e **Hardback** (Meturtle), `TowerGameController.GroupBoosts.cs`: ataque/defesa de quem lança e do grupo sobem no valor do nível da magia, por 10 turnos, 15 MP. O dono deu a duração só da Rage; a do Hardback é a mesma. Relançar renova e fica o maior valor, não soma. O bônus entra na conta do golpe (`RageBonus`, `ApplyHardback`), sem mexer no registro. Selvagem: ele e os monstros a até 4 casas.
+- **Cutter** (Metalbee): a mesma do Guy chefe (`GuySpells`), todos à vista a até 8 casas, 24 MP, poder 14, com o nível da magia. Uma mudança em `GuySpells[0]` vale para os dois.
+- **Mega Flash** (Holip, 14 MP: cega por 5 turnos quem estiver à vista a até 4 casas) e **Tumna** (Dynamon, 15 MP: 40% de virar sapo por 6 turnos, até 3 casas em linha; imunes e chefes resistem), `TowerGameController.FlashAndTumna.cs`. No DS só existe o nome "Mega Flash", sem descrição: o efeito é do agente. **Cegueira passada por `Status` vira sempre 20 turnos**; para outra duração usar `exactTurns: true`.
+- **Coração Puro** (Unigon, bit 0x01000000): cura de HP e MP recebida em dobro (itens, magias, vida roubada). Não conta a recuperação lenta por turno nem encher ao subir de nível. Como os outros traits, vale também para o Koh com o Unigon ativo. Cura nova de MP deve passar por `PureHeartGain`; a de HP já passa em `AdjustItemHealth`.
+- **Escolhas do agente:** Holip anda duas casas; Agoil selvagem ignora todos até ser ferido; ferrão do Metalbee paralisa em 25% (3 turnos); Hootkun confunde com o olhar (10 MP, 4 turnos); Meturtle entra no casco (14 MP, nada o fere por 3 turnos).
+- **Magias secretas (dono):** Meturtle DeaMirror, Holip Brid, Metalbee Poison, Agoil LaBind, Ti-Wu Breath, Louie Sleep, Madillon LaGrave (`hidden` em `SPECS`). Nos monstros do DS qualquer fusão em que ele sobrevive acrescenta a secreta no nível 1, além das herdadas, se houver espaço (3); nos do PS1 vale a regra original (só se nenhum dos dois souber magia). Holip e Louie não têm mais Brid e Sleep desde o início. Como nas outras magias, a versão segue o gênero do resultado (água: DeMirror, vento: NoaBreath).
+- Ids de magia 55, 56 e 57 (famílias 23, 24 e 25). Magia nova acima de 54: `SpellFamily`, `NativeSpellCost`, `CommandSpellName`, `SpellEffect`, `SpellSoundIndex` e o comando em `InventoryMenu`.
+- `Validation/Guests`: `Boosts.cs`, `Secrets.cs`, `Chaos.cs`, `ItemVacuum.cs`, `Residents.cs`, `Logic.cs` e os `Render*`. `MonsterAiParity` (Barong pode dar a Oleem, registro 12/9 do disco) e `SequentialTurns` (limite = um passo calmo) foram atualizados e passam. Não visto em partida nem no navegador. Backups em `~/edits/orig/Guests3`.

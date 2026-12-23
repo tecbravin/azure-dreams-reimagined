@@ -57,11 +57,20 @@ namespace AzureDreamsReimagined
 
         private void DrawWebPackStatus()
         {
-            const float width = 470;
-            var rect = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.84f, width, 52);
-            GUI.Box(rect, _waitingForWebPack
+            // Drawn before the HUD scale is set: use the same virtual layout as every other window.
+            var previous = GUI.matrix;
+            float scale = Mathf.Max(0.5f, Mathf.Min(Screen.width / 640f, Screen.height / 480f));
+            GUI.matrix = previous * Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            string text = _waitingForWebPack
                 ? T("Loading game resources…", "Carregando recursos do jogo…")
-                : T("Download failed. Try again.", "O download falhou. Tente novamente."));
+                : T("Download failed. Try again.", "O download falhou. Tente novamente.");
+            var style = _messageStyle ?? GUI.skin.label;
+            var size = CachedTextSize(InventoryFitStyle(style, Mathf.Max(MinTextSize, style.fontSize), false), text);
+            float screenWidth = Screen.width / scale, screenHeight = Screen.height / scale;
+            var box = new Rect((screenWidth - size.x - 32f) * .5f, screenHeight * .84f, size.x + 32f, size.y + 18f);
+            DrawHudPanel(box);
+            DrawInventoryFittedText(new Rect(box.x + 16f, box.y + 9f, size.x + 2f, size.y), text, style);
+            GUI.matrix = previous;
         }
     }
 }

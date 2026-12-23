@@ -46,7 +46,7 @@ namespace AzureDreamsReimagined
         {
             int cap = Mathf.Max(1, (int)_infusionTarget.Level);
             string name = InfusionSpellName(spell.Spell);
-            return spell.Level >= cap
+            return spell.Level >= cap || spell.Spell == SalalSpell // its effect does not depend on the level
                 ? $"{name}   LV {spell.Level}   " + T("(max)", "(máx.)")
                 : $"{name}   LV {spell.Level} → {spell.Level + 1}   {MagicInfusionCost}G";
         }
@@ -58,6 +58,11 @@ namespace AzureDreamsReimagined
             var (spell, level) = spells[index];
             string name = InfusionSpellName(spell);
             int cap = Mathf.Max(1, (int)_infusionTarget.Level);
+            if (spell == SalalSpell)
+            {
+                _shopPurchaseMessage = T($"{name} already cures everything.", $"{name} já cura tudo.");
+                return;
+            }
             if (level >= cap)
             {
                 _shopPurchaseMessage = T($"{name} can't go above {_infusionTargetName}'s level (LV {cap}).",

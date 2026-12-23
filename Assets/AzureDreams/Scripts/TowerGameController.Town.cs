@@ -24,13 +24,14 @@ namespace AzureDreamsReimagined
         private const int TowerEntryCapacity = 5;
         private readonly Inventory _townStorage = new Inventory();
 
-        private int TowerItemCapacity => TowerEntryCapacity - FamiliarInventoryCount -
+        private int TowerItemCapacity => (Seed.Is(SeedOption.NoEntryLimit) ? Inventory.SlotCapacity : TowerEntryCapacity) - FamiliarInventoryCount -
             (FamiliarInventoryCount == 0 && _kewneDefinition && !TownSaveVariables.GetBool("starter_kewne_received") ? 1 : 0);
         private bool CanEnterWithLoadout()
         {
             if (_carriedItem != null)
             { _message = T("Put down the item you are holding.", "Coloque no chão o item que está segurando."); return false; }
             if (!UsingRetailTown || _townInventory.TotalItems <= TowerItemCapacity) return true;
+            if (Seed.Is(SeedOption.NoEntryLimit)) { _message = T("Your inventory is full.", "Seu inventário está cheio."); return false; }
             _message = T("You can take five items and familiars in total. Leave extras in the storage at home.", "Você pode levar até cinco itens e familiares no total. Deixe o excedente no depósito de casa.");
             return false;
         }
@@ -346,6 +347,7 @@ namespace AzureDreamsReimagined
                 }
                 CreateOctopusDumplingStall();
                 CreateTreeCatAndBirds();
+                PrepareAmbientSound(Area.Town);
                 SpawnRoost();
                 SpawnRoostBlume();
             }

@@ -152,6 +152,7 @@ namespace AzureDreamsReimagined
             if (_carriedFamiliar) PresentMonsterExhaustion(_carriedView, _familiarActor, carried: true);
             else if (_carriedMonster.Actor != null) PresentMonsterExhaustion(_carriedView, _carriedMonster.Actor, carried: true);
             foreach (var ally in _thrownEggs) PresentMonsterExhaustion(ally.View, ally.Actor, salamander: ally.SalamanderView);
+            PresentRestingGolem();
         }
 
         private void PresentMonsterExhaustion(GameObject view, ActorRecord actor, bool carried = false, SalamanderSpriteView salamander = null)

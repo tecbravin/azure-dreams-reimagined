@@ -260,7 +260,7 @@ namespace AzureDreamsReimagined
             }
             int destination = _floor + 1;
             if (TowerFloorRules.AllowsRandomMonsters(destination))
-                foreach (var species in TowerEncounterTable.FloorSpecies(destination))
+                foreach (var species in FirstTowerSpecies(destination))
                     MonsterTurnSpriteView.CollectStreamedHdPresentation((int)species, _ascentArt);
             if (destination == 31 || destination == TowerFloorRules.BeldoFloor)
                 MonsterTurnSpriteView.CollectStreamedHdPresentation((int)BeldoBossSpecies, _ascentArt);

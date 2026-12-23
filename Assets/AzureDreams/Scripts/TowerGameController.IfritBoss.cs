@@ -127,6 +127,7 @@ namespace AzureDreamsReimagined
                     Element = Element.Fire,
                     Color = new Color(1f, .36f, .045f),
                     Impact = "FX_Fire",
+                    Sound = 10, // LaRise: the power Rain Fire borrows
                     FallingDrop = true,
                     Delay = index++ * .025f,
                     Travel = .48f

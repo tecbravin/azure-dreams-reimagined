@@ -1,0 +1,82 @@
+we are making a system called Seeding. It allows for people to configure some variables from the game and generate a Code. this code can be sent to other players so they can start the game exactly as you.
+You can create a seed in the menu. Add the option "Create Seed" above the return to title screen.
+
+
+clicking on Create Seed opens a new window with the options below. the description will appear when selecting it or hovering over them.
+
+
+This menu allows you to select special rules for your game to make yourself more powerful or make the game more challenging.
+
+Starting gold (input a number between 0 and 999999, default: 0)
+Starting items (allows you to select one or more items to start the game with, up to 20. They start in your inventory)
+randomize enemy monsters? (description: Randomizes what enemy types appear on what floors, with the exception Barongs and the tutorial floor. Monsters that can heal themselves will not appear below floor 6, and certain major threats will not appear below floor 4. Monster levels are scaled by floor number based on threat level.)
+
+Randomize monster spells (description: change which spells which kind of monster have)
+enemy elements (description: Depending on your selection, monster elements will either be randomized by type (e.g. all Trolls are wind) or will have a random element each time they spawn, in which case you can choose whether they have spells that match their default element or a random element by monster type. Monsters will have the color palette that corresponds to their new element, like familiars do, to make it easier to tell what element they are. As some users may have difficulty determining the element based on color, custom palettes can be specified to suit each user's individual needs- see Customizations.)
+starting monster (selectlist with all monsters except frog)
+
+dormant spells awakened (default, starting monster type, all monsters)
+monster spawn rate 1-6 (3 is the same as normal, 1 and 2 are less, 4 and 5 are higher)
+spawn portable elevators (this item uses the gift item icon. when used, it takes you one floor up. if thrown in an enemy, the enemy vanishes as if hit by a go-up trap. low drop rate, gets even lower if you have 2 or more.)
+spawn barong-only items (makes rare items less rare)
+item spawn rate (1 - none, 2- low, 3 - normal, 4 - high, 5 - very high)
+
+Survival mode (The tutorial floor has been replaced with a large room filled with an assortment of useful items, but no items will ever spawn in the tower. Options that affect item spawns have no effect).
+
+traps
+trap spawn rate 1-5 (1 is none, 2 is low, 3 is normal, 4 is high, 5 is doubled)
+the ones below can be selected from 1 - Off, 2- Less, 3- Average, 4- More
+Warp
+Slam
+Frog
+Prison
+Upheaval
+Go Up
+sleep
+Go Down
+Seal
+reversal
+Stench
+Chaos
+Blinder
+Bump
+Rust
+Slow
+Bomb
+Poison
+Crack
+Monster den
+
+
+randomize eggs? (Randomize the types of monsters that can be found in eggs on a given floor, excluding the Pulunpa egg on the tutorial floor. Note that eggs may be of Kewne)
+randomize starting items? (Replaces the items on the tutorial floor with a random weapon, shield, spell ball, egg, and the usual medicinal herb. Note that the egg may be of Kewne)
+Koh's Element (Set or randomize Koh's element. When using a mix magic attack that applies an element (e.g. Flame Sword), the resulting attack will have Koh's element, the mix magic element, and any element from Koh's weapon.)
+Starting monster's element (Set or randomize your starting familiar's element. Atypical means one of the two non-native elements for that monster will be chosen at random.)
+remove limit on items brought on the tower? (It is not possible to bring more than 5 items into the tower by normal means. This option removes that restriction.)
+Start with blue collar?
+All monsters can be pushed/lifted? (Koh is normally only able to push and/or attempt to pick up some monster types. This option enables Koh to do this for all monsters, although picking up a monster may still fail (the monster "doesn't like being picked up") with the usual 3 in 8 odds.
+Barong on first floor? (Replace the Pulunpa on the tutorial floor (the first floor of the tower on your first visit) with a Barong. With "Fast tutorial floor" enabled, the Barong is moved closer, just up the first set of stairs.)
+Spawn new spell balls? (Spawns three new spell balls that function like their respective spells: DeForth, LeoGrave, and LoGrave.)
+all single-room floors?
+Enemy levels increase each X minutes (type a number between 1-30)
+Second Tower starts open? ())remove the necessity to defeat Beldo to play the second tower)
+seeded tower (Makes the floor layout, initial monsters, traps, and items be determined by the seed, floor number, and number of visits to the tower.)
+
+save seed (add a note for the name, and show the code).
+exit
+
+
+On a new game, ask if the player wanna input or select from the saved seeds, if not, start the game as normal.
+
+
+----------------------------------------------------------------
+Decisions (owner, 2026-12-22)
+- Monster spawn rate goes from 1 to 5 (the "1-6" was a typo).
+- "Fast tutorial floor" means skipping Kewne's dialogue.
+- No custom palettes: drop the "see Customizations" sentence from the enemy elements description.
+- Survival mode: items appear only on the first floor, covered with items. The player picks there what to carry for the whole run; on later floors nothing spawns on the ground.
+- The game already applies the 5-item limit when entering the tower; the option removes it.
+- "Below floor 6 / 4" means before the 6th / 4th floor.
+- Enemy levels every X minutes: counts only inside the tower and resets on leaving it. 0 = off (say so in the description).
+- New option (2026-12-22): "Add all equipment to blacksmith?" adds all swords, shields and balls to the blacksmith.
+- Codes must not be invalidated when options are added later (2026-12-22): see the rules on SeedOption in SeedRules.cs and Documentation/SeedCodes.golden.txt.

@@ -1,6 +1,21 @@
 {
   "provenance": "New translations from the remake English strings, 2026-12-11. Not extracted PAL text. Official DE/FR source files unavailable locally.",
   "entries": [
+    {"en": "Alacseed", "de": "Alacseed", "fr": "Alacseed"},
+    {"en": "Raises Agility by 1. Permanent for familiars, until returning to town for Koh.", "de": "Erhöht die Agilität um 1. Bei Vertrauten dauerhaft, bei Koh bis zur Rückkehr in die Stadt.", "fr": "Augmente l’agilité de 1. Permanent pour les familiers, jusqu’au retour en ville pour Koh."},
+    {"en": "agility", "de": "Agilität", "fr": "l’agilité"},
+    {"en": "Orange seed", "de": "Orangefarbener Samen", "fr": "Graine orange"},
+    {"en": "Fire Ray", "de": "Feuerstrahl", "fr": "Rayon de feu"},
+    {"en": "Changes the monsters of the current tower floor to Fire. Single use.", "de": "Macht die Monster dieser Turmetage zu Feuer. Einmalig verwendbar.", "fr": "Les monstres de cet étage de la tour deviennent de type feu. Usage unique."},
+    {"en": "The monsters of this floor are now of Fire!", "de": "Die Monster dieser Etage gehören jetzt zu Feuer!", "fr": "Les monstres de cet étage sont maintenant de type feu !"},
+    {"en": "Water Ray", "de": "Wasserstrahl", "fr": "Rayon d’eau"},
+    {"en": "Changes the monsters of the current tower floor to Water. Single use.", "de": "Macht die Monster dieser Turmetage zu Wasser. Einmalig verwendbar.", "fr": "Les monstres de cet étage de la tour deviennent de type eau. Usage unique."},
+    {"en": "The monsters of this floor are now of Water!", "de": "Die Monster dieser Etage gehören jetzt zu Wasser!", "fr": "Les monstres de cet étage sont maintenant de type eau !"},
+    {"en": "Wind Ray", "de": "Windstrahl", "fr": "Rayon de vent"},
+    {"en": "Changes the monsters of the current tower floor to Wind. Single use.", "de": "Macht die Monster dieser Turmetage zu Wind. Einmalig verwendbar.", "fr": "Les monstres de cet étage de la tour deviennent de type vent. Usage unique."},
+    {"en": "The monsters of this floor are now of Wind!", "de": "Die Monster dieser Etage gehören jetzt zu Wind!", "fr": "Les monstres de cet étage sont maintenant de type vent !"},
+    {"en": "Portable Elevator", "de": "Tragbarer Aufzug", "fr": "Ascenseur portable"},
+    {"en": "Takes you one floor up. Thrown at a monster, it makes the monster vanish.", "de": "Bringt dich eine Etage höher. Auf ein Monster geworfen, lässt er es verschwinden.", "fr": "Vous monte d’un étage. Lancé sur un monstre, il le fait disparaître."},
     {
       "en": "Northwest lot",
       "de": "Nordwestliches Grundstück",
@@ -3510,6 +3525,516 @@
       "en": "How curious. I can smell lots of interesting things coming from inside. It looks like an adventure!",
       "de": "Wie seltsam. Von da drinnen kommen viele interessante Gerüche. Das riecht nach Abenteuer!",
       "fr": "Comme c'est curieux. Je sens plein d'odeurs intéressantes venant de l'intérieur. On dirait une aventure !"
+    },
+    {
+      "en": "Space",
+      "de": "Leertaste",
+      "fr": "Espace"
+    },
+    {
+      "en": "Erase",
+      "de": "Löschen",
+      "fr": "Effacer"
+    },
+    {
+      "en": "Your name",
+      "de": "Dein Name",
+      "fr": "Votre nom"
+    },
+    {
+      "en": "Kewne's name",
+      "de": "Kewnes Name",
+      "fr": "Nom de Kewne"
+    },
+    {
+      "en": "Name your familiar",
+      "de": "Name des Vertrauten",
+      "fr": "Nom du familier"
+    },
+    {
+      "en": "Spatial sound",
+      "de": "Raumklang",
+      "fr": "Son spatial"
+    },
+    {
+      "en": "Effects come from their side of the screen; the Redesigned tower echoes. Best with headphones.",
+      "de": "Effekte kommen von ihrer Seite des Bildschirms; der neu gestaltete Turm hallt. Am besten mit Kopfhörern.",
+      "fr": "Les effets viennent de leur côté de l'écran ; la tour redessinée résonne. Idéal au casque."
+    },
+    {
+      "en": "Spells: none",
+      "de": "Zauber: keine",
+      "fr": "Sorts : aucun"
+    },
+    {
+      "en": "Spells: {0}",
+      "de": "Zauber: {0}",
+      "fr": "Sorts : {0}"
+    },
+    {
+      "en": "Traits: {0}",
+      "de": "Talente: {0}",
+      "fr": "Talents : {0}"
+    },
+    {
+      "en": "Evil Eye",
+      "de": "Böser Blick",
+      "fr": "Mauvais œil"
+    },
+    {
+      "en": "{0}'s evil eye stole {1} HP from {2}!",
+      "de": "Der böse Blick von {0} stahl {2} {1} KP!",
+      "fr": "Le mauvais œil de {0} a volé {1} PV à {2} !"
+    },
+    {
+      "en": "Flame Rush",
+      "de": "Flammensturm",
+      "fr": "Ruée ardente"
+    },
+    {
+      "en": "Salal",
+      "de": "Salal",
+      "fr": "Salal"
+    },
+    {
+      "en": "{0} bursts into flames and rushes!",
+      "de": "{0} geht in Flammen auf und stürmt los!",
+      "fr": "{0} s'enflamme et charge !"
+    },
+    {
+      "en": "Cures every status ailment of the target or caster.",
+      "de": "Heilt alle Statusleiden des Ziels oder des Zaubernden.",
+      "fr": "Soigne toutes les altérations de la cible ou du lanceur."
+    },
+    {
+      "en": "{0} was cured of every ailment.",
+      "de": "{0} wurde von allen Leiden geheilt.",
+      "fr": "{0} est guéri de tous ses maux."
+    },
+    {
+      "en": "{0} has no ailment.",
+      "de": "{0} hat keine Leiden.",
+      "fr": "{0} n'a aucun mal."
+    },
+    {
+      "en": "{0} cured itself with Salal.",
+      "de": "{0} heilte sich mit Salal.",
+      "fr": "{0} s'est soigné avec Salal."
+    },
+    {
+      "en": "{0} already cures everything.",
+      "de": "{0} heilt bereits alles.",
+      "fr": "{0} soigne déjà tout."
+    },
+    {
+      "en": "Frog-proof",
+      "de": "Froschfest",
+      "fr": "Immunité grenouille"
+    },
+    {
+      "en": "Curl Up",
+      "de": "Einrollen",
+      "fr": "En boule"
+    },
+    {
+      "en": "Death Vacuum",
+      "de": "Todessog",
+      "fr": "Aspiration mortelle"
+    },
+    {
+      "en": "Capture",
+      "de": "Fangen",
+      "fr": "Capture"
+    },
+    {
+      "en": "Boing-Boing Dance",
+      "de": "Boing-Boing Tanz",
+      "fr": "Danse Boing-boing"
+    },
+    {
+      "en": "Bloodsucking",
+      "de": "Blutsaugen",
+      "fr": "Suceur de sang"
+    },
+    {
+      "en": "Goo / Bloodsucking",
+      "de": "Schleim / Blutsaugen",
+      "fr": "Glu / Suceur de sang"
+    },
+    {
+      "en": "Euphoria",
+      "de": "Euphorie",
+      "fr": "Euphorie"
+    },
+    {
+      "en": "Quick Step",
+      "de": "Flinker Schritt",
+      "fr": "Pas vif"
+    },
+    {
+      "en": "{0} rolled into a ball, hard as stone!",
+      "de": "{0} rollt sich ein, hart wie Stein!",
+      "fr": "{0} se met en boule, dur comme la pierre !"
+    },
+    {
+      "en": "{0}'s Death Vacuum drags {1} in!",
+      "de": "Der Todessog von {0} zieht {1} heran!",
+      "fr": "L'aspiration mortelle de {0} attire {1} !"
+    },
+    {
+      "en": "{0} used Death Vacuum on {1}!",
+      "de": "{0} setzt Todessog gegen {1} ein!",
+      "fr": "{0} utilise Aspiration mortelle sur {1} !"
+    },
+    {
+      "en": "{0} captured {1}!",
+      "de": "{0} hat {1} gefangen!",
+      "fr": "{0} a capturé {1} !"
+    },
+    {
+      "en": "You are captured! You cannot get away.",
+      "de": "Du bist gefangen! Du kannst nicht entkommen.",
+      "fr": "Vous êtes capturé ! Impossible de fuir."
+    },
+    {
+      "en": "You are captured! You cannot walk, but you can still act.",
+      "de": "Du bist gefangen! Du kannst nicht gehen, aber handeln.",
+      "fr": "Vous êtes capturé ! Vous ne pouvez pas marcher, mais vous pouvez agir."
+    },
+    {
+      "en": "{0} is captured and cannot get away!",
+      "de": "{0} ist gefangen und kann nicht entkommen!",
+      "fr": "{0} est capturé et ne peut pas fuir !"
+    },
+    {
+      "en": "{0} is free again.",
+      "de": "{0} ist wieder frei.",
+      "fr": "{0} est de nouveau libre."
+    },
+    {
+      "en": "{0} did the Boing-Boing Dance!",
+      "de": "{0} tanzt den Boing-Boing Tanz!",
+      "fr": "{0} fait la Danse Boing-boing !"
+    },
+    {
+      "en": "{0} sucked {1} HP from {2}!",
+      "de": "{0} saugt {1} LP von {2}!",
+      "fr": "{0} aspire {1} PV à {2} !"
+    },
+    {
+      "en": "Super-sticky goo slows {0} down!",
+      "de": "Superklebriger Schleim bremst {0}!",
+      "fr": "La glu ralentit {0} !"
+    },
+    {
+      "en": "Euphoria protects {0}!",
+      "de": "Euphorie schützt {0}!",
+      "fr": "L'euphorie protège {0} !"
+    },
+    {
+      "en": "{0} used Poke-Poke Attack!",
+      "de": "{0} setzt Poke-Poke-Angriff ein!",
+      "fr": "{0} utilise Attaque Pique-pique !"
+    },
+    {
+      "en": "{0} used Hack 'n' Slash!",
+      "de": "{0} setzt Hack 'n' Slash ein!",
+      "fr": "{0} utilise Hack 'n' Slash !"
+    },
+    {
+      "en": "Self-Destruct",
+      "de": "Selbstzerstörung",
+      "fr": "Autodestruction"
+    },
+    {
+      "en": "{0} blew itself up!",
+      "de": "{0} sprengt sich in die Luft!",
+      "fr": "{0} s'est fait exploser !"
+    },
+    {
+      "en": "Good Boy",
+      "de": "Braver Junge",
+      "fr": "Bon garçon"
+    },
+    {
+      "en": "Loyal Friend",
+      "de": "Treuer Freund",
+      "fr": "Ami fidèle"
+    },
+    {
+      "en": "A loyal friend keeps {0} here!",
+      "de": "Ein treuer Freund hält {0} hier!",
+      "fr": "Un ami fidèle retient {0} ici !"
+    },
+    {
+      "en": "{0} used Tail Whip!",
+      "de": "{0} setzt Schweifhieb ein!",
+      "fr": "{0} utilise Coup de queue !"
+    },
+    {
+      "en": "Gold Storm",
+      "de": "Goldsturm",
+      "fr": "Tempête d'or"
+    },
+    {
+      "en": "{0} raised a Gold Storm!",
+      "de": "{0} entfacht einen Goldsturm!",
+      "fr": "{0} déclenche une Tempête d'or !"
+    },
+    {
+      "en": "Poison Spores",
+      "de": "Giftsporen",
+      "fr": "Spores empoisonnées"
+    },
+    {
+      "en": "Inky Hell",
+      "de": "Tintenhölle",
+      "fr": "Enfer d'encre"
+    },
+    {
+      "en": "Poison Fangs",
+      "de": "Giftzähne",
+      "fr": "Crocs venimeux"
+    },
+    {
+      "en": "Cover",
+      "de": "Decken",
+      "fr": "Couvrir"
+    },
+    {
+      "en": "{0} scattered Poison Spores!",
+      "de": "{0} verstreut Giftsporen!",
+      "fr": "{0} répand des Spores empoisonnées !"
+    },
+    {
+      "en": "{0} used Inky Hell!",
+      "de": "{0} setzt Tintenhölle ein!",
+      "fr": "{0} utilise Enfer d'encre !"
+    },
+    {
+      "en": "{0} used Poison Fangs!",
+      "de": "{0} setzt Giftzähne ein!",
+      "fr": "{0} utilise Crocs venimeux !"
+    },
+    {
+      "en": "{0} covers Koh!",
+      "de": "{0} deckt Koh!",
+      "fr": "{0} couvre Koh !"
+    },
+    {
+      "en": "{0} took the blow for Koh!",
+      "de": "{0} fängt den Schlag für Koh ab!",
+      "fr": "{0} prend le coup à la place de Koh !"
+    },
+    {
+      "en": "{0} learned {1}!",
+      "de": "{0} hat {1} gelernt!",
+      "fr": "{0} a appris {1} !"
+    },
+    {
+      "en": "Jinx",
+      "de": "Unglück",
+      "fr": "Poisse"
+    },
+    {
+      "en": "{0} was jinxed!",
+      "de": "{0} hat Pech!",
+      "fr": "{0} a la poisse !"
+    },
+    {
+      "en": "{0} used Jinx!",
+      "de": "{0} setzt Unglück ein!",
+      "fr": "{0} utilise Poisse !"
+    },
+    {
+      "en": "An orb containing powerful healing magic.",
+      "de": "Ein Orb mit mächtiger Heilmagie.",
+      "fr": "Un orbe contenant une puissante magie de soin."
+    },
+    {
+      "en": "Calls on the power of the wind to wound an opponent.",
+      "de": "Ruft die Kraft des Windes, um einen Gegner zu verletzen.",
+      "fr": "Invoque la puissance du vent pour blesser un adversaire."
+    },
+    {
+      "en": "The stinger paralyzed {0}!",
+      "de": "Der Stachel hat {0} gelähmt!",
+      "fr": "Le dard a paralysé {0} !"
+    },
+    {
+      "en": "The glance drove {0} crazy!",
+      "de": "Der Blick hat {0} verrückt gemacht!",
+      "fr": "Le regard a rendu {0} fou !"
+    },
+    {
+      "en": "{0} hid in its shell! Nothing can hurt it!",
+      "de": "{0} hat sich im Panzer versteckt! Nichts kann ihm schaden!",
+      "fr": "{0} s'est caché dans sa carapace ! Rien ne peut le blesser !"
+    },
+    {
+      "en": "Hide in Shell",
+      "de": "In den Panzer",
+      "fr": "Rentrer dans la carapace"
+    },
+    {
+      "en": "Crazy Glance",
+      "de": "Verrückter Blick",
+      "fr": "Regard fou"
+    },
+    {
+      "en": "{0} cast Rage! The group's attack rose by {1}!",
+      "de": "{0} wirkt Rage! Der Angriff der Gruppe steigt um {1}!",
+      "fr": "{0} lance Rage ! L'attaque du groupe augmente de {1} !"
+    },
+    {
+      "en": "{0} cast Rage! The monsters' attack rose by {1}!",
+      "de": "{0} wirkt Rage! Der Angriff der Monster steigt um {1}!",
+      "fr": "{0} lance Rage ! L'attaque des monstres augmente de {1} !"
+    },
+    {
+      "en": "{0} cast Hardback! The group's defense rose by {1}!",
+      "de": "{0} wirkt Hardback! Die Verteidigung der Gruppe steigt um {1}!",
+      "fr": "{0} lance Hardback ! La défense du groupe augmente de {1} !"
+    },
+    {
+      "en": "{0} cast Hardback! The monsters' defense rose by {1}!",
+      "de": "{0} wirkt Hardback! Die Verteidigung der Monster steigt um {1}!",
+      "fr": "{0} lance Hardback ! La défense des monstres augmente de {1} !"
+    },
+    {
+      "en": "Raises the attack of the caster and its group by the spell's level for {0} turns.",
+      "de": "Erhöht {0} Runden lang den Angriff des Zaubernden und seiner Gruppe um die Zauberstufe.",
+      "fr": "Augmente l'attaque du lanceur et de son groupe du niveau du sort pendant {0} tours."
+    },
+    {
+      "en": "Raises the defense of the caster and its group by the spell's level for {0} turns.",
+      "de": "Erhöht {0} Runden lang die Verteidigung des Zaubernden und seiner Gruppe um die Zauberstufe.",
+      "fr": "Augmente la défense du lanceur et de son groupe du niveau du sort pendant {0} tours."
+    },
+    {
+      "en": "Pure Heart",
+      "de": "Reines Herz",
+      "fr": "Cœur pur"
+    },
+    {
+      "en": "{0} cast {1}!",
+      "de": "{0} wirkt {1}!",
+      "fr": "{0} lance {1} !"
+    },
+    {
+      "en": "Slicing wind hits every enemy in sight within {0} tiles. Power {1}.",
+      "de": "Schneidender Wind trifft jeden sichtbaren Gegner im Umkreis von {0} Feldern. Stärke {1}.",
+      "fr": "Un vent tranchant touche tous les ennemis en vue à {0} cases ou moins. Puissance {1}."
+    },
+    {
+      "en": "{0} turned into a frog!",
+      "de": "{0} wurde in einen Frosch verwandelt!",
+      "fr": "{0} s'est changé en grenouille !"
+    },
+    {
+      "en": "{0} was blinded!",
+      "de": "{0} wurde geblendet!",
+      "fr": "{0} est aveuglé !"
+    },
+    {
+      "en": "{0} can no longer use Demonic Regeneration!",
+      "de": "{0} kann Dämonische Regeneration nicht mehr einsetzen!",
+      "fr": "{0} ne peut plus utiliser Régénération démoniaque !"
+    },
+    {
+      "en": "{0}'s barrier is gone!",
+      "de": "Die Barriere von {0} ist verschwunden!",
+      "fr": "La barrière de {0} a disparu !"
+    },
+    {
+      "en": "Demonic Regeneration! {0} recovered {1} HP.",
+      "de": "Dämonische Regeneration! {0} erhält {1} LP zurück.",
+      "fr": "Régénération démoniaque ! {0} récupère {1} PV."
+    },
+    {
+      "en": "{0} is preparing Demonic Regeneration!",
+      "de": "{0} bereitet Dämonische Regeneration vor!",
+      "fr": "{0} prépare Régénération démoniaque !"
+    },
+    {
+      "en": "{0} used Skewer!",
+      "de": "{0} setzt Aufspießen ein!",
+      "fr": "{0} utilise Embrocher !"
+    },
+    {
+      "en": "{0}'s Vacuum pulls in {1}!",
+      "de": "Das Vakuum von {0} zieht an: {1}!",
+      "fr": "Le Vide de {0} attire : {1} !"
+    },
+    {
+      "en": "{0} spat a Death Ball!",
+      "de": "{0} spuckt eine Todeskugel!",
+      "fr": "{0} crache Boule de mort !"
+    },
+    {
+      "en": "Divine protection weakens Dogura!",
+      "de": "Der göttliche Schutz schwächt Dogura!",
+      "fr": "La protection divine affaiblit Dogura !"
+    },
+    {
+      "en": "Golden Orb",
+      "de": "Goldener Orb",
+      "fr": "Orbe doré"
+    },
+    {
+      "en": "A storm of golden scales that heals Koh and nearby allies.",
+      "de": "Ein Sturm goldener Schuppen, der Koh und nahe Verbündete heilt.",
+      "fr": "Une tempête d'écailles dorées qui soigne Koh et les alliés proches."
+    },
+    {
+      "en": "Guy cast {0}!",
+      "de": "Guy zaubert {0}!",
+      "fr": "Guy lance {0} !"
+    },
+    {
+      "en": "Boing Orb",
+      "de": "Boing-Orb",
+      "fr": "Orbe Boing"
+    },
+    {
+      "en": "A bouncy dance that helps Koh dodge attacks for a while.",
+      "de": "Ein hüpfender Tanz, durch den Koh eine Weile besser ausweicht.",
+      "fr": "Une danse bondissante qui aide Koh à esquiver les coups un moment."
+    },
+    {
+      "en": "Flash Orb",
+      "de": "Blitzorb",
+      "fr": "Orbe éclair"
+    },
+    {
+      "en": "A flash that may blind every enemy in the room.",
+      "de": "Ein Blitz, der alle Gegner im Raum blenden kann.",
+      "fr": "Un éclair qui peut aveugler tous les ennemis de la salle."
+    },
+    {
+      "en": "Jinx Orb",
+      "de": "Fluchorb",
+      "fr": "Orbe maudit"
+    },
+    {
+      "en": "Curses an enemy: its luck is halved and it loses HP every turn.",
+      "de": "Verflucht einen Gegner: Sein Glück wird halbiert und er verliert jede Runde LP.",
+      "fr": "Maudit un ennemi : sa chance est réduite de moitié et il perd des PV à chaque tour."
+    },
+    {
+      "en": "{0} was cursed!",
+      "de": "{0} wurde verflucht!",
+      "fr": "{0} est maudit !"
+    },
+    {
+      "en": "Adds 1 charge to a magic orb, up to 99.",
+      "de": "Gibt einem Zauberorb 1 Ladung, bis zu 99.",
+      "fr": "Ajoute 1 charge à un orbe magique, jusqu’à 99."
+    },
+    {
+      "en": "There are no magic orbs with fewer than 99 charges in the bag.",
+      "de": "Im Beutel ist kein Zauberorb mit weniger als 99 Ladungen.",
+      "fr": "Il n'y a pas d'orbe magique avec moins de 99 charges dans le sac."
     }
   ]
 }

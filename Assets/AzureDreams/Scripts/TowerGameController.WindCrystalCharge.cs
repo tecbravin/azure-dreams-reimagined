@@ -27,7 +27,7 @@ namespace AzureDreamsReimagined
         {
             if (_windCrystalReturnTurn == 0) return;
             if (!InSecondTower || _health <= 0) { ResetWindCrystalCharge(); return; }
-            if (_completedTowerTurns < _windCrystalReturnTurn) return;
+            if (_completedTowerTurns < _windCrystalReturnTurn || IsCaptured(_playerActor)) return; // waits for the release
             ResetWindCrystalCharge();
             _returnWithCrystal = true;
         }

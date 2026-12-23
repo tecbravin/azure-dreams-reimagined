@@ -137,6 +137,7 @@ namespace AzureDreamsReimagined
         }
 
         private static bool IsRandomTowerEggSpecies(int species) =>
+            (GuestMonstersAppear || !IsGuestMonster(species)) &&
             (MonsterSpecies)species is not (MonsterSpecies.FROG or MonsterSpecies.HIKEWNE or
                 MonsterSpecies.IFRIT or MonsterSpecies.DEATH or MonsterSpecies.GRINEUT or
                 MonsterSpecies.UNIVERN or MonsterSpecies.ASHRA or MonsterSpecies.SABER or
@@ -155,9 +156,10 @@ namespace AzureDreamsReimagined
             var choices = floors == null ? null : Array.Find(floors, e => e.floor == _floor)?.choices;
             if (InSecondTower) choices = SecondTowerEggChoices(floors);
             if (choices == null || choices.Length == 0) return;
+            bool anySpecies = Seed.Is(SeedOption.RandomEggs);
             int total = 0;
             foreach (var choice in choices)
-                if (IsRandomTowerEggSpecies(choice.species)) total += Mathf.Max(0, choice.weight);
+                if (anySpecies && !IsGuestMonster(choice.species) || IsRandomTowerEggSpecies(choice.species)) total += Mathf.Max(0, choice.weight);
             if (total <= 0) return;
             var candidates = new List<Vector2Int>();
             foreach (var cell in _towerFloorLayout.OpenCells)
@@ -169,13 +171,14 @@ namespace AzureDreamsReimagined
             }
             if (candidates.Count == 0) return;
             int roll = RollSpawnRange(total);
-            foreach (var choice in choices)
+            for (int i = 0; i < choices.Length; i++)
             {
-                if (!IsRandomTowerEggSpecies(choice.species)) continue;
+                var choice = choices[i];
+                if ((!anySpecies || IsGuestMonster(choice.species)) && !IsRandomTowerEggSpecies(choice.species)) continue;
                 roll -= Mathf.Max(0, choice.weight);
                 if (roll >= 0) continue;
                 if (_towerItemTraps.TryPlaceItem(candidates[RollSpawnRange(candidates.Count)],
-                    MonsterEgg.CreateTowerSpawn((byte)choice.species, identified: false,
+                    MonsterEgg.CreateTowerSpawn((byte)SeedFloorEgg(choice.species, i), identified: false,
                         color: RollSpawnRange(8), heat: 1 + RollSpawnRange(40))))
                     _eggFindCounter &= 0x3F;
                 return;

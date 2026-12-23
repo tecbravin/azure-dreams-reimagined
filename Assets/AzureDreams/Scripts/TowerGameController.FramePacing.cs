@@ -55,6 +55,7 @@ namespace AzureDreamsReimagined
             "Shaders/RetailTowerTranslucent", "Town/Arcade/Creature", "Shaders/ActorGroundShadow",
             "Shaders/TowerBrazierParticle", "Shaders/TowerNaturalFoliage", "Shaders/TownNaturalSurface", "Shaders/FractalBake", "Shaders/DustMote", "Shaders/ScreenDissolve",
             "Shaders/ReturnMagic", "Shaders/TowerObstacleSurface", "Shaders/NativeAdditiveSprite", "Shaders/ParticlePuff", "Shaders/RareGlow",
+            "Shaders/TownLeaf",
         };
 
         private static readonly string[] FxPrefabNames =
@@ -80,6 +81,8 @@ namespace AzureDreamsReimagined
                 // Editor-internal / runtime-only helper materials (and their HideAndDontSave
                 // copies) are not game content; their shaders come from the lists below.
                 if ((material.hideFlags & HideFlags.DontSave) != 0 && !temporary.Contains(material)) return;
+                // A dynamic font has a 0x0 atlas until its first glyph; drawing it logs "NULL or empty texture".
+                if (material.HasProperty("_MainTex") && material.mainTexture is { } main && main.width <= 0) return;
                 key.Clear().Append(material.shader.name);
                 foreach (var keyword in material.shaderKeywords) key.Append('|').Append(keyword);
                 if (!seen.Add(key.ToString())) return;
@@ -169,6 +172,8 @@ namespace AzureDreamsReimagined
         /// </summary>
         private void PrewarmTowerPresentation()
         {
+            PreloadRoomEchoes();
+            PrepareAmbientSound(Area.Tower);
             if (_kohSprite) _kohSprite.PrewarmTowerFrames();
             BuildSwordMixtureSprites();
             EnsureFusionGlowAssets();

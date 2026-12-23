@@ -61,8 +61,8 @@ namespace AzureDreamsReimagined
             var side = Vector3.Dot(koh.transform.position - gate.position, gate.right) > 0f ? -gate.right : gate.right;
             var end = koh.transform.position + side * 0.95f + gate.forward * 0.5f;
             var start = end + side * 1.35f + Vector3.up * 0.9f;
-            const int species = (int)MonsterSpecies.KEWNE;
-            var view = SpawnActor(_kewnePrefab, _playerCell, "Kewne - Tower gate", species: species, palette: FamiliarPalette(species));
+            int species = StarterSpecies;
+            var view = SpawnActor(StarterPrefab, _playerCell, "Kewne - Tower gate", species: species, palette: StarterPalette);
             _kewneMeetingView = view;
             var direction = -side;
             for (float elapsed = 0f; elapsed < 0.6f && koh && view && _kewneMeeting == KewneMeeting.Arriving;
@@ -92,7 +92,7 @@ namespace AzureDreamsReimagined
 
         private void SetKewneMeetingLine(string line)
         {
-            ShowTownDialogue("Kewne", line, null);
+            ShowTownDialogue(StarterName, StarterIsKewne ? line : line.Replace("Kewne", StarterName), null);
             _message = _dialogueLine;
         }
 
@@ -102,6 +102,7 @@ namespace AzureDreamsReimagined
             if (_kewneMeeting == KewneMeeting.None) return false;
             if (_kewneMeeting == KewneMeeting.Naming)
             {
+                if (HandleNameKeyboard()) return true;
                 if (Keyboard.current?.enterKey.wasPressedThisFrame == true || (_usingGamepad || _mobileControls) && ConfirmPressed) ConfirmKewneName();
                 return true;
             }
@@ -245,7 +246,7 @@ namespace AzureDreamsReimagined
                     padding = new RectOffset(7, 7, 3, 3),
                     fixedHeight = 0f
                 };
-                _kewneNameDraft=NameField(input,_kewneNameDraft,24,_kewneNameInputStyle,T("Kewne's name","Nome do Kewne"));
+                _kewneNameDraft=NameField(input,_kewneNameDraft,24,_kewneNameInputStyle,StarterIsKewne ? T("Kewne's name","Nome do Kewne") : StarterName);
                 if (DrawInventoryButton(confirm, T("Confirm", "Confirmar"))) ConfirmKewneName();
                 return;
             }
@@ -265,11 +266,20 @@ namespace AzureDreamsReimagined
                     : ItemSystem.CreateFloorItem(id, kind, param);
                 _towerItemTraps.TryPlaceItem(new Vector2Int(x, y), item);
             }
-            Place(6, 40, ItemSystem.Kind.Sword, 2, 0);
-            Place(31, 3, ItemSystem.Kind.Shield, 1, 0);
-            Place(12, 44, ItemSystem.Kind.Ball, 1, 5);
+            if (SeedStarterItem(0) is { } weapon)
+            {
+                _towerItemTraps.TryPlaceItem(new Vector2Int(6, 40), weapon);
+                _towerItemTraps.TryPlaceItem(new Vector2Int(31, 3), SeedStarterItem(1));
+                _towerItemTraps.TryPlaceItem(new Vector2Int(12, 44), SeedStarterItem(2));
+            }
+            else
+            {
+                Place(6, 40, ItemSystem.Kind.Sword, 2, 0);
+                Place(31, 3, ItemSystem.Kind.Shield, 1, 0);
+                Place(12, 44, ItemSystem.Kind.Ball, 1, 5);
+            }
             _towerItemTraps.TryPlaceItem(new Vector2Int(56, 4),
-                MonsterEgg.Encode((byte)MonsterSpecies.PULUNPA, color: 5, identified: false, heat: 80));
+                SeedStarterItem(3) ?? MonsterEgg.Encode((byte)MonsterSpecies.PULUNPA, color: 5, identified: false, heat: 80));
             Place(27, 4, ItemSystem.Kind.Herb, 1, 20);
             _towerFloorLayout.Dungeon.Grid[21, 31] = CoreDungeon.TileType.Trap;
             _towerFloorLayout.Dungeon.SetFlag(31, 21, CoreDungeon.TileFlag.HasTrap);
@@ -281,8 +291,8 @@ namespace AzureDreamsReimagined
         private void BeginTutorialIntro()
         {
             var cell = FindManagedActorCell(_playerCell + Vector2Int.up, _playerCell, _stairCell);
-            const int species = (int)MonsterSpecies.KEWNE;
-            _tutorialKewne = SpawnActor(_kewnePrefab, cell, "Kewne - tutorial", species: species, palette: FamiliarPalette(species));
+            int species = StarterSpecies;
+            _tutorialKewne = SpawnActor(StarterPrefab, cell, "Kewne - tutorial", species: species, palette: StarterPalette);
             _tutorialDialogue = 1;
             _message = string.Empty;
         }
@@ -318,7 +328,7 @@ namespace AzureDreamsReimagined
                 _familiarCell = FindManagedActorCell(_playerCell + Vector2Int.up, _playerCell, _stairCell);
                 if (_tutorialKewne) RemoveGenerated(_tutorialKewne);
                 _tutorialKewne = null;
-                _familiarDefinition = _kewneDefinition;
+                if (!JoinSeedStarter()) _familiarDefinition = _kewneDefinition;
                 _familiar = SpawnFamiliar();
                 _familiarHealth = FamiliarMaxHealth;
                 _familiarActor.Hp = StatByte(_familiarHealth);
@@ -375,14 +385,17 @@ namespace AzureDreamsReimagined
         {
             if (_tutorialDialogue == 0 || _checkpointMenu != CheckpointMenu.Closed) return;
             string line = TutorialLine();
+            // The seed's starting monster gives the lesson; the later topics belong to a real Kewne.
+            string speaker = _tutorialDialogue < KewneImportantTopic ? StarterName : "Kewne";
+            if (speaker != "Kewne") line = line.Replace("Kewne", speaker);
             var panel = StandardDialogueRect(width, height);
             DrawDialogueFrame(panel);
             DrawDialoguePortrait(_tutorialDialogue is KewneImportantTopic or TowerTreeTopic + 4
                 ? KewneDialoguePortrait(KewnePortraitPrefix + "6_frame0", _tutorialDialogueStarted)
-                : FindDialoguePortrait("Kewne"), panel);
+                : FindDialoguePortrait(speaker), panel);
             // Speaker name sits in its own window above the text (shared with every other dialogue),
             // so the text gets the whole panel; the page-corner icon replaces the "Continue" button.
-            DrawSpeakerWindow(panel, "Kewne");
+            DrawSpeakerWindow(panel, speaker);
             const float inset = 13f, padding = 9f;
             var textRect = new Rect(panel.x + inset, panel.y + padding, panel.width - inset * 2f,
                 panel.height - padding * 2f - WindowDesignSystem.Footer);

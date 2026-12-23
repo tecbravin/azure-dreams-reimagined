@@ -34,6 +34,8 @@ namespace AzureDreamsReimagined
             foreach (var renderer in exteriorRoot.GetComponentsInChildren<Renderer>(true))
             {
                 var mesh = renderer.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
+                // Arched leaves switch mesh and texture together in TownHouseDoor.
+                if (renderer.name == "Door leaf" && renderer.GetComponentInParent<TownHouseDoor>() is { HasArchedLeaf: true }) continue;
                 var materials = renderer.sharedMaterials;
                 var global = new MaterialPropertyBlock();
                 renderer.GetPropertyBlock(global);

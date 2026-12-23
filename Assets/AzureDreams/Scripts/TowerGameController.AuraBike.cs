@@ -187,7 +187,7 @@ namespace AzureDreamsReimagined
             delta.y = 0f;
             if (delta.sqrMagnitude > 2.25f || _carriedItem != null || _heldTownPot || _townJumpHeight > TownGroundTolerance) return false;
             _ridingAuraBike = true;
-            if (_kohSprite) _kohSprite.PresentBike(true);
+            if (_kohSprite) _kohSprite.PresentBike(true, _auraBike.transform);
             _auraBikeSoundTime=0f;
             ResetAuraBikeBump();
             _auraBikeHeading = _townFacing;
@@ -245,7 +245,7 @@ namespace AzureDreamsReimagined
         {
             EnsureAuraBike();
             if (!_ridingAuraBike || !_auraBike || _interior) { _ridingAuraBike = false; if(_kohSprite)_kohSprite.PresentBike(false); if(_auraBikeAudio)_auraBikeAudio.Stop(); ResetAuraBikeBump(); return false; }
-            if(_kohSprite)_kohSprite.PresentBike(true);
+            if(_kohSprite)_kohSprite.PresentBike(true, _auraBike.transform);
             float dt = Mathf.Clamp(deltaTime,0f,.1f);
             bool recoiling=_auraBikeBumpRemaining>0f;
             float maximum = AuraBikeMaximumSpeed(GeneralStoreOwned("booster") > 0);

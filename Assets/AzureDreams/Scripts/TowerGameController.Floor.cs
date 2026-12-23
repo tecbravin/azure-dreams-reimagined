@@ -89,8 +89,15 @@ namespace AzureDreamsReimagined
             _towerItemTraps = new TowerItemTrapManager(_towerFloorLayout, _towerRun.Rng);
             if (InTowerTutorial) PlaceTutorialContents();
             else if (_floor is TowerFloorRules.BeldoFloor or TowerFloorRules.GuyFloor) _towerItemTraps.ClearGeneratedLoot();
+            else if (SeedSurvival)
+            {
+                _towerItemTraps.ClearGeneratedLoot();
+                if (SeedSurvivalHall) PlaceSurvivalItems();
+                else _towerItemTraps.SpawnTraps((4 + _floor) / 2);
+            }
             else
             {
+                CountCarriedElevators();
                 _towerItemTraps.PopulateRetailFloorItems();
                 if (!InSecondTower) ApplyRetailPitaFind();
                 PlaceSkippedTutorialStarterGear();
@@ -136,7 +143,7 @@ namespace AzureDreamsReimagined
             _creatures.Clear();
             if (_floor == 31) PlaceBeldoVision();
             if (InTowerTutorial)
-                SpawnManagedCreature(new Vector2Int(50, 44), AzureDreams.Core.MonsterSpecies.PULUNPA,
+                SpawnManagedCreature(new Vector2Int(50, 44), TutorialEnemy,
                     levelOverride: 1, allowSpawnSleep: false);
             else if (_floor == TowerFloorRules.BeldoFloor && !TownSaveVariables.GetBool(BeldoClearedKey))
             {
@@ -150,10 +157,10 @@ namespace AzureDreamsReimagined
                 SpawnFloorBoss();
                 _cameraYawOffset = 180f; // from the landing, with Guy ahead, as on Beldo's floor
             }
-            else if (TowerFloorRules.AllowsRandomMonsters(_floor))
+            else if (TowerFloorRules.AllowsRandomMonsters(_floor) && !SeedSurvivalHall)
             {
                 // Retail spawn_initial_floor_monsters: 4..8 monsters per floor (random_dungeon_range_16(4, 8)).
-                int count = 4 + RollSpawnRange(5);
+                int count = ScaleMonsterCount(4 + RollSpawnRange(5));
                 bool spawnMedalPicket = _floor == WaterMedalFloor &&
                     !TownRetailScriptFlags.CreatePersistent().IsFlagSet(PoolQuestCompleteFlag);
                 for (int i = 0; i < count; i++)
@@ -168,12 +175,13 @@ namespace AzureDreamsReimagined
                     SpawnManagedCreature(goldenPicketCell, AzureDreams.Core.MonsterSpecies.PICKET,
                         levelOverride: _floor, goldenPicket: true);
                 SpawnFloorBoss();
+                PlaceEntranceBarong();
                 _turnsUntilReinforcement = RetailSpawnInterval();
             }
             PreloadFloorMonsterArt();
             PlaceFallenKewne();
             if (_floor == 2) SpawnTowerEventNpc();
-            if (!InTowerTutorial && _floor is not (TowerFloorRules.BeldoFloor or TowerFloorRules.GuyFloor)) PlaceGeneratedEgg();
+            if (!InTowerTutorial && !SeedSurvival && Seed[SeedOption.ItemRate] != 1 && _floor is not (TowerFloorRules.BeldoFloor or TowerFloorRules.GuyFloor)) PlaceGeneratedEgg();
             _hasLoot = false;
             for (int y = 0; y < _towerFloorLayout.SideLength; y++)
                 for (int x = 0; x < _towerFloorLayout.SideLength; x++)
@@ -195,7 +203,7 @@ namespace AzureDreamsReimagined
 
         private void AddKewneFloorHint()
         {
-            if (_floor is not (BlueCollarFloor or GurusOilPotFloor or BlueCapeFloor or WaterMedalFloor
+            if (SeedSurvival || _floor is not (BlueCollarFloor or GurusOilPotFloor or BlueCapeFloor or WaterMedalFloor
                 or TowerItemTrapManager.CherrlHealingHerbFloor)) return;
 
             const byte kewne = (byte)AzureDreams.Core.MonsterSpecies.KEWNE;
@@ -242,7 +250,7 @@ namespace AzureDreamsReimagined
             if (_area != Area.Tower || InSecondTower || InTowerTutorial || _towerRun?.Rng == null ||
                 _floor is 1 or 2 or TowerFloorRules.BeldoFloor ||
                 !TowerFloorRules.AllowsRandomMonsters(_floor)) return false;
-            return RollSpawnRange(200) == 0;
+            return RollSpawnRange(120) == 0;
         }
 
         private string DropGoldenPicketReward(CreatureState creature)
@@ -301,7 +309,7 @@ namespace AzureDreamsReimagined
         private int _turnsUntilReinforcement;
 
         // Retail tick_monster_spawn_timer: (rand & 0x1F) | 0x20 = 32..63 turns.
-        private int RetailSpawnInterval() => 32 + RollSpawnRange(32);
+        private int RetailSpawnInterval() => ScaleSpawnInterval(32 + RollSpawnRange(32));
         private int RollSpawnRange(int count) => RollTowerRange(_towerRun.Rng, count);
 
         private static int RollTowerRange(AzureDreams.Core.RetailRng rng, int count)
@@ -350,6 +358,14 @@ namespace AzureDreamsReimagined
             string name = $"Tower creature: {label} - generated floor";
             var palette = paletteOverride ?? (carriesWaterMedal ? MonsterPaletteVariant.Water : MonsterPaletteVariant.Enemy);
             var actor = CreateTowerEnemy(species, levelOverride, allowSpawnSleep);
+            // Seeding: authored encounters (bosses, tutorial, quest and golden Pickets) keep their element.
+            int element = carriesWaterMedal || goldenPicket || levelOverride.HasValue || paletteOverride.HasValue ||
+                species == BeldoBossSpecies ? 0 : FloorGenus is var ray && ray != 0 ? ray : RollSeedElement((int)species);
+            if (element != 0)
+            {
+                actor.Flags14 = (actor.Flags14 & ~7) | element;
+                palette = MonsterPalettes.ForElement(element);
+            }
             var view = SpawnActor(visual ? visual : MonsterPrefab(species), cell, name, species: (int)species, palette: palette,
                 actionAtlas: EnemyTrollActionAtlas(actor));
             if (goldenPicket) view.GetComponentInChildren<MonsterTurnSpriteView>(true)?.SetGoldenPalette();
@@ -437,7 +453,7 @@ namespace AzureDreamsReimagined
         private void TickTowerReinforcements()
         {
             var run = _towerRun;
-            if (_area != Area.Tower || !_useGeneratedTowerFloors || InTowerTutorial ||
+            if (_area != Area.Tower || !_useGeneratedTowerFloors || InTowerTutorial || SeedSurvivalHall ||
                 !TowerFloorRules.AllowsRandomMonsters(_floor) ||
                 run?.CurrentState != TowerRunManager.State.InTower || run.Rng == null ||
                 _towerFloorLayout?.Dungeon == null) return;

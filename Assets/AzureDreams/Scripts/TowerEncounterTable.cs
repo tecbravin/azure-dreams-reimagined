@@ -4,7 +4,7 @@ using Species = AzureDreams.Core.MonsterSpecies;
 
 namespace AzureDreamsReimagined
 {
-    public static class TowerEncounterTable
+    public static partial class TowerEncounterTable
     {
         internal const byte TrollSword = 13;
         internal const byte TrollHammer = 14;
@@ -59,7 +59,7 @@ namespace AzureDreamsReimagined
 
         /// <summary>Species that can spawn on a first-tower floor (empty for fixed/event floors).</summary>
         internal static Species[] FloorSpecies(int floor) =>
-            floor >= 1 && floor <= Floors.Length ? Floors[floor - 1] : Array.Empty<Species>();
+            floor >= 1 && floor <= Floors.Length ? Pool(floor) : Array.Empty<Species>();
 
         internal static byte RollTrollWeapon(int floor, RetailRng rng)
         {
@@ -82,7 +82,7 @@ namespace AzureDreamsReimagined
             if (floor < 1 || Floors[floor - 1].Length == 0)
                 throw new ArgumentOutOfRangeException(nameof(floor));
 
-            var pool = Floors[floor - 1];
+            var pool = Pool(floor);
             return pool[RollIndex(pool.Length, rng)];
         }
 

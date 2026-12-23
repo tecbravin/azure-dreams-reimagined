@@ -17,7 +17,7 @@ namespace AzureDreamsReimagined
                     if (species != 0) MonsterTurnSpriteView.PreloadHdPresentation((int)species);
                 return;
             }
-            foreach (var species in TowerEncounterTable.FloorSpecies(_floor))
+            foreach (var species in FirstTowerSpecies(_floor))
                 MonsterTurnSpriteView.PreloadHdPresentation((int)species);
         }
 

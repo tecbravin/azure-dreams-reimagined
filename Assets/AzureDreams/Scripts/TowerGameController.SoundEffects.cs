@@ -32,6 +32,7 @@ namespace AzureDreamsReimagined
             // a cell flagged 0x400).
             Lift = 0x511,
             LiftFail = 0x510,
+            SandSparkle = 0x600,
             Throw = 0x512,
             PutDown = 0x50C,
             GymMiss = 0x506,
@@ -97,7 +98,7 @@ namespace AzureDreamsReimagined
             }
         }
 
-        private void PlayRetailSound(RetailSfx sound, float gain = 0.65f)
+        private void PlayRetailSound(RetailSfx sound, float gain = 0.65f, Vector3? at = null)
         {
             if (!Application.isPlaying || _sfxVolume <= 0f ||
                 (_retailSoundFrames.TryGetValue(sound, out int frame) && frame == Time.frameCount))
@@ -107,7 +108,10 @@ namespace AzureDreamsReimagined
                 _retailSounds[sound] = clip = AssetMode.Load<AudioClip>($"Sfx/Retail/{(int)sound:X3}");
             if (!clip) return;
             _retailSoundFrames[sound] = Time.frameCount;
-            PlayRetailClip(clip, gain);
+            float pitch = VariesInPitch(sound) ? RepeatedSoundPitch() : 1f;
+            if (!at.HasValue && pitch == 1f) { PlayRetailClip(clip, gain); return; }
+            PlayPlacedClip(clip, gain, at, pitch); // SpatialSound.cs: from its side of the screen, with the tower's echo
+            if (at.HasValue) PlayRoomEcho(clip, gain);
         }
 
         private void PlayRetailClip(AudioClip clip, float gain)

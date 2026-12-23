@@ -88,6 +88,8 @@ namespace AzureDreamsReimagined
                 Items.Kind.Trap => "trap",
                 _ => InventoryText.IconName(kind, subtype)
             };
+            // The colour of the newer orbs would tell what an unidentified one is.
+            if (kind == Items.Kind.Ball && SecondTowerItems.IsUnknown(kind, subtype)) return "ball";
             // No Archmage Wand art exists yet: it uses the common wand picture (floor, bag and shops).
             if (name == "archmage_wand") return "wand";
             return string.IsNullOrEmpty(name) && slot < GroundIconNames.Length ? GroundIconNames[slot] : name;

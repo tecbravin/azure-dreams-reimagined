@@ -1590,8 +1590,12 @@ namespace AzureDreamsReimagined
                 var texture = AssetMode.Load<Texture2D>(ConstructionResources + "Textures/" + textureName);
                 var material = new Material(shader) { mainTexture = texture };
                 ConfigureTownFlowerMaterial(material, textureName);
-                if (AssetMode.IsReimagined && IsTownTerrainAtlas(textureName))
-                    material.SetFloat(TownGroundDetailId, 1f);
+                float groundLight = AssetMode.IsReimagined ? TownGroundLight(textureName) : 0f;
+                if (groundLight > 0f)
+                {
+                    material.SetFloat(TownGroundDetailId, groundLight);
+                    if (TownGrass) material.SetTexture(TownGrassId, _townGrass);
+                }
                 if ((project.Id == "fountain" || project.Id == "home_2") && textureName is "page_44_clut_32390" or "page_44_clut_32448")
                 {
                     var water = Shader.Find("AzureDreams/TownWater");

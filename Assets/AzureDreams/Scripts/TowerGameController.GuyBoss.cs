@@ -8,13 +8,13 @@ namespace AzureDreamsReimagined
     /// Guy's ghost, the boss of the second tower's 100th floor (owner's rules, not in the original).
     /// 700 HP and 500 MP do not fit the one-byte record: the HP lives in CreatureState.Health and the MP is 250 with
     /// every cost halved (ConservedMpCost). He counts as fire, water and wind at once, takes double damage from the
-    /// Seraphim and brainwashes familiars. Every fifth turn he teleports four tiles back; on the turn after that he
-    /// strikes along the line to Koh (30 fixed damage) or eats a fruit (40 HP).
+    /// Seraphim and brainwashes familiars. An eight-turn cycle: on the seventh he teleports four tiles back; on the eighth he
+    /// strikes along the line to Koh (70 fixed damage) or eats a fruit (40 HP).
     /// Defeated, he kneels before Koh, says goodbye and fades away.
     /// </summary>
     public sealed partial class TowerGameController
     {
-        private const int GuyRetreatEvery = 5, GuyRetreatTiles = 4, GuyFruitHealing = 40, GuyLineDamage = 30;
+        private const int GuyRetreatEvery = 7, GuyRetreatTiles = 4, GuyFruitHealing = 40, GuyLineDamage = 70;
         private const int GuyBrainwashOdds = 4, GuyBrainwashRange = 6;
         private const int TripleGenus = Element.Fire | Element.Water | Element.Wind;
 
@@ -36,7 +36,8 @@ namespace AzureDreamsReimagined
         /// <summary>A three-genus caster uses each spell's own element instead of its three at once.</summary>
         private int CastElement(ActorRecord caster, int spell)
         {
-            if (!IsGuy(caster) || spell <= 0) return UnitElement(caster);
+            bool drawn = Seed[SeedOption.EnemyElements] >= 2 && spell is > 0 and <= 45 && CreatureIndexOf(caster) >= 0;
+            if (!IsGuy(caster) && !drawn || spell <= 0) return UnitElement(caster);
             return SpellVariant(spell) switch { 0 => Element.Fire, 1 => Element.Water, _ => Element.Wind };
         }
 
@@ -77,7 +78,7 @@ namespace AzureDreamsReimagined
                 _pendingSpeciesEffects.Add((actor, () => GuyTeleports(actor, retreat)));
                 return true;
             }
-            return TryGuyBrainwash(creature);
+            return TryGuyBrainwash(creature) || TryGuySpell(creature);
         }
 
         private bool GuyLineReaches(Vector2Int from, Vector2Int kohCell)
@@ -109,7 +110,7 @@ namespace AzureDreamsReimagined
         private void GuyLineStrike(CreatureState guy, Vector2Int kohCell)
         {
             var step = new Vector2Int(System.Math.Sign(kohCell.x - guy.Cell.x), System.Math.Sign(kohCell.y - guy.Cell.y));
-            // Owner (2026-12-18): a dash along the line that stops right in front of Koh, then the 30-damage blow.
+            // Owner (2026-12-18): a dash along the line that stops right in front of Koh, then the fixed 70-damage blow.
             var dashTo = kohCell - step;
             QueueMonsterSpriteAction(guy.View, step, sound: RetailSfx.CycloneDash);
             if (dashTo != guy.Cell)
@@ -152,7 +153,7 @@ namespace AzureDreamsReimagined
             int before = _creatures[CreatureIndexOf(guy)].Health;
             AdjustItemHealth(guy, GuyFruitHealing);
             int healed = _creatures[CreatureIndexOf(guy)].Health - before;
-            PlayRetailSound(RetailSfx.Restore);
+            PlayRetailSound(RetailSfx.Restore, at: TowerActorPosition(guy));
             ShowItemRecovery(guy, healed, 0);
             AddSpeciesMessage(T($"Guy ate a fruit and recovered {healed} HP.", $"Guy comeu uma fruta e recuperou {healed} PV."));
         }));
@@ -177,7 +178,7 @@ namespace AzureDreamsReimagined
             SpawnFx(_fxMagic, CellPosition(from), TrapAnimationSpeed);
             PlaceActorAt(guy, cell);
             SpawnFx(_fxMagic, CellPosition(cell), TrapAnimationSpeed);
-            PlayTrapSound("705");
+            PlayTrapSound("705", CellPosition(cell));
             AddSpeciesMessage(T("Guy vanishes and steps back!", "Guy desaparece e recua!"));
         }
 

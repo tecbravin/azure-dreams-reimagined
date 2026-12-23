@@ -97,7 +97,7 @@ namespace AzureDreamsReimagined
             TryQueueArchmageSpell(direction);
             if (_kohMixingThisTurn) return true;
             bool armed = CarriedInventory?.EquippedItem(PlayerEquipped, false) != null;
-            PlayRetailSound(armed ? RetailSfx.WeaponSwing : RetailSfx.Punch);
+            PlayRetailSound(armed ? RetailSfx.WeaponSwing : RetailSfx.Punch, at: CellPosition(_playerCell));
             DiscoverTrapWithAttack(targetCell);
             // A diagonal past a wall/pillar corner (the corner of an L) never connects: the swing is spent
             // without a hit, as prepare_directional_attack finds no target through check_diagonal_side_height.

@@ -47,7 +47,7 @@ namespace AzureDreamsReimagined
         }
 
         // One voice per cue: the retail driver keys a repeated cue off before starting it again.
-        private void PlayTrapSound(string cue)
+        private void PlayTrapSound(string cue, Vector3? at = null)
         {
             if (!Application.isPlaying || _sfxVolume <= 0f || cue == null) return;
             if (!_trapVoices.TryGetValue(cue, out var voice) || !voice)
@@ -58,24 +58,24 @@ namespace AzureDreamsReimagined
                 holder.transform.SetParent(transform, false);
                 voice = holder.AddComponent<AudioSource>();
                 voice.playOnAwake = false;
-                voice.spatialBlend = 0f;
                 voice.clip = clip;
                 _trapVoices[cue] = voice;
             }
-            voice.volume = _sfxVolume * 0.65f; // same level as PlayRetailSound
+            PlaceVoice(voice, at, _sfxVolume * 0.65f); // same level as PlayRetailSound
             voice.Play();
+            if (at.HasValue) PlayRoomEcho(voice.clip, 0.65f);
         }
 
         // Prison: 0x50D as the four bars appear, 0x701 while they fall, 0x612 when they land.
-        private IEnumerator PlayPrisonTrapSounds()
+        private IEnumerator PlayPrisonTrapSounds(Vector3 at)
         {
             int floor = _floor;
-            PlayTrapSound("50D");
+            PlayTrapSound("50D", at);
             yield return new WaitForSeconds(TrapWhistleTick * RetailTrapTick);
             if (_area != Area.Tower || _floor != floor) yield break;
-            PlayTrapSound("701");
+            PlayTrapSound("701", at);
             yield return new WaitForSeconds((TrapLandingTick - TrapWhistleTick) * RetailTrapTick);
-            if (_area == Area.Tower && _floor == floor) PlayTrapSound("612");
+            if (_area == Area.Tower && _floor == floor) PlayTrapSound("612", at);
         }
 
         // Reversal rumbles again when the view turns back (advance_timed_z_transition).

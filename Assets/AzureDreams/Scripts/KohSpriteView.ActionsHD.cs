@@ -70,6 +70,8 @@ namespace AzureDreamsReimagined
                     bool groundedCarry = bank == "lift" && _carryHdGrounding != null && column >= 6 && column <= 14;
                     var frameGrounding = groundedCarry ? _carryHdGrounding : bank == "bag" ? _bagHdGrounding : null;
                     var framePivot = pivot;
+                    // Rear seat sits just above the Aura Bike tail light.
+                    if (bank == "rider" && frameIndex is 12 or 13) framePivot.y += 11f / cell;
                     // Warming/collapse HD use the same registered silhouette as their native cels.
                     // Transfer the measured support pivot without a camera-dependent world lift.
                     if ((bank == "warming" || bank == "sleep" || bank == "return") && groundingFrames != null && frameIndex < groundingFrames.Length && groundingFrames[frameIndex])

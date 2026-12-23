@@ -21,7 +21,8 @@ namespace AzureDreamsReimagined
             while (true)
             {
                 fitted = InventoryFitStyle(source, size, true);
-                if (size <= MinTextSize || fitted.CalcHeight(_fitMeasureContent, rect.width) <= rect.height) break;
+                if (size <= LastResortTextSize || fitted.CalcHeight(_fitMeasureContent, rect.width) <=
+                    rect.height + (size <= MinTextSize ? fitted.lineHeight * .5f : 0f)) break;
                 size--;
             }
             if (_shopWrapStyles.Count >= MaxFittedStyleCacheEntries) _shopWrapStyles.Clear();

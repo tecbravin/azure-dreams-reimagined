@@ -77,7 +77,7 @@ namespace AzureDreamsReimagined
         private static HomeGoodsData HomeGoods()
         {
             if (_homeGoods != null) return _homeGoods;
-            var asset = Resources.Load<TextAsset>("Town/Home/Goods/goods_layout");
+            var asset = AssetMode.Load<TextAsset>("Town/Home/Goods/goods_layout");
             _homeGoods = asset ? JsonUtility.FromJson<HomeGoodsData>(asset.text) : new HomeGoodsData();
             return _homeGoods;
         }
@@ -85,7 +85,7 @@ namespace AzureDreamsReimagined
         private static KohGoodsData KohGoodsCatalog()
         {
             if (_kohGoods != null) return _kohGoods;
-            var asset = Resources.Load<TextAsset>("Town/Home/Goods/koh_goods");
+            var asset = AssetMode.Load<TextAsset>("Town/Home/Goods/koh_goods");
             _kohGoods = asset ? JsonUtility.FromJson<KohGoodsData>(asset.text) : new KohGoodsData();
             return _kohGoods;
         }

@@ -11,6 +11,8 @@ namespace AzureDreamsReimagined
     {
         // The original refuses species 0x31 and above (Ghosh, Beldo and the other scripted actors).
         private const byte HolyScrollSpeciesLimit = 0x31;
+        private static bool TakesHolySide(ActorRecord actor) =>
+            actor.Species < HolyScrollSpeciesLimit || IsGuestMonster(actor.Species);
         private ActorRecord _holySideSwitch;
 
         private void ApplyHolyScroll(ActorRecord actor, Vector2Int cell, string thrownItem = null)
@@ -23,7 +25,7 @@ namespace AzureDreamsReimagined
                 string name = TowerCombatName(actor);
                 message = JoinTowerMessages(message, T($"{name} recovered from confusion.", $"{name} se recuperou da confusão."));
             }
-            if (thrownItem != null && actor != null && actor.Species < HolyScrollSpeciesLimit && CreatureIndexOf(actor) >= 0)
+            if (thrownItem != null && actor != null && TakesHolySide(actor) && CreatureIndexOf(actor) >= 0)
             {
                 string monster = TowerCombatName(actor);
                 message = JoinTowerMessages(T($"{thrownItem} hits {monster}.", $"{thrownItem} atinge {monster}."), message);

@@ -24,6 +24,7 @@ namespace AzureDreamsReimagined
             public int nativeElement, nativeSpellId, hiddenSpellId, likesPitas, likesBigPitas, likesMetal, likesVegetation;
             public bool pushable;
             public string accuracy, evolvesInto;
+            public int evolveLevel; // 0 = 20, the original level
         }
         [Serializable] private sealed class EnemyFloor { public int floor; public EnemyEntry[] entries; }
         [Serializable] private sealed class EnemyEntry { public int unitId, level; }
@@ -173,7 +174,7 @@ namespace AzureDreamsReimagined
         {
             if (actor == null) return;
             // Remake rule: attributes have a minimum of 1; current HP/MP stay resources.
-            // DodgeByte 0 selects the native Luck-derived evasion; keep that sentinel.
+            // DodgeByte 0 selects the Agility-derived evasion; keep that sentinel.
             actor.Level = AttributeByte(ClampActorLevel(actor.Level));
             actor.HitBaseline = AttributeByte(actor.HitBaseline);
             actor.BaseHp = AttributeByte(actor.BaseHp);
@@ -231,7 +232,8 @@ namespace AzureDreamsReimagined
             var floors = GetProgression()?.floors;
             var floor = floors == null ? null : Array.Find(floors, data => data.floor == _floor);
             var entry = floor?.entries == null ? null : Array.Find(floor.entries, data => data.unitId == (int)species);
-            if (TryGetLevelStats((int)species, levelOverride ?? SecondTowerMonsterLevel(species) ?? entry?.level ?? 1, out var stats))
+            if (TryGetLevelStats((int)species, levelOverride ??
+                ClampActorLevel((SecondTowerMonsterLevel(species) ?? RandomMonsterLevel(species) ?? entry?.level ?? 1) + SeedLevelsGiven), out var stats))
                 ApplyFreshStats(actor, stats);
             else actor.MaxHp = actor.Hp = AttributeByte(_creatureDefinition ? _creatureDefinition.MaxHealth : 10);
             if (allowSpawnSleep && !InTowerTutorial && species != BeldoBossSpecies && !levelOverride.HasValue && _towerRun?.Rng is { } rng)
@@ -322,6 +324,8 @@ namespace AzureDreamsReimagined
             int oldLevel = ClampActorLevel(actor.Level);
             var origin = level >= FamiliarEvolutionLevel && level > oldLevel &&
                 (actor.Flags14 & LevaFusionProtection) == 0 ? UnitProfile(actor.Species) : null;
+            int evolvesAt = origin is { evolveLevel: > 0 } ? origin.evolveLevel : FamiliarEvolutionLevel;
+            if (level < evolvesAt) origin = null;
             if (origin != null && byte.TryParse(origin.evolvesInto, System.Globalization.NumberStyles.HexNumber,
                 System.Globalization.CultureInfo.InvariantCulture, out byte species) && UnitProfile(species) is { } evolved)
             {
@@ -331,11 +335,12 @@ namespace AzureDreamsReimagined
                 if (definition)
                 {
                     // At 20 the familiar keeps the growth it earned in its original form.
-                    ApplyActorLevelGrowth(actor, Mathf.Max(FamiliarEvolutionLevel, oldLevel), ref health);
+                    ApplyActorLevelGrowth(actor, Mathf.Max(evolvesAt, oldLevel), ref health);
                     EvolveFamiliar(actor, reserve, definition, species, evolved.baseLuck - origin.baseLuck);
                 }
             }
             ApplyActorLevelGrowth(actor, level, ref health);
+            if (LearnedSkillMessage(actor, oldLevel, level) is { } learned) _message = JoinTowerMessages(_message, learned);
             if (actor == _playerActor && level > oldLevel && _area == Area.Tower)
                 _levelUpCelebrationPending = true;
             // raise_entity_level: every unit that gains a level shows "LEVEL UP!!" over its head.
@@ -347,6 +352,7 @@ namespace AzureDreamsReimagined
             string previous = reserve?.Name ?? FamiliarDisplayName;
             actor.Species = species;
             actor.Luck = AttributeByte(actor.Luck + luckDelta);
+            AddGuestTraits(actor);
             if (reserve == null)
             {
                 _hatchedSpecies = species;
@@ -379,7 +385,7 @@ namespace AzureDreamsReimagined
             view.transform.SetPositionAndRotation(previous.transform.position, previous.transform.rotation);
             _frogViews.Remove(previous);
             PresentFrogForm(view, actor);
-            StartCoroutine(PresentFamiliarEvolution(previous, view));
+            StartCoroutine(PresentFamiliarEvolution(previous, view, UnitElement(actor)));
             return view;
         }
 
@@ -471,7 +477,7 @@ namespace AzureDreamsReimagined
 
         private string DescribeDefeatAndGrantExperience(ActorRecord defeated, ActorRecord finisher)
         {
-            string name = IsGuy(defeated) ? "Guy" : FindEggSpecies(defeated.Species)?.name ?? ((MonsterSpecies)defeated.Species).ToString();
+            string name = IsGuy(defeated) ? "Guy" : defeated.Species == (byte)MonsterSpecies.DOGURA_CHAOS ? "Dogura Chaos" : FindEggSpecies(defeated.Species)?.name ?? ((MonsterSpecies)defeated.Species).ToString();
             if (finisher != null && finisher != defeated && finisher != _playerActor && finisher != _familiarActor &&
                 finisher != _blueCollarAlly?.Actor && ThrownEggOf(finisher) == null)
                 return GrantMonsterExperience(defeated, finisher, name);

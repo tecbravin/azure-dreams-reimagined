@@ -477,8 +477,9 @@ namespace AzureDreamsReimagined
                     var result = preview.Result;
                     DrawFusionResultHeader(new Rect(stats.x + 10f, stats.y + 8f, stats.width - 20f, 44f), preview);
                     DrawFusionResultStatsChart(new Rect(stats.x + 10f, stats.y + 58f, stats.width - 20f, 100f), result);
-                    DrawInventoryParagraph(new Rect(stats.x + 10f, stats.y + 163f, stats.width - 20f, 51f),
-                        DescribeTalents(result), 3);
+                    DrawInventoryParagraph(new Rect(stats.x + 10f, stats.y + 163f, stats.width - 20f, 58f), DescribeFusionSpells(result), 2);
+                    DrawInventoryParagraph(new Rect(stats.x + 10f, stats.y + 224f, stats.width - 20f, Mathf.Max(0f, stats.height - 232f)),
+                        T($"Traits: {DescribeTalents(result)}", $"Talentos: {DescribeTalents(result)}"), 4);
                     if (DrawInventoryFittedButton(new Rect(panel.x + 10f, panel.yMax - 69f, panel.width - 20f, 26f),
                         T("Confirm fusion", "Confirmar fusão")))
                         ConfirmFamiliarFusion();
@@ -582,8 +583,11 @@ namespace AzureDreamsReimagined
             bool staysStill = orders.Ai == FamiliarAi.Wait || (actor == _familiarActor && _familiarWaiting);
             bool isLost = IsFamiliarLost(actor);
             if (isLost) _pendingFamiliarCommands.Remove(actor);
-            if (MonsterExhausted(actor) || ItemImmobilized(actor) || SlowBlocksAction(actor) ||
+            if (MonsterExhausted(actor) || ItemImmobilized(actor) || SlowBlocksAction(actor) || IsCurled(actor) ||
                 (actor == _familiarActor && _landingFamiliar)) return (Vector2Int.zero, -1);
+
+            // Koh asleep or paralyzed: whatever the order, go for an enemy that is right next to him.
+            if (TryDefendHelplessKoh(actor, from, kohDestination, reserved, otherDestination, out var defence)) return defence;
 
             // Stay: never moves, but strikes an enemy that touches it (also while lost).
             if (orders.MovementOverride == 2)
@@ -655,6 +659,32 @@ namespace AzureDreamsReimagined
                 !_manoevaDisguised.ContainsKey(actor) && RollSpeciesAiOnce(actor, 16))
                 TryManoevaDisguise(actor, from);
             return (Vector2Int.zero, -1);
+        }
+
+        // Owner rule (2026-12-22): with Koh asleep or paralyzed, active familiars attack any enemy within one tile of him.
+        private bool TryDefendHelplessKoh(ActorRecord actor, Vector2Int from, Vector2Int koh, Vector2Int? reserved,
+            Vector2Int? otherDestination, out (Vector2Int Step, int Attack) plan)
+        {
+            plan = (Vector2Int.zero, -1);
+            if (!ItemImmobilized(_playerActor) || IsFrog(actor) ||
+                Combat.HasStatus(actor, StatusId.CONFUSION) || Combat.HasStatus(actor, StatusId.BLIND)) return false;
+            int best = -1, bestScore = int.MaxValue;
+            for (int i = 0; i < _creatures.Count; i++)
+            {
+                var enemy = _creatures[i];
+                if (enemy.Health <= 0 || IsSubmerged(enemy.Actor) || enemy.Actor.Species == RockSpecies ||
+                    IsVine(enemy.Actor) || TileDistance(koh, enemy.Cell) > 1) continue;
+                int score = TileDistance(from, enemy.Cell) * 2 + (CanStrike(from, enemy.Cell) ? 0 : 1);
+                if (score >= bestScore) continue;
+                best = i;
+                bestScore = score;
+            }
+            if (best < 0) return false;
+            var target = _creatures[best].Cell;
+            plan = CanStrike(from, target) || FindFamiliarBowGunTarget(actor, from) == best
+                ? FamiliarStrike(actor, from, best)
+                : (ApproachStep(actor, from, target, FamiliarStepTest(actor, from, koh, reserved, otherDestination)), -1);
+            return true;
         }
 
         // Cached delegate with its state in fields, like EnemyStepTest: the capturing lambdas allocated
@@ -834,6 +864,19 @@ namespace AzureDreamsReimagined
             }
             if (purpose == FamiliarMagic.Heal)
             {
+                if (family == SalalFamily)
+                {
+                    if (kohKnown && Ailing(_playerActor, _playerCell)) return Cast(_playerActor, _playerCell);
+                    if (actor != _familiarActor && _familiar && _familiarHealth > 0 && Ailing(_familiarActor, _familiarCell))
+                        return Cast(_familiarActor, _familiarCell);
+                    if (_blueCollarAlly?.View && actor != _blueCollarAlly.Actor && _blueCollarAlly.Actor.Hp > 0 &&
+                        Ailing(_blueCollarAlly.Actor, _blueCollarAlly.Cell)) return Cast(_blueCollarAlly.Actor, _blueCollarAlly.Cell);
+                    return HasAilment(actor) && Cast(actor, from);
+
+                    bool Ailing(ActorRecord unit, Vector2Int cell) => HasAilment(unit) && TileDistance(from, cell) <= 4 &&
+                        FamiliarHasSight(from, cell, true);
+                }
+                if (IsBoostSpell(spell)) return WantsGroupBoost(actor, from, spell) && Cast(actor, from);
                 if (family is not (8 or 9)) return false;
                 if (kohKnown && NeedsHealing(_health, KohMaxHealth, _playerActor.Level) &&
                     TileDistance(from, _playerCell) <= 4 && FamiliarHasSight(from, _playerCell, true))
@@ -848,6 +891,7 @@ namespace AzureDreamsReimagined
                 return NeedsHealing(actor == _familiarActor ? _familiarHealth : actor.Hp,
                     actor == _familiarActor ? FamiliarMaxHealth : actor.MaxHp, actor.Level) && Cast(actor, from);
             }
+            if (spell == CutterSpell) return enemy >= 0 && CastCutter(actor, view, from, level);
             int power = DirectSpellPower(spell);
             sbyte status = DirectSpellStatus(spell);
             if (power == 0 && status == 0 && family != 13) return false;
@@ -866,7 +910,7 @@ namespace AzureDreamsReimagined
                 var direction = cell == from ? _towerFacing : cell - from;
                 QueueMonsterSpriteAction(view, direction, casting: true);
                 int element = UnitElement(actor);
-                bool reflected = target != actor && purpose != FamiliarMagic.Ward && SpellMirrorActive(target, element);
+                bool reflected = target != actor && purpose != FamiliarMagic.Ward && family != SalalFamily && SpellMirrorActive(target, element);
                 QueueSpellCue(spell, element, from, reflected ? from : cell, reflected ? cell : null);
                 _spellImpactAction += () => ResolveCrystalBall(spell, element, actor, reflected ? actor : target, from,
                     reflected ? from : cell, direction, from, level);

@@ -125,7 +125,7 @@ namespace AzureDreamsReimagined
 
         private void ApplyDown(ActorRecord caster, ActorRecord target, int spell, int level)
         {
-            if (GuyResistsDebuff(target)) return;
+            if (ResistsDebuff(target)) return;
             int variant = SpellVariant(spell);
             bool hits = level == BallCastLevel || (variant == 2
                 ? TargetLuck(target) <= 16 || RollActorRange(TargetLuck(target) - 16) < level - 1

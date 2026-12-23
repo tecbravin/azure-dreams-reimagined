@@ -45,13 +45,14 @@ namespace AzureDreamsReimagined
             {
                 var actor = familiar ? _familiarActor : _creatures[index].Actor;
                 if (IsSubmerged(actor)) return FailTowerLift();
-                if (!IsLiftable(actor.Species))
+                bool unusual = !IsLiftable(actor.Species) && SeedAllowsHandling(actor);
+                if (!IsLiftable(actor.Species) && !unusual)
                 {
                     _message = T("That monster is too heavy to lift.", "Esse monstro é pesado demais para levantar.");
                     return FailTowerLift();
                 }
                 // Use the run RNG. Awake hostile monsters resist one attempt in four.
-                if (!familiar && !MonsterExhausted(actor) && !Combat.HasStatus(actor, StatusId.SLEEP) && _towerRun.Rng.Next() % 4 == 0)
+                if (!familiar && !MonsterExhausted(actor) && !Combat.HasStatus(actor, StatusId.SLEEP) && (unusual ? _towerRun.Rng.Next() % 8 < 3 : _towerRun.Rng.Next() % 4 == 0))
                 {
                     _message = T("The monster resists your lift.", "O monstro resiste.");
                     return FailTowerLift();
@@ -79,7 +80,7 @@ namespace AzureDreamsReimagined
                 return FailTowerLift();
             }
 
-            PlayRetailSound(RetailSfx.Lift);
+            PlayRetailSound(RetailSfx.Lift, at: CellPosition(_playerCell));
             PresentCarry(0f);
             // Picking up a floor item only changes ownership; monsters and
             // familiars still spend a turn when lifted, as before.
@@ -237,7 +238,11 @@ namespace AzureDreamsReimagined
             for (int distance = 1; distance <= (throwing ? 8 : 1); distance++)
             {
                 var cell = previous + direction;
-                if (!HasThrowPassage(previous, direction))
+                // A unit right next to Koh is hit whenever a blow would reach it: past a pit or low corner on the
+                // diagonal, or on a block, the throw used to stop at once and the item landed at his own feet.
+                bool pointBlank = throwing && distance == 1 && CanStrike(_playerCell, cell);
+                bool passage = HasThrowPassage(previous, direction);
+                if (!passage && !pointBlank)
                 {
                     impact = true;
                     break;
@@ -251,7 +256,8 @@ namespace AzureDreamsReimagined
                 Vector3 end = hitsUnit
                     ? CellPosition(cell) - new Vector3(direction.x, 0f, direction.y).normalized * 0.33f
                     : ThrowLandingPosition(cell, isMonster);
-                if (throwing && !HasClearThrowArc(releaseOrigin, end))
+                pointBlank &= hitsUnit;
+                if (!pointBlank && (!passage || (throwing && !HasClearThrowArc(releaseOrigin, end))))
                 {
                     impact = true;
                     break;
@@ -292,9 +298,12 @@ namespace AzureDreamsReimagined
             {
                 var hit = target >= 0 ? _creatures[target].Actor : hitFamiliar ? _familiarActor : hitAlly?.Actor;
                 Vector2Int impactCell = target >= 0 ? _creatures[target].Cell : hitFamiliar ? _familiarCell : hitAlly?.Cell ?? landing;
-                if (!HasClearThrowArc(releaseOrigin, flightEnd)) return false;
                 return ThrowInventoryItem(hit, impactCell, landing, flightEnd);
             }
+
+            // A thrown item always leaves Koh's hands: with no room ahead it drops on the nearest free tile.
+            if (throwing && _carriedItem != null && landing == _playerCell && !CanLandObject(landing) &&
+                TryFindDiscardCell(_playerCell, out var spare)) landing = spare;
 
             if (landing == _playerCell && (isMonster || !throwing || !CanLandObject(landing)))
             {
@@ -302,7 +311,8 @@ namespace AzureDreamsReimagined
                 return false;
             }
 
-            if (throwing && !HasClearThrowArc(releaseOrigin, ThrowLandingPosition(landing, isMonster))) return false;
+            if (throwing && _carriedItem == null &&
+                !HasClearThrowArc(releaseOrigin, ThrowLandingPosition(landing, isMonster))) return false;
 
             if (_carriedItem != null && _towerItemTraps?.TryPlaceItem(landing, _carriedItem) != true)
                 return false;
@@ -312,7 +322,7 @@ namespace AzureDreamsReimagined
             _releaseFrom = releaseOrigin;
             _releaseTo = ThrowLandingPosition(landing, isMonster);
             _releaseThrown = throwing;
-            PlayRetailSound(throwing ? RetailSfx.Throw : RetailSfx.PutDown);
+            PlayRetailSound(throwing ? RetailSfx.Throw : RetailSfx.PutDown, at: CellPosition(_playerCell));
 
             int releasedIndex = -1;
             int familiarImpactDamage = 0;
@@ -379,7 +389,7 @@ namespace AzureDreamsReimagined
             _releaseFrom = view.transform.position;
             _releaseTo = flightEnd;
             _releaseThrown = true;
-            PlayRetailSound(RetailSfx.Throw);
+            PlayRetailSound(RetailSfx.Throw, at: CellPosition(_playerCell));
             _carriedItem = null;
             _carriedView = null;
             _pendingItemCommand = () =>

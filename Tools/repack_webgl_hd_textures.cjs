@@ -39,28 +39,43 @@ async function cached(name, key, build) {
     return result;
 }
 
+async function checkAtlas(source, name, fields) {
+    let bytes;
+    try {
+        bytes = await fs.readFile(path.join(source, name + '.dxt5z'));
+    } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        await fs.access(path.join(__dirname, '../Assets/AzureDreams/Resources/BaseGameData', name + '.bytes'));
+        return false;
+    }
+    await cached('check:' + name, hash(version, JSON.stringify(fields), bytes), async () => {
+        const trim = trimAtlas(await gunzip(bytes), name);
+        if (trim.reason || trim.alreadyReduced) throw new Error(trim.reason || 'Expected full source mip chain');
+        return { packed: Buffer.alloc(0) };
+    });
+    return true;
+}
+
 async function preflight(source, entries) {
     require('./dedupe_webgl_media.cjs');
-    let checked = 0;
-    for (const [name, fields] of entries) {
-        if (!eligible(fields)) continue;
-        const file = path.join(source, name + '.dxt5z');
-        try {
-            const bytes = await fs.readFile(file);
-            await cached('check:' + name, hash(version, JSON.stringify(fields), bytes), async () => {
-                const trim = trimAtlas(await gunzip(bytes), name);
-                if (trim.reason || trim.alreadyReduced) throw new Error(trim.reason || 'Expected full source mip chain');
-                return { packed: Buffer.alloc(0) };
-            });
-            checked++;
-        } catch (e) {
-            if (e.code === 'ENOENT') {
-                await fs.access(path.join(__dirname, '../Assets/AzureDreams/Resources/BaseGameData', name + '.bytes'));
-                continue;
+    const pending = entries[Symbol.iterator]();
+    let checked = 0, failure;
+    async function reader() {
+        while (!failure) {
+            const item = pending.next();
+            if (item.done) return;
+            const [name, fields] = item.value;
+            if (!eligible(fields)) continue;
+            try {
+                if (await checkAtlas(source, name, fields)) checked++;
+            } catch (error) {
+                failure ??= new Error(name + ': ' + error.message);
             }
-            throw new Error(name + ': ' + e.message);
         }
     }
+    // Stop assigning work on failure and drain in-flight cache writes.
+    await Promise.all(Array.from({ length: 4 }, reader));
+    if (failure) throw failure;
     console.log(JSON.stringify({ checked, hits }));
 }
 
@@ -241,11 +256,12 @@ async function main(output, decoderPath, manifestPath) {
     const mips = await fs.readFile(require.resolve('./webgl_scenery_mips.cjs'));
     // Preflight depends on mip validation only, independently of the worker and compressor.
     if (output === '--check') {
-        version = hash('check-v2', process.versions.node, mips, preflight.toString());
+        version = hash('check-v3', process.versions.node, mips, checkAtlas.toString());
         return preflight(process.argv[5], entries);
     }
-    version = hash('pack-v2', JSON.stringify(process.versions), mips, JSON.stringify(options),
-        marker, deltaMarker, main.toString(), packAtlasFamily.toString(), decodeBlob.toString());
+    // Track the byte-producing functions independently of scheduling and output writes.
+    version = hash('pack-v3', JSON.stringify(process.versions), mips, JSON.stringify(options),
+        marker, deltaMarker, packTexture.toString(), hasMarker.toString(), packAtlasFamily.toString(), decodeBlob.toString());
     const aliasPath = path.join(output, 'aliases.txt');
     const plan = new Map();
     const direct = process.argv[5];
@@ -285,6 +301,42 @@ async function main(output, decoderPath, manifestPath) {
     let saved = 0;
     let converted = 0;
     let previous = 0;
+    async function packTexture(original, name, canTrim, file) {
+        let fullBr;
+        const raw = await gunzip(original);
+        if (canTrim) {
+            const trim = trimAtlas(raw, name);
+            if (trim.reason) throw new Error(trim.reason);
+            if (trim.alreadyReduced) {
+                return { packed: original, small: true };
+            }
+            if (trim.data) {
+                const br = await compress(trim.data, options);
+                const gz = await gzip(trim.data);
+                const packed = br.length + marker.length < gz.length ? Buffer.concat([marker, br]) : gz;
+                // Compare against the best packaging of the full chain.
+                fullBr = await compress(raw, options);
+                const full = Math.min(original.length, fullBr.length + marker.length);
+                const metadata = Buffer.byteLength(name) + '\t@size\t512\n'.length;
+                if (packed.length + metadata < full) {
+                    if (!(await decodeBlob(packed)).equals(trim.data)) throw new Error('Scene mip round trip: ' + name);
+                    scenery[name.startsWith('Town/InteriorObjects/') ? 'interior' : 'exterior']++;
+                    scenery.saved += full - packed.length - metadata;
+                    scenery.maxMean = Math.max(scenery.maxMean, trim.mean);
+                    scenery.maxAbove12 = Math.max(scenery.maxAbove12, trim.above12);
+                    return { packed, small: true };
+                }
+            }
+            scenery.rejected++;
+        }
+        const encoded = fullBr || await compress(raw, options);
+        if (encoded.length + marker.length >= original.length) return { packed: original };
+        if (!(await decompress(encoded)).equals(raw)) throw new Error('Brotli round trip failed: ' + file);
+        const packed = Buffer.concat([marker, encoded]);
+        saved += original.length - packed.length;
+        return { packed };
+    }
+
     async function convert() {
         while (cursor < blobs.length) {
             const file = blobs[cursor++];
@@ -299,41 +351,7 @@ async function main(output, decoderPath, manifestPath) {
             const name = path.relative(output, file).split(path.sep).join('/').slice(0, -6);
             const canTrim = !reduced.has(name) && eligible(entries.get(name)) && !protectedBases.has(name);
             const key = hash(version, JSON.stringify([name, !!canTrim, entries.get(name)]), original);
-            const result = await cached('texture:' + name, key, async () => {
-                let fullBr;
-                const raw = await gunzip(original);
-                if (canTrim) {
-                    const trim = trimAtlas(raw, name);
-                    if (trim.reason) throw new Error(trim.reason);
-                    if (trim.alreadyReduced) {
-                        return { packed: original, small: true };
-                    }
-                    if (trim.data) {
-                        const br = await compress(trim.data, options);
-                        const gz = await gzip(trim.data);
-                        const packed = br.length + marker.length < gz.length ? Buffer.concat([marker, br]) : gz;
-                        // Compare against the best packaging of the full chain.
-                        fullBr = await compress(raw, options);
-                        const full = Math.min(original.length, fullBr.length + marker.length);
-                        const metadata = Buffer.byteLength(name) + '\t@size\t512\n'.length;
-                        if (packed.length + metadata < full) {
-                            if (!(await decodeBlob(packed)).equals(trim.data)) throw new Error('Scene mip round trip: ' + name);
-                            scenery[name.startsWith('Town/InteriorObjects/') ? 'interior' : 'exterior']++;
-                            scenery.saved += full - packed.length - metadata;
-                            scenery.maxMean = Math.max(scenery.maxMean, trim.mean);
-                            scenery.maxAbove12 = Math.max(scenery.maxAbove12, trim.above12);
-                            return { packed, small: true };
-                        }
-                    }
-                    scenery.rejected++;
-                }
-                const encoded = fullBr || await compress(raw, options);
-                if (encoded.length + marker.length >= original.length) return { packed: original };
-                if (!(await decompress(encoded)).equals(raw)) throw new Error('Brotli round trip failed: ' + file);
-                const packed = Buffer.concat([marker, encoded]);
-                saved += original.length - packed.length;
-                return { packed };
-            });
+            const result = await cached('texture:' + name, key, () => packTexture(original, name, canTrim, file));
             if (result.small) reduced.add(name);
             if (hasMarker(result.packed, marker)) converted++;
             if (input && /\/page_\d+_clut_\d+$/.test(name)) pages.set(file, result.packed);

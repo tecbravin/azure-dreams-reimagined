@@ -65,7 +65,7 @@ namespace AzureDreamsReimagined.Editor
 
         [MenuItem("Azure Dreams/WebGL/Unity Play/Release Build")]
         private static void ReleaseBuild() => BuildNamedPlayer(ReleaseBuildFolder,
-            UnityEditor.WebGL.WasmCodeOptimization.RuntimeSpeed, WebGLCompressionFormat.Brotli, "Release");
+            UnityEditor.WebGL.WasmCodeOptimization.RuntimeSpeed, WebGLCompressionFormat.Gzip, "Release"); // Brotli: minutes for ~2% smaller data
 
         private static void BuildNamedPlayer(string relativeFolder, UnityEditor.WebGL.WasmCodeOptimization optimization,
             WebGLCompressionFormat compression, string label)
@@ -90,6 +90,8 @@ namespace AzureDreamsReimagined.Editor
             bool oldProgressive = PlayerSettings.WebGL.progressiveAssetLoading;
             string oldTemplate = PlayerSettings.WebGL.template;
             bool oldHashedNames = PlayerSettings.WebGL.nameFilesAsHashes;
+            var oldExceptions = PlayerSettings.WebGL.exceptionSupport;
+            var oldSymbols = PlayerSettings.WebGL.debugSymbolMode;
             try
             {
                 UnityEditor.WebGL.UserBuildSettings.codeOptimization = optimization;
@@ -99,6 +101,10 @@ namespace AzureDreamsReimagined.Editor
                 PlayerSettings.WebGL.progressiveAssetLoading = false;
                 PlayerSettings.WebGL.template = "APPLICATION:Default";
                 PlayerSettings.WebGL.nameFilesAsHashes = false;
+                // The project keeps the crash diagnostics of 2026-12-04 (stack traces, embedded symbols): they slow the
+                // link, the download and the game. Every exception is still caught, only without its stack trace.
+                PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithoutStacktrace;
+                PlayerSettings.WebGL.debugSymbolMode = WebGLDebugSymbolMode.Off;
                 bool reused = false;
                 var report = relativeFolder == QuickBuildFolder
                     ? QuickPlayer(destination, out reused) : BuildScenes(destination, true, true);
@@ -122,6 +128,10 @@ namespace AzureDreamsReimagined.Editor
                 PlayerSettings.WebGL.progressiveAssetLoading = oldProgressive;
                 PlayerSettings.WebGL.template = oldTemplate;
                 PlayerSettings.WebGL.nameFilesAsHashes = oldHashedNames;
+                PlayerSettings.WebGL.exceptionSupport = oldExceptions;
+                PlayerSettings.WebGL.debugSymbolMode = oldSymbols;
+                // The build wrote its temporary values to ProjectSettings.asset, which also signs the Quick cache.
+                AssetDatabase.SaveAssets();
                 Debug.Log($"[WebGL {label}] Total {total.Elapsed.TotalSeconds:F2}s");
             }
         }
@@ -202,16 +212,23 @@ namespace AzureDreamsReimagined.Editor
             var sources = new Dictionary<string, string>(StringComparer.Ordinal);
             var scan = valid && HasQuickFiles(destination)
                 ? System.Threading.Tasks.Task.Run(() => Measure("Quick streaming output scan (parallel)", () => ScanOutput(streamRoot, targets))) : null;
-            string settings, before;
-            try { settings = Measure("Quick settings", BuildSettingsKey); }
-            finally { before = scan?.GetAwaiter().GetResult(); }
+            string settings, before, inputs;
             var scriptsList = new List<FileInfo>();
             var media = new List<string>();
             string hdKey = null, imageKey = null;
-            string inputs = Measure("Quick input signature", () =>
-                CollectQuickInputs(options, settings, scriptsList, media, out hdKey, out imageKey));
-            string scriptsKey = Measure("Quick scripts", () => FilesKey(scriptsList));
-            string mediaKey = Measure("Quick media", () => ScanFiles(media.Select(path => new FileInfo(path)), sources));
+            try
+            {
+                settings = Measure("Quick settings", BuildSettingsKey);
+                inputs = Measure("Quick input signature", () =>
+                    CollectQuickInputs(options, settings, scriptsList, media, out hdKey, out imageKey));
+            }
+            finally { before = scan?.GetAwaiter().GetResult(); }
+            bool eligible = before != null && prior[4].StartsWith(inputs + "\n", StringComparison.Ordinal);
+            var keys = Measure("Quick signatures (parallel)", () => ReadSignatures(
+                () => FilesKey(scriptsList),
+                () => ScanFiles(media.Select(path => new FileInfo(path)), sources),
+                () => eligible ? ExportPrefix(inputs, destination, before, prior[4]) : null));
+            string scriptsKey = keys[0], mediaKey = keys[1];
             string validator = FileHash(PlayValidator);
             string mediaHeader = mediaKey + "\n" + hdKey + "\n" + imageKey + "\n";
             string header = mediaHeader + validator + "\n";
@@ -221,12 +238,11 @@ namespace AzureDreamsReimagined.Editor
             string reason = !valid ? "receipt absent or malformed" :
                 before == null ? "player or aliases absent" : "inputs or settings changed";
             string originalBundles = null;
-            if (before != null && prior[4].StartsWith(inputs + "\n", StringComparison.Ordinal))
+            if (eligible)
             {
                 // A signed export is independent of the temporary bundle workspace.
                 // Scripts-only still needs the exact original manifest and products.
-                string prefix = Measure("Quick player signature", () =>
-                    ExportPrefix(inputs, destination, before, prior[4]));
+                string prefix = keys[2];
                 reason = "output changed or invalid receipt";
                 var action = QuickAction(prior[4], prefix, scriptsKey);
                 if (action == QuickMode.Reuse)
@@ -326,7 +342,7 @@ namespace AzureDreamsReimagined.Editor
                     targets.Clear();
                     after = VerifiedStreamKey(destination, targets)
                         ?? throw new InvalidDataException("Invalid Unity Play payload. See file diagnostic above.");
-                    if (!MediaMatches(media, streamRoot, sources, targets)) return report;
+                    VerifyMedia(media, streamRoot, sources, targets);
                 }
                 // A successful scripts pass already matched the pre-build products byte for byte.
                 string products = before != null
@@ -350,16 +366,19 @@ namespace AzureDreamsReimagined.Editor
             Path.Combine(root, source.Substring(StreamSource.Length));
 
         // Qualify each full export before allowing direct replacement on later runs.
-        private static bool MediaMatches(List<string> media, string root,
+        private static void VerifyMedia(List<string> media, string root,
             Dictionary<string, string> sources, Dictionary<string, string> targets)
         {
             foreach (string source in media)
             {
-                if (!sources.TryGetValue(Path.GetFullPath(source), out string expected) ||
-                    !targets.TryGetValue(Path.GetFullPath(MediaTarget(root, source)), out string actual) ||
-                    expected != actual) return false;
+                string target = Path.GetFullPath(MediaTarget(root, source));
+                if (!sources.TryGetValue(Path.GetFullPath(source), out string expected))
+                    throw new InvalidDataException($"Missing Quick media source in snapshot: {source}");
+                if (!targets.TryGetValue(target, out string actual))
+                    throw new InvalidDataException($"Missing Quick media output: {target}");
+                if (expected != actual)
+                    throw new InvalidDataException($"Quick media content mismatch: {target} (source: {source})");
             }
-            return true;
         }
 
         private static (int count, long bytes) TemporaryStreamSize(string root)
@@ -440,18 +459,21 @@ namespace AzureDreamsReimagined.Editor
                 foreach (var pair in staged) File.Replace(pair.temp, pair.target, null);
                 string[] parts = prefix.Split('\n');
                 targets.Clear();
-                parts[1] = ScanOutput(root, targets);
                 if (looseChanged)
                 {
-                    if (FilesKey(media.Select(p => new FileInfo(p))) != mediaKey) return false;
-                    if (!MediaMatches(media, root, sources, targets)) return false;
+                    var keys = ReadSignatures(() => ScanOutput(root, targets),
+                        () => FilesKey(media.Select(p => new FileInfo(p))));
+                    if (keys[1] != mediaKey) return false;
+                    VerifyMedia(media, root, sources, targets);
+                    parts[1] = keys[0];
                 }
+                else parts[1] = ScanOutput(root, targets);
                 File.WriteAllText(receipt, header + string.Join("\n", parts) + scriptsKey);
                 Debug.Log($"[WebGL Quick] Updated streams (loose: {staged.Count}, HD: {hdChanged}, PNG: {imagesChanged}) after validating the player.");
                 return true;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is NotSupportedException ||
-                e is UnityEditor.Build.BuildFailedException || e is System.ComponentModel.Win32Exception)
+                e is InvalidDataException || e is UnityEditor.Build.BuildFailedException || e is System.ComponentModel.Win32Exception)
             {
                 Debug.LogWarning("Retrying full Quick build after media update: " + e.Message);
                 return false;
@@ -459,6 +481,34 @@ namespace AzureDreamsReimagined.Editor
             finally
             {
                 foreach (var pair in staged) File.Delete(pair.temp);
+            }
+        }
+
+        private const string LoaderBody = ".then(function(e){return i=e.parsedBody";
+        private const string NativeInflate = "/*azure-native-gzip*/";
+
+        /// <summary>
+        /// Unity Play does not send Content-Encoding, so Unity's loader unzips the player in JavaScript (about half of
+        /// the start-up time). Browsers with DecompressionStream do it natively; any failure keeps Unity's own path.
+        /// </summary>
+        private static void UseNativeGzip(string root)
+        {
+            foreach (string loader in Directory.GetFiles(Path.Combine(root, "Build"), "*.loader.js"))
+            {
+                string code = File.ReadAllText(loader);
+                if (code.Contains(NativeInflate)) continue;
+                int at = code.IndexOf(LoaderBody, StringComparison.Ordinal);
+                if (at < 0 || code.IndexOf(LoaderBody, at + 1, StringComparison.Ordinal) >= 0)
+                {
+                    Debug.LogWarning("[WebGL build] Unity's loader changed: start-up keeps the slower JavaScript gzip.");
+                    continue;
+                }
+                const string step = ".then(function(r){" + NativeInflate + "var a=r&&r.parsedBody,p=0;" +
+                    "if(!a||a[0]!==31||a[1]!==139||typeof DecompressionStream===\"undefined\")return r;" +
+                    "try{return new Response(new ReadableStream({pull:function(c){if(p>=a.length)c.close();" +
+                    "else{c.enqueue(a.subarray(p,p+1048576));p+=1048576}}}).pipeThrough(new DecompressionStream(\"gzip\")))" +
+                    ".arrayBuffer().then(function(b){return{parsedBody:new Uint8Array(b)}},function(){return r})}catch(x){return r}})";
+                File.WriteAllText(loader, code.Insert(at, step), new System.Text.UTF8Encoding(false));
             }
         }
 
@@ -470,6 +520,7 @@ namespace AzureDreamsReimagined.Editor
 
         private static bool HasPlayBundle(string root)
         {
+            UseNativeGzip(root);
             return Measure("Verify Unity Play payload", () =>
             {
                 var info = new ProcessStartInfo
@@ -535,6 +586,16 @@ namespace AzureDreamsReimagined.Editor
              path.StartsWith(StreamSource + "Media/Reimagined/GroundItems/", StringComparison.Ordinal) ||
              path.StartsWith(StreamSource + "Monsters/Community/", StringComparison.Ordinal));
 
+        // Only these standalone notes are excluded. Keep dependency hashes on all player assets.
+        private static bool IsBuildNote(string path) => path is
+            "Assets/Tests/AssetIntegrationVerificationReport.md" or
+            "Assets/Tests/ManualAssetVerificationChecklist.md" or
+            "Assets/AzureDreams/Sprites/DungeonCreatures/README.md" or
+            "Assets/AzureDreams/ASSET_MANIFEST.md" or
+            "Assets/AzureDreams/Animations/README.md" or
+            "Assets/AzureDreams/TOWN_PORT_STATUS.md" or
+            "Assets/AzureDreams/Shaders/PS1Enhancements.md";
+
         private static string CollectQuickInputs(BuildPlayerOptions options, string settings,
             List<FileInfo> scripts, List<string> media, out string hdKey, out string imageKey)
         {
@@ -546,9 +607,11 @@ namespace AzureDreamsReimagined.Editor
                 .AppendLine(UnityEditor.WebGL.UserBuildSettings.codeOptimization.ToString())
                 .AppendLine(PlayerSettings.WebGL.decompressionFallback.ToString())
                 .AppendLine(PlayerSettings.WebGL.nameFilesAsHashes.ToString())
+                .AppendLine(PlayerSettings.WebGL.exceptionSupport.ToString())
+                .AppendLine(PlayerSettings.WebGL.debugSymbolMode.ToString())
                 .AppendLine(string.Join("\n", options.scenes));
             var paths = AssetDatabase.GetAllAssetPaths()
-                .Where(x => x.StartsWith("Assets/", StringComparison.Ordinal) && !AssetDatabase.IsValidFolder(x))
+                .Where(x => x.StartsWith("Assets/", StringComparison.Ordinal) && !IsBuildNote(x) && !AssetDatabase.IsValidFolder(x))
                 .OrderBy(x => x, StringComparer.Ordinal).ToArray();
             // Batch the reads, but append hashes in their original receipt positions.
             var looseHashes = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -581,7 +644,7 @@ namespace AzureDreamsReimagined.Editor
             }
             hdKey = Hash128.Compute(hd.ToString()).ToString();
             imageKey = Hash128.Compute(images.ToString()).ToString();
-            key.AppendLine(FilesKey(metadata));
+            key.AppendLine(ScanOrderedFiles(metadata, null, true));
             foreach (string file in Directory.GetFiles("Tools", "*.cjs")
                          .Where(path => Path.GetFileName(path) != Path.GetFileName(PlayValidator))
                          .Concat(new[] {"Tools/webgl_hd_texture_worker.js"})
@@ -617,6 +680,7 @@ namespace AzureDreamsReimagined.Editor
                 .AppendLine(PlayerSettings.GetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget.WebGL));
             key.AppendLine(ScanOrderedFiles(PackageInputs(), null, true));
             foreach (string file in Directory.GetFiles("ProjectSettings", "*", SearchOption.AllDirectories)
+                         .Where(x => x.Replace('\\', '/') != "ProjectSettings/ProjectSettings.asset.before-diag")
                          .OrderBy(x => x, StringComparer.Ordinal))
                 key.AppendLine(file).AppendLine(FileHash(file));
             key.Append(ScriptLayout());
@@ -699,13 +763,20 @@ namespace AzureDreamsReimagined.Editor
         private static string ScanOutput(string directory, Dictionary<string, string> hashes)
             => ScanFiles(new DirectoryInfo(directory).GetFiles("*", SearchOption.AllDirectories), hashes);
 
+        // Independent file reads only. Join every reader, even on failure, before changing the output.
+        private static string[] ReadSignatures(params Func<string>[] readers)
+        {
+            var tasks = readers.Select(read => System.Threading.Tasks.Task.Run(read)).ToArray();
+            return System.Threading.Tasks.Task.WhenAll(tasks).GetAwaiter().GetResult();
+        }
+
         private static string FilesKey(IEnumerable<FileInfo> files) => ScanFiles(files, null);
 
         private static string ScanFiles(IEnumerable<FileInfo> files, Dictionary<string, string> snapshot)
             => ScanOrderedFiles(files, snapshot, false);
 
         private static string ScanOrderedFiles(IEnumerable<FileInfo> files, Dictionary<string, string> snapshot,
-            bool packageScan)
+            bool allowWideBatch)
         {
             var ordered = files.OrderBy(f => f.FullName, StringComparer.Ordinal).ToArray();
             var hashes = new string[ordered.Length];
@@ -717,8 +788,8 @@ namespace AzureDreamsReimagined.Editor
                 if (length > 1024 * 1024) aboveOneMiB++;
                 if (length > HashBlockSize) large.Add(i);
             }
-            // Only widen small-file package batches. Output verification may run concurrently.
-            int limit = packageScan && ordered.Length >= 1024 && aboveOneMiB <= 2 ? 8 : 4;
+            // Only widen large batches of small package or metadata files.
+            int limit = allowWideBatch && ordered.Length >= 1024 && aboveOneMiB <= 2 ? 8 : 4;
             int workers = Math.Min(limit, Environment.ProcessorCount);
             var parallel = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = workers };
             int next = -1;

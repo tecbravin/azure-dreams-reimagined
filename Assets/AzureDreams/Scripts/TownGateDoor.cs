@@ -53,8 +53,8 @@ namespace AzureDreamsReimagined
 
         private void OnDestroy()
         {
-            if (_leftLeafMesh) Destroy(_leftLeafMesh);
-            if (_rightLeafMesh) Destroy(_rightLeafMesh);
+            if (_leftLeafMesh) { if (Application.isPlaying) Destroy(_leftLeafMesh); else DestroyImmediate(_leftLeafMesh); }
+            if (_rightLeafMesh) { if (Application.isPlaying) Destroy(_rightLeafMesh); else DestroyImmediate(_rightLeafMesh); }
         }
 
         internal static GameObject AddPanel(Transform parent, string name, Vector3 position, Vector3 size, Material material)
@@ -67,7 +67,7 @@ namespace AzureDreamsReimagined
             if (material) panel.GetComponent<Renderer>().sharedMaterial = material;
             var collider = panel.GetComponent<Collider>();
             collider.enabled = false;
-            Destroy(collider);
+            if (Application.isPlaying) Destroy(collider); else DestroyImmediate(collider);
             return panel;
         }
 

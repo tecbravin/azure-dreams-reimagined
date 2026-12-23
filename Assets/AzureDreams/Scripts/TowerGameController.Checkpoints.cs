@@ -138,8 +138,9 @@ namespace AzureDreamsReimagined
             actor.Weapon = data.Length > ActorRecord.Size ? ReadGear(ActorRecord.Size + 2) : null;
             actor.Shield = data.Length > ActorRecord.Size ? ReadGear(ActorRecord.Size + 6) : null;
             ClampPermanentAttributes(actor);
+            AddGuestTraits(actor);
             DungeonItemEntry ReadGear(int offset) => data[offset] == 0 ? null : new DungeonItemEntry(
-                data[offset], data[offset + 1], unchecked((sbyte)data[offset + 2]), data[offset + 3]);
+                Inventory.CurrentSubtype(data[offset + 1], data[offset]), data[offset + 1], unchecked((sbyte)data[offset + 2]), data[offset + 3]);
         }
 
         private void WriteCheckpoint(int slot)
@@ -184,6 +185,7 @@ namespace AzureDreamsReimagined
                 loot = _saveAtElevator ? _towerRun.RunLoot : 0,
                 turns = _saveAtElevator ? _completedTowerTurns : 0,
                 windCrystalCharge = _saveAtElevator ? WindCrystalChargeRemaining : 0,
+                seedTowerSeconds = _saveAtElevator ? _seedTowerSeconds : 0f,
                 generated = _useGeneratedTowerFloors, starterJoined = _saveAtElevator && _starterJoinedThisRun
             });
             if (_saveAtElevator) AscendFromElevator();
@@ -285,6 +287,7 @@ namespace AzureDreamsReimagined
                 _runLoot = data.loot;
                 _completedTowerTurns = data.turns;
                 RestoreWindCrystalCharge(data.windCrystalCharge);
+                ResetSeedClock(data.seedTowerSeconds);
                 RestoreActor(_playerActor, data.actor);
                 _health = _playerActor.Hp;
                 _towerRun.SetHealth(_health);
@@ -301,7 +304,7 @@ namespace AzureDreamsReimagined
         {
             _checkpointMenu = CheckpointMenu.Closed;
             bool secondTower = _ascendToSecondTower && OnSecondTowerElevator && SecondTowerElevatorUnsealed;
-            if (_elevatorAscending || !_player || _turnBusy || ItemImmobilized(_playerActor) ||
+            if (_elevatorAscending || !_player || _turnBusy || ItemImmobilized(_playerActor) || RefuseCapturedExit() ||
                 _towerRun?.CurrentState != TowerRunManager.State.InTower ||
                 (_playerCell != _stairCell && !secondTower) || (!secondTower && (!CanAscendFromFloor || BossLocksElevator)))
             {

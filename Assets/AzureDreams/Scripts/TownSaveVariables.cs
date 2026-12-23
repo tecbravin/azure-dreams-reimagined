@@ -22,6 +22,7 @@ namespace AzureDreamsReimagined
         private static void ResetCaches()
         {
             ResetAuraBikeCache();
+            SeedRules.Forget();
             Integers.Clear();
             Strings.Clear();
             Tracked.Clear();
@@ -76,7 +77,7 @@ namespace AzureDreamsReimagined
         public static void SetFloat(string key, float value) { if (key == AuraBikePurchaseKey) ResetAuraBikeCache(); Track(key); PlayerPrefs.SetFloat(Prefix + key, value); Integers.Remove(key ?? string.Empty); Strings.Remove(key ?? string.Empty); }
         public static float GetFloat(string key, float defaultValue = 0f) => PlayerPrefs.GetFloat(Prefix + key, defaultValue);
 
-        public static void SetString(string key, string value) { if (key == AuraBikePurchaseKey) ResetAuraBikeCache(); Track(key); PlayerPrefs.SetString(Prefix + key, value ?? string.Empty); Integers.Remove(key ?? string.Empty); Strings.Remove(key ?? string.Empty); }
+        public static void SetString(string key, string value) { if (key == AuraBikePurchaseKey) ResetAuraBikeCache(); if (key == SeedRules.CodeKey) SeedRules.Forget(); Track(key); PlayerPrefs.SetString(Prefix + key, value ?? string.Empty); Integers.Remove(key ?? string.Empty); Strings.Remove(key ?? string.Empty); }
         public static string GetString(string key, string defaultValue = "")
         {
             if (!(Application.isPlaying || _cacheInEditMode) || key == null) return PlayerPrefs.GetString(Prefix + key, defaultValue);

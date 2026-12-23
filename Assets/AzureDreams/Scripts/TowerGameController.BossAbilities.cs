@@ -23,6 +23,7 @@ namespace AzureDreamsReimagined
             public Vector2Int Cell;
             public int Turns;
             public GameObject View;
+            public ActorRecord Captor; // Gonphanto's Capture; null for a vine
         }
 
         private readonly List<(ActorRecord Caster, Vector2Int Direction)> _pendingSpineWalls = new();
@@ -35,7 +36,7 @@ namespace AzureDreamsReimagined
 
         /// <summary>Held by a vine: no step, but every other action. Being moved off the tile breaks the hold.</summary>
         private bool IsHeldByVine(ActorRecord actor) => actor != null && _vineHolds.TryGetValue(actor, out var hold) &&
-            TryActorCell(actor, out var cell) && cell == hold.Cell;
+            TryActorCell(actor, out var cell) && cell == hold.Cell && CaptorHolds(hold.Captor, cell);
 
         private bool TryQueueSpineWall(ActorRecord actor, GameObject view, Vector2Int from, Vector2Int targetCell)
         {
@@ -124,7 +125,11 @@ namespace AzureDreamsReimagined
                 if (IsHeldByVine(actor) && actor.Hp > 0 && --hold.Turns > 0) continue;
                 _vineHolds.Remove(actor);
                 if (hold.View) RemoveGenerated(hold.View);
-                if (hold.Turns <= 0)
+                if (hold.Captor != null)
+                {
+                    if (actor.Hp > 0) AddSpeciesMessage(T($"{TowerCombatName(actor)} is free again.", $"{TowerCombatName(actor)} se soltou."));
+                }
+                else if (hold.Turns <= 0)
                     AddSpeciesMessage(T($"The vine lets go of {TowerCombatName(actor)}.", $"A vinha solta {TowerCombatName(actor)}."));
             }
         }
@@ -136,7 +141,9 @@ namespace AzureDreamsReimagined
             ResetTowerPushHold();
             if (Time.unscaledTime < _vineHoldNotice) return true;
             _vineHoldNotice = Time.unscaledTime + 2f;
-            _message = T("A vine holds your leg. You cannot walk, but you can still act.",
+            _message = IsCaptured(_playerActor)
+                ? T("You are captured! You cannot walk, but you can still act.", "Você está preso! Não pode andar, mas ainda pode agir.")
+                : T("A vine holds your leg. You cannot walk, but you can still act.",
                 "Uma vinha prende sua perna. Você não pode andar, mas ainda pode agir.");
             return true;
         }
@@ -222,6 +229,7 @@ namespace AzureDreamsReimagined
                     RecordTowerHit(actor, victim, damage, needsActiveFamiliar: victim == _familiarActor);
                     QueueKrakenShock(actor, victim, damage);
                     QueueViperAttackDown(actor, victim, damage);
+                    QueueNyuelStatus(actor, victim, cell, StatusId.SPEED, damage);
                 }
                 if (cell != _chargeFrom)
                 {
@@ -233,7 +241,7 @@ namespace AzureDreamsReimagined
                 SetActorCell(actor, landing);
                 boss.Cell = landing;
                 _creatures[index] = boss;
-                PlayRetailSound(RetailSfx.MonsterAttack);
+                PlayRetailSound(RetailSfx.MonsterAttack, at: CellPosition(landing));
                 AddSpeciesMessage(T("Nyuel charged!", "Nyuel avançou!"));
             }
             ClearNyuelCharge();
@@ -289,7 +297,7 @@ namespace AzureDreamsReimagined
                 _nextSwap = _completedTowerTurns + 5;
                 SpawnFx(_fxMagic, CellPosition(from));
                 SpawnFx(_fxMagic, CellPosition(to));
-                PlayRetailSound((RetailSfx)0x705);
+                PlayRetailSound((RetailSfx)0x705, at: CellPosition(to));
                 AddSpeciesMessage(T("Manoeva swapped places with a copy!", "Manoeva trocou de lugar com uma cópia!"));
             }));
             return true;

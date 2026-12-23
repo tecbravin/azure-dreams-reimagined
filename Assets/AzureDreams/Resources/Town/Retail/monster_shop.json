@@ -460,6 +460,121 @@
       "id": 56,
       "name": "Beldo",
       "sell": 100
+    },
+    {
+      "id": 58,
+      "name": "BOWDER",
+      "sell": 1600
+    },
+    {
+      "id": 59,
+      "name": "HOWHOOT",
+      "sell": 5000
+    },
+    {
+      "id": 60,
+      "name": "CROAKKEL",
+      "sell": 2200
+    },
+    {
+      "id": 62,
+      "name": "KING MADILLON",
+      "sell": 3600
+    },
+    {
+      "id": 64,
+      "name": "GONPHANTO",
+      "sell": 5600
+    },
+    {
+      "id": 65,
+      "name": "DEMOROID",
+      "sell": 4200
+    },
+    {
+      "id": 66,
+      "name": "MISSURE",
+      "sell": 7500
+    },
+    {
+      "id": 67,
+      "name": "BLOODY",
+      "sell": 3800
+    },
+    {
+      "id": 68,
+      "name": "CAPRAN",
+      "sell": 2200
+    },
+    {
+      "id": 69,
+      "name": "GUNDAGAL",
+      "sell": 4000
+    },
+    {
+      "id": 70,
+      "name": "GECOLA",
+      "sell": 3400
+    },
+    {
+      "id": 71,
+      "name": "LEOSTAR",
+      "sell": 8000
+    },
+    {
+      "id": 72,
+      "name": "HEELAN",
+      "sell": 3600
+    },
+    {
+      "id": 77,
+      "name": "DYNAMON",
+      "sell": 6400
+    },
+    {
+      "id": 78,
+      "name": "HOOTKUN",
+      "sell": 2000
+    },
+    {
+      "id": 80,
+      "name": "METURTLE",
+      "sell": 7800
+    },
+    {
+      "id": 79,
+      "name": "TI-WU",
+      "sell": 8800
+    },
+    {
+      "id": 74,
+      "name": "UNIGON",
+      "sell": 4800
+    },
+    {
+      "id": 63,
+      "name": "LOUIE",
+      "sell": 7000
+    },
+    {
+      "id": 75,
+      "name": "METALBEE",
+      "sell": 3600
+    },
+    {
+      "id": 73,
+      "name": "AGOIL",
+      "sell": 2400
+    },
+    {
+      "id": 61,
+      "name": "MADILLON",
+      "sell": 1200
+    },
+    {
+      "id": 76,
+      "name": "HOLIP",
+      "sell": 6800
     }
   ],
   "sourceLanguage": "en",

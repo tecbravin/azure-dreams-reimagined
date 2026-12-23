@@ -74,6 +74,13 @@ namespace AzureDreamsReimagined
             0xC8404C, 0x962232, 0x641422, 0x3C0A14, 0x20060C, 0x8C8C98, 0x62626E, 0x2E2E36
         };
 
+        /// <summary>Boss Mandara in the blue of the Oleem Fruit; gold trim and staff stay (Redesigned: Tools/build_mandara_oleem_palette.py).</summary>
+        internal static readonly int[] MandaraOleem =
+        {
+            0, 0xD8D8D8, 0xE0D890, 0xC8B030, 0xB08800, 0x806008, 0x705000, 0x403000,
+            0x181000, 0x5C94E8, 0xA8DCFF, 0x1C68F4, 0x0838B4, 0x041C68, 0x020824, 0x080808
+        };
+
         private static readonly Dictionary<int[], Texture2D> CustomLuts = new();
 
         /// <summary>The species' enemy colours with the first ones replaced, on every row.</summary>

@@ -15,6 +15,10 @@ namespace AzureDreamsReimagined
         private float _lightBaseIntensity;
         private float _flickerPhase;
         private bool _initialized;
+        internal static readonly System.Collections.Generic.List<TowerBrazierFire> Lit = new(); // for their crackle (AmbientSound.cs)
+
+        private void OnEnable() => Lit.Add(this);
+        private void OnDisable() => Lit.Remove(this);
 
         public void Initialize(bool redesigned)
         {

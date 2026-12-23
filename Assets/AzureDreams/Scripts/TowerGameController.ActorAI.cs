@@ -24,6 +24,7 @@ namespace AzureDreamsReimagined
             internal bool MinusFirst;
             internal int RouteRoom = -1;
             internal Vector2Int? RouteExit;
+            internal int RouteTurns; // spent walking to RouteExit
         }
 
         private readonly Dictionary<ActorRecord, ActorMind> _actorMinds = new();
@@ -148,7 +149,15 @@ namespace AzureDreamsReimagined
 
         private bool IsFloorAt(Vector2Int cell) => InsideMap(cell) && !_walls.Contains(cell);
 
-        // Doorways: room tiles with a walkable neighbour outside the room.
+        // sample_terrain_surface_height from the actor's own height: a block too high to climb is no floor to it.
+        private bool IsFloorFor(Vector2Int from, int heading)
+        {
+            var next = from + HeadingStep(heading);
+            return IsFloorAt(next) && CanClimbTowerHeight(from, next);
+        }
+
+        // Doorways: the corridor tile just outside the room, as pick_relative_room_edge_point records them (x = width or
+        // -1). Aiming at the last tile inside made every monster turn to another door instead of leaving.
         private void CollectRoomExits(int room)
         {
             _roomExits.Clear();
@@ -164,10 +173,38 @@ namespace AzureDreamsReimagined
                     {
                         var next = cell + HeadingStep(heading);
                         if (!IsFloorAt(next) || ActorRoomAt(next) == room) continue;
-                        _roomExits.Add(cell);
+                        _roomExits.Add(next);
                         break;
                     }
                 }
+        }
+
+        private const int StalledRouteTurns = 24;
+        private readonly Queue<Vector2Int> _pathOpen = new();
+        private readonly HashSet<Vector2Int> _pathSeen = new();
+
+        /// <summary>First heading of the shortest walk from a tile of the room to its doorway, or -1.</summary>
+        private int PathHeading(Vector2Int from, Vector2Int exit, int room)
+        {
+            _pathOpen.Clear();
+            _pathSeen.Clear();
+            _pathOpen.Enqueue(exit);
+            _pathSeen.Add(exit);
+            while (_pathOpen.Count > 0) // backwards from the doorway, so the step that reaches the actor is the answer
+            {
+                var cell = _pathOpen.Dequeue();
+                for (int heading = 0; heading < 8; heading++)
+                {
+                    var step = HeadingStep(heading);
+                    var previous = cell - step;
+                    if (_pathSeen.Contains(previous) || ActorRoomAt(previous) != room || !IsFloorAt(previous) ||
+                        previous == _stairCell || !CanTowerStep(previous, step)) continue;
+                    if (previous == from) return heading;
+                    _pathSeen.Add(previous);
+                    _pathOpen.Enqueue(previous);
+                }
+            }
+            return -1;
         }
 
         private static bool PointsBack(int heading, int forward) => ((heading - forward - 3) & 7) <= 2;
@@ -183,7 +220,7 @@ namespace AzureDreamsReimagined
             {
                 mind.RouteExit = null;
                 int side = (heading - 1) & 7;
-                if (IsFloorAt(from + HeadingStep(side))) heading = side;
+                if (IsFloorFor(from, side)) heading = side;
                 return TurnedStep(actor, heading, open);
             }
             bool arrived = mind.RouteRoom == room && mind.RouteExit == from;
@@ -191,6 +228,7 @@ namespace AzureDreamsReimagined
             {
                 CollectRoomExits(room);
                 mind.RouteRoom = room;
+                mind.RouteTurns = 0;
                 // Skip the doorway the actor stands at (the one it came through or just reached).
                 int choices = 0;
                 for (int i = 0; i < _roomExits.Count; i++)
@@ -208,10 +246,23 @@ namespace AzureDreamsReimagined
             {
                 var (toward, minusFirst) = RoundedHeading(from, mind.RouteExit.Value);
                 mind.MinusFirst = minusFirst;
+                // Remake guard: the greedy headings can circle a pit or a tall block forever. A walk far longer than
+                // the distance continues along the real shortest path to that doorway.
+                if (++mind.RouteTurns > StalledRouteTurns)
+                {
+                    int found = PathHeading(from, mind.RouteExit.Value, room);
+                    if (found < 0) mind.RouteExit = null;
+                    else if (open(HeadingStep(found)))
+                    {
+                        mind.Heading = found;
+                        return HeadingStep(found);
+                    }
+                    return TurnedStep(actor, toward, open);
+                }
                 for (int i = 0; i < HeadingTurns.Length; i++)
                 {
                     int trial = (toward + (minusFirst ? -HeadingTurns[i] : HeadingTurns[i])) & 7;
-                    if (PointsBack(trial, heading) || PointsBack(trial, toward) || !IsFloorAt(from + HeadingStep(trial))) continue;
+                    if (PointsBack(trial, heading) || PointsBack(trial, toward) || !IsFloorFor(from, trial)) continue;
                     heading = trial;
                     break;
                 }

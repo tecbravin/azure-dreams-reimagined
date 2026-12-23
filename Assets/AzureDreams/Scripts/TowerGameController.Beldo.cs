@@ -134,7 +134,7 @@ namespace AzureDreamsReimagined
                     familiar.Actor.Species == (byte)MonsterSpecies.KEWNE);
         }
 
-        private void StartBeldoEnding(bool rescued)
+        private void StartBeldoEnding(bool rescued, GameObject kneelingBeldo)
         {
             _beldoKewneAbsorbed = false; // the fight is over: Kewne answers again
 
@@ -145,7 +145,7 @@ namespace AzureDreamsReimagined
                 _beldoKohDown = true;
                 StartBeldoScene(BeldoScene.Rescue, BeldoRescueScript(_beldoGeneration));
             }
-            else StartBeldoScene(BeldoScene.Victory, BeldoVictoryScript(_beldoGeneration));
+            else StartBeldoScene(BeldoScene.Victory, BeldoVictoryScript(_beldoGeneration, kneelingBeldo));
         }
 
         private void StartBeldoScene(BeldoScene scene, IEnumerator script)

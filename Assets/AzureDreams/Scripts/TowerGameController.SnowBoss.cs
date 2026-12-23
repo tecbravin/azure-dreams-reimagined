@@ -71,7 +71,7 @@ namespace AzureDreamsReimagined
             SetActorCell(actor, landing);
             creature.Cell = landing;
             _creatures[index] = creature;
-            if (SeesMonsterFight(landing)) PlayRetailSound(RetailSfx.Jump);
+            if (SeesMonsterFight(landing)) PlayRetailSound(RetailSfx.Jump, at: CellPosition(landing));
             return true;
         }
     }

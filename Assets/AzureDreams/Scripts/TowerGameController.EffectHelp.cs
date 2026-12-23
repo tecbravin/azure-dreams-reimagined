@@ -48,6 +48,13 @@ namespace AzureDreamsReimagined
             13 => T("May lower the target’s level by one.", "Pode reduzir o nível do alvo em 1."),
             15 => T("Protects Koh from damage for 8 turns.", "Protege Koh contra dano por 8 turnos."),
             16 => T("Acid rain damages enemies in an area.", "A chuva ácida causa dano em área."),
+            CutterFamily => T($"Slicing wind hits every enemy in sight within {Cutter.Range} tiles. Power {Cutter.Power}.",
+                $"Vento cortante atinge todos os inimigos à vista a até {Cutter.Range} casas. Poder {Cutter.Power}."),
+            RageFamily => T($"Raises the attack of the caster and its group by the spell's level for {BoostTurns} turns.",
+                $"Aumenta o ataque de quem lança e do grupo no valor do nível da magia, por {BoostTurns} turnos."),
+            HardbackFamily => T($"Raises the defense of the caster and its group by the spell's level for {BoostTurns} turns.",
+                $"Aumenta a defesa de quem lança e do grupo no valor do nível da magia, por {BoostTurns} turnos."),
+            SalalFamily => T("Cures every status ailment of the target or caster.", "Cura todos os estados ruins do alvo ou de quem lançou a magia."),
             _ => SpellVariant(id) switch
             {
                 0 => T($"Deals fire damage. Power {DirectSpellPower(id)}.", $"Causa dano de fogo. Poder {DirectSpellPower(id)}."),

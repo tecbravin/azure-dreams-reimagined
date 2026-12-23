@@ -155,6 +155,17 @@ namespace AzureDreamsReimagined
         /// <summary>The arm swung during "The blood is yours" (attack of the fused form).</summary>
         internal void BeldoGesture() => PlayBeldoAction("attack2", 18, BeldoForm.KewneArm);
 
+        internal bool BeginBeldoKneel()
+        {
+            // The directional kneeling poses belong to the human bank, even after a sword duel.
+            if (_hdAssetName != "Beldo" || !TryBeginReimaginedDefeat(out _)) return false;
+            BeldoScripted = true;
+            BeldoShake(false);
+            BeldoStand(BeldoForm.Human);
+            PresentReimaginedFrame(CurrentBeldoOctant(), false, 0f);
+            return true;
+        }
+
         internal void BeldoShake(bool shaking) => _beldoShaking = shaking;
 
         private void PlayBeldoAction(string clip, int frames, BeldoForm formAfter)

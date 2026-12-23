@@ -260,18 +260,20 @@ namespace AzureDreamsReimagined
         private static int PurchasePrice(EggPrice egg) => 2 * egg.sell;
 
         // Species IDs in unlock order, starting at floor 1.
+        // 0 = nothing new at that floor. Owner's rules: Death is never sold and Kid only comes at the 35th floor.
         private static readonly int[] ShopEggUnlockOrder =
         {
             21 /* Pulunpa */, 6 /* Flame */, 23 /* Noise */, 25 /* Baloon */,
-            29 /* Cyclone */, 22 /* Troll */, 27 /* Blume */, 4 /* Kid */,
+            29 /* Cyclone */, 22 /* Troll */, 27 /* Blume */, 0,
             30 /* Manoeva */, 24 /* U-Boat */, 16 /* Clown */, 26 /* Dreamin */,
             28 /* Volcano */, 14 /* Nyuel */, 8 /* Griffon */, 33 /* Kraken */,
-            41 /* Garuda */, 32 /* Picket */, 15 /* Death */, 12 /* Arachne */,
+            41 /* Garuda */, 32 /* Picket */, 0, 12 /* Arachne */,
             13 /* Battnel */, 18 /* Unicorn */, 34 /* Weadog */, 35 /* Stealth */,
             20 /* Block */, 31 /* Barong */, 36 /* Viper */, 38 /* Zu */,
             39 /* Mandara */, 10 /* Snowman */, 37 /* Naplass */, 40 /* Killer */,
             19 /* Metal */, 42 /* Glacier */, 43 /* Tyrant */, 3 /* Dragon */,
         };
+        private const int KidShopFloor = 35;
 
         private void OpenEggStock()
         {
@@ -283,6 +285,11 @@ namespace AzureDreamsReimagined
                 var egg = Array.Find(_monsterShopData.eggs, row => row.id == speciesId);
                 if (egg != null) _eggsForSale.Add(egg);
             }
+            if (TownReputation.Read().HighestFloor >= KidShopFloor &&
+                Array.Find(_monsterShopData.eggs, row => row.id == (int)MonsterSpecies.KID) is { } kid) _eggsForSale.Add(kid);
+            foreach (var guest in Guests)
+                if (TownReputation.Read().HighestFloor >= guest.Shop &&
+                    Array.Find(_monsterShopData.eggs, row => row.id == (int)guest.Species) is { } egg) _eggsForSale.Add(egg);
             _eggsForSale.Sort((left, right) =>
             {
                 int priceOrder = PurchasePrice(left).CompareTo(PurchasePrice(right));

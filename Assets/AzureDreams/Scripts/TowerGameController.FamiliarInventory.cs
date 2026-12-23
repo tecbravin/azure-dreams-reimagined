@@ -544,6 +544,7 @@ namespace AzureDreamsReimagined
         private bool HandleFamiliarInventoryPrompt()
         {
             if (!_familiarPrompt.HasValue) return false;
+            if (HandleNameKeyboard()) return true;
             if (_cancel?.WasPressedThisFrame() == true) _familiarPrompt = null;
             else if (_familiarPrompt == ItemCommand.Return && _interact?.WasPressedThisFrame() == true)
             {

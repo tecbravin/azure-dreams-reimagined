@@ -51,7 +51,7 @@ namespace AzureDreamsReimagined
             var item = items[index];
             if (!CanEnemyStealItem(item) || !_runInventory.ConsumeDungeonItem(index, item.Kind)) return false;
             _enemyStolenItems.Add(thief, item);
-            PlayRetailSound(RetailSfx.Pickup);
+            PlayRetailSound(RetailSfx.Pickup, at: TowerActorPosition(thief));
             AddSpeciesMessage(T($"{TowerCombatName(thief)} stole {InventoryItemName(item)}!",
                 $"{TowerCombatName(thief)} roubou {InventoryItemName(item)}!"));
             return true;

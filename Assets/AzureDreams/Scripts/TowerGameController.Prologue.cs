@@ -327,6 +327,7 @@ namespace AzureDreamsReimagined
                 HandleSettingsInput();
                 return true;
             }
+            if (HandleNameKeyboard()) return true;
             // The prologue uses the same hold-to-skip control as dialogue:
             // Cancel (Q by default), rather than the map button.
             bool held = Application.isFocused && _cancel?.IsPressed() == true;
@@ -1010,7 +1011,7 @@ namespace AzureDreamsReimagined
                 var input = new Rect(box.x + 14f, y, Mathf.Min(260f, confirm.x - box.x - 36f), nameRowHeight);
                 GUI.SetNextControlName(HeroNameControl);
                 _prologueName = NameField(input, _prologueName, 12, _prologueNameInputStyle, T("Your name", "Seu nome"));
-                if (_focusPrologueName && Event.current.type == EventType.Repaint)
+                if (_focusPrologueName && !NameKeyboardOpen && Event.current.type == EventType.Repaint)
                 {
                     GUI.FocusControl(HeroNameControl);
                     _focusPrologueName = false;
@@ -1028,7 +1029,12 @@ namespace AzureDreamsReimagined
                     AdvancePrologue();
                 }
             }
-            if (_prologue is not (Prologue.Off or Prologue.Transition)) DrawDialogueSkipPrompt(width, _prologueHold / KewneSkipHoldSeconds);
+            if (NameKeyboardOpen)
+            {
+                DrawNameKeyboard(width, height);
+                _focusPrologueName = true; // typing on the keyboard goes straight to the field again
+            }
+            else if (_prologue is not (Prologue.Off or Prologue.Transition)) DrawDialogueSkipPrompt(width, _prologueHold / KewneSkipHoldSeconds);
             if (_prologueBlack > 0f) DrawHudFill(screen, new Color(0f, 0f, 0f, _prologueBlack));
         }
 
@@ -1036,12 +1042,12 @@ namespace AzureDreamsReimagined
         {
             _prologueNameInputStyle ??= new GUIStyle(GUI.skin.textField)
             {
-                fontSize = 15, alignment = TextAnchor.MiddleLeft,
+                fontSize = MinTextSize, alignment = TextAnchor.MiddleLeft,
                 padding = new RectOffset(8, 8, 5, 5), fixedHeight = 0f
             };
             _prologueNameConfirmStyle ??= new GUIStyle(GUI.skin.button)
             {
-                fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false,
+                fontSize = MinTextSize, alignment = TextAnchor.MiddleCenter, wordWrap = false,
                 padding = new RectOffset(12, 12, 5, 5), fixedHeight = 0f
             };
             return Mathf.Max(42f, Mathf.Max(_prologueNameInputStyle.lineHeight + _prologueNameInputStyle.padding.vertical + 8f,

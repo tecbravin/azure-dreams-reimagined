@@ -66,6 +66,26 @@ namespace AzureDreamsReimagined
         {
             _saveListScroll = Vector2.zero;
             _lastVisibleSaveSelection = -1;
+            _saveSeedLines.Clear(); // a seed may have been named or renamed since
+        }
+
+        private static readonly Color SeedSaveOutline = new(0.55f, 0.86f, 1f);
+        private readonly System.Collections.Generic.Dictionary<string, (float Width, string Title, string Code)> _saveSeedLines = new();
+
+        /// <summary>"Seed: name" (the name it has in the player's list) and its code, cut to that width.</summary>
+        private (float Width, string Title, string Code) SaveSeedLines(string code, float width)
+        {
+            if (_saveSeedLines.TryGetValue(code, out var lines) && Mathf.Approximately(lines.Width, width)) return lines;
+            string name = SavedSeeds.Load().Find(seed => seed.code == code)?.name;
+            return _saveSeedLines[code] = (width, CutToWidth(string.IsNullOrEmpty(name) ? "Seed" : "Seed: " + name, width), CutToWidth(code, width));
+        }
+
+        private string CutToWidth(string text, float width)
+        {
+            if (_saveSlotLabel.CalcSize(new GUIContent(text)).x <= width) return text;
+            int length = text.Length - 1;
+            while (length > 1 && _saveSlotLabel.CalcSize(new GUIContent(text[..length] + "…")).x > width) length--;
+            return text[..length].TrimEnd('-', ' ') + "…";
         }
 
         private SaveSystem.Checkpoint ReadAutomaticSaveSummary()
@@ -169,25 +189,39 @@ namespace AzureDreamsReimagined
 
             float left = (card.width - 22f) * 0.64f, right = card.width - 20f - left;
             DrawHudText(new Rect(card.x + 10f, card.y + 3f, left, 18f),
-                marker + label + " " + hero + "  \u00b7  " + T($"Gold {gold} G", $"Ouro {gold} G"),
+                marker + label + "  \u00b7  " + hero,
                 _saveSlotHeading, dialogue: true);
             DrawHudText(new Rect(card.x + left + 10f, card.y + 3f, right, 18f),
                 T($"Time {playTime}", $"Tempo {playTime}"), _saveSlotLabel, dialogue: true);
-            DrawHudText(new Rect(card.x + 10f, card.y + 22f, left, 18f),
+            float line = card.width - 20f;
+            DrawHudText(new Rect(card.x + 10f, card.y + 22f, line * 0.415f, 18f),
                 T($"Saves {saves}", $"Salvamentos {saves}"), _saveSlotLabel, dialogue: true);
+            DrawHudText(new Rect(card.x + 10f + line * 0.415f, card.y + 22f, line * 0.26f, 18f),
+                T($"Gold {gold} G", $"Ouro {gold} G"), _saveSlotLabel, dialogue: true);
             DrawHudText(new Rect(card.x + 10f, card.y + 41f, card.width - 20f, 18f), reachedSecond > 0
                 ? T($"Highest floor: Tower {highest}, Tower 2: {reachedSecond}", $"Andar mais alto: Torre {highest}, Torre 2: {reachedSecond}")
                 : T($"Highest floor: Tower {highest}", $"Andar mais alto: Torre {highest}"), _saveSlotLabel, dialogue: true);
-            DrawHudText(new Rect(card.x + left + 10f, card.y + 22f, right, 18f),
+            DrawHudText(new Rect(card.x + 10f + line * 0.675f, card.y + 22f, line * 0.325f, 18f),
                 T($"Buildings {buildings}", $"Obras {buildings}"), _saveSlotLabel, dialogue: true);
             DrawSaveProgressIcons(card, milestones);
-            DrawHudText(new Rect(card.x + 10f, card.y + 86f, card.width - 20f, 19f), location,
+            string seed = data.ProgressText(SeedRules.CodeKey);
+            bool seeded = !string.IsNullOrEmpty(seed);
+            // Beside the icons and the place: the end of the last two lines.
+            float seedLeft = card.x + 10f + SaveIconNames.Length * (SaveIconSize(card) + 2f) + 10f, seedWidth = card.xMax - 10f - seedLeft;
+            DrawHudText(new Rect(card.x + 10f, card.y + 86f, seeded ? seedLeft - card.x - 16f : card.width - 20f, 19f), location,
                 _saveSlotLabel, dialogue: true);
+            if (!seeded) return;
+            var lines = SaveSeedLines(seed, seedWidth);
+            DrawHudText(new Rect(seedLeft, card.y + 63f, seedWidth, 19f), lines.Title, _saveSlotLabel, dialogue: true);
+            DrawHudText(new Rect(seedLeft, card.y + 86f, seedWidth, 19f), lines.Code, _saveSlotLabel, dialogue: true);
+            DrawHudBorder(card, SeedSaveOutline, 2f);
         }
+
+        private static float SaveIconSize(Rect card) => Mathf.Min(25f, (card.width - 24f) / 16f);
 
         private void DrawSaveProgressIcons(Rect card, int milestones)
         {
-            float size = Mathf.Min(25f, (card.width - 24f) / 16f);
+            float size = SaveIconSize(card);
             for (int i = 0; i < SaveIconNames.Length; i++)
             {
                 bool unlocked = (milestones & (1 << i)) != 0;

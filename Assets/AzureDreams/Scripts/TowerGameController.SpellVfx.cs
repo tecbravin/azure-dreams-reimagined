@@ -273,7 +273,7 @@ namespace AzureDreamsReimagined
                 Fade(system, a, b);
                 PlayCombatBurst(burstKey, system, 2.2f);
             }
-            StartCoroutine(SpellLightFlash(position + Vector3.up * .5f, Color.Lerp(a, b, .4f), mix ? 4f : 3f));
+            if (isActiveAndEnabled) StartCoroutine(SpellLightFlash(position + Vector3.up * .5f, Color.Lerp(a, b, .4f), mix ? 4f : 3f));
             ShakeCamera(mix ? .09f : .06f, .22f);
         }
 

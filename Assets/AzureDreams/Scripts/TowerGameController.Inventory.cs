@@ -57,8 +57,8 @@ namespace AzureDreamsReimagined
                 {
                     ItemTargetMode.Restore => ScrollNoEffect(),
                     ItemTargetMode.Identify => T("There are no unidentified items in the bag.", "Não há itens não identificados na bolsa."),
-                    _ => T("There are no magic balls with 8 or fewer charges in the bag.",
-                        "Não há bolas de cristal com 8 cargas ou menos na bolsa.")
+                    _ => T("There are no magic orbs with fewer than 99 charges in the bag.",
+                        "Não há orbes mágicos com menos de 99 cargas na bolsa.")
                 };
                 return;
             }
@@ -109,7 +109,7 @@ namespace AzureDreamsReimagined
             {
                 ItemTargetMode.Restore => T("Choose a familiar to restore", "Escolha um familiar para restaurar"),
                 ItemTargetMode.Identify => T("Choose an item to identify", "Escolha um item para identificar"),
-                _ => T("Choose a magic ball", "Escolha uma bola de cristal")
+                _ => T("Choose a magic orb", "Escolha um orbe mágico")
             };
             float panelWidth = Mathf.Min(560f, width - 24f);
             float innerWidth = panelWidth - 28f;
@@ -815,7 +815,7 @@ namespace AzureDreamsReimagined
                         var icon = equipped == null ? ItemDisplaySprite(shield ? ItemKind.Shield : ItemKind.Sword, 1) : ItemDisplaySprite(equipped);
                         if (icon) DrawItemSprite(rect, icon);
                     }
-                    int strength = IsFrog(actor) ? 0 : shield ? PlayerShieldDefense() : EquipmentBonus(CarriedInventory, PlayerEquipped, false);
+                    int strength = IsFrog(actor) ? 0 : shield ? PlayerShieldDefense() : PlayerGearAttack();
                     DrawInventoryFittedText(new Rect(x + 26f, nextY, width * .5f - 36f, rowHeight), strength.ToString(), textStyle);
                 }
                 void DrawPair(string a, string av, string b, string bv)
@@ -883,14 +883,14 @@ namespace AzureDreamsReimagined
             var statusPortrait = MonsterStatusPortrait(actor);
             if (statusPortrait)
             {
-                GUI.DrawTexture(portrait, statusPortrait, ScaleMode.ScaleToFit);
+                GUI.DrawTexture(portrait, PortraitShade(statusPortrait), ScaleMode.ScaleToFit);
                 return;
             }
             if (actor.Species == (byte)MonsterSpecies.KEWNE && !IsFrog(actor) && KewneStatusSheet() is { } kewneSheet)
             {
                 float width = portrait.height * 93f / 140f;
                 var region = new Rect(portrait.center.x - width * 0.5f, portrait.y, width, portrait.height);
-                GUI.DrawTextureWithTexCoords(region, kewneSheet, new Rect(28f / 319f, 1f - 181f / 273f, 93f / 319f, 140f / 273f));
+                GUI.DrawTextureWithTexCoords(region, PortraitShade(kewneSheet), new Rect(28f / 319f, 1f - 181f / 273f, 93f / 319f, 140f / 273f));
                 return;
             }
             // Status portraits are the drawn genus portraits (Spriters "Monster Portraits": three 30x32 columns
@@ -908,7 +908,7 @@ namespace AzureDreamsReimagined
                         30f / sheetWidth, 32f / sheetHeight);
                     float width = portrait.height * 30f / 32f;
                     GUI.DrawTextureWithTexCoords(new Rect(portrait.center.x - width * 0.5f, portrait.y, width, portrait.height),
-                        _monsterPortraitSheet, cell);
+                        PortraitShade(_monsterPortraitSheet), cell);
                     return;
                 }
             }
@@ -978,7 +978,7 @@ namespace AzureDreamsReimagined
                 int offset = 8 + slot * 3;
                 Add(actor.U8(offset), actor.U8(offset + 1));
             }
-            if (_statusSpells.Count == 0) Add(SpellForElement(UnitProfile(actor.Species)?.nativeSpellId ?? 0, UnitElement(actor)), actor.Level);
+            if (_statusSpells.Count == 0) Add(SpellForElement(SpeciesSpell(actor.Species), UnitElement(actor)), actor.Level);
             return _statusSpells.Count;
 
             void Add(int id, int level)

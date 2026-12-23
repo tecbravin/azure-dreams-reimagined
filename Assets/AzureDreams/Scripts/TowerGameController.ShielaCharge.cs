@@ -23,11 +23,11 @@ namespace AzureDreamsReimagined
             }
             if (choices.Count==0)
             {
-                StoryTalk(npc,"You have no balls that can receive another charge.","Você não tem esferas que possam receber mais uma carga.",()=>ShielaTopics(npc));
+                StoryTalk(npc,"You have no orbs that can receive another charge.","Você não tem orbes que possam receber mais uma carga.",()=>ShielaTopics(npc));
                 return;
             }
             choices.Add((T("Back","Voltar"),()=>ShielaTopics(npc)));
-            StoryAsk(npc,"Choose a ball. Each charge costs 200 G.","Escolha uma esfera. Cada carga custa 200 G.",choices.ToArray());
+            StoryAsk(npc,"Choose an orb. Each charge costs 200 G.","Escolha um orbe. Cada carga custa 200 G.",choices.ToArray());
         }
 
         private void ShielaConfirmCharge(NPCController npc,int index,DungeonItemEntry ball)
@@ -39,8 +39,8 @@ namespace AzureDreamsReimagined
                     _shielaChargeOpen = true;
                     if (!TryShielaChargeBall(index,ball))
                     {
-                        StoryTalk(npc,_gold<ShielaBallChargePrice ? "You don't have enough gold." : "That ball can no longer be charged.",
-                            _gold<ShielaBallChargePrice ? "Você não tem ouro suficiente." : "Essa esfera não pode mais ser carregada.",()=>ShielaChargeMenu(npc));
+                        StoryTalk(npc,_gold<ShielaBallChargePrice ? "You don't have enough gold." : "That orb can no longer be charged.",
+                            _gold<ShielaBallChargePrice ? "Você não tem ouro suficiente." : "Esse orbe não pode mais ser carregado.",()=>ShielaChargeMenu(npc));
                         return;
                     }
                     PlayRetailSound(RetailSfx.Restore);

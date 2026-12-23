@@ -72,7 +72,7 @@ namespace AzureDreamsReimagined
         }
 
         private bool ProloguePreloadCanContinue => isActiveAndEnabled &&
-            (_prologue != Prologue.Off || _titlePage is TitlePage.Main or TitlePage.NewGame);
+            (_prologue != Prologue.Off || _titlePage is TitlePage.Main or TitlePage.NewGame or TitlePage.Seed);
 
         private bool ProloguePreloadForegroundBusy =>
             _changingInterior || _portraitRequests.Count > 0 || _streamedTextureRequests.Count > 0 ||

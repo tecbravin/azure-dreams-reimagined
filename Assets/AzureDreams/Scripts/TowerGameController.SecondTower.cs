@@ -82,7 +82,13 @@ namespace AzureDreamsReimagined
                 return;
             }
             if (!SecondTowerItems.Active)
+            {
                 SecondTowerItems.Begin(_floor == SecondTowerFirstFloor, _towerRun.Rng.Next() | (_towerRun.Rng.Next() << 15));
+                // What Koh already carries on arrival stays known; only what is found here comes unidentified.
+                if (_floor == SecondTowerFirstFloor)
+                    foreach (var item in (_runInventory ?? _townInventory).DungeonItems) SecondTowerItems.Learn(item);
+                RestartSeededFloor(); // the draw above only happens on arrival in the second tower
+            }
             _secondTowerMusicGroup = RollSpawnRange(8);
             RollSecondTowerMonsterGroups();
         }
@@ -109,7 +115,9 @@ namespace AzureDreamsReimagined
         private void RollSecondTowerGroup(int group)
         {
             const int first = (int)MonsterSpecies.DRAGON, last = (int)MonsterSpecies.MAXIMUM;
-            _secondTowerGroups[group] = (MonsterSpecies)(first + RollSpawnRange(last - first + 1));
+            int guests = GuestMonstersAppear ? WildGuests.Length : 0; // numbers after Maximum
+            int species = first + RollSpawnRange(last - first + 1 + guests);
+            _secondTowerGroups[group] = species > last ? WildGuests[species - last - 1].Species : (MonsterSpecies)species;
             _secondTowerLevels[group] = Mathf.Min(99, SecondTowerFloorNumber + RollSpawnRange(2));
         }
 
@@ -119,7 +127,8 @@ namespace AzureDreamsReimagined
             if (!InSecondTower)
             {
                 _secondTowerRolledGroup = -1;
-                return TowerEncounterTable.Roll(_floor, _towerRun.Rng);
+                return Seed.Is(SeedOption.RandomMonsters) && FirstTowerSpecies(_floor) is { Length: > 0 } species
+                    ? species[RollSpawnRange(species.Length)] : TowerEncounterTable.Roll(_floor, _towerRun.Rng);
             }
             if (_secondTowerGroupsFloor != _floor) RollSecondTowerMonsterGroups();
             _secondTowerRolledGroup = RollSpawnRange(4);
@@ -210,6 +219,10 @@ namespace AzureDreamsReimagined
                                 choices.Add(new EggWeight { species = choice.species, weight = 1 });
             foreach (int species in new[] { (int)MonsterSpecies.U_BOAT, (int)MonsterSpecies.PICKET })
                 if (seen.Add(species)) choices.Add(new EggWeight { species = species, weight = 1 });
+            if (GuestMonstersAppear)
+                foreach (var guest in Guests) // the ones that live only here
+                    if (guest.First == SecondTowerOnly && seen.Add((int)guest.Species))
+                        choices.Add(new EggWeight { species = (int)guest.Species, weight = 1 });
             return choices.ToArray();
         }
 

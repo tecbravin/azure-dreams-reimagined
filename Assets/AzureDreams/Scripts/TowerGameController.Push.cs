@@ -48,7 +48,7 @@ namespace AzureDreamsReimagined
             }
 
             var destination = targetCell + step;
-            bool canPush = UnitProfile(target.Species)?.pushable == true &&
+            bool canPush = (UnitProfile(target.Species)?.pushable == true || SeedAllowsHandling(target)) &&
                 HasTowerPassage(_playerCell, step) && (stayInPlace || CanClimbTowerHeight(_playerCell, targetCell)) &&
                 CanTowerStep(targetCell, step) && !IsHeldByVine(target) &&
                 destination != _stairCell && (creature < 0 || !IsSacredTile(destination)) &&

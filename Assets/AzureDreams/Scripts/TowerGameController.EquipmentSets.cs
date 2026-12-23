@@ -43,7 +43,7 @@ namespace AzureDreamsReimagined
             bool wand = weapon.Kind == ItemKind.Wand;
             if (!sword && !wand) return EquipmentSet.None;
             int w = weapon.Subtype, s = shield.Subtype;
-            // Shields: 1 Wood 2 Leather 3 Mirror 4 Copper 5 Iron 6 Steel 7 Diamond 8 Scorch 9 Ice 10 Earth 11 Live 12 Dark 13 Gold 14 Demon Hunter.
+            // Shields: 1 Wood 2 Leather 3 Mirror 4 Copper 5 Iron 6 Steel 7 Diamond 8 Scorch 9 Ice 10 Earth 11 Live 12 Dark 13 Gold 14 Demon Hunter 15 Spike.
             // Swords: 1 Gold 2 Copper 3 Iron 4 Steel 5 Fire 6 Blizzard 7 Gulfwind 8 Vital 9 Dark 10 Holy 11/12 Seraphim 16 Rusty.
             // Wands: 1 Wooden 2 Trained 3 Life 5 Money 6 Scarlet 7 Stream 8 Gulf 9 Seal.
             if (sword)
@@ -67,7 +67,7 @@ namespace AzureDreamsReimagined
                 if (s == 9 && w == 7) return EquipmentSet.ManaSap;
                 if (s == 10 && w == 8) return EquipmentSet.Terraform;
                 if (s == 11 && w == 3) return EquipmentSet.Lifeline;
-                if (s == 1 && w == 1) return EquipmentSet.KungFu;
+                if ((s == 1 || s == 2) && w == 1) return EquipmentSet.KungFu;
                 if (s == 3 && w == 2) return EquipmentSet.HeroResolve;
                 if (s == 13 && w == 5) return EquipmentSet.RiskManagement;
                 if (s == 14 && w == 9) return EquipmentSet.Witcher;
@@ -104,10 +104,10 @@ namespace AzureDreamsReimagined
         {
             if (!RollCombatItemEffect(10)) return;
             if ((_familiar || _carriedFamiliar) && _familiarActor != null && _familiarHealth > 0 && _familiarActor.MaxMp > 0)
-                _familiarActor.CurrentMp = Mathf.Min(_familiarActor.MaxMp, _familiarActor.CurrentMp + 1);
+                _familiarActor.CurrentMp = Mathf.Min(_familiarActor.MaxMp, _familiarActor.CurrentMp + PureHeartGain(_familiarActor, 1));
             var blue = _blueCollarAlly?.Actor;
             if (_blueCollarAlly != null && _blueCollarAlly.View && blue != null && blue.Hp > 0 && blue.MaxMp > 0)
-                blue.CurrentMp = Mathf.Min(blue.MaxMp, blue.CurrentMp + 1);
+                blue.CurrentMp = Mathf.Min(blue.MaxMp, blue.CurrentMp + PureHeartGain(blue, 1));
         }
 
         // Effects of the set on Koh's own successful hit (called after damage is known).
@@ -119,7 +119,8 @@ namespace AzureDreamsReimagined
             if (set == EquipmentSet.HeroResolve && RollCombatItemEffect(10)) damage *= 2;
             if (set == EquipmentSet.ManaSap) TryManaSap();
             if (set == EquipmentSet.MeekWrath && RollCombatItemEffect(30)) Status(target, StatusId.POISON, 8);
-            if (set == EquipmentSet.Witcher && RollCombatItemEffect(20)) Status(target, StatusId.BLIND, 1);
+            if (set == EquipmentSet.Witcher && RollCombatItemEffect(20) && !Combat.HasStatus(target, StatusId.BLIND))
+                Status(target, StatusId.BLIND, 4, exactTurns: true); // a longer blindness is not cut short
             return damage;
         }
 

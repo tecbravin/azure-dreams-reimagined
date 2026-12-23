@@ -41,6 +41,10 @@ namespace AzureDreamsReimagined
             return System.Convert.ToBase64String(bytes);
         }
 
+        /// <summary>The disc has the Seraphim Sword twice; the record without attack (11) is not used: old saves and seeds get the real one.</summary>
+        internal static byte CurrentSubtype(byte kind, byte subtype) =>
+            kind == AzureDreams.Core.ItemSystem.Kind.Sword && subtype == 11 ? (byte)12 : subtype;
+
         internal void RestoreDungeonItems(string saved)
         {
             if (string.IsNullOrEmpty(saved)) return;
@@ -51,7 +55,7 @@ namespace AzureDreamsReimagined
             _dungeonItems.Clear();
             for (int i = 0; i < bytes.Length; i += 4)
                 _dungeonItems.Add(new AzureDreams.Core.DungeonItemEntry(
-                    bytes[i], bytes[i + 1], unchecked((sbyte)bytes[i + 2]), bytes[i + 3]));
+                    CurrentSubtype(bytes[i + 1], bytes[i]), bytes[i + 1], unchecked((sbyte)bytes[i + 2]), bytes[i + 3]));
         }
 
         internal bool ReplaceDungeonItem(int index, byte kind, AzureDreams.Core.DungeonItemEntry replacement)

@@ -4,6 +4,7 @@ GroundItems/bell.png	*
 GroundItems/blue_cape.png	*
 GroundItems/blue_collar.png	*
 GroundItems/blue_fruit.png	*
+GroundItems/boing_orb.png	*
 GroundItems/bronze_coin.png	*
 GroundItems/chest.png	*
 GroundItems/crystal.png	*
@@ -13,13 +14,17 @@ GroundItems/dumplings.png	*
 GroundItems/egg.png	*
 GroundItems/equipped.png	*
 GroundItems/familiar_inventory_egg.png	*
+GroundItems/fire_ray.png	*
+GroundItems/flash_orb.png	*
 GroundItems/gift.png	*
 GroundItems/gift2.png	*
 GroundItems/glasses.png	*
 GroundItems/glasses2.png	*
 GroundItems/gold_coin.png	*
+GroundItems/golden_orb.png	*
 GroundItems/hatched_egg.png	*
 GroundItems/herb.png	*
+GroundItems/jinx_orb.png	*
 GroundItems/koh_icon.png	*
 GroundItems/koh_icon2.png	*
 GroundItems/lost_blue_collar.png	*
@@ -45,6 +50,8 @@ GroundItems/troll_hammer.png	*
 GroundItems/troll_sword.png	*
 GroundItems/wand.png	*
 GroundItems/water_medal.png	*
+GroundItems/water_ray.png	*
+GroundItems/wind_ray.png	*
 Music/AngelSong.ogg
 Music/ArmShop.ogg
 Music/BeldoDuel.ogg

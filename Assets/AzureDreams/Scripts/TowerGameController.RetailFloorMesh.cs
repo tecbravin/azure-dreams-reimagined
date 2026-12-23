@@ -521,7 +521,7 @@ namespace AzureDreamsReimagined
                 texture = LoadClassicBackdrop(package);
                 if (!texture) return false;
             }
-            if (_retailBackdropMaterial) Destroy(_retailBackdropMaterial);
+            if (_retailBackdropMaterial) DestroyGenerated(_retailBackdropMaterial);
             _retailBackdropMaterial = new Material(shader) { name = "Retail tower backdrop", mainTexture = texture };
             _retailBackdropPackage = package;
             RefreshFractalBackdrop();
@@ -563,7 +563,7 @@ namespace AzureDreamsReimagined
 
         private void ReleaseFractalBackdrop()
         {
-            if (_fractalBackdropTexture) Destroy(_fractalBackdropTexture);
+            if (_fractalBackdropTexture) DestroyGenerated(_fractalBackdropTexture);
             _fractalBackdropTexture = null;
             ReleaseFractalScreenTexture();
         }

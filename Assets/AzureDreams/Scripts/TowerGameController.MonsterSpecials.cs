@@ -146,7 +146,7 @@ namespace AzureDreamsReimagined
                 if (!TryActorAt(cell, caster, out var victim)) continue;
                 if ((CreatureIndexOf(victim) < 0) == wild && !IsSubmerged(victim) && !(wild && IsSacredTile(cell)))
                 {
-                    PlayRetailSound((RetailSfx)0x80B);
+                    PlayRetailSound((RetailSfx)0x80B, at: CellPosition(cell));
                     // golem/advance_multi_stage_actor_effect.c: normal physical attack resolution.
                     // The thrown fist counts as weapon power 8 (AD_Maths 2.21), 4 more than Golem's ordinary punch.
                     int damage = WithItemCombatEffects(caster, caster.CurrentAttack + 4,

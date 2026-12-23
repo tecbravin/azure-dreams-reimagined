@@ -15,12 +15,12 @@ namespace AzureDreamsReimagined
     {
         private const int MaxFamiliarSpells = 3;
         private const int BallLearnCharges = 10;
-        private const int AcidRainBallSubtype = 17;
+        private const int AcidRainBallSubtype = 17; // and every later orb: only Koh uses them
 
         private static int SpellSlotOffset(int slot) => 8 + slot * 3;
 
         private static bool IsAcidRainBall(DungeonItemEntry item) =>
-            item != null && item.Kind == ItemKind.Ball && item.Subtype == AcidRainBallSubtype;
+            item != null && item.Kind == ItemKind.Ball && item.Subtype >= AcidRainBallSubtype;
 
         private static bool TeachesFamiliar(DungeonItemEntry item) =>
             item != null && item.Kind == ItemKind.Ball && !IsAcidRainBall(item) &&
@@ -47,8 +47,7 @@ namespace AzureDreamsReimagined
             }
             if (spells.Count == 0)
             {
-                var profile = UnitProfile(actor.Species);
-                int native = profile?.nativeSpellId ?? 0;
+                int native = SpeciesSpell(actor.Species);
                 // Hidden spells are unavailable until fusion reveals a slot.
                 if (native > 0) spells.Add((SpellForElement(native, UnitElement(actor)), Mathf.Max(1, (int)actor.Level)));
             }

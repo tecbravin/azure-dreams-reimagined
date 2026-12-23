@@ -44,6 +44,7 @@ namespace AzureDreamsReimagined
         public void EnterBackground()
         {
             SaveForBackground();
+            StopAmbientSound();
             if (MobileProfile.Active) ReleaseIdleMemory();
         }
 

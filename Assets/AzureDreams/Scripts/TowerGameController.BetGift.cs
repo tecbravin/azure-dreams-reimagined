@@ -6,12 +6,12 @@ namespace AzureDreamsReimagined
 {
     /// <summary>
     /// Owner-requested ending for Bet's boasts (not original): once Koh beats all five records, Bet waits in the
-    /// carpenter's shop; when every construction is finished too, Bet gives him a Dragon egg and leaves for good.
+    /// carpenter's shop; when every construction is finished too, Bet gives him a Heelan egg and leaves for good.
     /// </summary>
     public sealed partial class TowerGameController
     {
         private const string BetBeatenKey = "bet.beaten.";
-        private const string BetEggGivenKey = "bet.dragon_egg_given";
+        private const string BetEggGivenKey = "bet.dragon_egg_given"; // it was a Dragon egg at first; the key stays for old saves
         private GameObject _betGiftEgg;
 
         private static readonly (string Game, string RecordKey, int Record)[] BetChallenges =
@@ -80,7 +80,7 @@ namespace AzureDreamsReimagined
                     yield break;
                 }
 
-                var egg = MonsterEgg.Create((byte)MonsterSpecies.DRAGON, true);
+                var egg = MonsterEgg.Create((byte)MonsterSpecies.HEELAN, true);
                 _townInventory.AddDungeonItem(egg);
                 TownSaveVariables.SetBool(BetEggGivenKey, true);
                 PersistTownProgress();

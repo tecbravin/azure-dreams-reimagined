@@ -66,7 +66,10 @@ namespace AzureDreamsReimagined
 
         private int PlayerWeaponDamage() => Mathf.Max(1,
             (_area == Area.Tower && _playerActor.Level > 0 ? _playerActor.CurrentAttack : _playerDefinition ? _playerDefinition.AttackDamage : 3) +
-            EquipmentBonus(CarriedInventory, PlayerEquipped, false));
+            PlayerGearAttack());
+        // The weapon's attack plus what the Spike Shield adds.
+        private int PlayerGearAttack() => EquipmentBonus(CarriedInventory, PlayerEquipped, false) +
+            (CarriedInventory?.EquippedItem(PlayerEquipped, true) is { Subtype: SpikeShield } && !IsFrog(_playerActor) ? SpikeShieldAttack : 0);
         private int PlayerShieldDefense() => Mathf.Max(0, EquipmentBonus(CarriedInventory, PlayerEquipped, true));
         private int FamiliarWeaponDamage() => Mathf.Max(1,
             _familiarActor.Species > 0 ? _familiarActor.CurrentAttack : _familiarDefinition ? _familiarDefinition.AttackDamage : 2);
@@ -119,7 +122,7 @@ namespace AzureDreamsReimagined
                 (item.Kind != ItemKind.Ball || TeachesFamiliar(item))) ||
             _familiar != null ||
             (item != null && IsGiveableToFamiliar(item) && CanFeedCarriedFamiliar(item)) ||
-            (IsTrollWeapon(item) && IsTroll(_blueCollarAlly?.Actor));
+            GiveRecipientAvailable(_blueCollarAlly?.Actor);
 
         private void OpenItemCommands()
         {
@@ -426,6 +429,9 @@ namespace AzureDreamsReimagined
                             IsTruthGlasses(item) ? ItemTargetMode.Identify : ItemTargetMode.Recharge);
                 return;
             }
+            // Captured by a Gonphanto: no magic takes Koh away (the second tower's crystal only starts to charge).
+            if (_area == Area.Tower && !giving && (item.Kind == ItemKind.Crystal && item.Subtype == 3 && !InSecondTower ||
+                item.Kind == ItemKind.Fruit && item.Subtype == 9) && RefuseCapturedExit()) return;
             bool usingSand = item.Kind == ItemKind.Sand;
             if (usingSand && SandUpgradeTarget(item) == null) { ReportNoAppropriateEquipment(); return; }
             bool curesImmobilization = !giving && item.Kind == ItemKind.Herb &&
@@ -445,7 +451,7 @@ namespace AzureDreamsReimagined
                         new DungeonItemEntry(item.Subtype, item.Kind, (sbyte)(item.Param - 1), item.Flags))) return;
                 }
                 else if (!Remove()) return;
-                if (upgradeTarget != null) TemperEquipment(upgradeTarget);
+                if (upgradeTarget != null) UseSand(upgradeTarget);
                 else ApplyInventoryEffect(item, target);
                 RefreshInventoryCommands();
             }, familiarCasting: giving && item.Kind == ItemKind.Ball, curesImmobilization: curesImmobilization,
@@ -529,7 +535,7 @@ namespace AzureDreamsReimagined
             if (!inventory.ReplaceDungeonItem(ballIndex, ItemKind.Ball, ball)) return;
             if (groundCell.HasValue) ConsumeGroundItem(groundCell.Value);
             else inventory.ConsumeDungeonItem(sandIndex, ItemKind.Sand);
-            PlayRetailSound(RetailSfx.Equip);
+            PlayRetailSound(RetailSfx.ScrollFlash); // use_item_to_increase_ball_charges: 0x80F
             _message = $"{InventoryItemName(ball)} — {BallChargeText(ball)}";
             RefreshInventoryCommands();
         }

@@ -59,6 +59,26 @@ namespace AzureDreamsReimagined
             return texture;
         }
         private Sprite[] _hdFrames;
+
+        // Bare Nyuel only. Use the three-quarter row so the muzzle stays visible on landing.
+        internal Sprite[] NyuelFallFrames => _hdAssetName == "Nyuel" && _hdFrames?.Length >= 30 ? _hdFrames : null;
+
+        /// <summary>The painted cels, when this species is showing them and the sheet has the defeat row.</summary>
+        internal Sprite[] DefeatFrames(string name, int count) => _hdAssetName == name && _hdFrames?.Length >= count ? _hdFrames : null;
+
+        /// <summary>Set on second tower bosses; the Pulunpa boss has its own defeat.</summary>
+        internal bool BossDefeat;
+
+        internal bool SeenFromBehind
+        {
+            get
+            {
+                float angle = Mathf.Atan2(_direction.x, _direction.y) * Mathf.Rad2Deg;
+                var camera = Rendering.ActorVisualBudget.Camera;
+                if (camera) angle -= camera.transform.eulerAngles.y;
+                return Mathf.Abs(4 - (Mathf.RoundToInt(angle / 45f) & 7)) >= 3;
+            }
+        }
         private Texture2D _hdAtlas;
         private HdLayout _hdLayout;
         private HdAction[] _hdActions;
@@ -161,6 +181,30 @@ namespace AzureDreamsReimagined
             44 => "Golem", // Native species44 / bank0x16fc800.
             45 => "Maximum", // Native species45 / bank0x1712000.
             46 => "Frog", // Native special RGB bank0x1727800.
+            58 => "Bowder", // Guests from Tao's Adventure (DS): Tools/build_taos_sprites.py.
+            59 => "Howhoot",
+            60 => "Croakkel",
+            61 => "Madillon",
+            62 => "KingMadillon",
+            63 => "Louie",
+            64 => "Gonphanto",
+            65 => "Demoroid",
+            66 => "Missure",
+            67 => "Bloody",
+            68 => "Capran",
+            69 => "Gundagal",
+            70 => "Gecola",
+            71 => "Leostar",
+            72 => "Heelan",
+            73 => "Agoil",
+            74 => "Unigon",
+            75 => "Metalbee",
+            76 => "Holip",
+            77 => "Dynamon",
+            78 => "Hootkun",
+            79 => "TiWu",
+            80 => "Meturtle",
+            81 => "DoguraChaos",
             56 => "Beldo", // Final-event RGB sprite bank0x904800; SpawnActor passes species56.
             _ => null
         };
@@ -471,6 +515,11 @@ namespace AzureDreamsReimagined
             if (_hdFrames == null || !AssetMode.IsReimagined) { UpdateHypnosisWatch(false, 0f, 0); return false; }
             int action = _defeated ? 6 : hit ? 5 : _sleeping ? 4 :
                 _progress < 1f ? (_casting ? 3 : 2) : _walking ? 1 : 0;
+            // The resting Golem bows as in its sleep once the drop has begun.
+            bool resting = ShowsRest(hit);
+            if (resting && RestTicks >= 6f) action = 4;
+            bool curled = ShowsCurl;
+            if (curled) action = 3;
             var sequence = _hdActions[action].directions[octant & 7];
             // Pulunpa's original groups25..29 lower the body; group30..34
             // holds the last lying pose. Do not repeat the fall while asleep.
@@ -483,30 +532,34 @@ namespace AzureDreamsReimagined
                 1 => _walkProgress,
                 2 or 3 => _progress,
                 5 => _locomotion ? _locomotion.HitProgress : 0f,
-                6 => (AnimationTime - _defeatStartedAt) * CommunityFramesPerSecond / sequence.frames.Length,
+                6 => _hdSpecies == ArachneSpecies ? (AnimationTime - _defeatStartedAt) / ArachneDefeatSeconds :
+                    (AnimationTime - _defeatStartedAt) * CommunityFramesPerSecond / sequence.frames.Length,
                 4 => sleepTime * CommunityFramesPerSecond / sequence.frames.Length,
                 _ => AnimationTime * CommunityFramesPerSecond / sequence.frames.Length
             };
             // Human Beldo: play the complete idle/walk cycle using the sheet's own tick clock.
             // A fast turn must not squeeze a whole walking cycle into a single short tile step.
-            if (_hdSpecies == 56 && action is 0 or 1)
+            // Univern and Kid keep beating their wings at the original pace, standing or moving.
+            if ((_hdSpecies == 56 || BeatsWings(_hdSpecies)) && action is 0 or 1)
             {
                 loop = true;
                 progress = AnimationTime * _hdLayout.ticksPerSecond / Mathf.Max(1, sequence.totalTicks);
             }
+            if (curled) progress = 1f; // the ball
             int frame = HdFrameAt(sequence, progress, loop);
-            PresentHdIdleBreathing(action == 0, AnimationTime);
+            if (resting) PresentHdIdleHeight(GolemRestHeight(RestTicks));
+            else PresentHdIdleBreathing(action == 0, AnimationTime);
             // Keep the standing helmet until the fire has faded, then rest on the ground.
-            bool resting = action == 4 && _flameSleepFrames != null && sleepTime >= FlameFireDimSeconds;
-            if (resting != _showingFlameSleep)
+            bool lying = _flameSleepFrames != null && (FallenFlame || action == 4 && sleepTime >= FlameFireDimSeconds);
+            if (lying != _showingFlameSleep)
             {
-                _showingFlameSleep = resting;
+                _showingFlameSleep = lying;
                 SetHdPaletteProperties(true);
             }
-            _renderer.sprite = resting ? _flameSleepFrames[Mathf.Abs(4 - (octant & 7))] : _hdFrames[frame];
+            _renderer.sprite = lying ? _flameSleepFrames[Mathf.Abs(4 - (octant & 7))] : _hdFrames[frame];
             _renderer.flipX = _hdLayout.flipX[octant & 7];
             UpdateHypnosisWatch(action == 3, _progress, octant);
-            if (resting) HideFlameFire();
+            if (lying) HideFlameFire();
             else PresentFlameFire(frame);
             PresentUBoatPropeller(frame);
             return true;
@@ -534,10 +587,11 @@ namespace AzureDreamsReimagined
             _defeated = true;
             _walking = _casting = false;
             _progress = 1f;
-            _defeatStartedAt = AnimationTime;
+            StartDefeatClock();
             int longest = 0;
             foreach (var sequence in _hdActions[6].directions) longest = Mathf.Max(longest, sequence.frames.Length);
-            duration = Mathf.Clamp(longest / (float)CommunityFramesPerSecond, .18f, .55f);
+            duration = _hdSpecies == ArachneSpecies ? ArachneDefeatSeconds
+                : Mathf.Clamp(longest / (float)CommunityFramesPerSecond, .18f, .55f);
             return true;
         }
 

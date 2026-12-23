@@ -190,6 +190,8 @@ namespace AzureDreamsReimagined
             if (_streamedTitleBackground) Destroy(_streamedTitleBackground);
             if (_retailTitleLensMaterial) Destroy(_retailTitleLensMaterial);
             if (_windowSkin) Destroy(_windowSkin);
+            if (_dangerHorizontal) Destroy(_dangerHorizontal);
+            if (_dangerVertical) Destroy(_dangerVertical);
             ReleaseAreaMusic();
             ReleaseStreamedPortraits();
             ReleaseStreamedTextures();

@@ -50,15 +50,17 @@ namespace AzureDreamsReimagined
                 ("White seed", "Semente branca"), ("Yellow seed", "Semente amarela"), ("Purple seed", "Semente roxa"),
                 ("Green seed", "Semente verde"), ("Light blue seed", "Semente azul-clara"),
                 ("Gold seed", "Semente dourada"), ("Silver seed", "Semente prateada"),
+                ("Orange seed", "Semente laranja"),
             },
             [ItemSystem.Kind.Ball] = new[]
             {
-                ("Warped ball", "Bola deformada"), ("Bright ball", "Bola brilhante"), ("Heavy ball", "Bola pesada"),
-                ("Light ball", "Bola leve"), ("Pretty ball", "Bola bonita"), ("Small ball", "Bola pequena"),
-                ("Large ball", "Bola grande"), ("Dirty ball", "Bola suja"), ("Slimy ball", "Bola viscosa"),
-                (null, null), ("Shining ball", "Bola reluzente"), ("Rough ball", "Bola áspera"),
-                ("Clear ball", "Bola transparente"), ("Bumpy ball", "Bola irregular"), (null, null), (null, null),
-                ("Smooth ball", "Bola lisa"),
+                ("Warped orb", "Orbe deformado"), ("Bright orb", "Orbe brilhante"), ("Heavy orb", "Orbe pesado"),
+                ("Light orb", "Orbe leve"), ("Pretty orb", "Orbe bonito"), ("Small orb", "Orbe pequeno"),
+                ("Large orb", "Orbe grande"), ("Dirty orb", "Orbe sujo"), ("Slimy orb", "Orbe viscoso"),
+                ("Warm orb", "Orbe morno"), ("Shining orb", "Orbe reluzente"), ("Rough orb", "Orbe áspero"),
+                ("Clear orb", "Orbe transparente"), ("Bumpy orb", "Orbe irregular"), ("Cold orb", "Orbe gelado"), (null, null),
+                ("Smooth orb", "Orbe liso"), ("Round orb", "Orbe redondo"),
+                ("Bouncy orb", "Orbe saltitante"), ("Glossy orb", "Orbe lustroso"), ("Gloomy orb", "Orbe sombrio"),
             },
             [ItemSystem.Kind.Scroll] = new[]
             {
@@ -134,8 +136,10 @@ namespace AzureDreamsReimagined
             }
         }
 
-        internal static bool IsUnknown(DungeonItemEntry item) =>
-            _active && item != null && HasAppearance(item.Kind, item.Subtype) && !Known.Contains(Key(item.Kind, item.Subtype));
+        internal static bool IsUnknown(DungeonItemEntry item) => item != null && IsUnknown(item.Kind, item.Subtype);
+
+        internal static bool IsUnknown(int kind, int subtype) =>
+            _active && HasAppearance((byte)kind, (byte)subtype) && !Known.Contains(Key((byte)kind, (byte)subtype));
 
         internal static string AppearanceName(DungeonItemEntry item)
         {
@@ -173,8 +177,8 @@ namespace AzureDreamsReimagined
             (2,6,85,false),(2,7,1,false),(2,8,85,false),(2,10,85,true),(3,1,32,false),(3,2,32,false),
             (3,3,32,false),(3,4,128,false),(3,5,85,false),(3,6,85,false),(3,7,85,false),(3,8,128,true),
             (3,9,128,true),(3,10,32,true),(4,1,32,false),(4,2,32,false),(4,3,32,false),(4,4,32,false),
-            (4,5,32,false),(4,6,32,false),(4,7,32,false),(4,8,32,false),(4,9,32,false),(4,11,32,false),
-            (4,12,32,false),(4,13,32,false),(4,14,32,false),(4,17,32,false),(5,1,85,false),(5,2,85,false),
+            (4,5,32,false),(4,6,32,false),(4,7,32,false),(4,8,32,false),(4,9,32,false),(4,10,32,true),(4,11,32,false), // 10 DeForth and 15 LoGrave: owner, second tower only
+            (4,12,32,false),(4,13,32,false),(4,14,32,false),(4,15,32,true),(4,17,32,false),(4,18,32,false),(4,19,32,false),(4,20,32,false),(4,21,32,false),(5,1,85,false),(5,2,85,false),
             (5,3,32,false),(5,4,32,false),(5,5,128,false),(5,6,128,true),(5,7,32,true),(6,1,32,false),
             (6,2,32,false),(6,3,32,false),(7,1,85,false),(7,2,32,false),(7,3,32,false),(8,1,128,false),
             (8,2,128,false),(9,1,128,false),(9,2,128,false),(9,4,128,false),(9,5,128,false),(10,1,85,false),
@@ -188,8 +192,45 @@ namespace AzureDreamsReimagined
             // Remake equipment (not on the disc), in both towers. Archmage Wand stays as rare as the old 1/5000
             // roll; Dark Shield as rare as the Dark Sword; Rusty Sword a common junk find; Gold and Demon Hunter
             // shields at the uncommon weight.
-            (15,16,85,false),(17,12,1,false),(17,13,32,false),(17,14,32,false),
+            (15,16,85,false),(17,12,1,false),(17,13,32,false),(17,14,32,false),(17,15,32,false), // 15 Spike Shield
+            (3,11,32,false), // Alacseed
+            (12,17,32,false),(12,18,32,false),(12,19,32,false), // Fire, Water and Wind Ray
         };
+
+        // Seeding: the three new balls and the portable elevator. Without their options only DeForth and LoGrave are
+        // found, in the second tower (Loot).
+        private static readonly (byte kind, byte id, int weight)[] SeedBalls = { (4, 10, 32), (4, 15, 32), (4, 16, 32) };
+        internal static int CarriedElevators;
+
+        private static DungeonItemEntry RollSeedLoot(Func<int, int> roll, bool secondTower, SeedRules rules)
+        {
+            bool barong = rules.Is(SeedOption.BarongItems);
+            // "Barong-only": what the first tower's floors never hold (tower2). Weight 1-2 items become uncommon.
+            int Weight(int weight, bool tower2) => tower2 && !secondTower && !barong ? 0 : barong && weight <= 2 ? 16 : weight;
+            var pool = new List<(byte kind, byte id, int weight)>(Loot.Length + 4);
+            foreach (var entry in Loot)
+                if (Weight(entry.weight, entry.tower2) is var weight && weight > 0) pool.Add((entry.kind, entry.id, weight));
+            if (rules.Is(SeedOption.NewBalls))
+                foreach (var ball in SeedBalls)
+                    if (!pool.Exists(entry => entry.kind == ball.kind && entry.id == ball.id)) pool.Add(ball);
+            if (rules.Is(SeedOption.PortableElevators))
+                pool.Add((12, TowerGameController.PortableElevatorSubtype, CarriedElevators >= 2 ? 6 : 32));
+            int total = 0;
+            foreach (var entry in pool) total += entry.weight;
+            int pick = roll(total);
+            foreach (var entry in pool)
+                if ((pick -= entry.weight) < 0) return CreateLoot(entry.kind, entry.id, roll);
+            return new DungeonItemEntry(1, ItemSystem.Kind.Herb, 0, 0);
+        }
+
+        private static DungeonItemEntry CreateLoot(byte kind, byte id, Func<int, int> roll)
+        {
+            if (kind is ItemSystem.Kind.Sword or ItemSystem.Kind.Wand or ItemSystem.Kind.Shield)
+                return TowerItemTrapManager.CreateTowerEquipment(kind, id, roll(1024));
+            sbyte param = kind == ItemSystem.Kind.Ball ? (sbyte)(id == 17 ? 1 : 4 + roll(4)) : (sbyte)0;
+            (kind, id) = RemapRetailItem(kind, id);
+            return new DungeonItemEntry(id, kind, param, 0);
+        }
 
         private static int _lootTotal = -1, _firstTowerLootTotal = -1;
 
@@ -199,6 +240,9 @@ namespace AzureDreamsReimagined
         /// </summary>
         internal static DungeonItemEntry RollLoot(Func<int, int> roll, bool secondTower = true)
         {
+            var rules = SeedRules.Active;
+            if (rules.Is(SeedOption.BarongItems) || rules.Is(SeedOption.NewBalls) || rules.Is(SeedOption.PortableElevators))
+                return RollSeedLoot(roll, secondTower, rules);
             if (_lootTotal < 0)
             {
                 _lootTotal = _firstTowerLootTotal = 0;
@@ -214,11 +258,7 @@ namespace AzureDreamsReimagined
                 if (entry.tower2 && !secondTower) continue;
                 pick -= entry.weight;
                 if (pick >= 0) continue;
-                if (entry.kind is ItemSystem.Kind.Sword or ItemSystem.Kind.Wand or ItemSystem.Kind.Shield)
-                    return TowerItemTrapManager.CreateTowerEquipment(entry.kind, entry.id, roll(1024));
-                sbyte param = entry.kind == ItemSystem.Kind.Ball ? (sbyte)(entry.id == 17 ? 1 : 4 + roll(4)) : (sbyte)0;
-                var (kind, id) = RemapRetailItem(entry.kind, entry.id);
-                return new DungeonItemEntry(id, kind, param, 0);
+                return CreateLoot(entry.kind, entry.id, roll);
             }
             return new DungeonItemEntry(1, ItemSystem.Kind.Herb, 0, 0);
         }

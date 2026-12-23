@@ -58,16 +58,44 @@ namespace AzureDreamsReimagined
         private readonly CoreActor[] _criticalBarActors = new CoreActor[3];
         private readonly float[] _criticalBarUntil = new float[3];
 
+        private Texture2D _dangerHorizontal, _dangerVertical;
+
+        private static Texture2D CreateDangerRamp(bool horizontal)
+        {
+            const int size = 128;
+            var ramp = new Texture2D(horizontal ? size : 1, horizontal ? 1 : size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                hideFlags = HideFlags.HideAndDontSave
+            };
+            var pixels = new Color32[size];
+            for (int i = 0; i < size; i++)
+            {
+                float t = 1f - i / (size - 1f);
+                pixels[i] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * t * t));
+            }
+            ramp.SetPixels32(pixels);
+            ramp.Apply(false, true);
+            return ramp;
+        }
+
         private void DrawLowHealthBorder()
         {
             if (!_lowHealthBorderEnabled || _area != Area.Tower || _health <= 0 || _health * 4 >= KohMaxHealth) return;
+            if (!_dangerHorizontal) _dangerHorizontal = CreateDangerRamp(true);
+            if (!_dangerVertical) _dangerVertical = CreateDangerRamp(false);
+
             float w = Screen.width, h = Screen.height;
-            float thickness = Mathf.Max(2f, Mathf.Min(w, h) * .012f);
-            var red = new Color(1f, .025f, .015f, .34f + .32f * Mathf.Sin(Time.unscaledTime * Mathf.PI));
-            DrawHudFill(new Rect(0, 0, w, thickness), red);
-            DrawHudFill(new Rect(0, h - thickness, w, thickness), red);
-            DrawHudFill(new Rect(0, thickness, thickness, h - 2 * thickness), red);
-            DrawHudFill(new Rect(w - thickness, thickness, thickness, h - 2 * thickness), red);
+            float depth = Mathf.Min(w, h) * .16f;
+            var previous = GUI.color;
+            GUI.color = new Color(1f, .15f, .075f, .31f + .16f * Mathf.Sin(Time.unscaledTime * Mathf.PI));
+            // UV origin is bottom left. Overlap the fades for a softer glow in the corners.
+            GUI.DrawTexture(new Rect(0, 0, depth, h), _dangerHorizontal);
+            GUI.DrawTextureWithTexCoords(new Rect(w - depth, 0, depth, h), _dangerHorizontal, new Rect(1, 0, -1, 1));
+            GUI.DrawTexture(new Rect(0, h - depth, w, depth), _dangerVertical);
+            GUI.DrawTextureWithTexCoords(new Rect(0, 0, w, depth), _dangerVertical, new Rect(0, 1, 1, -1));
+            GUI.color = previous;
         }
 
         private string TakeTowerEvasionMessages()
@@ -93,7 +121,7 @@ namespace AzureDreamsReimagined
 
         private string PresentTowerCritical(CoreActor target, CoreActor source)
         {
-            PlayRetailSound(RetailSfx.Critical);
+            PlayRetailSound(RetailSfx.Critical, at: TowerActorPosition(target));
             Haptics.Pulse(45);
             int slot = target == _playerActor ? 0 : target == _familiarActor ? 1 : target == _blueCollarAlly?.Actor ? 2 : -1;
             if (slot >= 0)
@@ -176,7 +204,7 @@ namespace AzureDreamsReimagined
         private void DodgeJuice(GameObject view, CoreActor attacker, CoreActor target)
         {
             if (!view) return;
-            PlayRetailSound(RetailSfx.CycloneDash);
+            PlayRetailSound(RetailSfx.CycloneDash, at: view.transform.position);
             SpawnFx(_fxDust, view.transform.position);
             var attack = attacker == null ? Vector3.forward :
                 new Vector3(target.TileX - attacker.TileX, 0f, target.TileY - attacker.TileY);

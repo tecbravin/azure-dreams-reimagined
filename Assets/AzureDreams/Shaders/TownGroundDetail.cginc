@@ -53,9 +53,9 @@ float3 TownGroundStone(float2 p, float grain, float pixelWidth)
     return lerp(joint, stone, face);
 }
 
-float3 DetailTownGround(float3 color, float3 world, float strength)
+float3 DetailTownGround(float3 color, float3 world, float groundLight)
 {
-    if (strength < .001) return color;
+    if (groundLight < .001) return color;
     // The terrain atlas is also used on walls and props: only low, horizontal ground gets detail.
     float3 face = cross(ddx(world), ddy(world));
     if (abs(face.y) < length(face) * .92 || world.y > .42 || world.y < -.14) return color;
@@ -63,27 +63,18 @@ float3 DetailTownGround(float3 color, float3 world, float strength)
     float2 p = world.xz;
     float patch = TownGroundNoise(p * .43);
     float grain = TownGroundHash(floor(p * 36.0));
-    float pixelWidth = max(length(ddx(p)), length(ddy(p)));
+    float2 dx = ddx(p), dy = ddy(p);
+    float pixelWidth = max(length(dx), length(dy));
     float fineFade = 1.0 - smoothstep(.035, .11, pixelWidth);
     float green = saturate((color.g - max(color.r, color.b)) / max(color.g, .025) * 3.0);
     float3 detailed;
     if (green > .45)
     {
-        // Muted, uneven turf with small pointed blades and darker roots, rather than flat green noise.
-        detailed = color * float3(.91, .92, 1.10) * lerp(.82, 1.12, patch);
-        float2 cell = floor(p * 7.0);
-        float seed = TownGroundHash(cell);
-        float2 leaf = frac(p * 7.0) -
-            float2(.12 + seed * .7, .08 + TownGroundHash(cell + 57.4) * .65);
-        leaf.x += leaf.y * (seed - .5) * .65;
-        float height = lerp(.25, .65, TownGroundHash(cell + 12.9));
-        float width = max(.008, .055 * (1.0 - leaf.y / height));
-        float edge = max(.012, pixelWidth * 7.0);
-        float blade = (1.0 - smoothstep(width, width + edge, abs(leaf.x))) *
-            smoothstep(0.0, .07, leaf.y) * (1.0 - smoothstep(height * .7, height, leaf.y)) * step(.3, seed);
-        detailed += blade * fineFade * lerp(float3(.025, .045, .008), float3(.065, .085, .022), seed);
-        detailed *= 1.0 - fineFade * .15 * (1.0 - smoothstep(.025, .10, length(leaf * float2(1, 2))));
-        detailed += (grain - .5) * .026 * fineFade;
+        // One continuous meadow across meshes. Mirrored wrapping joins the painted edges.
+        float2 uv = p / 10.0 + (patch - .5) * float2(.042, -.035);
+        float3 lawn = SAMPLE_MEADOW(uv, dx / 10.0, dy / 10.0).rgb;
+        float shade = lerp(.88, 1.10, patch);
+        detailed = lerp(color, lawn * shade * groundLight, .94 * smoothstep(.45, .92, green));
     }
     else
     {
@@ -100,8 +91,8 @@ float3 DetailTownGround(float3 color, float3 world, float strength)
         float neutral = 1.0 - smoothstep(.12, .35, max(color.r, max(color.g, color.b)) - min(color.r, min(color.g, color.b)));
         float pavement = neutral * (1.0 - green) * (1.0 - smoothstep(.3, .7, brown));
         if (pavement > .02)
-            detailed = lerp(detailed, TownGroundStone(p, grain, pixelWidth), pavement);
+            detailed = lerp(detailed, TownGroundStone(p, grain, pixelWidth) * groundLight, pavement);
     }
-    return lerp(color, max(detailed, 0.0), strength);
+    return max(detailed, 0.0);
 }
 #endif

@@ -17,11 +17,25 @@ namespace AzureDreamsReimagined
             {
                 if (IsBuiltLot(spot)) continue;
                 var tree = new Vector3(spot.x, 0f, spot.y);
-                var view = TownCatAndBirds.Create(transform, tree, TownTerrainHeight, _player ? _player.transform : null);
+                var view = TownCatAndBirds.Create(transform, tree, TownTerrainHeight, _player ? _player.transform : null, PlayCritterSound);
                 if (view) _generated.Add(view.gameObject);
                 CreateTreeBirds(spot);
                 return;
             }
+        }
+
+        /// <summary>The cat's voice and the birds' wings (Tools/build_cat_sounds.py), both styles: only heard close by, louder beside it.</summary>
+        private void PlayCritterSound(string clip, Vector3 at)
+        {
+            const float range = 10f;
+            if (!_player || _area != Area.Town || _interior || _titlePage != TitlePage.Closed || _prologue != Prologue.Off ||
+                HomecomingPlaying || _applicationUnfocused) return;
+            var offset = at - _player.transform.position;
+            offset.y = 0f;
+            float near = 1f - offset.magnitude / range;
+            if (near <= 0f) return;
+            PlayPlacedClip(AssetMode.Load<AudioClip>("Sfx/Critters/" + clip), 0.15f + 0.5f * near, at,
+                0.96f + 0.08f * (float)_soundRandom.NextDouble());
         }
 
         [Serializable] private sealed class TreePerchCatalog { public TreePerchPlant[] plants; }
@@ -51,6 +65,7 @@ namespace AzureDreamsReimagined
             }
             var view = TownTreeBirds.Create(transform, seats, _player ? _player.transform : null);
             if (view) _generated.Add(view.gameObject);
+            _treeBirds = view; // their calls: AmbientSound.cs
         }
     }
 }

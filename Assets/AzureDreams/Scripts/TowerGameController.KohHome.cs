@@ -482,6 +482,13 @@ namespace AzureDreamsReimagined
                 var familiar = SpawnActor(prefab, cell, "Stored familiar - " + definition.DisplayName,
                     species: paletteSpecies, palette: FamiliarPalette(paletteSpecies, record), groundedIdle: true);
                 familiar.transform.position = RetailTownActorPosition(familiar.transform.position, TownActorFootOffset);
+                // The town camera looks from +Z, so +Z is down-screen: stored familiars face the player.
+                if (familiar.TryGetComponent<KewneSpriteView>(out var kewneView)) kewneView.Face(Vector2.up);
+                else
+                {
+                    var monsterView = familiar.GetComponentInChildren<MonsterTurnSpriteView>();
+                    if (monsterView) monsterView.Face(Vector2Int.up);
+                }
                 AddStoredFamiliarLight(familiar);
                 PresentTrollEquipment(familiar, record);
                 _hutViews.Add(familiar);
@@ -657,14 +664,15 @@ namespace AzureDreamsReimagined
             }
 
             var details = new Rect(x, panel.y + 218f, innerWidth, Mathf.Max(32f, panel.height - 270f));
-            BeginHudForm(details, _hutFusionDetailsScroll.y, 212f);
+            BeginHudForm(details, _hutFusionDetailsScroll.y, 276f);
             var preview = _hutFusionPreview;
             if (preview != null)
             {
                 if (HudFormRow(60f, out var header)) DrawFusionResultHeader(header, preview);
                 if (HudFormRow(100f, out var stats)) DrawFusionResultStatsChart(stats, preview.Result);
+                if (HudFormRow(60f, out var spells)) DrawInventoryParagraph(spells, DescribeFusionSpells(preview.Result), 2);
                 if (HudFormRow(60f, out var talents)) DrawInventoryParagraph(talents,
-                    DescribeTalents(preview.Result), 2);
+                    T($"Traits: {DescribeTalents(preview.Result)}", $"Talentos: {DescribeTalents(preview.Result)}"), 2);
             }
             else if (_hutFusionTarget >= 0)
             {

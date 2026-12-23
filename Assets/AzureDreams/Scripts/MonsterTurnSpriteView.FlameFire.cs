@@ -59,11 +59,28 @@ namespace AzureDreamsReimagined
         private float _flameFireExtinguish;
         private const float FlameFireDimSeconds = 1.6f, FlameFireReigniteSeconds = 0.35f;
 
+        private bool _flameDefeat;
+        private float _flameDefeatStart;
+        internal const float FlameDim = .24f, FlameFall = .17f;
+        internal float FlameDefeatAge => Time.time - _flameDefeatStart;
+        private bool FallenFlame => _flameDefeat && FlameDefeatAge >= FlameDim;
+
+        internal void BeginFlameDefeat()
+        {
+            // Do not stand back up or rekindle if defeated while already on the ground.
+            bool grounded = _showingFlameSleep || (_sleeping && _hdFrames == null);
+            _flameDefeatStart = Time.time - (grounded ? FlameDim + FlameFall + .11f : 0f);
+            _flameDefeat = _defeated = true;
+            _defeatStartedAt = AnimationTime;
+            _walking = _casting = _sleeping = false;
+            _progress = 1f;
+        }
+
         private void PresentFlameFire(int frame)
         {
             if (!_flameFire || (uint)frame >= FlameSockets.Length) return;
 
-            if (_defeated || !_renderer.enabled || _renderer.color.a <= 0.01f)
+            if ((_defeated && (!_flameDefeat || FallenFlame)) || !_renderer.enabled || _renderer.color.a <= 0.01f)
             {
                 HideFlameFire();
                 return;
@@ -90,8 +107,11 @@ namespace AzureDreamsReimagined
                 _flameFireProperties.SetVector(FlameJetId, FlameJets[frame] / FlameSocketPixelsPerUnit);
             }
             float target = _sleeping ? 1f : 0f;
-            _flameFireExtinguish = Mathf.MoveTowards(_flameFireExtinguish, target,
-                Time.deltaTime / (target > _flameFireExtinguish ? FlameFireDimSeconds : FlameFireReigniteSeconds));
+            if (_flameDefeat)
+                _flameFireExtinguish = Mathf.Max(_flameFireExtinguish, Mathf.Clamp01(FlameDefeatAge / FlameDim));
+            else
+                _flameFireExtinguish = Mathf.MoveTowards(_flameFireExtinguish, target,
+                    Time.deltaTime / (target > _flameFireExtinguish ? FlameFireDimSeconds : FlameFireReigniteSeconds));
             _flameFireProperties.SetVector(FlameMotionId,
                 new Vector4(AnimationTime, _renderer.color.a, _flameFirePhase, _flameFireExtinguish));
             AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_flameFire, _flameFireProperties);

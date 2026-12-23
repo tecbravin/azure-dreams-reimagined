@@ -78,7 +78,7 @@ namespace AzureDreamsReimagined
             AzureBgmPlay(url, DefaultMusicVolume * _bgmVolume, loop ? 1 : 0);
 #else
             CancelMusicLoad();
-            ReleaseMusicClip();
+            FadeOutOldMusic();
             _musicLoad = StartCoroutine(LoadAreaMusic(url, cue, MusicAudioType(file), loop));
 #endif
         }
@@ -100,10 +100,13 @@ namespace AzureDreamsReimagined
                     _backgroundMusic.loop = loop;
                     _backgroundMusic.spatialBlend = 0f;
                 }
-                _backgroundMusic.volume = DefaultMusicVolume * _bgmVolume;
+                _areaMusicVolume = DefaultMusicVolume * _bgmVolume;
+                _areaMusicGain = 0f;
+                _backgroundMusic.volume = 0f;
                 _backgroundMusic.loop = loop;
                 _backgroundMusic.clip = DownloadHandlerAudioClip.GetContent(request);
                 _backgroundMusic.Play();
+                StartCoroutine(FadeInMusic(_backgroundMusic));
                 if (_levelUpMusicActive || _fusionPlaying) _backgroundMusic.Pause();
             }
             else
@@ -126,8 +129,62 @@ namespace AzureDreamsReimagined
             _musicRequest = null;
         }
 
+        // A track change: the old one fades while the new one loads and comes in softly.
+        private const float MusicFadeOut = 0.6f, MusicFadeIn = 0.5f;
+        private float _areaMusicVolume, _areaMusicGain = 1f;
+        private AudioSource _oldMusic;
+
+        private void FadeOutOldMusic()
+        {
+            ReleaseOldMusic();
+            if (!_backgroundMusic) return;
+            if (!isActiveAndEnabled || !_backgroundMusic.isPlaying || _backgroundMusic.volume <= 0.001f)
+            {
+                ReleaseMusicClip();
+                return;
+            }
+            _oldMusic = _backgroundMusic;
+            _backgroundMusic = null;
+            StartCoroutine(FadeOldMusic(_oldMusic));
+        }
+
+        private IEnumerator FadeOldMusic(AudioSource source)
+        {
+            float from = source.volume;
+            for (float elapsed = 0f; source && source == _oldMusic && elapsed < MusicFadeOut; elapsed += Time.unscaledDeltaTime)
+            {
+                source.volume = from * (1f - elapsed / MusicFadeOut);
+                yield return null;
+            }
+            if (source && source == _oldMusic) ReleaseOldMusic();
+        }
+
+        private void ReleaseOldMusic()
+        {
+            if (!_oldMusic) return;
+            var clip = _oldMusic.clip;
+            _oldMusic.Stop();
+            Destroy(_oldMusic);
+            _oldMusic = null;
+            if (clip) Destroy(clip);
+        }
+
+        private IEnumerator FadeInMusic(AudioSource source)
+        {
+            for (float elapsed = 0f; source && source == _backgroundMusic && elapsed < MusicFadeIn; elapsed += Time.unscaledDeltaTime)
+            {
+                _areaMusicGain = elapsed / MusicFadeIn;
+                source.volume = _areaMusicVolume * _areaMusicGain;
+                yield return null;
+            }
+            if (!source || source != _backgroundMusic) yield break;
+            _areaMusicGain = 1f;
+            source.volume = _areaMusicVolume;
+        }
+
         private void ReleaseMusicClip()
         {
+            ReleaseOldMusic();
             if (!_backgroundMusic) return;
             var clip = _backgroundMusic.clip;
             _backgroundMusic.Stop();
@@ -141,6 +198,7 @@ namespace AzureDreamsReimagined
 #if UNITY_WEBGL && !UNITY_EDITOR
             AzureBgmPause(paused ? 1 : 0);
 #else
+            if (paused) ReleaseOldMusic(); // a scene or fanfare takes over at once
             if (!_backgroundMusic) return;
             if (paused) _backgroundMusic.Pause();
             else _backgroundMusic.UnPause();
@@ -154,7 +212,8 @@ namespace AzureDreamsReimagined
 #if UNITY_WEBGL && !UNITY_EDITOR
             AzureBgmSetVolume(volume);
 #else
-            if (_backgroundMusic) _backgroundMusic.volume = volume;
+            _areaMusicVolume = volume;
+            if (_backgroundMusic) _backgroundMusic.volume = volume * _areaMusicGain;
 #endif
         }
 

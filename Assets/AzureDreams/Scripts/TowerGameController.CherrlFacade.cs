@@ -111,25 +111,100 @@ namespace AzureDreamsReimagined
             // omit only the curtain/glazing centre so Cherrl can appear in the opening.
             CherrlFacadeQuad(root.transform, "lower wall", new Vector3(14f, 0f, 56.04f), new Vector3(15f, 0f, 56.04f), new Vector3(15f, 1f, 56.04f), new Vector3(14f, 1f, 56.04f),
                 new Vector2(.00195313f, .00195313f), new Vector2(.123047f, .00195313f), new Vector2(.123047f, .123047f), new Vector2(.00195313f, .123047f), stoneMaterial);
-            CherrlFacadeQuad(root.transform, "window recess", new Vector3(14.08f, 1.08f, 55.94f), new Vector3(14.92f, 1.08f, 55.94f), new Vector3(14.92f, 1.92f, 55.94f), new Vector3(14.08f, 1.92f, 55.94f), Vector2.zero, Vector2.right, Vector2.one, Vector2.up, darkMaterial);
-            CherrlWindowFrameStrip(root.transform, "left stone jamb", 14f, 1.08f, 14.08f, 1.92f, windowMaterial);
-            CherrlWindowFrameStrip(root.transform, "right stone jamb", 14.92f, 1.08f, 15f, 1.92f, windowMaterial);
-            CherrlWindowFrameStrip(root.transform, "stone sill", 14f, 1f, 15f, 1.08f, windowMaterial);
-            CherrlWindowFrameStrip(root.transform, "stone header", 14f, 1.92f, 15f, 2f, windowMaterial);
-            var stoneUvA = new Vector2(.00195313f, .00195313f); var stoneUvB = new Vector2(.123047f, .00195313f);
-            var stoneUvC = new Vector2(.123047f, .123047f); var stoneUvD = new Vector2(.00195313f, .123047f);
-            CherrlFacadeQuad(root.transform, "left reveal", new Vector3(14.08f, 1.08f, 55.94f), new Vector3(14.08f, 1.08f, 56.04f), new Vector3(14.08f, 1.92f, 56.04f), new Vector3(14.08f, 1.92f, 55.94f), stoneUvA, stoneUvB, stoneUvC, stoneUvD, stoneMaterial);
-            CherrlFacadeQuad(root.transform, "right reveal", new Vector3(14.92f, 1.08f, 56.04f), new Vector3(14.92f, 1.08f, 55.94f), new Vector3(14.92f, 1.92f, 55.94f), new Vector3(14.92f, 1.92f, 56.04f), stoneUvA, stoneUvB, stoneUvC, stoneUvD, stoneMaterial);
+            BuildCherrlCasement(root.transform, windowMaterial, darkMaterial);
             _generated.Add(root);
         }
 
-        private void CherrlWindowFrameStrip(Transform parent, string label, float x0, float y0, float x1, float y1, Material material)
+        private void BuildCherrlCasement(Transform parent, Material window, Material dark)
         {
-            // Monsbaiya.obj faces121304/121305: normal window tile, with U mirrored
-            // across x14..15 and V ascending across y1..2. Preserve its frame pixels.
-            Vector2 Uv(float x, float y) => new(Mathf.Lerp(.123047f, .00195313f, x - 14f), Mathf.Lerp(.126953f, .248047f, y - 1f));
-            CherrlFacadeQuad(parent, label, new Vector3(x0, y0, 56.04f), new Vector3(x1, y0, 56.04f), new Vector3(x1, y1, 56.04f), new Vector3(x0, y1, 56.04f),
-                Uv(x0, y0), Uv(x1, y0), Uv(x1, y1), Uv(x0, y1), material);
+            // Inner edge of page_8_clut_29957, measured on the 320px reference
+            // tile. The lattice and the opening share the same semicircular head.
+            const float radius = .21875f, sill = .2f, spring = .64f;
+            const float left = .5f - radius, right = .5f + radius;
+            const int steps = 20;
+            var vertices = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var faces = new List<int>();
+            Vector3 Point(float x, float y, float depth = 0f) => new(x, y, depth);
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i = vertices.Count;
+                vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
+                for (int j = i; j < i+4; j++)
+                {
+                    var p = vertices[j];
+                    uv.Add(new Vector2(31.5f - 31f*p.x, 32.5f + 31f*p.y) / 256f);
+                }
+                faces.Add(i); faces.Add(i+1); faces.Add(i+2);
+                faces.Add(i); faces.Add(i+2); faces.Add(i+3);
+            }
+            Transform Finish(string label, Material material)
+            {
+                var mesh = new Mesh { name = "Cherrl " + label };
+                mesh.SetVertices(vertices);
+                mesh.SetUVs(0, uv);
+                mesh.SetTriangles(faces, 0);
+                mesh.RecalculateNormals();
+                _constructionGeometry.Add(mesh);
+                var go = new GameObject(label);
+                go.transform.SetParent(parent, false);
+                go.transform.localPosition = new Vector3(14f, 1f, 56.04f);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = material;
+                vertices.Clear(); uv.Clear(); faces.Clear();
+                return go.transform;
+            }
+            Vector3 Crown(int i)
+            {
+                float angle = Mathf.PI * i / steps;
+                return Point(.5f - radius * Mathf.Cos(angle), spring + radius * Mathf.Sin(angle));
+            }
+            void Panel(float depth)
+            {
+                for (int i = 0; i < steps; i++)
+                {
+                    var a = Crown(i);
+                    var b = Crown(i+1);
+                    Quad(Point(a.x,sill,depth), Point(b.x,sill,depth),
+                        Point(b.x,b.y,depth), Point(a.x,a.y,depth));
+                }
+            }
+            void Edge(Vector3 a, Vector3 b, float depth)
+            {
+                var offset = Vector3.back * depth;
+                Quad(a, b, b+offset, a+offset);
+            }
+            void Rim(float depth)
+            {
+                Edge(Point(left,sill), Point(right,sill), depth);
+                Edge(Point(right,sill), Crown(steps), depth);
+                Edge(Crown(0), Point(left,sill), depth);
+                for (int i = 0; i < steps; i++) Edge(Crown(i+1), Crown(i), depth);
+            }
+
+            Quad(Point(0,0), Point(1,0), Point(1,sill), Point(0,sill));
+            Quad(Point(0,sill), Point(left,sill), Point(left,1), Point(0,1));
+            Quad(Point(right,sill), Point(1,sill), Point(1,1), Point(right,1));
+            for (int i = 0; i < steps; i++)
+            {
+                var a = Crown(i);
+                var b = Crown(i+1);
+                Quad(a, b, Point(b.x,1), Point(a.x,1));
+            }
+            Rim(.10f);
+            Finish("arched stone surround", window);
+            Panel(-.10f);
+            Finish("arched recess", dark);
+
+            // Leave the casement open away from the front door, clear of Cherrl.
+            Panel(0);
+            Panel(-.025f);
+            Rim(.025f);
+            var leaf = Finish("open lattice", window);
+            var hinge = Point(left, sill);
+            var rotation = Quaternion.Euler(0f, -128f, 0f);
+            leaf.localPosition += hinge - rotation * hinge + Vector3.forward * .03f;
+            leaf.localRotation = rotation;
         }
 
         private static Texture2D CherrlFacadeSourceTexture(GameObject town, string materialName)

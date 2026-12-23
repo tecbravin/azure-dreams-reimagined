@@ -28,7 +28,8 @@ namespace AzureDreamsReimagined
                 if(GiveRecipientAvailable(actor) && !_giveRecipients.Exists(f=>f.Actor==actor))
                     _giveRecipients.Add((actor,name));
             }
-            Add(_familiarActor,FamiliarDisplayName);
+            // With only the blue collar out there is no red definition to name.
+            if(_familiarDefinition) Add(_familiarActor,FamiliarDisplayName);
             if(_blueCollarAlly!=null) Add(_blueCollarAlly.Actor,TowerCombatName(_blueCollarAlly.Actor));
             foreach(var familiar in _bagFamiliars) Add(familiar.Actor,familiar.Name);
             if(_giveRecipients.Count==0){_message=T("No familiar can receive this item.","Nenhum familiar pode receber este item.");return;}

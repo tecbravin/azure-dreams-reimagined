@@ -14,7 +14,7 @@ namespace AzureDreamsReimagined
 
         private void BeginKewneGateDialogue()
         {
-            _kewneNameDraft="Kewne";
+            _kewneNameDraft=StarterName;
             KewneGateLines(AskKewneReason,
                 ("Are you headed to the tower to tame monsters?","Vai à torre para domar monstros?"));
         }
@@ -51,7 +51,7 @@ namespace AzureDreamsReimagined
         }
         private void ConfirmKewneName()
         {
-            _kewneNameDraft=string.IsNullOrWhiteSpace(_kewneNameDraft)?"Kewne":_kewneNameDraft.Trim();
+            _kewneNameDraft=string.IsNullOrWhiteSpace(_kewneNameDraft)?StarterName:_kewneNameDraft.Trim();
             KewneGateLines(AskKewneHeroName,
                 ($"Hmm... {_kewneNameDraft}.\nI could get used to that.",$"Hmm... {_kewneNameDraft}.\nAcho que vou me acostumar com esse nome."));
         }

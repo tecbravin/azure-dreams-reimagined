@@ -4,6 +4,7 @@ Shader "AzureDreams/TownCaptured"
  {
   _MainTex ("Texture", 2D) = "white" {}
   _KeySheetBackground ("Key sheet background", Float) = 0
+  _TownGrass ("Meadow", 2D) = "gray" {}
   _TownGroundDetail ("Town ground detail", Range(0,1)) = 0
   _TownFlowerAtlas ("Redesigned flower petals", 2D) = "white" {}
   _TownFlowerVariant ("Flower variant (0 original, 1 yellow, 2 pink, 3 white)", Float) = 0
@@ -25,6 +26,8 @@ Shader "AzureDreams/TownCaptured"
    #pragma fragment frag
    #include "Assets/AzureDreams/Shaders/AzureURP.hlsl"
    #include "Assets/AzureDreams/Shaders/KohWallFade.cginc"
+   TEXTURE2D(_TownGrass); SAMPLER(sampler_TownGrass);
+   #define SAMPLE_MEADOW(uv,dx,dy) SAMPLE_TEXTURE2D_GRAD(_TownGrass, sampler_TownGrass, uv, dx, dy)
    #include "Assets/AzureDreams/Shaders/TownGroundDetail.cginc"
    #include "Assets/AzureDreams/Shaders/TownFlowerDetail.cginc"
    #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
@@ -45,8 +48,19 @@ Shader "AzureDreams/TownCaptured"
    AzPixel vert(AzVertex input) { AzPixel output; output.position=TransformObjectToHClip(input.position.xyz); output.uv=input.uv; output.world=TransformObjectToWorld(input.position.xyz); return output; }
    half4 frag(AzPixel input):SV_Target
    {
-    half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
-    color.rgb = AzureSharpColor(TEXTURE2D_ARGS(_MainTex, sampler_MainTex), input.uv, _MainTex_TexelSize, float4(0,0,0,0), color.rgb);
+    // Continue the 32px sand tile from Monsbaiya.obj, page_11_clut_28674.
+    half4 color;
+    if (input.uv.x < -.5f)
+    {
+     float2 tile = input.world.xz * (31.0 / 256.0);
+     float2 sand = (float2(.5, 192.5) + frac(input.world.xz) * 31.0) / 256.0;
+     color = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, sand, ddx(tile), ddy(tile));
+    }
+    else
+    {
+     color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+     color.rgb = AzureSharpColor(TEXTURE2D_ARGS(_MainTex, sampler_MainTex), input.uv, _MainTex_TexelSize, float4(0,0,0,0), color.rgb);
+    }
     float2 flowerUv;
     if (_TownFlowerVariant > .5 && TownFlowerUv(input.uv, _TownFlowerVariant, flowerUv))
     {
@@ -93,6 +107,8 @@ Shader "AzureDreams/TownCaptured"
    #pragma fragment frag
    #include "UnityCG.cginc"
    #include "KohWallFade.cginc"
+   sampler2D _TownGrass;
+   #define SAMPLE_MEADOW(uv,dx,dy) tex2Dgrad(_TownGrass, uv, dx, dy)
    #include "TownGroundDetail.cginc"
    #include "TownFlowerDetail.cginc"
    sampler2D _MainTex;
@@ -109,7 +125,18 @@ Shader "AzureDreams/TownCaptured"
    Pixel vert(Vertex input) { Pixel output; output.position=UnityObjectToClipPos(input.position); output.uv=input.uv; output.world=mul(unity_ObjectToWorld,input.position).xyz; return output; }
    fixed4 frag(Pixel input):SV_Target
    {
-    fixed4 color = tex2D(_MainTex, input.uv);
+    // Continue the 32px sand tile from Monsbaiya.obj, page_11_clut_28674.
+    fixed4 color;
+    if (input.uv.x < -.5f)
+    {
+     float2 tile = input.world.xz * (31.0 / 256.0);
+     float2 sand = (float2(.5, 192.5) + frac(input.world.xz) * 31.0) / 256.0;
+     color = tex2Dgrad(_MainTex, sand, ddx(tile), ddy(tile));
+    }
+    else
+    {
+     color = tex2D(_MainTex, input.uv);
+    }
     float2 flowerUv;
     if (_TownFlowerVariant > .5 && TownFlowerUv(input.uv, _TownFlowerVariant, flowerUv))
     {

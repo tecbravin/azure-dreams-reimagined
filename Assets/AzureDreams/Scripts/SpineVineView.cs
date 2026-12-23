@@ -17,14 +17,16 @@ namespace AzureDreamsReimagined
         private static readonly Mesh[] _meshes = new Mesh[Shapes + 1]; // the last one is the leg hold
         private static readonly Sprite[,] _artSprites = new Sprite[2, 2]; // style, trail/break
         private static Material _material;
-        private static Texture2D _bark;
+        private static Texture2D _bark, _skin;
+        private static Material _trunkMaterial;
 
         private float _delay, _age;
         private MeshRenderer _body;
         private SpriteRenderer _artRenderer, _trailRenderer;
         private bool _breaking;
 
-        internal void Initialize(bool hold, int seed, float delay)
+        /// <param name="trunk">Gonphanto's Capture: the same coil as the vine's hold, as a lilac trunk.</param>
+        internal void Initialize(bool hold, int seed, float delay, bool trunk = false)
         {
             _delay = delay;
             _body = GetComponent<MeshRenderer>();
@@ -34,7 +36,12 @@ namespace AzureDreamsReimagined
                 if (!_bark) _bark = Bark();
                 _material = new Material(shader) { name = "Spine vine", mainTexture = _bark, hideFlags = HideFlags.DontSave };
             }
-            if (_material) _body.sharedMaterial = _material;
+            if (trunk && _material && !_trunkMaterial)
+            {
+                if (!_skin) _skin = Skin();
+                _trunkMaterial = new Material(_material) { name = "Capture trunk", mainTexture = _skin, hideFlags = HideFlags.DontSave };
+            }
+            if (_material) _body.sharedMaterial = trunk ? _trunkMaterial : _material;
             _body.enabled = !Application.isPlaying || delay <= 0f;
             if (!hold && ArtSprite(false) is { } trail)
             {
@@ -140,16 +147,23 @@ namespace AzureDreamsReimagined
             if (t >= 1f) enabled = false; // fully grown: nothing left to update
         }
 
-        private static Texture2D Bark()
+        private static Texture2D Skin() => Pattern("Capture trunk skin", new[]
         {
-            var colors = new[]
+            new Color32(0x74, 0x54, 0xCC, 255), new Color32(0x94, 0x78, 0xE8, 255), new Color32(0xB8, 0xA4, 0xF8, 255),
+            new Color32(0x84, 0x66, 0xDA, 255), new Color32(0x94, 0x78, 0xE8, 255)
+        });
+
+        private static Texture2D Bark() => Pattern("Spine vine bark", new[]
             {
                 new Color32(44, 74, 30, 255), new Color32(66, 106, 40, 255), new Color32(92, 138, 52, 255), new Color32(58, 92, 36, 255),
                 new Color32(216, 198, 138, 255) // last row: thorns
-            };
+            });
+
+        private static Texture2D Pattern(string title, Color32[] colors)
+        {
             var texture = new Texture2D(4, 8, TextureFormat.RGBA32, false)
             {
-                name = "Spine vine bark", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave
+                name = title, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave
             };
             for (int y = 0; y < 8; y++)
             for (int x = 0; x < 4; x++)

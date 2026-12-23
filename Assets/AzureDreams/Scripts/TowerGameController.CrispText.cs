@@ -42,7 +42,7 @@ namespace AzureDreamsReimagined
             }
             var matrix = GUI.matrix;
             var screenRect = CrispScreenRect(rect, matrix, scale);
-            var crisp = CrispFittedStyle(style, content.text, rect, screenRect, scale);
+            var crisp = CrispFittedStyle(style, content.text, rect, ref screenRect, scale);
             GUI.matrix = matrix * Matrix4x4.Scale(new Vector3(1f / scale, 1f / scale, 1f));
             try { crisp.Draw(screenRect, content, false, false, false, false); }
             finally { GUI.matrix = matrix; }
@@ -76,7 +76,7 @@ namespace AzureDreamsReimagined
                 }
                 var matrix = GUI.matrix;
                 var screenRect = CrispScreenRect(rect, matrix, scale);
-                var crisp = CrispFittedStyle(style, text, rect, screenRect, scale);
+                var crisp = CrispFittedStyle(style, text, rect, ref screenRect, scale);
                 float offset = Mathf.Max(1f, Mathf.Round(scale));
                 GUI.matrix = matrix * Matrix4x4.Scale(new Vector3(1f / scale, 1f / scale, 1f));
                 try
@@ -192,15 +192,22 @@ namespace AzureDreamsReimagined
         // exactly at the virtual size (layouts shrink labels until they just fit) can come out a
         // little wider/taller when rasterized at the real size, and its end got clipped. Re-measure
         // at the real size and step the font down until it fits again (cached per text and box).
+#if UNITY_EDITOR
+        /// <summary>Audits: text, its box, the height and width it needs and the size used (all in layout units).</summary>
+        internal static System.Action<string, Rect, float, float, float> TextFitProbe;
+#endif
+
         private readonly struct CrispFitEntry
         {
             internal readonly (GUIStyle Style, string Text, int Width, int Height, int Size) Key;
             internal readonly int Size;
+            internal readonly int Needed; // screen height of the whole text at that size
 
-            internal CrispFitEntry((GUIStyle Style, string Text, int Width, int Height, int Size) key, int size)
+            internal CrispFitEntry((GUIStyle Style, string Text, int Width, int Height, int Size) key, int size, int needed)
             {
                 Key = key;
                 Size = size;
+                Needed = needed;
             }
         }
 
@@ -210,14 +217,24 @@ namespace AzureDreamsReimagined
         private const int MaxCrispFitEntries = 4096;
         private const int CrispFitEvictionBatch = MaxCrispFitEntries / 8;
 
-        private static GUIStyle CrispFittedStyle(GUIStyle source, string text, Rect virtualRect, Rect screenRect, float scale)
+        // A row a few pixels shorter than its font used to shave the tops and tails off the letters. The rectangle
+        // grows around the text instead, by less than a line, so nothing that was meant to be cut appears.
+        private static void GrowToText(ref Rect rect, GUIStyle style, int needed)
+        {
+            float missing = needed - rect.height;
+            if (missing <= 0f || missing > style.lineHeight * .75f) return;
+            int row = (int)style.alignment / 3; // upper, middle, lower
+            rect.y -= Mathf.Round(missing * row * .5f);
+            rect.height = needed;
+        }
+
+        private static GUIStyle CrispFittedStyle(GUIStyle source, string text, Rect virtualRect, ref Rect screenRect, float scale)
         {
             var style = CrispStyle(source, scale);
             if (string.IsNullOrEmpty(text)) return style;
             int width = Mathf.RoundToInt(screenRect.width), height = Mathf.RoundToInt(screenRect.height);
             var key = (source, text, width, height, style.fontSize);
-            int size;
-            if (!TryGetCrispFitSize(key, out size))
+            if (!TryGetCrispFitSize(key, out int size, out int needed))
             {
                 size = style.fontSize;
                 CrispMeasure.text = text;
@@ -231,7 +248,7 @@ namespace AzureDreamsReimagined
                     : virtualSize.y <= virtualRect.height + 0.5f;
                 // Screen pixels: never below the virtual minimum (MinTextSize) at this scale.
                 int minimum = Mathf.Min(style.fontSize, Mathf.Max(Mathf.FloorToInt(style.fontSize * 0.7f),
-                    Mathf.FloorToInt(MinTextSize * scale)));
+                    Mathf.FloorToInt(LastResortTextSize * scale)));
                 while (size > minimum && (fitWidth || fitHeight))
                 {
                     var candidate = CrispStyle(source, scale, size);
@@ -246,17 +263,24 @@ namespace AzureDreamsReimagined
                     size--;
                 }
                 if (CrispFitSizes.Count >= MaxCrispFitEntries) EvictOldestCrispFitEntries();
-                var node = CrispFitLru.AddLast(new CrispFitEntry(key, size));
+                var final = CrispStyle(source, scale, size);
+                needed = Mathf.CeilToInt(wrap ? final.CalcHeight(CrispMeasure, width) : final.CalcSize(CrispMeasure).y);
+                var node = CrispFitLru.AddLast(new CrispFitEntry(key, size, needed));
                 CrispFitSizes[key] = node;
             }
-            return size == style.fontSize ? style : CrispStyle(source, scale, size);
+            if (size != style.fontSize) style = CrispStyle(source, scale, size);
+#if UNITY_EDITOR
+            TextFitProbe?.Invoke(text, virtualRect, needed / scale, style.wordWrap ? 0f : style.CalcSize(new GUIContent(text)).x / scale, size / scale);
+#endif
+            GrowToText(ref screenRect, style, needed);
+            return style;
         }
 
-        private static bool TryGetCrispFitSize((GUIStyle Style, string Text, int Width, int Height, int Size) key, out int size)
+        private static bool TryGetCrispFitSize((GUIStyle Style, string Text, int Width, int Height, int Size) key, out int size, out int needed)
         {
             if (!CrispFitSizes.TryGetValue(key, out var cached))
             {
-                size = 0;
+                size = needed = 0;
                 return false;
             }
 
@@ -266,6 +290,7 @@ namespace AzureDreamsReimagined
                 CrispFitLru.AddLast(cached);
             }
             size = cached.Value.Size;
+            needed = cached.Value.Needed;
             return true;
         }
 

@@ -8,7 +8,7 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private enum InventoryMenu { Closed, Main, Ground, Commands, Direction }
-        private enum ManualOrder { Attack, Magic, Assist, Move, Wait, Species, Scout }
+        private enum ManualOrder { Attack, Magic, Assist, Move, Wait, Species, Scout, Learned }
         private InventoryMenu _inventoryMenu;
         private int _inventoryMenuRow, _commandCollar;
         private Vector2Int _commandDirection;
@@ -286,6 +286,7 @@ namespace AzureDreamsReimagined
             if (_selectedManualOrder == ManualOrder.Species &&
                 (!HasSpeciesCommand(actor) || (IsDirectionalSpecies(actor) &&
                     !CanAimSpecies(actor, from, _commandDirection)))) { PlayRetailSound(RetailSfx.LiftFail); return; }
+            if (_selectedManualOrder == ManualOrder.Learned && !CanUseLearnedSkill(actor, from)) { PlayRetailSound(RetailSfx.LiftFail); return; }
             if (_selectedManualOrder == ManualOrder.Move &&
                 !CanMoveCommandedFamiliar(actor, from, _commandDirection, _playerCell, null, DraftRedDestination)) { PlayRetailSound(RetailSfx.LiftFail); return; }
             PlayRetailSound(RetailSfx.Confirm);
@@ -332,6 +333,7 @@ namespace AzureDreamsReimagined
             ManualOrder.Move => T("Move", "Andar"),
             ManualOrder.Species when InventoryCollarActor(_commandCollar) is { } actor => SpeciesCommandLabel(actor),
             ManualOrder.Scout => T("Scout (16 MP)", "Explorar (16 MP)"),
+            ManualOrder.Learned when InventoryCollarActor(_commandCollar) is { } skilled => LearnedSkillLabel(skilled),
             _ => T("Wait", "Esperar")
         };
 
@@ -462,7 +464,7 @@ namespace AzureDreamsReimagined
             Vector2Int direction, ManualOrder order, Vector2Int kohDestination, Vector2Int? reserved, Vector2Int? otherDestination)
         {
             var wait = (Vector2Int.zero, -1);
-            if (IsFamiliarLost(actor) || MonsterExhausted(actor) || ItemImmobilized(actor) || SlowBlocksAction(actor) ||
+            if (IsFamiliarLost(actor) || MonsterExhausted(actor) || ItemImmobilized(actor) || SlowBlocksAction(actor) || IsCurled(actor) ||
                 Combat.HasStatus(actor, StatusId.CONFUSION) || (actor == _familiarActor && _landingFamiliar))
                 return wait;
             if (order == ManualOrder.Wait) return wait;
@@ -475,6 +477,12 @@ namespace AzureDreamsReimagined
                 if (actor.Species != (byte)MonsterSpecies.U_BOAT || IsSubmerged(actor)) return wait;
                 if (!TryScoutTowerFloor(actor, view, direction))
                     AddSpeciesMessage(T("Not enough MP to scout.", "MP insuficiente para explorar."));
+                return wait;
+            }
+            if (order == ManualOrder.Learned)
+            {
+                if (!UseLearnedSkill(actor, view, from))
+                    AddSpeciesMessage(T("The familiar could not use that ability.", "O familiar não conseguiu usar a habilidade."));
                 return wait;
             }
             if (order == ManualOrder.Species)
@@ -513,6 +521,11 @@ namespace AzureDreamsReimagined
             var profile = UnitProfile(actor.Species);
             int spell = OrderedFamiliarSpell(actor);
             if (spell == 0) return wait;
+            if (spell == CutterSpell)
+            {
+                CastCutter(actor, view, from, FamiliarSpellLevel(actor, spell)); // spends its own MP
+                return wait;
+            }
 
             int cost = NativeSpellCost(spell);
             if (actor.MpRaw < ConservedMpCost(actor, cost) && !_mpProtection.ContainsKey(actor) ||
@@ -520,7 +533,8 @@ namespace AzureDreamsReimagined
             int family = SpellFamily(spell);
             var end = from;
             ActorRecord target = null;
-            if (family == 15) target = _playerActor;
+            if (IsBoostSpell(spell)) target = actor;
+            else if (family == 15) target = _playerActor;
             else if (family is 5 or 6) target = WardRecipient(actor, from, direction, out end);
             else
             {
@@ -530,13 +544,13 @@ namespace AzureDreamsReimagined
                     if (!FamiliarHasSight(end, next)) break;
                     end = next;
                     int enemy = CreatureAt(end);
-                    if (enemy >= 0) { target = _creatures[enemy].Actor; break; }
+                    if (enemy >= 0) { if (family != SalalFamily) target = _creatures[enemy].Actor; break; } // never cures an enemy
                     if (end == _playerCell) { target = _playerActor; break; }
                     if (_familiar && end == _familiarCell) { target = _familiarActor; break; }
                     if (_blueCollarAlly?.Cell == end) { target = _blueCollarAlly.Actor; break; }
                     if (BellCellOccupied(end)) break;
                 }
-                if (target == null && family is 8 or 9) { target = actor; end = from; }
+                if (target == null && family is 8 or 9 or SalalFamily) { target = actor; end = from; }
             }
             int element = UnitElement(actor);
             QueueMonsterSpriteAction(view, direction, casting: true);

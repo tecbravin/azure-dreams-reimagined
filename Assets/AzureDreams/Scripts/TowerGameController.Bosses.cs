@@ -59,8 +59,10 @@ namespace AzureDreamsReimagined
             // Their skills are in TowerGameController.BossAbilities.cs.
             new() { Floor = 60, Species = MonsterSpecies.MANOEVA, Palette = MonsterPaletteVariant.Fire, HdPalette = "boss" },
             new() { Floor = 70, Species = MonsterSpecies.IFRIT, HdPalette = "brown", ExtraMp = 250 },
-            new() { Floor = 80, Species = MonsterSpecies.MANDARA, Palette = MonsterPaletteVariant.Water, HdPalette = "oleem_blue", ExtraMp = 250 },
+            new() { Floor = 80, Species = MonsterSpecies.MANDARA, Palette = MonsterPaletteVariant.Water, HdPalette = "oleem_blue", ClassicPalette = MonsterPalettes.MandaraOleem, ExtraMp = 250 },
             new() { Floor = 90, Species = MonsterSpecies.SNOWMAN, Palette = MonsterPaletteVariant.Water, HdPalette = "white_blue", ExtraHealth = 60 },
+            // Tao's Adventure (DS), only here: no egg, never on ordinary floors. TowerGameController.ChaosBoss.cs.
+            new() { Floor = ChaosFloor, Species = MonsterSpecies.DOGURA_CHAOS, Health = 500, Mp = 700, Attack = 170, Defense = 150 },
             // Guy's ghost: TowerGameController.GuyBoss.cs. DeoWall, DeaMirror, Breath, LoGrave and LoBlind.
             new()
             {
@@ -69,8 +71,10 @@ namespace AzureDreamsReimagined
             },
         };
 
-        /// <summary>Second tower floors 10, 20... 100: no tremor and no forced ascent, however long Koh stays.</summary>
-        private bool SecondTowerTenthFloor => InSecondTower && SecondTowerFloorNumber % 10 == 0;
+        internal const int ChaosFloor = 95; // the only boss outside the tens
+
+        /// <summary>Second tower floors 10, 20... 100 and Dogura Chaos's: no tremor and no forced ascent, however long Koh stays.</summary>
+        private bool SecondTowerTenthFloor => InSecondTower && (SecondTowerFloorNumber % 10 == 0 || FindBoss(SecondTowerFloorNumber) != null);
 
         private bool _bossSeal;
         private BossEncounter _floorBoss;
@@ -124,7 +128,8 @@ namespace AzureDreamsReimagined
         }
 
         private static BossEncounter FindBoss(int secondTowerFloor) =>
-            System.Array.Find(SecondTowerBosses, boss => boss.Floor == secondTowerFloor);
+            secondTowerFloor == ChaosFloor && !GuestMonstersAppear ? null // seeded games keep their floors
+            : System.Array.Find(SecondTowerBosses, boss => boss.Floor == secondTowerFloor);
 
         private void SpawnFloorBoss()
         {
@@ -133,6 +138,7 @@ namespace AzureDreamsReimagined
             _snowBlue = _snowRed = null;
             _snowDefeats = 0;
             _floorBossTurnStart = -1;
+            ResetChaosBoss();
             _bossMaxHealth.Clear();
             BossMpDivisor.Clear();
             if (!InSecondTower) return;
@@ -193,6 +199,7 @@ namespace AzureDreamsReimagined
             if (boss.Species == MonsterSpecies.GUY) PrepareGuyBoss(creature.View);
             else if (boss.Species == MonsterSpecies.MANDARA) SpineVineView.Prewarm();
             var sprite = creature.View.GetComponentInChildren<MonsterTurnSpriteView>(true);
+            if (sprite) sprite.BossDefeat = true;
             if (sprite && boss.HdPalette != null) sprite.SetHdVariant(boss.HdPalette);
             if (sprite && boss.ClassicPalette != null) sprite.SetClassicPalette(boss.ClassicPalette);
             if (sprite && boss.Spectral) sprite.SetSpectral();
@@ -291,7 +298,8 @@ namespace AzureDreamsReimagined
         {
             bool deflected = (item.Kind == ItemKind.Fruit && item.Subtype is 7 or 9) ||
                 (item.Kind == ItemKind.Scroll && item.Subtype == 1);
-            if (!deflected || item.Kind is not (ItemKind.Fruit or ItemKind.Scroll) || !IsBoss(target)) return false;
+            deflected |= IsPortableElevator(item);
+            if (!deflected || !IsBoss(target)) return false;
             DropItemNear(impact, item);
             string name = TowerCombatName(target), thrown = InventoryItemName(item);
             _message = T($"{thrown} has no effect on {name} and falls to the floor.",

@@ -81,7 +81,7 @@ namespace AzureDreamsReimagined
             SpawnFx(_fxMagic, CellPosition(from), TrapAnimationSpeed);
             if (creature.View) creature.View.transform.position = CellPosition(destination);
             SpawnFx(_fxMagic, CellPosition(destination), TrapAnimationSpeed);
-            PlayTrapSound("705");
+            PlayTrapSound("705", CellPosition(destination));
             AddSpeciesMessage(T("Garuda vanishes and reappears far away!", "Garuda desaparece e reaparece longe!"));
             return true;
         }

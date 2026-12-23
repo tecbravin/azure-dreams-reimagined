@@ -136,6 +136,9 @@ namespace AzureDreamsReimagined
 
         private bool UsingRetailTown => _townHeights != null;
 
+        private TownSurfaceCulling _townCulling;
+        private void ToggleTownSurfaceCulling() { if (_townCulling) _townCulling.enabled = !_townCulling.enabled; } // browser A/B: SendMessage
+
         private void BuildTownMap()
         {
             _townHeights = _retailTownHeights ? _retailTownHeights.bytes : null;
@@ -171,11 +174,14 @@ namespace AzureDreamsReimagined
             BuildRestaurantPigSign();
             PlaceGeneralStorePots();
             PlaceRetailFacadeDoors();
+            ExtendTownSand(town);
             town.AddComponent<CarpenterFenceUv>().Configure(town, IsTownMeshCopy);
             town.AddComponent<TownWellRimUv>().Configure(town, IsTownMeshCopy);
             town.AddComponent<TownBridgeUv>().Configure(town, ReleaseTownMeshCopy);
             town.AddComponent<TownExteriorArtView>().Configure(gameObject,
                 town.transform.parent ? town.transform.parent.Find("Cherrl window facade repair") : null);
+            _townCulling = town.AddComponent<TownSurfaceCulling>(); // last: it measures the finished mesh
+            _townCulling.Configure(_gameCamera);
             _gateCell = new Vector2Int(64, 25);
         }
 
@@ -300,10 +306,21 @@ namespace AzureDreamsReimagined
             }
         }
 
-        private static bool IsTownTerrainAtlas(string textureName) =>
-            textureName.StartsWith("page_13_clut_", StringComparison.Ordinal);
+        // The same paving continues across alternate pages at thresholds and under eaves.
+        private static float TownGroundLight(string textureName) => textureName switch
+        {
+            "page_10_clut_30146" => 1f,
+            "page_74_clut_30155" or "page_77_clut_30155" or "page_77_clut_30153" => .72f,
+            _ =>
+            textureName.StartsWith("page_13_clut_", StringComparison.Ordinal) ? 1f : 0f
+        };
 
-        private static void ApplyTownGroundDetail(GameObject town)
+        private static readonly int TownGrassId = Shader.PropertyToID("_TownGrass");
+        private Texture2D _townGrass;
+        private Texture2D TownGrass => _townGrass ? _townGrass :
+            (_townGrass = AssetMode.Load<Texture2D>("Town/Vegetation/Meadow"));
+
+        private void ApplyTownGroundDetail(GameObject town)
         {
             if (!AssetMode.IsReimagined) return;
             var properties = new MaterialPropertyBlock();
@@ -314,13 +331,65 @@ namespace AzureDreamsReimagined
                 {
                     var material = materials[i];
                     if (!material || !material.HasProperty(TownGroundDetailId) ||
-                        !material.mainTexture || !IsTownTerrainAtlas(material.mainTexture.name)) continue;
+                        !material.mainTexture) continue;
+                    float light = TownGroundLight(material.mainTexture.name);
+                    if (light <= 0f) continue;
                     properties.Clear();
                     renderer.GetPropertyBlock(properties, i);
-                    properties.SetFloat(TownGroundDetailId, 1f);
+                    properties.SetFloat(TownGroundDetailId, light);
+                    if (TownGrass) properties.SetTexture(TownGrassId, _townGrass);
                     renderer.SetPropertyBlock(properties, i);
                 }
             }
+        }
+
+        private void ExtendTownSand(GameObject town)
+        {
+            if (_retailTownMaterials == null) return;
+            foreach (var material in _retailTownMaterials)
+            {
+                if (!material || material.name != "page_11_clut_28674") continue;
+                var sand = new GameObject("Outside Monsbaiya");
+                sand.transform.SetParent(town.transform, false);
+                var mesh = TownSandBorder(town.transform.worldToLocalMatrix);
+                _constructionGeometry.Add(mesh);
+                sand.AddComponent<MeshFilter>().sharedMesh = mesh;
+                sand.AddComponent<MeshRenderer>().sharedMaterial = material;
+                return;
+            }
+        }
+
+        // Six strips around the 128x128 capture. Leave room for the wider
+        // giant-tree camera and diagonal views on ultrawide displays.
+        private static Mesh TownSandBorder(Matrix4x4 toLocal)
+        {
+            const float edge = 128f, margin = 384f;
+            var v = new Vector3[24];
+            var uv = new Vector2[24];
+            var triangles = new int[36];
+            void Strip(int index, float x0, float z0, float x1, float z1, float low = 0f, float high = 0f)
+            {
+                int a = index * 4, t = index * 6;
+                for (int i = 0; i < 4; i++)
+                {
+                    float x = (i & 1) == 0 ? x0 : x1;
+                    float z = i < 2 ? z0 : z1;
+                    v[a+i] = toLocal.MultiplyPoint3x4(new Vector3(x, i < 2 ? low : high, z));
+                    // Negative U selects the repeating sand cell in TownCaptured.
+                    uv[a+i] = new Vector2(-1f, 0f);
+                }
+                triangles[t] = a; triangles[t+1] = a+2; triangles[t+2] = a+1;
+                triangles[t+3] = a+1; triangles[t+4] = a+2; triangles[t+5] = a+3;
+            }
+            // The north cliff starts at Z=25 and drops to Y=-10 in Monsbaiya.obj.
+            // Run sand under it as well, so diagonal views cannot see through the gorge.
+            Strip(0, -margin, -margin, edge+margin, 48, -10.05f, -10.05f);
+            Strip(1, -margin, edge, edge+margin, edge+margin);
+            Strip(2, -margin, 25, 0, edge);
+            Strip(3, edge, 25, edge+margin, edge);
+            Strip(4, -margin, 15, 0, 25, -10.05f);
+            Strip(5, edge, 15, edge+margin, 25, -10.05f);
+            return new Mesh { name = "Town sand border", vertices = v, uv = uv, triangles = triangles };
         }
 
         private void PlaceRetailFacadeDoors()
@@ -336,6 +405,7 @@ namespace AzureDreamsReimagined
             if (doors == null) return;
 
             var textures = new Dictionary<string, Texture2D>();
+            Mesh archedLeaf = null;
             foreach (var authoredPlacement in doors)
             {
                 var placement = authoredPlacement;
@@ -363,7 +433,14 @@ namespace AzureDreamsReimagined
                 var door = TownHouseDoor.CreateFacadeLeaf(transform, position, placement.style + " door",
                     placement.width > 0f ? placement.width : 1f,
                     placement.height > 0f ? placement.height : 1.75f, material, texture);
-                door.BindFacadeArt(FacadeDoorResources + placement.style);
+                bool arch = placement.style == "Residence" &&
+                    TownHouseDoor.HasStoneArch((int)placement.x, (int)placement.z);
+                if (arch && !archedLeaf)
+                {
+                    archedLeaf = TownHouseDoor.MakeArchedLeaf();
+                    _constructionGeometry.Add(archedLeaf);
+                }
+                door.BindFacadeArt(FacadeDoorResources + placement.style, arch ? archedLeaf : null);
                 _generated.Add(door.gameObject);
                 _townFacadeDoors.Add(door);
                 if (!string.IsNullOrEmpty(placement.interior))

@@ -30,7 +30,7 @@ namespace AzureDreamsReimagined
                 if (Time.unscaledTime - _secondTowerUnsealedAt > 0.5f || Time.unscaledTime < _secondTowerUnsealedAt)
                 {
                     _secondTowerUnsealedAt = Time.unscaledTime;
-                    _secondTowerUnsealedCache = TownSaveVariables.GetBool(BeldoClearedKey);
+                    _secondTowerUnsealedCache = TownSaveVariables.GetBool(BeldoClearedKey) || Seed.Is(SeedOption.SecondTowerOpen);
                 }
                 return _secondTowerUnsealedCache;
             }

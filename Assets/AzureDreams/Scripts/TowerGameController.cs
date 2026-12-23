@@ -129,17 +129,21 @@ namespace AzureDreamsReimagined
 
         private void TrackMessageLogInput(Vector2 movement)
         {
-            if (_messageStack.Count == 0) return;
+            if (_messageStack.Count > 0 && PlayerInputHeld(movement, true)) _messageInputActivity = Time.unscaledTime;
+        }
+
+        private bool PlayerInputHeld(Vector2 movement, bool pointerMotion)
+        {
             var mouse = Mouse.current;
             bool active = movement.sqrMagnitude > .01f || Keyboard.current?.anyKey.isPressed == true ||
                 Touchscreen.current?.primaryTouch.press.isPressed == true ||
                 (mouse != null && (mouse.leftButton.isPressed || mouse.rightButton.isPressed ||
-                    mouse.middleButton.isPressed || mouse.delta.ReadValue().sqrMagnitude > .01f ||
+                    mouse.middleButton.isPressed || (pointerMotion && mouse.delta.ReadValue().sqrMagnitude > .01f) ||
                     mouse.scroll.ReadValue().sqrMagnitude > .01f));
             if (!active && _inputMapping != null)
                 for (int i = 0; i < _inputMapping.Entries.Count; i++)
                     if (_inputMapping.Entries[i].Action.IsPressed()) { active = true; break; }
-            if (active) _messageInputActivity = Time.unscaledTime;
+            return active;
         }
 
         private void ExpireIdleMessageLog()
@@ -364,6 +368,7 @@ namespace AzureDreamsReimagined
             foreach (var ghost in _dodgeAfterImages) ReleaseDodgeAfterImage(ghost);
             TickCombatBursts(float.PositiveInfinity);
             CancelInteriorTransition();
+            ReleaseAmbientSound();
             ClearSpecialEffectPresentations(cancel: true);
             _pendingSpeciesEffects.Clear();
             ReleaseLoadingCoverage();
@@ -406,6 +411,7 @@ namespace AzureDreamsReimagined
             if (_entranceAudio) _entranceAudio.Stop();
             if (_turnBusy) TickTurnPresentation(float.MaxValue);
             ClearOleem();
+            ClearSand();
             ClearBellPresentation();
             _move?.Dispose();
             _interact?.Dispose();
@@ -464,6 +470,9 @@ namespace AzureDreamsReimagined
             }
             else if (_showTitleOnStart && gameObject.scene == UnityEngine.SceneManagement.SceneManager.GetActiveScene()) ShowTitle();
             else WithWebPack(WebDeferredResources.Shared, StartPlayableGame);
+            // New Game and Continue wait for this pack: fetch it while the opening plays, not after the choice.
+            if (!_waitingForWebPack && !WebDeferredResources.Ready(WebDeferredResources.Shared))
+                StartCoroutine(WebDeferredResources.LoadPack(WebDeferredResources.Shared, background: true));
         }
 
         private void StartPlayableGame()
@@ -524,6 +533,7 @@ namespace AzureDreamsReimagined
             }
             LoadBagRoster();
             ReadEntryCollars();
+            ApplySeedStart();
             EnterTown();
             var openedInterior = FindAnyObjectByType<TownInteriorScene>();
             if (openedInterior) AdoptInterior(openedInterior);
@@ -995,6 +1005,7 @@ namespace AzureDreamsReimagined
             AzureDreams.Core.TurnSystem.SetMode(AzureDreams.Core.TurnSystem.Mode.TurnBased);
             _floor = 1;
             _runLoot = 0;
+            TownSaveVariables.SetInt(SeedRules.VisitsKey, TownSaveVariables.GetInt(SeedRules.VisitsKey) + 1);
             if (!_familiarDefinition && _bagFamiliars.Count > 0) ActivateBagFamiliar(_bagFamiliars[0]);
             PrepareEntryCollars();
             if (_familiarDefinition)
@@ -1003,18 +1014,18 @@ namespace AzureDreamsReimagined
                 _familiarActor.Hp = StatByte(_familiarHealth);
             }
             bool metAtGate = _kewneTutorialChoice.HasValue;
-            _tutorialRun = _kewneTutorialChoice ??
-                (_useGeneratedTowerFloors && !_familiarDefinition && NeedsKewneMeeting);
+            _tutorialRun = !SeedSurvival && (_kewneTutorialChoice ??
+                (_useGeneratedTowerFloors && !_familiarDefinition && NeedsKewneMeeting));
             _kewneTutorialChoice = null;
             _tutorialHintsSeen = 0;
             _starterJoinedThisRun = metAtGate;
             if (metAtGate)
             {
-                var kewne = new BagFamiliar { Definition = _kewneDefinition, Actor = new AzureDreams.Core.ActorRecord(), Nickname = _kewneNameDraft };
+                var kewne = CreateSeedStarter(_kewneNameDraft) ?? new BagFamiliar { Definition = _kewneDefinition, Actor = new AzureDreams.Core.ActorRecord(), Nickname = _kewneNameDraft };
                 _bagFamiliars.Add(kewne);
                 ActivateBagFamiliar(kewne);
                 _familiarInBag = _kewneSkipTransition;
-                if (_familiarInBag && TryGetLevelStats((int)AzureDreams.Core.MonsterSpecies.KEWNE, 1, out var stats))
+                if (_familiarInBag && !SeedRules.HasSeed && TryGetLevelStats((int)AzureDreams.Core.MonsterSpecies.KEWNE, 1, out var stats))
                 {
                     _familiarActor.Species = (byte)AzureDreams.Core.MonsterSpecies.KEWNE;
                     ApplyFreshStats(_familiarActor, stats);
@@ -1023,7 +1034,7 @@ namespace AzureDreamsReimagined
             }
             if (!_tutorialRun && !_familiarDefinition && _kewneDefinition && !TownSaveVariables.GetBool("starter_kewne_received"))
             {
-                _familiarDefinition = _kewneDefinition;
+                if (!JoinSeedStarter()) _familiarDefinition = _kewneDefinition;
                 _starterJoinedThisRun = true;
             }
             // The first Kewne meeting (including skipped dialogue) enters with Kewne on foot.
@@ -1057,7 +1068,7 @@ namespace AzureDreamsReimagined
         }
 
 
-        private void BuildTowerFloor()
+        private void BuildTowerFloorCore() // called through BuildTowerFloor (SeedGame.cs)
         {
             // Every floor transition starts a fresh log, including elevator and trap travel.
             _message = string.Empty;
@@ -1302,7 +1313,7 @@ namespace AzureDreamsReimagined
             }
             if (!koh && !actor.TryGetComponent<KewneSpriteView>(out _))
                 ConfigureLocomotion(actor).EnableMonsterFacing();
-            if (!koh && species is >= 1 and <= 45 && !actor.TryGetComponent<KewneSpriteView>(out _))
+            if (!koh && (IsTowerMonster(species) || species == (int)AzureDreams.Core.MonsterSpecies.DOGURA_CHAOS) && !actor.TryGetComponent<KewneSpriteView>(out _))
             {
                 // Prefer the captured retail atlas, but create/configure the
                 // sprite view whenever either runtime atlas exists. Community
@@ -1555,7 +1566,7 @@ namespace AzureDreamsReimagined
             _nicoFountainGhoshGuest = null;
             _cherrlDroppedToy = null;
             _cherrlWindowAnimating = false;
-            if (_cherrlToySprite) Destroy(_cherrlToySprite);
+            if (_cherrlToySprite) DestroyGenerated(_cherrlToySprite);
             _cherrlToySprite = null;
             CancelTurn();
             ClearTownBuildings();
@@ -1565,7 +1576,7 @@ namespace AzureDreamsReimagined
             _townPickups.Clear();
             if (_player) _player.SetActive(false);
             for (int i = 0; i < _generated.Count; i++)
-                if (_generated[i]) Destroy(_generated[i]);
+                if (_generated[i]) DestroyGenerated(_generated[i]);
             _generated.Clear();
             _combatBursts.Clear();
             _spellParticleRoot = null;
@@ -1574,10 +1585,10 @@ namespace AzureDreamsReimagined
             _exhaustedViews.Clear();
             _frogViews.Clear();
             foreach (var mesh in _ownedManagedFloorMeshes)
-                if (mesh) Destroy(mesh);
+                if (mesh) DestroyGenerated(mesh);
             _ownedManagedFloorMeshes.Clear();
             foreach (var material in _wallVisibilityMaterials.Values)
-                if (material) Destroy(material);
+                if (material) DestroyGenerated(material);
             _wallVisibilityMaterials.Clear();
             _towerCutawayMesh = null;
             _towerWallVertices = null;
@@ -1604,6 +1615,13 @@ namespace AzureDreamsReimagined
             _trapDisarmCell = null;
             _groundItemPrompt = null;
             _pickupView = null;
+        }
+
+        // Destroy is refused outside Play (isolated checks build whole floors with the Editor stopped).
+        private static void DestroyGenerated(UnityEngine.Object target)
+        {
+            if (Application.isPlaying) Destroy(target);
+            else DestroyImmediate(target);
         }
 
         private void RemoveGenerated(GameObject instance)
@@ -1855,6 +1873,7 @@ namespace AzureDreamsReimagined
             DrawGroundItemPrompt(width, height);
 
             DrawGiveRecipientPicker(width,height);
+            DrawNameKeyboard(width, height);
             GUI.matrix = previousMatrix;
         }
 

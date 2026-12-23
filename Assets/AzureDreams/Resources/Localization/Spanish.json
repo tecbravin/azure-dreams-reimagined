@@ -1,6 +1,21 @@
 {
   "provenance": "New Spanish localization authored locally; not an official translation. Formal variants are speaker-specific.",
   "entries": [
+    {"en": "Alacseed", "es": "Alacseed"},
+    {"en": "Raises Agility by 1. Permanent for familiars, until returning to town for Koh.", "es": "Aumenta la agilidad en 1. Permanente para los familiares; para Koh dura hasta volver al pueblo."},
+    {"en": "agility", "es": "la agilidad"},
+    {"en": "Orange seed", "es": "Semilla naranja"},
+    {"en": "Fire Ray", "es": "Rayo de fuego"},
+    {"en": "Changes the monsters of the current tower floor to Fire. Single use.", "es": "Cambia los monstruos del piso actual de la torre a fuego. Un solo uso."},
+    {"en": "The monsters of this floor are now of Fire!", "es": "¡Los monstruos de este piso ahora son de fuego!"},
+    {"en": "Water Ray", "es": "Rayo de agua"},
+    {"en": "Changes the monsters of the current tower floor to Water. Single use.", "es": "Cambia los monstruos del piso actual de la torre a agua. Un solo uso."},
+    {"en": "The monsters of this floor are now of Water!", "es": "¡Los monstruos de este piso ahora son de agua!"},
+    {"en": "Wind Ray", "es": "Rayo de viento"},
+    {"en": "Changes the monsters of the current tower floor to Wind. Single use.", "es": "Cambia los monstruos del piso actual de la torre a viento. Un solo uso."},
+    {"en": "The monsters of this floor are now of Wind!", "es": "¡Los monstruos de este piso ahora son de viento!"},
+    {"en": "Portable Elevator", "es": "Ascensor portátil"},
+    {"en": "Takes you one floor up. Thrown at a monster, it makes the monster vanish.", "es": "Te lleva un piso arriba. Lanzado a un monstruo, lo hace desaparecer."},
     {
       "en": "Northwest lot",
       "es": "Terreno noroeste"
@@ -1846,8 +1861,8 @@
       "es": "Hierba curalotodo"
     },
     {
-      "en": "Cures negative conditions on Koh and nearby familiars. Fully restores HP and MP to those familiars.",
-      "es": "Cura los estados negativos de Koh y los familiares cercanos. Restaura por completo los PV y PM de esos familiares."
+      "en": "Cures negative conditions and fully restores the HP of Koh and nearby familiars. Also restores the MP of those familiars.",
+      "es": "Cura los estados negativos y restaura por completo los PV de Koh y los familiares cercanos. También restaura los PM de esos familiares."
     },
     {
       "en": "Cursed",
@@ -1929,6 +1944,10 @@
     {
       "en": "Demon Hunter Shield",
       "es": "Escudo cazademonios"
+    },
+    {
+      "en": "Spike Shield",
+      "es": "Escudo de púas"
     },
     {
       "en": "Depth of field",
@@ -8025,8 +8044,8 @@
     },
     {
       "id": "src_8950253a9631",
-      "en": "Roeam Herb",
-      "es": "Hierba Roeam"
+      "en": "Eyegrass",
+      "es": "Eyegrass"
     },
     {
       "id": "src_33a6fe772716",
@@ -8916,6 +8935,10 @@
       "id": "src_bfa8f0447de6",
       "en": "Takes 30% less magic damage. DEF 3.",
       "es": "Recibe un 30 % menos de daño mágico. DEF 3."
+    },
+    {
+      "en": "The best defense is attack. ATK 3. DEF 3.",
+      "es": "La mejor defensa es el ataque. ATQ 3. DEF 3."
     },
     {
       "id": "src_a21b2e2aa9f3",
@@ -15208,6 +15231,543 @@
     {
       "en": "How curious. I can smell lots of interesting things coming from inside. It looks like an adventure!",
       "es": "Qué curioso. Huelo muchas cosas interesantes ahí dentro. ¡Parece una aventura!"
+    },
+    {
+      "en": "Space",
+      "es": "Espacio"
+    },
+    {
+      "en": "Erase",
+      "es": "Borrar"
+    },
+    {
+      "en": "Spatial sound",
+      "es": "Sonido espacial"
+    },
+    {
+      "en": "Effects come from their side of the screen; the Redesigned tower echoes. Best with headphones.",
+      "es": "Los efectos vienen de su lado de la pantalla y la torre del modo Rediseñado tiene eco. Mejor con auriculares."
+    },
+    {
+      "en": "Spells: none",
+      "es": "Hechizos: ninguno"
+    },
+    {
+      "en": "Spells: {0}",
+      "es": "Hechizos: {0}"
+    },
+    {
+      "en": "Traits: {0}",
+      "es": "Rasgos: {0}"
+    },
+    {
+      "en": "Evil Eye",
+      "es": "Mal de ojo"
+    },
+    {
+      "en": "{0}'s evil eye stole {1} HP from {2}!",
+      "es": "¡El mal de ojo de {0} robó {1} PV a {2}!"
+    },
+    {
+      "en": "Flame Rush",
+      "es": "Embestida ardiente"
+    },
+    {
+      "en": "Salal",
+      "es": "Salal"
+    },
+    {
+      "en": "{0} bursts into flames and rushes!",
+      "es": "¡{0} se envuelve en llamas y embiste!"
+    },
+    {
+      "en": "Cures every status ailment of the target or caster.",
+      "es": "Cura todos los estados negativos del objetivo o de quien lanza el hechizo."
+    },
+    {
+      "en": "{0} was cured of every ailment.",
+      "es": "{0} se curó de todos los males."
+    },
+    {
+      "en": "{0} has no ailment.",
+      "es": "{0} no tiene ningún mal."
+    },
+    {
+      "en": "{0} cured itself with Salal.",
+      "es": "{0} se curó con Salal."
+    },
+    {
+      "en": "{0} already cures everything.",
+      "es": "{0} ya lo cura todo."
+    },
+    {
+      "en": "Frog-proof",
+      "es": "Inmune a rana"
+    },
+    {
+      "en": "Curl Up",
+      "es": "Hacerse bola"
+    },
+    {
+      "en": "Death Vacuum",
+      "es": "Vacío mortal"
+    },
+    {
+      "en": "Capture",
+      "es": "Capturar"
+    },
+    {
+      "en": "Boing-Boing Dance",
+      "es": "Danza Boing-Boing"
+    },
+    {
+      "en": "Bloodsucking",
+      "es": "Chupar sangre"
+    },
+    {
+      "en": "Goo / Bloodsucking",
+      "es": "Baba / Chupar sangre"
+    },
+    {
+      "en": "Euphoria",
+      "es": "Euforia"
+    },
+    {
+      "en": "Quick Step",
+      "es": "Paso ligero"
+    },
+    {
+      "en": "{0} rolled into a ball, hard as stone!",
+      "es": "¡{0} se hizo una bola, dura como la piedra!"
+    },
+    {
+      "en": "{0}'s Death Vacuum drags {1} in!",
+      "es": "¡El vacío mortal de {0} arrastra a {1}!"
+    },
+    {
+      "en": "{0} used Death Vacuum on {1}!",
+      "es": "¡{0} usó Vacío mortal contra {1}!"
+    },
+    {
+      "en": "{0} captured {1}!",
+      "es": "¡{0} capturó a {1}!"
+    },
+    {
+      "en": "You are captured! You cannot get away.",
+      "es": "¡Estás atrapado! No puedes escapar."
+    },
+    {
+      "en": "You are captured! You cannot walk, but you can still act.",
+      "es": "¡Estás atrapado! No puedes caminar, pero puedes actuar."
+    },
+    {
+      "en": "{0} is captured and cannot get away!",
+      "es": "¡{0} está atrapado y no puede escapar!"
+    },
+    {
+      "en": "{0} is free again.",
+      "es": "{0} se soltó."
+    },
+    {
+      "en": "{0} did the Boing-Boing Dance!",
+      "es": "¡{0} bailó la danza Boing-Boing!"
+    },
+    {
+      "en": "{0} sucked {1} HP from {2}!",
+      "es": "¡{0} chupó {1} PV a {2}!"
+    },
+    {
+      "en": "Super-sticky goo slows {0} down!",
+      "es": "¡La baba superpegajosa ralentiza a {0}!"
+    },
+    {
+      "en": "Euphoria protects {0}!",
+      "es": "¡La euforia protege a {0}!"
+    },
+    {
+      "en": "{0} used Poke-Poke Attack!",
+      "es": "¡{0} usó el ataque Poke-Poke!"
+    },
+    {
+      "en": "{0} used Hack 'n' Slash!",
+      "es": "¡{0} usó Hack 'n' Slash!"
+    },
+    {
+      "en": "Self-Destruct",
+      "es": "Autodestrucción"
+    },
+    {
+      "en": "{0} blew itself up!",
+      "es": "¡{0} se autodestruyó!"
+    },
+    {
+      "en": "Good Boy",
+      "es": "Buen chico"
+    },
+    {
+      "en": "Loyal Friend",
+      "es": "Amigo leal"
+    },
+    {
+      "en": "A loyal friend keeps {0} here!",
+      "es": "¡Un amigo leal retiene a {0} aquí!"
+    },
+    {
+      "en": "{0} used Tail Whip!",
+      "es": "¡{0} usó Coletazo!"
+    },
+    {
+      "en": "Gold Storm",
+      "es": "Tormenta dorada"
+    },
+    {
+      "en": "{0} raised a Gold Storm!",
+      "es": "¡{0} levantó una tormenta dorada!"
+    },
+    {
+      "en": "Poison Spores",
+      "es": "Esporas venenosas"
+    },
+    {
+      "en": "Inky Hell",
+      "es": "Infierno de tinta"
+    },
+    {
+      "en": "Poison Fangs",
+      "es": "Colmillos venenosos"
+    },
+    {
+      "en": "Cover",
+      "es": "Cubrir"
+    },
+    {
+      "en": "{0} scattered Poison Spores!",
+      "es": "¡{0} esparció esporas venenosas!"
+    },
+    {
+      "en": "{0} used Inky Hell!",
+      "es": "¡{0} usó Infierno de tinta!"
+    },
+    {
+      "en": "{0} used Poison Fangs!",
+      "es": "¡{0} usó Colmillos venenosos!"
+    },
+    {
+      "en": "{0} covers Koh!",
+      "es": "¡{0} cubre a Koh!"
+    },
+    {
+      "en": "{0} took the blow for Koh!",
+      "es": "¡{0} recibió el golpe por Koh!"
+    },
+    {
+      "en": "Jinx",
+      "es": "Mal de ojo"
+    },
+    {
+      "en": "{0} was jinxed!",
+      "es": "¡{0} tiene mala suerte!"
+    },
+    {
+      "en": "{0} used Jinx!",
+      "es": "¡{0} usó Mal de ojo!"
+    },
+    {
+      "en": "Fire Orb",
+      "es": "Orbe de fuego"
+    },
+    {
+      "en": "An orb that contains a fire arrow.",
+      "es": "Un orbe que contiene una flecha de fuego."
+    },
+    {
+      "en": "Blaze Orb",
+      "es": "Orbe de llamarada"
+    },
+    {
+      "en": "An orb that blazes along the ground in a straight line.",
+      "es": "Un orbe que avanza por el suelo en línea recta, envuelto en llamas."
+    },
+    {
+      "en": "Flame Orb",
+      "es": "Orbe de llamas"
+    },
+    {
+      "en": "An orb that contains a fireball.",
+      "es": "Un orbe que contiene una bola de fuego."
+    },
+    {
+      "id": "src_a55ad76c4e78",
+      "en": "Pillar Orb",
+      "es": "Orbe de pilar"
+    },
+    {
+      "id": "src_289f7e4e9889",
+      "en": "Poison Orb",
+      "es": "Orbe venenoso"
+    },
+    {
+      "id": "src_536a7d70090c",
+      "en": "Water Orb",
+      "es": "Orbe de Agua"
+    },
+    {
+      "en": "An orb that contains a water wall which protects the user.",
+      "es": "Un orbe que contiene un muro de agua que protege a quien la usa."
+    },
+    {
+      "id": "src_5a466c02b3fe",
+      "en": "Repel Orb",
+      "es": "Orbe de repulsión"
+    },
+    {
+      "en": "An orb that has the power to repel magic.",
+      "es": "Un orbe capaz de repeler la magia."
+    },
+    {
+      "en": "Ice Rock Orb",
+      "es": "Orbe de hielo"
+    },
+    {
+      "id": "src_da533c7fde69",
+      "en": "Recovery Orb",
+      "es": "Orbe de recuperación"
+    },
+    {
+      "en": "DeForth Orb",
+      "es": "Orbe DeForth"
+    },
+    {
+      "en": "An orb containing powerful healing magic.",
+      "es": "Un orbe que contiene una poderosa magia curativa."
+    },
+    {
+      "en": "Blinder Orb",
+      "es": "Orbe cegador"
+    },
+    {
+      "en": "Binding Orb",
+      "es": "Orbe de atadura"
+    },
+    {
+      "en": "An orb that has the power to bind monsters with thunder.",
+      "es": "Un orbe capaz de inmovilizar monstruos con un rayo."
+    },
+    {
+      "id": "src_f303c289244c",
+      "en": "Sleep Orb",
+      "es": "Orbe del sueño"
+    },
+    {
+      "en": "An orb that contains Morpheus and puts enemies to sleep.",
+      "es": "Un orbe que contiene Morfeo y duerme a los enemigos."
+    },
+    {
+      "id": "src_ce8d704b016c",
+      "en": "Weak Orb",
+      "es": "Orbe débil"
+    },
+    {
+      "en": "LoGrave Orb",
+      "es": "Orbe de LoGrave"
+    },
+    {
+      "en": "Calls on the power of the wind to wound an opponent.",
+      "es": "Invoca el poder del viento para herir a un adversario."
+    },
+    {
+      "en": "LeoGrave Orb",
+      "es": "Orbe de LeoGrave"
+    },
+    {
+      "en": "A crystal orb containing LeoGrave magic.",
+      "es": "Un orbe de cristal que contiene magia LeoGrave."
+    },
+    {
+      "en": "Acid Rain Orb",
+      "es": "Orbe de Lluvia Ácida"
+    },
+    {
+      "id": "src_c15c94523bd9",
+      "en": "There are no magic orbs with 8 or fewer charges in the bag.",
+      "es": "No hay orbes mágicos con 8 cargas o menos en la bolsa."
+    },
+    {
+      "en": "Choose a magic orb",
+      "es": "Elegir un orbe mágico"
+    },
+    {
+      "id": "src_71a5e1eed3a6",
+      "en": "You have no orbs that can receive another charge.",
+      "es": "No tienes orbes mágicos que puedan recibir otra carga."
+    },
+    {
+      "en": "That orb can no longer be charged.",
+      "es": "Esa bola ya no se puede recargar."
+    },
+    {
+      "en": "Golden Orb",
+      "es": "Orbe dorado"
+    },
+    {
+      "en": "A storm of golden scales that heals Koh and nearby allies.",
+      "es": "Tormenta de escamas doradas que cura a Koh y a los aliados cercanos."
+    },
+    {
+      "en": "Guy cast {0}!",
+      "es": "¡Guy lanzó {0}!"
+    },
+    {
+      "en": "Boing Orb",
+      "es": "Orbe Boing"
+    },
+    {
+      "en": "A bouncy dance that helps Koh dodge attacks for a while.",
+      "es": "Un baile saltarín que ayuda a Koh a esquivar golpes por un tiempo."
+    },
+    {
+      "en": "Flash Orb",
+      "es": "Orbe de destello"
+    },
+    {
+      "en": "A flash that may blind every enemy in the room.",
+      "es": "Un destello que puede cegar a todos los enemigos de la sala."
+    },
+    {
+      "en": "Jinx Orb",
+      "es": "Orbe de maldición"
+    },
+    {
+      "en": "Curses an enemy: its luck is halved and it loses HP every turn.",
+      "es": "Maldice a un enemigo: su suerte se reduce a la mitad y pierde PV cada turno."
+    },
+    {
+      "en": "{0} was cursed!",
+      "es": "¡{0} fue maldecido!"
+    },
+    {
+      "en": "Bouncy orb",
+      "es": "Orbe saltarín"
+    },
+    {
+      "en": "Warm orb",
+      "es": "Orbe tibio"
+    },
+    {
+      "en": "Cold orb",
+      "es": "Orbe frío"
+    },
+    {
+      "en": "The stinger paralyzed {0}!",
+      "es": "¡El aguijón paralizó a {0}!"
+    },
+    {
+      "en": "The glance drove {0} crazy!",
+      "es": "¡La mirada volvió loco a {0}!"
+    },
+    {
+      "en": "{0} hid in its shell! Nothing can hurt it!",
+      "es": "¡{0} se escondió en su caparazón! ¡Nada puede herirlo!"
+    },
+    {
+      "en": "Hide in Shell",
+      "es": "Entrar en el caparazón"
+    },
+    {
+      "en": "Crazy Glance",
+      "es": "Mirada loca"
+    },
+    {
+      "en": "{0} cast Rage! The group's attack rose by {1}!",
+      "es": "¡{0} lanzó Rage! ¡El ataque del grupo subió {1}!"
+    },
+    {
+      "en": "{0} cast Rage! The monsters' attack rose by {1}!",
+      "es": "¡{0} lanzó Rage! ¡El ataque de los monstruos subió {1}!"
+    },
+    {
+      "en": "{0} cast Hardback! The group's defense rose by {1}!",
+      "es": "¡{0} lanzó Hardback! ¡La defensa del grupo subió {1}!"
+    },
+    {
+      "en": "{0} cast Hardback! The monsters' defense rose by {1}!",
+      "es": "¡{0} lanzó Hardback! ¡La defensa de los monstruos subió {1}!"
+    },
+    {
+      "en": "Raises the attack of the caster and its group by the spell's level for {0} turns.",
+      "es": "Aumenta el ataque de quien la lanza y de su grupo según el nivel de la magia durante {0} turnos."
+    },
+    {
+      "en": "Raises the defense of the caster and its group by the spell's level for {0} turns.",
+      "es": "Aumenta la defensa de quien la lanza y de su grupo según el nivel de la magia durante {0} turnos."
+    },
+    {
+      "en": "Pure Heart",
+      "es": "Corazón Puro"
+    },
+    {
+      "en": "{0} cast {1}!",
+      "es": "¡{0} lanzó {1}!"
+    },
+    {
+      "en": "Slicing wind hits every enemy in sight within {0} tiles. Power {1}.",
+      "es": "Un viento cortante golpea a todos los enemigos a la vista a {0} casillas o menos. Poder {1}."
+    },
+    {
+      "en": "{0} turned into a frog!",
+      "es": "¡{0} se convirtió en rana!"
+    },
+    {
+      "en": "{0} was blinded!",
+      "es": "¡{0} quedó ciego!"
+    },
+    {
+      "en": "{0} can no longer use Demonic Regeneration!",
+      "es": "¡{0} ya no puede usar Regeneración demoníaca!"
+    },
+    {
+      "en": "{0}'s barrier is gone!",
+      "es": "¡La barrera de {0} se desvaneció!"
+    },
+    {
+      "en": "Demonic Regeneration! {0} recovered {1} HP.",
+      "es": "¡Regeneración demoníaca! {0} recuperó {1} PV."
+    },
+    {
+      "en": "{0} is preparing Demonic Regeneration!",
+      "es": "¡{0} está preparando Regeneración demoníaca!"
+    },
+    {
+      "en": "{0} used Skewer!",
+      "es": "¡{0} usó Empalar!"
+    },
+    {
+      "en": "{0}'s Vacuum pulls in {1}!",
+      "es": "¡El Vacío de {0} atrae: {1}!"
+    },
+    {
+      "en": "{0} spat a Death Ball!",
+      "es": "¡{0} escupió Bola de la muerte!"
+    },
+    {
+      "en": "Divine protection weakens Dogura!",
+      "es": "¡La protección divina debilita a Dogura!"
+    },
+    {
+      "en": "Glossy orb",
+      "es": "Orbe lustroso"
+    },
+    {
+      "en": "Gloomy orb",
+      "es": "Orbe sombrío"
+    },
+    {
+      "en": "Adds 1 charge to a magic orb, up to 99.",
+      "es": "Añade 1 carga a un orbe mágico, hasta 99."
+    },
+    {
+      "en": "There are no magic orbs with fewer than 99 charges in the bag.",
+      "es": "No hay orbes mágicos con menos de 99 cargas en la bolsa."
     }
   ]
 }

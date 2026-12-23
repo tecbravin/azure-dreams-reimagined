@@ -200,10 +200,16 @@ namespace AzureDreamsReimagined
             // item slots; other random floors get floor(room count / 2) + 0..3.
             int rooms = _floor.Dungeon.RoomCount;
             int count = rooms == 1 ? 8 + (_rng.Next() & 7) : rooms / 2 + (_rng.Next() & 3);
-            SpawnItems(count);
+            var rules = SeedRules.Active;
+            if (rules[SeedOption.ItemRate] == 1) return;
+            SpawnItems(TowerGameController.ScaleByRate(SeedOption.ItemRate, count));
             // generate.c ItemRoom premarks extra item positions independently of the base roll.
             foreach (var cell in _floor.Retail.RoomItems)
+            {
+                // Seeding can fill the floor: keep slots for its gold, story items and starting gear.
+                if (SeedRules.HasSeed && _cellToSlot.Count >= CoreDungeon.MaxFloorItems - 20) break;
                 if (GetItemAt(cell) == null) TryPlaceItem(cell, SelectItem());
+            }
         }
 
         internal static CoreItem CreateTowerEquipment(byte kind, byte subtype, int roll)
@@ -281,7 +287,30 @@ namespace AzureDreamsReimagined
 
         /// <summary>Second tower floors 10, 20... (internal 50, 60...) have no Go up traps: boss floors.</summary>
         internal static bool ForbidsGoUpTrap(int floor) =>
-            floor > TowerFloorRules.BeldoFloor && (floor - TowerFloorRules.BeldoFloor) % 10 == 0;
+            floor > TowerFloorRules.BeldoFloor && ((floor - TowerFloorRules.BeldoFloor) % 10 == 0 ||
+                floor - TowerFloorRules.BeldoFloor == TowerGameController.ChaosFloor && TowerGameController.GuestMonstersAppear);
+
+        // Seeding, "Off / Less / Average / More" per trap. Trap rooms keep half of the "Less" ones.
+        private bool KeepsSeedTrap(TowerTrapEffect effect) =>
+            TowerGameController.TrapWeight(effect) is var weight && weight > 1 || weight == 1 && (_rng.Next() & 1) == 0;
+
+        private bool TryRollSeedTrap(int floor, out TowerTrapEffect effect)
+        {
+            int Weight(TowerTrapEffect trap)
+            {
+                if (floor <= 2 && trap != TowerTrapEffect.Slam || trap == TowerTrapEffect.GoUp && ForbidsGoUpTrap(floor) ||
+                    trap == TowerTrapEffect.GoDown && (floor == 3 || floor == TowerFloorRules.BeldoFloor + 1)) return 0;
+                return TowerGameController.TrapWeight(trap);
+            }
+            int total = 0;
+            foreach (var trap in GeneratedTrapEffects) total += Weight(trap);
+            effect = default;
+            if (total == 0) return false;
+            int pick = _rng.Next() % total;
+            foreach (var trap in GeneratedTrapEffects)
+                if ((pick -= Weight(trap)) < 0) { effect = trap; break; }
+            return true;
+        }
 
         // Original names/rarity: SLUS_006.14 RAM0x80072CD0,20rows*12bytes.
         internal static bool TryRetailTrapEffect(int id, out TowerTrapEffect effect)
@@ -306,7 +335,9 @@ namespace AzureDreamsReimagined
         {
             var result = new List<Vector2Int>();
             if (_floor.Dungeon == null) return result;
-            count = Mathf.Clamp(count, 0, RetailMaxTrapsPerFloor);
+            count = Mathf.Clamp(TowerGameController.ScaleByRate(SeedOption.TrapRate, count), 0, RetailMaxTrapsPerFloor);
+            if (SeedRules.Active[SeedOption.TrapRate] == 1) return result;
+            bool custom = TowerGameController.CustomTraps;
 
             RegisterExistingItems();
             // RetailTowerFloor.Feature already rolls4/256 with the shared1/2/4 lock.
@@ -319,6 +350,7 @@ namespace AzureDreamsReimagined
                         (effect == TowerTrapEffect.GoUp && ForbidsGoUpTrap(_floor.CurrentFloor)) ||
                         !_floor.IsWalkable(cell.x, cell.y) || cell == _floor.StairsDownCell || cell == _floor.StairsUpCell ||
                         _cellToSlot.ContainsKey(cell) || _traps.ContainsKey(cell) || _traps.Count >= RetailMaxTrapsPerFloor) continue;
+                    if (custom && !KeepsSeedTrap(effect)) continue;
                     _trapTerrain[cell] = _floor.Dungeon.Grid[cell.y, cell.x];
                     _floor.Dungeon.Grid[cell.y, cell.x] = CoreDungeon.TileType.Trap;
                     _floor.Dungeon.SetFlag(cell.x, cell.y, CoreDungeon.TileFlag.HasTrap);
@@ -330,11 +362,14 @@ namespace AzureDreamsReimagined
             var candidates = PlacementCandidates(allowCorridors: true);
             for (int i = 0; i < count && candidates.Count > 0; i++)
             {
+                TowerTrapEffect effect;
+                if (!custom) effect = GeneratedTrapEffect(_floor.CurrentFloor, i);
+                else if (!TryRollSeedTrap(_floor.CurrentFloor, out effect)) break;
                 var cell = TakeCandidate(candidates);
                 _trapTerrain[cell] = _floor.Dungeon.Grid[cell.y, cell.x];
                 _floor.Dungeon.Grid[cell.y, cell.x] = CoreDungeon.TileType.Trap;
                 _floor.Dungeon.SetFlag(cell.x, cell.y, CoreDungeon.TileFlag.HasTrap);
-                _traps.Add(cell, new TowerTrapState { Effect = GeneratedTrapEffect(_floor.CurrentFloor, i) });
+                _traps.Add(cell, new TowerTrapState { Effect = effect });
                 result.Add(cell);
             }
             return result;

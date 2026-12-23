@@ -21,13 +21,18 @@ namespace AzureDreamsReimagined
             bool needsBreath = idle && AssetMode.IsReimagined &&
                 _hdSpecies is 14 or 18 or 19 or 39 or 40 or 43;
             if (!needsBreath) { ResetHdIdleBreathing(); return; }
+            PresentHdIdleHeight(1f + 0.014f * (0.5f - 0.5f * Mathf.Cos(time * (Mathf.PI * 2f / 1.6f))));
+        }
+
+        private void PresentHdIdleHeight(float height)
+        {
             if (!_hdIdleBreathing)
             {
                 _hdIdleBaseScale = transform.localScale;
                 _hdIdleBreathing = true;
             }
             Vector3 scale = _hdIdleBaseScale;
-            scale.y *= 1f + 0.014f * (0.5f - 0.5f * Mathf.Cos(time * (Mathf.PI * 2f / 1.6f)));
+            scale.y *= height;
             transform.localScale = scale;
         }
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using AzureDreams.Core;
 
@@ -75,6 +76,44 @@ namespace AzureDreamsReimagined
             GUI.enabled = enabled;
         }
 
+        private readonly bool[] _shownLost = new bool[3];
+        private readonly Dictionary<Texture2D, Texture2D> _greyPortraits = new();
+        private bool _greyPortrait; // set while a lost familiar's HUD portrait is drawn
+
+        // Contact is only read between turns: asking it while the actors walk would change who loses whom.
+        private bool ShownAsLost(ActorRecord actor, int cache)
+        {
+            if (!_turnBusy) _shownLost[cache] = IsFamiliarLost(actor);
+            return _shownLost[cache];
+        }
+
+        /// <summary>The portrait itself, or its copy in greys while the familiar is lost.</summary>
+        private Texture2D PortraitShade(Texture2D source)
+        {
+            if (!_greyPortrait || !source) return source;
+            if (_greyPortraits.TryGetValue(source, out var grey) && grey) return grey;
+            var pixels = MonsterPalettes.ReadPixels(source);
+            if (pixels == null) return source;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                var p = pixels[i];
+                byte light = (byte)((p.r * 77 + p.g * 150 + p.b * 29) >> 8);
+                pixels[i] = new Color32(light, light, light, p.a);
+            }
+            grey = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false)
+                { name = source.name + " lost", filterMode = source.filterMode, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            grey.SetPixels32(pixels);
+            grey.Apply(false, true);
+            return _greyPortraits[source] = grey;
+        }
+
+        private void ReleaseGreyPortraits()
+        {
+            foreach (var texture in _greyPortraits.Values)
+                if (texture) { if (Application.isPlaying) Destroy(texture); else DestroyImmediate(texture); }
+            _greyPortraits.Clear();
+        }
+
         private void DrawPartyVitalsUnit(Rect card, ActorRecord actor, string name, bool koh, int hp, int maxHp, int cache)
         {
             if (actor == null) return;
@@ -87,10 +126,13 @@ namespace AzureDreamsReimagined
                 else
                 {
                     Color previous = GUI.color;
-                    if (Combat.HasStatus(actor, StatusId.POISON)) GUI.color *= new Color(.8f, 1f, .65f);
+                    _greyPortrait = ShownAsLost(actor, cache);
+                    if (_greyPortrait) GUI.color *= new Color(.8f, .8f, .8f);
+                    else if (Combat.HasStatus(actor, StatusId.POISON)) GUI.color *= new Color(.8f, 1f, .65f);
                     else if (Combat.HasStatus(actor, StatusId.ANGER)) GUI.color *= new Color(1f, .65f, .65f);
                     else if (Combat.HasStatus(actor, StatusId.SLEEP)) GUI.color *= new Color(.7f, .8f, 1f);
                     DrawFamiliarStatusPortrait(portrait, actor, null);
+                    _greyPortrait = false;
                     GUI.color = previous;
                     string status = PartyPortraitStatus(actor);
                     if (status != null)

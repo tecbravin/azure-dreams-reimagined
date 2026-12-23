@@ -135,6 +135,20 @@ namespace AzureDreamsReimagined
             DestroyFrames(_frames);
         }
 
+        /// <summary>One of the birds sitting within range, for its call.</summary>
+        internal bool TryPerched(Vector3 from, float range, int pick, out Vector3 at)
+        {
+            at = default;
+            for (int i = 0; i < _perches.Count; i++)
+            {
+                var perch = _perches[(i + pick) % _perches.Count];
+                if (perch.state != BirdState.Perched || Flat(from - perch.seat).sqrMagnitude > range * range) continue;
+                at = perch.seat;
+                return true;
+            }
+            return false;
+        }
+
         private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
 
         private void Update()

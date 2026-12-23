@@ -40,21 +40,26 @@ namespace AzureDreamsReimagined
         private void QueueViperAttackDown(ActorRecord attacker, ActorRecord target, int damage)
         {
             if (damage > 0 && attacker != null && target != null && !IsFrog(attacker) &&
-                attacker.Species == (byte)MonsterSpecies.VIPER)
+                attacker.Species is (byte)MonsterSpecies.VIPER or (byte)MonsterSpecies.METALBEE)
                 _pendingAttackDowns.Add((attacker, target));
         }
 
         private void ResolveViperAttackDowns()
         {
-            foreach (var (_, target) in _pendingAttackDowns)
+            foreach (var (attacker, target) in _pendingAttackDowns)
             {
+                if (attacker.Species == (byte)MonsterSpecies.METALBEE)
+                {
+                    ResolveSting(target);
+                    continue;
+                }
                 if (target.Hp == 0 || target.CurrentAttack < 2 || (target == _playerActor && _testInvulnerable) ||
-                    IsTraitProtected(target, AttackGuardTalent)) continue;
-                int luck = target == _playerActor && _area == Area.Tower
-                    ? KohLuckAtTowerTurn(_completedTowerTurns) : target.Luck;
+                    IsTraitProtected(target, AttackGuardTalent) ||
+                    HasSharedTalent(target, EuphoriaTalent)) continue;
+                int luck = TargetLuck(target);
                 if (luck > 0 && RollSpawnRange(luck) >= ViperAttackDownChance) continue;
                 target.CurrentAttack--;
-                PlayRetailSound(RetailSfx.TrapSlow); // 0x615
+                PlayRetailSound(RetailSfx.TrapSlow, at: TowerActorPosition(target)); // 0x615
                 string name = TowerCombatName(target);
                 bool party = target == _playerActor || target == _familiarActor || target == _blueCollarAlly?.Actor;
                 // Retail D_800E1A88/9D for the party, D_800E1AC2/D0 for other monsters.

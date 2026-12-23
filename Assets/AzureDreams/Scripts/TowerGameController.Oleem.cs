@@ -24,7 +24,7 @@ namespace AzureDreamsReimagined
                 foreach (var ally in _thrownEggs)
                     if (ally.Actor == target) { view = ally.View; break; }
 
-            if (!_turnBusy || _area != Area.Tower || AssetMode.IsClassic || !view ||
+            if (!_turnBusy || _area != Area.Tower || !view ||
                 FruitTargetCell(target) is not { } cell)
             {
                 if (RemoveFruitTarget(target, out bool familiar) && familiar && returnHome)

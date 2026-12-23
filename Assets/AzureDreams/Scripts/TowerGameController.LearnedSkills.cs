@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+using AzureDreams.Core;
+using UnityEngine;
+
+namespace AzureDreamsReimagined
+{
+    // Second skills learned at level 40 (owner's rules, names from Tao's Adventure): Blume's Poison Spores, Kraken's Inky
+    // Hell, Weadog's Poison Fangs, Dreamin's Jinx and Missure's Cover. Wild ones of that level use them too, except Cover.
+    public sealed partial class TowerGameController
+    {
+        private const int LearnedSkillLevel = 40, LearnedSkillRange = 2, LearnedSkillLimit = 32;
+        private const int SporesMp = 14, InkMp = 14, FangsMp = 8, CoverMp = 8, CoverTurns = 4, JinxMp = 12, JinxTurns = 8;
+        private readonly Dictionary<ActorRecord, int> _coveringActors = new(), _jinxedActors = new();
+
+        private static bool HasLearnedSkill(ActorRecord actor) => actor != null && actor.Level >= LearnedSkillLevel &&
+            LearnsSkill(actor.Species);
+
+        private static bool LearnsSkill(int species) => (MonsterSpecies)species is
+            MonsterSpecies.DREAMIN or MonsterSpecies.BLUME or MonsterSpecies.KRAKEN or MonsterSpecies.WEADOG or MonsterSpecies.MISSURE;
+
+        private static string LearnedSkillLabel(ActorRecord actor) => (MonsterSpecies)actor.Species switch
+        {
+            MonsterSpecies.DREAMIN => T("Jinx", "Azaração"),
+            MonsterSpecies.BLUME => T("Poison Spores", "Esporos venenosos"),
+            MonsterSpecies.KRAKEN => T("Inky Hell", "Inferno de tinta"),
+            MonsterSpecies.WEADOG => T("Poison Fangs", "Presas venenosas"),
+            MonsterSpecies.MISSURE => T("Cover", "Cobrir"),
+            _ => string.Empty
+        };
+
+        /// <summary>Whether the familiar has anybody to use it on; Cover only needs Koh.</summary>
+        private bool CanUseLearnedSkill(ActorRecord actor, Vector2Int from) => (MonsterSpecies)actor.Species switch
+        {
+            MonsterSpecies.MISSURE => true,
+            MonsterSpecies.WEADOG => FirstBitten(actor, from).Actor != null,
+            _ => FoesAround(actor, from, LearnedSkillRange).Count > 0
+        };
+
+        private bool TryWildLearnedSkill(CreatureState creature) =>
+            HasLearnedSkill(creature.Actor) && creature.Actor.Species != (byte)MonsterSpecies.MISSURE &&
+            CanUseLearnedSkill(creature.Actor, creature.Cell) && RollActorRange(GuestSkillOdds) == 0 &&
+            UseLearnedSkill(creature.Actor, creature.View, creature.Cell);
+
+        private bool UseLearnedSkill(ActorRecord actor, GameObject view, Vector2Int from)
+        {
+            if (!HasLearnedSkill(actor)) return false;
+            switch ((MonsterSpecies)actor.Species)
+            {
+                case MonsterSpecies.BLUME:
+                    return QueueCloud(actor, view, from, SporesMp, StatusId.POISON, new Color(0.55f, 0.85f, 0.2f),
+                        T($"{TowerCombatName(actor)} scattered Poison Spores!", $"{TowerCombatName(actor)} espalhou esporos venenosos!"),
+                        "was poisoned", "foi envenenado");
+                case MonsterSpecies.KRAKEN:
+                    return QueueCloud(actor, view, from, InkMp, StatusId.BLIND, new Color(0.12f, 0.08f, 0.2f),
+                        T($"{TowerCombatName(actor)} used Inky Hell!", $"{TowerCombatName(actor)} usou o inferno de tinta!"),
+                        "was blinded", "ficou cego");
+                case MonsterSpecies.DREAMIN:
+                    return QueueJinx(actor, view, from);
+                case MonsterSpecies.WEADOG:
+                    return QueuePoisonFangs(actor, view, from, FirstBitten(actor, from));
+                case MonsterSpecies.MISSURE:
+                    if (!QueueSpeciesAbility(actor, view, HeadingStep(CurrentHeading(actor)), CoverMp, (int)RetailSfx.PutDown, true, null))
+                        return false;
+                    _coveringActors[actor] = CoverTurns + 1; // the turn being resolved also counts down
+                    AddSpeciesMessage(T($"{TowerCombatName(actor)} covers Koh!", $"{TowerCombatName(actor)} está cobrindo Koh!"));
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>A cloud over every opponent within two tiles; each one may resist with its luck.</summary>
+        private bool QueueCloud(ActorRecord caster, GameObject view, Vector2Int from, int mp, sbyte status, Color color,
+            string message, string english, string portuguese)
+        {
+            var foes = FoesAround(caster, from, LearnedSkillRange).ToArray();
+            if (foes.Length == 0 || !QueueSpeciesAbility(caster, view, foes[0].Cell - from, mp, (int)RetailSfx.Spell, true, () =>
+                {
+                    foreach (var foe in foes) InflictByLuck(foe.Actor, status, LearnedSkillLimit, SpeciesStatusTurns, english, portuguese);
+                })) return false;
+            AddSpeciesMessage(message);
+            foreach (var foe in foes)
+                _spellCues.Add(new SpellCue
+                {
+                    From = CellPosition(from) + Vector3.up * 0.6f, To = CellPosition(foe.Cell) + Vector3.up * 0.25f, Family = 17,
+                    Color = color, Impact = "FX_Smoke", Travel = 0.3f
+                });
+            return true;
+        }
+
+        /// <summary>Bad luck: half the luck of every opponent within two tiles, for accuracy, criticals and resistance.</summary>
+        private bool QueueJinx(ActorRecord caster, GameObject view, Vector2Int from)
+        {
+            var foes = FoesAround(caster, from, LearnedSkillRange).FindAll(foe => !_jinxedActors.ContainsKey(foe.Actor));
+            if (foes.Count == 0 || !QueueSpeciesAbility(caster, view, foes[0].Cell - from, JinxMp, (int)RetailSfx.Spell, true, () =>
+                {
+                    foreach (var foe in foes)
+                    {
+                        if (foe.Actor.Hp == 0 || ResistsDebuff(foe.Actor)) continue;
+                        string name = TowerCombatName(foe.Actor);
+                        int luck = TargetLuck(foe.Actor);
+                        if (luck > 0 && RollSpawnRange(luck) >= LearnedSkillLimit)
+                        {
+                            AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
+                            continue;
+                        }
+                        _jinxedActors[foe.Actor] = JinxTurns;
+                        AddSpeciesMessage(T($"{name} was jinxed!", $"{name} ficou azarado!"));
+                    }
+                })) return false;
+            AddSpeciesMessage(T($"{TowerCombatName(caster)} used Jinx!", $"{TowerCombatName(caster)} usou a azaração!"));
+            foreach (var foe in foes)
+                _spellCues.Add(new SpellCue
+                {
+                    From = CellPosition(from) + Vector3.up * 0.8f, To = CellPosition(foe.Cell) + Vector3.up * 0.5f, Family = 17,
+                    Color = new Color(0.6f, 0.15f, 0.7f), Impact = "FX_Smoke", Travel = 0.35f
+                });
+            return true;
+        }
+
+        private SpeciesTarget FirstBitten(ActorRecord actor, Vector2Int from)
+        {
+            foreach (var foe in FoesAround(actor, from, 1))
+                if (CanStrike(from, foe.Cell)) return foe;
+            return default;
+        }
+
+        private bool QueuePoisonFangs(ActorRecord dog, GameObject view, Vector2Int from, SpeciesTarget target)
+        {
+            int damage = 0;
+            if (target.Actor == null || !QueueSpeciesAbility(dog, view, target.Cell - from, FangsMp, (int)RetailSfx.MonsterAttack, false, () =>
+                {
+                    if (damage > 0) InflictByLuck(target.Actor, StatusId.POISON, LearnedSkillLimit, SpeciesStatusTurns, "was poisoned", "foi envenenado");
+                })) return false;
+            AddSpeciesMessage(T($"{TowerCombatName(dog)} used Poison Fangs!", $"{TowerCombatName(dog)} usou as presas venenosas!"));
+            damage = WithItemCombatEffects(dog, dog.CurrentAttack, target.Actor, from, target.Cell);
+            QueueAbilityDamage(dog, target.Actor, damage, UnitElement(dog));
+            return true;
+        }
+
+        /// <summary>Missure next to Koh, able to act and covering him: it takes the blows aimed at him, at half strength.</summary>
+        private SpeciesTarget CoveringFamiliar(Vector2Int kohCell)
+        {
+            if (_coveringActors.Count == 0) return default;
+            if (_familiar && _familiarHealth > 0 && Covers(_familiarActor, _familiarCell)) return new SpeciesTarget(_familiarActor, _familiarCell);
+            if (_blueCollarAlly?.View && Covers(_blueCollarAlly.Actor, _blueCollarAlly.Cell))
+                return new SpeciesTarget(_blueCollarAlly.Actor, _blueCollarAlly.Cell);
+            return default;
+            bool Covers(ActorRecord actor, Vector2Int cell) => actor.Hp > 0 && _coveringActors.ContainsKey(actor) &&
+                TileDistance(cell, kohCell) == 1 && !ItemImmobilized(actor) && !IsFrog(actor);
+        }
+
+        private string LearnedSkillMessage(ActorRecord actor, int oldLevel, int level) =>
+            oldLevel < LearnedSkillLevel && level >= LearnedSkillLevel && LearnsSkill(actor.Species) &&
+            (actor == _familiarActor || actor == _blueCollarAlly?.Actor)
+                ? T($"{TowerCombatName(actor)} learned {LearnedSkillLabel(actor)}!", $"{TowerCombatName(actor)} aprendeu {LearnedSkillLabel(actor)}!")
+                : null;
+    }
+}

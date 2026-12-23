@@ -9,7 +9,7 @@ namespace AzureDreamsReimagined
         {
             // The no-tutorial route starts in the regular first-floor entrance room.
             // Keep the lesson's basic loadout available even when that lesson is skipped.
-            if (_floor != 1 || _tutorialRun || !_starterJoinedThisRun || _towerFloorLayout?.Dungeon == null ||
+            if (_floor != 1 || SeedSurvival || _tutorialRun || !_starterJoinedThisRun || _towerFloorLayout?.Dungeon == null ||
                 _towerItemTraps == null) return;
 
             var dungeon = _towerFloorLayout.Dungeon;
@@ -32,11 +32,15 @@ namespace AzureDreamsReimagined
 
             var layoutRoom = dungeon.Rooms[roomIndex];
             var entryRoom = new RectInt(layoutRoom.X, layoutRoom.Y, layoutRoom.Width, layoutRoom.Height);
-            PlaceStarterEquipment(AzureDreams.Core.ItemSystem.Kind.Sword, 2, entryRoom, arrivalCell);
-            PlaceStarterEquipment(AzureDreams.Core.ItemSystem.Kind.Shield, 4, entryRoom, arrivalCell);
+            PlaceStarterItem(SeedStarterItem(0) ?? TowerItemTrapManager.CreateTowerEquipment(AzureDreams.Core.ItemSystem.Kind.Sword, 2, roll: 184), entryRoom, arrivalCell);
+            if (SeedStarterItem(2) is { } ball) PlaceStarterItem(ball, entryRoom, arrivalCell);
+            PlaceStarterItem(SeedStarterItem(1) ?? TowerItemTrapManager.CreateTowerEquipment(AzureDreams.Core.ItemSystem.Kind.Shield, 4, roll: 184), entryRoom, arrivalCell);
+            // The same Medicinal Herb and Pulunpa egg as on the tutorial floor (PlaceTutorialContents).
+            PlaceStarterItem(AzureDreams.Core.ItemSystem.CreateFloorItem(1, AzureDreams.Core.ItemSystem.Kind.Herb, 20), entryRoom, arrivalCell);
+            PlaceStarterItem(SeedStarterItem(3) ?? MonsterEgg.Encode((byte)AzureDreams.Core.MonsterSpecies.PULUNPA, color: 5, identified: false, heat: 80), entryRoom, arrivalCell);
         }
 
-        private void PlaceStarterEquipment(byte kind, byte subtype, RectInt room, Vector2Int arrivalCell)
+        private void PlaceStarterItem(AzureDreams.Core.DungeonItemEntry fresh, RectInt room, Vector2Int arrivalCell)
         {
             var dungeon = _towerFloorLayout.Dungeon;
             AzureDreams.Core.DungeonItemEntry existing = null;
@@ -49,7 +53,7 @@ namespace AzureDreamsReimagined
             {
                 var cell = new Vector2Int(x, y);
                 var item = _towerItemTraps.GetItemAt(cell);
-                if (item == null || item.Kind != kind || item.Subtype != subtype) continue;
+                if (item == null || item.Kind != fresh.Kind || item.Subtype != fresh.Subtype) continue;
                 if (room.Contains(cell)) return;
                 if (existing != null) continue;
                 existing = item;
@@ -79,7 +83,7 @@ namespace AzureDreamsReimagined
             if (!hasTarget) return;
 
             if (existing != null) existing = _towerItemTraps.TakeItem(existingCell);
-            var starterItem = existing ?? TowerItemTrapManager.CreateTowerEquipment(kind, subtype, roll: 184);
+            var starterItem = existing ?? fresh;
             if (!_towerItemTraps.TryPlaceItem(target, starterItem) && existing != null)
                 _towerItemTraps.TryPlaceItem(existingCell, existing);
         }

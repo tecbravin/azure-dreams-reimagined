@@ -16,9 +16,9 @@ namespace AzureDreamsReimagined
         private const int EquipmentWands = 9;
         private const int EquipmentShields = 11;
         private const int EquipmentRows = EquipmentSwords + EquipmentWands + EquipmentShields;
-        // Dark Shield (12), Gold Shield (13) and Demon Hunter Shield (14, Scorch row in blue) have their own 5x1 atlases (Tower/KohDarkShield: Diamond row in dark
+        // Dark Shield (12), Gold Shield (13) and Demon Hunter Shield (14, Scorch row in blue) and Spike Shield (15, Steel row in dark iron) have their own 5x1 atlases (Tower/KohDarkShield: Diamond row in dark
         // violet; Tower/KohGoldShield: Copper row in gold). Their _shieldRow is -2 - index.
-        private static readonly string[] CustomShieldAtlases = { "Tower/KohDarkShield", "Tower/KohGoldShield", "Tower/KohDemonHunterShield" };
+        private static readonly string[] CustomShieldAtlases = { "Tower/KohDarkShield", "Tower/KohGoldShield", "Tower/KohDemonHunterShield", "Tower/KohSpikeShield" };
         private const int FirstCustomShieldSubtype = 12;
         private readonly Texture2D[] _customShieldAtlas = new Texture2D[CustomShieldAtlases.Length];
         private readonly Sprite[][] _customShieldFrames = new Sprite[CustomShieldAtlases.Length][];
@@ -43,7 +43,7 @@ namespace AzureDreamsReimagined
         internal SpriteRenderer GroundContactSprite => _renderer;
         internal Camera GroundContactCamera => _gameplayCamera;
         internal bool HasBootContact => enabled && !_ridingBike && !_swimming && !_dining && !_sleeping &&
-            !_bathPose && !_bagPose && _warmingPhase < 0 && _returnPoseTick < 0 && _levelUpProgress < 0f && WadeDepth <= 0f;
+            !_bathPose && !_bagPose && _warmingPhase < 0 && _returnPoseTick < 0 && _sandCel < 0 && _levelUpProgress < 0f && WadeDepth <= 0f;
         private bool _reversed;
         internal void PresentReversal(bool reversed) => _reversed = reversed;
 
@@ -95,7 +95,16 @@ namespace AzureDreamsReimagined
         private Sprite[] _bikeRiderFrames;
         private Texture2D _bikeRiderAtlas;
         private bool _ridingBike;
-        internal void PresentBike(bool riding) => _ridingBike = riding;
+        private Transform _bikeAnchor;
+        private int _onFootOrder;
+        private bool _seatedHd;
+        internal void PresentBike(bool riding, Transform bike = null)
+        {
+            if (riding && !_ridingBike && _renderer) _onFootOrder = _renderer.sortingOrder;
+            if (!riding && _ridingBike && _renderer) _renderer.sortingOrder = _onFootOrder;
+            _ridingBike = riding;
+            _bikeAnchor = riding ? bike : null;
+        }
         /// <summary>The body card (ActorSpriteDepth gives it a depth-only pass; equipment stays layered).</summary>
         internal SpriteRenderer BodyRenderer => _renderer;
         internal bool RidingBike => _ridingBike;
@@ -106,6 +115,16 @@ namespace AzureDreamsReimagined
         internal float BikeShakeBikeUnits => BikeShakeBikeShare * _visualUnitsPerPixel;
         private bool PresentBikeFrame(int octant)
         {
+            int direction = (6 - octant) & 7;
+            // One fixed seat per heading. The moving bike supplies the engine motion.
+            var seated = HdPoseFrame("rider", direction * 2, 8, 2, 96, RetailPixelsPerUnit, new Vector2(48f, 27f));
+            if (seated && _bikeAnchor)
+            {
+                _seatedHd = true;
+                _renderer.sprite = seated;
+                _renderer.flipX = direction is >= 3 and <= 5;
+                return true;
+            }
             if (_bikeRiderFrames == null)
             {
                 var image=Resources.Load<TextAsset>("Town/AuraBike/Rider");
@@ -119,15 +138,13 @@ namespace AzureDreamsReimagined
                 for(int i=0;i<_bikeRiderFrames.Length;i++)
                     _bikeRiderFrames[i]=Sprite.Create(_bikeRiderAtlas,new Rect(i%8*96,_bikeRiderAtlas.height-(i/8+1)*96,96,96),new Vector2(.5f,27f/96),RetailPixelsPerUnit,0,SpriteMeshType.FullRect);
             }
-            int direction=(6-octant)&7;
             var seq=_bikeBank.directions[direction];int total=0;foreach(int ticks in seq.ticks)total+=ticks;
             float phase=Time.time*60f%Mathf.Max(1,total);int entry=0;
             while(entry+1<seq.frames.Length && phase>=seq.ticks[entry])phase-=seq.ticks[entry++];
             // The rear rider cels shift sideways. Keep the seated silhouette anchored
             // and let LateUpdate provide its vertical engine vibration.
             int frameIndex = seq.frames[octant == 0 ? 0 : entry];
-            _renderer.sprite = HdPoseFrame("rider", frameIndex, 8, 2, 96, RetailPixelsPerUnit,
-                new Vector2(48f, 27f)) ?? _bikeRiderFrames[frameIndex];
+            _renderer.sprite = seated ? seated : _bikeRiderFrames[frameIndex];
             _renderer.flipX=direction is >=3 and <=5;
             return true;
         }
@@ -996,7 +1013,7 @@ namespace AzureDreamsReimagined
             float depth = Vector3.Dot(facing, forward);
             float stride = walking ? Mathf.Sin(_clock * (2f * Mathf.PI / FramesPerCycle)) : 0f;
             float swing = _attackProgress < 0f ? 0f : Mathf.Sin(_attackProgress * Mathf.PI);
-            bool handsFree = _returnPoseTick < 0 && _levelUpProgress < 0f && !_ridingBike && !_wearingSwimsuit && !_sleeping && !_bathPose && _warmingPhase < 0 && !_bagPose && _pushEffort == 0f && !_swimming && !_dining;
+            bool handsFree = _returnPoseTick < 0 && _sandCel < 0 && _levelUpProgress < 0f && !_ridingBike && !_wearingSwimsuit && !_sleeping && !_bathPose && _warmingPhase < 0 && !_bagPose && _pushEffort == 0f && !_swimming && !_dining;
             int facingRow = AtlasRowByOctant[octant];
             bool striking = !_inTown && _shownAttack >= 0;
             int wandIndex = striking && TowerWandEquipped
@@ -1012,6 +1029,7 @@ namespace AzureDreamsReimagined
                 handsFree && !(TowerWandEquipped && LiftPoseActive) && !(walking && running), swing);
             PositionHand(_leftShield, true, shieldFrame, 0.195f, 0.22f, 0.39f, handsFree && !LiftPoseActive && !(walking && running), 0f);
             PresentStrikeSword(octant);
+            PresentSandEquipment();
 
             void PositionHand(SpriteRenderer hand, bool shield, bool retail, float size, float width, float height,
                 bool visible, float attack)
@@ -1151,7 +1169,7 @@ namespace AzureDreamsReimagined
                 // Reversal must turn Koh too; his equipment shares this transform.
                 visual.rotation = billboard * Quaternion.Euler(0f, 0f, lean);
             }
-            int octant = Mathf.RoundToInt(angle / 45f) & 7;
+            int octant = ApplySandOctant(Mathf.RoundToInt(angle / 45f) & 7);
             float jump = 0f;
             if (_levelUpProgress >= 0f)
             {
@@ -1162,7 +1180,9 @@ namespace AzureDreamsReimagined
                 idleBob = 0f;
                 jump = LevelUpHop();
             }
+            _seatedHd = false;
             PresentBody(octant, walking, running);
+            if (_ridingBike) _renderer.sortingOrder = _seatedHd ? Mathf.Max(1, _onFootOrder) : _onFootOrder;
             var poseOffset = facing.normalized * (_pushEffort * 0.14f) + Vector3.up * (idleBob + jump - WadeDepth);
             var offset = visual.parent.InverseTransformVector(poseOffset);
             bool swimsuitOnLand = _wearingSwimsuit && !_swimming && !_sleeping && !LiftPoseActive &&
@@ -1179,7 +1199,13 @@ namespace AzureDreamsReimagined
                     offset.y += BikeShakeKohReduction * _visualUnitsPerPixel;
             }
             visual.localPosition = (_baseVisualPosition ??= visual.localPosition) + offset;
-            if (swimsuitOnLand && _inTown)
+            if (_seatedHd)
+            {
+                // Both cards use the same wheel contact point even on slopes and during jumps.
+                visual.position = _bikeAnchor.position;
+                visual.localScale = Vector3.one * RetailTownResidentSpriteView.KohVisualScale;
+            }
+            else if (swimsuitOnLand && _inTown)
             {
                 // Project the measured sole through the pitched billboard, then reconcile it
                 // with the actual town feet anchor. A local pixel lift alone misses that offset.
@@ -1203,6 +1229,7 @@ namespace AzureDreamsReimagined
             _shownAttack = -1;
             _returnPoseOctant=octant;
             if(PresentReturnPoseFrame(octant)) return;
+            if (PresentSandFrame()) return;
             if (_bathPose)
             {
                 _renderer.sprite = _bathPoseIndex >= 0
@@ -1360,6 +1387,7 @@ namespace AzureDreamsReimagined
             ReleaseHdActionFrames();
             ReleaseReturnPoseFrames();
             ReleaseStrikeFrames();
+            ReleaseSandFrames();
             AssetMode.Changed -= LoadReimaginedLocomotion;
             AssetMode.Changed -= ResetHdKohEquipmentCache;
             StreamedTextures.Ready -= OnHdKohEquipmentStreamReady;

@@ -273,20 +273,19 @@ namespace AzureDreamsReimagined
         private void DrawGeneralStore()
         {
             if (_generalStorePage == GeneralStorePage.Closed) return;
-            DrawHudPanel(new Rect(85, 86, 470, 301));
-            ShopTitle(new Rect(103, 101, 432, 24), T("General Store · Fur", "Loja Geral · Fur"));
+            FlexBegin(T("General Store · Fur", "Loja Geral · Fur"));
             if (_generalStoreConfirm)
             {
                 var item = GeneralStock[_generalStoreStockRows[_generalStoreSelection]];
-                ShopLabel(new Rect(103, 144, 432, 50), _generalStoreFeedback ??
-                    T($"Buy {item.English} for {item.Price} G?", $"Comprar {item.Portuguese} por {item.Price} G?"));
-                var icon = GeneralStoreIcon(item.Id);
-                if (icon) GUI.DrawTexture(new Rect(103, 190, 32, 32), icon, ScaleMode.ScaleToFit);
-                string description = GeneralStoreDescription(item.Id);
-                if (!string.IsNullOrEmpty(description))
-                    ShopLabel(new Rect(145, 184, 390, 93), description, _messageStyle);
-                if (ShopButton(new Rect(103, 284, 215, 26), WithInteractHint("Confirm", "Confirmar"))) BuyGeneralStoreItem();
-                if (ShopBackButton(new Rect(320, 284, 215, 26))) BackFromGeneralStore();
+                FlexText(_generalStoreFeedback ??
+                    T($"Buy {item.English} for {item.Price} G?", $"Comprar {item.Portuguese} por {item.Price} G?"), _bodyStyle);
+                FlexText(GeneralStoreDescription(item.Id), icon: GeneralStoreIcon(item.Id));
+                FlexPair(0, WithInteractHint("Confirm", "Confirmar"), FlexBack, null);
+                switch (FlexShow(ShopWindowX, ShopWindowWidth))
+                {
+                    case 0: BuyGeneralStoreItem(); break;
+                    case FlexBack: BackFromGeneralStore(); break;
+                }
                 return;
             }
             string prompt = _generalStorePage switch
@@ -296,12 +295,11 @@ namespace AzureDreamsReimagined
                 _ => GeneralStoreOptionCount == 0 ? T("You haven't bought anything yet.", "Você ainda não comprou nenhum item.") :
                     T("Your purchases", "Suas compras")
             };
-            ShopLabel(new Rect(103, 144, 432, 48), _generalStoreFeedback ?? prompt);
+            FlexText(_generalStoreFeedback ?? prompt);
             int first = _generalStoreSelection / GeneralStoreRows * GeneralStoreRows;
             int count = GeneralStoreOptionCount;
             for (int i = first; i < Mathf.Min(first + GeneralStoreRows, count); i++)
             {
-                var row = new Rect(103, 211 + (i - first) * 26, 432, 24);
                 string label;
                 Texture2D rowIcon = null;
                 if (_generalStorePage == GeneralStorePage.Services)
@@ -313,20 +311,18 @@ namespace AzureDreamsReimagined
                     rowIcon = GeneralStoreIcon(item.Id);
                     label = T(item.English, item.Portuguese) + (buying ? $"   {item.Price} G" : $"   ×{GeneralStoreOwned(item.Id)}");
                 }
-                bool clicked = ShopButton(row, i == _generalStoreSelection ? "› " + label : label);
-                if (rowIcon) GUI.DrawTexture(new Rect(row.x + 6f, row.y + 3f, 18f, 18f), rowIcon, ScaleMode.ScaleToFit);
-                if (clicked)
-                {
-                    _generalStoreSelection = i;
-                    ChooseGeneralStoreRow(i);
-                    break;
-                }
+                FlexButton(i, label, i == _generalStoreSelection, rowIcon);
             }
-            if (first > 0 && ShopArrowButton(new Rect(103, 350, 110, 26), true))
-                _generalStoreSelection = first - GeneralStoreRows;
-            if (first + GeneralStoreRows < count && ShopArrowButton(new Rect(218, 350, 110, 26), false))
-                _generalStoreSelection = first + GeneralStoreRows;
-            if (ShopBackButton(new Rect(416, 350, 119, 26))) BackFromGeneralStore();
+            FlexFooter(first > 0, first + GeneralStoreRows < count);
+            int picked = FlexShow(ShopWindowX, ShopWindowWidth);
+            switch (picked)
+            {
+                case -1: break;
+                case FlexPrevious: _generalStoreSelection = first - GeneralStoreRows; break;
+                case FlexNext: _generalStoreSelection = first + GeneralStoreRows; break;
+                case FlexBack: BackFromGeneralStore(); break;
+                default: _generalStoreSelection = picked; ChooseGeneralStoreRow(picked); break;
+            }
         }
     }
 }

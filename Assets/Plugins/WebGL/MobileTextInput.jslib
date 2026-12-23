@@ -11,5 +11,15 @@ mergeInto(LibraryManager.library, {
     var buffer = _malloc(size);
     stringToUTF8(result, buffer, size);
     return buffer;
+  },
+
+  // Copies text (seed codes). Where the browser refuses, its own box shows the text already selected to be copied.
+  Azure_CopyText: function (textPtr, titlePtr) {
+    var text = UTF8ToString(textPtr), title = UTF8ToString(titlePtr);
+    var show = function () { window.prompt(title, text); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(show);
+      else show();
+    } catch (_) { show(); }
   }
 });

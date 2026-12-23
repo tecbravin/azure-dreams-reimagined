@@ -26,6 +26,7 @@ function writeChanged(file, content, undo) {
 
 function deduplicate(source, output, files, undo) {
     const canonicalByHash = new Map();
+    let remaining = 8 * 1024 * 1024; // Bound retained PNG data per group.
     const aliases = new Map();
     let saved = 0;
     for (const file of [...new Set(files)].sort()) {
@@ -34,12 +35,14 @@ function deduplicate(source, output, files, undo) {
         if (original.length > 0) {
             const hash = createHash('sha256').update(original).digest('hex');
             const canonical = canonicalByHash.get(hash);
-            if (canonical && original.equals(fs.readFileSync(path.join(source, canonical)))) {
-                aliases.set(file, canonical);
+            if (canonical && original.equals(canonical.bytes ?? fs.readFileSync(path.join(source, canonical.file)))) {
+                aliases.set(file, canonical.file);
                 saved += original.length;
                 continue;
             }
-            canonicalByHash.set(hash, file);
+            const bytes = original.length <= remaining ? original : null;
+            if (bytes) remaining -= bytes.length;
+            canonicalByHash.set(hash, { file, bytes });
         }
         fs.mkdirSync(path.dirname(outputPath), { recursive: true });
         writeChanged(outputPath, original, undo);

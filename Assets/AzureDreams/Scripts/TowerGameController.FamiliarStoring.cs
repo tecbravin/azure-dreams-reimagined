@@ -32,7 +32,7 @@ namespace AzureDreamsReimagined
                 if (!koh || !familiar) yield break;
                 // store_recalled_familiar.c calls play_sound_if_enabled(0x704),
                 // after update_familiar_deployment_change.c's initial 16-tick wait.
-                PlayRetailSound(RetailSfx.Summon);
+                PlayRetailSound(RetailSfx.Summon, at: familiar.transform.position);
                 var frames = FamiliarLightFrames();
                 SpriteRenderer light = null;
                 if (frames != null && frames.Length > 0)

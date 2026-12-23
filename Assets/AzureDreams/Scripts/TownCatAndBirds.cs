@@ -50,6 +50,10 @@ namespace AzureDreamsReimagined
         private Vector3 _pounceFrom, _pounceTo, _retreatTo;
         private Bird _prey;
         private Transform _player;
+        private const float NoticeDistance = 6f, ForgetDistance = 9f;
+        private Action<string, Vector3> _sound; // clip in Sfx/Critters, where it happens
+        private bool _noticed;
+        private float _nextMeow, _nextWings;
 
         private void OnEnable()
         {
@@ -59,12 +63,13 @@ namespace AzureDreamsReimagined
 
         private void OnDisable() => AssetMode.Changed -= RefreshFrames;
 
-        public static TownCatAndBirds Create(Transform parent, Vector3 tree, Func<Vector3, float> ground, Transform player)
+        public static TownCatAndBirds Create(Transform parent, Vector3 tree, Func<Vector3, float> ground, Transform player,
+            Action<string, Vector3> sound = null)
         {
             var go = new GameObject("Town cat and birds");
             go.transform.SetParent(parent, false);
             var view = go.AddComponent<TownCatAndBirds>();
-            view._tree = tree; view._ground = ground; view._player = player;
+            view._tree = tree; view._ground = ground; view._player = player; view._sound = sound;
             return view.Build() ? view : null;
         }
 
@@ -178,6 +183,19 @@ namespace AzureDreamsReimagined
         {
             foreach (var bird in _birds) TickBird(bird);
             TickCat();
+            NoticeKoh();
+        }
+
+        /// <summary>One meow when Koh walks up to the cat; again only after he has gone away and come back.</summary>
+        private void NoticeKoh()
+        {
+            if (!_player) return;
+            float distance = Flat(_player.position - _cat.position).magnitude;
+            if (distance > ForgetDistance) _noticed = false;
+            if (_noticed || distance > NoticeDistance || Time.time < _nextMeow || _state == CatState.Pounce) return;
+            _noticed = true;
+            _nextMeow = Time.time + 12f;
+            _sound?.Invoke("Meow" + Random.Range(1, 4), _cat.position);
         }
 
         private bool Scared(Bird bird)
@@ -197,6 +215,7 @@ namespace AzureDreamsReimagined
                 if (Scared(bird))
                 {
                     bird.flying = true; bird.perched = false;
+                    if (now >= _nextWings) { _nextWings = now + .5f; _sound?.Invoke("Wings", position); } // one for the whole flock
                     bird.perchUntil = now + Random.Range(5f, 8f);
                     var away = Flat(position - (_cat ? _cat.position : _tree));
                     if (away.sqrMagnitude < .01f) away = Vector3.right;
@@ -263,7 +282,8 @@ namespace AzureDreamsReimagined
                     if (_prey == null || _prey.flying) { _state = CatState.Retreat; _retreatTo = Ground(_tree + new Vector3(4.5f, 0f, 3.2f)); break; }
                     var toPrey = Flat(_prey.root.position - position);
                     Face(toPrey);
-                    if (toPrey.magnitude < 2.1f) { _state = CatState.Crouch; _stateUntil = now + Random.Range(.9f, 1.5f); break; }
+                    if (toPrey.magnitude < 2.1f) { _state = CatState.Crouch; _stateUntil = now + Random.Range(.9f, 1.5f);
+                        _sound?.Invoke("Growl", position); break; }
                     _catRenderer.sprite = _catFrames[(int)(now * 4.5f) % 3];
                     _cat.position = Ground(position + toPrey.normalized * .75f * dt);
                     break;
@@ -273,6 +293,7 @@ namespace AzureDreamsReimagined
                     if (now >= _stateUntil && _prey != null && !_prey.flying)
                     {
                         _state = CatState.Pounce; _pounceT = 0f;
+                        _sound?.Invoke("Pounce", position);
                         _pounceFrom = position; _pounceTo = Ground(_prey.root.position);
                     }
                     else if (_prey == null || _prey.flying) { _state = CatState.Sit; _stateUntil = now + 1f; }

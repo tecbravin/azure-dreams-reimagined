@@ -44,21 +44,30 @@ namespace AzureDreamsReimagined
         private void DrawStyleChoice(float width, float height)
         {
             GUI.DrawTexture(new Rect(0, 0, width, height), Texture2D.blackTexture);
-            var panel = new Rect((width - 520f) * .5f, (height - 250f) * .5f, 520f, 250f);
-            DrawDialogueFrame(panel);
-            DrawInventoryText(new Rect(panel.x + 20f, panel.y + 18f, panel.width - 40f, 28f),
-                T("Choose the game style", "Escolha o estilo do jogo"), _bodyStyle);
-            DrawInventoryParagraph(new Rect(panel.x + 20f, panel.y + 50f, panel.width - 40f, 50f),
-                T("You can change it later in Settings > Game style.",
-                  "Você pode mudar depois em Configurações > Estilo do jogo."), 2);
+            // Measured: the texts differ in five languages and are larger on phones.
+            string title = T("Choose the game style", "Escolha o estilo do jogo");
+            string note = T("You can change it later in Settings > Game style.",
+                "Você pode mudar depois em Configurações > Estilo do jogo.");
+            string redesigned = T("Redrawn high-definition art and new music.", "Arte redesenhada em alta definição e músicas novas.");
+            string classic = T("The original PlayStation graphics and music.", "Os gráficos e as músicas originais do PlayStation.");
+            float panelWidth = Mathf.Min(560f, width - 24f), inner = panelWidth - 40f, column = (inner - 12f) * .5f;
+            var text = InventoryFitStyle(_messageStyle, Mathf.Max(MinTextSize, _messageStyle.fontSize), true);
+            float noteHeight = CachedTextHeight(text, note, inner) + 4f;
+            float detail = Mathf.Max(CachedTextHeight(text, redesigned, column), CachedTextHeight(text, classic, column)) + 4f;
+            float panelHeight = 18f + 30f + 6f + noteHeight + 10f + 44f + 8f + detail + 18f;
+            var panel = new Rect((width - panelWidth) * .5f, (height - panelHeight) * .5f, panelWidth, panelHeight);
+            DrawDialogueFrame(panel, pageCorner: false);
+            float y = panel.y + 18f;
+            DrawInventoryFittedText(new Rect(panel.x + 20f, y, inner, 30f), title, _bodyStyle);
+            y += 36f;
+            DrawInventoryText(new Rect(panel.x + 20f, y, inner, noteHeight), note, text);
+            y += noteHeight + 10f;
             for (int i = 0; i < 2; i++)
             {
-                var button = new Rect(panel.x + 20f + i * 245f, panel.y + 108f, 235f, 44f);
+                var button = new Rect(panel.x + 20f + i * (column + 12f), y, column, 44f);
                 string label = i == 0 ? AssetModeLabel(ArtStyle.Reimagined) : AssetModeLabel(ArtStyle.Classic);
                 if (DrawInventoryFittedButton(button, label, _styleChoice == i)) { _styleChoice = i; ChooseStyle(i); return; }
-                DrawInventoryParagraph(new Rect(button.x, button.yMax + 6f, button.width, 70f), i == 0
-                    ? T("Redrawn high-definition art and new music.", "Arte redesenhada em alta definição e músicas novas.")
-                    : T("The original PlayStation graphics and music.", "Os gráficos e as músicas originais do PlayStation."), 3);
+                DrawInventoryText(new Rect(button.x, button.yMax + 8f, column, detail), i == 0 ? redesigned : classic, text);
             }
         }
     }

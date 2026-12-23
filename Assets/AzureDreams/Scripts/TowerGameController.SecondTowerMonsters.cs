@@ -19,7 +19,7 @@ namespace AzureDreamsReimagined
             (MonsterSpecies)actor.Species is MonsterSpecies.KILLER or MonsterSpecies.MAXIMUM or MonsterSpecies.DRAGON;
 
         private bool CanBeHunted(CreatureState prey, ActorRecord hunter) =>
-            prey.Actor != hunter && prey.Health > 0 && prey.Actor.Hp > 0 && prey.Actor.Species is >= 1 and <= 47 &&
+            prey.Actor != hunter && prey.Health > 0 && prey.Actor.Hp > 0 && (prey.Actor.Species is >= 1 and <= 47 || IsGuestMonster(prey.Actor.Species)) &&
             prey.Actor != _landingMonster && !IsSubmerged(prey.Actor) && !IsInvisible(prey.Actor) &&
             !_manoevaDisguised.ContainsKey(prey.Actor) &&
             // Second tower: hunters leave their own kind alone (owner, 2026-12-18).
@@ -51,9 +51,8 @@ namespace AzureDreamsReimagined
         private int WildSpell(ActorRecord actor)
         {
             if (BossSpell(actor) is var own && own > 0) return own;
-            var profile = UnitProfile(actor.Species);
-            int native = profile?.nativeSpellId ?? 0;
-            return SpellForElement(native > 0 || !InSecondTower ? native : profile?.hiddenSpellId ?? 0, UnitElement(actor));
+            int native = SpeciesSpell(actor.Species);
+            return SpellForElement(native > 0 || !InSecondTower ? native : SpeciesHiddenSpell(actor.Species), WildSpellElement(actor));
         }
 
         // ability_eligibility.c: actor flags14 bit0x10000 latches this 1/4 gate once.

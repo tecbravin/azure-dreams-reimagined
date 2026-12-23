@@ -124,6 +124,12 @@ namespace AzureDreamsReimagined
                 entrance = RetailTowerFloor.GuyArenaEntrance;
                 exit = RetailTowerFloor.GuyArenaElevator;
             }
+            else if (floorNumber == 1 && SeedRules.Active.Is(SeedOption.Survival))
+            {
+                retail = RetailTowerFloor.CreateSurvivalHall();
+                entrance = RetailTowerFloor.SurvivalEntrance;
+                exit = RetailTowerFloor.SurvivalElevator;
+            }
             else if (floorNumber == 1)
             {
                 retail = RetailTowerFloor.CreateFixed(FirstFloorLayouts[new CoreRng(unchecked((uint)seed)).Next() & 3], false);
@@ -136,9 +142,10 @@ namespace AzureDreamsReimagined
             else
             {
                 // Floor 31 carries the Beldo vision record, which disables the den room (dungeon_floor_flags).
-                bool largerFloor = floorNumber >= TowerGameController.SecondTowerFirstFloor &&
+                bool singleRoom = SeedRules.Active.Is(SeedOption.SingleRooms); // one room of the whole ordinary map
+                bool largerFloor = !singleRoom && floorNumber >= TowerGameController.SecondTowerFirstFloor &&
                     new System.Random(seed ^ (floorNumber * 7919) ^ 0x351A).Next(100) < 15;
-                retail = RetailTowerFloor.CreateRandom(floorNumber, seed, floorNumber == 31, largerFloor);
+                retail = RetailTowerFloor.CreateRandom(floorNumber, seed, floorNumber == 31, largerFloor, singleRoom);
                 entrance = exit = default;
                 if (retail != null && !PickRetailStairs(retail, seed, out entrance, out exit)) retail = null;
                 // place_random_floor_elevators: the elevator cell sits one height step (0x20) below the floor.

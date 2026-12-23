@@ -40,6 +40,7 @@ namespace AzureDreamsReimagined
             (ItemKind.Wand, 7, 300, 10),     // Stream Wand
             (ItemKind.Wand, 8, 300, 10),     // Gulf Wand (Gulfwind)
             (ItemKind.Shield, 4, 200, 10),   // Copper Shield
+            (ItemKind.Shield, SpikeShield, 300, 10), // Spike Shield (owner, 2026-12-22)
             (ItemKind.Sword, 14, 0, 10),     // Troll Hammer: twice resale (StockOffer)
             (ItemKind.Sword, 13, 0, 15),     // Troll Sword: twice resale (StockOffer)
             (ItemKind.Sword, 4, 300, 20),    // Steel Sword
@@ -76,20 +77,23 @@ namespace AzureDreamsReimagined
                 TownSaveVariables.Save();
             }
             _barryStockRows.Clear();
+            bool all = Seed.Is(SeedOption.FullBlacksmith);
             for (int i = 0; i < BarryStock.Length; i++)
             {
                 // Bundled Herbs come from Roost's field: sold only once his first quest (the Blume) is done.
                 if (BarryStock[i].Kind == ItemKind.Herb && BarryStock[i].Subtype == BundledHerbsSubtype &&
                     TownSaveVariables.GetInt(RoostQuestKey) < 1) continue;
                 string flag = BarryStock[i].Floor switch { 10 => BarryFloor10Stock, 15 => BarryFloor15Stock, 20 => BarryFloor20Stock, 25 => BarryFloor25Stock, _ => null };
-                if (flag == null || TownSaveVariables.GetBool(flag)) _barryStockRows.Add(i);
+                if (flag == null || TownSaveVariables.GetBool(flag) ||
+                    all && BarryStock[i].Kind is ItemKind.Sword or ItemKind.Shield) _barryStockRows.Add(i);
             }
+            if (all) for (int i = 0; i < FullBlacksmithStock.Length; i++) _barryStockRows.Add(BarryStock.Length + i);
         }
 
         // Base resale values indexed by retail subtype. Zero denotes a weapon Barry will not buy.
         private static readonly int[] BarrySwordValues = { 0, 1000, 50, 100, 150, 400, 400, 400, 800, 10000, 10000, 0, 0, 1000, 1000, 4000, 50 };
         private static readonly int[] BarryWandValues = { 0, 10, 5000, 1000, 100, 1000, 150, 150, 150, 500, 150 };
-        private static readonly int[] BarryShieldValues = { 0, 50, 30, 1000, 100, 150, 300, 1500, 600, 600, 600, 600, 0, 1000, 2000 };
+        private static readonly int[] BarryShieldValues = { 0, 50, 30, 1000, 100, 150, 300, 1500, 600, 600, 600, 600, 0, 1000, 2000, 300 };
 
         private readonly List<(int Index, DungeonItemEntry Item, int Price)> _barryOffers = new();
         private BarryShopPage _barryPage;
@@ -220,7 +224,8 @@ namespace AzureDreamsReimagined
         private (byte Kind, byte Subtype, int Price) StockOffer(int index)
         {
             if (_hospitalHerbShop) return ShopMedicinalHerb;
-            var offer = BarryStock[_barryStockRows[index]];
+            var offer = BarryOffer(_barryStockRows[index]);
+            if (_barryStockRows[index] >= BarryStock.Length) return (offer.Kind, offer.Subtype, FullBlacksmithPrice(offer.Kind, offer.Subtype));
             int price = offer.Kind == ItemKind.Sword && offer.Subtype is 13 or 14 or 15
                 ? BarrySwordValues[offer.Subtype] * 2 : offer.Price;
             return (offer.Kind, offer.Subtype, price);
@@ -231,7 +236,7 @@ namespace AzureDreamsReimagined
             var stock = StockOffer(index);
             if (stock.Kind == ItemKind.Herb)
                 return new DungeonItemEntry(stock.Subtype, stock.Kind, (sbyte)(stock.Subtype == BundledHerbsSubtype ? 100 : 20), 0);
-            return ItemSystem.CreateFloorItem(stock.Subtype, stock.Kind, 0);
+            return CreateSeedItem(stock.Kind, stock.Subtype, 0);
         }
 
         private void TradeWithBarry()
@@ -276,17 +281,34 @@ namespace AzureDreamsReimagined
             if (buying && _hospitalHerbShop) CherrlMedicineHandoff();
         }
 
+        private const float ShopWindowX = 50f, ShopWindowWidth = 540f;
+
+        private string BarryShopTitle() => _wreathItemSale ? T("Wreath - Sell Items", "Wreath - Vender Itens") :
+            _hospitalHerbShop ? T("Hospital - Hush", "Hospital - Hush") : T("Blacksmith - Barry", "Ferraria - Barry");
+
+        private void PickBarryRow(int picked, int first)
+        {
+            switch (picked)
+            {
+                case -1: break;
+                case FlexPrevious: _barrySelection = first - BarryRowsPerPage; break;
+                case FlexNext: _barrySelection = first + BarryRowsPerPage; break;
+                case FlexBack: BackFromBarryShop(); break;
+                default: ChooseBarryOption(picked); break;
+            }
+        }
+
         private void DrawBarryShop()
         {
             if (_barryPage == BarryShopPage.Closed) return;
-            DrawHudPanel(new Rect(85, 86, 470, 301));
-            ShopTitle(new Rect(103, 101, 432, 24), _wreathItemSale ? T("Wreath - Sell Items", "Wreath - Vender Itens") : _hospitalHerbShop ? T("Hospital - Hush", "Hospital - Hush") : T("Blacksmith - Barry", "Ferraria - Barry"));
             if (_barryPage == BarryShopPage.Temper) { DrawBarryTemper(); return; }
 
+            FlexBegin(BarryShopTitle());
             if (_barryPage == BarryShopPage.Farewell)
             {
-                ShopDialogue(new Rect(103, 139, 432, 50), T("Then good-bye.", "Então, até logo."), _messageStyle);
-                if (ShopButton(new Rect(103, 212, 432, 26), WithInteractHint("Continue", "Continuar"))) ChooseBarryOption(0);
+                FlexText(T("Then good-bye.", "Então, até logo."));
+                FlexButton(0, WithInteractHint("Continue", "Continuar"));
+                if (FlexShow(ShopWindowX, ShopWindowWidth) == 0) ChooseBarryOption(0);
                 return;
             }
 
@@ -296,16 +318,17 @@ namespace AzureDreamsReimagined
                 var item = buying ? BarryStockItem(_barrySelection) : _barryOffers[_barrySelection].Item;
                 int price = buying ? StockOffer(_barrySelection).Price : _barryOffers[_barrySelection].Price;
                 string action = buying ? T("Buy", "Comprar") : T("Sell", "Vender");
-                var confirmation = new Rect(103, 139, 432, 52);
-                if (_barryFeedback == null) confirmation = DrawEquipmentCurseIcon(confirmation, item);
                 string offer = _hospitalHerbShop ? $"{action} {InventoryItemName(item)} ({price}G)?" :
                     buying ? T($"That’ll be {price}G.", $"São {price}G.") : T($"How about {price}G?", $"Que tal {price}G?");
-                ShopLabel(confirmation, _barryFeedback ?? offer);
-                string accept = _hospitalHerbShop ? WithInteractHint("Confirm", "Confirmar") :
-                    buying ? T("I’ll buy.", "Vou comprar.") : T("I’ll sell.", "Vou vender.");
-                string decline = _hospitalHerbShop ? T("Back", "Voltar") : T("My mistake.", "Foi engano meu.");
-                if (ShopButton(new Rect(103, 212, 215, 26), accept)) TradeWithBarry();
-                if (ShopButton(new Rect(320, 212, 215, 26), decline)) BackFromBarryShop();
+                FlexText(_barryFeedback ?? offer, cursed: _barryFeedback == null ? item : null);
+                FlexPair(0, _hospitalHerbShop ? WithInteractHint("Confirm", "Confirmar") :
+                        buying ? T("I’ll buy.", "Vou comprar.") : T("I’ll sell.", "Vou vender."),
+                    FlexBack, _hospitalHerbShop ? T("Back", "Voltar") : T("My mistake.", "Foi engano meu."));
+                switch (FlexShow(ShopWindowX, ShopWindowWidth))
+                {
+                    case 0: TradeWithBarry(); break;
+                    case FlexBack: BackFromBarryShop(); break;
+                }
                 return;
             }
 
@@ -324,22 +347,15 @@ namespace AzureDreamsReimagined
                 : _barryOffers.Count > 0 ? T("Thanks to the tower, I’ve got many buyers.  I’m very thankful that you’ll sell.\nWhat are you willing to sell?",
                     "Graças à torre, tenho muitos compradores. Fico muito grato por você querer vender.\nO que você está disposto a vender?")
                 : T("You have no unequipped gear I can buy.", "Você não tem equipamento desequipado que eu possa comprar.");
-            ShopDialogue(new Rect(103, 128, 432, 82), _barryFeedback ?? prompt, _messageStyle);
+            FlexText(_barryFeedback ?? prompt);
             int first = _barrySelection / BarryRowsPerPage * BarryRowsPerPage;
             for (int i = first; i < Mathf.Min(first + BarryRowsPerPage, BarryOptionCount); i++)
-            {
-                string label = services != null ? services[i] : buying
+                FlexButton(i, services != null ? services[i] : buying
                     ? $"{InventoryItemName(BarryStockItem(i))}   {StockOffer(i).Price}G"
-                    : $"{InventoryItemName(_barryOffers[i].Item)}   {_barryOffers[i].Price}G";
-                var row = new Rect(103, 212 + (i - first) * 26, 432, 24);
-                if (services == null && !buying) row = DrawEquipmentCurseIcon(row, _barryOffers[i].Item);
-                if (ShopButton(row, i == _barrySelection ? "> " + label : label))
-                { ChooseBarryOption(i); break; }
-            }
-            if (_barryConfirm || _barryPage == BarryShopPage.Closed) return;
-            if (first > 0 && ShopArrowButton(new Rect(103, 350, 110, 26), true)) _barrySelection = first - BarryRowsPerPage;
-            if (first + BarryRowsPerPage < BarryOptionCount && ShopArrowButton(new Rect(218, 350, 110, 26), false)) _barrySelection = first + BarryRowsPerPage;
-            if (ShopBackButton(new Rect(416, 350, 119, 26))) BackFromBarryShop();
+                    : $"{InventoryItemName(_barryOffers[i].Item)}   {_barryOffers[i].Price}G", i == _barrySelection,
+                    cursed: services == null && !buying ? _barryOffers[i].Item : null);
+            FlexFooter(first > 0, first + BarryRowsPerPage < BarryOptionCount);
+            PickBarryRow(FlexShow(ShopWindowX, ShopWindowWidth), first);
         }
     }
 }

@@ -12,7 +12,7 @@ namespace AzureDreamsReimagined
         // Hand position (renderer-local units) for the raised arm, per HD pose group of the magic frames (/15): 0 front, 1..3 turning, 4 back.
         private static readonly Vector2[] DreaminHand =
         {
-            new(0.195f, 0.413f), new(0.213f, 0.435f), new(0.209f, 0.425f), new(0.213f, 0.435f), new(0.178f, 0.413f)
+            new(0.165f, 0.464f), new(0.162f, 0.457f), new(0.173f, 0.460f), new(0.171f, 0.448f), new(0.184f, 0.466f)
         };
         private const float WatchSwingDegrees = 38f, WatchSwings = 2.5f;
         private static Sprite s_watchSprite;

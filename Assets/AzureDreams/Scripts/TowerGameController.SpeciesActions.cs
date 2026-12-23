@@ -24,7 +24,9 @@ namespace AzureDreamsReimagined
         // como comando no menu da coleira.
         private static bool HasSpeciesCommand(ActorRecord actor) =>
             actor != null && (IsDirectionalSpecies(actor) || (MonsterSpecies)actor.Species is
-                MonsterSpecies.U_BOAT or MonsterSpecies.MANOEVA or MonsterSpecies.BALOON or MonsterSpecies.STEALTH);
+                MonsterSpecies.U_BOAT or MonsterSpecies.MANOEVA or MonsterSpecies.BALOON or MonsterSpecies.STEALTH or
+                MonsterSpecies.MADILLON or MonsterSpecies.KING_MADILLON or MonsterSpecies.METURTLE or MonsterSpecies.DEMOROID or
+                MonsterSpecies.GECOLA or MonsterSpecies.HEELAN or MonsterSpecies.HOLIP);
 
         private string SpeciesCommandLabel(ActorRecord actor) => (MonsterSpecies)actor.Species switch
         {
@@ -33,6 +35,20 @@ namespace AzureDreamsReimagined
             MonsterSpecies.GLACIER => T("Ice Boulder", "Bloco de gelo"),
             MonsterSpecies.BLUME => T("Brainwash", "Lavagem cerebral"),
             MonsterSpecies.DREAMIN => T("Hypnosis", "Hipnose"),
+            MonsterSpecies.HOWHOOT => T("Evil Eye", "Mau-olhado"),
+            MonsterSpecies.BOWDER or MonsterSpecies.GUNDAGAL or MonsterSpecies.LEOSTAR => T("Flame Rush", "Investida flamejante"),
+            MonsterSpecies.MADILLON or MonsterSpecies.KING_MADILLON => T("Curl Up", "Enrolar"),
+            MonsterSpecies.METURTLE => T("Hide in Shell", "Entrar no casco"),
+            MonsterSpecies.HOLIP => T("Mega Flash", "Mega Flash"),
+            MonsterSpecies.DYNAMON => T("Tumna", "Tumna"),
+            MonsterSpecies.HOOTKUN => T("Crazy Glance", "Olhar maluco"),
+            MonsterSpecies.LOUIE => T("Death Vacuum", "Vácuo da morte"),
+            MonsterSpecies.GONPHANTO => T("Capture", "Capturar"),
+            MonsterSpecies.HEELAN => T("Gold Storm", "Tempestade dourada"),
+            MonsterSpecies.GECOLA => T("Self-Destruct", "Autodestruição"),
+            MonsterSpecies.DEMOROID => T("Boing-Boing Dance", "Dança Boing-Boing"),
+            MonsterSpecies.BLOODY => T("Bloodsucking", "Sugar sangue"),
+            MonsterSpecies.CAPRAN => T("Goo / Bloodsucking", "Gosma / Sugar sangue"), // by distance
             MonsterSpecies.ZU => T("Bark", "Latir"),
             MonsterSpecies.MANDARA => T("Spin", "Girar alvo"),
             MonsterSpecies.NOISE => T("Seal Magic", "Selar magia"),
@@ -123,16 +139,17 @@ namespace AzureDreamsReimagined
         // do andar, reaproveitando o mesmo teletransporte das armadilhas de warp.
         private bool TryGarudaAbduct(ActorRecord actor, Vector2Int cell)
         {
+            if (IsHeldByVine(actor)) return false;
             ActorRecord target = null;
             Vector2Int targetCell = default;
-            if (_familiar && _familiarActor.Hp > 0 && !HasTalent(_familiarActor, 0x00020000) &&
+            if (_familiar && _familiarActor.Hp > 0 && !IsCaptured(_familiarActor) && !HasTalent(_familiarActor, AbductProofTalents) &&
                 Mathf.Abs(TowerTileHeight(cell) - TowerTileHeight(_familiarCell)) <= HeightRiseLimit &&
                 !IsSubmerged(_familiarActor) && SpeciesDistance(cell, _familiarCell) == 1)
             {
                 target = _familiarActor;
                 targetCell = _familiarCell;
             }
-            else if (_blueCollarAlly?.View && _blueCollarAlly.Actor.Hp > 0 && !HasTalent(_blueCollarAlly.Actor, 0x00020000) &&
+            else if (_blueCollarAlly?.View && _blueCollarAlly.Actor.Hp > 0 && !IsCaptured(_blueCollarAlly.Actor) && !HasTalent(_blueCollarAlly.Actor, AbductProofTalents) &&
                      Mathf.Abs(TowerTileHeight(cell) - TowerTileHeight(_blueCollarAlly.Cell)) <= HeightRiseLimit && !IsSubmerged(_blueCollarAlly.Actor) &&
                      SpeciesDistance(cell, _blueCollarAlly.Cell) == 1)
             {
@@ -140,7 +157,7 @@ namespace AzureDreamsReimagined
                 targetCell = _blueCollarAlly.Cell;
             }
             // Clay Halo 3.2, Kid/Dragon Abduct-proof; native talent bit in unit_progression.
-            if (target == null || HasTalent(target, 0x00020000)) return false;
+            if (target == null || HasTalent(target, AbductProofTalents)) return false;
             if (!QueueGarudaAbduction(actor, target, cell, targetCell)) return false;
             var name = TowerCombatName(actor);
             var familiarName = TowerCombatName(target);
@@ -172,7 +189,7 @@ namespace AzureDreamsReimagined
             {
                 int enemy = CreatureAt(target);
                 if (enemy >= 0 && _creatures[enemy].Actor != actor &&
-                    _creatures[enemy].Actor.Species is >= 1 and <= 45 &&
+                    IsTowerMonster(_creatures[enemy].Actor.Species) &&
                     _creatures[enemy].Actor.Species != (byte)MonsterSpecies.MANOEVA)
                 {
                     _manoevaDisguised[actor] = false;
@@ -210,7 +227,7 @@ namespace AzureDreamsReimagined
             if (item == null) return false;
             _viperCarriedEgg[actor] = item;
             if (_itemMarkers.Remove(cell, out var view) && view) RemoveGenerated(view);
-            PlayRetailSound(RetailSfx.Pickup);
+            PlayRetailSound(RetailSfx.Pickup, at: CellPosition(cell));
             AddSpeciesMessage(T($"{TowerCombatName(actor)} picked up the egg!",
                 $"{TowerCombatName(actor)} pegou o ovo!"));
             return true;
@@ -468,6 +485,14 @@ namespace AzureDreamsReimagined
             ResetBossAbilities();
             _manoevaDisguised.Clear();
             _berserkActors.Clear();
+            _curledActors.Clear();
+            _coveringActors.Clear();
+            _jinxedActors.Clear();
+            _drainedActors.Clear();
+            _boingEvasion.Clear();
+            _rage.Clear();
+            _hardback.Clear();
+            _pendingDrain.Clear();
             _monsterMirrors.Clear();
             _huntedThisPhase.Clear();
             _invisibleActors.Clear();

@@ -56,6 +56,22 @@ namespace AzureDreamsReimagined
         }
         private bool _hasSpeed, _hasWalking, _hasRunning, _billboard, _initialized;
         public bool IsMoving { get; private set; }
+
+        // Keep the gait through short turn boundaries without extending the actual movement.
+        private float _lastPartyStep = -1f;
+        private float _partyStrideStart;
+        internal bool PartyWalking => Time.time - _lastPartyStep < .085f;
+        internal float PartyStride => Mathf.Repeat((Time.time - _partyStrideStart) / .55f, 1f);
+
+        internal void PresentPartyStep(Vector3 direction, float progress, bool moving)
+        {
+            if (moving)
+            {
+                if (!PartyWalking) _partyStrideStart = Time.time;
+                _lastPartyStep = Time.time;
+            }
+            Present(direction, progress, moving);
+        }
         public bool IsRunningNow { get; private set; }
 
         public void UseRetailTownSprite(RetailTownResidentSpriteView view) => _retailTownSprite = view;

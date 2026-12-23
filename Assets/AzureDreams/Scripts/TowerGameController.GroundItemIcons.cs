@@ -22,8 +22,11 @@ namespace AzureDreamsReimagined
             public readonly Sprite OriginalSprite;
             public readonly MeshRenderer Placeholder;
 
-            public GroundItemIconView(SpriteRenderer renderer, MeshRenderer placeholder)
+            private readonly float _redesignedScale;
+
+            public GroundItemIconView(SpriteRenderer renderer, MeshRenderer placeholder, float redesignedScale)
             {
+                _redesignedScale = redesignedScale;
                 Renderer = renderer;
                 OriginalSprite = renderer.sprite;
                 Placeholder = placeholder;
@@ -34,7 +37,8 @@ namespace AzureDreamsReimagined
                 if (!Renderer) return;
                 var sprite = icon ? icon : OriginalSprite;
                 if (sprite && Renderer.sprite && sprite != Renderer.sprite)
-                    Renderer.transform.localScale *= SpriteSize(Renderer.sprite) / SpriteSize(sprite);
+                    Renderer.transform.localScale *= SpriteSize(Renderer.sprite) / SpriteSize(sprite) *
+                        (icon ? _redesignedScale : 1f / _redesignedScale);
                 Renderer.sprite = sprite;
                 if (Placeholder) Placeholder.enabled = !sprite;
             }
@@ -111,7 +115,8 @@ namespace AzureDreamsReimagined
                 renderer = visual.AddComponent<SpriteRenderer>();
                 renderer.sortingOrder = GroundItemSortingOrder;
             }
-            var binding = new GroundItemIconView(renderer, placeholder);
+            // Thin and dark, hard to spot on the floor: larger in Redesigned only (rim: Tools/outline_ground_icons.py).
+            var binding = new GroundItemIconView(renderer, placeholder, iconName is "sword" or "troll_sword" or "wand" ? 1.25f : 1f);
             icon.Views.RemoveAll(existing => !existing.Renderer);
             icon.Views.Add(binding);
             if (!AssetMode.IsReimagined) return;
@@ -121,7 +126,7 @@ namespace AzureDreamsReimagined
 
         private void QueueGroundItemIcon(GroundItemIcon icon)
         {
-            if (icon.Queued || icon.Sprite || icon.Views.Count == 0) return;
+            if (icon.Queued || icon.Sprite || icon.Views.Count == 0 || !isActiveAndEnabled) return;
             icon.Queued = true;
             _groundItemIconsToLoad.Enqueue(icon);
             _groundItemIconLoader ??= StartCoroutine(LoadGroundItemIcons());

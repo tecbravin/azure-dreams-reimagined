@@ -32,7 +32,7 @@ namespace AzureDreamsReimagined
 
         private GUIStyle InventoryFitStyle(GUIStyle source,int size,bool wrap)
         {
-            size = Mathf.Max(MinTextSize, size);
+            size = Mathf.Max(LastResortTextSize, size);
             var key=(source,size,wrap);
             if(!_inventoryFitStyles.TryGetValue(key,out var result))
                 _inventoryFitStyles[key]=result=new GUIStyle(source){fontSize=size,wordWrap=wrap,clipping=TextClipping.Clip,alignment=wrap ? TextAnchor.UpperLeft : source.alignment};
@@ -95,6 +95,9 @@ namespace AzureDreamsReimagined
         /// the fit-to-box loops never shrink below it (they clip instead).</summary>
         internal const int MinTextSize=16;
 
+        /// <summary>Only for text that would otherwise lose words: smaller than intended, but whole.</summary>
+        internal const int LastResortTextSize=12;
+
         private GUIStyle InventoryFittedStyle(Rect rect,string value,GUIStyle source)
         {
             value ??= string.Empty;
@@ -107,9 +110,10 @@ namespace AzureDreamsReimagined
             do
             {
                 fitted=InventoryFitStyle(source,size,false);
-                if(size<=MinTextSize)break;
+                if(size<=LastResortTextSize)break;
                 var measured=fitted.CalcSize(_fitMeasureContent);
-                if(measured.x<=rect.width && measured.y<=rect.height)break;
+                // Below the minimum only the width counts: a short row grows around its text (GrowToText).
+                if(measured.x<=rect.width && (measured.y<=rect.height || size<=MinTextSize))break;
                 size--;
             }while(true);
             _inventoryFittedStyles.Add(key, fitted);
@@ -134,7 +138,7 @@ namespace AzureDreamsReimagined
                 fitted=InventoryFitStyle(_messageStyle,size,true);
                 float limit=Mathf.Min(rect.height,Mathf.Max(1f,fitted.lineHeight)*maxLines+fitted.padding.vertical);
                 // Cached: this shrink loop used to re-measure the description on every OnGUI event.
-                if(size<=MinTextSize || CachedTextHeight(fitted,value,rect.width)<=limit+.1f)break;
+                if(size<=LastResortTextSize || CachedTextHeight(fitted,value,rect.width)<=limit+(size<=MinTextSize ? fitted.lineHeight*.5f : .1f))break;
                 size--;
             }while(true);
             rect.height=Mathf.Min(rect.height,Mathf.Max(1f,fitted.lineHeight)*maxLines+fitted.padding.vertical);

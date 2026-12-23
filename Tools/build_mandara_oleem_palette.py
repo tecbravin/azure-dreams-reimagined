@@ -12,11 +12,8 @@ OUTPUT = PROJECT / 'Assets/AzureDreams/Resources/Reimagined/Monsters/HD/Mandara_
 # These three ranges correspond to the red body, gold trim and blue accessories
 # in install_mandara_hd.py. This is an optional remake palette, not a native CLUT.
 REGIONS = ((10, 11, 12, 13, 14), (2, 3, 4, 5, 6, 7, 8), (18, 19, 20, 21, 22, 23, 24))
-BLUE_RAMPS = (
-    ('#d8f6ff', '#91dcff', '#4ab6f5', '#247bd1', '#103f83'),
-    ('#effcff', '#bdeeff', '#7dcff5', '#459dd8', '#2468a6', '#164678', '#0c2b4e'),
-    ('#d7f1ff', '#a3dcff', '#70b9f5', '#4289d2', '#285ba6', '#183a73', '#0b2048'),
-)
+# Body: the blue_fruit icon, by brightness of the red drawing. The trim keeps its gold (the fruit's stem) and the staff its navy.
+BODY = ((0, '#010618'), (25, '#04185c'), (55, '#0836b4'), (90, '#0f5af0'), (130, '#2f8dff'), (175, '#7cc8ff'), (220, '#d8f3ff'), (255, '#ffffff'))
 
 
 def rgb(value):
@@ -42,11 +39,10 @@ def write_png(path, rows):
 
 def build_rows(enemy):
     rows = []
-    for indices, colors in zip(REGIONS, BLUE_RAMPS):
-        native = sorted((luminance(rgb(enemy[i])), rgb(enemy[i])) for i in indices)
-        positions = [native[-1][0] - (native[-1][0] - native[0][0]) * i / (len(colors) - 1)
-                     for i in range(len(colors))]
-        stops = sorted(zip(positions, (tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in colors)))
+    for region, indices in enumerate(REGIONS):
+        stops = ([(level, tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))) for level, h in BODY] if region == 0 else
+                 sorted((luminance(rgb(enemy[i])), rgb(enemy[i])) for i in indices))
+        if region: stops = [(0, (0, 0, 0))] + stops + [(255, (255, 255, 255))]
         row = []
         for level in range(256):
             upper = next((i for i, stop in enumerate(stops) if stop[0] >= level), len(stops) - 1)
@@ -81,7 +77,7 @@ def main():
     (evidence / 'source.json').write_text(json.dumps({
         'species': 39, 'name': 'Mandara', 'variant': 'oleem_blue',
         'sourcePalette': 'Mandara enemy luminance ramps (monster_palettes.json)',
-        'regions': [list(x) for x in REGIONS], 'colorsLightToDark': [list(x) for x in BLUE_RAMPS],
+        'regions': [list(x) for x in REGIONS], 'body': [list(x) for x in BODY],
         'output': str(OUTPUT), 'sha256': hashlib.sha256(OUTPUT.read_bytes()).hexdigest(),
         'dimensions': [256, 4], 'format': 'RGB PNG',
         'note': 'Custom blue remake palette; Oleem is a colour theme requested by the owner, not a native Mandara CLUT.'

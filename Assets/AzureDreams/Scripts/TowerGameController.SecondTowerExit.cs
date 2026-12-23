@@ -17,6 +17,7 @@ namespace AzureDreamsReimagined
         private void OpenFloorElevatorMenu()
         {
             if (BossLocksElevator) { RefuseSealedElevator(); return; }
+            if (RefuseCapturedExit()) return;
             _ascendToSecondTower = false;
             _secondTowerElevatorSelection = 0;
             _checkpointMenu = CheckpointMenu.Ascend;

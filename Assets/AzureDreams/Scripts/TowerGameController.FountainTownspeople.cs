@@ -27,6 +27,8 @@ namespace AzureDreamsReimagined
             foreach(var resident in residents)
             {
                 if(resident.Id == "center_pop" && !fountainBuilt) continue;
+                if (resident.Id == "center_jacof" && (!fountainBuilt ||
+                    !TownRetailScriptFlags.CreatePersistent().IsFlagSet(WindmillQuestCompleteFlag))) continue;
                 if(FindStoryActor(resident.Id)) continue;
                 const float loopRadius=6f; // User: tighten the children's orbit by two tiles.
                 const float kikuAngle=-1.166f;

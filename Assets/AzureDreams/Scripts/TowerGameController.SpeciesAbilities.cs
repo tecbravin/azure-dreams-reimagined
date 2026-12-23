@@ -46,6 +46,7 @@ namespace AzureDreamsReimagined
             var facingCell = from + HeadingStep(CurrentHeading(actor));
             bool facing = target != null && targetCell == facingCell && CanStrike(from, targetCell) && !IsSacredTile(targetCell);
             var toTarget = targetCell - from;
+            if (TryWildLearnedSkill(creature)) return true;
             switch ((MonsterSpecies)actor.Species)
             {
                 case MonsterSpecies.DREAMIN:
@@ -83,6 +84,44 @@ namespace AzureDreamsReimagined
                 case MonsterSpecies.WEADOG:
                     return aware && RollSpeciesAiOnce(actor, 32) && ActorRoomAt(from) >= 0 && AnyPartyFamiliarWithLowMp() &&
                         QueueMeatThrow(actor, view, from, HeadingStep(RoundedHeading(from, kohCell).Heading));
+                case MonsterSpecies.METURTLE:
+                    return TryWildCurlUp(creature, aware, kohCell) || TryWildGroupBoost(creature, target, HardbackSpell);
+                case MonsterSpecies.METALBEE:
+                    return TryWildCutter(creature, aware);
+                case MonsterSpecies.TI_WU:
+                    return TryWildGroupBoost(creature, target, RageSpell);
+                case MonsterSpecies.HOLIP:
+                    return TryWildMegaFlash(creature, target);
+                case MonsterSpecies.DYNAMON:
+                    return TryWildTumna(creature, target, targetCell);
+                case MonsterSpecies.HOOTKUN:
+                    return TryWildGlance(creature, target, targetCell);
+                case MonsterSpecies.HOWHOOT:
+                    return TryWildEvilEye(creature, target, targetCell);
+                case MonsterSpecies.BOWDER:
+                case MonsterSpecies.GUNDAGAL:
+                case MonsterSpecies.LEOSTAR:
+                    return TryWildFlameRush(creature, target, targetCell);
+                case MonsterSpecies.MADILLON:
+                case MonsterSpecies.KING_MADILLON:
+                    return TryWildCurlUp(creature, aware, kohCell);
+                case MonsterSpecies.LOUIE:
+                    return TryWildDeathVacuum(creature, target, targetCell);
+                case MonsterSpecies.GONPHANTO:
+                    return target != null && CanCapture(new SpeciesTarget(target, targetCell)) && TryWildTouch(creature, target, targetCell) &&
+                        QueueCapture(actor, view, targetCell - from, new SpeciesTarget(target, targetCell));
+                case MonsterSpecies.DEMOROID:
+                    return TryWildDance(creature);
+                case MonsterSpecies.HEELAN:
+                    return TryWildGoldStorm(creature);
+                case MonsterSpecies.GECOLA:
+                    return TryWildSelfDestruct(creature);
+                case MonsterSpecies.CAPRAN when target == null || TileDistance(from, targetCell) > 1:
+                    return TryWildGoo(creature, target, targetCell);
+                case MonsterSpecies.CAPRAN:
+                case MonsterSpecies.BLOODY:
+                    return TryWildTouch(creature, target, targetCell) &&
+                        QueueBloodsucking(actor, view, from, targetCell - from, new SpeciesTarget(target, targetCell));
                 default:
                     return false;
             }
@@ -94,7 +133,9 @@ namespace AzureDreamsReimagined
             actor != null && (MonsterSpecies)actor.Species is MonsterSpecies.VOLCANO or MonsterSpecies.GLACIER or
                 MonsterSpecies.BLUME or MonsterSpecies.DREAMIN or MonsterSpecies.ZU or MonsterSpecies.MANDARA or MonsterSpecies.NOISE or
                 MonsterSpecies.CYCLONE or MonsterSpecies.SABER or MonsterSpecies.SNOWMAN or MonsterSpecies.WEADOG or
-                MonsterSpecies.GOLEM or MonsterSpecies.TYRANT or MonsterSpecies.KILLER;
+                MonsterSpecies.GOLEM or MonsterSpecies.TYRANT or MonsterSpecies.KILLER or MonsterSpecies.HOWHOOT or
+                MonsterSpecies.BOWDER or MonsterSpecies.GUNDAGAL or MonsterSpecies.LEOSTAR or MonsterSpecies.LOUIE or MonsterSpecies.GONPHANTO or MonsterSpecies.BLOODY or
+                MonsterSpecies.CAPRAN or MonsterSpecies.HOOTKUN or MonsterSpecies.DYNAMON;
 
         private bool CanAimSpecies(ActorRecord actor, Vector2Int from, Vector2Int direction)
         {
@@ -103,7 +144,15 @@ namespace AzureDreamsReimagined
             {
                 MonsterSpecies.VOLCANO => CanCreateRockAt(from, direction),
                 MonsterSpecies.BLUME => BlumeTarget(from, direction) != null,
+                MonsterSpecies.DYNAMON => CanTumna(EnemyInLine(actor, from, direction, TumnaRange)),
+                MonsterSpecies.HOOTKUN => EnemyInLine(actor, from, direction, GlanceRange).Actor != null,
+                MonsterSpecies.HOWHOOT => EvilEyeTarget(actor, from, direction).Actor != null,
+                MonsterSpecies.BOWDER or MonsterSpecies.GUNDAGAL or MonsterSpecies.LEOSTAR => FlameRushEnemy(actor, from, direction, out _).Actor != null,
                 MonsterSpecies.GLACIER => IceBoulderStep(from, direction),
+                MonsterSpecies.LOUIE => EnemyInLine(actor, from, direction, DeathVacuumRange).Actor != null,
+                MonsterSpecies.GONPHANTO => CanCapture(TouchedEnemy(actor, from, direction)),
+                MonsterSpecies.BLOODY => TouchedEnemy(actor, from, direction).Actor != null,
+                MonsterSpecies.CAPRAN => EnemyInLine(actor, from, direction, GooRange).Actor != null,
                 _ => true
             };
         }
@@ -121,6 +170,51 @@ namespace AzureDreamsReimagined
                 case MonsterSpecies.BLUME:
                     var enemy = BlumeTarget(from, direction);
                     used = enemy != null && QueueBrainwash(actor, view, direction, enemy, recruit: true);
+                    break;
+                case MonsterSpecies.MADILLON:
+                case MonsterSpecies.KING_MADILLON:
+                case MonsterSpecies.METURTLE:
+                    used = QueueCurlUp(actor, view, direction == Vector2Int.zero ? HeadingStep(CurrentHeading(actor)) : direction);
+                    break;
+                case MonsterSpecies.LOUIE:
+                    used = QueueDeathVacuum(actor, view, from, direction, EnemyInLine(actor, from, direction, DeathVacuumRange));
+                    break;
+                case MonsterSpecies.GONPHANTO:
+                    used = QueueCapture(actor, view, direction, TouchedEnemy(actor, from, direction));
+                    break;
+                case MonsterSpecies.HEELAN:
+                    used = QueueGoldStorm(actor, view, from);
+                    break;
+                case MonsterSpecies.GECOLA:
+                    used = QueueSelfDestruct(actor, view, from);
+                    break;
+                case MonsterSpecies.DEMOROID:
+                    used = QueueDance(actor, view, from, direction == Vector2Int.zero ? HeadingStep(CurrentHeading(actor)) : direction);
+                    break;
+                case MonsterSpecies.CAPRAN when TouchedEnemy(actor, from, direction).Actor == null:
+                    used = QueueGoo(actor, view, from, direction, EnemyInLine(actor, from, direction, GooRange));
+                    break;
+                case MonsterSpecies.CAPRAN:
+                case MonsterSpecies.BLOODY:
+                    used = QueueBloodsucking(actor, view, from, direction, TouchedEnemy(actor, from, direction));
+                    break;
+                case MonsterSpecies.BOWDER:
+                case MonsterSpecies.GUNDAGAL:
+                case MonsterSpecies.LEOSTAR:
+                    var burned = FlameRushEnemy(actor, from, direction, out var landing);
+                    used = QueueFlameRush(actor, view, from, direction, burned, landing);
+                    break;
+                case MonsterSpecies.HOLIP:
+                    used = QueueMegaFlash(actor, view, from);
+                    break;
+                case MonsterSpecies.DYNAMON:
+                    used = QueueTumna(actor, view, from, direction, EnemyInLine(actor, from, direction, TumnaRange));
+                    break;
+                case MonsterSpecies.HOOTKUN:
+                    used = QueueGlance(actor, view, from, direction, EnemyInLine(actor, from, direction, GlanceRange));
+                    break;
+                case MonsterSpecies.HOWHOOT:
+                    used = QueueEvilEye(actor, view, from, direction, EvilEyeTarget(actor, from, direction));
                     break;
                 case MonsterSpecies.DREAMIN:
                     used = QueueHypnosis(actor, view, from, direction, FirstActorAlong(actor, from, direction, HypnosisRange));
@@ -309,7 +403,7 @@ namespace AzureDreamsReimagined
             var actor = creature.Actor;
             // Keep scripted actors, obstacles and tower bosses in their encounter.
             return !creature.Boss && creature.Health > 0 && actor != null && actor.Hp > 0 &&
-                actor.Species < HolyScrollSpeciesLimit && !IsSubmerged(actor) ? actor : null;
+                TakesHolySide(actor) && !IsSubmerged(actor) ? actor : null;
         }
 
         // monster/blume/spawn_directional_particles_and_reset_actor.c spends 0x1000.
@@ -357,8 +451,8 @@ namespace AzureDreamsReimagined
             else if (!_statusShruggedOff) AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
         }
 
-        private int TargetLuck(ActorRecord target) => target == _playerActor && _area == Area.Tower
-            ? KohLuckAtTowerTurn(_completedTowerTurns) : target.Luck;
+        private int TargetLuck(ActorRecord target) => GoodBoyLuck(target, target == _playerActor && _area == Area.Tower
+            ? KohLuckAtTowerTurn(_completedTowerTurns) : target.Luck);
 
         private bool InflictSpeciesStatus(ActorRecord target, sbyte status, int turns)
         {
@@ -377,10 +471,11 @@ namespace AzureDreamsReimagined
                     var away = cell - _playerCell;
                     if (Mathf.Abs(away.x) + Mathf.Abs(away.y) < 33 || !IsOpenSpeciesTile(cell)) continue;
                     if (!TryActorCell(caster, out var from)) return;
+                    if (IsCaptured(caster)) { ReportCaptureHeld(caster); return; }
                     SpawnFx(_fxMagic, CellPosition(from));
                     PlaceActorAt(caster, cell);
                     SpawnFx(_fxMagic, CellPosition(cell));
-                    PlayRetailSound((RetailSfx)0x705);
+                    PlayRetailSound((RetailSfx)0x705, at: CellPosition(cell));
                     AddSpeciesMessage(T($"{TowerCombatName(caster)} floated away.",
                         $"{TowerCombatName(caster)} saiu voando."));
                     return;
@@ -411,6 +506,36 @@ namespace AzureDreamsReimagined
                 AdjustItemHealth(actor, SpellHealing(SpellForElement(spell, UnitElement(actor)), actor.Level, actor.Hp));
                 actor.Hp = StatByte(_creatures[index].Health);
                 AddSpeciesMessage(T($"{TowerCombatName(actor)} healed itself.", $"{TowerCombatName(actor)} se curou."));
+            }));
+            return true;
+        }
+
+        // Salal: every ailment goes, and lowered attack and defense come back (same routine as the curing items).
+        private void CastSalal(ActorRecord target)
+        {
+            if (target == null || target.Hp == 0) return;
+            bool ailing = HasAilment(target);
+            RestoreConditions(target);
+            BenefitFlash(target);
+            string name = target == _playerActor ? HeroName : TowerCombatName(target);
+            _message = ailing ? T($"{name} was cured of every ailment.", $"{name} foi curado de todos os males.")
+                : T($"{name} has no ailment.", $"{name} não tem nenhum mal.");
+        }
+
+        // A wild monster that knows Salal cures itself as soon as it can act.
+        private bool TryMonsterSelfCure(CreatureState creature)
+        {
+            var actor = creature.Actor;
+            if (!HasAilment(actor) || !CanCastMagic(actor) || WildSpell(actor) != SalalSpell) return false;
+            int cost = NativeSpellCost(SalalSpell);
+            if ((actor.MpRaw < ConservedMpCost(actor, cost) && !_mpProtection.ContainsKey(actor)) ||
+                !SpendMonsterMp(actor, cost)) return false;
+            QueueMonsterSpriteAction(creature.View, HeadingStep(CurrentHeading(actor)), casting: true);
+            QueueSpellCue(SalalSpell, UnitElement(actor), creature.Cell, creature.Cell);
+            _pendingSpeciesEffects.Add((actor, () =>
+            {
+                RestoreConditions(actor);
+                AddSpeciesMessage(T($"{TowerCombatName(actor)} cured itself with Salal.", $"{TowerCombatName(actor)} se curou com Salal."));
             }));
             return true;
         }
@@ -497,7 +622,7 @@ namespace AzureDreamsReimagined
             int rock = ice ? -1 : CreatureAt(cell);
             if (!QueueSpeciesAbility(caster, view, cell - from, 4, 0x606, false, () =>
                 {
-                    PlayRetailSound((RetailSfx)(ice ? 0x80B : 0x601));
+                    PlayRetailSound((RetailSfx)(ice ? 0x80B : 0x601), at: CellPosition(cell));
                     if (ice) RemoveIceBlock(cell);
                     AddSpeciesMessage(T($"{TowerCombatName(caster)} smashed the obstacle.",
                         $"{TowerCombatName(caster)} destruiu o obstáculo."));
@@ -585,7 +710,7 @@ namespace AzureDreamsReimagined
             }
             if (Combat.HasStatus(actor, StatusId.ANOREXIA) || _towerItemTraps.TakeItem(from) == null) return false;
             if (_itemMarkers.Remove(from, out var view) && view) RemoveGenerated(view);
-            PlayRetailSound(RetailSfx.Eat);
+            PlayRetailSound(RetailSfx.Eat, at: CellPosition(from));
             AddSpeciesMessage(T($"{TowerCombatName(actor)} ate the meat.", $"{TowerCombatName(actor)} comeu a carne."));
             return true;
         }
@@ -689,7 +814,7 @@ namespace AzureDreamsReimagined
             // then applies the Glacier's elemental impact at the last reachable tile.
             GameObject targetView = IceBoulderActorView(target);
             var destination = from;
-            while (IceBoulderStep(destination, direction) && !BellCellOccupied(destination + direction))
+            while (!IsCaptured(target) && IceBoulderStep(destination, direction) && !BellCellOccupied(destination + direction))
                 destination += direction;
             PlaceActorAt(target, destination, snapPlayerCamera: false);
             if (targetView && destination != from)
@@ -761,6 +886,12 @@ namespace AzureDreamsReimagined
                 target.Shield = oldShield;
             }
             RevertManoevaDisguise(target);
+            QueueAbilityDamage(caster, target, damage, element);
+        }
+
+        /// <summary>Damage of an ability, applied with the other hits of the phase whoever the target is.</summary>
+        private void QueueAbilityDamage(ActorRecord caster, ActorRecord target, int damage, int element)
+        {
             int enemy = CreatureIndexOf(target);
             if (enemy >= 0)
             {
@@ -777,7 +908,7 @@ namespace AzureDreamsReimagined
         private IEnumerator RollIceBoulder(Vector2Int from, Vector2Int to)
         {
             var view = CreateIceView(from, "Ice Boulder", out var lift);
-            PlayRetailSound((RetailSfx)0x808);
+            PlayRetailSound((RetailSfx)0x808, at: CellPosition(from));
             var start = view.transform.position;
             var end = start + CellPosition(to) - CellPosition(from);
             float duration = 0.08f * Mathf.Max(1, TileDistance(from, to));
@@ -787,7 +918,7 @@ namespace AzureDreamsReimagined
                 yield return null;
             }
             if (!view) yield break;
-            PlayRetailSound((RetailSfx)0x80B);
+            PlayRetailSound((RetailSfx)0x80B, at: CellPosition(to));
             SpawnFx(AssetMode.Load<GameObject>("FX/FX_Water"), CellPosition(to) + Vector3.up * lift);
             RemoveGenerated(view);
         }

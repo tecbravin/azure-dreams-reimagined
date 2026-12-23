@@ -17,6 +17,7 @@ namespace AzureDreamsReimagined
 
         private FusionPreview _fusionPreview;
         private bool _fusionPlaying;
+        private readonly List<(int Spell, int Level)> _fusionSpells = new();
 
         private static string FrogFusionMessage() => T(
             "A familiar is a frog. Wait for the effect to wear off before fusing.",
@@ -35,6 +36,18 @@ namespace AzureDreamsReimagined
             DrawFamiliarStatusIcon(new Rect(x, rect.y + 25f, 16f, 16f), FamiliarGenusIcon(UnitElement(result)));
             DrawInventoryFittedText(new Rect(x + 21f, rect.y + 23f, rect.xMax - x - 21f, 20f),
                 T($"Lv. {result.Level}", $"Nív. {result.Level}"), _messageStyle);
+        }
+
+        /// <summary>Spells the kept familiar will know, with their levels: read from the calculated result, like the stats.</summary>
+        private string DescribeFusionSpells(ActorRecord result)
+        {
+            FillFamiliarSpellList(result, _fusionSpells);
+            if (_fusionSpells.Count == 0) return T("Spells: none", "Magias: nenhuma");
+            var names = new List<string>(_fusionSpells.Count);
+            foreach (var (spell, level) in _fusionSpells)
+                names.Add($"{GameLanguage.Localize(CommandSpellName(spell))} {Mathf.Clamp(level, 1, 99)}");
+            string list = string.Join(", ", names);
+            return T($"Spells: {list}", $"Magias: {list}");
         }
 
         // Fusion previews show the actual record that will be kept, so this
@@ -169,7 +182,7 @@ namespace AzureDreamsReimagined
             if (actor.Spells != null)
                 foreach (var spell in actor.Spells)
                     if (spell != null) Add(spell.SpellId, spell.StoredLevel);
-            if (spells.Count == 0) Add(UnitProfile(actor.Species)?.nativeSpellId ?? 0, actor.Level);
+            if (spells.Count == 0) Add(SpeciesSpell(actor.Species), actor.Level);
             return spells;
         }
 
@@ -190,7 +203,7 @@ namespace AzureDreamsReimagined
             }
             void AddNative(ActorRecord actor, List<(int Id, int Level)> spells)
             {
-                int native = UnitProfile(actor.Species)?.nativeSpellId ?? 0;
+                int native = SpeciesSpell(actor.Species);
                 if (native <= 0) return;
                 foreach (var spell in spells)
                     if (SpellFamily(spell.Id) == SpellFamily(native)) { Add(spell); return; }
@@ -204,8 +217,15 @@ namespace AzureDreamsReimagined
             }
             if (selected.Count == 0)
             {
-                int hidden = UnitProfile(result.Species)?.hiddenSpellId ?? 0;
+                int hidden = SpeciesHiddenSpell(result.Species);
                 if (hidden > 0 && hidden != 0x2e) Add((hidden, 1));
+            }
+            // Owner's rule for the DS monsters: any fusion wakes the secret spell of the one that stays, on top of what
+            // it inherits. The PS1 ones keep the original rule: only when neither of the two knows a spell.
+            else if (IsGuestMonster(result.Species) && SpeciesHiddenSpell(result.Species) is var secret && secret > 0)
+            {
+                limit = 3;
+                Add((secret, 1));
             }
             int variant = element == Element.Fire ? 1 : element == Element.Water ? 2 : element == Element.Wind ? 3 : 0;
             for (int i = 0; i < 3; i++)

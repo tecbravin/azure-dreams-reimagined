@@ -20,7 +20,7 @@ namespace AzureDreamsReimagined
 
         // Story items and the collar are kept out of a familiar's mouth: the original lets them be lost.
         private static bool IsKeptFromFamiliar(DungeonItemEntry item) =>
-            IsBlueCollar(item) || (item.Kind == QuestItemKind && !IsOctopusDumplings(item)) ||
+            IsBlueCollar(item) || IsPortableElevator(item) || IsRay(item) || (item.Kind == QuestItemKind && !IsOctopusDumplings(item)) ||
             item.Kind == ItemKind.Familiar || Equipped(item);
 
         // Nothing but food: no effect beyond the MP it restores.
@@ -52,8 +52,8 @@ namespace AzureDreamsReimagined
 
         private static int FoodMp(int mode) => mode switch { 1 => 3, 2 => 50, 3 => 100, _ => 0 };
 
-        private static void FeedMp(ActorRecord actor, DungeonItemEntry item) =>
-            actor.CurrentMp = Mathf.Min(actor.MaxMp, actor.CurrentMp + FoodMp(FoodMode(actor, item)));
+        private void FeedMp(ActorRecord actor, DungeonItemEntry item) =>
+            actor.CurrentMp = Mathf.Min(actor.MaxMp, actor.CurrentMp + PureHeartGain(actor, FoodMp(FoodMode(actor, item))));
 
         private bool RefusesFood(ActorRecord actor, DungeonItemEntry item) => item.Kind != ItemKind.Ball &&
             (Combat.HasStatus(actor, StatusId.ANOREXIA) || FoodMode(actor, item) == 0);
@@ -131,6 +131,12 @@ namespace AzureDreamsReimagined
 
         // apply_monster_egg_reversion_item.c: evolved species return to the form they came from.
         private static byte EggSpeciesAfterRoche(ActorRecord actor) =>
+            // Guests that evolve go back one form as well.
+            (MonsterSpecies)actor.Species is MonsterSpecies.KING_MADILLON ? (byte)MonsterSpecies.MADILLON :
+            (MonsterSpecies)actor.Species is MonsterSpecies.HOWHOOT ? (byte)MonsterSpecies.HOOTKUN :
+            (MonsterSpecies)actor.Species is MonsterSpecies.DEMOROID ? (byte)MonsterSpecies.AGOIL :
+            (MonsterSpecies)actor.Species is MonsterSpecies.GUNDAGAL ? (byte)MonsterSpecies.BOWDER :
+            (MonsterSpecies)actor.Species is MonsterSpecies.LEOSTAR ? (byte)MonsterSpecies.GUNDAGAL :
             (byte)(actor.Species is 3 or 5 or 7 or 9 or 11 or 13 or 15 or 17 or 19 ? actor.Species + 1 : actor.Species);
     }
 }

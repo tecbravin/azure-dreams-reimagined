@@ -8,7 +8,7 @@ namespace AzureDreamsReimagined
         private const string BgmVolumePref = "ad_settings_bgm";
         private const string SfxVolumePref = "ad_settings_sfx";
         private const string AutorunPref = "ad_settings_autorun";
-        private const int LowHealthRow = 10, CriticalFlashesRow = 11, ReturnTitleRow = 12, CloseOptionsRow = 13;
+        private const int LowHealthRow = 10, CriticalFlashesRow = 11, SpatialSoundRow = 12, TransferRow = 13, SeedMenuRow = 14, ReturnTitleRow = 15, CloseOptionsRow = 16;
         private const string LowHealthPref = "ad_settings_low_health_border";
         private const string CriticalFlashesPref = "ad_settings_critical_flashes";
         private bool _lowHealthBorderEnabled = true, _criticalFlashesEnabled = true;
@@ -50,6 +50,7 @@ namespace AzureDreamsReimagined
             _autorun = PlayerPrefs.GetInt(AutorunPref, 1) != 0;
             _lowHealthBorderEnabled = PlayerPrefs.GetInt(LowHealthPref, 1) != 0;
             _criticalFlashesEnabled = PlayerPrefs.GetInt(CriticalFlashesPref, 1) != 0;
+            _spatialSound = PlayerPrefs.GetInt(SpatialSoundPref, 1) != 0;
             _autoPicking = PlayerPrefs.GetInt(AutoPickingPref, 1) != 0;
             _onScreenButtonsExplicit = PlayerPrefs.HasKey(OnScreenButtonsPref);
             _onScreenButtons = PlayerPrefs.GetInt(OnScreenButtonsPref, OnScreenButtonsDefault ? 1 : 0) != 0;
@@ -196,6 +197,8 @@ namespace AzureDreamsReimagined
 
         private void CloseSettings()
         {
+            if (_transfer != TransferPage.Closed) ExitTransfer();
+            _seedPage = SeedPage.Closed;
             _settingsOpen = _mappingOpen = _graphicsSettingsOpen = false;
             _returnTitleConfirmation = false;
             _rebindingRow = -1;
@@ -213,7 +216,8 @@ namespace AzureDreamsReimagined
         private bool HandleSettingsInput()
         {
             if (HandleBindingCapture()) return true;
-            bool settingsPressed = _settingsAction?.WasPressedThisFrame() == true;
+            if (_settingsOpen && _seedPage == SeedPage.Text) { HandleSeedInput(); return true; } // keys are letters here
+            bool settingsPressed = _settingsAction?.WasPressedThisFrame() == true && !NameKeyboardOpen; // Start ends the name
             // Hiding on-screen controls releases their shared event buffer. Intermediate
             // states can replay the gear bit: require a quiet release before toggling again.
             bool pointerHeld = Mouse.current?.leftButton.isPressed == true ||
@@ -228,6 +232,8 @@ namespace AzureDreamsReimagined
                 return true;
             }
             if (settingsPressed) { PlayRetailSound(RetailSfx.Cancel); CloseSettings(); return true; }
+            if (_transfer != TransferPage.Closed) { HandleTransferInput(); return true; }
+            if (_seedPage != SeedPage.Closed) { HandleSeedInput(); return true; }
             if ((_cancel?.WasPressedThisFrame() == true))
             {
                 PlayRetailSound(RetailSfx.Cancel);
@@ -278,7 +284,7 @@ namespace AzureDreamsReimagined
                 _settingsRow = Mathf.Clamp(_settingsRow + vertical, 0, CloseOptionsRow);
                 // "Return to title screen" is not offered while the title screen is underneath.
                 if (_settingsRow == ReturnTitleRow && !SettingsOfferReturnToTitle)
-                    _settingsRow = vertical < 0 ? CriticalFlashesRow : CloseOptionsRow;
+                    _settingsRow = vertical < 0 ? SeedMenuRow : CloseOptionsRow;
                 // Scrolling (only when the row is off screen) is done when drawing: forcing the scroll
                 // here moved every row up whenever the cursor passed Autorun, even if all rows fit.
                 if (_settingsRow != previous) PlayRetailSound(RetailSfx.Cursor);
@@ -309,9 +315,12 @@ namespace AzureDreamsReimagined
                 if (_settingsRow == 9 && (horizontal != 0 || confirm)) SetOnScreenJoystick(!OnScreenJoystickEnabled);
                 if (_settingsRow == LowHealthRow && (horizontal != 0 || confirm)) SetCombatVisual(LowHealthRow, !_lowHealthBorderEnabled);
                 if (_settingsRow == CriticalFlashesRow && (horizontal != 0 || confirm)) SetCombatVisual(CriticalFlashesRow, !_criticalFlashesEnabled);
+                if (_settingsRow == SpatialSoundRow && (horizontal != 0 || confirm)) SetSpatialSound(!_spatialSound);
                 if (confirm && (_settingsRow == 5 || _settingsRow == 6 || _settingsRow == ReturnTitleRow && SettingsOfferReturnToTitle)) PlayRetailSound(RetailSfx.Confirm);
                 if (_settingsRow == 5 && confirm) OpenGraphicsSettings();
                 if (_settingsRow == 6 && confirm) OpenInputMapping();
+                if (_settingsRow == TransferRow && confirm) { PlayRetailSound(RetailSfx.Confirm); OpenTransfer(); }
+                if (_settingsRow == SeedMenuRow && confirm) { PlayRetailSound(RetailSfx.Confirm); OpenSeedCreator(); }
                 if (_settingsRow == ReturnTitleRow && confirm && SettingsOfferReturnToTitle) OpenReturnTitleConfirmation();
                 if (_settingsRow == CloseOptionsRow && confirm) CloseSettings();
             }
@@ -391,6 +400,8 @@ namespace AzureDreamsReimagined
                 Event.current.Use();
                 return;
             }
+            if (_transfer != TransferPage.Closed) { DrawTransfer(width, height); return; }
+            if (_seedPage != SeedPage.Closed) { DrawSeedMenu(width, height); return; }
             if (_returnTitleConfirmation)
             {
                 DrawReturnTitleConfirmation(width, height);
@@ -413,7 +424,7 @@ namespace AzureDreamsReimagined
             var area = new Rect(panel.x + 24f, panel.y + 18f, panel.width - 48f, panel.height - 36f - WindowDesignSystem.Footer);
             string heading = _mappingOpen ? T("Input Mapping", "Mapeamento de controles") :
                 _graphicsSettingsOpen ? T("Graphics Effects", "Efeitos gráficos") : T("Settings", "Configurações");
-            _settingsHeadingStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            _settingsHeadingStyle ??= new GUIStyle(GUI.skin.label) { fontSize = MinTextSize, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             _settingsLineStyle ??= new GUIStyle(_bodyStyle) { wordWrap = false, alignment = TextAnchor.MiddleLeft };
             _settingsContentWidth = area.width;
             DrawHudText(new Rect(area.x, area.y, area.width, 30f), heading, _settingsHeadingStyle, dialogue: true);
@@ -502,6 +513,18 @@ namespace AzureDreamsReimagined
                 T("Pulse the screen border red below 25% HP.", "A borda pisca em vermelho quando Koh tem menos de 25% de vida."), _lowHealthBorderEnabled);
             DrawCombatVisualOption(CriticalFlashesRow, T("Critical flashes", "Flashes de crítico"),
                 T("Flash the screen, target and HP bar on critical hits.", "Faz a tela, o alvo e a barra de vida piscarem em golpes críticos."), _criticalFlashesEnabled);
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, T("Spatial sound", "Som espacial"), 180f, _settingsRow == SpatialSoundRow,
+                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, _spatialSound ? 0 : 1);
+                HudFormTooltip(row, T("Effects come from their side of the screen; the Redesigned tower echoes. Best with headphones.",
+                    "Os efeitos vêm do lado certo da tela, e a torre do Redesenhado tem eco. Melhor com fones."));
+                if (pick >= 0) { _settingsRow = SpatialSoundRow; SetSpatialSound(pick == 0); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row, TransferTitle, _settingsRow == TransferRow))
+                OpenTransfer();
+            if (HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row, SeedCreateLabel, _settingsRow == SeedMenuRow))
+                OpenSeedCreator();
             if (SettingsOfferReturnToTitle && HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row,
                 T("Return to title screen", "Voltar à tela de título"), _settingsRow == ReturnTitleRow))
                 OpenReturnTitleConfirmation();
@@ -559,16 +582,11 @@ namespace AzureDreamsReimagined
 
         private void DrawReturnTitleConfirmation(float width, float height)
         {
-            var panel = new Rect((width - 440f) * .5f, (height - 170f) * .5f, 440f, 170f);
-            DrawHudPanel(panel);
-            CrispLabel(new Rect(panel.x + 18f, panel.y + 14f, 404f, 30f),
-                T("Return to title screen?", "Voltar à tela de título?"));
-            CrispLabel(new Rect(panel.x + 18f, panel.y + 52f, 404f, 45f),
-                T("Unsaved progress may be lost.", "Progresso não salvo pode ser perdido."));
-            if (CrispButton(new Rect(panel.x + 18f, panel.y + 116f, 196f, 32f),
-                (_returnTitleChoice == 0 ? "› " : "") + T("Yes", "Sim"))) ResolveReturnTitleConfirmation(true);
-            if (CrispButton(new Rect(panel.x + 226f, panel.y + 116f, 196f, 32f),
-                (_returnTitleChoice == 1 ? "› " : "") + T("No", "Não"))) ResolveReturnTitleConfirmation(false);
+            FlexBegin(T("Return to title screen?", "Voltar à tela de título?"));
+            FlexText(T("Unsaved progress may be lost.", "Progresso não salvo pode ser perdido."));
+            FlexPair(0, (_returnTitleChoice == 0 ? "› " : "") + T("Yes", "Sim"), 1, (_returnTitleChoice == 1 ? "› " : "") + T("No", "Não"));
+            int picked = FlexShow((width - 500f) * .5f, 500f, height);
+            if (picked >= 0) ResolveReturnTitleConfirmation(picked == 0);
         }
 
         private string SettingsArtTooltip => T("Sets the game's appearance and music to the PSX version or recreated versions.",

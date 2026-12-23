@@ -187,7 +187,7 @@ namespace AzureDreamsReimagined
             float labelWidth = 180f, bool focused = false)
         {
             const float valueWidth = 70f;
-            labelWidth = Mathf.Min(labelWidth, rect.width * 0.45f);
+            labelWidth = HudFormLabelWidth(labelWidth, rect.width, 2);
             HudFormLabel(new Rect(rect.x, rect.y, labelWidth, rect.height), label, focused || _formRowFocused);
             int side = FormNavSide();
             if (side != 0)
@@ -240,9 +240,13 @@ namespace AzureDreamsReimagined
             Mathf.Lerp(min, max, Mathf.Clamp01((mouseX - track.x) / Mathf.Max(1f, track.width)));
 
         /// <summary>A label column followed by buttons sharing the rest of the row; returns the clicked index or -1.</summary>
+        // The label column takes what longer languages need where the screen has room for it.
+        private static float HudFormLabelWidth(float wanted, float row, int options) =>
+            Mathf.Min(Mathf.Max(wanted, 290f), row * (options > 2 ? 0.4f : 0.45f));
+
         private int HudFormChoice(Rect rect, string label, float labelWidth, bool focused, string[] options, int selected)
         {
-            labelWidth = Mathf.Min(labelWidth, rect.width * 0.4f);
+            labelWidth = HudFormLabelWidth(labelWidth, rect.width, options.Length);
             HudFormLabel(new Rect(rect.x, rect.y, labelWidth, rect.height), label, focused || _formRowFocused);
             float x = rect.x + labelWidth + 6f;
             float width = (rect.xMax - x - 6f * (options.Length - 1)) / options.Length;

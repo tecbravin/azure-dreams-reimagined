@@ -29,6 +29,7 @@ namespace AzureDreamsReimagined.Rendering
         }
         // Reimagined combat juice: red flash when hit, green when healed or helped; monsters breathe (vertical stretch from the feet).
         private float _flash;
+        private bool _glowSet; // Glow asked for an exact amount this frame: shown before it fades
         private bool _monster, _volume;
         internal static void Flash(GameObject view) => Flash(view,HitFlash);
         internal static void Flash(GameObject view,Color color)
@@ -44,7 +45,7 @@ namespace AzureDreamsReimagined.Rendering
             if(!view) return;
             var depth=view.GetComponentInParent<ActorSpriteDepth>();
             if(!depth) depth=view.GetComponentInChildren<ActorSpriteDepth>();
-            if(depth) { depth._flash=Mathf.Clamp01(amount); depth._flashColor=color; }
+            if(depth) { depth._flash=Mathf.Clamp01(amount); depth._flashColor=color; depth._glowSet=true; }
         }
         private static readonly Dictionary<Material,Material> Materials=new();
         private static readonly Dictionary<Material,Material> LayeredMaterials=new();
@@ -221,7 +222,7 @@ namespace AzureDreamsReimagined.Rendering
 
         private void LateUpdate()
         {
-            if(_flash>0f) _flash=Mathf.Max(0f,_flash-Time.deltaTime*7f);
+            if(_glowSet) _glowSet=false; else if(_flash>0f) _flash=Mathf.Max(0f,_flash-Time.deltaTime*7f);
             if(!ActorVisualBudget.IsVisible(new Bounds(transform.position,Vector3.one*6f))) return;
             // Keep the cheap structural count check so new/removed child objects are picked
             // up immediately. Component changes on an existing Transform use a rare recovery

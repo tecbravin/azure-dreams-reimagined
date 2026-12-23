@@ -217,7 +217,7 @@ namespace AzureDreamsReimagined
             return Math.Abs(floor * 7) % 24;
         }
 
-        public static RetailTowerFloor CreateRandom(int floor, int seed, bool eventFloor, bool largerFloor = false)
+        public static RetailTowerFloor CreateRandom(int floor, int seed, bool eventFloor, bool largerFloor = false, bool singleRoom = false)
         {
             var geometry = RetailTowerGeometry.Load("geometry_29");
             if (geometry == null) return null;
@@ -229,7 +229,7 @@ namespace AzureDreamsReimagined
                 BackdropPackage = variant + 3,
                 BackdropSpeed = 2
             };
-            new Generator(result, geometry, seed, floor, eventFloor).Run();
+            new Generator(result, geometry, seed, floor, eventFloor, singleRoom).Run();
             result.ApplyTileFlags();
             result.WriteGridBorder();
             return result;
@@ -326,6 +326,46 @@ namespace AzureDreamsReimagined
             Put(GuyArenaElevator.x, GuyArenaElevator.y, 1); // lift pad
             result.Rooms.Add(new RectInt(30, 47, 5, 5));
             result.Rooms.Add(new RectInt(left, top, side, side));
+            result.ApplyTileFlags();
+            return result;
+        }
+
+        internal static readonly RectInt SurvivalHall = new(22, 42, 19, 15);
+        internal static readonly Vector2Int SurvivalEntrance = new(31, 61), SurvivalDoor = new(31, 56), SurvivalElevator = new(31, 46);
+
+        /// <summary>Seeding, survival mode: the first floor is one hall in its own tiles, reached by a short walkway.</summary>
+        public static RetailTowerFloor CreateSurvivalHall()
+        {
+            var geometry = RetailTowerGeometry.Load("geometry_2b");
+            if (geometry == null) return null;
+            var result = new RetailTowerFloor
+            {
+                Geometry = geometry, TextureSet = "tiles_t2", BackdropPackage = 2, BackdropSpeed = 2, IsFixedLayout = true
+            };
+            void Put(int x, int y, int kind)
+            {
+                int i = result.Index(x, y);
+                result.Kind[i] = (ushort)kind;
+                result.Value[i] = 320;
+            }
+            var hall = SurvivalHall;
+            for (int y = hall.y; y < hall.yMax; y++)
+            for (int x = hall.x; x < hall.xMax; x++)
+            {
+                bool border = x == hall.x || y == hall.y || x == hall.xMax - 1 || y == hall.yMax - 1;
+                Put(x, y, (border ? 49 : 61) + ((x + y) & 1));
+            }
+            for (int y = hall.yMax; y <= SurvivalEntrance.y; y++)
+            for (int x = 0; x < 3; x++)
+                Put(SurvivalEntrance.x - 1 + x, y, 65 + x + ((y & 1) * 3));
+            foreach (int y in new[] { hall.y - 1, hall.yMax })
+            foreach (int x in new[] { hall.x - 1, hall.xMax })
+            {
+                Put(x, y, 111); // braziers, closed: they touch the corners
+                result.Flags[result.Index(x, y)] |= 0x8000;
+            }
+            Put(SurvivalElevator.x, SurvivalElevator.y, 1);
+            result.Rooms.Add(hall);
             result.ApplyTileFlags();
             return result;
         }
@@ -431,7 +471,7 @@ namespace AzureDreamsReimagined
             private readonly RetailTowerFloor _f;
             private readonly RetailTowerGeometry _g;
             private readonly int _floor;
-            private readonly bool _eventFloor;
+            private readonly bool _eventFloor, _singleRoom;
             private uint _seed, _savedSeed;
             private readonly Room[] _rooms = new Room[36];
             private int _cols, _rows, _ready;
@@ -441,13 +481,14 @@ namespace AzureDreamsReimagined
             private int _forwardLimit;
             private readonly int[,] _sideMarks = new int[2, 8];
 
-            public Generator(RetailTowerFloor floor, RetailTowerGeometry geometry, int seed, int floorNumber, bool eventFloor)
+            public Generator(RetailTowerFloor floor, RetailTowerGeometry geometry, int seed, int floorNumber, bool eventFloor, bool singleRoom)
             {
                 _f = floor;
                 _g = geometry;
                 _seed = unchecked((uint)seed);
                 _floor = floorNumber;
                 _eventFloor = eventFloor;
+                _singleRoom = singleRoom;
                 for (int i = 0; i < _rooms.Length; i++) _rooms[i] = new Room();
             }
 
@@ -1062,7 +1103,7 @@ namespace AzureDreamsReimagined
                 var flags = new int[16];
                 var connections = new int[16, 4];
                 int built = 0;
-                if ((short)Range16(0, 512) < 2) built = 1;
+                if ((short)Range16(0, 512) < 2 || _singleRoom) built = 1;
                 else
                 {
                     for (int k = 0; k < n; k++) flags[k] = (Next() & 3) != 0 ? 1 : 0;

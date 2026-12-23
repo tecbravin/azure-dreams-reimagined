@@ -150,7 +150,13 @@ namespace AzureDreamsReimagined
             delta.y = 0f;
             bool moving = !_carried && (_townFlight || (_locomotion && _locomotion.IsMoving)) && delta.sqrMagnitude > 0.000001f;
             if (moving && !_townFlight && _attackProgress < 0f) _facing = delta;
-            _phase = moving ? Mathf.Repeat(_phase + delta.magnitude * 3.36f, 8f) : 0f;
+            if (!_townFlight && !_carried && _locomotion && _locomotion.PartyWalking)
+            {
+                moving = true;
+                _phase = _locomotion.PartyStride * 8f;
+            }
+            else
+                _phase = moving ? Mathf.Repeat(_phase + delta.magnitude * 3.36f, 8f) : 0f;
             bool canIdle = !moving && !_carried && _attackProgress < 0f && _castProgress >= 1f && !_exhausted && !_paralyzed;
             _stationarySeconds = canIdle ? _stationarySeconds + Time.deltaTime : 0f;
             bool landingIdle = _stationarySeconds >= 30f;

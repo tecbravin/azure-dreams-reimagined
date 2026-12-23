@@ -61,7 +61,7 @@ ADDITIONAL_ACTIONS = {
     9: ActionSet("Saber", 0, 5, (15,), 45, 25, magic_body=0),
     10: ActionSet("Snowman", 0, 5, (15,), 45, 25, magic_body=40),
     11: ActionSet("Ashra", 0, 5, (15,), 45, 35, magic_body=30),
-    12: ActionSet("Arachne", 0, 5, (15,), 45, 25, magic_body=35),
+    12: ActionSet("Arachne", 0, 5, (15,), 45, 30, magic_body=35),
     13: ActionSet("Battnel", 0, 5, (40,), 45, 10, magic_body=25),
     14: ActionSet("Nyuel", 0, 5, (15,), 51, 41),
     17: ActionSet("Univern", 0, 5, (15,), 45, 10),
@@ -81,7 +81,7 @@ ADDITIONAL_ACTIONS = {
     41: ActionSet("Garuda", 0, 5, (15,), 55, 35, magic_body=45),
     42: ActionSet("Glacier", 0, 5, (15,), 20, 35),
     43: ActionSet("Tyrant", 0, 5, (15,), 45, 25, magic_body=20),
-    44: ActionSet("Golem", 0, 5, (15,), 50, 10, magic_body=30),
+    44: ActionSet("Golem", 0, 5, (15,), 50, 15, magic_body=30),
     45: ActionSet("Maximum", 0, 5, (15,), 45, 10, magic_body=20),
     46: ActionSet("Frog", 0, 5, (), None, None, retail_colors=True),
 }

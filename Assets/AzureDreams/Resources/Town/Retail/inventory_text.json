@@ -1,6 +1,56 @@
 {
   "entries": [
     {
+      "kind": 3,
+      "id": 11,
+      "en": "Alacseed",
+      "ptBr": "Alacseed",
+      "descriptionEn": "Raises Agility by 1. Permanent for familiars, until returning to town for Koh.",
+      "descriptionPtBr": "Aumenta a agilidade em 1. É permanente para familiares e dura até a volta à cidade para Koh.",
+      "gear": 0,
+      "icon": "seed"
+    },
+    {
+      "kind": 12,
+      "id": 17,
+      "en": "Fire Ray",
+      "ptBr": "Raio de fogo",
+      "descriptionEn": "Changes the monsters of the current tower floor to Fire. Single use.",
+      "descriptionPtBr": "Muda os monstros do andar atual da torre para Fogo. Uso único.",
+      "gear": 0,
+      "icon": "fire_ray"
+    },
+    {
+      "kind": 12,
+      "id": 18,
+      "en": "Water Ray",
+      "ptBr": "Raio de água",
+      "descriptionEn": "Changes the monsters of the current tower floor to Water. Single use.",
+      "descriptionPtBr": "Muda os monstros do andar atual da torre para Água. Uso único.",
+      "gear": 0,
+      "icon": "water_ray"
+    },
+    {
+      "kind": 12,
+      "id": 19,
+      "en": "Wind Ray",
+      "ptBr": "Raio de vento",
+      "descriptionEn": "Changes the monsters of the current tower floor to Wind. Single use.",
+      "descriptionPtBr": "Muda os monstros do andar atual da torre para Vento. Uso único.",
+      "gear": 0,
+      "icon": "wind_ray"
+    },
+    {
+      "kind": 12,
+      "id": 16,
+      "en": "Portable Elevator",
+      "ptBr": "Elevador portátil",
+      "descriptionEn": "Takes you one floor up. Thrown at a monster, it makes the monster vanish.",
+      "descriptionPtBr": "Leva você um andar acima. Arremessado em um monstro, faz o monstro sumir.",
+      "gear": 0,
+      "icon": "gift_box"
+    },
+    {
       "kind": 12,
       "id": 4,
       "en": "Blue Collar",
@@ -183,8 +233,8 @@
     {
       "kind": 1,
       "id": 14,
-      "en": "Roeam Herb",
-      "ptBr": "Erva Roeam",
+      "en": "Eyegrass",
+      "ptBr": "Eyegrass",
       "descriptionEn": "Enables eye sight.",
       "descriptionPtBr": "Restaura a visão.",
       "gear": 0,
@@ -298,7 +348,7 @@
       "descriptionEn": "Makes a familiar vanish and returns Koh to town. When thrown, only the target vanishes.",
       "descriptionPtBr": "Faz um familiar desaparecer e leva Koh de volta à cidade. Se arremessada, só o alvo desaparece.",
       "gear": 0,
-      "icon": "red_fruit"
+      "icon": "blue_fruit"
     },
     {
       "kind": 2,
@@ -413,9 +463,9 @@
     {
       "kind": 4,
       "id": 1,
-      "en": "Fire Ball",
-      "ptBr": "Bola de fogo",
-      "descriptionEn": "A ball that contains a fire arrow.",
+      "en": "Fire Orb",
+      "ptBr": "Orbe de fogo",
+      "descriptionEn": "An orb that contains a fire arrow.",
       "descriptionPtBr": "Lança uma flecha de fogo.",
       "gear": 0,
       "icon": "ball"
@@ -423,9 +473,9 @@
     {
       "kind": 4,
       "id": 2,
-      "en": "Blaze Ball",
-      "ptBr": "Bola de labareda",
-      "descriptionEn": "A ball that blazes along the ground in a straight line.",
+      "en": "Blaze Orb",
+      "ptBr": "Orbe de labareda",
+      "descriptionEn": "An orb that blazes along the ground in a straight line.",
       "descriptionPtBr": "Lança uma labareda em linha reta.",
       "gear": 0,
       "icon": "ball"
@@ -433,9 +483,9 @@
     {
       "kind": 4,
       "id": 3,
-      "en": "Flame Ball",
-      "ptBr": "Bola de chama",
-      "descriptionEn": "A ball that contains a fireball.",
+      "en": "Flame Orb",
+      "ptBr": "Orbe de chama",
+      "descriptionEn": "An orb that contains a fireball.",
       "descriptionPtBr": "Lança uma bola de fogo.",
       "gear": 0,
       "icon": "ball"
@@ -443,8 +493,8 @@
     {
       "kind": 4,
       "id": 4,
-      "en": "Pillar Ball",
-      "ptBr": "Bola de pilar",
+      "en": "Pillar Orb",
+      "ptBr": "Orbe de pilar",
       "descriptionEn": "Contains a fiery pillar which ascends from the ground.",
       "descriptionPtBr": "Ergue um pilar de fogo.",
       "gear": 0,
@@ -453,8 +503,8 @@
     {
       "kind": 4,
       "id": 5,
-      "en": "Poison Ball",
-      "ptBr": "Bola de veneno",
+      "en": "Poison Orb",
+      "ptBr": "Orbe de veneno",
       "descriptionEn": "Contains poison contagious to all enemies in the same room.",
       "descriptionPtBr": "Envenena os inimigos no cômodo.",
       "gear": 0,
@@ -463,9 +513,9 @@
     {
       "kind": 4,
       "id": 6,
-      "en": "Water Ball",
-      "ptBr": "Bola de água",
-      "descriptionEn": "A ball that contains a water wall which protects the user.",
+      "en": "Water Orb",
+      "ptBr": "Orbe de água",
+      "descriptionEn": "An orb that contains a water wall which protects the user.",
       "descriptionPtBr": "Cria uma barreira de água.",
       "gear": 0,
       "icon": "ball"
@@ -473,9 +523,9 @@
     {
       "kind": 4,
       "id": 7,
-      "en": "Repel Ball",
-      "ptBr": "Bola de repulsão",
-      "descriptionEn": "A ball that has the power to repel magic.",
+      "en": "Repel Orb",
+      "ptBr": "Orbe de repulsão",
+      "descriptionEn": "An orb that has the power to repel magic.",
       "descriptionPtBr": "Repele magia.",
       "gear": 0,
       "icon": "ball"
@@ -483,8 +533,8 @@
     {
       "kind": 4,
       "id": 8,
-      "en": "Ice Rock Ball",
-      "ptBr": "Bola de gelo",
+      "en": "Ice Rock Orb",
+      "ptBr": "Orbe de gelo",
       "descriptionEn": "Contains a huge iceberg which blocks one’s way.",
       "descriptionPtBr": "Cria um bloco de gelo.",
       "gear": 0,
@@ -493,8 +543,8 @@
     {
       "kind": 4,
       "id": 9,
-      "en": "Recovery Ball",
-      "ptBr": "Bola de recuperação",
+      "en": "Recovery Orb",
+      "ptBr": "Orbe de recuperação",
       "descriptionEn": "Contains a soap bubble which recovers HP.",
       "descriptionPtBr": "Recupera PV.",
       "gear": 0,
@@ -503,18 +553,18 @@
     {
       "kind": 4,
       "id": 10,
-      "en": "DeForth Ball",
-      "ptBr": "Bola de DeForth",
-      "descriptionEn": "A crystal ball containing DeForth magic.",
-      "descriptionPtBr": "Bola de cristal que contém a magia DeForth.",
+      "en": "DeForth Orb",
+      "ptBr": "Orbe de DeForth",
+      "descriptionEn": "An orb containing powerful healing magic.",
+      "descriptionPtBr": "Orbe que contém uma magia de cura poderosa.",
       "gear": 0,
       "icon": "ball"
     },
     {
       "kind": 4,
       "id": 11,
-      "en": "Blinder Ball",
-      "ptBr": "Bola de cegueira",
+      "en": "Blinder Orb",
+      "ptBr": "Orbe de cegueira",
       "descriptionEn": "Blinds the target for 20 turns.",
       "descriptionPtBr": "Cega o alvo por 20 turnos.",
       "gear": 0,
@@ -523,9 +573,9 @@
     {
       "kind": 4,
       "id": 12,
-      "en": "Binding Ball",
-      "ptBr": "Bola de vínculo",
-      "descriptionEn": "A ball that has the power to bind monsters with thunder.",
+      "en": "Binding Orb",
+      "ptBr": "Orbe de vínculo",
+      "descriptionEn": "An orb that has the power to bind monsters with thunder.",
       "descriptionPtBr": "Paralisa o alvo com um raio.",
       "gear": 0,
       "icon": "ball"
@@ -533,9 +583,9 @@
     {
       "kind": 4,
       "id": 13,
-      "en": "Sleep Ball",
-      "ptBr": "Bola de sono",
-      "descriptionEn": "A ball that contains Morpheus and puts enemies to sleep.",
+      "en": "Sleep Orb",
+      "ptBr": "Orbe de sono",
+      "descriptionEn": "An orb that contains Morpheus and puts enemies to sleep.",
       "descriptionPtBr": "Faz o alvo dormir.",
       "gear": 0,
       "icon": "ball"
@@ -543,8 +593,8 @@
     {
       "kind": 4,
       "id": 14,
-      "en": "Weak Ball",
-      "ptBr": "Bola de fraqueza",
+      "en": "Weak Orb",
+      "ptBr": "Orbe de fraqueza",
       "descriptionEn": "Contains a beam which decreases level of enemies.",
       "descriptionPtBr": "Reduz o nível do alvo.",
       "gear": 0,
@@ -553,32 +603,72 @@
     {
       "kind": 4,
       "id": 15,
-      "en": "LoGrave Ball",
-      "ptBr": "Bola de LoGrave",
-      "descriptionEn": "A crystal ball containing LoGrave magic.",
-      "descriptionPtBr": "Bola de cristal que contém a magia LoGrave.",
+      "en": "LoGrave Orb",
+      "ptBr": "Orbe de LoGrave",
+      "descriptionEn": "Calls on the power of the wind to wound an opponent.",
+      "descriptionPtBr": "Invoca o poder do vento para ferir um adversário.",
       "gear": 0,
       "icon": "ball"
     },
     {
       "kind": 4,
       "id": 16,
-      "en": "LeoGrave Ball",
-      "ptBr": "Bola de LeoGrave",
-      "descriptionEn": "A crystal ball containing LeoGrave magic.",
-      "descriptionPtBr": "Bola de cristal que contém a magia LeoGrave.",
+      "en": "LeoGrave Orb",
+      "ptBr": "Orbe de LeoGrave",
+      "descriptionEn": "A crystal orb containing LeoGrave magic.",
+      "descriptionPtBr": "Orbe de cristal que contém a magia LeoGrave.",
       "gear": 0,
       "icon": "ball"
     },
     {
       "kind": 4,
       "id": 17,
-      "en": "Acid Rain Ball",
-      "ptBr": "Bola de chuva ácida",
+      "en": "Acid Rain Orb",
+      "ptBr": "Orbe de chuva ácida",
       "descriptionEn": "Contains acid rain and attacks enemies.",
       "descriptionPtBr": "Ataca com chuva ácida.",
       "gear": 0,
       "icon": "ball"
+    },
+    {
+      "kind": 4,
+      "id": 18,
+      "en": "Golden Orb",
+      "ptBr": "Orbe dourado",
+      "descriptionEn": "A storm of golden scales that heals Koh and nearby allies.",
+      "descriptionPtBr": "Tempestade de escamas douradas que cura Koh e os aliados próximos.",
+      "gear": 0,
+      "icon": "golden_orb"
+    },
+    {
+      "kind": 4,
+      "id": 19,
+      "en": "Boing Orb",
+      "ptBr": "Orbe Boing",
+      "descriptionEn": "A bouncy dance that helps Koh dodge attacks for a while.",
+      "descriptionPtBr": "Uma dança saltitante que faz Koh desviar melhor dos golpes por um tempo.",
+      "gear": 0,
+      "icon": "boing_orb"
+    },
+    {
+      "kind": 4,
+      "id": 20,
+      "en": "Flash Orb",
+      "ptBr": "Orbe de clarão",
+      "descriptionEn": "A flash that may blind every enemy in the room.",
+      "descriptionPtBr": "Um clarão que pode cegar todos os inimigos da sala.",
+      "gear": 0,
+      "icon": "flash_orb"
+    },
+    {
+      "kind": 4,
+      "id": 21,
+      "en": "Jinx Orb",
+      "ptBr": "Orbe da azaração",
+      "descriptionEn": "Curses an enemy: its luck is halved and it loses HP every turn.",
+      "descriptionPtBr": "Amaldiçoa um inimigo: a sorte cai pela metade e ele perde PV a cada turno.",
+      "gear": 0,
+      "icon": "jinx_orb"
     },
     {
       "kind": 5,
@@ -665,8 +755,8 @@
       "id": 2,
       "en": "Water Crystal",
       "ptBr": "Cristal de água",
-      "descriptionEn": "Cures negative conditions on Koh and nearby familiars. Fully restores HP and MP to those familiars.",
-      "descriptionPtBr": "Cura condições negativas de Koh e dos familiares próximos. Recupera todos os PV e PM desses familiares.",
+      "descriptionEn": "Cures negative conditions and fully restores the HP of Koh and nearby familiars. Also restores the MP of those familiars.",
+      "descriptionPtBr": "Cura condições negativas e recupera todos os PV de Koh e dos familiares próximos. Também recupera os PM desses familiares.",
       "gear": 0,
       "icon": "crystal"
     },
@@ -805,8 +895,8 @@
       "id": 3,
       "en": "White Sand",
       "ptBr": "Areia branca",
-      "descriptionEn": "Adds 1 charge to a magic ball, up to 99.",
-      "descriptionPtBr": "Adiciona 1 carga a uma bola de cristal, até 99.",
+      "descriptionEn": "Adds 1 charge to a magic orb, up to 99.",
+      "descriptionPtBr": "Adiciona 1 carga a um orbe mágico, até 99.",
       "gear": 0,
       "icon": "sand"
     },
@@ -938,16 +1028,6 @@
       "descriptionEn": "Holy sword with divine protection. ATK 7.",
       "descriptionPtBr": "Uma espada com proteção divina. ATQ 7.",
       "gear": 7,
-      "icon": "sword"
-    },
-    {
-      "kind": 15,
-      "id": 11,
-      "en": "Seraphim Sword",
-      "ptBr": "Espada Serafim",
-      "descriptionEn": "Guy’s keepsake sword. Seraphim",
-      "descriptionPtBr": "A espada que Guy deixou de lembrança.",
-      "gear": 0,
       "icon": "sword"
     },
     {
@@ -1237,6 +1317,16 @@
       "ptBr": "Escudo Caça-Demônios",
       "descriptionEn": "Takes 30% less magic damage. DEF 3.",
       "descriptionPtBr": "Recebe 30% menos dano mágico. DEF 3.",
+      "gear": 3,
+      "icon": "shield"
+    },
+    {
+      "kind": 17,
+      "id": 15,
+      "en": "Spike Shield",
+      "ptBr": "Escudo de espinhos",
+      "descriptionEn": "The best defense is attack. ATK 3. DEF 3.",
+      "descriptionPtBr": "A melhor defesa é o ataque. ATQ 3. DEF 3.",
       "gear": 3,
       "icon": "shield"
     },

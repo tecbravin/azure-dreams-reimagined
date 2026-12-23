@@ -9,10 +9,12 @@ namespace AzureDreamsReimagined
         private readonly List<(int Spell, int Level)> _commandSpells = new(MaxFamiliarSpells);
         private readonly Dictionary<ActorRecord, int> _pendingFamiliarSpells = new();
         private int _selectedCommandSpell, _redDraftSpell;
-        private int BaseCommandCount => InventoryCollarActor(_commandCollar)?.Species == (byte)MonsterSpecies.U_BOAT
-            ? 7 : HasSpeciesCommand(InventoryCollarActor(_commandCollar)) ? 6 : 5;
+        private bool CommandHasLearnedSkill => HasLearnedSkill(InventoryCollarActor(_commandCollar)); // last of the base rows
+        private int BaseCommandCount => (InventoryCollarActor(_commandCollar)?.Species == (byte)MonsterSpecies.U_BOAT
+            ? 7 : HasSpeciesCommand(InventoryCollarActor(_commandCollar)) ? 6 : 5) + (CommandHasLearnedSkill ? 1 : 0);
         private int SpellCommandCount => BaseCommandCount + Mathf.Max(0, _commandSpells.Count - 1) * 2;
-        private ManualOrder CommandOrderAt(int row) => row < BaseCommandCount ? (ManualOrder)row :
+        private ManualOrder CommandOrderAt(int row) => CommandHasLearnedSkill && row == BaseCommandCount - 1 ? ManualOrder.Learned :
+            row < BaseCommandCount ? (ManualOrder)row :
             (row - BaseCommandCount) % 2 == 0 ? ManualOrder.Magic : ManualOrder.Assist;
         private int CommandSpellAt(int row)
         {
@@ -39,9 +41,10 @@ namespace AzureDreamsReimagined
             "DeaHeal", "DeHeal", "DeoHeal", "DeaForth", "DeForth", "DeoForth",
             "LaBlind", "LeBlind", "LoBlind", "LaBind", "LeBind", "LoBind",
             "LaSleep", "LeSleep", "LoSleep", "LaDown", "LeDown", "LoDown",
-            "LaGrave", "LeoGrave", "LoGrave", "Dark Wave", "Dark Wave", "Dark Wave", "Acid Rain"
+            "LaGrave", "LeoGrave", "LoGrave", "Dark Wave", "Dark Wave", "Dark Wave", "Acid Rain", "Salal"
         };
-        private static string CommandSpellName(int spell) => spell > 0 && spell <= CommandSpellNames.Length
+        private static string CommandSpellName(int spell) => spell == RageSpell ? "Rage" : spell == HardbackSpell ? "Hardback" : spell == CutterSpell ? Cutter.Name :
+            spell > 0 && spell <= CommandSpellNames.Length
             ? CommandSpellNames[spell - 1] : "?";
         private int OrderedFamiliarSpell(ActorRecord actor)
         {

@@ -16,7 +16,7 @@ namespace AzureDreamsReimagined
         private GUIStyle _titleOptionStyle;
         private static int TitleMainOptionCount => TitleExitAvailable ? 4 : 3;
 
-        private enum TitlePage { Closed, Opening, Main, Continue, NewGame, Options, Manual, Gallery, StyleChoice }
+        private enum TitlePage { Closed, Opening, Main, Continue, NewGame, Options, Manual, Gallery, StyleChoice, Seed }
         private const int ManualPageCount = 32;
         private TitlePage _titlePage;
         private int _titleSelection;
@@ -221,6 +221,7 @@ namespace AzureDreamsReimagined
                 return true;
             }
             if (_settingsOpen) { HandleSettingsInput(); return true; }
+            if (_titlePage == TitlePage.Seed) { HandleSeedInput(); return true; }
             if (back) { BackFromTitlePage(); return true; }
             int step = (MenuDirectionPressed(2) ? 1 : 0) - (MenuDirectionPressed(1) ? 1 : 0);
             if (_titlePage == TitlePage.Main)
@@ -260,7 +261,7 @@ namespace AzureDreamsReimagined
             else if (_titlePage == TitlePage.NewGame && confirm)
             {
                 PlayRetailSound(RetailSfx.Confirm);
-                BeginNewGame();
+                AskNewGameSeed();
             }
             else if (_titlePage == TitlePage.Manual)
                 ChangeManualPage((MenuDirectionPressed(4) ? 1 : 0) - (MenuDirectionPressed(3) ? 1 : 0));
@@ -290,7 +291,7 @@ namespace AzureDreamsReimagined
             {
                 case 0:
                     if (_titleAutosave) _titlePage = TitlePage.NewGame;
-                    else BeginNewGame();
+                    else AskNewGameSeed();
                     break;
                 case 1:
                     if (!_titleHasSave) break;
@@ -339,6 +340,9 @@ namespace AzureDreamsReimagined
             _unsavedPlaySeconds = 0f;
             SaveSystem.Clear();
             TownSaveVariables.Clear();
+            // Only after the Clear: the code belongs to the new progress (and goes into its checkpoints).
+            if (_newGameSeed != null) TownSaveVariables.SetString(SeedRules.CodeKey, _newGameSeed);
+            _newGameSeed = null;
             _titlePage = TitlePage.Closed;
             ReleaseTitleBackground();
             StartPrologue();
@@ -436,6 +440,7 @@ namespace AzureDreamsReimagined
             }
             if (_settingsOpen) { DrawSettingsPanel(width, height); return; }
             if (main) { DrawTitleMenu(screen); return; }
+            if (_titlePage == TitlePage.Seed) { DrawSeedMenu(width, height); return; }
 
             if (_titlePage == TitlePage.Manual || _titlePage == TitlePage.Gallery)
             {
@@ -450,13 +455,13 @@ namespace AzureDreamsReimagined
                 return;
             }
 
-            float panelWidth = Mathf.Min(width - 24f, 420f);
-            const float panelHeight = 250f;
+            float panelWidth = Mathf.Min(width - 24f, 480f);
+            float panelHeight = _titlePage == TitlePage.NewGame ? 0f : 250f; // New Game measures its own texts
             float panelX = (width - panelWidth) / 2f;
             float panelY = (height - panelHeight) / 2f;
             var panel = new Rect(panelX, panelY, panelWidth, panelHeight);
-            DrawHudPanel(panel);
-            if (_titlePage == TitlePage.NewGame)
+            if (_titlePage != TitlePage.NewGame) DrawHudPanel(panel);
+            else
             {
                 const float inset = 16f;
                 float contentWidth = panel.width - inset * 2f;
@@ -464,17 +469,23 @@ namespace AzureDreamsReimagined
                 string warning = T("This replaces automatic progress. Numbered saves are kept.",
                     "O progresso automático será substituído. Os saves numerados serão mantidos.");
                 var warningStyle = InventoryFitStyle(_messageStyle, Mathf.Max(MinTextSize, _messageStyle.fontSize), true);
-                float headingHeight = Mathf.Max(36f, CachedTextHeight(_bodyStyle, heading, contentWidth) + 10f);
-                float warningHeight = Mathf.Max(64f, CachedTextHeight(warningStyle, warning, contentWidth) + 14f);
+                var headingStyle = InventoryFitStyle(_bodyStyle, Mathf.Max(MinTextSize, _bodyStyle.fontSize), true);
+                heading = GameLanguage.Localize(heading);
+                warning = GameLanguage.Localize(warning);
+                float headingHeight = Mathf.Max(30f, CachedTextHeight(headingStyle, heading, contentWidth) + 8f);
+                float warningHeight = CachedTextHeight(warningStyle, warning, contentWidth) + 8f;
                 const float gap = 8f;
                 const float buttonHeight = 42f;
-                float y = panel.y + 14f;
-                DrawInventoryText(new Rect(panel.x + inset, y, contentWidth, headingHeight), heading, _bodyStyle);
+                panel.height = 32f + headingHeight + warningHeight + buttonHeight * 2f + gap * 3f;
+                panel.y = (height - panel.height) * .5f;
+                DrawHudPanel(panel);
+                float y = panel.y + 16f;
+                DrawInventoryText(new Rect(panel.x + inset, y, contentWidth, headingHeight), heading, headingStyle);
                 y += headingHeight + gap;
                 DrawInventoryText(new Rect(panel.x + inset, y, contentWidth, warningHeight), warning, warningStyle);
                 y += warningHeight + gap;
                 if (DrawInventoryButton(new Rect(panel.x + inset, y, contentWidth, buttonHeight),
-                    T("Start new game", "Iniciar novo jogo"))) BeginNewGame();
+                    T("Start new game", "Iniciar novo jogo"))) AskNewGameSeed();
                 y += buttonHeight + gap;
                 if (DrawInventoryButton(new Rect(panel.x + inset, y, contentWidth, buttonHeight),
                     WithCancelHint("Back", "Voltar"))) BackFromTitlePage();

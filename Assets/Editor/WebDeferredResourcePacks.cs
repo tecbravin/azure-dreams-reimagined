@@ -25,7 +25,13 @@ namespace AzureDreamsReimagined.Editor
             "Reimagined/Monsters",
             "Reimagined/Tower",
             "Music",
-            "Reimagined/Music"
+            "Reimagined/Music",
+            // Only seen after buying them or in minigames; New Game and Continue wait for boot_shared.
+            "Town/Home",
+            "Reimagined/Town/Home",
+            "Town/Retail/Bath",
+            "Reimagined/Town/Retail/Bath",
+            "Town/Racetrack"
         };
 
         private static readonly string[] AdditionalResourceAssets =
@@ -40,6 +46,7 @@ namespace AzureDreamsReimagined.Editor
             "Tower/FloorTiles/",
             "Tower/Traps/",
             "Tower/Obstacles/",
+            "Tower/Spells/",
             "Reimagined/Tower/Retail/",
             "Reimagined/Tower/FloorTiles/",
             "Reimagined/Tower/Traps/",

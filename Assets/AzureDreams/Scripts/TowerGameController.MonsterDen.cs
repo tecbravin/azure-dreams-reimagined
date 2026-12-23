@@ -19,7 +19,9 @@ namespace AzureDreamsReimagined
 
         private void PlanMonsterDen()
         {
-            if (InTowerTutorial || _beldoVision || !TowerFloorRules.AllowsRandomMonsters(_floor)) return;
+            if (InTowerTutorial || _beldoVision || SeedSurvivalHall || !TowerFloorRules.AllowsRandomMonsters(_floor)) return;
+            int seedRule = Seed[SeedOption.MonsterDen];
+            if (seedRule == 1 || seedRule == 2 && RollSpawnRange(2) == 0) return;
             var retail = _towerFloorLayout.Retail;
             if (retail == null) return;
             // generate.c choose_random_region_feature: roll1/256 with the shared1/2/4 lock.
@@ -32,6 +34,12 @@ namespace AzureDreamsReimagined
                 _monsterDenTrigger = den.Cell;
                 _monsterDenAttempts = den.Size + 1;
                 return;
+            }
+            if (seedRule == 4 && TryPlanSeedDen(out int extra, out var trigger, out int attempts))
+            {
+                _monsterDenRoom = extra;
+                _monsterDenTrigger = trigger;
+                _monsterDenAttempts = attempts;
             }
         }
 

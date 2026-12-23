@@ -413,6 +413,213 @@
       "defense": 1,
       "mp": 128,
       "forSale": false
+    },
+    {
+      "id": 58,
+      "name": "Bowder",
+      "hp": 9,
+      "attack": 6,
+      "defense": 5,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 59,
+      "name": "Howhoot",
+      "hp": 10,
+      "attack": 6,
+      "defense": 6,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 60,
+      "name": "Croakkel",
+      "hp": 9,
+      "attack": 5,
+      "defense": 5,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 62,
+      "name": "King Madillon",
+      "hp": 12,
+      "attack": 6,
+      "defense": 9,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 64,
+      "name": "Gonphanto",
+      "hp": 14,
+      "attack": 8,
+      "defense": 7,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 65,
+      "name": "Demoroid",
+      "hp": 9,
+      "attack": 6,
+      "defense": 5,
+      "mp": 90,
+      "forSale": true
+    },
+    {
+      "id": 66,
+      "name": "Missure",
+      "hp": 11,
+      "attack": 8,
+      "defense": 6,
+      "mp": 90,
+      "forSale": true
+    },
+    {
+      "id": 67,
+      "name": "Bloody",
+      "hp": 8,
+      "attack": 6,
+      "defense": 4,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 68,
+      "name": "Capran",
+      "hp": 10,
+      "attack": 6,
+      "defense": 6,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 69,
+      "name": "Gundagal",
+      "hp": 10,
+      "attack": 7,
+      "defense": 5,
+      "mp": 90,
+      "forSale": true
+    },
+    {
+      "id": 70,
+      "name": "Gecola",
+      "hp": 10,
+      "attack": 6,
+      "defense": 5,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 71,
+      "name": "Leostar",
+      "hp": 12,
+      "attack": 8,
+      "defense": 6,
+      "mp": 100,
+      "forSale": true
+    },
+    {
+      "id": 72,
+      "name": "Heelan",
+      "hp": 9,
+      "attack": 5,
+      "defense": 4,
+      "mp": 90,
+      "forSale": true
+    },
+    {
+      "id": 77,
+      "name": "Dynamon",
+      "hp": 13,
+      "attack": 7,
+      "defense": 8,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 78,
+      "name": "Hootkun",
+      "hp": 8,
+      "attack": 5,
+      "defense": 5,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 80,
+      "name": "Meturtle",
+      "hp": 15,
+      "attack": 7,
+      "defense": 9,
+      "mp": 90,
+      "forSale": true
+    },
+    {
+      "id": 79,
+      "name": "Ti-Wu",
+      "hp": 12,
+      "attack": 8,
+      "defense": 6,
+      "mp": 110,
+      "forSale": true
+    },
+    {
+      "id": 74,
+      "name": "Unigon",
+      "hp": 11,
+      "attack": 6,
+      "defense": 5,
+      "mp": 90,
+      "forSale": true
+    },
+    {
+      "id": 63,
+      "name": "Louie",
+      "hp": 12,
+      "attack": 7,
+      "defense": 6,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 75,
+      "name": "Metalbee",
+      "hp": 8,
+      "attack": 6,
+      "defense": 4,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 73,
+      "name": "Agoil",
+      "hp": 8,
+      "attack": 5,
+      "defense": 5,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 61,
+      "name": "Madillon",
+      "hp": 10,
+      "attack": 5,
+      "defense": 8,
+      "mp": 80,
+      "forSale": true
+    },
+    {
+      "id": 76,
+      "name": "Holip",
+      "hp": 8,
+      "attack": 4,
+      "defense": 5,
+      "mp": 70,
+      "forSale": true
     }
   ],
   "floors": [
@@ -672,6 +879,10 @@
         {
           "species": 28,
           "weight": 3
+        },
+        {
+          "species": 61,
+          "weight": 3
         }
       ]
     },
@@ -709,6 +920,10 @@
         {
           "species": 28,
           "weight": 3
+        },
+        {
+          "species": 61,
+          "weight": 3
         }
       ]
     },
@@ -745,6 +960,10 @@
         },
         {
           "species": 28,
+          "weight": 3
+        },
+        {
+          "species": 61,
           "weight": 3
         }
       ]
@@ -820,6 +1039,14 @@
         {
           "species": 14,
           "weight": 3
+        },
+        {
+          "species": 58,
+          "weight": 3
+        },
+        {
+          "species": 78,
+          "weight": 3
         }
       ]
     },
@@ -856,6 +1083,18 @@
         },
         {
           "species": 14,
+          "weight": 3
+        },
+        {
+          "species": 58,
+          "weight": 3
+        },
+        {
+          "species": 68,
+          "weight": 3
+        },
+        {
+          "species": 78,
           "weight": 3
         }
       ]
@@ -894,6 +1133,18 @@
         {
           "species": 14,
           "weight": 3
+        },
+        {
+          "species": 58,
+          "weight": 3
+        },
+        {
+          "species": 68,
+          "weight": 3
+        },
+        {
+          "species": 78,
+          "weight": 3
         }
       ]
     },
@@ -931,6 +1182,14 @@
         {
           "species": 14,
           "weight": 3
+        },
+        {
+          "species": 68,
+          "weight": 3
+        },
+        {
+          "species": 73,
+          "weight": 3
         }
       ]
     },
@@ -967,6 +1226,10 @@
         },
         {
           "species": 14,
+          "weight": 3
+        },
+        {
+          "species": 73,
           "weight": 3
         }
       ]
@@ -1009,6 +1272,14 @@
         {
           "species": 31,
           "weight": 1
+        },
+        {
+          "species": 62,
+          "weight": 3
+        },
+        {
+          "species": 73,
+          "weight": 3
         }
       ]
     },
@@ -1050,6 +1321,10 @@
         {
           "species": 31,
           "weight": 1
+        },
+        {
+          "species": 60,
+          "weight": 3
         }
       ]
     },
@@ -1091,6 +1366,14 @@
         {
           "species": 31,
           "weight": 1
+        },
+        {
+          "species": 60,
+          "weight": 3
+        },
+        {
+          "species": 75,
+          "weight": 3
         }
       ]
     },
@@ -1132,6 +1415,14 @@
         {
           "species": 31,
           "weight": 1
+        },
+        {
+          "species": 60,
+          "weight": 3
+        },
+        {
+          "species": 75,
+          "weight": 3
         }
       ]
     },
@@ -1173,6 +1464,10 @@
         {
           "species": 31,
           "weight": 1
+        },
+        {
+          "species": 75,
+          "weight": 3
         }
       ]
     },
@@ -1263,6 +1558,10 @@
         {
           "species": 31,
           "weight": 1
+        },
+        {
+          "species": 65,
+          "weight": 3
         }
       ]
     },
@@ -1308,6 +1607,10 @@
         {
           "species": 31,
           "weight": 1
+        },
+        {
+          "species": 65,
+          "weight": 3
         }
       ]
     },
@@ -1353,6 +1656,10 @@
         {
           "species": 31,
           "weight": 1
+        },
+        {
+          "species": 65,
+          "weight": 3
         }
       ]
     },
@@ -1434,6 +1741,10 @@
         },
         {
           "species": 38,
+          "weight": 3
+        },
+        {
+          "species": 59,
           "weight": 3
         }
       ]
@@ -1546,6 +1857,10 @@
         {
           "species": 38,
           "weight": 3
+        },
+        {
+          "species": 64,
+          "weight": 3
         }
       ]
     },
@@ -1582,6 +1897,10 @@
         },
         {
           "species": 38,
+          "weight": 3
+        },
+        {
+          "species": 64,
           "weight": 3
         }
       ]
@@ -1620,6 +1939,10 @@
         {
           "species": 43,
           "weight": 3
+        },
+        {
+          "species": 64,
+          "weight": 3
         }
       ]
     },
@@ -1656,6 +1979,10 @@
         },
         {
           "species": 43,
+          "weight": 3
+        },
+        {
+          "species": 77,
           "weight": 3
         }
       ]
@@ -1694,6 +2021,10 @@
         {
           "species": 43,
           "weight": 3
+        },
+        {
+          "species": 77,
+          "weight": 3
         }
       ]
     },
@@ -1730,6 +2061,14 @@
         },
         {
           "species": 43,
+          "weight": 3
+        },
+        {
+          "species": 77,
+          "weight": 3
+        },
+        {
+          "species": 76,
           "weight": 3
         }
       ]
@@ -1825,6 +2164,10 @@
         },
         {
           "species": 45,
+          "weight": 3
+        },
+        {
+          "species": 63,
           "weight": 3
         }
       ]

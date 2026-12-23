@@ -14,6 +14,9 @@ namespace AzureDreamsReimagined
     {
         private const float StreamWadeDepth = 0.32f;
         private readonly Dictionary<int, float> _townWaterSurface = new();
+        // Ambient sound only needs the coarse surface map. Wading needs the actual footprint.
+        private readonly Dictionary<int, int> _waterCellHeads = new();
+        private readonly List<(Vector3 a, Vector3 b, Vector3 c, int next)> _waterFaces = new();
         private int _townWaterScanCount = -1;
         private float _wadeDepth;
         private bool _wasWading;
@@ -29,12 +32,11 @@ namespace AzureDreamsReimagined
             if (outdoors && _townJumpHeight <= 0f)
             {
                 var p = _player.transform.position;
-                int key = Mathf.RoundToInt(p.z) * RetailTownSize + Mathf.RoundToInt(p.x);
                 float feet = p.y - TownActorFootOffset;
                 float fountain = FountainWaterSurface(p);
                 if (!float.IsNegativeInfinity(fountain) && fountain >= feet)
                     surface = fountain; // the basin floor is already knee-deep (Fountain.cs): only hide the legs
-                else if (_townWaterSurface.TryGetValue(key, out float water) && water >= feet - 0.05f && water <= feet + 0.6f &&
+                else if (TryWadeSurface(p, feet, out float water) &&
                     float.IsNegativeInfinity(TownBridgeTop(p)) && float.IsNegativeInfinity(TownSteppingStoneTop(p)))
                 {
                     target = StreamWadeDepth;
@@ -52,7 +54,7 @@ namespace AzureDreamsReimagined
             {
                 _waterStepDistance %= WaterStride;
                 if (!_townSplashClip) _townSplashClip = AssetMode.Load<AudioClip>("Sfx/Town/WaterStep");
-                if (_townSplashClip) PlayRetailClip(_townSplashClip, .65f);
+                if (_townSplashClip) PlayPlacedClip(_townSplashClip, .65f, null, RepeatedSoundPitch());
             }
             _wasWading = wading;
             _wadeDepth = Mathf.MoveTowards(_wadeDepth, target, Time.deltaTime * 2.5f);
@@ -61,10 +63,37 @@ namespace AzureDreamsReimagined
                 outdoors ? surface : _kohSprite ? _kohSprite.SwimWaterline : float.NaN);
         }
 
+        private bool TryWadeSurface(Vector3 p, float feet, out float surface)
+        {
+            surface = float.NegativeInfinity;
+            int key = Mathf.RoundToInt(p.z) * RetailTownSize + Mathf.RoundToInt(p.x);
+            if (!_waterCellHeads.TryGetValue(key, out int index)) return false;
+            while (index >= 0)
+            {
+                var face = _waterFaces[index];
+                index = face.next;
+                var ab = face.b - face.a;
+                var ac = face.c - face.a;
+                var ap = p - face.a;
+                float area = ab.x * ac.z - ab.z * ac.x;
+                if (Mathf.Abs(area) < 1e-7f) continue;
+                float u = (ap.x * ac.z - ap.z * ac.x) / area;
+                float v = (ab.x * ap.z - ab.z * ap.x) / area;
+                // Include shared edges in either winding to avoid dry seams across a tile.
+                if (u < -1e-6f || v < -1e-6f || u + v > 1.000001f) continue;
+                float height = face.a.y + u * ab.y + v * ac.y;
+                if (height >= feet - .05f && height <= feet + .6f)
+                    surface = Mathf.Max(surface, height);
+            }
+            return !float.IsNegativeInfinity(surface);
+        }
+
         private void ScanTownWater()
         {
             _townWaterScanCount = _generated.Count;
             _townWaterSurface.Clear();
+            _waterCellHeads.Clear();
+            _waterFaces.Clear();
             foreach (var renderer in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
             {
                 if (!renderer.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable) continue;
@@ -92,6 +121,9 @@ namespace AzureDreamsReimagined
                         for (int x = x0; x <= x1; x++)
                         {
                             int key = z * RetailTownSize + x;
+                            int next = _waterCellHeads.TryGetValue(key, out int head) ? head : -1;
+                            _waterCellHeads[key] = _waterFaces.Count;
+                            _waterFaces.Add((a, b, c, next));
                             _townWaterSurface[key] = _townWaterSurface.TryGetValue(key, out float old) ? Mathf.Max(old, y) : y;
                         }
                     }

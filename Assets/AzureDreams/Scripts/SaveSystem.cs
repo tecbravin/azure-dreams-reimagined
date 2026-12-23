@@ -32,7 +32,8 @@ namespace AzureDreamsReimagined
             public bool familiarDefeated, generated, starterJoined;
             public bool familiarInBag;
             public int blueCollarRosterSlot;
-            public int windCrystalCharge; // remaining turns; absent in older saves means inactive
+            public int windCrystalCharge;
+            public float seedTowerSeconds; // Seeding: time inside the tower (enemy levels) // remaining turns; absent in older saves means inactive
             public FamiliarOrder primaryFamiliarOrder;
             public FamiliarOrder[] reserveFamiliarOrders;
             public string towerHatchedNickname;
@@ -43,7 +44,7 @@ namespace AzureDreamsReimagined
             {
                 if (town == null) return null;
                 foreach (var value in town)
-                    if (value?.key == key && value.kind == 3) return value.text;
+                    if (value?.key == key && value.kind is not (1 or 2)) return value.text; // Capture leaves texts as kind 0
                 return null;
             }
 
@@ -61,7 +62,7 @@ namespace AzureDreamsReimagined
         }
 
         // The second tower uses internal floors 41..140 (TowerGameController.SecondTowerTopFloor).
-        private const int HighestSavedFloor = 140;
+        internal const int HighestSavedFloor = 140;
 
         /// <summary>Something is stored there, even if ReadSlot cannot use it: never overwrite it silently.</summary>
         internal static bool SlotHasData(int slot) =>

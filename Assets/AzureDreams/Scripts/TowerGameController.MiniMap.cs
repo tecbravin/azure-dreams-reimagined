@@ -141,11 +141,9 @@ namespace AzureDreamsReimagined
             if (tick < 8f || tick >= 32f || !_loupeGlow) return;
             float size = map.width * (64f / 224f) * Mathf.Clamp01((32f - tick) / 16f);
             var color = Color.Lerp(Color.white, _loupeColor, (tick - 8f) / 8f);
-            float tile = map.width / _mapTexture.width;
             foreach (var cell in _loupeCells)
             {
-                float x = map.x + (cell.x + .5f) * tile;
-                float y = map.yMax - (cell.y + .5f) * tile;
+                if (!TryMapPoint(map, cell, out float x, out float y, out _)) continue;
                 GUI.DrawTexture(new Rect(x - size / 2, y - size / 2, size, size),
                     _loupeGlow, ScaleMode.StretchToFill, true, 0f, color, 0f, 0f);
             }
@@ -310,6 +308,7 @@ namespace AzureDreamsReimagined
             _mapSight.Clear();
             _revealedMapItems.Clear();
             _starMapRevealed = _seeAllItems = _seeMonsters = _seeElevator = false;
+            _floorGenus = 0;
             CloseMinimap();
         }
 
@@ -449,8 +448,16 @@ namespace AzureDreamsReimagined
             map = new Rect(center.x - fittedSize * 0.5f, center.y - fittedSize * 0.5f, fittedSize, fittedSize);
             Matrix4x4 previousMatrix = GUI.matrix;
             GUIUtility.RotateAroundPivot(-yaw, center);
-            GUI.DrawTexture(map, _mapTexture, ScaleMode.StretchToFill, true, 0f,
-                new Color(1f, 1f, 1f, opacity), 0f, 0f);
+            // The small map shows a window around Koh with 30% larger tiles; the open map shows the whole floor.
+            float cells = _mapTexture.width;
+            float shown = cells / Mathf.Lerp(SidebarMapZoom, 1f, _mapExpansion);
+            var koh = _player ? _player.transform.position : new Vector3(_playerCell.x, 0f, _playerCell.y);
+            _mapWindow = new Rect(Mathf.Clamp(koh.x + .5f - shown * .5f, 0f, cells - shown),
+                Mathf.Clamp(koh.z + .5f - shown * .5f, 0f, cells - shown), shown, shown);
+            GUI.color = new Color(1f, 1f, 1f, opacity);
+            GUI.DrawTextureWithTexCoords(map, _mapTexture, new Rect(_mapWindow.x / cells, _mapWindow.y / cells,
+                shown / cells, shown / cells), true);
+            GUI.color = Color.white;
             // Two seconds from dim to bright, then two seconds back to dim.
             // The dimmest point is 45% (owner: 15 points above the former 30%).
             float markerPulse = 0.725f - 0.275f * Mathf.Cos(Time.unscaledTime * Mathf.PI * 0.5f);
@@ -463,13 +470,14 @@ namespace AzureDreamsReimagined
             foreach (var enemy in _creatures)
                 if (IsEnemyKnownOnMinimap(enemy))
                     DrawMinimapMarker(map, enemy.Cell, new Color(1f, 0.12f, 0.1f, opacity));
-            var elevatorColor = new Color(1f, 0.9f, 0.15f, opacity * markerPulse);
+            // Elevator and Koh: full-strength colours, no outline (owner, 2026-12-22).
+            var elevatorColor = new Color(1f, 0.92f, 0f, Mathf.Lerp(.8f, 1f, markerPulse));
             if (_floor == 2 || IsElevatorKnownOnMinimap())
-                DrawMinimapMarker(map, _stairCell, elevatorColor);
+                DrawMapSquare(map, _stairCell, elevatorColor);
             // Both fixed floor-2 elevators are known from entry, including the
             // sealed second-tower lift, independent of its active scene object.
             if (_floor == 2)
-                DrawMinimapMarker(map, SecondTowerElevatorCell, elevatorColor);
+                DrawMapSquare(map, SecondTowerElevatorCell, elevatorColor);
             // Deployed companions share the item/elevator pulse, including the blue collar
             // and temporary allies hatched on this floor. Koh stays on top when carried.
             var familiarColor = new Color(1f, 0.5f, 0.05f, opacity * markerPulse);
@@ -478,8 +486,7 @@ namespace AzureDreamsReimagined
             foreach (var ally in _thrownEggs)
                 if (ally.View && ally.View.activeInHierarchy && ally.Actor.Hp > 0)
                     DrawMinimapMarker(map, ally.Cell, familiarColor);
-            // Deep green: the common darkening alone would blend Koh into the green floor.
-            DrawMinimapMarker(map, _playerCell, new Color(0f, 0.6f, 0.12f, opacity));
+            DrawMapSquare(map, _playerCell, new Color(0.1f, 1f, 0.2f, 1f));
             DrawLoupeMarkers(map);
             GUI.matrix = previousMatrix;
             GUI.color = previousColor;
@@ -487,14 +494,26 @@ namespace AzureDreamsReimagined
 
         private const float MapMarkerShade = 0.7f;
 
-        private void DrawMinimapMarker(Rect map, Vector2Int cell, Color color)
+        private const float SidebarMapZoom = 1.3f;
+        private Rect _mapWindow; // cells of the floor currently shown
+
+        private bool TryMapPoint(Rect map, Vector2Int cell, out float x, out float y, out float tileSize)
         {
-            color = new Color(color.r * MapMarkerShade, color.g * MapMarkerShade, color.b * MapMarkerShade, color.a);
-            float tileSize = map.width / _mapTexture.width;
-            float markerSize = Mathf.Max(5f, tileSize * 1.5f); // a little larger than a tile, readable on the small map
-            float x = map.x + (cell.x + 0.5f) * tileSize;
-            float y = map.yMax - (cell.y + 0.5f) * tileSize;
-            GUI.DrawTexture(new Rect(x - markerSize * 0.5f, y - markerSize * 0.5f, markerSize, markerSize),
+            tileSize = map.width / _mapWindow.width;
+            float column = cell.x + .5f - _mapWindow.x, row = cell.y + .5f - _mapWindow.y;
+            x = map.x + column * tileSize;
+            y = map.yMax - row * tileSize;
+            return column >= 0f && row >= 0f && column <= _mapWindow.width && row <= _mapWindow.height;
+        }
+
+        private void DrawMinimapMarker(Rect map, Vector2Int cell, Color color) =>
+            DrawMapSquare(map, cell, new Color(color.r * MapMarkerShade, color.g * MapMarkerShade, color.b * MapMarkerShade, color.a));
+
+        private void DrawMapSquare(Rect map, Vector2Int cell, Color color)
+        {
+            if (!TryMapPoint(map, cell, out float x, out float y, out float tileSize)) return;
+            float size = Mathf.Max(5f, tileSize * 1.5f); // a little larger than a tile, readable on the small map
+            GUI.DrawTexture(new Rect(x - size * 0.5f, y - size * 0.5f, size, size),
                 Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, 0f, 0f);
         }
     }

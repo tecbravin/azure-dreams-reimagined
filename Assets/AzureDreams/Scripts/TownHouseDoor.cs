@@ -20,6 +20,44 @@ namespace AzureDreamsReimagined
         private Texture2D _facadeTexture;
         private Renderer _styleRenderer;
 
+        // Door centres with the page_8_clut_29957 arch in Monsbaiya.obj (entrance at z).
+        internal static bool HasStoneArch(int x, int z) => (x, z) is
+            (18, 40) or (30, 54) or (16, 56) or (42, 56) or (72, 56) or (98, 56) or
+            (112, 56) or (100, 68) or (16, 98) or (112, 98);
+
+        internal bool HasArchedLeaf => _archedLeaf;
+        private MeshFilter _archFilter;
+        private Mesh _squareLeaf, _archedLeaf;
+
+        internal static Mesh MakeArchedLeaf()
+        {
+            // Local coordinates relative to the 1 x 1.75 moving leaf. The stone jambs
+            // sit slightly outside the collision opening. Keep the original hinge.
+            var outline = new Vector2[] {
+                new(-.56f,-.5f), new(.56f,-.5f), new(.56f,.34f), new(.5f,.385f), new(.4f,.44f),
+                new(.25f,.49f), new(0,.52f), new(-.25f,.49f), new(-.4f,.44f), new(-.5f,.385f), new(-.56f,.34f)
+            };
+            int n = outline.Length;
+            var vertices = new Vector3[n * 2];
+            var uv = new Vector2[vertices.Length];
+            var triangles = new int[12 * (n - 1)];
+            int t = 0;
+            for (int i = 0; i < n; i++)
+            {
+                var p = outline[i];
+                vertices[i] = new Vector3(p.x,p.y,.5f);
+                vertices[i+n] = new Vector3(p.x,p.y,-.5f);
+                uv[i] = uv[i+n] = new Vector2(p.x / 1.12f + .5f, (p.y + .5f) / 1.02f);
+                int j = (i+1)%n;
+                triangles[t++] = i; triangles[t++] = i+n; triangles[t++] = j;
+                triangles[t++] = j; triangles[t++] = i+n; triangles[t++] = j+n;
+                if (i == 0 || j == 0) continue;
+                triangles[t++] = 0; triangles[t++] = i; triangles[t++] = j;
+                triangles[t++] = n; triangles[t++] = j+n; triangles[t++] = i+n;
+            }
+            return new Mesh { name = "Arched residence leaf", vertices = vertices, uv = uv, triangles = triangles };
+        }
+
         internal static TownHouseDoor CreateFacadeLeaf(Transform parent, Vector3 position, string label,
             float width, float height, Material material, Texture2D texture)
         {
@@ -50,9 +88,14 @@ namespace AzureDreamsReimagined
             renderer.SetPropertyBlock(properties);
         }
 
-        internal void BindFacadeArt(string resourcePath)
+        internal void BindFacadeArt(string resourcePath, Mesh archedLeaf = null)
         {
             _styleResourcePath = resourcePath;
+            if (archedLeaf && _leaf.TryGetComponent(out _archFilter))
+            {
+                _squareLeaf = _archFilter.sharedMesh;
+                _archedLeaf = archedLeaf;
+            }
             if (_styleRenderer == null && _leaf) _leaf.TryGetComponent(out _styleRenderer);
             ApplyFacadeStyle();
         }
@@ -65,7 +108,10 @@ namespace AzureDreamsReimagined
             if (string.IsNullOrEmpty(_styleResourcePath)) return;
             if (_styleRenderer == null && _leaf) _leaf.TryGetComponent(out _styleRenderer);
             if (!_styleRenderer) return;
-            var texture = AssetMode.Load<Texture2D>(_styleResourcePath);
+            bool arch = _archedLeaf && AssetMode.IsReimagined;
+            var texture = arch ? AssetMode.Load<Texture2D>("Town/Retail/Doors/ArchedResidence") : null;
+            if (_archFilter) _archFilter.sharedMesh = texture ? _archedLeaf : _squareLeaf;
+            if (!texture) texture = AssetMode.Load<Texture2D>(_styleResourcePath);
             if (!texture) return;
             _styleProperties ??= new MaterialPropertyBlock();
             _styleRenderer.GetPropertyBlock(_styleProperties);

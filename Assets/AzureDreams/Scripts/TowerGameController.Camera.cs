@@ -126,6 +126,7 @@ namespace AzureDreamsReimagined
             TickDoorFade();
             HaltKohWalkDuringDialogue();
             TickFxPool();
+            TickSeedClock(Time.unscaledDeltaTime);
             UpdateTowerBackdropRotation();
             AnimateTowerElevator();
             AnimateSecondTowerElevator();
@@ -139,6 +140,8 @@ namespace AzureDreamsReimagined
             UpdateWaterRipples(); // Reimagined pool (TowerGameController.WaterRipples.cs)
             UpdateTowerAmbience(); // Reimagined tower mist and dust (TowerGameController.TowerAmbience.cs)
             UpdateStreamWading();  // Koh knee-deep in the town stream (TowerGameController.StreamWading.cs)
+            UpdateTownWind();      // Reimagined town leaves and gusts (TowerGameController.TownWind.cs)
+            UpdateAmbientSound();  // Reimagined wind, fire, water and birds (TowerGameController.AmbientSound.cs)
             // Water (AzureWater.hlsl): refraction in Reimagined, ripples and foam in both styles.
             // Phones: no refraction (it needs the opaque-colour copy every frame); ripples and foam stay.
             // Both need full-size copies of the frame, so only while water is in view (TowerGameController.WaterView.cs).
@@ -301,6 +304,7 @@ namespace AzureDreamsReimagined
             target = FrameRacetrackCamera(target);
             target = FrameBeldoScene(target);
             target = FrameChildhoodPrologue(FrameRainPrologue(target));
+            target = FrameEvolution(target);
             if (HomecomingPlaying) target = _homecomingFocus;
 
             UpdateTowerCameraBackdrop();
@@ -309,7 +313,7 @@ namespace AzureDreamsReimagined
             if (_towerEntranceCameraActive || _elevatorAscending) return;
             bool tower = _area == Area.Tower;
             float pitch = GameplayCameraPitch;
-            float distance = (_interior ? InteriorCameraDistance : tower ? _towerCameraDistance : _townCameraDistance) * _cameraZoom;
+            float distance = (_interior ? InteriorCameraDistance : tower ? _towerCameraDistance : _townCameraDistance) * _cameraZoom * EvolutionZoom;
             if (HomecomingPlaying) distance = _interior ? 13f : 17f;
             float giantTree = GiantTreeFraming();
             if (giantTree > 0f)

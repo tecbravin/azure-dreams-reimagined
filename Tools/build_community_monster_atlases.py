@@ -144,6 +144,9 @@ def build_streaming_actions(species):
     # The native default tables for these species select group5, the fidget loop.
     if species in (7, 8, 38, 41, 44):
         extracted["idle"] = extracted["walk"]
+    # Kid and Univern: groups 0 and 5 are the two halves of one wing beat (MonsterTurnSpriteView.Wings.cs).
+    if species in (4, 17):
+        extracted["idle"] = extracted["walk"] = [up + down for up, down in zip(extracted["idle"], extracted["walk"])]
     available_actions = [action for action, _ in ACTION_GROUPS if any(extracted[action])]
     action_names = available_actions + [action for action in RUNTIME_ACTIONS if action not in available_actions]
     actions = []
