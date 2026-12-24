@@ -32,33 +32,42 @@ namespace AzureDreamsReimagined
 
         private void ShielaConfirmCharge(NPCController npc,int index,DungeonItemEntry ball)
         {
-            _shielaChargeOpen = true;
-            StoryAsk(npc,$"Add one charge to {InventoryItemName(ball)} for 200 G?",$"Adicionar uma carga a {InventoryItemName(ball)} por 200 G?",
-                (T("Charge — 200 G","Carregar — 200 G"),()=>
+            int most=AffordableSteps(_gold,MaxRechargeableBallCharges+1-ball.Param,_=>ShielaBallChargePrice);
+            if (most==0)
+            {
+                StoryTalk(npc,"You don't have enough gold.","Você não tem ouro suficiente.",()=>ShielaChargeMenu(npc));
+                return;
+            }
+            _upgradeAmount=new UpgradeAmount
+            {
+                Title="Shiela", Max=most, ActionEn="Charge", ActionPt="Carregar",
+                Question=count=>T($"Raise the charges of {InventoryItemName(ball)} from {ball.Param} to {ball.Param+count} for {count*ShielaBallChargePrice} G?",
+                    $"Aumentar as cargas de {InventoryItemName(ball)} de {ball.Param} para {ball.Param+count} por {count*ShielaBallChargePrice} G?"),
+                Back=()=>ShielaChargeMenu(npc),
+                Confirm=count=>
                 {
-                    _shielaChargeOpen = true;
-                    if (!TryShielaChargeBall(index,ball))
+                    if (!TryShielaChargeBall(index,ball,count))
                     {
-                        StoryTalk(npc,_gold<ShielaBallChargePrice ? "You don't have enough gold." : "That orb can no longer be charged.",
-                            _gold<ShielaBallChargePrice ? "Você não tem ouro suficiente." : "Esse orbe não pode mais ser carregado.",()=>ShielaChargeMenu(npc));
+                        StoryTalk(npc,"That orb can no longer be charged.","Esse orbe não pode mais ser carregado.",()=>ShielaChargeMenu(npc));
                         return;
                     }
                     PlayRetailSound(RetailSfx.Restore);
-                    StoryTalk(npc,"One charge added.","Uma carga adicionada.",()=>ShielaChargeMenu(npc));
-                }),
-                (T("Back","Voltar"),()=>ShielaChargeMenu(npc)));
+                    StoryTalk(npc,$"Charges added: {count}.",$"Cargas adicionadas: {count}.",()=>ShielaChargeMenu(npc));
+                }
+            };
         }
 
-        private bool TryShielaChargeBall(int index,DungeonItemEntry expected)
+        private bool TryShielaChargeBall(int index,DungeonItemEntry expected,int charges=1)
         {
-            if (_area!=Area.Town || !_interior || _interior.interiorId!=FortuneHouseInterior || _gold<ShielaBallChargePrice || expected==null) return false;
+            if (_area!=Area.Town || !_interior || _interior.interiorId!=FortuneHouseInterior || charges<1 || _gold<charges*ShielaBallChargePrice || expected==null) return false;
             var items=_townInventory.DungeonItems;
             if (index<0 || index>=items.Count) return false;
             var ball=items[index];
             if (!CanRechargeBall(ball) || ball.Kind!=expected.Kind || ball.Subtype!=expected.Subtype || ball.Param!=expected.Param || ball.Flags!=expected.Flags) return false;
-            ball.Param++;
+            if (ball.Param+charges>MaxRechargeableBallCharges+1) return false;
+            ball.Param=(sbyte)(ball.Param+charges);
             if (!_townInventory.ReplaceDungeonItem(index,ItemSystem.Kind.Ball,ball)) return false;
-            _gold-=ShielaBallChargePrice;
+            _gold-=charges*ShielaBallChargePrice;
             PersistTownProgress();
             return true;
         }

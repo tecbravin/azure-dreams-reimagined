@@ -383,6 +383,7 @@ namespace AzureDreamsReimagined
             };
             Animate(creature.Animation, false);
             _creatures.Add(creature);
+            if ((int)species > FrogSpecies) SeeMonster((int)species); // Tao's monsters: appearing is enough
             MaybeSpawnInvisible(creature);
             return view;
         }

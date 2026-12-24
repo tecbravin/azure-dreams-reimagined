@@ -2,6 +2,86 @@
   "provenance": "New Spanish localization authored locally; not an official translation. Formal variants are speaker-specific.",
   "entries": [
     {
+      "en": "{0} is already of this genus: it will only restore MP.",
+      "es": "{0} ya es de este género: solo recuperará PM."
+    },
+    {
+      "en": "on itself",
+      "es": "en sí mismo"
+    },
+    {
+      "en": "Use on myself",
+      "es": "Usar en mí"
+    },
+    {
+      "en": "At most {0} now. You have {1} G.",
+      "es": "Como máximo {0} ahora. Tienes {1} G."
+    },
+    {
+      "en": "Maximum ({0})",
+      "es": "Máximo ({0})"
+    },
+    {
+      "en": "{0} is now {1} genus.",
+      "es": "{0} ahora es del género {1}."
+    },
+    {
+      "en": "level",
+      "es": "nivel"
+    },
+    {
+      "en": "defense",
+      "es": "defensa"
+    },
+    {
+      "en": "luck",
+      "es": "suerte"
+    },
+    {
+      "en": "Give item",
+      "es": "Dar objeto"
+    },
+    {
+      "en": "Give an item to {0}",
+      "es": "Dar un objeto a {0}"
+    },
+    {
+      "en": "Use {0} on {1}?",
+      "es": "¿Usar {0} en {1}?"
+    },
+    {
+      "en": "You have no suitable item in the bag or in the storage.",
+      "es": "No tienes ningún objeto adecuado en la bolsa ni en el almacén."
+    },
+    {
+      "en": "Improved by +{0}.",
+      "es": "Mejorado en +{0}."
+    },
+    {
+      "en": "Infuse",
+      "es": "Infundir"
+    },
+    {
+      "en": "Charge",
+      "es": "Cargar"
+    },
+    {
+      "en": "Raise {0}'s {1} from LV {2} to LV {3} for {4} G?",
+      "es": "¿Subir {1} de {0} del NV {2} al NV {3} por {4} G?"
+    },
+    {
+      "en": "Magic Infusion: I'll strengthen one spell for {0}G a level.\nA spell can't exceed the familiar's level. Which familiar?",
+      "es": "Infusión mágica: refuerzo una magia por {0} G el nivel.\nLa magia no puede superar el nivel del familiar. ¿Qué familiar?"
+    },
+    {
+      "en": "Raise the charges of {0} from {1} to {2} for {3} G?",
+      "es": "¿Aumentar las cargas de {0} de {1} a {2} por {3} G?"
+    },
+    {
+      "en": "Charges added: {0}.",
+      "es": "Cargas añadidas: {0}."
+    },
+    {
       "en": "Expand the monster hut to 9×9",
       "es": "Ampliar la cabaña de monstruos a 9×9"
     },
@@ -3958,8 +4038,8 @@
       "es": "Me desmayé allí mismo.\nPero de verdad me alegra haberme quedado a tu lado."
     },
     {
-      "en": "I feel lonelier.",
-      "es": "Me siento aún más solo."
+      "en": "I'd feel lonelier.",
+      "es": "Me sentiría aún más solo."
     },
     {
       "en": "I fell in love with {name}?\nI love {name}?!\nI love {name}!",

@@ -342,6 +342,7 @@ namespace AzureDreamsReimagined
             TownSaveVariables.Clear();
             // Only after the Clear: the code belongs to the new progress (and goes into its checkpoints).
             if (_newGameSeed != null) TownSaveVariables.SetString(SeedRules.CodeKey, _newGameSeed);
+            TownSaveVariables.SetString(MonsterBookKey, "0");
             _newGameSeed = null;
             _titlePage = TitlePage.Closed;
             ReleaseTitleBackground();

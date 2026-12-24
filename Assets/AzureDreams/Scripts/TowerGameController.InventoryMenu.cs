@@ -245,7 +245,8 @@ namespace AzureDreamsReimagined
                     if (actor == null) return;
                     _selectedManualOrder = CommandOrderAt(row);
                     _selectedCommandSpell = CommandSpellAt(row);
-                    _commandDirection = _towerFacing == Vector2Int.zero ? Vector2Int.up : _towerFacing;
+                    // A cure starts on the familiar itself (zero); a direction aims it at somebody else.
+                    _commandDirection = CommandCanTargetSelf ? Vector2Int.zero : _towerFacing == Vector2Int.zero ? Vector2Int.up : _towerFacing;
                     if (ManualOrderNeedsDirection(actor, _selectedManualOrder))
                     {
                         _inventoryMenu = InventoryMenu.Direction;
@@ -363,7 +364,9 @@ namespace AzureDreamsReimagined
             if (choosingCommand && CommandableFamiliar(_commandCollar) != null)
                 DrawInventoryFittedText(new Rect(panel.x + 8f, panel.y + 6f, panel.width - 16f, 24f),
                     CommandFamiliarLabel(), _bodyStyle);
-            float statusWidth = Mathf.Min(320f, width - panel.xMax - 36f);
+            // A familiar's page also lists its traits: it is wider and starts near the top of the screen.
+            bool familiarPage = InventoryActorRow(choosingCommand ? _commandCollar : _inventoryActorSlot) <= FamiliarInventoryRow;
+            float statusWidth = Mathf.Min(familiarPage ? 430f : 320f, width - panel.xMax - 36f);
             if (statusWidth >= 140f)
             {
                 string controlsHelp = RootFamiliar != null && _familiarOrderPicker != FamiliarOrderPicker.None
@@ -371,15 +374,16 @@ namespace AzureDreamsReimagined
                         ? T("Left/Right: character", "Esq./Dir.: personagem") : InventoryCharacterHint;
                 float helpHeight = !_mobileControls && _inventoryMenu != InventoryMenu.Ground
                     ? FamiliarMenuHelpHeight(controlsHelp, statusWidth - 20f) : 0f;
-                var status = new Rect(width - statusWidth - 18f, panel.y, statusWidth,
-                    Mathf.Min(380f, Mathf.Max(0f, height - panel.y - helpHeight - 22f)));
+                float statusTop = familiarPage ? Mathf.Min(18f, panel.y) : panel.y;
+                var status = new Rect(width - statusWidth - 18f, statusTop, statusWidth,
+                    Mathf.Min(familiarPage ? 420f : 380f, Mathf.Max(0f, height - statusTop - helpHeight - 22f)));
                 DrawDialogueFrame(status);
                 if (RootFamiliar is { } familiar && _familiarOrderPicker != FamiliarOrderPicker.None)
                 {
                     DrawInventoryCollarOrders(panel, status, familiar);
                     return true;
                 }
-                DrawInventoryActorStatus(status, InventoryActorRow(choosingCommand ? _commandCollar : _inventoryActorSlot));
+                DrawInventoryActorStatus(status, InventoryActorRow(choosingCommand ? _commandCollar : _inventoryActorSlot), showTraits: true);
                 // The character hint means nothing on the Ground page (it is about the tile under Koh).
                 if (!choosingCommand && !_mobileControls && _inventoryMenu != InventoryMenu.Ground)
                     DrawFamiliarMenuHelp(new Rect(status.x + 10f, status.yMax + 3f, status.width - 20f, helpHeight), controlsHelp);
@@ -433,7 +437,7 @@ namespace AzureDreamsReimagined
                 for (int x = -1; x <= 1; x++)
                 {
                     var step = new Vector2Int(x, y);
-                    if (step == Vector2Int.zero || (_selectedManualOrder == ManualOrder.Move &&
+                    if (step == Vector2Int.zero && !CommandCanTargetSelf || (_selectedManualOrder == ManualOrder.Move &&
                         !CanMoveCommandedFamiliar(actor, from, step, _playerCell, null, DraftRedDestination))) continue;
                     if (!InsideMap(from + step) ||
                         (_selectedManualOrder == ManualOrder.Species && !CanAimSpecies(actor, from, step))) continue;
@@ -449,8 +453,9 @@ namespace AzureDreamsReimagined
                         return;
                     }
                 }
-            string controls = WithInteractHint(SpellCommandLabel(_selectedManualOrder, _selectedCommandSpell),
-                SpellCommandLabel(_selectedManualOrder, _selectedCommandSpell)) + "   " + WithCancelHint("Back", "Voltar");
+            string order = SpellCommandLabel(_selectedManualOrder, _selectedCommandSpell);
+            if (_commandDirection == Vector2Int.zero) order += " - " + T("on itself", "em si mesmo");
+            string controls = WithInteractHint(order, order) + "   " + WithCancelHint("Back", "Voltar");
             float hintWidth = Mathf.Min(390f, width - 36f);
             float controlsHeight = !_mobileControls ? FamiliarMenuHelpHeight(controls, hintWidth - 16f) : 0f;
             var hint = new Rect(18f, 76f, hintWidth, 36f + controlsHeight);
@@ -538,7 +543,7 @@ namespace AzureDreamsReimagined
             else if (family is 5 or 6) target = WardRecipient(actor, from, direction, out end);
             else
             {
-                for (int i = 1; i <= WildSpellRange[spell]; i++)
+                for (int i = 1; i <= WildSpellRange[spell] && direction != Vector2Int.zero; i++)
                 {
                     var next = from + direction * i;
                     if (!FamiliarHasSight(end, next)) break;
@@ -553,7 +558,8 @@ namespace AzureDreamsReimagined
                 if (target == null && family is 8 or 9 or SalalFamily) { target = actor; end = from; }
             }
             int element = UnitElement(actor);
-            QueueMonsterSpriteAction(view, direction, casting: true);
+            var facing = direction != Vector2Int.zero ? direction : new Vector2Int(System.Math.Sign(kohDestination.x - from.x), System.Math.Sign(kohDestination.y - from.y));
+            QueueMonsterSpriteAction(view, facing == Vector2Int.zero ? Vector2Int.up : facing, casting: true);
             bool reflected = target != null && target != actor && (DirectSpellPower(spell) > 0 || DirectSpellStatus(spell) != 0 || family == 13) &&
                 ReflectMonsterSpell(target, element);
             var destination = reflected ? from : end;

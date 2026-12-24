@@ -56,6 +56,8 @@ namespace AzureDreamsReimagined
         }
         private bool _hasSpeed, _hasWalking, _hasRunning, _billboard, _initialized;
         public bool IsMoving { get; private set; }
+        /// <summary>Stands in for the actor's own hidden sprite while it is a frog.</summary>
+        internal MonsterTurnSpriteView FrogSprite;
 
         // Keep the gait through short turn boundaries without extending the actual movement.
         private float _lastPartyStep = -1f;
@@ -164,6 +166,7 @@ namespace AzureDreamsReimagined
             IsMoving = moving;
             IsRunningNow = moving && running;
             direction.y = 0f;
+            if (FrogSprite) FrogSprite.PresentMovement(direction, cycle, moving, running);
             if (_retailTownSprite)
             {
                 _retailTownSprite.Present(direction, moving, IsRunningNow, cycle);

@@ -8,7 +8,15 @@ namespace AzureDreamsReimagined
         private static bool BarryCanTemper(DungeonItemEntry item) => item!=null &&
             (CanTemperEquipment(item,false)||CanTemperEquipment(item,true)) && item.Subtype>0 &&
             !(item.Kind==ItemSystem.Kind.Sword && item.Subtype is 14 or 15) && ItemSystem.GetEquipmentModifier(item)<MaximumTemper;
-        private static int BarryTemperPrice(DungeonItemEntry item) => Mathf.Max(1,ItemSystem.GetEquipmentModifier(item)+1)*100;
+        private static int BarryTemperPrice(DungeonItemEntry item) => TemperStepPrice(item,1);
+        // Step n costs the level it reaches times 100 G (at least 100 G).
+        private static int TemperStepPrice(DungeonItemEntry item,int step) => Mathf.Max(1,ItemSystem.GetEquipmentModifier(item)+step)*100;
+        private static int TemperTotalPrice(DungeonItemEntry item,int steps)
+        {
+            int total=0;
+            for(int step=1;step<=steps;step++)total+=TemperStepPrice(item,step);
+            return total;
+        }
 
         private void ReadBarryTemperOffers()
         {
@@ -18,56 +26,54 @@ namespace AzureDreamsReimagined
                 if(BarryCanTemper(items[i]))_barryOffers.Add((i,items[i],BarryTemperPrice(items[i])));
         }
 
-        private bool TryBarryTemper(int index,DungeonItemEntry expected)
+        private bool TryBarryTemper(int index,DungeonItemEntry expected,int steps=1)
         {
             if(_area!=Area.Town || ! _interior || _interior.interiorId!=BlacksmithInterior || expected==null)return false;
             var items=_townInventory.DungeonItems;
             if(index<0||index>=items.Count)return false;
             var item=items[index];
             if(!BarryCanTemper(item)||item.Kind!=expected.Kind||item.Subtype!=expected.Subtype||item.Param!=expected.Param||item.Flags!=expected.Flags)return false;
-            int price=BarryTemperPrice(item);
+            if(steps<1||ItemSystem.GetEquipmentModifier(item)+steps>MaximumTemper)return false;
+            int price=TemperTotalPrice(item,steps);
             if(_gold<price)return false;
-            item.Param++;
+            item.Param=(sbyte)(item.Param+steps);
             if(!_townInventory.ReplaceDungeonItem(index,item.Kind,item))return false;
             _gold-=price;
             PersistTownProgress();
             return true;
         }
 
-        private void TradeBarryTemper()
+        private void OpenBarryTemper(int row)
         {
-            var offer=_barryOffers[_barrySelection];
-            if(!TryBarryTemper(offer.Index,offer.Item))
+            _barrySelection=row;
+            var offer=_barryOffers[row];
+            int most=AffordableSteps(_gold,MaximumTemper-ItemSystem.GetEquipmentModifier(offer.Item),step=>TemperStepPrice(offer.Item,step));
+            if(most==0){_barryFeedback=T("You don't have enough money.","Você não tem dinheiro suficiente.");return;}
+            _barryFeedback=null;
+            _upgradeAmount=new UpgradeAmount
             {
-                _barryFeedback=_gold<offer.Price ? T("You don't have enough money.","Você não tem dinheiro suficiente.") :
-                    T("That equipment can no longer be tempered.","Esse equipamento não pode mais ser temperado.");
-                return;
-            }
-            PlayRetailSound(RetailSfx.Equip);
+                Title=BarryShopTitle(), Max=most, ActionEn="Temper", ActionPt="Temperar", Cursed=offer.Item,
+                Question=count=>T($"Temper {InventoryItemName(offer.Item)} to {offer.Item.Param+count:+0;-0;+0} for {TemperTotalPrice(offer.Item,count)} G?",
+                    $"Temperar {InventoryItemName(offer.Item)} para {offer.Item.Param+count:+0;-0;+0} por {TemperTotalPrice(offer.Item,count)} G?"),
+                Confirm=count=>TradeBarryTemper(offer.Index,offer.Item,count)
+            };
+        }
+
+        private void TradeBarryTemper(int index,DungeonItemEntry item,int steps)
+        {
+            bool done=TryBarryTemper(index,item,steps);
+            if(done)PlayRetailSound(RetailSfx.Equip);
             int selection=_barrySelection;
             SetBarryShopPage(BarryShopPage.Temper);
             _barrySelection=Mathf.Clamp(selection,0,Mathf.Max(0,_barryOffers.Count-1));
-            _barryFeedback=T("Improved by +1.","Melhorado em +1.");
+            _barryFeedback=done ? T($"Improved by +{steps}.",$"Melhorado em +{steps}.") :
+                T("That equipment can no longer be tempered.","Esse equipamento não pode mais ser temperado.");
         }
 
         // Same layout as Barry's buy/sell pages (BarryShop.DrawBarryShop): text 128-210, rows from 212, footer 350.
         private void DrawBarryTemper()
         {
             FlexBegin(BarryShopTitle());
-            if(_barryConfirm)
-            {
-                var offer=_barryOffers[_barrySelection];
-                FlexText(_barryFeedback ?? T($"Temper {InventoryItemName(offer.Item)} to {offer.Item.Param+1:+0;-0;+0} for {offer.Price} G?",
-                    $"Temperar {InventoryItemName(offer.Item)} para {offer.Item.Param+1:+0;-0;+0} por {offer.Price} G?"),
-                    cursed: _barryFeedback==null ? offer.Item : null);
-                FlexPair(0, WithInteractHint("Temper","Temperar"), FlexBack, WithCancelHint("Back","Voltar"));
-                switch(FlexShow(ShopWindowX, ShopWindowWidth))
-                {
-                    case 0: TradeWithBarry(); break;
-                    case FlexBack: BackFromBarryShop(); break;
-                }
-                return;
-            }
             FlexText(_barryFeedback ?? (_barryOffers.Count==0 ?
                 T("No swords, shields or Trained Wands below +99.","Nenhuma espada, escudo ou Varinha Treinada abaixo de +99.") :
                 T("Temper: +1, up to +99. Cost: resulting level × 100 G.","Temperar: +1, até +99. Preço: nível resultante × 100 G.")));

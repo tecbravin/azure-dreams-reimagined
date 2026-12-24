@@ -44,6 +44,7 @@ namespace AzureDreamsReimagined
         private SpriteRenderer _renderer;
         private ActorLocomotionView _locomotion;
         private Vector3 _facing = Vector3.back;
+        internal Vector2 Facing => new(_facing.x, _facing.z);
         private Vector3 _previousPosition;
         private float _phase;
         private bool _carried;

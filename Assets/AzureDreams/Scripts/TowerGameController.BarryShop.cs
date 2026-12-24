@@ -213,6 +213,7 @@ namespace AzureDreamsReimagined
                 SetBarryShopPage(index == 0 ? BarryShopPage.Buy : index == 1 ? BarryShopPage.Sell : index == 2 ? BarryShopPage.Temper : BarryShopPage.Farewell);
             else if (_barryPage == BarryShopPage.Farewell)
                 SetBarryShopPage(BarryShopPage.Closed);
+            else if (_barryPage == BarryShopPage.Temper) OpenBarryTemper(index);
             else
             {
                 _barrySelection = index;
@@ -242,7 +243,6 @@ namespace AzureDreamsReimagined
         private void TradeWithBarry()
         {
             if (!_barryConfirm || _barrySelection >= BarryOptionCount) return;
-            if (_barryPage == BarryShopPage.Temper) { TradeBarryTemper(); return; }
             PlayRetailSound(RetailSfx.Confirm);
             bool buying = _barryPage == BarryShopPage.Buy;
             if (buying)
@@ -300,7 +300,7 @@ namespace AzureDreamsReimagined
 
         private void DrawBarryShop()
         {
-            if (_barryPage == BarryShopPage.Closed) return;
+            if (_barryPage == BarryShopPage.Closed || _upgradeAmount != null) return;
             if (_barryPage == BarryShopPage.Temper) { DrawBarryTemper(); return; }
 
             FlexBegin(BarryShopTitle());

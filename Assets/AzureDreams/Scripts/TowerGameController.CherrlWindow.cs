@@ -38,6 +38,7 @@ namespace AzureDreamsReimagined
                 var window = CherrlWindowAnchor;
                 npc.transform.position = window;
                 npc.transform.rotation = Quaternion.identity;
+                SetCherrlCasement(true);
                 npc.GetComponent<AzureDreamsReimagined.Rendering.ActorSpriteDepth>()?.SetFacadeNormal(Vector3.forward);
                 break;
             }

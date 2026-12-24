@@ -218,6 +218,7 @@ namespace AzureDreamsReimagined
             var definition = EggFamiliarDefinition(species);
             if (!definition) return false;
             var data = FindEggSpecies(species);
+            SeeMonster(species);
             _hatchedSpecies = species;
             _familiarDefinition = definition;
             _familiarActor = new ActorRecord { Species = (byte)species };
@@ -295,6 +296,7 @@ namespace AzureDreamsReimagined
                 Temporary = true };
             _bagFamiliars.Add(hatchling);
             consumeEgg();
+            SeeMonster(egg.Subtype);
             StopEggWarming();
             if (redAvailable)
             {

@@ -1078,7 +1078,7 @@ namespace AzureDreamsReimagined
                         pixelOffset = (wandPivot - bodyPivot) / RetailPixelsPerUnit;
                         if (octant is >= 1 and <= 3) pixelOffset.x = -pixelOffset.x;
                     }
-                    hand.transform.localPosition = new Vector3(pixelOffset.x, pixelOffset.y, 0f);
+                    hand.transform.localPosition = new Vector3(pixelOffset.x, pixelOffset.y, 0f) + HopHandShift(shield, octant);
                     hand.transform.localRotation = Quaternion.identity;
                     // The wand's back-facing cels belong behind the arm and body.
                     // A lateral dot product alone cannot distinguish front from back.
@@ -1129,6 +1129,7 @@ namespace AzureDreamsReimagined
             AdvanceWalkClock();
             var camera = _gameplayCamera;
             var facing = new Vector3(_facing.x, 0f, _facing.y);
+            var dodge = TickDodge(walking, ref facing);
             float angle = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
             var visual = _renderer.transform;
             float idleBob = _swimming ? Mathf.Sin(Time.time * PlaybackSpeed * (walking ? 7f : 3.5f)) * 0.035f : 0f;
@@ -1139,7 +1140,7 @@ namespace AzureDreamsReimagined
             // pivot keeps the feet planted and concentrates the motion in what's farthest
             // from the pivot - chest and head - which reads as breathing rather than a
             // body-wide bounce. ~2.5% stretch, slow (~0.9s half-cycle) pace.
-            bool breathing = !_swimming && !_dining && !_sleeping && !_paralyzed && !walking &&
+            bool breathing = !_swimming && !_dining && !_sleeping && !_paralyzed && !walking && _hopCel == 0 &&
                 !_airborne && !LiftPoseActive && _pushEffort == 0f && _attackProgress < 0f && _strikeCel == 0 && _levelUpProgress < 0f;
             float breathScale = breathing ? 1f + Mathf.Sin(Time.time * PlaybackSpeed * 1.3f) * 0.012f : 1f;
             if (_baseVisualScale.HasValue)
@@ -1183,7 +1184,7 @@ namespace AzureDreamsReimagined
             _seatedHd = false;
             PresentBody(octant, walking, running);
             if (_ridingBike) _renderer.sortingOrder = _seatedHd ? Mathf.Max(1, _onFootOrder) : _onFootOrder;
-            var poseOffset = facing.normalized * (_pushEffort * 0.14f) + Vector3.up * (idleBob + jump - WadeDepth);
+            var poseOffset = facing.normalized * (_pushEffort * 0.14f) + Vector3.up * (idleBob + jump - WadeDepth) + dodge;
             var offset = visual.parent.InverseTransformVector(poseOffset);
             bool swimsuitOnLand = _wearingSwimsuit && !_swimming && !_sleeping && !LiftPoseActive &&
                 _renderer.sprite && _swimsuitFrames != null;
@@ -1303,6 +1304,7 @@ namespace AzureDreamsReimagined
                     return;
                 }
             }
+            if (PresentHopFrame(octant)) return;
             if (_levelUpProgress >= 0f && PresentReturnPoseCel(octant, LevelUpCel())) return;
             if (_bagPose && _retailFrames != null)
             {
@@ -1387,6 +1389,7 @@ namespace AzureDreamsReimagined
             ReleaseHdActionFrames();
             ReleaseReturnPoseFrames();
             ReleaseStrikeFrames();
+            ReleaseHopFrames();
             ReleaseSandFrames();
             AssetMode.Changed -= LoadReimaginedLocomotion;
             AssetMode.Changed -= ResetHdKohEquipmentCache;

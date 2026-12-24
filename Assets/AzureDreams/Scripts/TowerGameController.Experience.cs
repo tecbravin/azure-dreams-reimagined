@@ -355,6 +355,7 @@ namespace AzureDreamsReimagined
         {
             string previous = reserve?.Name ?? FamiliarDisplayName;
             actor.Species = species;
+            SeeMonster(species);
             actor.Luck = AttributeByte(actor.Luck + luckDelta);
             AddGuestTraits(actor);
             if (reserve == null)

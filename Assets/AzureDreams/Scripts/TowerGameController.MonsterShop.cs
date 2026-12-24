@@ -415,14 +415,14 @@ namespace AzureDreamsReimagined
                     SelectInfusionFamiliar(index);
                     break;
                 case MonsterShopPage.InfusionSpell:
-                    InfuseSelectedSpell(index);
+                    OpenInfusionAmount(index);
                     break;
             }
         }
 
         private void DrawMonsterShop()
         {
-            if (!InMonsterShop || _monsterShopData == null || _monsterShopPage == MonsterShopPage.Closed) return;
+            if (!InMonsterShop || _monsterShopData == null || _monsterShopPage == MonsterShopPage.Closed || _upgradeAmount != null) return;
             string dialogue = _monsterShopPage switch
             {
                 MonsterShopPage.Greeting => MasterShopGreeting(),

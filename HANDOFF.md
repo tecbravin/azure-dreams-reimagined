@@ -206,6 +206,10 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 - [complete] Itens da general store na casa do Koh: sprites/animacoes originais, camas, tapetes e quadros com as malhas originais, fala ao examinar (EN original + PT traduzido), reacoes e troca de papel de parede (casas 1 e 3). Corrigido o deslocamento de 1 casa (agora cell+8). Sem Play/compilacao ainda; conferido so por previa offline. Ordem das compras: o remake usa a ordem do catalogo, o original usa a ordem de compra (TowerGameController.HomeGoods.cs, KohHomeGoodsView.cs, TownInteriorScene.cs, Tools/extract_koh_home_goods.py). (Claude, 2026-12-01) VERIFICADO 2026-12-09 (Claude): Validation/GeneralStoreHD passou.
 
 ## Done recently
+- [needs test] 2026-12-24 — Pulo de esquiva do Koh, sapos virando para onde andam, Manoeva com a aparência copiada e traits na ficha: testes no Editor passaram; falta jogar. (Claude)
+- [needs test] 2026-12-24 — Descarte cai na frente do Koh; semente do mesmo gênero é gasta e dá 10 PM: testes no Editor passaram; falta jogar. (Claude)
+- [needs test] 2026-12-24 — Madillon 20% menor, Nyuel no chão, sombra perto das patas e cura em si mesmo (comando e orbe): testes no Editor passaram; falta jogar. (Claude)
+- [needs test] 2026-12-24 — Livro da Weedy bloqueado, quantidade em temperar/infusão/recarga e "Dar item" na Monster Hut: testes no Editor passaram; falta jogar. Detalhes no fim do CLAUDE.md. (Claude)
 
 - [complete] 2026-12-22 Koh usando areia HD: sand.png 1536x192, oito poses com equipamento separado. Validation/SandUse/Render.cs passou em Classic e HD. (Codex)
 

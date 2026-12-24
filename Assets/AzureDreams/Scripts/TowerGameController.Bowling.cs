@@ -210,6 +210,8 @@ namespace AzureDreamsReimagined
 
         private void BeginBowling()
         {
+            SeeBookPage(MushromPage);
+            SeeBookPage(MalilingPage);
             _bowlingReturnPosition = _player.transform.position;
             _bowlingFacing = _townFacing;
             if (!_bowlingPositioned) _bowlingPreviousZoom = _cameraZoom;

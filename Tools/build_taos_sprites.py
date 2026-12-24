@@ -96,7 +96,7 @@ MONSTERS = {
             "water": [0xA8E4FF, 0x68BCF8, 0x3894EC, 0x2070CC, 0x1650A4, 0x0E387C, 0x082252, 0x041028],
             "wind": [0xDCF898, 0xA8E458, 0x74C434, 0x4CA028, 0x327C1C, 0x205A14, 0x123C0C, 0x081E04]}),
     "Madillon": dict(
-        folder="20_Madillon", species=61, texture=None, units=.36, centre=.22, travel=.3, warm=2.0, armor=True, grounded={},  # taos_armor.py
+        folder="20_Madillon", species=61, texture=None, units=.288, centre=.22, travel=.3, warm=2.0, armor=True, grounded={},  # taos_armor.py
         fixed_box=(.79, .83, .94, .93),                          # olho
         clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "006", [.06, .1, .14, .18, .6, .85]),
                ("magic", "021", [.04, .08, .4, .4, .4]), ("sleep", "008", [0, .5]), ("hit", "014", [.2, .4]),

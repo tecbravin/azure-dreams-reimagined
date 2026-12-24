@@ -535,12 +535,7 @@ namespace AzureDreamsReimagined
 
         private void OpenWeedyBook()
         {
-            if (_weedyBook == null)
-            {
-                var asset = AssetMode.Load<TextAsset>("Town/WeedyBook/pages");
-                if (asset) _weedyBook = JsonUtility.FromJson<MonsterBook>(asset.text);
-            }
-            if (_weedyBook?.pages == null || _weedyBook.pages.Length == 0)
+            if (!LoadWeedyBook())
             { _message = T("Weedy's book is unavailable.", "O livro da Weedy está indisponível."); return; }
             Array.Fill(_weedyPageByNumber, -1);
             for (int index = 0; index < _weedyBook.pages.Length; index++)
@@ -563,12 +558,15 @@ namespace AzureDreamsReimagined
         private void TurnWeedyPage(int direction)
         {
             int previous = _weedyPage;
-            SelectWeedyPage(_weedyPage + direction);
+            // Pages of monsters not met yet are skipped.
+            for (int page = previous + direction; page >= 0 && page < _weedyBook.pages.Length; page += direction)
+                if (IsBookPageSeen(page)) { SelectWeedyPage(page); break; }
             if (_weedyPage != previous) PlayRetailSound(RetailSfx.Cursor);
         }
 
         private void OpenWeedyBookEntry(int pageIndex)
         {
+            if (!IsBookPageSeen(pageIndex)) return; // like the original: nothing happens
             SelectWeedyPage(pageIndex);
             _weedyBookIndexOpen = false;
             PlayRetailSound(RetailSfx.Confirm);
@@ -594,7 +592,7 @@ namespace AzureDreamsReimagined
         {
             // Only the page number and the monster name (the evolution page number in
             // parentheses after Dragon, Ifrit, Grineut... was removed on request).
-            return $"{page.number:00} {WeedyBookEntryName(page)}";
+            return $"{page.number:00} {(SeenBookPages().Contains(page.number) ? WeedyBookEntryName(page) : "???")}";
         }
 
         private void DrawWeedyBookIndex(Rect panel, string title, string back)

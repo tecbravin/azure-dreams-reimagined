@@ -717,6 +717,7 @@ namespace AzureDreamsReimagined.Editor
 
         private static string FileHash(string path) => Hash128.Compute(File.ReadAllBytes(path)).ToString();
 
+#if UNITY_WEBGL // the player checks above exist only on the Web platform
         // Join even on validation failure before a retry can replace the player.
         private static string VerifiedStreamKey(string destination, Dictionary<string, string> targets)
         {
@@ -729,6 +730,7 @@ namespace AzureDreamsReimagined.Editor
             finally { key = scan.GetAwaiter().GetResult(); }
             return valid ? key : null;
         }
+#endif
 
         private const int HashBlockSize = 4 * 1024 * 1024;
 

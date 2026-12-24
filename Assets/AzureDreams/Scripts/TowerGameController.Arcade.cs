@@ -102,6 +102,7 @@ namespace AzureDreamsReimagined
         private void BeginArcadeGame()
         {
             if (!InArcade || _changingInterior || _arcadePhase != ArcadePhase.Closed || !_player || _heldTownPot || _carriedItem != null) return;
+            SeeBookPage(ArcadeBatting ? TakopooPage : SoilclawPage);
             _arcadeReturnPosition = _player.transform.position;
             _arcadeReturnFacing = _townFacing;
             _arcadeClock = _arcadeSpawnTimer = 0;

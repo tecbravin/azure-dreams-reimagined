@@ -668,7 +668,7 @@ namespace AzureDreamsReimagined
             if (HandleHomeStorageInput() || HandleCheckpointInput() || HandleGroundItemPrompt() || HandleTrapRearmInput() || HandleTutorialInput() || HandleVisitorEvent()) return;
             if (HandleRestoredPoolEvents()) return;
             if (HandleNicoCheroArrival()) return;
-            if (HandleOctopusDumplingStallInput() || HandleTownStory() || HandleCarpenterInput() || HandleGeneralStoreInput() || HandleBarryShopInput() || HandleMonsterShopInput() || HandleWeedyBookInput() || HandleKohHomeInput() || HandleInteriorInput()) return;
+            if (HandleUpgradeAmountInput() || HandleOctopusDumplingStallInput() || HandleTownStory() || HandleCarpenterInput() || HandleGeneralStoreInput() || HandleBarryShopInput() || HandleMonsterShopInput() || HandleWeedyBookInput() || HandleKohHomeInput() || HandleInteriorInput()) return;
             if (HandleKewneMeeting() || TryStartKewneMeeting() || TryTowerTreeTalk()) return;
             _inputRoute = InputRoute.Free; // past every menu: the wheel zooms the camera
             if (_area == Area.Tower && DebugKeyboard?.numpad1Key.wasPressedThisFrame == true &&
@@ -1348,6 +1348,8 @@ namespace AzureDreamsReimagined
                 foreach (var animator in actor.GetComponentsInChildren<Animator>())
                     animator.speed *= TowerAnimationSpeed;
             }
+            // The PS1 Nyuel cels have empty rows under the hooves (Classic).
+            groundedIdle |= species == (int)MonsterSpecies.NYUEL;
             if ((groundedIdle || actionAtlas) && actor.GetComponentInChildren<MonsterTurnSpriteView>() is { } sprite)
             {
                 sprite.GroundedIdle = groundedIdle;
@@ -1486,6 +1488,7 @@ namespace AzureDreamsReimagined
 
         private void ClearGenerated()
         {
+            _upgradeAmount = null;
             ResetWeedyWakeUpCompanion();
             _wakeUpVisitor = null;
             _wakeUpVisitorArriving = _wakeUpVisitorLeaving = _nicoMorningPowPlaying = false;
@@ -1723,7 +1726,7 @@ namespace AzureDreamsReimagined
                 // tags at the point the message is built (damage: red, see RecordTowerHit/
                 // RecordTowerHazard) or their own tinted style (XP notice: blue, below) -
                 // everything else is left plain white.
-                _experienceNoticeStyle = new GUIStyle(_bodyStyle) { normal = { textColor = TowerStatusColors.Paralysis } };
+                _experienceNoticeStyle = new GUIStyle(_bodyStyle) { alignment = TextAnchor.MiddleCenter, normal = { textColor = TowerStatusColors.Paralysis } };
             }
 
             float scale = Mathf.Max(0.5f, Mathf.Min(Screen.width / 640f, Screen.height / 480f));
@@ -1850,7 +1853,7 @@ namespace AzureDreamsReimagined
                 DrawHudText(new Rect(box.x + 10f, box.y, box.width - 20f, box.height), ControlsHint(), _messageStyle);
             }
             if (_area == Area.Tower && Time.unscaledTime < _experienceNoticeUntil)
-                DrawHudText(new Rect(width * 0.5f - 100f, height * 0.38f, 240f, 24f), _experienceNotice, _experienceNoticeStyle);
+                DrawExperienceNotice(width, height);
             if (_homeStorageOpen)
             {
                 DrawHomeStorage(width, height);
@@ -1863,6 +1866,7 @@ namespace AzureDreamsReimagined
             DrawWeedyBook(width, height);
             DrawMonsterShop();
             DrawBarryShop();
+            DrawUpgradeAmount(width, height);
             DrawGeneralStore();
             DrawOctopusDumplingStall();
             DrawCarpenter();

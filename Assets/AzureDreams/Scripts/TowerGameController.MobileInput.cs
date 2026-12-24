@@ -92,7 +92,7 @@ namespace AzureDreamsReimagined
         private bool ShopTouchMenuOpen => _barryPage != BarryShopPage.Closed ||
             _generalStorePage != GeneralStorePage.Closed ||
             _monsterShopPage != MonsterShopPage.Closed || _constructionOpen || _octopusDumplingStallOpen ||
-            _checkpointMenu != CheckpointMenu.Closed || _homeStorageOpen; // the save list and the safe reach over the stick
+            _checkpointMenu != CheckpointMenu.Closed || _homeStorageOpen || _upgradeAmount != null || _homePanel == HutGiftPanel; // the save list and the safe reach over the stick
 
         private bool HideControlsForTowerTransition => _elevatorAscending || _goUpTransition || _goDownTransition ||
             _returnMagicPlaying || _towerArrivalPlaying || _towerMoviePlaying;

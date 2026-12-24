@@ -70,7 +70,7 @@ namespace AzureDreamsReimagined
              _barryPage != BarryShopPage.Closed ||
              _generalStorePage != GeneralStorePage.Closed ||
              _monsterShopPage != MonsterShopPage.Closed ||
-             _constructionOpen ||
+             _constructionOpen || _upgradeAmount != null || _homePanel == HutGiftPanel ||
              (_storySpeaker && _storyChoices != null));
 
         /// <summary>True on the frame the wheel was turned into a menu step (camera and lists ignore it).</summary>

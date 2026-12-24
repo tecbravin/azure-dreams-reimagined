@@ -72,6 +72,21 @@ namespace AzureDreamsReimagined
             _levelUpPopups.Add(new LevelUpPopup { Unit = unit, Anchor = unit.transform.position, Started = Time.unscaledTime });
         }
 
+        /// <summary>"+N EXP" over Koh, sized by its text ("Level N!" did not fit the old fixed box) and kept above the
+        /// bouncing "LEVEL UP!!", which used to be drawn across it.</summary>
+        private void DrawExperienceNotice(float width, float height)
+        {
+            var size = CachedTextSize(_experienceNoticeStyle, _experienceNotice);
+            size = new Vector2(Mathf.Min(width - 16f, Mathf.Ceil(size.x * 1.12f) + 16f), Mathf.Ceil(size.y) + 4f);
+            float bottom = height * .38f + size.y;
+            if (_levelUpPopups.Count > 0 && _gameCamera && _player)
+            {
+                var top = _gameCamera.WorldToScreenPoint(_player.transform.position + _gameCamera.transform.up * 1.05f); // highest point of the bounce
+                if (top.z > 0f) bottom = Mathf.Min(bottom, (1f - top.y / Screen.height) * height - 24f); // and its letters
+            }
+            DrawHudText(new Rect((width - size.x) * .5f, Mathf.Max(4f, bottom - size.y), size.x, size.y), _experienceNotice, _experienceNoticeStyle);
+        }
+
         private void DrawLevelUpPopups()
         {
             if (Event.current.type != EventType.Repaint || _levelUpPopups.Count == 0) return;

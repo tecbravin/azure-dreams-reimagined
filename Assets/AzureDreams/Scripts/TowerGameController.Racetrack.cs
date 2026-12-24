@@ -184,6 +184,7 @@ namespace AzureDreamsReimagined
         private void BeginNyuelRace(bool spectating)
         {
             if (!InRaceLobby || _raceScreen != RaceScreen.Closed || _changingInterior) return;
+            SeeMonster((int)AzureDreams.Core.MonsterSpecies.NYUEL);
             _raceSpectating = spectating;
             _raceScreen = RaceScreen.Loading;
             StartCoroutine(EnterNyuelRace());

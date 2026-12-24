@@ -454,7 +454,7 @@ namespace AzureDreamsReimagined
             var preview = _fusionPreview;
             if (_familiarOrderPicker != FamiliarOrderPicker.Fusion || preview == null)
                 DrawActorStatus(stats, blue ? _blueCollarFamiliar.Name : FamiliarDisplayName, actor, true,
-                    blue ? actor.Hp : _familiarHealth, actor.MaxHp, actor.CurrentAttack, actor.CurrentDefense);
+                    blue ? actor.Hp : _familiarHealth, actor.MaxHp, actor.CurrentAttack, actor.CurrentDefense, showTraits: true);
             if (!_mobileControls) DrawFamiliarMenuHelp(new Rect(stats.x + 10f, stats.yMax + 6f, stats.width - 20f,
                 Mathf.Max(0f, _familiarMenuHeight - stats.yMax - 18f)), FamiliarControlsHelp);
 

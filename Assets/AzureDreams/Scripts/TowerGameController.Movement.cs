@@ -308,17 +308,18 @@ namespace AzureDreamsReimagined
             RetailSfx? sound = null, bool silent = false)
         {
             if (!actor) return;
-            var view = actor.GetComponentInChildren<MonsterTurnSpriteView>(); // one hierarchy search per action
+            bool frog = _frogViews.TryGetValue(actor, out var frogForm) && frogForm.Sprite;
+            var view = frog ? frogForm.Sprite : actor.GetComponentInChildren<MonsterTurnSpriteView>(); // one hierarchy search per action
             bool cycloneDash = !casting && view is { CycloneView: true };
             if (!silent) PlayRetailSound(sound ?? (casting ? RetailSfx.Spell : cycloneDash ? RetailSfx.CycloneDash : RetailSfx.MonsterAttack), at: actor.transform.position);
-            if ((casting || targetHeight.HasValue) && actor.TryGetComponent<KewneSpriteView>(out var kewne))
+            if (!frog && (casting || targetHeight.HasValue) && actor.TryGetComponent<KewneSpriteView>(out var kewne))
             {
                 _kewneActions.Add((kewne, direction, targetHeight, IsPartyFamiliarView(kewne)));
                 if (targetHeight.HasValue) kewne.PresentAttack(direction, 0f, targetHeight.Value);
                 else kewne.PresentCast(direction, 0f);
                 return;
             }
-            if (PresentGuyAction(actor, direction, casting)) return;
+            if (!frog && PresentGuyAction(actor, direction, casting)) return;
             if (!view || !view.enabled) return;
             view.BeginAction(direction, casting);
             _monsterSpriteActions.Add(view);

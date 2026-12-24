@@ -7,7 +7,7 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
-        private enum ItemCommand { Use, Equip, Unequip, Drop, Hold, Give, Warm, Select, Deselect, Return, Rename, EntryRed, EntryBlue }
+        private enum ItemCommand { Use, UseOnSelf, Equip, Unequip, Drop, Hold, Give, Warm, Select, Deselect, Return, Rename, EntryRed, EntryBlue }
         private const byte PlayerEquipped = 0x80;
         private const byte FamiliarEquipped = 0x40;
         private const byte BlueFamiliarEquipped = 0x20;
@@ -151,6 +151,7 @@ namespace AzureDreamsReimagined
             if (Equipment(item)) _availableItemCommands.Add(Equipped(item) ? ItemCommand.Unequip : ItemCommand.Equip);
             else if (item.Kind == MonsterEgg.Kind && _area == Area.Tower) _availableItemCommands.Add(ItemCommand.Warm);
             else if (!IsPitaFruit(item) && (!IsOctopusDumplings(item) || _area == Area.Tower)) _availableItemCommands.Add(ItemCommand.Use);
+            if (_area == Area.Tower && IsCureOrb(item)) _availableItemCommands.Add(ItemCommand.UseOnSelf);
             _availableItemCommands.Add(ItemCommand.Drop);
             _availableItemCommands.Add(ItemCommand.Hold);
             if (IsGiveableToFamiliar(item) && CanGiveToFamiliar(item))
@@ -162,6 +163,7 @@ namespace AzureDreamsReimagined
         private string CommandText(ItemCommand command) => command switch
         {
             ItemCommand.Use => T("Use", "Usar"),
+            ItemCommand.UseOnSelf => T("Use on myself", "Usar em mim"),
             ItemCommand.Equip => T("Equip", "Equipar"),
             ItemCommand.Unequip => T("Unequip", "Desequipar"),
             ItemCommand.Drop => T("Discard", "Descartar"),
@@ -364,7 +366,7 @@ namespace AzureDreamsReimagined
             if (command == ItemCommand.Drop)
             {
                 Vector2Int cell = giving ? _familiarCell : _playerCell;
-                if (giving ? !CanPlaceInventoryItem(cell) : !TryFindDiscardCell(cell, out _))
+                if (giving ? !CanPlaceInventoryItem(cell) : !TryFindDropCell(cell, out _))
                 {
                     _message = T("There is no room to drop the item.", "Não há espaço para descartar o item.");
                     return;
@@ -373,7 +375,7 @@ namespace AzureDreamsReimagined
                 {
                     if (giving && !_familiar) return;
                     Vector2Int destination = giving ? _familiarCell : cell;
-                    if ((!giving && !TryFindDiscardCell(cell, out destination)) ||
+                    if ((!giving && !TryFindDropCell(cell, out destination)) ||
                         !PlaceInventoryItem(destination, OffBody(item)))
                     {
                         _message = T("There is no room to drop the item.", "Não há espaço para descartar o item.");
@@ -452,7 +454,11 @@ namespace AzureDreamsReimagined
                 }
                 else if (!Remove()) return;
                 if (upgradeTarget != null) UseSand(upgradeTarget);
-                else ApplyInventoryEffect(item, target);
+                else
+                {
+                    _cureOrbOnSelf = command == ItemCommand.UseOnSelf;
+                    ApplyInventoryEffect(item, target);
+                }
                 RefreshInventoryCommands();
             }, familiarCasting: giving && item.Kind == ItemKind.Ball, curesImmobilization: curesImmobilization,
                 windCrystal: item.Kind == ItemKind.Crystal && item.Subtype == 3);
@@ -540,9 +546,14 @@ namespace AzureDreamsReimagined
             RefreshInventoryCommands();
         }
 
-        private bool TryFindDiscardCell(Vector2Int origin, out Vector2Int destination)
+        /// <summary>Discarding (owner's rule): the tile in front of Koh, else the closest empty one, and under him only when
+        /// there is no other.</summary>
+        private bool TryFindDropCell(Vector2Int koh, out Vector2Int destination) =>
+            TryFindDiscardCell(koh, out destination, discarding: true) || TryFindDiscardCell(koh, out destination);
+
+        private bool TryFindDiscardCell(Vector2Int origin, out Vector2Int destination, bool discarding = false)
         {
-            if (DiscardCellHasRoom(origin))
+            if (!discarding && DiscardCellHasRoom(origin))
             {
                 destination = origin;
                 return true;
@@ -554,6 +565,12 @@ namespace AzureDreamsReimagined
                 : new Vector2Int(0, facing.y >= 0f ? 1 : -1);
             var left = new Vector2Int(-front.y, front.x);
             var preferredSteps = new[] { front, -front, left, -left };
+            if (discarding && _area == Area.Tower)
+            {
+                // All eight neighbours are one step away: the faced one first, then the ones nearest to it.
+                preferredSteps = (Vector2Int[])TowerNeighbours.Clone();
+                System.Array.Sort(preferredSteps, (a, b) => Vector2.Angle(facing, a).CompareTo(Vector2.Angle(facing, b)));
+            }
 
             if (_area == Area.Tower)
             {
@@ -569,7 +586,7 @@ namespace AzureDreamsReimagined
                     {
                         var next = cell + step;
                         if (!visited.Add(next) || !CanTowerStep(cell, step)) continue;
-                        if (DiscardCellHasRoom(next) && CanLandObject(next))
+                        if (DiscardCellHasRoom(next) && CanLandObject(next) && !(_blueCollarAlly?.View && next == _blueCollarAlly.Cell))
                         {
                             destination = next;
                             return true;
@@ -598,7 +615,8 @@ namespace AzureDreamsReimagined
                     candidates.Sort((a, b) => FacingPreference(a - origin, b - origin, front));
                     foreach (var cell in candidates)
                     {
-                        if (!DiscardCellHasRoom(cell) || !TownPositionOpen(CellPosition(cell))) continue;
+                        if (!DiscardCellHasRoom(cell) || !TownPositionOpen(CellPosition(cell)) ||
+                            discarding && _townDroppedItems.ContainsKey(cell)) continue;
                         destination = cell;
                         return true;
                     }
@@ -608,6 +626,11 @@ namespace AzureDreamsReimagined
             destination = default;
             return false;
         }
+
+        private static readonly Vector2Int[] TowerNeighbours =
+        {
+            new(0, 1), new(1, 1), new(1, 0), new(1, -1), new(0, -1), new(-1, -1), new(-1, 0), new(-1, 1)
+        };
 
         private static int FacingPreference(Vector2Int a, Vector2Int b, Vector2Int front)
         {

@@ -125,6 +125,7 @@ namespace AzureDreamsReimagined
             var prefab = RegisteredMonsterPrefab((int)MonsterSpecies.FROG);
             if (!prefab) return;
             var hidden = System.Array.FindAll(view.GetComponentsInChildren<Renderer>(), renderer => !renderer.forceRenderingOff);
+            var before = view.GetComponentInChildren<MonsterTurnSpriteView>();
             var frog = Instantiate(prefab, view.transform, false);
             foreach (var renderer in hidden) renderer.forceRenderingOff = true;
             var sprite = frog.GetComponentInChildren<MonsterTurnSpriteView>();
@@ -132,6 +133,10 @@ namespace AzureDreamsReimagined
             {
                 sprite.transform.localScale *= 2f;
                 sprite.PlaybackSpeed = TowerAnimationSpeed;
+                // The unit's own sprite is hidden: its steps, turns and blows have to reach the frog.
+                if (before) sprite.FaceDirection(before.Facing);
+                else if (view.TryGetComponent<KewneSpriteView>(out var kewne)) sprite.FaceDirection(kewne.Facing);
+                if (view.TryGetComponent<ActorLocomotionView>(out var locomotion)) locomotion.FrogSprite = sprite;
             }
             _frogViews.Add(view, (frog, hidden, sprite));
         }
@@ -139,6 +144,7 @@ namespace AzureDreamsReimagined
         private void PresentMonsterExhaustion()
         {
             if (_area != Area.Tower) return;
+            DropManoevaFormOfFrogs();
             PresentFrogForm(_player, _playerActor);
             if (_player && _frogViews.TryGetValue(_player, out var form) && form.Sprite)
             {

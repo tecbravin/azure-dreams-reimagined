@@ -459,7 +459,7 @@ namespace AzureDreamsReimagined
             string leftLabel = challenge ? T("I don't have time for that.", "Não tenho tempo para isso.") :
                 selfiChoices.Left ?? T("No thank you.", "Não, obrigado.");
             string rightLabel = challenge ? T("I accept your challenge.", "Aceito o desafio.") :
-                selfiChoices.Right ?? T("I feel lonelier.", "Eu me sentiria mais sozinho.");
+                selfiChoices.Right ?? T("I'd feel lonelier.", "Eu me sentiria mais sozinho.");
             int reply = DrawDialogueChoices(choices, _visitorReply ? 1 : 0, leftLabel, rightLabel);
             if (reply >= 0) AnswerVisitor(reply == 1);
         }

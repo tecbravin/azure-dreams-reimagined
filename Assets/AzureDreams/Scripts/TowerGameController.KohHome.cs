@@ -384,6 +384,7 @@ namespace AzureDreamsReimagined
         {
             if (!_interior || (HouseIndex < 0 && !InHomeHut)) { _homePanel = 0; return false; }
             var keys = Keyboard.current;
+            if (_homePanel == HutGiftPanel) { HandleHutGiftInput(); return true; }
             if (_homePanel != 0 && (_cancel?.WasPressedThisFrame() == true))
             { _homePanel = _homePanel == 3 ? 2 : 0; return true; }
             if (_homePanel == 3)
@@ -412,7 +413,7 @@ namespace AzureDreamsReimagined
                     MenuDirectionPressed(4) || MenuDirectionPressed(2) ? 1 : 0;
                 if (step != 0)
                 {
-                    int next = Mathf.Clamp(_hutStatusChoice + step, 0, 1);
+                    int next = Mathf.Clamp(_hutStatusChoice + step, 0, 2);
                     if (next != _hutStatusChoice) { _hutStatusChoice = next; PlayRetailSound(RetailSfx.Cursor); }
                 }
                 else if (_interact?.WasPressedThisFrame() == true) _hutStatusConfirm = true; // run by the OnGUI that owns the roster
@@ -425,7 +426,7 @@ namespace AzureDreamsReimagined
 
         private int _hutSlot;
         private bool _hutFormShown;
-        private int _hutStatusChoice; // 0 = Take, 1 = Fuse
+        private int _hutStatusChoice; // 0 = Take, 1 = Fuse, 2 = Give item
         private bool _hutStatusConfirm;
         private Vector2 _hutEggScroll;
         private float _hutFormHeight;
@@ -500,6 +501,7 @@ namespace AzureDreamsReimagined
             if (_homePanel == 1) { DrawHomeFloorPlan(); return; }
             if (!InHomeHut) return;
             if (_homePanel == 3) { DrawHutFusion(width, height); return; }
+            if (_homePanel == HutGiftPanel) { DrawHutGift(width, height); return; }
             if (_homePanel != 2) return;
             var roster = ReadHutRoster();
             string slot = roster[_hutSlot];
@@ -535,6 +537,7 @@ namespace AzureDreamsReimagined
                 if (FindEggSpecies(egg.Subtype) != null && Button(T("Hatch", "Chocar")))
                 {
                     roster[_hutSlot] = HatchedPrefix + egg.Subtype;
+                    SeeMonster(egg.Subtype);
                     _message = FindEggSpecies(egg.Subtype).name + T(" hatched at level 1!", " nasceu no nível 1!");
                     changed = true;
                 }
@@ -728,7 +731,7 @@ namespace AzureDreamsReimagined
 
             bool confirm = _hutStatusConfirm && Event.current.type == EventType.Repaint;
             if (confirm) _hutStatusConfirm = false;
-            if (DrawInventoryFittedButton(new Rect(panel.x + 115f, panel.yMax - 32f, 80f, 24f), T("Fuse", "Fundir"), _hutStatusChoice == 1) ||
+            if (DrawInventoryFittedButton(new Rect(panel.x + 101f, panel.yMax - 32f, 86f, 24f), T("Fuse", "Fundir"), _hutStatusChoice == 1) ||
                 confirm && _hutStatusChoice == 1)
             {
                 _hutStatusChoice = 1;
@@ -737,7 +740,16 @@ namespace AzureDreamsReimagined
                 return;
             }
 
-            if (DrawInventoryFittedButton(new Rect(panel.x + 10f, panel.yMax - 32f, 100f, 24f), T("Take", "Retirar"), _hutStatusChoice == 0) ||
+            if (DrawInventoryFittedButton(new Rect(panel.x + 192f, panel.yMax - 32f, 86f, 24f), T("Give item", "Dar item"), _hutStatusChoice == 2) ||
+                confirm && _hutStatusChoice == 2)
+            {
+                _hutStatusChoice = 2;
+                PlayRetailSound(RetailSfx.Confirm);
+                OpenHutGift();
+                return;
+            }
+
+            if (DrawInventoryFittedButton(new Rect(panel.x + 10f, panel.yMax - 32f, 86f, 24f), T("Take", "Retirar"), _hutStatusChoice == 0) ||
                 confirm && _hutStatusChoice == 0)
             {
                 var familiar = new BagFamiliar { Definition = definition, Species = hatchedSpecies,

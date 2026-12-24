@@ -193,14 +193,16 @@ namespace AzureDreamsReimagined
                     _creatures[enemy].Actor.Species != (byte)MonsterSpecies.MANOEVA)
                 {
                     _manoevaDisguised[actor] = false;
+                    ShowManoevaAsMonster(actor, _creatures[enemy].Actor);
                     var copiedName = TowerCombatName(_creatures[enemy].Actor);
                     AddSpeciesMessage(T($"{TowerCombatName(actor)} copies {copiedName}!",
                         $"{TowerCombatName(actor)} copiou {copiedName}!"));
                     return true;
                 }
             }
-            if (_towerItemTraps?.GetItemAt(target) == null) return false;
+            if (_towerItemTraps?.GetItemAt(target) is not { } copiedItem) return false;
             _manoevaDisguised[actor] = true;
+            ShowManoevaAsItem(actor, copiedItem);
             AddSpeciesMessage(T($"{TowerCombatName(actor)} disguises as the item!",
                 $"{TowerCombatName(actor)} se disfarcou do item!"));
             return true;
@@ -211,6 +213,7 @@ namespace AzureDreamsReimagined
         private bool RevertManoevaDisguise(ActorRecord actor)
         {
             if (actor == null || !_manoevaDisguised.Remove(actor)) return false;
+            RemoveManoevaForm(actor);
             var name = TowerCombatName(actor);
             AddSpeciesMessage(T($"{name} reverts to its true form!", $"{name} voltou a forma verdadeira!"));
             return true;
@@ -484,6 +487,7 @@ namespace AzureDreamsReimagined
             _pendingIceBoulders.Clear();
             ResetBossAbilities();
             _manoevaDisguised.Clear();
+            _manoevaForms.Clear();
             _berserkActors.Clear();
             _curledActors.Clear();
             _coveringActors.Clear();

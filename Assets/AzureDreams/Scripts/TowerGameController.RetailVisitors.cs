@@ -39,14 +39,14 @@ namespace AzureDreamsReimagined
             }
         }
 
-        // Shin and the farmer wait beside Isaac while the mill is stopped; the farmer stays afterwards.
+        // Shin and the farmer wait beside Isaac while the mill is stopped. On the disc the farmer stays afterwards;
+        // here he leaves with Shin (owner request, 2026-12-24) and is found by the fountain instead.
         private void SpawnWindmillVisitors()
         {
             if (_interior || !UsingRetailTown) return;
             var flags = TownRetailScriptFlags.CreatePersistent();
-            bool complete = flags.IsFlagSet(WindmillQuestCompleteFlag);
-            if (!complete && !flags.IsFlagSet(IsaacMetFlag)) return;
-            if (!complete) PlaceWindmillVisitor("windmill_shin", "Shin", new Vector2Int(78, 94));
+            if (flags.IsFlagSet(WindmillQuestCompleteFlag) || !flags.IsFlagSet(IsaacMetFlag)) return;
+            PlaceWindmillVisitor("windmill_shin", "Shin", new Vector2Int(78, 94));
             PlaceWindmillVisitor("windmill_farmer", T("Farmer", "Lavrador"), new Vector2Int(70, 94));
         }
 

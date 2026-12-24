@@ -80,6 +80,18 @@ namespace AzureDreamsReimagined
             return new Bounds(center, extent * 2f);
         }
 
+        private bool _sharedInClassic;
+
+        /// <summary>Classic borrows the redesigned pieces of the shared root only while asked to (Cherrl's open window).</summary>
+        internal void ShowSharedInClassic(bool show)
+        {
+            if (_sharedInClassic == show) return;
+            _sharedInClassic = show;
+            RefreshStyle();
+        }
+
+        private bool Wanted(Binding binding) => AssetMode.IsReimagined || binding.sharedHd && _sharedInClassic;
+
         private void Update()
         {
             if (!StreamedTextures.Async || Time.unscaledTime < _nextNearbyCheck) return;
@@ -87,7 +99,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < _bindings.Count; i++)
             {
                 var binding = _bindings[i];
-                if (!binding.sharedHd && !AssetMode.IsReimagined) continue;
+                if (!Wanted(binding)) continue;
                 // Load within 28 tiles; keep until 40 to avoid churn at the boundary.
                 if (binding.applied && !StreamedTextures.NearFocus(binding.bounds, 40f)) RestoreDistantBinding(binding);
                 if (!binding.applied) ApplyBinding(binding);
@@ -124,7 +136,7 @@ namespace AzureDreamsReimagined
         {
             if (!path.StartsWith("Town/BuildingExteriors/", System.StringComparison.Ordinal)) return;
             for (int i = 0; i < _bindings.Count; i++)
-                if (_bindings[i].resource == path && (_bindings[i].sharedHd || AssetMode.IsReimagined))
+                if (_bindings[i].resource == path && Wanted(_bindings[i]))
                     ApplyBinding(_bindings[i]);
         }
 
@@ -133,7 +145,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < _bindings.Count; i++)
             {
                 var binding = _bindings[i];
-                if (binding.sharedHd || AssetMode.IsReimagined) ApplyBinding(binding);
+                if (Wanted(binding)) ApplyBinding(binding);
                 else if (binding.applied) RestoreDistantBinding(binding);
             }
         }

@@ -102,6 +102,12 @@ namespace AzureDreamsReimagined
 
         // ----- DeHeal / DeForth --------------------------------------------------------------
 
+        private static bool IsCureSpell(int spell) => SpellFamily(spell) is 8 or 9;
+        private static bool IsCureOrb(DungeonItemEntry item) => item?.Kind == ItemSystem.Kind.Ball && item.Subtype < BallSpellIds.Length &&
+            IsCureSpell(BallSpellIds[item.Subtype]);
+        private bool CommandCanTargetSelf => _selectedManualOrder == ManualOrder.Magic && IsCureSpell(_selectedCommandSpell);
+        private bool _cureOrbOnSelf; // "Use on oneself": the next orb cast ignores whoever is in front
+
         private int SpellHealing(int spell, int level, int health)
         {
             int variant = SpellVariant(spell);

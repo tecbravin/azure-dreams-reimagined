@@ -2,6 +2,181 @@
   "provenance": "New translations from the remake English strings, 2026-12-11. Not extracted PAL text. Official DE/FR source files unavailable locally.",
   "entries": [
     {
+      "en": "{0} is already of this genus: it will only restore MP.",
+      "de": "{0} gehört schon zu dieser Gattung: Es stellt nur MP wieder her.",
+      "fr": "{0} est déjà de ce genre : cela ne rendra que des PM."
+    },
+    {
+      "en": "on itself",
+      "de": "auf sich selbst",
+      "fr": "sur lui-même"
+    },
+    {
+      "en": "Use on myself",
+      "de": "Bei mir anwenden",
+      "fr": "Utiliser sur moi"
+    },
+    {
+      "en": "At most {0} now. You have {1} G.",
+      "de": "Zurzeit höchstens {0}. Du hast {1} G.",
+      "fr": "{0} au maximum. Vous avez {1} G."
+    },
+    {
+      "en": "Maximum ({0})",
+      "de": "Maximum ({0})",
+      "fr": "Maximum ({0})"
+    },
+    {
+      "en": "{0}'s {1} rose to LV {2}.",
+      "de": "{1} von {0} stieg auf ST {2}.",
+      "fr": "{1} de {0} passe au NIV {2}."
+    },
+    {
+      "en": "{0} already knows {1}.",
+      "de": "{0} kennt {1} schon.",
+      "fr": "{0} connaît déjà {1}."
+    },
+    {
+      "en": "{0} is now {1} genus.",
+      "de": "{0} gehört jetzt zur Gattung {1}.",
+      "fr": "{0} est maintenant du genre {1}."
+    },
+    {
+      "en": "level",
+      "de": "Stufe",
+      "fr": "niveau"
+    },
+    {
+      "en": "maximum HP",
+      "de": "maximale HP",
+      "fr": "PV maximum"
+    },
+    {
+      "en": "maximum MP",
+      "de": "maximale MP",
+      "fr": "PM maximum"
+    },
+    {
+      "en": "defense",
+      "de": "Verteidigung",
+      "fr": "défense"
+    },
+    {
+      "en": "luck",
+      "de": "Glück",
+      "fr": "chance"
+    },
+    {
+      "en": "Storage",
+      "de": "Lager",
+      "fr": "Réserve"
+    },
+    {
+      "en": "Bag",
+      "de": "Tasche",
+      "fr": "Sac"
+    },
+    {
+      "en": "Give item",
+      "de": "Geben",
+      "fr": "Donner"
+    },
+    {
+      "en": "Give an item to {0}",
+      "de": "{0} einen Gegenstand geben",
+      "fr": "Donner un objet à {0}"
+    },
+    {
+      "en": "Use {0} on {1}?",
+      "de": "{0} bei {1} anwenden?",
+      "fr": "Utiliser {0} sur {1} ?"
+    },
+    {
+      "en": "Choose an item.",
+      "de": "Wähle einen Gegenstand.",
+      "fr": "Choisissez un objet."
+    },
+    {
+      "en": "You have no suitable item in the bag or in the storage.",
+      "de": "Du hast weder in der Tasche noch im Lager einen passenden Gegenstand.",
+      "fr": "Vous n’avez aucun objet adapté dans le sac ni dans la réserve."
+    },
+    {
+      "en": "You don't have enough money.",
+      "de": "Du hast nicht genug Geld.",
+      "fr": "Vous n’avez pas assez d’argent."
+    },
+    {
+      "en": "You don't have enough gold.",
+      "de": "Du hast nicht genug Gold.",
+      "fr": "Vous n’avez pas assez d’or."
+    },
+    {
+      "en": "Temper {0} to {1} for {2} G?",
+      "de": "{0} für {2} G auf {1} härten?",
+      "fr": "Tremper {0} à {1} pour {2} G ?"
+    },
+    {
+      "en": "Improved by +{0}.",
+      "de": "Um +{0} verbessert.",
+      "fr": "Amélioré de +{0}."
+    },
+    {
+      "en": "That equipment can no longer be tempered.",
+      "de": "Diese Ausrüstung kann nicht mehr gehärtet werden.",
+      "fr": "Cet équipement ne peut plus être trempé."
+    },
+    {
+      "en": "Temper",
+      "de": "Härten",
+      "fr": "Tremper"
+    },
+    {
+      "en": "Infuse",
+      "de": "Stärken",
+      "fr": "Infuser"
+    },
+    {
+      "en": "Charge",
+      "de": "Aufladen",
+      "fr": "Charger"
+    },
+    {
+      "en": "Magic Infusion",
+      "de": "Magie-Infusion",
+      "fr": "Infusion magique"
+    },
+    {
+      "en": "Raise {0}'s {1} from LV {2} to LV {3} for {4} G?",
+      "de": "{1} von {0} für {4} G von ST {2} auf ST {3} bringen?",
+      "fr": "Faire passer {1} de {0} du NIV {2} au NIV {3} pour {4} G ?"
+    },
+    {
+      "en": "{0}'s {1} rose to LV {2}. (Paid {3}G.)",
+      "de": "{1} von {0} stieg auf ST {2}. ({3} G bezahlt.)",
+      "fr": "{1} de {0} passe au NIV {2}. ({3} G payés.)"
+    },
+    {
+      "en": "Magic Infusion: I'll strengthen one spell for {0}G a level.\nA spell can't exceed the familiar's level. Which familiar?",
+      "de": "Magie-Infusion: Ich stärke einen Zauber für {0} G pro Stufe.\nEr kann die Stufe des Vertrauten nicht übersteigen. Welcher Vertraute?",
+      "fr": "Infusion magique : je renforce un sort pour {0} G par niveau.\nIl ne peut pas dépasser le niveau du familier. Quel familier ?"
+    },
+    {
+      "en": "Raise the charges of {0} from {1} to {2} for {3} G?",
+      "de": "Ladungen von {0} für {3} G von {1} auf {2} erhöhen?",
+      "fr": "Faire passer les charges de {0} de {1} à {2} pour {3} G ?"
+    },
+    {
+      "en": "That orb can no longer be charged.",
+      "de": "Dieser Orb kann nicht mehr aufgeladen werden.",
+      "fr": "Cet orbe ne peut plus être chargé."
+    },
+    {
+      "en": "Charges added: {0}.",
+      "de": "Hinzugefügte Ladungen: {0}.",
+      "fr": "Charges ajoutées : {0}."
+    },
+    {
       "en": "Expand the monster hut to 9×9",
       "de": "Monsterhütte auf 9×9 erweitern",
       "fr": "Agrandir l’abri des monstres en 9×9"

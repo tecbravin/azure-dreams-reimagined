@@ -6299,3 +6299,45 @@ MonsterTurnSpriteView.Beldo e TowerGameController.Movement/Beldo/BeldoScript usa
 
 ## 2026-12-24 — Cores do Kewne HD e recarga de Beldo
 Kewne.json frameTints e KewneSpriteView(.Reimagined).cs multiplicam a cor de status pelos ganhos por quadro. Médias RGB do BC3 com alpha>220, R/G no dourado e B no azul. Referência terceira menor média por canal por direção com ganho 0,925 a 1. Nos ciclos idle/walk a diferença absoluta média estimada entre quadros cai de 1,55 para 0,37 em 255. Recalibrar se trocar arte. MonsterTurnSpriteView.Beldo.cs aguarda reconstrução dos dicionários após reload. Editor parado 100 cores, 40 quadros de voo com status e guarda de reload PASS. Compile 0/0, Console 0 erros, 1 aviso anterior. Sem Play ou WebGL.
+
+## 2026-12-24 — Travamento no Unity Play ao entrar na cidade ou na torre (Claude, corrigido)
+- **`AudioClip.SetData` na Web precisa receber o som inteiro, com offset 0:** a Unity copia até o fim do clipe sem olhar o tamanho do array, e gravar em pedaços lê fora da memória ("memory access out of bounds"). No PC funciona. Era o `CreateBed` dos sons de ambiente (`AmbientSound.cs`).
+- `WebDeferredPlayerBuild.cs`: `VerifiedStreamKey` só existe na plataforma Web; fora dela quebrava qualquer build.
+- `Validation/Crash24`: `map.py` traduz endereços da pilha comparando o wasm publicado com um build com símbolos; `Repro.sh <build>` abre um build no Chrome isolado e entra na cidade e na torre. **Rodar antes de publicar.**
+- Depois da quest do Isaac, o lavrador ao lado dele some junto com o Shin (pedido do dono; no original ele fica). O da praça da fonte continua.
+
+## 2026-12-24 — Livro dos monstros bloqueado, vários aumentos de uma vez e "Dar item" na Monster Hut (Claude, pedidos do dono)
+- **Livro da Weedy** (`TowerGameController.MonsterBook.cs`): página de monstro ainda não conhecido aparece como "02 ???" no índice e não abre. Regra do original (`set_packed_2bit_flag` 0x8003E188; leitura em TOWN.BIN 0x8EAD68; tabela página → espécie em 0x80127A40): registra quando **um golpe do Koh acerta** o monstro (vê-lo ou o familiar bater não basta), quando um ovo choca, um familiar evolui, alguém vira sapo, e ao jogar toupeiras (Soilclaw), rebatidas (Takopoo), boliche (Mushrom, Maliling) e a corrida (Nyuel). Kewne sempre aberto (suposição: o roteiro que o registra não foi localizado).
+- Monstros de Tao's Adventure: basta aparecerem no andar, ou ovo/evolução. Espécie nova só precisa ter página com `species`.
+- Save sem a chave `home.monster_book_seen` começa com os familiares do jogador e os monstros dos andares até o recorde da primeira torre.
+- **Vários aumentos** (`TowerGameController.UpgradeAmount.cs`): temperar, infusão mágica e recarga de orbes abrem a mesma janela de quantidade; o máximo é o que o ouro paga (`AffordableSteps`) e o limite de cada um. O preço de temperar cresce a cada nível e é somado.
+- **Dar item** (`TowerGameController.HutGift.cs`): itens da sacola e do depósito com efeito permanente; item que não mudaria nada não é gasto. A Erva Medicinal de loja (15) fica fora: só cura, e quem está na cabana está sempre curado.
+- Semente de gênero não troca mais magias acima da 48 por outra (`ChangeSeedGenus`).
+- `Validation/HutGift/Check.cs`, `WeedyBook/Seen.cs`, `TextFit`. Não visto em partida.
+
+## 2026-12-24 — Madillon menor, Nyuel no chão, sombra e cura em si mesmo (Claude, pedidos do dono)
+- **Madillon** 20% menor nos dois estilos (`units` 0,288 em `Tools/build_taos_sprites.py`; no HD só mudou o `pixelsPerUnit`).
+- **Nyuel** (e o montado, da corrida): a arte HD ficava até 0,4 casa acima do chão no galope; pivôs acertados com `Tools/ground_monster_hd_pivots.py --snap Nyuel NyuelMounted` (repetir depois de `repack_monster_hd_uniform.py`). Clássico: `GroundedIdle` para todo Nyuel em `SpawnActor`.
+- **Sombra:** com a câmera do lado da luz, a silhueta caía na frente das patas e o monstro parecia flutuar. Agora ela encurta quando cai para o lado de quem olha (`SilhouetteTowardViewer`, `ActorGroundShadow.cs`). Vale para todos, menos o Koh. Direção da luz igual.
+- **DeHeal/DeForth em si mesmo:** no comando do familiar a mira começa nele (casa do centro); uma direção manda a cura para outro. Orbes de cura têm "Usar em mim" e, sem ninguém na frente, curam quem usa (antes não faziam nada). `CommandCanTargetSelf`, `IsCureOrb`.
+- `Validation/CureSelf/Check.cs`, `WideShadow/Render.cs`. Não visto em partida.
+
+## 2026-12-24 — Descarte na frente do Koh e semente do mesmo gênero (Claude, pedidos do dono)
+- **Descartar** (torre e cidade): o item vai para a casa na frente do Koh; ocupada, para a casa vazia mais perto; debaixo dele só se não houver outra (`TryFindDropCell`, `ItemCommands.cs`). Antes caía sempre debaixo dele.
+- **Semente que muda gênero** dada a um familiar que já é daquele gênero: é gasta e recupera 10 PM (3 de toda semente + `SameGenusSeedMp`), sem a mensagem de mudança. O original gasta e dá os 3. Na Monster Hut também é gasta, com aviso na confirmação (lá o PM já está cheio).
+- `Validation/DropFront/Check.cs`. Não visto em partida.
+
+## 2026-12-24 — Aviso de experiência cortado (Claude)
+- "+N EXP  Nível N!" era desenhado numa caixa fixa de 240x24 e cortava ao subir de nível. A caixa agora é medida pelo texto, e o aviso fica acima do "LEVEL UP!!" que pula, para um não cobrir o outro (`DrawExperienceNotice`, `LevelUpPopup.cs`). Não visto em partida.
+
+## 2026-12-24 — Janela da Cherrl fechada quando ela não está (Claude)
+- A janela era montada sempre aberta; sem a Cherrl (depois do primeiro encontro) virava um buraco preto com a folha pendurada. Agora nasce fechada, igual às vizinhas, e só abre com ela ali (`SetCherrlCasement`). No Clássico, a arte HD desse trecho só entra com a janela aberta (`TownExteriorArtView.ShowSharedInClassic`). `Validation/CherrlWindow/Casement.cs`. Não visto em partida.
+- Duelo do Ghosh (2º andar): resposta em inglês agora é "I'd feel lonelier." (pedido do dono); a chave mudou também em `EuropeanPAL.json` e `Spanish.json`.
+
+## 2026-12-24 — Esquiva do Koh, sapos, disfarce do Manoeva e traits na ficha (Claude, pedidos do dono)
+- **Esquiva do Koh** (original: ação 0x2A, `begin_actor_turn_toward_target` + `update_actor_hop_and_return`): vira para quem atacou, pula meia casa para o lado em 8 quadros (altura 1/4 de casa, som 0x701), pousa e volta em mais 8. `KohSpriteView.DodgeHop.cs`; poses em `Resources/Tower/KohHopPose.png` (`Tools/extract_koh_hop_pose.py`). Adaptações: a pausa é de 4 quadros (no original espera o atacante terminar), escolhe o outro lado se houver parede, e o Redesigned usa duas poses de corrida (não há desenho HD do pulo). Monstros e familiares não pulam.
+- **Sapos:** só o do Koh recebia a direção; nos outros ela ia para o corpo escondido. `ActorLocomotionView.FrogSprite` repassa passo e direção, e `QueueMonsterSpriteAction` o golpe.
+- **Manoeva disfarçado** agora aparece como o monstro (com as cores dele) ou o item copiado, até voltar à forma (`TowerGameController.ManoevaForm.cs`). Continua parado enquanto disfarçado, como já era.
+- **Traits na ficha do familiar** do menu principal, embaixo das magias; essa ficha ficou mais larga e começa no alto da tela.
+- Corpo com `forceRenderingOff` não projeta mais sombra (`ActorGroundShadow`).
+- `Validation/Forms`, `Validation/KohDodge`, `TextFit`. Não visto em partida.

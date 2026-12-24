@@ -40,6 +40,9 @@ namespace AzureDreamsReimagined.Rendering
         private const float SilhouetteLength = 0.55f; // shadow length / sprite height (light elevation)
         // The silhouette keeps at least this angle (sine) to the row of feet: seen edge-on it would shrink to a line.
         private const float SilhouetteMinSine = 0.57f;
+        // Length left when the shadow falls towards the viewer: at full length it lay in front of the feet, away from
+        // them, and the monster seemed to float (Koh keeps his own).
+        private const float SilhouetteTowardViewer = 0.1f;
         private const float WideFrom = 1f, WideFull = 1.5f; // world widths between which the contact follows the body
         private const int RescanInterval = 20;
         private const int StableRescanInterval = 90;
@@ -87,7 +90,7 @@ namespace AzureDreamsReimagined.Rendering
             if (_silhouette) Destroy(_silhouette.gameObject);
         }
 
-        private bool SourceVisible => _source && _source.enabled && _source.gameObject.activeInHierarchy &&
+        private bool SourceVisible => _source && _source.enabled && !_source.forceRenderingOff && _source.gameObject.activeInHierarchy &&
             (!_sprite || _sprite.sprite);
 
         private void LateUpdate()
@@ -196,12 +199,14 @@ namespace AzureDreamsReimagined.Rendering
                 float sx = Mathf.Abs(scale.x), sy = Mathf.Abs(scale.y) * SilhouetteLength;
                 // The sprite pivot is on the feet, so the flat copy is anchored at the same point.
                 var silPos = floor + Vector3.up * 0.002f;
-                var silScale = new Vector3(sx, sy, 1f);
                 // The drawn feet lie along the billboard's own right, not across the light: a long body's
                 // shadow used to leave its front and rear paws.
                 var feetRow = _sprite.transform.right; feetRow.y = 0f;
                 feetRow = feetRow.sqrMagnitude > 0.0001f ? feetRow.normalized : Vector3.right;
-                var silTurn = Quaternion.LookRotation(Vector3.down, SilhouetteCast(feetRow));
+                var cast = SilhouetteCast(feetRow);
+                var silTurn = Quaternion.LookRotation(Vector3.down, cast);
+                if (!_kohContact) sy *= Mathf.Lerp(1f, SilhouetteTowardViewer, Vector3.Dot(cast, Vector3.Cross(Vector3.up, feetRow)) * 2f);
+                var silScale = new Vector3(sx, sy, 1f);
                 var baseline = new Vector4(feetRow.x * sx, 0f, feetRow.z * sx, 1f);
                 if (silPos != _silPos || silScale != _silScale || baseline != _silBaseline)
                 {
@@ -306,7 +311,7 @@ namespace AzureDreamsReimagined.Rendering
             GetComponentsInChildren(false, _spriteCandidates);
             foreach (var candidate in _spriteCandidates)
             {
-                if (!candidate.enabled || !candidate.sprite) continue;
+                if (!candidate.enabled || !candidate.sprite || candidate.forceRenderingOff) continue; // frog and Manoeva forms
                 var size = candidate.bounds.size;
                 float area = size.x * size.y;
                 if (area > best) { best = area; _sprite = candidate; }
@@ -316,7 +321,7 @@ namespace AzureDreamsReimagined.Rendering
             GetComponentsInChildren(false, _meshCandidates);
             foreach (var candidate in _meshCandidates)
             {
-                if (!candidate.enabled) continue;
+                if (!candidate.enabled || candidate.forceRenderingOff) continue;
                 var size = candidate.bounds.size;
                 float area = size.x * size.y;
                 if (area > best) { best = area; _source = candidate; }

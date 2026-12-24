@@ -114,7 +114,8 @@ namespace AzureDreamsReimagined
                 if (view && !IsSubmerged(target))
                 {
                     ShowCombatPopup(view, "MISS!!", Color.white, 1f);
-                    if (AssetMode.IsReimagined) DodgeJuice(view, attacker, target);
+                    if (target == _playerActor && _kohSprite && !IsFrog(target)) PresentKohDodge(attacker);
+                    else if (AssetMode.IsReimagined) DodgeJuice(view, attacker, target);
                 }
                 string name = TowerCombatName(target);
                 string source = TowerCombatName(attacker);
@@ -205,6 +206,19 @@ namespace AzureDreamsReimagined
             emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 18) });
             Fade(burst, new Color(1f, .95f, .6f), new Color(1f, .45f, .1f));
             PlayCombatBurst(CriticalBurstKey, burst, 1.2f);
+        }
+
+        /// <summary>Koh's own evasion hop (KohSpriteView.DodgeHop.cs), with its original sound.</summary>
+        private void PresentKohDodge(CoreActor attacker)
+        {
+            PlayRetailSound(RetailSfx.DodgeHop, at: _player.transform.position);
+            var toAttacker = new Vector2(attacker.TileX - _playerCell.x, attacker.TileY - _playerCell.y);
+            if (toAttacker.sqrMagnitude < .01f) toAttacker = _towerFacing;
+            // The original always takes the same side, even into a wall; here the free side is preferred.
+            var aside = KohSpriteView.DodgeSide(toAttacker.normalized);
+            var step = new Vector2Int(Mathf.RoundToInt(aside.x), Mathf.RoundToInt(aside.z));
+            float floor = TowerGroundY(_playerCell) + .3f;
+            _kohSprite.PresentDodge(toAttacker, TowerGroundY(_playerCell + step) > floor && TowerGroundY(_playerCell - step) <= floor);
         }
 
         private void DodgeJuice(GameObject view, CoreActor attacker, CoreActor target)

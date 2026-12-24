@@ -464,7 +464,7 @@ namespace AzureDreamsReimagined
             DrawItemCommands(width, height);
         }
 
-        private ActorRecord DrawInventoryActorStatus(Rect panel, int actorRow)
+        private ActorRecord DrawInventoryActorStatus(Rect panel, int actorRow, bool showTraits = false)
         {
             bool familiar = actorRow <= FamiliarInventoryRow;
             var reserve = ReserveForRow(actorRow);
@@ -478,7 +478,7 @@ namespace AzureDreamsReimagined
                 reserve?.Actor.Hp ?? (familiar ? _familiarHealth : _health),
                 reserve?.Actor.MaxHp ?? (familiar ? FamiliarMaxHealth : KohMaxHealth),
                 reserve?.Actor.CurrentAttack ?? (familiar ? FamiliarWeaponDamage() : _playerActor.CurrentAttack),
-                actor?.CurrentDefense ?? 0); }
+                actor?.CurrentDefense ?? 0, showTraits); }
             finally { _bodyStyle=body; _messageStyle=message; }
             return actor;
         }
@@ -659,7 +659,7 @@ namespace AzureDreamsReimagined
         }
 
         private void DrawActorStatus(Rect panel, string name, ActorRecord actor, bool familiar,
-            int health, int maxHp, int attack, int defense)
+            int health, int maxHp, int attack, int defense, bool showTraits = false)
         {
             if ((_inventoryOpen || _inventoryMenu != InventoryMenu.Closed) && DrawStatusCloseButton(panel))
             {
@@ -712,6 +712,9 @@ namespace AzureDreamsReimagined
             }
             float contentHeight = headerHeight + rowHeight * (familiar ? 3f : 4f) + heldHeight + setHeight +
                 (familiar ? spellRowHeight * Mathf.Max(1, spellCount) : 0f);
+            // The other windows list the traits below the status themselves.
+            string traits = showTraits && familiar ? T("Talents: ", "Talentos: ") + DescribeTalents(actor) : null;
+            if (traits != null) contentHeight += CachedTextHeight(InventoryFitStyle(textStyle, textStyle.fontSize, true), traits, width) + 6f;
             bool compactSpells = familiar && spellCount > 1 && contentHeight > viewport.height;
             float spellGridRowHeight = rowHeight;
             if (compactSpells)
@@ -799,6 +802,16 @@ namespace AzureDreamsReimagined
                     var setRow = new Rect(0f, nextY, width, setHeight);
                     if (EffectHovered(setRow)) _hoverEffect = EquipmentEffect(set);
                     DrawHudText(setRow, setName, headingStyle, dialogue: true);
+                }
+                if (traits != null)
+                {
+                    nextY += compactSpells ? spellGridRowHeight * ((spellCount + 1) / 2) : spellRowHeight * Mathf.Max(1, spellCount);
+                    float room = Mathf.Max(1f, viewport.height - nextY - 6f);
+                    int size = textStyle.fontSize;
+                    var traitStyle = InventoryFitStyle(textStyle, size, true);
+                    while (size > LastResortTextSize && CachedTextHeight(traitStyle, traits, width) > room)
+                        traitStyle = InventoryFitStyle(textStyle, --size, true);
+                    DrawHudText(new Rect(0f, nextY + 6f, width, room), traits, traitStyle, dialogue: true);
                 }
 
                 void DrawVital(float x, string icon, string value, float available)

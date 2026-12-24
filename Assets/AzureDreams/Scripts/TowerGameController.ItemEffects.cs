@@ -338,14 +338,11 @@ namespace AzureDreamsReimagined
                     Status(target, StatusId.SPEED, 8);
                     return 0;
                 case LightSeed:
-                    if (target != _playerActor) ChangeSeedGenus(target, Element.Fire);
-                    return target == _playerActor ? 0 : Element.Fire;
+                    return ApplyGenusSeed(target, Element.Fire);
                 case SeaSeed:
-                    if (target != _playerActor) ChangeSeedGenus(target, Element.Water);
-                    return target == _playerActor ? 0 : Element.Water;
+                    return ApplyGenusSeed(target, Element.Water);
                 case WindSeed:
-                    if (target != _playerActor) ChangeSeedGenus(target, Element.Wind);
-                    return target == _playerActor ? 0 : Element.Wind;
+                    return ApplyGenusSeed(target, Element.Wind);
                 case LarSeed: if (!ResistsDebuff(target)) ChangeActorLevel(target, -1); break;
                 case 9: Status(target, StatusId.SPEED, -10); return 0;
                 case TovarSeed: target.Luck = AttributeByte(target.Luck + 1); return 0;
@@ -355,12 +352,30 @@ namespace AzureDreamsReimagined
             return 0;
         }
 
+        private const int SameGenusSeedMp = 7; // with the 3 MP every seed feeds: 10
+
+        /// <summary>New genus, or 0 when nothing changes: eaten by a monster of that genus the seed restores some MP.</summary>
+        private int ApplyGenusSeed(ActorRecord target, int element)
+        {
+            if (target == _playerActor) return 0;
+            if (UnitElement(target) == element)
+            {
+                target.CurrentMp = Mathf.Min(target.MaxMp, target.CurrentMp + PureHeartGain(target, SameGenusSeedMp));
+                return 0;
+            }
+            ChangeSeedGenus(target, element);
+            return element;
+        }
+
+        private static int SeedGenus(DungeonItemEntry item) => item?.Kind != ItemKind.Seed ? 0 :
+            item.Subtype switch { LightSeed => Element.Fire, SeaSeed => Element.Water, WindSeed => Element.Wind, _ => 0 };
+
         private void ChangeSeedGenus(ActorRecord actor, int element)
         {
             actor.Flags14 = (actor.Flags14 & ~7) | element;
             actor.Flags1C = (actor.Flags1C & ~7) | element;
             int variant = element == Element.Fire ? 1 : element == Element.Water ? 2 : 3;
-            int ConvertSpell(int id) => (id - 1) / 3 * 3 + variant;
+            int ConvertSpell(int id) => id <= 48 ? (id - 1) / 3 * 3 + variant : id; // later spells have no genus versions
             for (int slot = 0; slot < 3; slot++)
             {
                 int offset = 8 + slot * 3;
@@ -541,6 +556,7 @@ namespace AzureDreamsReimagined
                 if (!HasTalent(actor, immunity) && !HasActiveFamiliarImmunity(actor, immunity) && !ShrugsOffStatus(actor, status, turns))
                     ActorStatusEffects.SetOrClear(actor, status, status == StatusId.BLIND && !exactTurns ? BlindnessTurns : turns);
                 if (IsAilment(status, turns) && Combat.HasStatus(actor, status)) BreakChaosRegeneration(actor);
+                if (status == StatusId.FROG && IsFrog(actor)) SeeMonster(FrogSpecies);
                 if (actor == _playerActor && status == StatusId.FROG && IsFrog(actor)) DropCarriedObjectForFrog();
                 return;
             }
@@ -1051,6 +1067,7 @@ namespace AzureDreamsReimagined
                     if (HasSharedTalent(target, QuickStepTalent) && !Combat.IsIncapacitatedForPhysicalAttack(target) &&
                         RollCombatItemEffect(QuickStepPercent))
                     { NoteTowerEvasion(actor, target); return 0; }
+                    if (actor == _playerActor) SeeMonster(target.Species);
                     if (actor == _playerActor && KohHasSet(EquipmentSet.Terraform)) TryTerraform(attackerCell, targetCell);
                     power += prepared.AttackPower - 2 * (actor.CurrentAttack + actor.AttackBonus());
 
@@ -1526,6 +1543,8 @@ namespace AzureDreamsReimagined
 
         private void CastCrystalBall(DungeonItemEntry item, ActorRecord caster)
         {
+            bool onSelf = _cureOrbOnSelf;
+            _cureOrbOnSelf = false;
             if (!CanCastMagic(caster) || IsSubmerged(caster)) return;
             if (caster == _familiarActor && !SpendMonsterMp(caster, 256)) return;
             Vector2Int origin = caster == _familiarActor ? _familiarCell : _playerCell;
@@ -1552,6 +1571,9 @@ namespace AzureDreamsReimagined
                 if (cell != _stairCell && !_npcCells.Contains(cell) && !_itemMarkers.ContainsKey(cell)) lastFree = cell;
             }
             int family = SpellFamily(spell);
+            // A cure with nobody in its way, or asked for, is for the one who casts it (owner's rule).
+            if (IsCureSpell(spell) && (onSelf || target == null) && (caster == _playerActor || caster == _familiarActor))
+            { target = caster; end = lastFree = origin; }
             int element = family <= 4 ? Element.Fire : family <= 9 || spell is 44 or 49 ? Element.Water : Element.Wind;
             bool self = family is 5 or 6;
             if (self) target = WardRecipient(caster, origin, direction, out end);
@@ -1687,6 +1709,7 @@ namespace AzureDreamsReimagined
                 { _message = T("There is no room for the egg to hatch.", "Não há espaço para o ovo chocar."); return; }
                 var view = SpawnActor(HatchedFamiliarPrefab(item.Subtype), landing, data.name + " (thrown egg)",
                     species: item.Subtype, palette: FamiliarPalette(item.Subtype));
+                SeeMonster(item.Subtype);
                 var actor = new ActorRecord { Species = item.Subtype };
                 int hatchLevel = Mathf.Clamp(EffectiveTowerFloor, 1, 99);
                 if (!TryGetLevelStats(item.Subtype, hatchLevel, out var stats))

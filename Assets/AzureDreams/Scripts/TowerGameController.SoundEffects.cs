@@ -25,6 +25,8 @@ namespace AzureDreamsReimagined
             SlotSpin = 0x524,
             SlotStart = 0x526,
             WheelTick = 0x701,
+            // Koh's evasion hop (update_actor_hop_and_return).
+            DodgeHop = 0x701,
             // Critical hit (resolve_attack_damage_and_effects: play_sound_if_enabled(0x700) before the 0x601 hit).
             Critical = 0x700,
             // Carrying (decomp src/dungeon/player/object): try_begin_lift_object 0x511, update_lift_object 0x510

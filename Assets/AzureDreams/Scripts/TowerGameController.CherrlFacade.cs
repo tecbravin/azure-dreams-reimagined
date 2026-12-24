@@ -196,15 +196,29 @@ namespace AzureDreamsReimagined
             Panel(-.10f);
             Finish("arched recess", dark);
 
-            // Leave the casement open away from the front door, clear of Cherrl.
+            // Shut like the neighbours' windows; it only opens while Cherrl stands there (SetCherrlCasement).
             Panel(0);
             Panel(-.025f);
             Rim(.025f);
-            var leaf = Finish("open lattice", window);
-            var hinge = Point(left, sill);
-            var rotation = Quaternion.Euler(0f, -128f, 0f);
-            leaf.localPosition += hinge - rotation * hinge + Vector3.forward * .03f;
-            leaf.localRotation = rotation;
+            _cherrlCasement = Finish("lattice", window);
+            _cherrlCasementShut = _cherrlCasement.localPosition;
+            _cherrlCasementHinge = Point(left, sill);
+            SetCherrlCasement(false);
+        }
+
+        private Transform _cherrlCasement;
+        private Vector3 _cherrlCasementShut, _cherrlCasementHinge;
+
+        /// <summary>Open, the leaf hangs away from the front door, clear of Cherrl; an open window without her was a black hole.</summary>
+        private void SetCherrlCasement(bool open)
+        {
+            if (!_cherrlCasement) return;
+            var rotation = open ? Quaternion.Euler(0f, -128f, 0f) : Quaternion.identity;
+            _cherrlCasement.localRotation = rotation;
+            _cherrlCasement.localPosition = _cherrlCasementShut + _cherrlCasementHinge - rotation * _cherrlCasementHinge +
+                Vector3.forward * (open ? .03f : -.004f);
+            var town = GetComponentInChildren<TownExteriorArtView>(); // none yet while the town is being built (shut)
+            if (town) town.ShowSharedInClassic(open);
         }
 
         private static Texture2D CherrlFacadeSourceTexture(GameObject town, string materialName)

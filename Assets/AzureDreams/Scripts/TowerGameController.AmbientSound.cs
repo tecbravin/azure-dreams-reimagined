@@ -96,8 +96,6 @@ namespace AzureDreamsReimagined
             bed.Source.Play();
         }
 
-        private static float[] _ambientPiece;
-
         /// <summary>While an area is built, behind the fade: makes its loops, so that the first gust does not decode one in the
         /// middle of the game, and drops the other area's.</summary>
         private void PrepareAmbientSound(Area area)
@@ -131,17 +129,17 @@ namespace AzureDreamsReimagined
             var data = AssetMode.Load<TextAsset>(AmbienceFolder + bed.Name);
             if (!data) { bed.Missing = true; return false; }
             // int32 rate, int16 mono samples: played as raw samples, so the loop has no gap on the web.
-            // Read in place and in pieces: no copy of the file and no array the size of the sound.
+            // One SetData with the whole sound: on the web Unity copies up to the end of the clip whatever the length of the
+            // array, so writing in pieces reads outside the memory and crashes the player (2026-12-24).
             var bytes = data.GetData<byte>();
             var pcm = bytes.GetSubArray(4, (bytes.Length - 4) & ~1).Reinterpret<short>(1);
             var clip = AudioClip.Create("Ambience " + bed.Name, pcm.Length, 1, bytes.GetSubArray(0, 4).Reinterpret<int>(1)[0], false);
-            var piece = _ambientPiece ??= new float[16384];
-            for (int start = 0; start < pcm.Length; start += piece.Length)
+            using (var samples = new Unity.Collections.NativeArray<float>(pcm.Length, Unity.Collections.Allocator.Temp,
+                       Unity.Collections.NativeArrayOptions.UninitializedMemory))
             {
-                int count = Mathf.Min(piece.Length, pcm.Length - start);
-                if (count < piece.Length) piece = new float[count]; // SetData writes the whole array
-                for (int i = 0; i < count; i++) piece[i] = pcm[start + i] / 32768f;
-                clip.SetData(piece, start);
+                var write = samples;
+                for (int i = 0; i < pcm.Length; i++) write[i] = pcm[i] / 32768f;
+                clip.SetData(samples.AsReadOnlySpan(), 0);
             }
             Resources.UnloadAsset(data);
             var holder = new GameObject(clip.name);

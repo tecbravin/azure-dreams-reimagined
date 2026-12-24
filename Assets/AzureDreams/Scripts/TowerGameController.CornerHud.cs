@@ -18,7 +18,7 @@ namespace AzureDreamsReimagined
              _monsterShopPage is MonsterShopPage.Buy or MonsterShopPage.ConfirmBuy or
                  MonsterShopPage.Sell or MonsterShopPage.Confirm or
                  MonsterShopPage.InfusionFamiliar or MonsterShopPage.InfusionSpell ||
-             _octopusDumplingStallOpen || (_shielaChargeOpen && _storySpeaker && _storySpeaker.npcId == "shiela"));
+             _upgradeAmount != null || _octopusDumplingStallOpen || (_shielaChargeOpen && _storySpeaker && _storySpeaker.npcId == "shiela"));
 
         private void LoadCornerHudIcons()
         {

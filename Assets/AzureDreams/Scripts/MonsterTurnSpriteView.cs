@@ -512,6 +512,7 @@ namespace AzureDreamsReimagined
         internal void PresentAction(float progress) => _progress = progress;
 
         internal Vector2 Facing => _direction;
+        internal MonsterPaletteVariant PaletteVariant => _paletteVariant;
         /// <summary>Scales the walking hop (1 = original; the tower event NPCs use a calmer value).</summary>
         internal float HopScale = 1f;
         internal int DefeatSpecies

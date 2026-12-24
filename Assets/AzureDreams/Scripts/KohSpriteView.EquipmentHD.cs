@@ -34,17 +34,18 @@ namespace AzureDreamsReimagined
         private bool PlaceTowerEquipment(SpriteRenderer hand, bool shield, bool wand, int octant, int facingRow)
         {
             int column = _locomotionPoseIndex % AtlasColumns;
-            if (_inTown || _reimaginedLocomotionLayout?.rows != 8 || (uint)column > FramesPerCycle ||
-                !UsesReimaginedGait) return false;
+            if (_inTown || _reimaginedLocomotionLayout?.rows != 8 || !UsesReimaginedGait) return false;
+            bool hop = ShowsHdHop(octant);
+            if (!hop && (uint)column > FramesPerCycle) return false;
 
             int row = _reimaginedLocomotionLayout.rowByOctant[octant];
             if (_renderer.sprite != _reimaginedLocomotionFrames[row * AtlasColumns + column]) return false;
-            var pose = TowerGloves[row, column];
+            var pose = hop ? HopGlove(row) : TowerGloves[row, column];
             var point = shield ? new Vector2(pose.z, pose.w) : new Vector2(pose.x, pose.y);
             point.y = _reimaginedLocomotionLayout.cellSize - point.y;
             var glove = (point - _renderer.sprite.pivot) / _renderer.sprite.pixelsPerUnit;
 
-            var grip = shield ? ShieldGrip[facingRow] : wand ? WandGrip[facingRow, column] : SwordGrip[facingRow];
+            var grip = shield ? ShieldGrip[facingRow] : wand ? WandGrip[facingRow, hop ? 0 : column] : SwordGrip[facingRow];
             grip.y = (wand ? HdWandMotionCellSize : HdStaticWeaponCellSize) - grip.y;
             var offset = grip / HdKohWeaponPixelsPerUnit - hand.sprite.pivot / hand.sprite.pixelsPerUnit;
             hand.flipX = row > 4;

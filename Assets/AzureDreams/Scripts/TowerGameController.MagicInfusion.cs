@@ -5,8 +5,8 @@ using UnityEngine;
 namespace AzureDreamsReimagined
 {
     /// <summary>
-    /// Monster Shop "Magic Infusion": the Master raises one spell of a familiar by one level for
-    /// 500G, as long as the spell level stays below the familiar's own level. Works on the active
+    /// Monster Shop "Magic Infusion": the Master raises one spell of a familiar for 500G a level
+    /// (several at once), as long as the spell level stays below the familiar's own level. Works on the active
     /// familiar and on every familiar kept in the hut (_bagFamiliars), editing the same native
     /// spell slots (offsets 8/11/14) that ball learning, fusion and level-ups use.
     /// </summary>
@@ -51,7 +51,26 @@ namespace AzureDreamsReimagined
                 : $"{name}   LV {spell.Level} → {spell.Level + 1}   {MagicInfusionCost}G";
         }
 
-        private void InfuseSelectedSpell(int index)
+        private void OpenInfusionAmount(int index)
+        {
+            var spells = InfusionSpells;
+            if (_infusionTarget == null || index < 0 || index >= spells.Count) return;
+            var (spell, level) = spells[index];
+            _monsterShopSelection = index;
+            int most = spell == SalalSpell ? 0 : AffordableSteps(_gold, Mathf.Max(1, (int)_infusionTarget.Level) - level, _ => MagicInfusionCost);
+            if (most == 0) { InfuseSelectedSpell(index); return; } // says why it can't
+            string name = InfusionSpellName(spell);
+            _shopPurchaseMessage = null;
+            _upgradeAmount = new UpgradeAmount
+            {
+                Title = T("Magic Infusion", "Infusão Mágica"), Max = most, ActionEn = "Infuse", ActionPt = "Infundir",
+                Question = count => T($"Raise {_infusionTargetName}'s {name} from LV {level} to LV {level + count} for {count * MagicInfusionCost} G?",
+                    $"Subir {name} de {_infusionTargetName} do NÍV {level} para o NÍV {level + count} por {count * MagicInfusionCost} G?"),
+                Confirm = count => InfuseSelectedSpell(index, count)
+            };
+        }
+
+        private void InfuseSelectedSpell(int index, int levels = 1)
         {
             var spells = InfusionSpells;
             if (_infusionTarget == null || index < 0 || index >= spells.Count) return;
@@ -63,13 +82,14 @@ namespace AzureDreamsReimagined
                 _shopPurchaseMessage = T($"{name} already cures everything.", $"{name} já cura tudo.");
                 return;
             }
-            if (level >= cap)
+            if (levels < 1 || level + levels > cap)
             {
                 _shopPurchaseMessage = T($"{name} can't go above {_infusionTargetName}'s level (LV {cap}).",
                     $"{name} não pode passar do nível de {_infusionTargetName} (NÍV {cap}).");
                 return;
             }
-            if (_gold < MagicInfusionCost)
+            int price = levels * MagicInfusionCost;
+            if (_gold < price)
             {
                 _shopPurchaseMessage = T("You don't have enough gold.", "Você não tem ouro suficiente.");
                 return;
@@ -83,16 +103,16 @@ namespace AzureDreamsReimagined
             for (int slot = 0; slot < MaxFamiliarSpells && !written; slot++)
                 if (_infusionTarget.U8(SpellSlotOffset(slot)) == spell)
                 {
-                    WriteSpellSlot(_infusionTarget, slot, spell, level + 1);
+                    WriteSpellSlot(_infusionTarget, slot, spell, level + levels);
                     written = true;
                 }
             if (!written) return;
 
-            _gold -= MagicInfusionCost;
+            _gold -= price;
             PersistTownProgress();
             PlayRetailSound(RetailSfx.Restore);
-            _shopPurchaseMessage = T($"{_infusionTargetName}'s {name} rose to LV {level + 1}. (Paid {MagicInfusionCost}G.)",
-                $"{name} de {_infusionTargetName} subiu para o NÍV {level + 1}. (Pagou {MagicInfusionCost}G.)");
+            _shopPurchaseMessage = T($"{_infusionTargetName}'s {name} rose to LV {level + levels}. (Paid {price}G.)",
+                $"{name} de {_infusionTargetName} subiu para o NÍV {level + levels}. (Pagou {price}G.)");
             _message = _shopPurchaseMessage;
             _monsterShopSelection = index;
         }
@@ -100,8 +120,8 @@ namespace AzureDreamsReimagined
         private string MagicInfusionDialogue() => _monsterShopPage == MonsterShopPage.InfusionFamiliar
             ? _shopPurchaseMessage ?? (_infusionFamiliars.Count == 0
                 ? T("You don't have any familiars.", "Você não tem nenhum familiar.")
-                : T($"Magic Infusion: I'll strengthen one spell by a level for {MagicInfusionCost}G.\nA spell can't exceed the familiar's level. Which familiar?",
-                    $"Infusão Mágica: fortaleço uma magia em um nível por {MagicInfusionCost}G.\nA magia não pode passar do nível do familiar. Qual familiar?"))
+                : T($"Magic Infusion: I'll strengthen one spell for {MagicInfusionCost}G a level.\nA spell can't exceed the familiar's level. Which familiar?",
+                    $"Infusão Mágica: fortaleço uma magia por {MagicInfusionCost}G o nível.\nA magia não pode passar do nível do familiar. Qual familiar?"))
             : _shopPurchaseMessage ?? (InfusionSpells.Count == 0
                 ? T($"{_infusionTargetName} doesn't know any spells.", $"{_infusionTargetName} não conhece nenhuma magia.")
                 : T($"{_infusionTargetName} (LV {(int)_infusionTarget.Level}). Which spell?",
