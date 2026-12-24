@@ -14,7 +14,7 @@ namespace AzureDreamsReimagined
         private static readonly string[] HutScenes =
         {
             "Interior_25_monster_hut_2x2", "Interior_26_monster_hut_3x3", "Interior_27_monster_hut_4x4",
-            "Interior_28_monster_hut_6x6", "Interior_29_monster_hut_8x8"
+            "Interior_28_monster_hut_6x6", "Interior_29_monster_hut_8x8", "Interior_2d_monster_hut_9x9"
         };
         private static readonly Vector2Int[][] HutPadLayouts = BuildHutPadLayouts();
         private static readonly string[] HomeScenes =
@@ -64,7 +64,7 @@ namespace AzureDreamsReimagined
 
         private static Vector2Int[][] BuildHutPadLayouts()
         {
-            var sizes = new[] { 2, 3, 4, 6, 8 };
+            var sizes = new[] { 2, 3, 4, 6, 8, 9 };
             var layouts = new Vector2Int[sizes.Length][];
             var pads = new List<Vector2Int>();
             for (int rank = 0; rank < sizes.Length; rank++)

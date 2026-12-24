@@ -1,21 +1,86 @@
 {
   "provenance": "New Spanish localization authored locally; not an official translation. Formal variants are speaker-specific.",
   "entries": [
-    {"en": "Alacseed", "es": "Alacseed"},
-    {"en": "Raises Agility by 1. Permanent for familiars, until returning to town for Koh.", "es": "Aumenta la agilidad en 1. Permanente para los familiares; para Koh dura hasta volver al pueblo."},
-    {"en": "agility", "es": "la agilidad"},
-    {"en": "Orange seed", "es": "Semilla naranja"},
-    {"en": "Fire Ray", "es": "Rayo de fuego"},
-    {"en": "Changes the monsters of the current tower floor to Fire. Single use.", "es": "Cambia los monstruos del piso actual de la torre a fuego. Un solo uso."},
-    {"en": "The monsters of this floor are now of Fire!", "es": "¡Los monstruos de este piso ahora son de fuego!"},
-    {"en": "Water Ray", "es": "Rayo de agua"},
-    {"en": "Changes the monsters of the current tower floor to Water. Single use.", "es": "Cambia los monstruos del piso actual de la torre a agua. Un solo uso."},
-    {"en": "The monsters of this floor are now of Water!", "es": "¡Los monstruos de este piso ahora son de agua!"},
-    {"en": "Wind Ray", "es": "Rayo de viento"},
-    {"en": "Changes the monsters of the current tower floor to Wind. Single use.", "es": "Cambia los monstruos del piso actual de la torre a viento. Un solo uso."},
-    {"en": "The monsters of this floor are now of Wind!", "es": "¡Los monstruos de este piso ahora son de viento!"},
-    {"en": "Portable Elevator", "es": "Ascensor portátil"},
-    {"en": "Takes you one floor up. Thrown at a monster, it makes the monster vanish.", "es": "Te lleva un piso arriba. Lanzado a un monstruo, lo hace desaparecer."},
+    {
+      "en": "Expand the monster hut to 9×9",
+      "es": "Ampliar la cabaña de monstruos a 9×9"
+    },
+    {
+      "en": "Expand the monster hut to 8×8",
+      "es": "Ampliar la cabaña de monstruos a 8×8"
+    },
+    {
+      "en": "Expand the monster hut to 6×6",
+      "es": "Ampliar la cabaña de monstruos a 6×6"
+    },
+    {
+      "en": "Expand the monster hut to 4×4",
+      "es": "Ampliar la cabaña de monstruos a 4×4"
+    },
+    {
+      "en": "Expand the monster hut to 3×3",
+      "es": "Ampliar la cabaña de monstruos a 3×3"
+    },
+    {
+      "en": "Storm Seed",
+      "es": "Semilla de la tormenta"
+    },
+    {
+      "en": "Raises Agility by 1. Permanent for familiars, until returning to town for Koh.",
+      "es": "Aumenta la agilidad en 1. Permanente para los familiares; para Koh dura hasta volver al pueblo."
+    },
+    {
+      "en": "agility",
+      "es": "la agilidad"
+    },
+    {
+      "en": "Orange seed",
+      "es": "Semilla naranja"
+    },
+    {
+      "en": "Fire Ray",
+      "es": "Rayo de fuego"
+    },
+    {
+      "en": "Changes the monsters of the current tower floor to Fire. Single use.",
+      "es": "Cambia los monstruos del piso actual de la torre a fuego. Un solo uso."
+    },
+    {
+      "en": "The monsters of this floor are now of Fire!",
+      "es": "¡Los monstruos de este piso ahora son de fuego!"
+    },
+    {
+      "en": "Water Ray",
+      "es": "Rayo de agua"
+    },
+    {
+      "en": "Changes the monsters of the current tower floor to Water. Single use.",
+      "es": "Cambia los monstruos del piso actual de la torre a agua. Un solo uso."
+    },
+    {
+      "en": "The monsters of this floor are now of Water!",
+      "es": "¡Los monstruos de este piso ahora son de agua!"
+    },
+    {
+      "en": "Wind Ray",
+      "es": "Rayo de viento"
+    },
+    {
+      "en": "Changes the monsters of the current tower floor to Wind. Single use.",
+      "es": "Cambia los monstruos del piso actual de la torre a viento. Un solo uso."
+    },
+    {
+      "en": "The monsters of this floor are now of Wind!",
+      "es": "¡Los monstruos de este piso ahora son de viento!"
+    },
+    {
+      "en": "Portable Elevator",
+      "es": "Ascensor portátil"
+    },
+    {
+      "en": "Takes you one floor up. Thrown at a monster, it makes the monster vanish.",
+      "es": "Te lleva un piso arriba. Lanzado a un monstruo, lo hace desaparecer."
+    },
     {
       "en": "Northwest lot",
       "es": "Terreno noroeste"
@@ -8489,8 +8554,8 @@
     },
     {
       "id": "src_b05b19dfe6d4",
-      "en": "Sleep Herb",
-      "es": "Hierba del sueño"
+      "en": "Dormint",
+      "es": "Dormenta"
     },
     {
       "id": "src_156e5b6d2222",
@@ -10787,8 +10852,8 @@
     },
     {
       "id": "src_f1ef27a6064d",
-      "en": "Wake-up Herb",
-      "es": "Hierba despertadora"
+      "en": "Wakesage",
+      "es": "Wakesage"
     },
     {
       "id": "src_69b8e1057cbb",
@@ -15534,8 +15599,8 @@
       "es": "Orbe de recuperación"
     },
     {
-      "en": "DeForth Orb",
-      "es": "Orbe DeForth"
+      "en": "Advanced Healing Orb",
+      "es": "Orbe de curación avanzada"
     },
     {
       "en": "An orb containing powerful healing magic.",
@@ -15568,16 +15633,16 @@
       "es": "Orbe débil"
     },
     {
-      "en": "LoGrave Orb",
-      "es": "Orbe de LoGrave"
+      "en": "Mighty Wind Orb",
+      "es": "Orbe de viento poderoso"
     },
     {
       "en": "Calls on the power of the wind to wound an opponent.",
       "es": "Invoca el poder del viento para herir a un adversario."
     },
     {
-      "en": "LeoGrave Orb",
-      "es": "Orbe de LeoGrave"
+      "en": "Water Burst Orb",
+      "es": "Orbe de ráfaga de agua"
     },
     {
       "en": "A crystal orb containing LeoGrave magic.",
@@ -15768,6 +15833,114 @@
     {
       "en": "There are no magic orbs with fewer than 99 charges in the bag.",
       "es": "No hay orbes mágicos con menos de 99 cargas en la bolsa."
+    },
+    {
+      "en": "A stray dog monster. When angry, its body bursts into flames.",
+      "es": "Un monstruo perro extraviado. Cuando se enfada, su cuerpo arde en llamas."
+    },
+    {
+      "en": "A two-headed tiger monster. Specializes in blazing fire attacks.",
+      "es": "Un monstruo tigre bicéfalo. Se especializa en ataques con fuego llameante."
+    },
+    {
+      "en": "The evolved form of Gundagal. Attacks with demonic flames.",
+      "es": "La forma evolucionada de Gundagal. Ataca con llamas demoníacas."
+    },
+    {
+      "en": "An armadillo monster. Can roll into a ball and become hard as stone.",
+      "es": "Un monstruo armadillo. Puede hacerse una bola dura como una piedra."
+    },
+    {
+      "en": "The evolved form of Madillon. Bashes into enemy with its heavily armored body.",
+      "es": "La forma evolucionada de Madillon. Aporrea a su enemigo con su cuerpo fuertemente acorazado."
+    },
+    {
+      "en": "A monster formed from evil spirits. For some reason, though, it hates to fight.",
+      "es": "Un monstruo formado con espíritus malvados. Pero por alguna razón, odia pelear."
+    },
+    {
+      "en": "The evolved form of Agoil. Uses hypnosis to put its enemy to sleep.",
+      "es": "La forma evolucionada de Agoil. Usa la hipnosis para dormir a su enemigo."
+    },
+    {
+      "en": "A gecko monster. Fire-type. Specializes in fireball attacks.",
+      "es": "Un monstruo geco. De tipo Fuego. Se especializa en ataques con bolas de fuego."
+    },
+    {
+      "en": "A mole monster. Moves quickly underground.",
+      "es": "Un monstruo topo. Se mueve rápidamente por debajo de la tierra."
+    },
+    {
+      "en": "A frog monster. Tries to swallow everything it sees.",
+      "es": "Un monstruo rana. Trata de tragarse todo lo que ve."
+    },
+    {
+      "en": "A carnivorous plant monster. Can use its large petals to suck up anything.",
+      "es": "Un monstruo planta carnívora. Puede usar sus grandes pétalos para succionar cualquier cosa."
+    },
+    {
+      "en": "A monster of the forest. Uses magic to change its enemy into a small animal.",
+      "es": "Un monstruo del bosque. Usa la magia para convertir al enemigo en animal pequeño."
+    },
+    {
+      "en": "A horse monster. Its breath has a healing effect.",
+      "es": "Un monstruo caballo. Su aliento tiene un efecto curativo."
+    },
+    {
+      "en": "A cross between a rock and a lizard. Attacks enemy with crystals from its body.",
+      "es": "Un cruce entre una roca y un lagarto. Ataca al enemigo con los cristales de su cuerpo."
+    },
+    {
+      "en": "A 1000-year-old turtle monster. When hiding in its shell, no attacks can hurt it.",
+      "es": "Un monstruo tortuga de 1000 años. Cuando se esconde en su caparazón, ningún ataque le hace daño."
+    },
+    {
+      "en": "An owl monster. Its glance can make the enemy's body go crazy.",
+      "es": "Un monstruo lechuza. Su mirada hace que el cuerpo del enemigo enloquezca."
+    },
+    {
+      "en": "The evolved form of Hootkun. Uses its evil eyes to steal the life of a nearby enemy.",
+      "es": "La forma evolucionada de Hootkun. Usa sus ojos malignos para robarle la vida al enemigo a su alrededor."
+    },
+    {
+      "en": "A bee monster. Paralyzes enemies with poison stinger.",
+      "es": "Un monstruo abeja. Paraliza al enemigo con su aguijón venenoso."
+    },
+    {
+      "en": "A bat monster. Sucks target's blood to steal life.",
+      "es": "Un monstruo murciélago. Succiona la sangre de la víctima y le arrebata la vida."
+    },
+    {
+      "en": "A cross between a poison moth and a butterfly. Has poison powder that puts people to sleep.",
+      "es": "Un cruce entre una polilla venenosa y una mariposa. Tiene un polvo venenoso adormecedor."
+    },
+    {
+      "en": "A cross between a gorilla and an elephant. Fearsomely strong. Specializes in brute strength.",
+      "es": "Un cruce de gorila con elefante. Terriblemente fuerte. Se especializa en fuerza bruta."
+    },
+    {
+      "en": "A descendent of beastmen who guarded kings' tombs. Seals enemies' magic. Wields a scythe.",
+      "es": "Descendiente de los hombres-bestia que cuidaban tumbas de los reyes. Sella la magia enemiga. Usa una guadaña."
+    },
+    {
+      "en": "An evolved form of apeman. Good at both magic and melee attacks.",
+      "es": "Una forma evolucionada de antropoide. Bueno con la magia y con ataques tumultuarios."
+    },
+    {
+      "en": "It guards the tower. Rumor says it can change its form at will, and that it is the final, twisted form of a dark mage.",
+      "es": "El jefe que cuida el piso superior de la torre. Corre el rumor de que puede cambiar su forma a voluntad y de que es la forma final y retorcida de un mago oscuro."
+    },
+    {
+      "en": "More monsters",
+      "es": "Más monstruos"
+    },
+    {
+      "en": "First monsters",
+      "es": "Primeros monstruos"
+    },
+    {
+      "en": "This is almost as fun as a Konami game!",
+      "es": "¡Esto es casi tan divertido como un juego de Konami!"
     }
   ]
 }

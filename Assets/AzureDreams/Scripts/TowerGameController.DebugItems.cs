@@ -253,7 +253,7 @@ namespace AzureDreamsReimagined
             var species = GetEggCatalog()?.species;
             if (species != null)
                 foreach (var entry in species)
-                    _debugItems.Add((MonsterEgg.Kind, (byte)entry.id, T($"{entry.name} Egg", $"Ovo de {entry.name}")));
+                    if (HasOwnEgg(entry.id)) _debugItems.Add((MonsterEgg.Kind, (byte)entry.id, T($"{entry.name} Egg", $"Ovo de {entry.name}")));
 
             if (_debugItems.Count == 0)
             {

@@ -25,6 +25,8 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render_glb_sheet as G
+import taos_armor
+import taos_steel
 
 PROJECT = Path(__file__).resolve().parents[1]
 TAO = PROJECT.parent / "extracted_assets/taos_adventure/monsters"
@@ -64,15 +66,19 @@ MONSTERS = {
                ("magic", "014", [.1, .25, .5, .7, .88]), ("sleep", "008", [0, .5]), ("hit", "013", [.25, .62]),
                ("defeated", "007", [.4, .7, 1])],
         # 9, 13, 10 peito, penachos e garras; 11-12 pernas; 14 olho e bico; 15 preto
-        indices={BODY: list(range(1, 9)), WHITE: [9, 13, 10], BAND: [11, 12], RED: [], YELLOW: [14], BLACK: [15]},
-        fixed={9: 0xF8F8FC, 10: 0x7C84B4, 11: 0xC07828, 12: 0x683C10, 13: 0xBCC4E4, 14: 0xF8D418, 15: 0x080810},
-        body_sat=(.42, .22), sheet=(0, .07), lift=(2.2, (.02, .05, .11)),       # o azul do DS e quase preto: some na torre escura
+        indices={BODY: list(range(1, 9)), WHITE: [9, 10], BAND: [11, 12], RED: [13, 14], YELLOW: [14], BLACK: [15]},
+        fixed={9: 0xF8F8FF, 10: 0x98ACE8, 11: 0xFF8818, 12: 0xA03C08, 13: 0xE89410, 14: 0xFFE838, 15: 0x080810},
+        body_sat=(.42, .22), sheet=(0, .07),
+        # O azul do DS e quase preto: rampa de violeta a ciano; penachos dourados e pes laranja.
+        regions=[(0, .89, .44, 1, RED), (.82, .64, 1, 1, RED), (.76, .8, .82, 1, RED), (.69, .33, 1, .64, BAND)],
+        vivid={BODY: "enemy", WHITE: [0x9CB4F0, 0xE4ECFF, 0xFFFFFF], BAND: [0xA83408, 0xFF7C14, 0xFFC040],
+               RED: [0xE88008, 0xFFC820, 0xFFF4A0], YELLOW: [0xE8A000, 0xFFE420, 0xFFFF90]},
         portrait=dict(yaw=30, head=(0, 2.0, .2), small=190, big=455),
         genus={
-            "enemy": [0x90A0FF, 0x6478F0, 0x4458D8, 0x3040B8, 0x243094, 0x18206C, 0x101448, 0x080A24],
-            "fire": [0xFFD098, 0xFF9C54, 0xEC6C30, 0xCC4420, 0xA02818, 0x741814, 0x4C0E10, 0x22060A],
-            "water": [0xD0FCFF, 0x94ECF8, 0x58D0E8, 0x2CACCC, 0x1C86A8, 0x126080, 0x0A4058, 0x041E2C],
-            "wind": [0xE4FC98, 0xB8E860, 0x88C840, 0x60A430, 0x447F28, 0x305C1E, 0x1E3E14, 0x0C1E0A]}),
+            "enemy": [0x7CF0FF, 0x48BCFF, 0x3C88FF, 0x3C58F8, 0x4434DC, 0x4420A8, 0x301470, 0x180A3C],
+            "fire": [0xFFF070, 0xFFBC38, 0xFF7C20, 0xF44424, 0xD01C38, 0x9C1040, 0x640A38, 0x300620],
+            "water": [0xE0FFF4, 0x90FFE4, 0x3CECDC, 0x14C0D8, 0x1490C8, 0x1864A4, 0x143C74, 0x081C3C],
+            "wind": [0xF8FF80, 0xC8F840, 0x80E030, 0x3CC038, 0x189850, 0x107454, 0x0C4C44, 0x062824]}),
     "Croakkel": dict(
         folder="31_Croakkel", species=60, texture=None, units=.38, centre=.25, travel=.3, warm=1.0,
         grounded={"walk": .75},                                  # fica um quarto do salto da ra
@@ -90,9 +96,9 @@ MONSTERS = {
             "water": [0xA8E4FF, 0x68BCF8, 0x3894EC, 0x2070CC, 0x1650A4, 0x0E387C, 0x082252, 0x041028],
             "wind": [0xDCF898, 0xA8E458, 0x74C434, 0x4CA028, 0x327C1C, 0x205A14, 0x123C0C, 0x081E04]}),
     "Madillon": dict(
-        folder="20_Madillon", species=61, texture=None, units=.36, centre=.22, travel=.3, warm=2.0,
+        folder="20_Madillon", species=61, texture=None, units=.36, centre=.22, travel=.3, warm=2.0, armor=True, grounded={},  # taos_armor.py
         fixed_box=(.79, .83, .94, .93),                          # olho
-        clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "006", [.06, .14, .3, .5, .66, .85]),
+        clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "006", [.06, .1, .14, .18, .6, .85]),
                ("magic", "021", [.04, .08, .4, .4, .4]), ("sleep", "008", [0, .5]), ("hit", "014", [.2, .4]),
                ("defeated", "007", [.6, .85, 1])],
         seq={"magic": [(0, 3), (1, 5), (2, 16)]},                # termina enrolado: Curl Up segura o ultimo quadro
@@ -106,7 +112,7 @@ MONSTERS = {
             "water": [0xB8F0FF, 0x7CD4F8, 0x48B0EC, 0x2C88CC, 0x1C64A0, 0x124878, 0x0A2E50, 0x04162C],
             "wind": [0xE0FCA0, 0xB4EC64, 0x84CC40, 0x5CA42C, 0x3E7C20, 0x285A18, 0x183C10, 0x0A1E08]}),
     "KingMadillon": dict(
-        folder="56_King_Madillon", species=62, texture=None, units=.34, centre=.4, travel=.3, metal=True, margin=20, floor=9,
+        folder="56_King_Madillon", species=62, texture=None, units=.34, centre=.4, travel=.3, metal=True, steel=True, margin=20, floor=9,  # taos_steel.py
         grounded={},                                             # no DS ele salta enrolado
         fixed_box=(.80, .84, .95, .93),
         clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "020", [.08, .2, .38, .52, .64, .85]),
@@ -166,7 +172,7 @@ MONSTERS = {
             "water": [0xA8E0FF, 0x68B8F8, 0x3890E8, 0x206CC8, 0x144CA0, 0x0E3478, 0x082050, 0x041028],
             "wind": [0xD0FC98, 0xA0E858, 0x6CC834, 0x449C24, 0x2C781C, 0x1C5414, 0x103A0E, 0x061C08]}),
     "Capran": dict(
-        folder="16_Capran", species=68, texture=None, units=.30, centre=.2, travel=.3, capran=True, margin=16,
+        folder="16_Capran", species=68, texture=None, units=.30, centre=.2, travel=.3, capran=True, margin=16, grounded={},
         clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "020", [.12, .28, .4, .5, .65, .85]),
                ("magic", "022", [.12, .25, .4, .6, .8]), ("sleep", "008", [0, .5]), ("hit", "014", [.12, .35]),
                ("defeated", "007", [.4, .7, 1])],
@@ -180,7 +186,7 @@ MONSTERS = {
             "water": [0xC0F4FF, 0x80D8FC, 0x48B0F0, 0x2C84D4, 0x1C5CA8, 0x123E7C, 0x0A2650, 0x041228],
             "wind": [0xECFCA0, 0xC4F060, 0x90D038, 0x60A824, 0x408018, 0x285A10, 0x183A0A, 0x0A1C04]}),
     "Gundagal": dict(
-        folder="26_Gundagal", species=69, texture=None, units=.42, centre=-.1, travel=.3, purple=True, margin=16,
+        folder="26_Gundagal", species=69, texture=None, units=.42, centre=-.1, travel=.3, purple=True, margin=16, grounded={},
         clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "006", [.08, .22, .37, .5, .65, .85]),
                ("magic", "020", [.12, .22, .32, .45, .8]), ("sleep", "008", [0, .5]), ("hit", "014", [.12, .3]),
                ("defeated", "007", [.7, .87, 1])],
@@ -208,7 +214,7 @@ MONSTERS = {
             "water": [0xA8E8FF, 0x68C4F8, 0x389CE4, 0x2074C0, 0x145494, 0x0E3A6C, 0x082448, 0x041226],
             "wind": [0xDCFC98, 0xB0E85C, 0x7CC438, 0x549C28, 0x387820, 0x265618, 0x163810, 0x0A1C08]}),
     "Leostar": dict(
-        folder="62_Leostar", species=71, texture=None, units=.27, centre=-.3, travel=.3, leostar=True, margin=16,
+        folder="62_Leostar", species=71, texture=None, units=.27, centre=-.3, travel=.3, leostar=True, margin=16, grounded={},
         lift=(1.6, (.03, .015, .05)),
         clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "006", [.06, .15, .3, .45, .62, .82]),
                ("magic", "021", [.12, .3, .5, .65, .85]), ("sleep", "008", [0, .5]), ("hit", "014", [.12, .35]),
@@ -228,15 +234,19 @@ MONSTERS = {
         clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "020", [.12, .25, .37, .5, .7, .87]),
                ("magic", "021", [.12, .3, .5, .7, .87]), ("sleep", "008", [.25, .5]), ("hit", "006", [.12, .3]),
                ("defeated", "007", [.4, .6, .8])],
-        # 9-10 olhos das asas, 11-12 cabeca marrom, 13 azul do abdome e das bordas, 14 verde
+        # Cores mais vivas que as do DS: cabeca turquesa, corpo azul-eletrico, asas de amarelo a magenta.
+        regions=[(.53, 0, 1, .42, YELLOW)],
+        vivid={BODY: "enemy", RED: [0x2818A0, 0x2C50F8, 0x30B8FF], YELLOW: [0x087060, 0x10C89C, 0xA0FFD8],
+               WHITE: [0xFF98D8, 0xFFF0FF, 0xFFFFFF], BAND: [0x8C1058, 0xE82060, 0xFF7030]},
+        # 9-10 olhos das asas, 11-12 bordas magenta, 13 azul do abdome e das bordas, 14 cabeca turquesa
         indices={BODY: list(range(1, 9)), WHITE: [9, 10], BAND: [11, 12], RED: [13], YELLOW: [14], BLACK: [15]},
-        fixed={9: 0xFFF8F0, 10: 0xB098C8, 11: 0xA07840, 12: 0x583818, 13: 0x2020B0, 14: 0x18A048, 15: 0x0C0828},
+        fixed={9: 0xFFF8FF, 10: 0xF0A0DC, 11: 0xE82868, 12: 0x7C1050, 13: 0x2C60F8, 14: 0x20D8A8, 15: 0x0C0828},
         portrait=dict(yaw=30, head=(0, 2.75, -.1), small=95, big=225),
         genus={  # inimigo = laranja original do DS
-            "enemy": [0xFFE040, 0xFFC020, 0xFF9C14, 0xFC700C, 0xE84408, 0xB42804, 0x741604, 0x380802],
-            "fire": [0xFFB0C0, 0xFF7890, 0xF84C64, 0xDC2C48, 0xB01838, 0x7C1028, 0x500A1C, 0x28040E],
-            "water": [0xB0F4FF, 0x70DCFC, 0x40B8F4, 0x2890DC, 0x1C68B4, 0x144884, 0x0C2C58, 0x06142C],
-            "wind": [0xE4FC80, 0xBCF050, 0x8CD834, 0x5CB424, 0x3C8C1C, 0x286414, 0x18400E, 0x0A2006]}),
+            "enemy": [0xFFF458, 0xFFD020, 0xFFA010, 0xFF6C18, 0xF83C38, 0xD01858, 0x900C58, 0x4C0838],
+            "fire": [0xFFD0E0, 0xFF90B8, 0xFF5890, 0xF42C70, 0xCC1470, 0x980C70, 0x640A58, 0x340630],
+            "water": [0xD0FFFF, 0x80F4FF, 0x38D0FF, 0x209CFF, 0x3068F4, 0x4040C8, 0x342890, 0x1C1450],
+            "wind": [0xFCFF80, 0xD0FC40, 0x90EC30, 0x40D048, 0x10AC60, 0x0C8468, 0x0A5850, 0x063030]}),
     "Gonphanto": dict(
         folder="45_Gonphanto", species=64, texture=None, units=.22, centre=0.0, travel=.3, dark=True, toes=True, margin=16, grounded={}, feet=(.3, .2),
         clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "024", [.06, .15, .3, .45, .62, .82]),
@@ -280,7 +290,7 @@ MONSTERS = {
             "water": [0xBCF0FF, 0x88D0FA, 0x54A8EC, 0x3482D0, 0x225EA8, 0x18407C, 0x0E2854, 0x06142C],
             "wind": [0xE0FCB8, 0xB4EC80, 0x84D054, 0x58A83C, 0x38802E, 0x225C24, 0x143C1A, 0x081E0E]}),
     "Unigon": dict(
-        folder="24_Unigon", species=74, texture=None, units=.21, centre=0.0, travel=.3, margin=16, grounded={},
+        folder="24_Unigon", species=74, texture=None, units=.273, centre=0.0, travel=.3, margin=16, grounded={},
         clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "016", [.12, .25, .37, .5, .62, .85]),
                ("magic", "021", [.12, .25, .37, .5, .62]), ("sleep", "008", [0, .5]), ("hit", "014", [.12, .25]),
                ("defeated", "007", [.6, .87, 1])],
@@ -339,20 +349,24 @@ MONSTERS = {
             "water": [0xA8FCFC, 0x68E4EC, 0x38C0D0, 0x2098B0, 0x147490, 0x0C526C, 0x083648, 0x041A24],
             "wind": [0xD4F48C, 0xA4DC50, 0x74BC30, 0x509824, 0x38741C, 0x245414, 0x14360C, 0x081A06]}),
     "Hootkun": dict(
-        folder="21_Hootkun", species=78, texture=None, units=.30, centre=0.0, travel=.3, owl=True, hover=True, margin=18, lift=(1.35, (.03, .03, .01)),
+        folder="21_Hootkun", species=78, texture=None, units=.30, centre=0.0, travel=.3, owl=True, hover=True, margin=18,
+        # O DS so tem verde-oliva: rampa de verde a dourado, bico e pes laranja, peito rosado.
+        regions=[(.64, .32, .83, .49, YELLOW), (.43, .62, .57, .8, YELLOW),
+                 (.44, .44, .57, .56, WHITE)],
+        vivid={BODY: "enemy", WHITE: [0xFF9898, 0xFFDCC0, 0xFFFFF0], YELLOW: [0xD84808, 0xFF8C14, 0xFFD850]},
         land={"sleep": [1, 1], "defeated": [.3, .7, 1]},
         clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "020", [.12, .25, .37, .5, .62, .87]),
                ("magic", "021", [.12, .25, .5, .75, .87]), ("sleep", "008", [0, .5]), ("hit", "006", [.25, .37]),
                ("defeated", "007", [.5, .75, 1])],
         # 9-10 peito claro, 14 garras
         indices={BODY: list(range(1, 9)), WHITE: [9, 10], BAND: [], RED: [], YELLOW: [14], BLACK: [15]},
-        fixed={9: 0xF4ECD0, 10: 0xA89868, 11: 0, 12: 0, 13: 0, 14: 0xFFF020, 15: 0x0C0C04},
+        fixed={9: 0xFFF0DC, 10: 0xF0A890, 11: 0, 12: 0, 13: 0, 14: 0xFF9018, 15: 0x0C0C04},
         portrait=dict(yaw=25, head=(0, 2.0, 0), small=165, big=395),
         genus={  # inimigo = verde-oliva original do DS
-            "enemy": [0xF4F468, 0xD0CC38, 0xA8A420, 0x848218, 0x646412, 0x48480C, 0x2E3008, 0x181804],
-            "fire": [0xFFC89C, 0xFC9864, 0xE46C40, 0xC04828, 0x94301C, 0x6A2014, 0x44140E, 0x220A06],
-            "water": [0xB8ECFF, 0x7CCCF8, 0x4CA4E4, 0x307CC0, 0x205C98, 0x164070, 0x0E284A, 0x061426],
-            "wind": [0xD0FC98, 0x9CE45C, 0x6CC03C, 0x4A982C, 0x327420, 0x205418, 0x143810, 0x0A1C08]}),
+            "enemy": [0xFFF870, 0xFFE030, 0xECC81C, 0xB8BC18, 0x74A41C, 0x3C8424, 0x1C5C24, 0x0C3018],
+            "fire": [0xFFE480, 0xFFB040, 0xFF7828, 0xF04828, 0xC82840, 0x941848, 0x601038, 0x300820],
+            "water": [0xC8FFFF, 0x78F0FF, 0x38C8FC, 0x2898F0, 0x3068D8, 0x3444B0, 0x282C78, 0x14163C],
+            "wind": [0xD8FFC0, 0x90FCA0, 0x48E888, 0x18C47C, 0x0C9C74, 0x0C7464, 0x0A4C48, 0x062828]}),
     "TiWu": dict(
         folder="46_Ti-Wu", species=79, texture=None, units=.24, centre=0.0, travel=.3, fur=True, margin=20, grounded={},
         fixed_box=(.11, .67, .32, .93),                          # caveira do cajado
@@ -540,6 +554,13 @@ def classify(img):
 
 def classes(img):
     body, k = classify(img)
+    for u0, v0, u1, v1, klass in CFG.get("regions", ()):  # partes que a cor nao separa: classe pela posicao na textura
+        h, w = k.shape
+        box = np.zeros(k.shape, bool)
+        box[int(v0 * h):int(v1 * h), int(u0 * w):int(u1 * w)] = True
+        box &= k != BLACK
+        k[box] = klass
+        body = np.where(box, float(klass == BODY), body)
     if "fixed_box" in CFG:                               # u0, v0, u1, v1: nao muda com o genero
         u0, v0, u1, v1 = CFG["fixed_box"]
         h, w = k.shape
@@ -548,6 +569,25 @@ def classes(img):
         k[box & (k == BODY)] = YELLOW
         body = np.where(box, 0, body)
     return body, k
+
+
+def vivid(img, k):
+    """Cores mais vivas: a luminancia de cada classe corre por uma rampa de varias cores (escuro -> claro).
+    vivid = {classe: rampa ou "enemy"}; "enemy" usa a rampa do genero, que assim tambem vale nas outras paletas."""
+    out = img.copy()
+    luma = img[..., :3] @ (LUMA / LUMA.sum())
+    for klass, ramp in CFG["vivid"].items():
+        m = k == klass
+        if not m.any():
+            continue
+        colors = np.array([rgb(c) for c in (GENUS["enemy"][::-1] if ramp == "enemy" else ramp)]) / 255
+        lo, hi = np.percentile(luma[m], [3, 97])
+        t = np.clip((luma - lo) / max(hi - lo, 1e-3), 0, 1) * .88 + .12
+        new = np.stack([np.interp(t, np.linspace(0, 1, len(colors)), colors[:, c]) for c in range(3)], -1)
+        weight = m.astype(float)
+        weight = sum(np.roll(weight, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)) / 9 * (weight if img.shape[0] < 128 else 1)
+        out[..., :3] = out[..., :3] * (1 - weight[..., None]) + new * weight[..., None]
+    return out
 
 
 def load_textures():
@@ -598,6 +638,11 @@ class Model:
             self.corner_uv = self.corner_uv * [.5, 1]
             self.corner_uv[list(CFG["plain"]), :, 0] += .5
         self.level(3)
+        self.armor = None                                # casca refeita: taos_armor ou taos_steel
+        shell = taos_armor if CFG.get("armor") else taos_steel if CFG.get("steel") else None
+        if shell:
+            shell.setup(self, CFG["clips"][0][1])
+            self.armor = shell
 
     def level(self, n):
         """Pesos baricentricos de cada triangulo dividido em n*n."""
@@ -630,7 +675,7 @@ class Model:
         keep = CFG.get("travel", 1)
         if keep != 1:
             q = q - [0, 0, (q[:, 2].mean() - self.rest) * (1 - keep)]
-        return self.thicken(q)
+        return self.armor.attach(self, q) if self.armor else self.thicken(q)
 
     def surface(self, q, smooth):
         """Posicoes, normais e uv por triangulo pequeno (M,3,*)."""
@@ -644,6 +689,8 @@ class Model:
         unit = face / np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-9)
         # Dobra forte (dentes, orelhas, garras): fica com a normal da propria face.
         sharp = (nrm * unit[:, None]).sum(-1, keepdims=True) < .35
+        if self.armor:
+            sharp &= (self.part != 1)[:, None, None]             # a casca se desloca pela normal: sem frestas
         nrm = np.where(sharp, unit[:, None], nrm)
         b = self.bary
         P = np.einsum("kc,tcx->tkx", b, p)
@@ -654,8 +701,12 @@ class Model:
             off = ((P[:, :, None] - p[:, None]) * nrm[:, None]).sum(-1, keepdims=True)
             proj = P[:, :, None] - off * nrm[:, None]
             P = P * .4 + np.einsum("kc,tkcx->tkx", b, proj) * .6
+        if self.armor:
+            R = np.einsum("kc,tcx->tkx", b, self.corner_rest)
+            P = self.armor.displace(self, P, N, R, self.part)
+            U = np.concatenate([U, R, np.broadcast_to(self.part[:, None, None], (*R.shape[:2], 1))], -1)
         s = self.sub
-        return P[:, s].reshape(-1, 3, 3), N[:, s].reshape(-1, 3, 3), U[:, s].reshape(-1, 3, 2)
+        return P[:, s].reshape(-1, 3, 3), N[:, s].reshape(-1, 3, 3), U[:, s].reshape(-1, 3, U.shape[-1])
 
 
 def rotation(yaw, tilt=TILT):
@@ -718,6 +769,10 @@ def raster(dog, P, N, U, turn, scale, size, origin, tex, nearest):
     attr[hit] = val
     nor = np.zeros((size, size, 3))
     nor[hit] = nn
+    if dog.armor:
+        local = np.zeros((size, size, 4))
+        local[hit] = uv[:, 2:]
+        attr, nor = dog.armor.carve(attr, nor, local, hit, scale, not nearest)
     return attr, nor, depth, hit
 
 
@@ -786,6 +841,8 @@ def setup():
         small, big = load_textures()
         body, _ = classes(big)
         _, klass = classes(small)
+        if "vivid" in CFG:
+            big, small = vivid(big, classes(big)[1]), vivid(small, klass)
         if "lift" in CFG:
             gain, add = CFG["lift"]
             big = big + ((big * gain + add).clip(0, 1) - big) * body[..., None]
@@ -1071,7 +1128,8 @@ def install(lock=None):
     copies = [(OUT / f"monster_{SPECIES:02x}.png", RES / f"Monsters/RetailActions/monster_{SPECIES:02x}.png"),
               (OUT / f"{NAME}.json", hd / f"{NAME}.json")]
     copies += [(OUT / f"{NAME}_Lut_{g}.png", hd / f"{NAME}_Lut_{g}.png") for g in GENUS]
-    for g in ("fire", "water", "wind"):
+    drawn = (TAO.parent / f"portraits/75/0{CFG['folder'][:2]}.png").exists()   # ficha do DS: build_taos_portraits.py
+    for g in () if drawn else ("fire", "water", "wind"):
         copies.append((OUT / f"portrait_{low}_{g}.png", RES / f"Reimagined/Tower/StatusPortraits/portrait_{low}_{g}.png"))
         copies.append((OUT / f"portrait_{low}_{g}_classic.png",
                        PROJECT / f"Assets/AzureDreams/Sprites/Portraits/ADStateDisplay/portrait_{low}_{g}.png"))

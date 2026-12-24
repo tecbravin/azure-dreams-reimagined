@@ -91,7 +91,8 @@ namespace AzureDreamsReimagined
         // over the previous-page arrow, so hide its visual AND pointer hit targets.
         private bool ShopTouchMenuOpen => _barryPage != BarryShopPage.Closed ||
             _generalStorePage != GeneralStorePage.Closed ||
-            _monsterShopPage != MonsterShopPage.Closed || _constructionOpen || _octopusDumplingStallOpen;
+            _monsterShopPage != MonsterShopPage.Closed || _constructionOpen || _octopusDumplingStallOpen ||
+            _checkpointMenu != CheckpointMenu.Closed || _homeStorageOpen; // the save list and the safe reach over the stick
 
         private bool HideControlsForTowerTransition => _elevatorAscending || _goUpTransition || _goDownTransition ||
             _returnMagicPlaying || _towerArrivalPlaying || _towerMoviePlaying;

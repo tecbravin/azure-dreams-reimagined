@@ -406,7 +406,7 @@ namespace AzureDreamsReimagined
         private bool TryMinimapPointerTap(out bool onMap)
         {
             onMap = false;
-            if (_inventoryOpen || IsDialogueWindowActive || _settingsOpen || _applicationUnfocused) return false;
+            if (_inventoryOpen || HudCoveredByMenu || _settingsOpen || _applicationUnfocused) return false;
             var touch = Touchscreen.current?.primaryTouch;
             Vector2 point;
             if (touch != null && touch.press.wasReleasedThisFrame) point = touch.position.ReadValue();

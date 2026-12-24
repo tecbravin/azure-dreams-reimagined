@@ -2047,7 +2047,7 @@ Town/Residents/Retail/serohiki	2592	1296	1	2	1	0	0
 Town/Residents/Retail/setumeiin	2592	972	1	2	1	0	0
 Town/Residents/Retail/silver	2592	972	1	2	1	0	0
 Town/Residents/Retail/sinn	2592	972	1	2	1	0	0
-Town/Residents/Retail/slot79	2592	972	1	2	1	0	0
+Town/Residents/Retail/slot79	2592	1620	1	2	1	0	0
 Town/Residents/Retail/slot80	2592	972	1	2	1	0	0
 Town/Residents/Retail/slot81	2592	648	1	2	1	0	0
 Town/Residents/Retail/slot82	2592	972	1	2	1	0	0

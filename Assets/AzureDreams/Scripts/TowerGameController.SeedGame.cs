@@ -45,7 +45,7 @@ namespace AzureDreamsReimagined
         {
             ItemKind.Herb => new DungeonItemEntry(id, kind, (sbyte)(id == BundledHerbsSubtype ? 100 : 20), 0),
             ItemKind.Ball => new DungeonItemEntry(id, kind, (sbyte)(id == 17 ? 1 : 7), 0),
-            MonsterEgg.Kind => MonsterEgg.Encode(id, index & 7, identified: true, heat: 50),
+            MonsterEgg.Kind => MonsterEgg.Encode((byte)EggForm(id), index & 7, identified: true, heat: 50),
             _ => ItemSystem.CreateFloorItem(Inventory.CurrentSubtype(kind, id), kind, 0)
         };
 
@@ -280,7 +280,7 @@ namespace AzureDreamsReimagined
         private static int SeedEggSpecies(SeedSalt salt, int a, int b)
         {
             const int first = (int)MonsterSpecies.KEWNE, last = (int)MonsterSpecies.MAXIMUM;
-            return first + Seed.Pick(last - first + 1, salt, a, b);
+            return EggForm(first + Seed.Pick(last - first + 1, salt, a, b)); // evolved monsters have no egg: the first form comes
         }
 
         /// <summary>The egg table of a floor, with the seed's species in place of the game's.</summary>

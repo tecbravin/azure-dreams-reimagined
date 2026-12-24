@@ -150,6 +150,29 @@ namespace AzureDreamsReimagined
                 TileDistance(cell, kohCell) == 1 && !ItemImmobilized(actor) && !IsFrog(actor);
         }
 
+        /// <summary>Spell a species learns by itself at level 40, 0 if none (owner's rule: Unigon, DeForth).</summary>
+        private static int LevelSpell(int species) => species == (int)MonsterSpecies.UNIGON ? DeForthSpell : 0;
+        private const int DeForthSpell = 29;
+
+        /// <summary>On a level gained from 40 on, writes the spell in a free slot next to the ones it knows. Null if nothing to say.</summary>
+        private string LearnLevelSpell(ActorRecord actor, int oldLevel, int level)
+        {
+            int spell = LevelSpell(actor.Species);
+            if (spell == 0 || level <= oldLevel || level < LearnedSkillLevel) return null;
+            spell = SpellForElement(spell, UnitElement(actor));
+            var known = FamiliarSpellList(actor);
+            if (known.Exists(entry => SpellFamily(entry.Spell) == SpellFamily(spell))) return null;
+            bool active = actor == _familiarActor || actor == _blueCollarAlly?.Actor;
+            string name = active ? TowerCombatName(actor) : null, title = CommandSpellName(spell);
+            if (known.Count >= MaxFamiliarSpells)
+                return active && oldLevel < LearnedSkillLevel
+                    ? T($"{name} cannot learn {title}: it already knows {MaxFamiliarSpells} spells.",
+                        $"{name} não pode aprender {title}: já conhece {MaxFamiliarSpells} magias.") : null;
+            known.Add((spell, level));
+            for (int slot = 0; slot < known.Count; slot++) WriteSpellSlot(actor, slot, known[slot].Spell, known[slot].Level);
+            return active ? T($"{name} learned {title}!", $"{name} aprendeu {title}!") : null;
+        }
+
         private string LearnedSkillMessage(ActorRecord actor, int oldLevel, int level) =>
             oldLevel < LearnedSkillLevel && level >= LearnedSkillLevel && LearnsSkill(actor.Species) &&
             (actor == _familiarActor || actor == _blueCollarAlly?.Actor)

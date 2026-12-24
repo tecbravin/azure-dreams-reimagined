@@ -1,21 +1,131 @@
 {
   "provenance": "New translations from the remake English strings, 2026-12-11. Not extracted PAL text. Official DE/FR source files unavailable locally.",
   "entries": [
-    {"en": "Alacseed", "de": "Alacseed", "fr": "Alacseed"},
-    {"en": "Raises Agility by 1. Permanent for familiars, until returning to town for Koh.", "de": "Erhöht die Agilität um 1. Bei Vertrauten dauerhaft, bei Koh bis zur Rückkehr in die Stadt.", "fr": "Augmente l’agilité de 1. Permanent pour les familiers, jusqu’au retour en ville pour Koh."},
-    {"en": "agility", "de": "Agilität", "fr": "l’agilité"},
-    {"en": "Orange seed", "de": "Orangefarbener Samen", "fr": "Graine orange"},
-    {"en": "Fire Ray", "de": "Feuerstrahl", "fr": "Rayon de feu"},
-    {"en": "Changes the monsters of the current tower floor to Fire. Single use.", "de": "Macht die Monster dieser Turmetage zu Feuer. Einmalig verwendbar.", "fr": "Les monstres de cet étage de la tour deviennent de type feu. Usage unique."},
-    {"en": "The monsters of this floor are now of Fire!", "de": "Die Monster dieser Etage gehören jetzt zu Feuer!", "fr": "Les monstres de cet étage sont maintenant de type feu !"},
-    {"en": "Water Ray", "de": "Wasserstrahl", "fr": "Rayon d’eau"},
-    {"en": "Changes the monsters of the current tower floor to Water. Single use.", "de": "Macht die Monster dieser Turmetage zu Wasser. Einmalig verwendbar.", "fr": "Les monstres de cet étage de la tour deviennent de type eau. Usage unique."},
-    {"en": "The monsters of this floor are now of Water!", "de": "Die Monster dieser Etage gehören jetzt zu Wasser!", "fr": "Les monstres de cet étage sont maintenant de type eau !"},
-    {"en": "Wind Ray", "de": "Windstrahl", "fr": "Rayon de vent"},
-    {"en": "Changes the monsters of the current tower floor to Wind. Single use.", "de": "Macht die Monster dieser Turmetage zu Wind. Einmalig verwendbar.", "fr": "Les monstres de cet étage de la tour deviennent de type vent. Usage unique."},
-    {"en": "The monsters of this floor are now of Wind!", "de": "Die Monster dieser Etage gehören jetzt zu Wind!", "fr": "Les monstres de cet étage sont maintenant de type vent !"},
-    {"en": "Portable Elevator", "de": "Tragbarer Aufzug", "fr": "Ascenseur portable"},
-    {"en": "Takes you one floor up. Thrown at a monster, it makes the monster vanish.", "de": "Bringt dich eine Etage höher. Auf ein Monster geworfen, lässt er es verschwinden.", "fr": "Vous monte d’un étage. Lancé sur un monstre, il le fait disparaître."},
+    {
+      "en": "Expand the monster hut to 9×9",
+      "de": "Monsterhütte auf 9×9 erweitern",
+      "fr": "Agrandir l’abri des monstres en 9×9"
+    },
+    {
+      "en": "Expand the monster hut to 8×8",
+      "de": "Monsterhütte auf 8×8 erweitern",
+      "fr": "Agrandir l’abri des monstres en 8×8"
+    },
+    {
+      "en": "Expand the monster hut to 6×6",
+      "de": "Monsterhütte auf 6×6 erweitern",
+      "fr": "Agrandir l’abri des monstres en 6×6"
+    },
+    {
+      "en": "Expand the monster hut to 4×4",
+      "de": "Monsterhütte auf 4×4 erweitern",
+      "fr": "Agrandir l’abri des monstres en 4×4"
+    },
+    {
+      "en": "Expand the monster hut to 3×3",
+      "de": "Monsterhütte auf 3×3 erweitern",
+      "fr": "Agrandir l’abri des monstres en 3×3"
+    },
+    {
+      "en": "Wakesage",
+      "de": "Wakesage",
+      "fr": "Wakesage"
+    },
+    {
+      "en": "Dormint",
+      "de": "Dormenta",
+      "fr": "Dormenta"
+    },
+    {
+      "en": "Water Burst Orb",
+      "de": "Orb des Wasserschwalls",
+      "fr": "Orbe de rafale d’eau"
+    },
+    {
+      "en": "Mighty Wind Orb",
+      "de": "Orb des mächtigen Windes",
+      "fr": "Orbe de vent puissant"
+    },
+    {
+      "en": "Advanced Healing Orb",
+      "de": "Orb der großen Heilung",
+      "fr": "Orbe de soin avancé"
+    },
+    {
+      "en": "Storm Seed",
+      "de": "Sturmsamen",
+      "fr": "Graine de tempête"
+    },
+    {
+      "en": "Raises Agility by 1. Permanent for familiars, until returning to town for Koh.",
+      "de": "Erhöht die Agilität um 1. Bei Vertrauten dauerhaft, bei Koh bis zur Rückkehr in die Stadt.",
+      "fr": "Augmente l’agilité de 1. Permanent pour les familiers, jusqu’au retour en ville pour Koh."
+    },
+    {
+      "en": "agility",
+      "de": "Agilität",
+      "fr": "l’agilité"
+    },
+    {
+      "en": "Orange seed",
+      "de": "Orangefarbener Samen",
+      "fr": "Graine orange"
+    },
+    {
+      "en": "Fire Ray",
+      "de": "Feuerstrahl",
+      "fr": "Rayon de feu"
+    },
+    {
+      "en": "Changes the monsters of the current tower floor to Fire. Single use.",
+      "de": "Macht die Monster dieser Turmetage zu Feuer. Einmalig verwendbar.",
+      "fr": "Les monstres de cet étage de la tour deviennent de type feu. Usage unique."
+    },
+    {
+      "en": "The monsters of this floor are now of Fire!",
+      "de": "Die Monster dieser Etage gehören jetzt zu Feuer!",
+      "fr": "Les monstres de cet étage sont maintenant de type feu !"
+    },
+    {
+      "en": "Water Ray",
+      "de": "Wasserstrahl",
+      "fr": "Rayon d’eau"
+    },
+    {
+      "en": "Changes the monsters of the current tower floor to Water. Single use.",
+      "de": "Macht die Monster dieser Turmetage zu Wasser. Einmalig verwendbar.",
+      "fr": "Les monstres de cet étage de la tour deviennent de type eau. Usage unique."
+    },
+    {
+      "en": "The monsters of this floor are now of Water!",
+      "de": "Die Monster dieser Etage gehören jetzt zu Wasser!",
+      "fr": "Les monstres de cet étage sont maintenant de type eau !"
+    },
+    {
+      "en": "Wind Ray",
+      "de": "Windstrahl",
+      "fr": "Rayon de vent"
+    },
+    {
+      "en": "Changes the monsters of the current tower floor to Wind. Single use.",
+      "de": "Macht die Monster dieser Turmetage zu Wind. Einmalig verwendbar.",
+      "fr": "Les monstres de cet étage de la tour deviennent de type vent. Usage unique."
+    },
+    {
+      "en": "The monsters of this floor are now of Wind!",
+      "de": "Die Monster dieser Etage gehören jetzt zu Wind!",
+      "fr": "Les monstres de cet étage sont maintenant de type vent !"
+    },
+    {
+      "en": "Portable Elevator",
+      "de": "Tragbarer Aufzug",
+      "fr": "Ascenseur portable"
+    },
+    {
+      "en": "Takes you one floor up. Thrown at a monster, it makes the monster vanish.",
+      "de": "Bringt dich eine Etage höher. Auf ein Monster geworfen, lässt er es verschwinden.",
+      "fr": "Vous monte d’un étage. Lancé sur un monstre, il le fait disparaître."
+    },
     {
       "en": "Northwest lot",
       "de": "Nordwestliches Grundstück",
@@ -4035,6 +4145,141 @@
       "en": "There are no magic orbs with fewer than 99 charges in the bag.",
       "de": "Im Beutel ist kein Zauberorb mit weniger als 99 Ladungen.",
       "fr": "Il n'y a pas d'orbe magique avec moins de 99 charges dans le sac."
+    },
+    {
+      "en": "A stray dog monster. When angry, its body bursts into flames.",
+      "de": "Ein streunendes Hundemonster. Wenn es wütend ist, geht sein Körper in Flammen auf.",
+      "fr": "Un monstre chien errant, il s'enflamme lorsqu'il se met en colère."
+    },
+    {
+      "en": "A two-headed tiger monster. Specializes in blazing fire attacks.",
+      "de": "Ein zweiköpfiges Tigermonster. Spezialisiert auf lodernde Feuerangriffe.",
+      "fr": "Un monstre tigre à deux têtes, il attaque ses ennemis avec ses flammes dévastatrices."
+    },
+    {
+      "en": "The evolved form of Gundagal. Attacks with demonic flames.",
+      "de": "Die weiter entwickelte Form von Gundagal. Attackiert mit dämonischen Flammen.",
+      "fr": "La forme évoluée d'un Gundagal, il projette des flammes démoniaques."
+    },
+    {
+      "en": "An armadillo monster. Can roll into a ball and become hard as stone.",
+      "de": "Ein Gürteltiermonster. Kann sich zu einem Ball zusammenrollen und ist dann hart wie Stein.",
+      "fr": "Un monstre armadillo, il se met en boule et devient dur comme le roc."
+    },
+    {
+      "en": "The evolved form of Madillon. Bashes into enemy with its heavily armored body.",
+      "de": "Die weiter entwickelte Form von Madillon. Stürmt in den Gegner mit seiner starken Panzerung.",
+      "fr": "La forme évoluée d'un Madillon, il percute l'ennemi de plein fouet avec son corps cuirassé."
+    },
+    {
+      "en": "A monster formed from evil spirits. For some reason, though, it hates to fight.",
+      "de": "Ein Monster bestehend aus bösen Geistern. Aus irgendeinem Grund hasst es zu kämpfen.",
+      "fr": "Un monstre créé avec des esprits diaboliques, il déteste pourtant se battre."
+    },
+    {
+      "en": "The evolved form of Agoil. Uses hypnosis to put its enemy to sleep.",
+      "de": "Die weiter entwickelte Form von Agoil. Nutzt Hypnose, um Gegner einschlafen zu lassen.",
+      "fr": "La forme évoluée d'un Agoil, il hypnotise son ennemi pour l'endormir."
+    },
+    {
+      "en": "A gecko monster. Fire-type. Specializes in fireball attacks.",
+      "de": "Ein Geckomonster. Feuertyp. Spezialisiert auf Angriffe mit Feuerbällen.",
+      "fr": "Un monstre lézard, qui lance des boules de feu."
+    },
+    {
+      "en": "A mole monster. Moves quickly underground.",
+      "de": "Ein Maulwurfmonster. Bewegt sich unterirdisch schnell fort.",
+      "fr": "Un monstre taupe, qui se déplace rapidement sous terre."
+    },
+    {
+      "en": "A frog monster. Tries to swallow everything it sees.",
+      "de": "Ein Froschmonster. Versucht alles zu verschlucken, was es sieht.",
+      "fr": "Un monstre crapaud, il tente d'avaler tout ce qu'il voit."
+    },
+    {
+      "en": "A carnivorous plant monster. Can use its large petals to suck up anything.",
+      "de": "Ein Monster aus einer fleischfressenden Pflanze. Kann mit seinen Blättern alles verdauen.",
+      "fr": "Un monstre plante carnivore, il utilise ses larges pétales pour aspirer n'importe quoi."
+    },
+    {
+      "en": "A monster of the forest. Uses magic to change its enemy into a small animal.",
+      "de": "Ein Monster des Waldes. Benutzt Magie, um seinen Gegner in kleine Tiere zu verwandeln.",
+      "fr": "Un monstre de la forêt, il transforme son ennemi en petit animal avec sa magie."
+    },
+    {
+      "en": "A horse monster. Its breath has a healing effect.",
+      "de": "Ein Pferdemonster. Sein Atem hat einen heilenden Effekt.",
+      "fr": "Un cheval monstre, son souffle a un effet revitalisant."
+    },
+    {
+      "en": "A cross between a rock and a lizard. Attacks enemy with crystals from its body.",
+      "de": "Eine Mischung aus einem Stein und einer Echse. Greift mit Kristallen von seinem Körper an.",
+      "fr": "Le croisement d'un roc et d'un lézard qui attaque son ennemi avec les cristaux de son corps."
+    },
+    {
+      "en": "A 1000-year-old turtle monster. When hiding in its shell, no attacks can hurt it.",
+      "de": "Ein 1000 Jahre altes Schildkrötenmonster. In seinem Panzer ist es unverwundbar.",
+      "fr": "Un monstre tortue de 1000 ans, invincible lorsqu'il se réfugie dans sa carapace."
+    },
+    {
+      "en": "An owl monster. Its glance can make the enemy's body go crazy.",
+      "de": "Ein Eulenmonster. Sein Blick kann den Körper des Gegners für ihn unkontrollierbar machen.",
+      "fr": "Un monstre hibou, son regard rend le corps de son ennemi incontrôlable."
+    },
+    {
+      "en": "The evolved form of Hootkun. Uses its evil eyes to steal the life of a nearby enemy.",
+      "de": "Die weiter entwickelte Form von Hootkun. Mit seinen bösen Augen stiehlt er Leben.",
+      "fr": "La forme évoluée d'un Hootkun, il sape la vitalité de l'ennemi avec son mauvais œil."
+    },
+    {
+      "en": "A bee monster. Paralyzes enemies with poison stinger.",
+      "de": "Ein Bienenmonster. Paralysiert den Gegner mit seinem giftigen Stachel.",
+      "fr": "Un monstre guêpe, il paralyse son ennemi avec son dard empoisonné."
+    },
+    {
+      "en": "A bat monster. Sucks target's blood to steal life.",
+      "de": "Ein Fledermausmonster. Saugt dem Opfer Blut ab und stiehlt so Leben.",
+      "fr": "Un monstre chauve-souris, qui suce le sang de ses proies pour se nourrir."
+    },
+    {
+      "en": "A cross between a poison moth and a butterfly. Has poison powder that puts people to sleep.",
+      "de": "Mischung aus giftiger Motte und Schmetterling. Verfügt über Pulver, das einschläfernd wirkt.",
+      "fr": "Le croisement d'une mite venimeuse et d'un papillon. Sa poudre de poison est un somnifère."
+    },
+    {
+      "en": "A cross between a gorilla and an elephant. Fearsomely strong. Specializes in brute strength.",
+      "de": "Mischung aus Gorilla und Elefant. Furcht erregend stark. Spezialisiert auf rohe Stärke.",
+      "fr": "Croisement d'un éléphant et d'un gorille, il écrase l'ennemi avec sa force colossale."
+    },
+    {
+      "en": "A descendent of beastmen who guarded kings' tombs. Seals enemies' magic. Wields a scythe.",
+      "de": "Ein Nachfahre der Wachen der königlichen Gruft. Verhindert den Einsatz von Magie.",
+      "fr": "Descendant des hommes-bêtes, gardien des tombes royales. Il bloque la magie et manie une faux."
+    },
+    {
+      "en": "An evolved form of apeman. Good at both magic and melee attacks.",
+      "de": "Eine weiter entwickelte Form des Apeman. Gut mit Magie sowie mit Nahkampfangriffen.",
+      "fr": "La forme évoluée d'un homme-singe, ayant de bonnes aptitudes physiques et magiques."
+    },
+    {
+      "en": "It guards the tower. Rumor says it can change its form at will, and that it is the final, twisted form of a dark mage.",
+      "de": "Das Monster, das die oberste Etage des Turms bewacht. Gerüchten zufolge kann es seine Form frei nach Willen verändern und ist die letzte, verfluchte Form eines Schwarzmagiers.",
+      "fr": "Le monstre qui garde le sommet de la tour. On dit qu'il peut changer de forme à volonté et que sa forme finale serait celle d'un magicien noir."
+    },
+    {
+      "en": "More monsters",
+      "de": "Mehr Monster",
+      "fr": "Autres monstres"
+    },
+    {
+      "en": "First monsters",
+      "de": "Erste Monster",
+      "fr": "Premiers monstres"
+    },
+    {
+      "en": "This is almost as fun as a Konami game!",
+      "de": "Das macht fast so viel Spaß wie ein Spiel von Konami!",
+      "fr": "C’est presque aussi amusant qu’un jeu Konami !"
     }
   ]
 }

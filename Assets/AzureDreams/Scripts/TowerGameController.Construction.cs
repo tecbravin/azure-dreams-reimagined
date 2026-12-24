@@ -122,6 +122,7 @@ namespace AzureDreamsReimagined
             new("hut_2", "Expand the monster hut to 4×4", "Ampliar o alojamento para 4×4", 6000, hutRank: 2),
             new("hut_3", "Expand the monster hut to 6×6", "Ampliar o alojamento para 6×6", 20000, hutRank: 3),
             new("hut_4", "Expand the monster hut to 8×8", "Ampliar o alojamento para 8×8", 60000, hutRank: 4),
+            new("hut_5", "Expand the monster hut to 9×9", "Ampliar o alojamento para 9×9", 100000, hutRank: 5), // owner's request, not in the original
             new("hospital", "Renovate the hospital", "Reformar o hospital", 4000, "Interior_10_hospital_2",
                 Rect.MinMaxRect(8, 62, 23, 72), Rect.MinMaxRect(11, 65, 21, 69), new(16, 69)),
             new("temple", "Renovate the temple", "Reformar o templo", TempleRenovationCost, "Interior_12_temple_2",

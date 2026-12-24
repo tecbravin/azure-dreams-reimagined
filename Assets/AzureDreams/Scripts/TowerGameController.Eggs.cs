@@ -136,12 +136,29 @@ namespace AzureDreamsReimagined
             return instance;
         }
 
+        /// <summary>The form this species evolves from, or the species itself.</summary>
+        internal static int PreviousForm(int species) => (MonsterSpecies)species switch
+        {
+            MonsterSpecies.KING_MADILLON => (int)MonsterSpecies.MADILLON,
+            MonsterSpecies.HOWHOOT => (int)MonsterSpecies.HOOTKUN,
+            MonsterSpecies.DEMOROID => (int)MonsterSpecies.AGOIL,
+            MonsterSpecies.GUNDAGAL => (int)MonsterSpecies.BOWDER,
+            MonsterSpecies.LEOSTAR => (int)MonsterSpecies.GUNDAGAL,
+            _ => species is 3 or 5 or 7 or 9 or 11 or 13 or 15 or 17 or 19 ? species + 1 : species
+        };
+
+        /// <summary>Owner's rule: evolved monsters have no egg of their own, only the first form of their line.</summary>
+        internal static int EggForm(int species)
+        {
+            for (int before; (before = PreviousForm(species)) != species;) species = before;
+            return species;
+        }
+
+        internal static bool HasOwnEgg(int species) => species != (int)MonsterSpecies.FROG && EggForm(species) == species;
+
         private static bool IsRandomTowerEggSpecies(int species) =>
-            (GuestMonstersAppear || !IsGuestMonster(species)) &&
-            (MonsterSpecies)species is not (MonsterSpecies.FROG or MonsterSpecies.HIKEWNE or
-                MonsterSpecies.IFRIT or MonsterSpecies.DEATH or MonsterSpecies.GRINEUT or
-                MonsterSpecies.UNIVERN or MonsterSpecies.ASHRA or MonsterSpecies.SABER or
-                MonsterSpecies.METAL or MonsterSpecies.BATTNEL or MonsterSpecies.DRAGON);
+            (GuestMonstersAppear || !IsGuestMonster(species)) && HasOwnEgg(species) &&
+            (MonsterSpecies)species is not MonsterSpecies.HIKEWNE;
 
         private int _eggFindCounter;
 

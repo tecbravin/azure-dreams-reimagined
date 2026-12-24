@@ -46,6 +46,9 @@ namespace AzureDreamsReimagined
             }
         }
 
+        /// <summary>Room whose HD sheets this one uses: the 9x9 hut is the 8x8 stretched (Tools/build_hut_9x9.py).</summary>
+        internal static string ArtRoom(string room) => room == "Interior_2d_monster_hut_9x9" ? "Interior_29_monster_hut_8x8" : room;
+
         // A streamed object texture of this interior finished downloading: swap only the surfaces using it.
         private void OnStreamedTextureReady(string path)
         {
@@ -57,7 +60,7 @@ namespace AzureDreamsReimagined
                 InteriorObjectStyleRefreshed?.Invoke();
                 return;
             }
-            string prefix = $"Town/InteriorObjects/{interiorId}/";
+            string prefix = $"Town/InteriorObjects/{ArtRoom(interiorId)}/";
             if (!path.StartsWith(prefix, System.StringComparison.Ordinal)) return;
             using var scope = StreamedSurfaceMarker.Auto();
             _pendingInteriorSurfaces.Remove(path);
@@ -158,7 +161,7 @@ namespace AzureDreamsReimagined
             var selected = native;
             if (AssetMode.IsReimagined && !string.IsNullOrEmpty(interiorId))
             {
-                string path = $"Town/InteriorObjects/{interiorId}/{sheet}";
+                string path = $"Town/InteriorObjects/{ArtRoom(interiorId)}/{sheet}";
                 var replacement = AssetMode.LoadForOwner<Texture2D>(path, this);
                 if (replacement && replacement != native)
                 {

@@ -1042,6 +1042,9 @@ namespace AzureDreamsReimagined
                     }
                     if (target == _playerActor && actor != _playerActor && KohHasSet(EquipmentSet.KungFu) && RollCombatItemEffect(10))
                     { NoteTowerEvasion(actor, target); return 0; }
+                    if (target == _playerActor && !Combat.IsIncapacitatedForPhysicalAttack(target) &&
+                        RollCombatItemEffect(KohExtraEvasion))
+                    { NoteTowerEvasion(actor, target); return 0; }
                     if (_boingEvasion.ContainsKey(target) && !Combat.IsIncapacitatedForPhysicalAttack(target) &&
                         RollCombatItemEffect(BoingEvasionPercent))
                     { NoteTowerEvasion(actor, target); return 0; }

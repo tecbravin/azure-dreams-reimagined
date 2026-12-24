@@ -377,7 +377,7 @@ namespace AzureDreamsReimagined
             if (_prologue == Prologue.Confirm) return (T("Yes", "Sim"), T("No", "Não"));
             if (_prologue == Prologue.Wake && _prologueLine == WakeGreeting)
                 return (T("Good Morning. Nico.", "Bom dia, Nico."), T("Can’t you be bit more gentle?", "Não dá para ter um pouco mais de cuidado?"));
-            if (_prologue == Prologue.Blessing) return BlessingChoices();
+            if (_prologue == Prologue.Blessing) return BlessingHasMoreParts ? default : BlessingChoices();
             return default;
         }
 
@@ -400,7 +400,7 @@ namespace AzureDreamsReimagined
             }
             if (_jordaImpactPlaying) return;
             bool blessing = _prologue == Prologue.Blessing;
-            if (blessing && TryBranchBlessing()) return;
+            if (blessing && (NextBlessingPart() || TryBranchBlessing())) return;
             int lineCount = blessing ? BlessingPages.Length : PrologueLines?.Length ?? 0;
             if (_prologueLine + 1 < lineCount)
             {
@@ -958,14 +958,15 @@ namespace AzureDreamsReimagined
             if (_prologueActing) line = null; // the actors move first, then the window opens
             bool editingName = EditingPrologueName;
             float nameRowHeight = editingName ? PrologueNameRowHeight() : 0f;
-            var choices = PrologueChoices();
             string name = _prologue <= Prologue.Farewell ? _prologueName : HeroName;
             string body = line.HasValue ? GameLanguage.Dialogue(line.Value.Speaker, line.Value.En, line.Value.Pt).Replace("{name}", name) :
                 editingName ? T("Have you decided on a name?", "Já escolheu um nome?") :
                 T($"So you will be {_prologueName}. Is that okay?", $"Então seu nome será {_prologueName}. Tudo bem?");
+            float boxWidth = width * 0.87f;
+            if (line.HasValue && _prologue == Prologue.Blessing) body = BlessingPart(body, boxWidth - 26f);
+            var choices = PrologueChoices(); // the answers wait for the last page of the line
             float controlsHeight = editingName ? nameRowHeight + 10f : choices.First != null ?
                 2f * DialogueChoiceRowHeight + 5f : DialogueChoiceRowHeight + 4f;
-            float boxWidth = width * 0.87f;
             float textHeight = CachedTextHeight(_dialogueTextStyle, body, boxWidth - 26f);
             float boxHeight = Mathf.Clamp(textHeight + controlsHeight + 18f + WindowDesignSystem.Footer, height * 0.23f, height * 0.65f);
             var box = StandardDialogueRect(width, height, boxHeight);

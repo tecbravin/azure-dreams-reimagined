@@ -25,6 +25,7 @@ namespace AzureDreamsReimagined
             public bool pushable;
             public string accuracy, evolvesInto;
             public int evolveLevel; // 0 = 20, the original level
+            public int extraHp, extraAgility; // whole at level 99, spread evenly from level 1 (owner's adjustments)
         }
         [Serializable] private sealed class EnemyFloor { public int floor; public EnemyEntry[] entries; }
         [Serializable] private sealed class EnemyEntry { public int unitId, level; }
@@ -122,6 +123,8 @@ namespace AzureDreamsReimagined
             stats.atk = Leveling.BaseStatAt(0, unit.baseAtk, unit.growthAtk, level);
             stats.def = Leveling.BaseStatAt(1, unit.baseDef, unit.growthDef, level);
             stats.agility = Leveling.BaseStatAt(2, unit.baseAgility, unit.growthAgility, level);
+            stats.hp += Mathf.RoundToInt(unit.extraHp * (level - 1) / 98f);
+            stats.agility += Mathf.RoundToInt(unit.extraAgility * (level - 1) / 98f);
             stats.luck = Leveling.BaseStatAt(3, unit.baseLuck, unit.growthLuck, level);
             stats.expGiven = Leveling.ExpReward(unit.baseExp, unit.growthExp, level - 1);
             stats.talents = unit.talentIds;
@@ -341,6 +344,7 @@ namespace AzureDreamsReimagined
             }
             ApplyActorLevelGrowth(actor, level, ref health);
             if (LearnedSkillMessage(actor, oldLevel, level) is { } learned) _message = JoinTowerMessages(_message, learned);
+            if (LearnLevelSpell(actor, oldLevel, level) is { } taught) _message = JoinTowerMessages(_message, taught);
             if (actor == _playerActor && level > oldLevel && _area == Area.Tower)
                 _levelUpCelebrationPending = true;
             // raise_entity_level: every unit that gains a level shows "LEVEL UP!!" over its head.

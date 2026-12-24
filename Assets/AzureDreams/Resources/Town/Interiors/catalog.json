@@ -191,6 +191,11 @@
       "labelPtBr": "Alojamento de monstros 8x8"
     },
     {
+      "id": "Interior_2d_monster_hut_9x9",
+      "label": "Monster Hut 9X9",
+      "labelPtBr": "Alojamento de monstros 9x9"
+    },
+    {
       "id": "Interior_2a_arcade_2",
       "label": "Arcade 2",
       "labelPtBr": "Fliperama 2"

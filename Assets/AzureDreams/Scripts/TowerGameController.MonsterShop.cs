@@ -283,12 +283,12 @@ namespace AzureDreamsReimagined
             {
                 int speciesId = ShopEggUnlockOrder[i];
                 var egg = Array.Find(_monsterShopData.eggs, row => row.id == speciesId);
-                if (egg != null) _eggsForSale.Add(egg);
+                if (egg != null && HasOwnEgg(speciesId)) _eggsForSale.Add(egg);
             }
             if (TownReputation.Read().HighestFloor >= KidShopFloor &&
                 Array.Find(_monsterShopData.eggs, row => row.id == (int)MonsterSpecies.KID) is { } kid) _eggsForSale.Add(kid);
             foreach (var guest in Guests)
-                if (TownReputation.Read().HighestFloor >= guest.Shop &&
+                if (TownReputation.Read().HighestFloor >= guest.Shop && HasOwnEgg((int)guest.Species) &&
                     Array.Find(_monsterShopData.eggs, row => row.id == (int)guest.Species) is { } egg) _eggsForSale.Add(egg);
             _eggsForSale.Sort((left, right) =>
             {

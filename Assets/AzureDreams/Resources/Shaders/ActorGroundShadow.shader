@@ -11,6 +11,7 @@ Shader "AzureDreams/ActorGroundShadow"
   _Strength ("Strength",Range(0,1))=0.5
   [PerRendererData] _ColorKey ("Original Koh color key",Float)=0
   [PerRendererData] _RedCoverage ("Single-channel sheet: red above 0 is the body",Float)=0
+  [PerRendererData] _Baseline ("World step of one sprite unit along the feet (w = used)",Vector)=(0,0,0,0)
  }
  SubShader
  {
@@ -28,6 +29,7 @@ Shader "AzureDreams/ActorGroundShadow"
    float _Strength;
    float _ColorKey;
    float _RedCoverage;
+   float4 _Baseline;
    CBUFFER_END
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    struct AzVertex { float4 vertex:POSITION; float4 color:COLOR; float2 texcoord:TEXCOORD0; };
@@ -35,7 +37,11 @@ Shader "AzureDreams/ActorGroundShadow"
    AzPixel vert(AzVertex input)
    {
     AzPixel output;
-    output.vertex=TransformObjectToHClip(AzureFlipSprite(input.vertex.xyz));
+    float3 position=AzureFlipSprite(input.vertex.xyz);
+    // Silhouette: the row of feet stays under the drawn feet, only the height falls along the light.
+    output.vertex=_Baseline.w>.5
+     ? TransformWorldToHClip(TransformObjectToWorld(float3(0,position.yz))+_Baseline.xyz*position.x)
+     : TransformObjectToHClip(position);
     output.texcoord=input.texcoord;
     output.color=input.color*unity_SpriteColor;
     return output;

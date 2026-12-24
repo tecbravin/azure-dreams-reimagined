@@ -146,6 +146,7 @@ namespace AzureDreamsReimagined
             ["Interior_27_monster_hut_4x4"] = new(Rect.MinMaxRect(15f, 9f, 28f, 23f), Array.Empty<Rect>()),
             ["Interior_28_monster_hut_6x6"] = new(Rect.MinMaxRect(12f, 9f, 31f, 29f), Array.Empty<Rect>()),
             ["Interior_29_monster_hut_8x8"] = new(Rect.MinMaxRect(9f, 9f, 34f, 35f), Array.Empty<Rect>()),
+            ["Interior_2d_monster_hut_9x9"] = new(Rect.MinMaxRect(6f, 9f, 34f, 38f), Array.Empty<Rect>()),
             ["Interior_0f_hospital"] = new(Rect.MinMaxRect(9f, 9f, 18f, 17.5f), new[]
             {
                 // Captured geometry.json: beds (surface27), planter19 and stools26.

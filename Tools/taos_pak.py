@@ -38,6 +38,32 @@ def lz10(data):
     return bytes(out)
 
 
+def rle(data):
+    """RLE 0x30 padrao da Nintendo (retratos e telas de ParaData)."""
+    if data[0] != 0x30:
+        raise ValueError("nao e RLE")
+    size = int.from_bytes(data[1:4], "little")
+    out = bytearray()
+    pos = 4
+    while len(out) < size:
+        flag = data[pos]
+        pos += 1
+        if flag & 0x80:
+            out += data[pos:pos + 1] * ((flag & 0x7F) + 3)
+            pos += 1
+        else:
+            out += data[pos:pos + flag + 1]
+            pos += flag + 1
+    return bytes(out[:size])
+
+
+def unpack(raw):
+    """Conteudo de uma entrada, comprimida (LZ10 ou RLE) ou nao."""
+    if raw[:4] != PACKED:
+        return raw
+    return rle(raw[4:]) if raw[4] == 0x30 else lz10(raw[4:])
+
+
 def entries(data):
     """Devolve {indice: bytes descomprimidos} das entradas nao vazias."""
     if data[:16] != MAGIC:
@@ -48,5 +74,5 @@ def entries(data):
         offset, size = struct.unpack_from("<II", data, 20 + 8 * i)
         if size:
             raw = data[offset:offset + size]
-            result[i] = lz10(raw[4:]) if raw[:4] == PACKED else raw
+            result[i] = unpack(raw)
     return result

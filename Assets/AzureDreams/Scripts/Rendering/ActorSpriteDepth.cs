@@ -73,6 +73,12 @@ namespace AzureDreamsReimagined.Rendering
         private float _nextHierarchyRecovery;
         private static int s_staggerSeed;
         private readonly int _stagger=s_staggerSeed++&3;
+        // Two actors on the same row of the screen share one depth plane, and where a long one reaches into the
+        // other's tile the pixels flickered between them. Each stands a hair nearer the camera, Koh nearest.
+        private const float KohDepthLead=.06f, DepthStep=.006f;
+        private static int s_depthSlot;
+        private readonly int _depthSlot=s_depthSlot++&7;
+        internal float DepthLead => _layeredActor ? KohDepthLead : _depthSlot*DepthStep;
         private MaterialPropertyBlock _properties;
         private TownInteriorScene _interior;
         private Vector3 _facadeNormal;
@@ -238,6 +244,11 @@ namespace AzureDreamsReimagined.Rendering
                 if(part && part.enabled && part.sprite)
                     anchor.y=Mathf.Min(anchor.y,part.transform.position.y);
             anchor=_seated ? transform.position+_seatDepthOffset : FurnitureDepthAnchor(anchor);
+            if(!_seated && _facadeNormal==Vector3.zero && ActorVisualBudget.Camera is { } viewer && viewer)
+            {
+                var ahead=viewer.transform.forward; ahead.y=0f;
+                if(ahead.sqrMagnitude>.001f) anchor-=ahead.normalized*DepthLead;
+            }
             Vector3 depthNormal = _facadeNormal;
             if (_lyingSurfaceHeight is float surfaceHeight)
             {

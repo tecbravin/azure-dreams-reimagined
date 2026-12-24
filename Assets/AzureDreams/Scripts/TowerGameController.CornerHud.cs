@@ -90,14 +90,18 @@ namespace AzureDreamsReimagined
             }
         }
 
-        private void DrawCornerSettingsButton(Rect button)
+        private void DrawCornerSettingsButton(Rect button, bool covered = false)
         {
             LoadCornerHudIcons();
 
             RefreshCornerHint();
             // Preserve the shared pointer/touch handling without Unity's button chrome.
+            bool wasEnabled = GUI.enabled;
+            GUI.enabled = wasEnabled && !covered; // under a menu: the menu gets the click
             bool hovered = GUI.enabled && button.Contains(Event.current.mousePosition);
-            if (CrispButton(button,_cornerSettingsContent,GUIStyle.none))
+            bool clicked = CrispButton(button,_cornerSettingsContent,GUIStyle.none);
+            GUI.enabled = wasEnabled;
+            if (clicked)
             {
                 PlayRetailSound(RetailSfx.Confirm);
                 OpenSettings();

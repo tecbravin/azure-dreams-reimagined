@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1000
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1001}
+  - component: {fileID: 1002}
+  m_Layer: 0
+  m_Name: Monster Hut 9X9
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &1001
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!114 &1002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 1000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fadc554031c4deaa99bdfe29bb748b6, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  interiorId: Interior_2d_monster_hut_9x9
+  displayName: Monster Hut 9X9
+  geometry: {fileID: 4900000, guid: 6facade03ae656dd896a099d4e60a5b6, type: 3}
+  heights: {fileID: 4900000, guid: 98f29a487b5a519faf8526d98f349544, type: 3}
+  materials:
+  - {fileID: 2100000, guid: 41668e36277747d3ae2941064233d465, type: 2}
+  - {fileID: 2100000, guid: 4f9c4abbd0324ec79a82c83ebdd3bfb7, type: 2}
+  - {fileID: 2100000, guid: 19f9bb84553f4e169f5fdf0fe3f49426, type: 2}
+  - {fileID: 2100000, guid: 5cf4df6f71904488a2f3b1e3e052090c, type: 2}
+  - {fileID: 2100000, guid: d0d4f351cdcc4ace9c31c45438932aa7, type: 2}
+  - {fileID: 2100000, guid: d8d65b5d4e5d438c90298dc000dc58a3, type: 2}
+  - {fileID: 2100000, guid: 919771705d09488a826a762fa75692ec, type: 2}
+  - {fileID: 2100000, guid: 30cc42a5464549c3a3848b36a7ff803e, type: 2}
+  - {fileID: 2100000, guid: a2d57f67a9be411691e795fec9c1420a, type: 2}
+  - {fileID: 2100000, guid: 62a779f58ebb4fb3bdc59e04fe518c15, type: 2}
+  surfaceShader: {fileID: 4800000, guid: aeae4c31bf4248c58780c7cd63d2603c, type: 3}
+  surfaceTextures:
+  - {fileID: 2800000, guid: 050a4d418bf08914ca8d1abe57f6f5db, type: 3}
+  - {fileID: 2800000, guid: a8130c434903fa8459093664458052f2, type: 3}
+  - {fileID: 2800000, guid: d2cd64243d828d14fa226c48d7fd73e4, type: 3}
+  - {fileID: 2800000, guid: 256dc31aed253ab42b30c6cf86309af8, type: 3}
+  - {fileID: 2800000, guid: aa93ba3a503a6134dbc6a0ff74158780, type: 3}
+  - {fileID: 2800000, guid: 8017601ffebb8bd41b276f9a71307501, type: 3}
+  - {fileID: 2800000, guid: 54e3dc9b112f9dc48831709f9cae4933, type: 3}
+  - {fileID: 2800000, guid: b2a060b051f6bbc4a8f2d8fbb22b2e9e, type: 3}
+  - {fileID: 2800000, guid: 7e0b42943ac34754e96ffaf23b5374ca, type: 3}
+  - {fileID: 2800000, guid: b9ca2ea1512fe374e810e6ce5c9c10b5, type: 3}
+  entryPosition: {x: 21, y: 0, z: 21}
+  residentPrefabs: []
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_ObjectHideFlags: 0
+  m_Roots:
+  - {fileID: 1001}

@@ -51,7 +51,8 @@ namespace AzureDreamsReimagined
         private int WildSpell(ActorRecord actor)
         {
             if (BossSpell(actor) is var own && own > 0) return own;
-            int native = SpeciesSpell(actor.Species);
+            int native = SpeciesSpell(actor.Species), later = actor.Level >= LearnedSkillLevel ? LevelSpell(actor.Species) : 0;
+            if (later > 0 && actor.MpRaw >= ConservedMpCost(actor, NativeSpellCost(later))) native = later;
             return SpellForElement(native > 0 || !InSecondTower ? native : SpeciesHiddenSpell(actor.Species), WildSpellElement(actor));
         }
 

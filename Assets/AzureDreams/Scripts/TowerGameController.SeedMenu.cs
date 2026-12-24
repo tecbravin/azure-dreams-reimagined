@@ -464,7 +464,7 @@ namespace AzureDreamsReimagined
             var species = GetEggCatalog()?.species;
             if (species != null)
                 foreach (var entry in species)
-                    if (entry.id != (int)MonsterSpecies.FROG && !IsGuestMonster(entry.id))
+                    if (HasOwnEgg(entry.id) && !IsGuestMonster(entry.id))
                         _seedCatalog.Add((MonsterEgg.Kind, (byte)entry.id, FileText($"{entry.name} egg", $"Ovo de {entry.name}", $"Huevo de {entry.name}", $"{entry.name}-Ei", $"Œuf de {entry.name}")));
             _seedCatalog.Sort((a, b) => a.Kind != b.Kind ? SeedKindOrder(a.Kind).CompareTo(SeedKindOrder(b.Kind)) : a.Id.CompareTo(b.Id));
             return _seedCatalog;

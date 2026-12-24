@@ -35,6 +35,12 @@ namespace AzureDreamsReimagined
             return new Rect(margin + slot * (cardWidth + gap), 12f, cardWidth, 76f);
         }
 
+        /// <summary>
+        /// The HUD is drawn before the menus, so its buttons see a click first. While a menu may lie on top
+        /// (the save list reaches the portraits and the AI coins), only the menu may take it.
+        /// </summary>
+        private bool HudCoveredByMenu => ListMenuOpen || IsDialogueWindowActive;
+
         private void DrawPartyVitalsHud(float width)
         {
             DrawPartyVitalsUnit(PartyVitalsSlot(width, 0), _playerActor, HeroName, true, _health, KohMaxHealth, 0);
@@ -66,7 +72,7 @@ namespace AzureDreamsReimagined
             if (icon) DrawItemSprite(button, icon);
             else DrawInventoryFittedText(button, CollarWaiting(actor) ? "II" : ">", _bodyStyle);
             bool enabled = GUI.enabled;
-            GUI.enabled = enabled && !_turnBusy && !KohIsAsleep;
+            GUI.enabled = enabled && !_turnBusy && !KohIsAsleep && !HudCoveredByMenu;
             if (PointerButton(button, GUIContent.none, GUIStyle.none))
                 ToggleCollarMovementOverride(collar);
             if (GUI.enabled && Event.current.type == EventType.MouseDown && Event.current.button == 1 && button.Contains(Event.current.mousePosition))
@@ -144,7 +150,7 @@ namespace AzureDreamsReimagined
                 }
             }
             bool canOpen = !_turnBusy && !_inventoryOpen && _inventoryMenu == InventoryMenu.Closed &&
-                !_settingsOpen && !IsDialogueWindowActive && !_applicationUnfocused;
+                !_settingsOpen && !_applicationUnfocused && !HudCoveredByMenu;
             bool wasEnabled = GUI.enabled;
             GUI.enabled = wasEnabled && canOpen;
             if (PointerButton(portrait, GUIContent.none, GUIStyle.none))

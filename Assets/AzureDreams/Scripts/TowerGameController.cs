@@ -1826,7 +1826,7 @@ namespace AzureDreamsReimagined
             {
                 DrawTownMoneyHud(width);
                 if (!OnScreenButtonsEnabled)
-                    DrawCornerSettingsButton(CornerSettingsButton(width, true));
+                    DrawCornerSettingsButton(CornerSettingsButton(width, true), ListMenuOpen && !_storySpeaker);
             }
 
             if (_towerArrivalPlaying)

@@ -374,7 +374,7 @@ namespace AzureDreamsReimagined
                     CasinoRouletteRoom => "Town/Minigames/Roulette",
                     _ => null
                 };
-                StreamedTextures.PrioritizeRoom("Town/InteriorObjects/" + id + "/", activity);
+                StreamedTextures.PrioritizeRoom("Town/InteriorObjects/" + TownInteriorScene.ArtRoom(id) + "/", activity);
             }
         }
 

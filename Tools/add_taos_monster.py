@@ -61,7 +61,7 @@ SPECS = {
     "Unigon": dict(title="Unigon", floors=(0, 0), level=25, element=2, spell=26, atk=(6, 18), defence=(5, 19), agi=(7, 17),
                    hp=(11, 18), exp=(3, 17), luck=70, mp=90, sell=4800, evolves="", talents=0x01000000, lift=False, fly=False),
     "Metalbee": dict(title="Metalbee", floors=(18, 20), level=19, element=4, spell=57, hidden=13, atk=(6, 18), defence=(4, 20), agi=(8, 16),
-                     hp=(8, 18), exp=(2, 17), luck=70, mp=80, sell=3600, evolves="", talents=0, lift=True, fly=True),
+                     hp=(8, 18), extra=(-20, 35), exp=(2, 17), luck=70, mp=80, sell=3600, evolves="", talents=0, lift=True, fly=True),
     "Holip": dict(title="Holip", floors=(34, 34), level=31, element=1, spell=0, hidden=7, atk=(4, 19), defence=(5, 17), agi=(7, 17),
                   hp=(8, 18), exp=(2, 12), luck=60, mp=70, sell=6800, evolves="", talents=0, lift=True, fly=False),
     "Dynamon": dict(title="Dynamon", floors=(32, 34), level=30, element=2, spell=5, atk=(7, 18), defence=(8, 17), agi=(3, 23),
@@ -167,6 +167,8 @@ def main():
                     growthHp=spec["hp"][1], baseExp=spec["exp"][0], growthExp=spec["exp"][1], baseLuck=spec["luck"], baseMp=spec["mp"],
                     nativeSpellId=spec["spell"], hiddenSpellId=spec.get("hidden", 0), nativeElement=spec["element"], pushable=True, liftable=spec["lift"], flying=spec["fly"],
                     evolvesInto=spec["evolves"], talentIds=spec["talents"])
+        if "extra" in spec:                                       # (PV, agilidade) somados ate o nivel 99
+            unit["extraHp"], unit["extraAgility"] = spec["extra"]
         if "evolves_at" in spec:                                  # sem isto evolui no 20
             unit["evolveLevel"] = spec["evolves_at"]
         rows[:] = [u for u in rows if u["unitId"] != species]

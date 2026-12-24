@@ -80,9 +80,15 @@ namespace AzureDreamsReimagined
             return ramp;
         }
 
+        /// <summary>Below a quarter of his HP: the red border of the screen and +10% evasion (owner's rule).</summary>
+        private bool KohLowOnHealth => _health > 0 && _health * 4 < KohMaxHealth;
+        private const int KohEvasionPercent = 5, LowHealthEvasionPercent = 10;
+        /// <summary>Owner's rule: evasion of physical blows added to the one Koh gets from his agility.</summary>
+        private int KohExtraEvasion => KohEvasionPercent + (KohLowOnHealth ? LowHealthEvasionPercent : 0);
+
         private void DrawLowHealthBorder()
         {
-            if (!_lowHealthBorderEnabled || _area != Area.Tower || _health <= 0 || _health * 4 >= KohMaxHealth) return;
+            if (!_lowHealthBorderEnabled || _area != Area.Tower || !KohLowOnHealth) return;
             if (!_dangerHorizontal) _dangerHorizontal = CreateDangerRamp(true);
             if (!_dangerVertical) _dangerVertical = CreateDangerRamp(false);
 

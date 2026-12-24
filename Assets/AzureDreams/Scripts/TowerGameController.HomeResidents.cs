@@ -9,7 +9,7 @@ namespace AzureDreamsReimagined
     {
         internal const string CherrlHealingQuestCompleted = "quest.cherrl.healing_herb_delivered";
         internal const string WreathFruitAvailable = "home.wreath_pita_available";
-        [Serializable] private sealed class MonsterBookPage { public int number; public string name, description, portrait, namePtBr, descriptionPtBr; }
+        [Serializable] private sealed class MonsterBookPage { public int number; public string name, description, portrait, namePtBr, descriptionPtBr; public int species; }
         [Serializable] private sealed class MonsterBook { public MonsterBookPage[] pages; }
         private const string WeedyPortrait = "Dialogue/Weedy_variant0_frame0";
         private const string WeedyBookOfferPortrait = "Dialogue/Weedy_variant1_frame0";
@@ -35,7 +35,7 @@ namespace AzureDreamsReimagined
         private bool _weedyReading;
         private bool _weedyBookIndexOpen;
         private int _weedyPage;
-        private readonly int[] _weedyPageByNumber = new int[51];
+        private readonly int[] _weedyPageByNumber = new int[WeedyBookLastPage + 1];
         private Vector2 _weedyDescriptionScroll;
         private GUIStyle _weedyDescriptionStyle;
         private GUIStyle _weedyIndexHeadingStyle, _weedyIndexEntryStyle;
@@ -576,16 +576,8 @@ namespace AzureDreamsReimagined
 
         private void MoveWeedyIndexCursor(int horizontal, int vertical)
         {
-            int number = _weedyBook.pages[_weedyPage].number;
-            int column = number < 49 ? (number - 1) / 8 : (number - 49) * 2;
-            int row = number < 49 ? (number - 1) % 8 : 8;
-            // The last row has two entries, each spanning its genus group's columns.
-            column += row == 8 ? 2 * horizontal : horizontal;
-            row += vertical;
-            if (column is < 0 or >= 6 || row is < 0 or > 8 || (row == 8 && column >= 4)) return;
-            int destination = row == 8 ? 49 + column / 2 : 1 + column * 8 + row;
-            int index = _weedyPageByNumber[destination];
-            if (index < 0 || index == _weedyPage) return;
+            int index = WeedyIndexNeighbour(horizontal, vertical);
+            if (index < 0) return;
             SelectWeedyPage(index);
             PlayRetailSound(RetailSfx.Cursor);
         }
@@ -611,32 +603,7 @@ namespace AzureDreamsReimagined
             _weedyIndexEntryStyle ??= new GUIStyle(_bodyStyle) { fontSize = MinTextSize, alignment = TextAnchor.MiddleLeft };
             DrawInventoryText(new Rect(panel.x + 12f, panel.y + 10f, panel.width - 24f, 26f),
                 title, _weedyIndexHeadingStyle);
-            const float groupWidth = 192f, groupStride = 200f, columnWidth = 94f;
-            const float cellHeight = 23f, rowStride = 26f;
-            float left = panel.x + 14f;
-            float top = panel.y + 66f;
-            for (int group = 0; group < 3; group++)
-            {
-                float x = left + group * groupStride;
-                string heading = group switch
-                {
-                    0 => T("Fire", "Fogo"),
-                    1 => T("Water", "Água"),
-                    _ => T("Wind", "Vento")
-                };
-                DrawInventoryText(new Rect(x, top - 28f, groupWidth, 24f), heading, _weedyIndexHeadingStyle);
-                for (int column = 0; column < 2; column++)
-                    for (int row = 0; row < 8; row++)
-                        DrawWeedyIndexEntry(new Rect(x + column * (columnWidth + 4f),
-                            top + row * rowStride, columnWidth, cellHeight), 1 + group * 16 + column * 8 + row);
-            }
-            float specialY = top + 8 * rowStride;
-            DrawInventoryText(new Rect(left, specialY, groupWidth, 24f),
-                T("All", "Todos"), _weedyIndexHeadingStyle);
-            DrawInventoryText(new Rect(left + groupStride, specialY, groupWidth, 24f),
-                T("Water", "Água"), _weedyIndexHeadingStyle);
-            DrawWeedyIndexEntry(new Rect(left, specialY + 25f, groupWidth, cellHeight), 49);
-            DrawWeedyIndexEntry(new Rect(left + groupStride, specialY + 25f, groupWidth, cellHeight), 50);
+            DrawWeedyIndexSheet(panel);
             var closeDoor = new Rect(panel.center.x - 32f, panel.yMax - 37f, 64f, 27f);
             bool close = DrawInventoryButton(closeDoor, string.Empty); // the shops' animated door, no text
             DrawDoorIcon(closeDoor);
@@ -664,38 +631,41 @@ namespace AzureDreamsReimagined
             string back = BindingLabel(_cancel, "Q");
             if (_weedyBookIndexOpen)
             {
-                var panel = new Rect((width - 620f) * 0.5f, (height - 376f) * 0.5f, 620f, 376f);
+                float indexWidth = Mathf.Min(836f, width - 20f), indexHeight = Mathf.Min(440f, height - 20f);
+                var panel = new Rect((width - indexWidth) * 0.5f, (height - indexHeight) * 0.5f, indexWidth, indexHeight);
                 DrawHudPanel(panel);
                 DrawWeedyBookIndex(panel, title, back);
                 return;
             }
             var page = _weedyBook.pages[_weedyPage];
             var portrait = StreamPortrait("Book/" + page.portrait);
-            var detail = new Rect((width - 508f) * 0.5f, (height - 324f) * 0.5f, 508f, 324f);
+            var detail = WeedyPageRect(width, height);
             DrawHudPanel(detail);
             // Title and page counter in separate boxes (one long string had to shrink to the edge).
             _weedyCounterStyle ??= new GUIStyle(_bodyStyle) { alignment = TextAnchor.MiddleRight };
-            DrawInventoryText(new Rect(detail.x + 24f, detail.y + 17f, 360f, 26f), title, _bodyStyle);
-            DrawInventoryText(new Rect(detail.x + 392f, detail.y + 17f, 92f, 26f),
+            DrawInventoryText(new Rect(detail.x + 24f, detail.y + 17f, detail.width - 160f, 26f), title, _bodyStyle);
+            DrawInventoryText(new Rect(detail.xMax - 116f, detail.y + 17f, 92f, 26f),
                 $"{page.number:00} / {_weedyBook.pages.Length}", _weedyCounterStyle);
-            if (portrait) GUI.DrawTexture(new Rect(detail.x + 32f, detail.y + 63f, 156f, 156f), portrait, ScaleMode.ScaleToFit);
-            DrawInventoryText(new Rect(detail.x + 209f, detail.y + 63f, 260f, 26f), WeedyBookEntryName(page), _bodyStyle);
+            if (portrait) GUI.DrawTexture(new Rect(detail.x + 28f, detail.y + 56f, WeedyPictureSize, WeedyPictureSize), portrait, ScaleMode.ScaleToFit);
+            DrawInventoryText(new Rect(detail.x + 290f, detail.y + 56f, detail.width - 316f, 28f), WeedyBookEntryName(page), _bodyStyle);
             // Line by line without a GUI scroll view (its clip kept the description blurry). Same
             // font size as before (skin label), no padding between lines.
             _weedyDescriptionStyle ??= new GUIStyle(GUI.skin.label)
-                { wordWrap = false, alignment = TextAnchor.UpperLeft, padding = new RectOffset(0, 0, 0, 0), clipping = TextClipping.Clip };
-            var viewport = new Rect(detail.x + 209f, detail.y + 98f, 273f, 148f);
+                { wordWrap = false, alignment = TextAnchor.UpperLeft, padding = new RectOffset(0, 0, 0, 0), clipping = TextClipping.Clip,
+                  font = _bodyStyle.font, fontSize = MinTextSize }; // the size it is drawn with, or each line shrinks on its own
+            var viewport = new Rect(detail.x + 290f, detail.y + 92f, detail.width - 316f, 268f);
             _weedyDescriptionScroll.y = DrawScrollingParagraph("weedy", viewport, T(page.description, page.descriptionPtBr),
                 _weedyDescriptionStyle, _weedyDescriptionScroll.y);
-            float buttonsY = detail.y + 261f;
-            if (DrawInventoryButton(new Rect(detail.x + 34f, buttonsY, 125f, 32f), T("Previous", "Anterior")))
+            DrawWeedyGenusPortraits(page, detail);
+            float buttonsY = detail.yMax - 47f;
+            if (DrawInventoryButton(new Rect(detail.x + 28f, buttonsY, 150f, 32f), T("Previous", "Anterior")))
                 TurnWeedyPage(-1);
-            if (DrawInventoryButton(new Rect(detail.x + 184f, buttonsY, 140f, 32f), T("Index", "Índice") + $" [{back}]"))
+            if (DrawInventoryButton(new Rect(detail.center.x - 85f, buttonsY, 170f, 32f), T("Index", "Índice") + $" [{back}]"))
             {
                 PlayRetailSound(RetailSfx.Cancel);
                 _weedyBookIndexOpen = true;
             }
-            if (DrawInventoryButton(new Rect(detail.x + 349f, buttonsY, 125f, 32f), T("Next", "Próxima")))
+            if (DrawInventoryButton(new Rect(detail.xMax - 178f, buttonsY, 150f, 32f), T("Next", "Próxima")))
                 TurnWeedyPage(1);
         }
     }

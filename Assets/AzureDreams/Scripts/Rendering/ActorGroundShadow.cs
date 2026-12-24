@@ -13,7 +13,7 @@ namespace AzureDreamsReimagined.Rendering
     /// does this in the dungeon, so Classic shows it in the tower only (<see cref="ClassicShadowsAllowed"/>).
     /// Reimagined: a soft contact shadow at the feet plus the silhouette of the current sprite frame laid
     /// flat on the floor, so it follows the animation.
-    /// Shadows come from a fixed light in the world (<see cref="LightCast"/>): they do not turn with the camera.
+    /// Shadows come from a fixed light in the world (<see cref="LightCast"/>); the silhouette starts at the drawn feet.
     /// Actors drawn with a mesh quad instead of a SpriteRenderer (Wreath, Weedy, the hunters) and seated
     /// actors get the round/contact shadow only.
     /// The shadow objects are siblings of the actor (not children) so ActorSpriteDepth's child scan and
@@ -38,6 +38,9 @@ namespace AzureDreamsReimagined.Rendering
         private const float ContactStrength = 0.38f;
         private const float SilhouetteStrength = 0.3f;
         private const float SilhouetteLength = 0.55f; // shadow length / sprite height (light elevation)
+        // The silhouette keeps at least this angle (sine) to the row of feet: seen edge-on it would shrink to a line.
+        private const float SilhouetteMinSine = 0.57f;
+        private const float WideFrom = 1f, WideFull = 1.5f; // world widths between which the contact follows the body
         private const int RescanInterval = 20;
         private const int StableRescanInterval = 90;
 
@@ -45,6 +48,7 @@ namespace AzureDreamsReimagined.Rendering
         private static Sprite s_hardBlob, s_softBlob;
         private static readonly int ColorKeyId = Shader.PropertyToID("_ColorKey");
         private static readonly int RedCoverageId = Shader.PropertyToID("_RedCoverage");
+        private static readonly int BaselineId = Shader.PropertyToID("_Baseline");
 
         private readonly List<SpriteRenderer> _spriteCandidates = new();
         private readonly List<MeshRenderer> _meshCandidates = new();
@@ -63,7 +67,8 @@ namespace AzureDreamsReimagined.Rendering
         private Quaternion _blobRotation;
         private Color _blobColor = new(float.NaN, 0f, 0f, 0f), _silColor = new(float.NaN, 0f, 0f, 0f);
         private Texture _silTexture;
-        private float _silColorKey = float.NaN;
+        private float _silColorKey = float.NaN, _bodyWidth, _bodyCentre;
+        private Vector4 _silBaseline;
         private bool _silFlipX, _silFlipY;
         internal bool ContactOverride { get; set; }
         internal bool SoftContactOnly { get; set; }
@@ -164,7 +169,22 @@ namespace AzureDreamsReimagined.Rendering
             }
             else
             {
-                PlaceBlob(floor + LightCast * (contact * 0.12f), flat, new Vector3(contact, contact * 1.15f, 1f));
+                var place = floor + LightCast * (contact * 0.12f);
+                var turn = flat;
+                var size = new Vector3(contact, contact * 1.15f, 1f);
+                var along = Vector3.right;
+                float wide = _sprite && !SoftContactOnly ? WideBody(out along) : 0f;
+                if (wide > 0f)
+                {
+                    // A long body (two tiles and more) stands on feet far from its cell: one ellipse under all of them.
+                    // It lies behind the row of feet: shade in front of them reads as a gap under the body.
+                    float length = _bodyWidth * 0.8f * rise, depth = length * 0.38f;
+                    var behind = Vector3.Cross(along, Vector3.up);
+                    turn = Quaternion.LookRotation(Vector3.down, behind);
+                    place = Vector3.Lerp(place, floor + along * _bodyCentre + behind * (depth * 0.32f), wide);
+                    size = Vector3.Lerp(size, new Vector3(length, depth, 1f), wide);
+                }
+                PlaceBlob(place, turn, size);
                 SetBlobColor(new Color(0f, 0f, 0f, ContactStrength * fade * rise));
             }
 
@@ -177,9 +197,15 @@ namespace AzureDreamsReimagined.Rendering
                 // The sprite pivot is on the feet, so the flat copy is anchored at the same point.
                 var silPos = floor + Vector3.up * 0.002f;
                 var silScale = new Vector3(sx, sy, 1f);
-                if (silPos != _silPos || silScale != _silScale)
+                // The drawn feet lie along the billboard's own right, not across the light: a long body's
+                // shadow used to leave its front and rear paws.
+                var feetRow = _sprite.transform.right; feetRow.y = 0f;
+                feetRow = feetRow.sqrMagnitude > 0.0001f ? feetRow.normalized : Vector3.right;
+                var silTurn = Quaternion.LookRotation(Vector3.down, SilhouetteCast(feetRow));
+                var baseline = new Vector4(feetRow.x * sx, 0f, feetRow.z * sx, 1f);
+                if (silPos != _silPos || silScale != _silScale || baseline != _silBaseline)
                 {
-                    _silhouette.transform.SetPositionAndRotation(silPos, flat);
+                    _silhouette.transform.SetPositionAndRotation(silPos, silTurn);
                     _silhouette.transform.localScale = silScale;
                     _silPos = silPos; _silScale = silScale;
                 }
@@ -194,17 +220,42 @@ namespace AzureDreamsReimagined.Rendering
                 float colorKey = sourceMaterial && sourceMaterial.HasProperty(ColorKeyId) ? sourceMaterial.GetFloat(ColorKeyId) : 0f;
                 Texture silTexture = _sprite.sprite.texture;
                 // The property block only changes with the sprite's atlas or colour key, not every frame.
-                if (silTexture != _silTexture || colorKey != _silColorKey)
+                if (silTexture != _silTexture || colorKey != _silColorKey || baseline != _silBaseline)
                 {
                     _properties ??= new MaterialPropertyBlock();
                     _silhouette.GetPropertyBlock(_properties);
                     _properties.SetFloat(ColorKeyId, colorKey);
                     _properties.SetFloat(RedCoverageId, MonsterPalettes.IsSingleChannel(silTexture) ? 1f : 0f);
+                    _properties.SetVector(BaselineId, baseline);
                     ActorSpriteDepth.SetExternalPropertyBlock(_silhouette, _properties);
-                    _silTexture = silTexture; _silColorKey = colorKey;
+                    _silTexture = silTexture; _silColorKey = colorKey; _silBaseline = baseline;
                 }
             }
             SetVisible(rise > 0.01f, silhouette && rise > 0.01f);
+        }
+
+        /// <summary>Direction the silhouette falls in: the fixed light, turned only when it would run along the feet.</summary>
+        internal static Vector3 SilhouetteCast(Vector3 feetRow)
+        {
+            float along = Vector3.Dot(LightCast, feetRow);
+            var across = LightCast - feetRow * along;
+            if (across.magnitude >= SilhouetteMinSine) return LightCast;
+            across = across.sqrMagnitude > 0.0001f ? across.normalized : Vector3.Cross(feetRow, Vector3.up);
+            return across * SilhouetteMinSine + feetRow * (Mathf.Sign(along) * Mathf.Sqrt(1f - SilhouetteMinSine * SilhouetteMinSine));
+        }
+
+        // How much the contact shadow follows a long body (0 = the usual disc), with its width and centre eased between frames.
+        private float WideBody(out Vector3 along)
+        {
+            along = _sprite.transform.right; along.y = 0f;
+            along = along.sqrMagnitude > 0.0001f ? along.normalized : Vector3.right;
+            var bounds = _sprite.sprite.bounds;
+            float scale = Mathf.Abs(_sprite.transform.lossyScale.x);
+            float width = bounds.size.x * scale, centre = bounds.center.x * scale * (_sprite.flipX ? -1f : 1f);
+            float ease = _bodyWidth <= 0f ? 1f : 1f - Mathf.Exp(-10f * Time.deltaTime);
+            _bodyWidth = Mathf.Lerp(_bodyWidth, width, ease);
+            _bodyCentre = Mathf.Lerp(_bodyCentre, centre, ease);
+            return Mathf.InverseLerp(WideFrom, WideFull, _bodyWidth);
         }
 
         // Indexed-palette sprites (PsxIndexed) keep transparency in the palette, not in the texture

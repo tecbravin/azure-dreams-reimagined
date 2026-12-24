@@ -4024,7 +4024,7 @@
       "growthLuck": 0,
       "growthMp": 0,
       "growthHp": 18,
-      "growthExp": 17,
+      "growthExp": 17, "extraHp": -20, "extraAgility": 35,
       "likesAny": 0,
       "likesEggs": 50,
       "likesMetal": 0,

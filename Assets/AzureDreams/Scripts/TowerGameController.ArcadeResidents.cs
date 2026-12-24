@@ -32,7 +32,10 @@ namespace AzureDreamsReimagined
                 case "arcade_boy":
                     return StoryTalk(npc, ArcadeBatting ? "{name}, this entertainment center is really fun, isn’t it?" : "{name}, this amusement center is really fun, isn’t it?",
                         "{name}, este centro de diversão é muito divertido, não acha?");
-                case "arcade_girl": return StoryTalk(npc, "Eeeeek!\nWooow!", "Aaaah!\nUaaau!");
+                case "arcade_girl":
+                    return UnityEngine.Random.Range(0, 3) == 0 // remake line (owner), about one talk in three
+                        ? StoryTalk(npc, "This is almost as fun as a Konami game!", "Isso é quase tão divertido quanto um jogo da Konami!")
+                        : StoryTalk(npc, "Eeeeek!\nWooow!", "Aaaah!\nUaaau!");
                 case "arcade_visitor":
                     if (!ArcadeBatting) return StoryTalk(npc, "Those two seem to really enjoy this place!", "Esses dois parecem estar se divertindo muito aqui!");
                     return StoryAsk(npc, "Do you want to know the secret of Bet?", "Quer saber o segredo do Bet?",

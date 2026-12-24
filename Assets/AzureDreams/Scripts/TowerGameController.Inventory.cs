@@ -871,11 +871,16 @@ namespace AzureDreamsReimagined
 
         private Texture2D MonsterStatusPortrait(ActorRecord actor)
         {
+            int column = UnitElement(actor) switch { Element.Water => 1, Element.Wind => 2, _ => 0 };
+            return MonsterStatusPortrait(IsFrog(actor) ? (byte)MonsterSpecies.FROG : actor.Species, column);
+        }
+
+        /// <summary>genusColumn: 0 fire, 1 water, 2 wind.</summary>
+        private Texture2D MonsterStatusPortrait(byte species, int genusColumn)
+        {
             if (!_monsterStatusPortraits)
                 _monsterStatusPortraits = AssetMode.Load<MonsterStatusPortraitCatalog>("Tower/MonsterStatusPortraits");
-            int column = UnitElement(actor) switch { Element.Water => 1, Element.Wind => 2, _ => 0 };
-            return _monsterStatusPortraits ? _monsterStatusPortraits.Get(
-                IsFrog(actor) ? (byte)MonsterSpecies.FROG : actor.Species, column) : null;
+            return _monsterStatusPortraits ? _monsterStatusPortraits.Get(species, genusColumn) : null;
         }
 
         private void DrawFamiliarStatusPortrait(Rect portrait, ActorRecord actor, string species)

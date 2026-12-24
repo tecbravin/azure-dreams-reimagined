@@ -399,6 +399,222 @@
       "portrait": "portrait_50",
       "descriptionPtBr": "O sapo-preguiçoso de Monsbaiya é uma espécie descoberta na região. Ganhou esse nome porque não se defende de seus inimigos. É negociado com frequência como ingrediente de magia.",
       "namePtBr": "Sapo"
+    },
+    {
+      "number": 51,
+      "name": "Bowder",
+      "description": "A stray dog monster. When angry, its body bursts into flames.",
+      "portrait": "taos_bowder",
+      "descriptionPtBr": "Um monstro cão de rua. Quando fica bravo, o corpo dele pega fogo.",
+      "namePtBr": "Bowder",
+      "species": 58
+    },
+    {
+      "number": 52,
+      "name": "Gundagal",
+      "description": "A two-headed tiger monster. Specializes in blazing fire attacks.",
+      "portrait": "taos_gundagal",
+      "descriptionPtBr": "Um monstro tigre de duas cabeças. É especialista em ataques de fogo.",
+      "namePtBr": "Gundagal",
+      "species": 69
+    },
+    {
+      "number": 53,
+      "name": "Leostar",
+      "description": "The evolved form of Gundagal. Attacks with demonic flames.",
+      "portrait": "taos_leostar",
+      "descriptionPtBr": "A forma evoluída do Gundagal. Ataca com chamas demoníacas.",
+      "namePtBr": "Leostar",
+      "species": 71
+    },
+    {
+      "number": 54,
+      "name": "Madillon",
+      "description": "An armadillo monster. Can roll into a ball and become hard as stone.",
+      "portrait": "taos_madillon",
+      "descriptionPtBr": "Um monstro tatu. Consegue se enrolar como uma bola e ficar duro como pedra.",
+      "namePtBr": "Madillon",
+      "species": 61
+    },
+    {
+      "number": 55,
+      "name": "King Madillon",
+      "description": "The evolved form of Madillon. Bashes into enemy with its heavily armored body.",
+      "portrait": "taos_kingmadillon",
+      "descriptionPtBr": "A forma evoluída do Madillon. Se joga contra o inimigo com o corpo todo blindado.",
+      "namePtBr": "King Madillon",
+      "species": 62
+    },
+    {
+      "number": 56,
+      "name": "Agoil",
+      "description": "A monster formed from evil spirits. For some reason, though, it hates to fight.",
+      "portrait": "taos_agoil",
+      "descriptionPtBr": "Um monstro formado por espíritos malignos. Só que, por algum motivo, ele odeia lutar.",
+      "namePtBr": "Agoil",
+      "species": 73
+    },
+    {
+      "number": 57,
+      "name": "Demoroid",
+      "description": "The evolved form of Agoil. Uses hypnosis to put its enemy to sleep.",
+      "portrait": "taos_demoroid",
+      "descriptionPtBr": "A forma evoluída do Agoil. Usa hipnose para fazer o inimigo dormir.",
+      "namePtBr": "Demoroid",
+      "species": 65
+    },
+    {
+      "number": 58,
+      "name": "Gecola",
+      "description": "A gecko monster. Fire-type. Specializes in fireball attacks.",
+      "portrait": "taos_gecola",
+      "descriptionPtBr": "Um monstro lagartixa do tipo fogo. É especialista em bolas de fogo.",
+      "namePtBr": "Gecola",
+      "species": 70
+    },
+    {
+      "number": 59,
+      "name": "Holip",
+      "description": "A mole monster. Moves quickly underground.",
+      "portrait": "taos_holip",
+      "descriptionPtBr": "Um monstro toupeira. Anda rápido debaixo da terra.",
+      "namePtBr": "Holip",
+      "species": 76
+    },
+    {
+      "number": 60,
+      "name": "Croakkel",
+      "description": "A frog monster. Tries to swallow everything it sees.",
+      "portrait": "taos_croakkel",
+      "descriptionPtBr": "Um monstro sapo. Tenta engolir tudo o que vê.",
+      "namePtBr": "Croakkel",
+      "species": 60
+    },
+    {
+      "number": 61,
+      "name": "Capran",
+      "description": "A carnivorous plant monster. Can use its large petals to suck up anything.",
+      "portrait": "taos_capran",
+      "descriptionPtBr": "Um monstro planta carnívora. Usa as pétalas enormes para sugar qualquer coisa.",
+      "namePtBr": "Capran",
+      "species": 68
+    },
+    {
+      "number": 62,
+      "name": "Louie",
+      "description": "A monster of the forest. Uses magic to change its enemy into a small animal.",
+      "portrait": "taos_louie",
+      "descriptionPtBr": "Um monstro da floresta. Usa magia para transformar o inimigo em um bichinho.",
+      "namePtBr": "Louie",
+      "species": 63
+    },
+    {
+      "number": 63,
+      "name": "Unigon",
+      "description": "A horse monster. Its breath has a healing effect.",
+      "portrait": "taos_unigon",
+      "descriptionPtBr": "Um monstro cavalo. O sopro dele tem efeito de cura.",
+      "namePtBr": "Unigon",
+      "species": 74
+    },
+    {
+      "number": 64,
+      "name": "Dynamon",
+      "description": "A cross between a rock and a lizard. Attacks enemy with crystals from its body.",
+      "portrait": "taos_dynamon",
+      "descriptionPtBr": "Uma mistura de pedra com lagarto. Ataca o inimigo com cristais do próprio corpo.",
+      "namePtBr": "Dynamon",
+      "species": 77
+    },
+    {
+      "number": 65,
+      "name": "Meturtle",
+      "description": "A 1000-year-old turtle monster. When hiding in its shell, no attacks can hurt it.",
+      "portrait": "taos_meturtle",
+      "descriptionPtBr": "Um monstro tartaruga de mil anos. Quando se esconde no casco, nenhum ataque o fere.",
+      "namePtBr": "Meturtle",
+      "species": 80
+    },
+    {
+      "number": 66,
+      "name": "Hootkun",
+      "description": "An owl monster. Its glance can make the enemy's body go crazy.",
+      "portrait": "taos_hootkun",
+      "descriptionPtBr": "Um monstro coruja. O olhar dele deixa o corpo do inimigo maluco.",
+      "namePtBr": "Hootkun",
+      "species": 78
+    },
+    {
+      "number": 67,
+      "name": "Howhoot",
+      "description": "The evolved form of Hootkun. Uses its evil eyes to steal the life of a nearby enemy.",
+      "portrait": "taos_howhoot",
+      "descriptionPtBr": "A forma evoluída do Hootkun. Usa o mau-olhado para roubar a vida de um inimigo próximo.",
+      "namePtBr": "Howhoot",
+      "species": 59
+    },
+    {
+      "number": 68,
+      "name": "Metalbee",
+      "description": "A bee monster. Paralyzes enemies with poison stinger.",
+      "portrait": "taos_metalbee",
+      "descriptionPtBr": "Um monstro abelha. Paralisa os inimigos com o ferrão venenoso.",
+      "namePtBr": "Metalbee",
+      "species": 75
+    },
+    {
+      "number": 69,
+      "name": "Bloody",
+      "description": "A bat monster. Sucks target's blood to steal life.",
+      "portrait": "taos_bloody",
+      "descriptionPtBr": "Um monstro morcego. Suga o sangue do alvo para roubar a vida dele.",
+      "namePtBr": "Bloody",
+      "species": 67
+    },
+    {
+      "number": 70,
+      "name": "Heelan",
+      "description": "A cross between a poison moth and a butterfly. Has poison powder that puts people to sleep.",
+      "portrait": "taos_heelan",
+      "descriptionPtBr": "Uma mistura de mariposa venenosa com borboleta. Solta um pó venenoso que faz as pessoas dormirem.",
+      "namePtBr": "Heelan",
+      "species": 72
+    },
+    {
+      "number": 71,
+      "name": "Gonphanto",
+      "description": "A cross between a gorilla and an elephant. Fearsomely strong. Specializes in brute strength.",
+      "portrait": "taos_gonphanto",
+      "descriptionPtBr": "Uma mistura de gorila com elefante. É assustadoramente forte e resolve tudo na força bruta.",
+      "namePtBr": "Gonphanto",
+      "species": 64
+    },
+    {
+      "number": 72,
+      "name": "Missure",
+      "description": "A descendent of beastmen who guarded kings' tombs. Seals enemies' magic. Wields a scythe.",
+      "portrait": "taos_missure",
+      "descriptionPtBr": "Descendente dos homens-fera que guardavam as tumbas dos reis. Sela a magia dos inimigos e luta com uma foice.",
+      "namePtBr": "Missure",
+      "species": 66
+    },
+    {
+      "number": 73,
+      "name": "Ti-Wu",
+      "description": "An evolved form of apeman. Good at both magic and melee attacks.",
+      "portrait": "taos_tiwu",
+      "descriptionPtBr": "Uma forma evoluída do homem-macaco. É bom tanto em magia quanto no corpo a corpo.",
+      "namePtBr": "Ti-Wu",
+      "species": 79
+    },
+    {
+      "number": 74,
+      "name": "Dogura Chaos",
+      "description": "It guards the tower. Rumor says it can change its form at will, and that it is the final, twisted form of a dark mage.",
+      "portrait": "taos_dogurachaos",
+      "descriptionPtBr": "Guarda a torre. Dizem que muda de forma quando quer e que é a forma final e deturpada de um mago das trevas.",
+      "namePtBr": "Dogura Chaos",
+      "species": 81
     }
   ],
   "sourceLanguage": "en",

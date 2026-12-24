@@ -267,7 +267,7 @@ namespace AzureDreamsReimagined
             DrawFloorHudText(new Rect(floor.x + 12f, floor.y, 55f, floor.height));
             DrawRetailHudPlaque(gold);
             if (!_mobileControls || !OnScreenButtonsEnabled)
-                DrawCornerSettingsButton(new Rect(gold.xMax + 8f, footerY - 17.5f, 52.5f, 52.5f));
+                DrawCornerSettingsButton(new Rect(gold.xMax + 8f, footerY - 17.5f, 52.5f, 52.5f), HudCoveredByMenu);
             LoadCornerHudIcons();
             if (_hudGoldIcon)
                 GUI.DrawTexture(new Rect(gold.x + 6f, gold.center.y - 9f, 18f, 18f), _hudGoldIcon, ScaleMode.ScaleToFit, true);

@@ -130,13 +130,6 @@ namespace AzureDreamsReimagined
         }
 
         // apply_monster_egg_reversion_item.c: evolved species return to the form they came from.
-        private static byte EggSpeciesAfterRoche(ActorRecord actor) =>
-            // Guests that evolve go back one form as well.
-            (MonsterSpecies)actor.Species is MonsterSpecies.KING_MADILLON ? (byte)MonsterSpecies.MADILLON :
-            (MonsterSpecies)actor.Species is MonsterSpecies.HOWHOOT ? (byte)MonsterSpecies.HOOTKUN :
-            (MonsterSpecies)actor.Species is MonsterSpecies.DEMOROID ? (byte)MonsterSpecies.AGOIL :
-            (MonsterSpecies)actor.Species is MonsterSpecies.GUNDAGAL ? (byte)MonsterSpecies.BOWDER :
-            (MonsterSpecies)actor.Species is MonsterSpecies.LEOSTAR ? (byte)MonsterSpecies.GUNDAGAL :
-            (byte)(actor.Species is 3 or 5 or 7 or 9 or 11 or 13 or 15 or 17 or 19 ? actor.Species + 1 : actor.Species);
+        private static byte EggSpeciesAfterRoche(ActorRecord actor) => (byte)EggForm(actor.Species);
     }
 }

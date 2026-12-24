@@ -66,7 +66,7 @@ namespace AzureDreamsReimagined
             float best = 18f * 18f;
             if (_player && AssetMode.IsReimagined)
             {
-                if (_interior) nearest = _interior.interiorId;
+                if (_interior) nearest = TownInteriorScene.ArtRoom(_interior.interiorId);
                 else
                 {
                     var position = _player.transform.position;
