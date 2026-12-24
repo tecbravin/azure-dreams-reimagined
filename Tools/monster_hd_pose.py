@@ -7,12 +7,13 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import repack_monster_hd_uniform as R
+import pack_monster_atlases
 ROOT = Path(__file__).resolve().parents[1]; CELL = 288
 
 
 class Sheet:
     def __init__(self, name):
-        src = ROOT / 'ArtExperiments/MonsterUniformScale' / name; self.name = name
+        src = ROOT / 'ArtExperiments/MonsterUniformScale' / name; self.name = name; pack_monster_atlases.require_grid(name)
         self.d = json.loads((src / f'{name}.json').read_text(encoding='utf-8'))
         self.art = Image.open(src / f'{name}.png').convert('RGBA'); self.mask = Image.open(src / f'{name}_VariantMask.png').convert('RGBA')
 

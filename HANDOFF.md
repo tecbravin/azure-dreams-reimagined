@@ -7,7 +7,7 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 
 ## Open / blocked
 
-- [open] 2026-12-24 — Folhas HD de monstros: 67% da área é célula vazia. Juntar os quadros (mesmos pixels) levaria as 75 folhas de 757 para ~349 MB em DXT5 (celular: 3028 → 1396 MB se todas fossem carregadas); download não muda. Estimativa em `Validation/AtlasPacking/estimate.py`; exige aceitar tamanho livre no layout (`MonsterTurnSpriteView.Reimagined.cs` 403) e mover máscaras e pontos presos ao atlas (hélice do U-Boat, chamas do Flame, mão do Dreamin). Aguarda o dono. (Claude)
+- [needs test] 2026-12-24 — Folhas HD de monstros juntas (`Tools/pack_monster_atlases.py`): 848 → 554 MB, pixels idênticos; ver CLAUDE.md. Falta build WebGL, medir em celular e ver em partida (U-Boat, Flame, Kewne). Opcional: os 116 bancos de moradores (417 MB) têm ~60% de vazio, mas o tamanho da célula é usado por sombra, profundidade, banho e cenas. (Claude)
 - [needs test] 2026-12-23 — Unigon aprende DeForth no nível 40 (`LearnedSkills.cs`; `Validation/UnigonDeForth` PASS); conferir em partida. Os 16 personagens da cidade do DS foram só extraídos (`Tools/extract_taos_characters.py`), sem uso no jogo. (Claude)
 - [needs test] 2026-12-23 — **Livro da Weedy com 24 monstros novos (páginas 51–74), retratos do DS na ficha, King Madillon de aço, Unigon 30% maior, esquiva do Koh** (fim do CLAUDE.md). Testes no Editor PASS; conferir em partida: índice pelo controle, folha 2, ficha dos familiares. (Claude)
 - [needs test] 2026-12-23 — **Monster Hut 9x9, ovos só da primeira forma, sombra presa às patas, fim da piscada na casa do Koh, Madillon com carapaça, Heelan/Howhoot/Hootkun coloridos** (fim do CLAUDE.md). Testes no Editor parado PASS; conferir em partida: encomendar a obra e entrar na sala 9x9, sombras com a câmera girando, monstro largo ao lado do Koh. (Claude)
@@ -1782,7 +1782,7 @@ Remaining (do not certify all game text or no clipping): shared2choice rows are 
 <!-- /workflow:e5f97ef010eb126dd148 -->
 
 <!-- workflow:5df2d1270aaecad56e4b -->
-- [in-progress] Beldo cai de joelhos (2026-12-22T19:57:43-03:00)
-  - Onde parou: Investigando sequência final
-  - Próximo passo: Vincular queda à derrota e validar
+- [in-progress] Cliques em Debug e Save na cidade (2026-12-24T13:05:24-03:00)
+  - Onde parou: Debug e save no Editor
+  - Próximo passo: Rastrear eventos e validar em janela isolada
 <!-- /workflow:5df2d1270aaecad56e4b -->

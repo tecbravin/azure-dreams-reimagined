@@ -285,13 +285,15 @@ namespace AzureDreamsReimagined
         /// </summary>
         private bool TryLoadBeldoHdBank()
         {
-            if (!AssetMode.IsReimagined || _beldoSprites == null) return false;
+            // OnEnable can run after a domain reload with sprites but no dictionaries.
+            // Let RebuildRetailBeldo restore the retail clips before validating HD.
+            if (!AssetMode.IsReimagined || _beldoSprites == null || _beldoClips == null) return false;
             const string key = "Tower/Retail/Beldo/BossHD";
             if (StreamedTextures.Handles(key) && !StreamedTextures.Get(key)) return false;
             var atlas = AssetMode.Load<Texture2D>(key);
             var json = AssetMode.Load<TextAsset>(key);
             if (!atlas || !json) return false;
-            if (_beldoHdAtlas == atlas && _beldoHdSprites is { Length: > 0 } && _beldoHdSprites[0]) return true;
+            if (_beldoHdAtlas == atlas && _beldoHdClips != null && _beldoHdSprites is { Length: > 0 } && _beldoHdSprites[0]) return true;
             var layout = JsonUtility.FromJson<BeldoLayout>(json.text);
             if (!ValidateBeldoHdLayout(layout, atlas) || layout.frames.Length != _beldoSprites.Length) return false;
             var clips = new Dictionary<string, BeldoSequence[]>(StringComparer.Ordinal);

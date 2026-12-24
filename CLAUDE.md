@@ -6285,3 +6285,17 @@ MonsterDefeatPresenter.cs e SnowmanPuddle.shader. Manoeva derrete em 1,18 s usan
 - **Visita do Jorda no prólogo:** cada fala mostra no máximo 3 linhas; o resto vai para a página seguinte, e as respostas só aparecem na última (`TowerGameController.ProloguePages.cs`). O corte é medido na tela, então vale para os 5 idiomas e teclas remapeadas; prefere fim de frase, depois vírgula. `Validation/JordaPages`. Não visto em partida.
 - **Lista de saves e cofre na cidade:** os controles de toque (analógico à esquerda) ficam escondidos enquanto estão abertos, como nas lojas (`ShopTouchMenuOpen`). `Validation/SaveClick/Touch.cs`, `Town.cs` e `Choice.cs`.
 - A menina do arcade às vezes (1 em 3) diz "Isso é quase tão divertido quanto um jogo da Konami!" (fala do dono, 5 idiomas).
+
+## 2026-12-24 — Folhas HD dos monstros sem espaço vazio (Claude, pedido do dono)
+- As 75 folhas (e máscaras) foram juntadas por `Tools/pack_monster_atlases.py --install`: 848 → 554 MB na memória se todas fossem carregadas (celular: 4x a folha), download igual. Nenhuma imagem recomprimida: os blocos DXT são copiados; só os mips pequenos são refeitos.
+- **Os JSON continuam na grade** (as ferramentas de arte dependem disso). `<Nome>_Pack.txt` diz onde cada quadro ficou; `HdAtlasPack.cs` só o usa quando a folha não tem o tamanho da grade. Nunca usar posição de quadro da folha direto do JSON em código novo: usar o `Sprite`.
+- **Depois de instalar arte de monstro, rodar de novo com `--install`** (folha já junta é pulada). Ferramenta que lê a folha instalada (`monster_hd_pose.py`, `repack_monster_hd_uniform.py`) exige antes `--unpack`; ela avisa.
+- Moradores não: sombra, profundidade, banho e cenas usam a célula inteira como tamanho do personagem.
+- `Assets/_Recovery` (cenas de recuperação do Unity, sem referências) foi para `../Old Files/Unity _Recovery scenes 2026-12-24`.
+- `Validation/AtlasPacking` (`Gpu.cs` + `compare.py`, `Kewne.cs`, `Preflight.cs`, `Web.cs`). Não medido em aparelho nem visto em partida.
+
+## 2026-12-22 — Beldo ajoelhado
+MonsterTurnSpriteView.Beldo e TowerGameController.Movement/Beldo/BeldoScript usam a derrota da folha humana HD após Seraphim ou vitória direta, com 22 quadros de espera autoral. Validation/BeldoKneel passou seis renders. Sem partida ou WebGL.
+
+## 2026-12-24 — Cores do Kewne HD e recarga de Beldo
+Kewne.json frameTints e KewneSpriteView(.Reimagined).cs multiplicam a cor de status pelos ganhos por quadro. Médias RGB do BC3 com alpha>220, R/G no dourado e B no azul. Referência terceira menor média por canal por direção com ganho 0,925 a 1. Nos ciclos idle/walk a diferença absoluta média estimada entre quadros cai de 1,55 para 0,37 em 255. Recalibrar se trocar arte. MonsterTurnSpriteView.Beldo.cs aguarda reconstrução dos dicionários após reload. Editor parado 100 cores, 40 quadros de voo com status e guarda de reload PASS. Compile 0/0, Console 0 erros, 1 aviso anterior. Sem Play ou WebGL.

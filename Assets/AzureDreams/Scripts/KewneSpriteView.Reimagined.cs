@@ -26,7 +26,10 @@ namespace AzureDreamsReimagined
             public float pixelsPerUnit;
             public bool[] flipX;
             public HdRect[] frameRects;
+            // Per-cel gold (R/G) and helmet (B) calibration, indexed before atlas packing.
+            public Color[] frameTints;
             public HdAction[] actions;
+            [NonSerialized] public bool packed; // rects already moved to the packed sheet
         }
 
         private static readonly string[] HdActionNames = { "idle", "walk", "attack", "magic", "sleep", "hit", "defeated" };
@@ -75,6 +78,13 @@ namespace AzureDreamsReimagined
                 var json = AssetMode.Load<TextAsset>("Monsters/HD/Kewne");
                 if (!atlas || !json) return;
                 var layout = JsonUtility.FromJson<HdLayout>(json.text);
+                if (layout?.frameRects != null &&
+                    (atlas.width != layout.columns * layout.cellSize || atlas.height != layout.rows * layout.cellSize) &&
+                    HdAtlasPack.Load("Kewne", atlas, layout.frameRects.Length) is { } corners)
+                {
+                    for (int i = 0; i < corners.Length; i++) { layout.frameRects[i].x = corners[i].x; layout.frameRects[i].y = corners[i].y; }
+                    layout.packed = true;
+                }
                 if (!ValidateHdLayout(layout, atlas))
                 {
                     Debug.LogWarning("Kewne HD layout mismatch; keeping original presentation.", this);
@@ -128,7 +138,7 @@ namespace AzureDreamsReimagined
         {
             if (layout == null || layout.columns <= 0 || layout.rows <= 0 || layout.cellSize <= 0 ||
                 layout.rows * layout.columns > 4096 || layout.pixelsPerUnit <= 0 ||
-                atlas.width != layout.columns * layout.cellSize || atlas.height != layout.rows * layout.cellSize ||
+                !layout.packed && (atlas.width != layout.columns * layout.cellSize || atlas.height != layout.rows * layout.cellSize) ||
                 layout.frameRects == null || layout.frameRects.Length != layout.rows * layout.columns ||
                 layout.flipX == null || layout.flipX.Length != 8 || layout.actions == null || layout.actions.Length != 7) return false;
             foreach (var r in layout.frameRects)
@@ -165,7 +175,7 @@ namespace AzureDreamsReimagined
             return sequence.frames[sequence.frames.Length - 1];
         }
 
-        private bool PresentReimaginedFrame(int octant, bool moving, bool landingIdle, bool groundedIdle, float hit)
+        private bool PresentReimaginedFrame(int octant, bool moving, bool landingIdle, bool groundedIdle, float hit, Color statusTint)
         {
             if (_hdFrames == null || !AssetMode.IsReimagined) return false;
             int action = !_carried && hit < 1 ? 5 : !_townFlight && !_carried && _sleeping ? 4 :
@@ -187,6 +197,9 @@ namespace AzureDreamsReimagined
             // Uphill/downhill attacks reuse the approved attack artwork; the
             // original target-height lunge is still applied by LateUpdate.
             _renderer.sprite = _hdFrames[index];
+            var tints = _hdLayout.frameTints;
+            _renderer.color = tints != null && tints.Length == _hdFrames.Length
+                ? statusTint * tints[index] : statusTint;
             _renderer.flipX = _hdLayout.flipX[octant & 7];
             return true;
         }

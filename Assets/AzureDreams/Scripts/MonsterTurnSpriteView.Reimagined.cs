@@ -24,6 +24,7 @@ namespace AzureDreamsReimagined
             public HdFrameRect[] frameRects;
             public Vector4[] propellerFrames;
             public HdAction[] actions;
+            [NonSerialized] public bool packed; // rects already moved to the packed sheet
         }
         [Serializable] private sealed class HdFrameRect
         {
@@ -319,6 +320,7 @@ namespace AzureDreamsReimagined
             if (entry != null) DestroySharedHd(entry);
             SharedHd.Remove(speciesName);
             var layout = JsonUtility.FromJson<HdLayout>(json.text);
+            ApplyHdPack(speciesName, layout, texture);
             if (!ValidateHdLayout(layout, texture)) return null;
             entry = new HdShared { Atlas = texture, Layout = layout, Actions = new HdAction[HdActionNames.Length],
                 Frames = new Sprite[layout.columns * layout.rows] };
@@ -398,11 +400,34 @@ namespace AzureDreamsReimagined
             foreach (var key in stale) { DestroySharedHd(SharedHd[key]); SharedHd.Remove(key); }
         }
 
+        /// <summary>Moves the grid rects (and the U-Boat propeller, kept in sheet UVs) to a packed sheet (HdAtlasPack).</summary>
+        private static void ApplyHdPack(string name, HdLayout layout, Texture2D texture)
+        {
+            if (layout?.frameRects == null || layout.packed) return;
+            float width = layout.columns * layout.cellSize, height = layout.rows * layout.cellSize;
+            if (texture.width == width && texture.height == height) return;
+            var corners = HdAtlasPack.Load(name, texture, layout.frameRects.Length);
+            if (corners == null) return;
+            for (int i = 0; i < corners.Length; i++)
+            {
+                var rect = layout.frameRects[i];
+                if (layout.propellerFrames != null && i < layout.propellerFrames.Length)
+                {
+                    var p = layout.propellerFrames[i];
+                    layout.propellerFrames[i] = new Vector4((p.x * width - rect.x + corners[i].x) / texture.width,
+                        (p.y * height - rect.y + corners[i].y) / texture.height, p.z * width / texture.width, p.w * height / texture.height);
+                }
+                rect.x = corners[i].x;
+                rect.y = corners[i].y;
+            }
+            layout.packed = true;
+        }
+
         private static bool ValidateHdLayout(HdLayout layout, Texture2D texture)
         {
             if (layout == null || layout.rows <= 0 || layout.columns <= 0 || layout.rows * layout.columns > 4096 || layout.cellSize <= 0 ||
                 layout.pixelsPerUnit <= 0 || layout.ticksPerSecond <= 0 ||
-                texture.width != layout.columns * layout.cellSize || texture.height != layout.rows * layout.cellSize ||
+                !layout.packed && (texture.width != layout.columns * layout.cellSize || texture.height != layout.rows * layout.cellSize) ||
                 layout.flipX == null || layout.flipX.Length != 8 ||
                 layout.frameRects == null || layout.frameRects.Length != layout.rows * layout.columns ||
                 layout.actions == null || layout.actions.Length != HdActionNames.Length) return false;

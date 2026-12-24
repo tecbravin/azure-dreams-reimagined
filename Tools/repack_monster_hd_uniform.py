@@ -76,6 +76,7 @@ def best_shift(ref, a):
 
 
 def run(name, install):
+    if install: import pack_monster_atlases; pack_monster_atlases.require_grid(name)
     out = WORK / name; before = out / 'Before'; before.mkdir(parents=True, exist_ok=True)
     files = [M.JSONS / f'{name}.json', M.BLOBS / f'{name}.dxt5z', M.BLOBS / f'{name}_VariantMask.dxt5z']
     for f in files:

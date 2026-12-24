@@ -183,12 +183,13 @@ namespace AzureDreamsReimagined
                     + _facing.normalized * lunge * 0.32f + Vector3.up * (lunge * (0.12f + attackRise) + idleBob)
                     + (_locomotion ? _locomotion.HitOffset : Vector3.zero);
             int row = Rows[octant];
-            _renderer.color = !_townFlight && _paralyzed ? TowerStatusColors.Paralysis :
+            Color statusTint = !_townFlight && _paralyzed ? TowerStatusColors.Paralysis :
                 !_townFlight && !_carried && _exhausted
                 ? Color.Lerp(Color.white, new Color(0.28f, 0.55f, 1f), 0.48f + 0.45f * Mathf.Sin(AnimationTime * 12f))
                 : Color.white;
             float hit = _locomotion ? _locomotion.HitProgress : 1f;
-            if (PresentReimaginedFrame(octant, moving, landingIdle, groundedIdle, hit)) return;
+            if (PresentReimaginedFrame(octant, moving, landingIdle, groundedIdle, hit, statusTint)) return;
+            _renderer.color = statusTint;
             if (!_carried && hit < 1f && _actions != null)
             {
                 _renderer.sprite = _actions[row * 9 + 6 + Mathf.Min(2, (int)(hit * 3f))];
