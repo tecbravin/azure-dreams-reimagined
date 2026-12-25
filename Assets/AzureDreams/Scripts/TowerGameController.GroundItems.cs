@@ -22,9 +22,17 @@ namespace AzureDreamsReimagined
         private void CheckGroundItemOnArrival()
         {
             if (_discardedUnderKoh != _playerCell) _discardedUnderKoh = null;
-            if (!_autoPicking || !EnteredTowerCell(_towerTurnPlayerFrom, _playerCell) || _discardedUnderKoh == _playerCell) return;
+            if (!EnteredTowerCell(_towerTurnPlayerFrom, _playerCell) || _discardedUnderKoh == _playerCell) return;
             var item = _towerItemTraps?.GetItemAt(_playerCell);
             if (item == null) return;
+            // Owner: running over an item only names it. The touch stick does not count, because pushing it fully is
+            // the normal way to walk there and nothing would ever be picked up.
+            if (RunButtonHeld)
+            {
+                _message = InventoryItemName(item);
+                return;
+            }
+            if (!_autoPicking) return;
             if (IsBlueCollar(item)) PutGroundItemInBag(_playerCell);
             else if (_inspectItemOnArrival || _interact?.IsPressed() == true) TryInspectGroundItem();
             else PutGroundItemInBag(_playerCell);

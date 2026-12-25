@@ -1692,10 +1692,10 @@ namespace AzureDreamsReimagined
                 ReviveFallenKewne();
                 return;
             }
-            // Oleem takes any monster away, even a Barong (which swallows everything else thrown at it).
+            // A Barong with MP left swallows whatever is thrown at it, the Oleem included (owner rule, 2026-12-24;
+            // also the original). Without MP the Oleem takes it away like any other monster.
             bool elevator = target != null && IsPortableElevator(item);
-            bool oleem = elevator || item.Kind == ItemKind.Fruit && item.Subtype == 9;
-            if (!oleem && TryRecycleThrownItem(target, impact)) return;
+            if (!elevator && TryRecycleThrownItem(target, impact)) return;
             if (IsSword(item, HolySword)) WeakenChaosBoss(target); // thrown at it
             if (TryBossDeflectThrownItem(item, target, impact)) return;
             if (elevator) UseOleem(target, returnHome: false);

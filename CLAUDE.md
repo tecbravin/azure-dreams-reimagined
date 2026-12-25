@@ -6341,3 +6341,11 @@ Kewne.json frameTints e KewneSpriteView(.Reimagined).cs multiplicam a cor de sta
 - **Traits na ficha do familiar** do menu principal, embaixo das magias; essa ficha ficou mais larga e começa no alto da tela.
 - Corpo com `forceRenderingOff` não projeta mais sombra (`ActorGroundShadow`).
 - `Validation/Forms`, `Validation/KohDodge`, `TextFit`. Não visto em partida.
+
+## 2026-12-24 — Caminhada mais lenta, correr sobre item e revisão de desempenho (Claude, pedidos do dono)
+- **Passo sem inimigos perto:** 94 → 111 ms (`QuietStepFactor`). Correr e o ritmo de combate não mudaram.
+- **Segurando correr ao pisar num item:** só o nome aparece no log; o item fica no chão (vale também para ouro). O analógico da tela empurrado até o fim não conta, senão quase nada seria pego no celular. `CheckGroundItemOnArrival`, `Validation/PickupLog`.
+- **Revisão (só medição):** nada novo por quadro nem por turno. O que sobra é download: o pacote `tower` (98 MB) guarda as folhas de tiles dos andares como RGBA cru (528 MB) comprimido em LZ4; em PNG são 30 MB sem perda, abertas por andar (~25 ms no PC). Não implementado. `Validation/PackSizes`.
+
+## 2026-12-24 — Oleem arremessada num Barong (Claude, regra do dono)
+- Barong com MP engole a Oleem e cospe outro item, como faz com tudo; sem MP (ou como sapo) ela o faz sumir. Substitui a regra de 22/12. O elevador portátil continua tirando qualquer Barong. `ResolveThrownItem`, `Validation/OleemThrow/Throws.cs` (108).

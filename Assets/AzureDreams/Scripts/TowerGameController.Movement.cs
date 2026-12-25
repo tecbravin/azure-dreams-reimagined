@@ -25,7 +25,7 @@ namespace AzureDreamsReimagined
         private bool _quickTowerStep;
         private bool _towerRunningStep;
         // Step length as a fraction of _turnDuration. Exploration steps keep this pace on any terrain.
-        private const float QuietStepFactor = 0.5f / 0.85f; // 15% slower quiet walking (duration is inverse speed).
+        private const float QuietStepFactor = 0.5f / 0.72f; // 28% slower quiet walking than at first (duration is inverse speed).
         private const float RunStepFactor = 0.35f;
         // Time the last step spent past its end; a held (chained) step starts that far in.
         private float _turnCarry;
