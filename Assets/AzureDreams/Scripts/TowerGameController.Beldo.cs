@@ -25,13 +25,15 @@ namespace AzureDreamsReimagined
         private const float BeldoPictureSize = 128f, BeldoPictureTop = 10f, BeldoPictureStep = 8f;
         private const int BeldoPictureLiftFrames = 17, BeldoPictureExitFrames = 20;
 
-        private enum BeldoScene { None, Vision, Introduction, Rescue, Victory, Reunion, Farewell }
+        private enum BeldoScene { None, Vision, Introduction, Rescue, Reunion, Farewell }
         private BeldoScene _beldoScene;
         // Hold Cancel on a floor 40 scene: pages and pauses fast-forward to the next choice or the end.
         private bool _beldoSkipping, _beldoSkipNeedsRelease;
         private float _beldoSkipHeld;
-        private bool BeldoSkippableScene => _beldoScene is BeldoScene.Introduction or BeldoScene.Rescue or BeldoScene.Victory;
+        private bool BeldoSkippableScene => _beldoScene is BeldoScene.Introduction or BeldoScene.Rescue;
         private bool _beldoIntroduced;
+        private ActorRecord _beldoBeaten; // his experience is granted after the finale
+        private bool _quietGrowth; // level ups and evolutions change the data without their own show
         private int _beldoGeneration;
         private Coroutine _beldoRoutine;
         // Current message window: no speaker means no window; empty text is a window that only waits.
@@ -94,6 +96,7 @@ namespace AzureDreamsReimagined
             _beldoSkipping = _beldoSkipNeedsRelease = false;
             _beldoSkipHeld = 0f;
             _beldoKewneAbsorbed = false;
+            _beldoBeaten = null;
             _beldoGeneration++;
             if (_beldoRoutine != null) StopCoroutine(_beldoRoutine);
             _beldoRoutine = null;
@@ -127,25 +130,32 @@ namespace AzureDreamsReimagined
         private bool CanKewneRescueKoh()
         {
             if (!OnBeldoFloor || !_beldoIntroduced || _health > 0 || _pendingPlayerDamage <= 0) return false;
-            if (!_creatures.Exists(creature => creature.Actor.Species == (byte)BeldoBossSpecies)) return false;
-            return (_familiarDefinition && !_familiarDefeated && _familiarHealth > 0 &&
-                    _familiarActor.Species == (byte)MonsterSpecies.KEWNE) ||
-                _bagFamiliars.Exists(familiar => !familiar.Defeated && familiar.Actor.Hp > 0 &&
-                    familiar.Actor.Species == (byte)MonsterSpecies.KEWNE);
+            return _creatures.Exists(creature => creature.Actor.Species == (byte)BeldoBossSpecies);
         }
 
-        private void StartBeldoEnding(bool rescued, GameObject kneelingBeldo)
+        /// <summary>
+        /// Beldo never dies in the fight. Retail queues the same finale script (0x80175392) when his blow leaves Koh
+        /// with 1 HP (advance_actor_transition_sequence) and when he runs out of HP (action 8 of his table at
+        /// 0x80173B94, resume_multi_form_actor_control). Neither asks whether Kewne is in the party: he is the arm.
+        /// </summary>
+        private bool KeepBeldoForFinale(int index)
+        {
+            var beldo = _creatures[index];
+            if (!OnBeldoFloor || beldo.Health > 0 || beldo.Actor.Species != (byte)BeldoBossSpecies) return false;
+            beldo.Health = 1;
+            beldo.Actor.Hp = 1;
+            _creatures[index] = beldo;
+            return true;
+        }
+
+        private void StartBeldoEnding(bool kohDown)
         {
             _beldoKewneAbsorbed = false; // the fight is over: Kewne answers again
-
-            if (rescued) PlayAreaMusic("HeroFinale.mp3");
-            else if (_playingMusicCue == BeldoDuelMusicCue) PlayAreaMusic(TowerMusicCue(_floor));
-            if (rescued)
-            {
-                _beldoKohDown = true;
-                StartBeldoScene(BeldoScene.Rescue, BeldoRescueScript(_beldoGeneration));
-            }
-            else StartBeldoScene(BeldoScene.Victory, BeldoVictoryScript(_beldoGeneration, kneelingBeldo));
+            _health = Mathf.Max(1, _health);
+            _playerActor.Hp = StatByte(_health);
+            PlayAreaMusic("HeroFinale.mp3");
+            _beldoKohDown = kohDown;
+            StartBeldoScene(BeldoScene.Rescue, BeldoRescueScript(_beldoGeneration));
         }
 
         private void StartBeldoScene(BeldoScene scene, IEnumerator script)
@@ -391,6 +401,18 @@ namespace AzureDreamsReimagined
             TownSaveVariables.SetBool("starter_kewne_received", true);
         }
 
+        // A level-up hop or an evolution would run over the finale, so the familiars get theirs on the way home.
+        private string GrantBeldoExperience()
+        {
+            if (_beldoBeaten == null) return null;
+            _message = "";
+            _quietGrowth = true;
+            try { DescribeDefeatAndGrantExperience(_beldoBeaten, null); }
+            finally { _quietGrowth = false; }
+            _beldoBeaten = null;
+            return _message;
+        }
+
         private void CompleteBeldoVictory()
         {
             if (!OnBeldoFloor || TownSaveVariables.GetBool(BeldoClearedKey)) return;
@@ -407,15 +429,16 @@ namespace AzureDreamsReimagined
                 }
             }
             TownSaveVariables.SetBool(BeldoClearedKey, true);
+            string growth = GrantBeldoExperience();
             if (_beldoKewneLeaves) RemoveDepartedKewne();
             ResetBeldoEncounter();
             _towerRun.Victory();
             ReturnToTown(true);
-            _message = sentHome
+            _message = JoinTowerMessages(sentHome
                 ? T("Beldo was defeated. Rewards that did not fit are in your item storage.",
                     "Beldo foi derrotado. As recompensas que não couberam estão no depósito da casa.")
                 : T("Beldo was defeated. You obtained Seraphim and the Ultimate Egg.",
-                    "Beldo foi derrotado. Você recebeu a Seraphim e o Ovo Supremo.");
+                    "Beldo foi derrotado. Você recebeu a Seraphim e o Ovo Supremo."), growth);
         }
 
         // ------------------------------------------------------------------ drawing

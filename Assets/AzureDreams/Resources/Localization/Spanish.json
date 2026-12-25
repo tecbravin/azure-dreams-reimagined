@@ -7931,8 +7931,8 @@
     },
     {
       "id": "src_df4cfcfac8cc",
-      "en": "Red Sand can temper swords and the Trained Wand.",
-      "es": "La arena roja puede templar espadas y la varita entrenada."
+      "en": "Red Sand can temper swords, the Trained Wand and the Archmage Wand.",
+      "es": "La arena roja puede templar espadas, la varita entrenada y la varita del archimago."
     },
     {
       "id": "src_24ef1e5f5c2b",
@@ -15518,6 +15518,10 @@
       "es": "¡{0} bailó la danza Boing-Boing!"
     },
     {
+      "en": "{0} reflected the Bloodsucking. It had no effect!",
+      "es": "{0} reflejó Chupar sangre. ¡No tuvo efecto!"
+    },
+    {
       "en": "{0} sucked {1} HP from {2}!",
       "es": "¡{0} chupó {1} PV a {2}!"
     },
@@ -16021,6 +16025,7 @@
     {
       "en": "This is almost as fun as a Konami game!",
       "es": "¡Esto es casi tan divertido como un juego de Konami!"
-    }
+    },
+  {"en": "  Level {0}!", "es": "  ¡Nivel {0}!"}
   ]
 }

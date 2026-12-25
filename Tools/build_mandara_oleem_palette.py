@@ -12,8 +12,9 @@ OUTPUT = PROJECT / 'Assets/AzureDreams/Resources/Reimagined/Monsters/HD/Mandara_
 # These three ranges correspond to the red body, gold trim and blue accessories
 # in install_mandara_hd.py. This is an optional remake palette, not a native CLUT.
 REGIONS = ((10, 11, 12, 13, 14), (2, 3, 4, 5, 6, 7, 8), (18, 19, 20, 21, 22, 23, 24))
-# Body: the blue_fruit icon, by brightness of the red drawing. The trim keeps its gold (the fruit's stem) and the staff its navy.
-BODY = ((0, '#010618'), (25, '#04185c'), (55, '#0836b4'), (90, '#0f5af0'), (130, '#2f8dff'), (175, '#7cc8ff'), (220, '#d8f3ff'), (255, '#ffffff'))
+# Body: the blue_fruit icon, matched by share: the darkest tenth of the red body gets the darkest tenth of the fruit, and so on. The trim keeps its gold (the fruit's stem) and the staff its navy.
+BODY = ((0, '#010618'), (4, '#010b3c'), (8, '#011476'), (14, '#022896'), (26, '#0435bc'), (41, '#0a47e2'), (51, '#0a5ce9'), (61, '#0c75f2'),
+        (74, '#1f97f8'), (94, '#3bc9fa'), (112, '#6fe0fa'), (137, '#c0f5fb'), (200, '#f0fdff'), (255, '#ffffff'))
 
 
 def rgb(value):

@@ -322,7 +322,7 @@ namespace AzureDreamsReimagined
                 var candidate = cell + step;
                 if (!InsideMap(candidate) || _walls.Contains(candidate) || _npcCells.Contains(candidate) || candidate == _stairCell ||
                     (_blueCollarAlly?.View && candidate == _blueCollarAlly.Cell) ||
-                    BellCellOccupied(candidate) || _towerItemTraps?.GetItemAt(candidate) != null) continue;
+                    BellCellOccupied(candidate) || IsReservedThisTurn(candidate) || _towerItemTraps?.GetItemAt(candidate) != null) continue;
                 return candidate;
             }
             return null;
@@ -343,6 +343,7 @@ namespace AzureDreamsReimagined
                 if (!SpawnManagedCreature(open, MonsterSpecies.MANOEVA, levelOverride: boss.Level, allowSpawnSleep: false,
                     paletteOverride: _floorBoss?.Palette ?? MonsterPaletteVariant.Enemy)) break;
                 var copy = _creatures[^1];
+                ReserveSpawnTile(copy.Actor);
                 _bossCopies.Add(copy.Actor);
                 copy.Health = Mathf.Max(1, left / 2);
                 copy.Actor.Hp = StatByte(copy.Health);

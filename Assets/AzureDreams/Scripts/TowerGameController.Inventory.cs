@@ -687,12 +687,14 @@ namespace AzureDreamsReimagined
             float nameX = familiar ? 97.25f : 72f;
             string species = familiar ? FindEggSpecies(actor.Species)?.name ?? ((MonsterSpecies)actor.Species).ToString() : T("TAMER", "DOMADOR");
             if (familiar && actor.Species == 0) species = name;
+            if (familiar && name == species) name = GameLanguage.Localize(name); // no nickname given
+            species = GameLanguage.Localize(species.ToUpperInvariant());
             string displayName = familiar ? ((actor.Flags14 & LevaFusionProtection) != 0 ? name + " [Leva]" : name) : HeroName;
             string level = T("LV ", "NÍV ") + Mathf.Max(1, actor.Level);
             float levelWidth = Mathf.Max(86f, CachedTextSize(textStyle, level).x + 12f);
             float nameHeight = Mathf.Max(rowHeight, CachedTextHeight(headingStyle, displayName, width - nameX - 38f) + 2f);
             float speciesWidth = Mathf.Max(60f, width - 72f - levelWidth - 10f);
-            float speciesHeight = Mathf.Max(rowHeight, CachedTextHeight(headingStyle, species.ToUpperInvariant(), speciesWidth) + 2f);
+            float speciesHeight = Mathf.Max(rowHeight, CachedTextHeight(headingStyle, species, speciesWidth) + 2f);
             float headerHeight = Mathf.Max(60f, nameHeight + speciesHeight) + 6f;
             bool heldFruit = familiar && HasLevaFruit(actor);
             bool hasHeldItem = familiar && (actor.Weapon != null || heldFruit);
@@ -751,7 +753,7 @@ namespace AzureDreamsReimagined
                 }
                 if (familiar) DrawFamiliarStatusIcon(new Rect(72f, 5f, 21.25f, 21.25f), FamiliarGenusIcon(UnitElement(actor)));
                 DrawHudText(new Rect(nameX, 0f, width - nameX - 38f, nameHeight), displayName, headingStyle, dialogue: true);
-                DrawHudText(new Rect(72f, nameHeight, speciesWidth, speciesHeight), species.ToUpperInvariant(), headingStyle, dialogue: true);
+                DrawHudText(new Rect(72f, nameHeight, speciesWidth, speciesHeight), species, headingStyle, dialogue: true);
                 DrawInventoryFittedText(new Rect(width - levelWidth, nameHeight, levelWidth, speciesHeight), level, textStyle);
                 float nextY = headerHeight;
                 if (familiar)
@@ -768,7 +770,7 @@ namespace AzureDreamsReimagined
                     DrawGear(width * .5f, true);
                     nextY += rowHeight;
                 }
-                DrawPair(T("ATK", "ATQ"), $"{attack}/{actor.EffectiveAttack}", "DEF",
+                DrawPair(T("ATK", "ATQ"), $"{attack}/{actor.EffectiveAttack}", T("DEF", "DEF"),
                     $"{(IsFrog(actor) ? Mathf.Max(1, defense / 2) : defense)}/{actor.EffectiveDefense}");
                 float expWidth = Mathf.Max(52f, CachedTextSize(textStyle, "EXP").x + 12f);
                 DrawInventoryFittedText(new Rect(0f, nextY, expWidth, rowHeight), "EXP", textStyle);
@@ -1025,7 +1027,7 @@ namespace AzureDreamsReimagined
                 int element = id == 49 ? Element.Water : (id - 1) % 3 == 0 ? Element.Fire :
                     (id - 1) % 3 == 1 ? Element.Water : Element.Wind;
                 DrawFamiliarStatusIcon(new Rect(panel.x, y + (rowHeight - 16.25f) * .5f, 16.25f, 16.25f), FamiliarGenusIcon(element));
-                DrawHudText(new Rect(panel.x + 25f, y, panel.width - levelWidth - 35f, rowHeight), CommandSpellName(id), InventoryFitStyle(style, style.fontSize, true), dialogue: true);
+                DrawHudText(new Rect(panel.x + 25f, y, panel.width - levelWidth - 35f, rowHeight), GameLanguage.Localize(CommandSpellName(id)), InventoryFitStyle(style, style.fontSize, true), dialogue: true);
                 DrawInventoryFittedText(new Rect(panel.xMax - levelWidth, y, levelWidth, rowHeight), T("LV ", "NÍV ") + Mathf.Clamp(spell.Level, 1, 99), style);
             }
         }
@@ -1069,7 +1071,7 @@ namespace AzureDreamsReimagined
             int effectiveStat = Inventory.EquipmentStat(item, text);
             if (effectiveStat == text.gear) return description;
 
-            string statLabel = item.Kind == ItemKind.Shield ? "DEF" : T("ATK", "ATQ");
+            string statLabel = item.Kind == ItemKind.Shield ? T("DEF", "DEF") : T("ATK", "ATQ");
             string baseStat = $"{statLabel} {text.gear}.";
             return description.EndsWith(baseStat, System.StringComparison.Ordinal)
                 ? description.Substring(0, description.Length - baseStat.Length) + $"{statLabel} {effectiveStat}."

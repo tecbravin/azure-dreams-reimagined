@@ -90,7 +90,7 @@ namespace AzureDreamsReimagined
         private SaveSystem.Checkpoint _incomingSave, _automaticExport;
 
         private static string FileText(string en, string pt, string es, string de, string fr) =>
-            GameLanguage.CurrentCode switch { "pt-BR" => pt, "es" => es, "de" => de, "fr" => fr, _ => en };
+            GameLanguage.CurrentCode switch { "pt-BR" => pt, "es" => es, "de" => de, "fr" => fr, _ => GameLanguage.Text(en, null) };
         private static string TransferTitle => FileText("Export / import saves", "Exportar / importar saves",
             "Exportar / importar partidas", "Spielstände exportieren / importieren", "Exporter / importer des sauvegardes");
         private static string ExportLabel => FileText("Export", "Exportar", "Exportar", "Exportieren", "Exporter");

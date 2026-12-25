@@ -7,6 +7,9 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 
 ## Open / blocked
 
+- [needs test] 2026-12-25 — Chefes 10º/20º/30º/40º da segunda torre mais fortes e Varinha do Arquimago temperável (fim do CLAUDE.md; testes no Editor PASS). Conferir a dificuldade em partida. (Claude)
+- [needs test] 2026-12-25 — Beldo 40F: vencer ou perder abre sempre a cena do Kewne, com ou sem ele no grupo (`TowerGameController.Beldo.cs`, `Validation/BeldoFinale` PASS). Conferir em partida vencendo sem Kewne. (Claude)
+- [needs test] 2026-12-25 — Empurrão de gelo do Glacier: golpe mostrado quando o alvo para (`_icePushHits`, `Validation/GlacierPush` PASS). O relato de "sem dano" não foi reproduzido; pedir ao dono quem foi atingido, reforço do escudo e o texto do log. (Claude)
 - [needs test] 2026-12-24 — Folhas HD de monstros juntas (`Tools/pack_monster_atlases.py`): 848 → 554 MB, pixels idênticos; ver CLAUDE.md. Falta build WebGL, medir em celular e ver em partida (U-Boat, Flame, Kewne). Opcional: os 116 bancos de moradores (417 MB) têm ~60% de vazio, mas o tamanho da célula é usado por sombra, profundidade, banho e cenas. (Claude)
 - [needs test] 2026-12-23 — Unigon aprende DeForth no nível 40 (`LearnedSkills.cs`; `Validation/UnigonDeForth` PASS); conferir em partida. Os 16 personagens da cidade do DS foram só extraídos (`Tools/extract_taos_characters.py`), sem uso no jogo. (Claude)
 - [needs test] 2026-12-23 — **Livro da Weedy com 24 monstros novos (páginas 51–74), retratos do DS na ficha, King Madillon de aço, Unigon 30% maior, esquiva do Koh** (fim do CLAUDE.md). Testes no Editor PASS; conferir em partida: índice pelo controle, folha 2, ficha dos familiares. (Claude)
@@ -206,6 +209,12 @@ Finished items go to "Done recently" (keep the last ~15), the full write-up goes
 - [complete] Itens da general store na casa do Koh: sprites/animacoes originais, camas, tapetes e quadros com as malhas originais, fala ao examinar (EN original + PT traduzido), reacoes e troca de papel de parede (casas 1 e 3). Corrigido o deslocamento de 1 casa (agora cell+8). Sem Play/compilacao ainda; conferido so por previa offline. Ordem das compras: o remake usa a ordem do catalogo, o original usa a ordem de compra (TowerGameController.HomeGoods.cs, KohHomeGoodsView.cs, TownInteriorScene.cs, Tools/extract_koh_home_goods.py). (Claude, 2026-12-01) VERIFICADO 2026-12-09 (Claude): Validation/GeneralStoreHD passou.
 
 ## Done recently
+
+- [needs test] 2026-12-25 — Italiano e russo (tradução do agente, sem revisão nativa): testes no Editor passaram; falta jogar e abrir no navegador (nova build). (Claude)
+- [needs test] 2026-12-25 — Travamento quando a cópia do Manoeva nascia na casa para onde Koh andava: reproduzido e corrigido no Editor (`Validation/ManoevaCopy/Walk.cs`); falta ver em partida e publicar nova build. (Claude)
+- [needs test] 2026-12-25 — Chinês simplificado (tradução do agente, sem revisão nativa), Curl Up sem travar o Madillon, Bloodsucking anulada por espelho, Mandara chefe no azul da fruta, Block de vento verde; ver CLAUDE.md. Falta ver em partida e num build WebGL (ordem das fontes chinesa/japonesa). (Claude)
+- [needs test] 2026-12-24 — Japonês (`ja`) com o texto oficial do disco + tradução própria do que só existe no remake: testes no Editor passaram; falta jogar e abrir no navegador (nova build). (Claude)
+- [open] 2026-12-24 — Espanhol: cerca de 1.500 textos guardados em listas ("en","pt") aparecem em inglês; `listed_pairs` em Tools/extract_japanese_localization.py os encontra. (Claude)
 - [complete] 2026-12-24 — Oleem num Barong com MP é reciclada; sem MP ele some (`ItemEffects.cs`, `Validation/OleemThrow`). (Claude)
 - [needs test] 2026-12-24 — Caminhada quieta mais lenta e correr sobre item só mostra o nome: testes no Editor passaram; falta jogar. (Claude)
 - [open] 2026-12-24 — Otimização proposta: folhas de tiles da torre como PNG dentro do pacote `tower` (98 MB). Medição em Validation/PackSizes. (Claude)

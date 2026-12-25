@@ -583,7 +583,7 @@ namespace AzureDreamsReimagined
             bool staysStill = orders.Ai == FamiliarAi.Wait || (actor == _familiarActor && _familiarWaiting);
             bool isLost = IsFamiliarLost(actor);
             if (isLost) _pendingFamiliarCommands.Remove(actor);
-            if (MonsterExhausted(actor) || ItemImmobilized(actor) || SlowBlocksAction(actor) || IsCurled(actor) ||
+            if (MonsterExhausted(actor) || ItemImmobilized(actor) || SlowBlocksAction(actor) || IsWithdrawn(actor) ||
                 (actor == _familiarActor && _landingFamiliar)) return (Vector2Int.zero, -1);
 
             // Koh asleep or paralyzed: whatever the order, go for an enemy that is right next to him.

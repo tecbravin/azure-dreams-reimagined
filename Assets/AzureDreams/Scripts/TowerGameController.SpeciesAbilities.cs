@@ -824,8 +824,22 @@ namespace AzureDreamsReimagined
             }
             else if (target == _playerActor)
                 UpdateCameraFollow(snap: true);
+            int message = _turnDamageMessages.Count;
             HitWithIceBoulder(caster, target);
+            if (targetView && destination != from && _turnDamageMessages.Count > message)
+                _icePushHits[message] = IcePushSecondsPerTile * TileDistance(from, destination);
             return destination;
+        }
+
+        private const float IcePushSecondsPerTile = 0.08f;
+        // Hit message -> seconds until the pushed unit stops: the retail blow lands there, not where the push began.
+        private readonly Dictionary<int, float> _icePushHits = new();
+
+        private IEnumerator PresentHitAfterPush(ActorRecord target, ActorRecord source, int element, int damage, float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+            PlayRetailSound(RetailSfx.Hit, at: TowerActorPosition(target));
+            PresentTowerHit(target, source, element, damage, false);
         }
 
         private GameObject IceBoulderActorView(ActorRecord actor)
@@ -841,7 +855,7 @@ namespace AzureDreamsReimagined
         private IEnumerator AnimateIceBoulderPush(GameObject view, bool followsCamera, Vector2Int from,
             Vector2Int to, Vector2Int direction)
         {
-            const float secondsPerTile = 0.08f;
+            const float secondsPerTile = IcePushSecondsPerTile;
             var cell = from;
             while (view && cell != to)
             {

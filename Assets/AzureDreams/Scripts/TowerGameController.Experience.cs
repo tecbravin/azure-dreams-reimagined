@@ -345,6 +345,7 @@ namespace AzureDreamsReimagined
             ApplyActorLevelGrowth(actor, level, ref health);
             if (LearnedSkillMessage(actor, oldLevel, level) is { } learned) _message = JoinTowerMessages(_message, learned);
             if (LearnLevelSpell(actor, oldLevel, level) is { } taught) _message = JoinTowerMessages(_message, taught);
+            if (_quietGrowth) return;
             if (actor == _playerActor && level > oldLevel && _area == Area.Tower)
                 _levelUpCelebrationPending = true;
             // raise_entity_level: every unit that gains a level shows "LEVEL UP!!" over its head.
@@ -390,7 +391,8 @@ namespace AzureDreamsReimagined
             view.transform.SetPositionAndRotation(previous.transform.position, previous.transform.rotation);
             _frogViews.Remove(previous);
             PresentFrogForm(view, actor);
-            StartCoroutine(PresentFamiliarEvolution(previous, view, UnitElement(actor)));
+            if (_quietGrowth) RemoveGenerated(previous);
+            else StartCoroutine(PresentFamiliarEvolution(previous, view, UnitElement(actor)));
             return view;
         }
 
@@ -525,7 +527,7 @@ namespace AzureDreamsReimagined
                 string familiarName = _blueCollarFamiliar.Name;
                 message += T($" {familiarName} gains {gained} XP.", $" {familiarName} ganha {gained} XP.");
             }
-            _experienceNotice = $"+{kohXp} EXP" + (_playerActor.Level > before ? T($"  Level {_playerActor.Level}!", $"  Nível {_playerActor.Level}!") : "");
+            _experienceNotice = T($"+{kohXp} EXP", $"+{kohXp} EXP") + (_playerActor.Level > before ? T($"  Level {_playerActor.Level}!", $"  Nível {_playerActor.Level}!") : "");
             _experienceNoticeUntil = Time.unscaledTime + 2f;
             return message;
         }

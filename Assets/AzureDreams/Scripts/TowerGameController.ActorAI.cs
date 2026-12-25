@@ -417,9 +417,78 @@ namespace AzureDreamsReimagined
 
         // The prebuilt resolver rejects a diagonal that passes any unwalkable tile (only Koh is exempt).
         // Retail asks for what CanTowerStep already checks, so open those corners while it resolves.
+        // While a phase is planned, blows already land but nobody has moved yet: a monster born from a blow must
+        // stay out of the tiles the others are walking to, and hold its own for those planned after it.
+        private bool IsReservedThisTurn(Vector2Int cell)
+        {
+            if (!_planningTurn) return false;
+            if (_sequentialSummonCell == cell) return true;
+            for (int i = 0; i < _turnIntents.Count; i++)
+            {
+                var intent = _turnIntents[i];
+                if (intent.Action == CoreAction.Move && intent.Actor != null &&
+                    intent.Actor.TileX + intent.DeltaX == cell.x && intent.Actor.TileY + intent.DeltaY == cell.y) return true;
+            }
+            return false;
+        }
+
+        private void ReserveSpawnTile(ActorRecord actor)
+        {
+            if (_planningTurn) AddIntent(actor, Vector2Int.zero, CoreTurns.PriorityMonster);
+        }
+
+        // The turn resolver refuses two actors on one tile, which would stop the game on every following turn.
+        // Nothing should cause it; if something does, the later one is moved to a free tile beside it.
+        private void SeparateSharedTiles()
+        {
+            for (int i = 1; i < _turnIntents.Count; i++)
+            {
+                var actor = _turnIntents[i].Actor;
+                int creature = actor == null ? -1 : CreatureIndexOf(actor);
+                if (creature < 0) continue;
+                for (int j = 0; j < _turnIntents.Count; j++)
+                {
+                    var other = _turnIntents[j].Actor;
+                    if (j == i || other == null || other == actor || other.TileX != actor.TileX || other.TileY != actor.TileY ||
+                        (j > i && CreatureIndexOf(other) >= 0)) continue;
+                    var state = _creatures[creature];
+                    if (NearestFreeTile(state.Cell) is not { } free) break;
+                    Debug.LogWarning($"Two actors shared tile {state.Cell}; moved {TowerCombatName(actor)} to {free}.");
+                    state.Cell = free;
+                    _creatures[creature] = state;
+                    SetActorCell(actor, free);
+                    if (state.View) state.View.transform.position = CellPosition(free);
+                    _creatureFroms[actor] = CellPosition(free);
+                    break;
+                }
+            }
+        }
+
+        private Vector2Int? NearestFreeTile(Vector2Int from)
+        {
+            for (int radius = 1; radius <= 6; radius++)
+                for (int y = -radius; y <= radius; y++)
+                    for (int x = -radius; x <= radius; x++)
+                    {
+                        if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) != radius) continue;
+                        var cell = from + new Vector2Int(x, y);
+                        if (!InsideMap(cell) || _walls.Contains(cell) || _npcCells.Contains(cell) || cell == _stairCell ||
+                            BellCellOccupied(cell) || (_blueCollarAlly?.View && cell == _blueCollarAlly.Cell)) continue;
+                        bool planned = false;
+                        for (int i = 0; i < _turnIntents.Count && !planned; i++)
+                        {
+                            var intent = _turnIntents[i];
+                            planned = intent.Actor != null && intent.Actor.TileX + intent.DeltaX == cell.x && intent.Actor.TileY + intent.DeltaY == cell.y;
+                        }
+                        if (!planned) return cell;
+                    }
+            return null;
+        }
+
         private void ResolveActorTurn()
         {
             _planningTurn = false;
+            SeparateSharedTiles();
             _openedCorners.Clear();
             foreach (var intent in _turnIntents)
             {

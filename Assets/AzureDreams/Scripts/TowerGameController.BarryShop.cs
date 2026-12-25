@@ -92,7 +92,7 @@ namespace AzureDreamsReimagined
 
         // Base resale values indexed by retail subtype. Zero denotes a weapon Barry will not buy.
         private static readonly int[] BarrySwordValues = { 0, 1000, 50, 100, 150, 400, 400, 400, 800, 10000, 10000, 0, 0, 1000, 1000, 4000, 50 };
-        private static readonly int[] BarryWandValues = { 0, 10, 5000, 1000, 100, 1000, 150, 150, 150, 500, 150 };
+        private static readonly int[] BarryWandValues = { 0, 10, 5000, 1000, 100, 1000, 150, 150, 150, 500, 150, 5000 }; // 11 = Archmage Wand, same as the Trained Wand
         private static readonly int[] BarryShieldValues = { 0, 50, 30, 1000, 100, 150, 300, 1500, 600, 600, 600, 600, 0, 1000, 2000, 300 };
 
         private readonly List<(int Index, DungeonItemEntry Item, int Price)> _barryOffers = new();

@@ -71,11 +71,14 @@ namespace AzureDreamsReimagined
                         char c = rest[i];
                         if (c == '[') depth++;
                         else if (c == ']') depth = Mathf.Max(0, depth - 1);
-                        if (depth > 0 || !char.IsWhiteSpace(c) || i == 0) continue; // a button name stays whole
+                        if (depth > 0 || i == 0) continue; // a button name stays whole
+                        // Japanese and Chinese have no spaces: they are cut after its own punctuation.
+                        bool stop = rest[i - 1] is '。' or '！' or '？' or '、' or '，' or '；' && "。！？、，；」）”】".IndexOf(c) < 0;
+                        if (!char.IsWhiteSpace(c) && !stop) continue;
                         if (!Fits(rest[..i] + "...")) break;
                         word = i;
-                        if (rest[i - 1] is '.' or '!' or '?' or '…') sentence = i;
-                        else if (rest[i - 1] is ',' or ';' or ':') clause = i;
+                        if (rest[i - 1] is '.' or '!' or '?' or '…' or '。' or '！' or '？') sentence = i;
+                        else if (rest[i - 1] is ',' or ';' or ':' or '、' or '，' or '；') clause = i;
                     }
                     int cut = sentence > 0 ? sentence : clause > word * .4f ? clause : word;
                     if (cut <= 0) { pages.Add(rest); break; }

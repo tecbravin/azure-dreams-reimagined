@@ -73,13 +73,16 @@ namespace AzureDreamsReimagined
 
         // Meturtle: "When hiding in its shell, no attacks can hurt it." The same skill, but nothing gets through.
         // ----- Madillon and King Madillon: Curl Up ---------------------------------------------
-        // "Can roll into a ball and become hard as stone." Rolled up it takes a quarter of the damage and does nothing else.
+        // "Can roll into a ball and become hard as stone." Rolled up it takes a quarter of the damage and still moves and fights.
 
         private static bool IsShelled(ActorRecord actor) => actor.Species == (byte)MonsterSpecies.METURTLE;
         private const int ShellMp = 14, CurlUpTurns = 3, CurlUpMp = 8, CurlUpDivisor = 4, CurlUpBelowPercent = 60;
         private readonly Dictionary<ActorRecord, int> _curledActors = new();
 
         private bool IsCurled(ActorRecord actor) => actor != null && _curledActors.ContainsKey(actor);
+
+        /// <summary>Inside its shell Meturtle does nothing; a rolled up Madillon acts as usual.</summary>
+        private bool IsWithdrawn(ActorRecord actor) => IsCurled(actor) && IsShelled(actor);
 
         private bool TryWildCurlUp(CreatureState creature, bool aware, Vector2Int kohCell) =>
             aware && !IsCurled(creature.Actor) && TileDistance(creature.Cell, kohCell) <= 3 &&
@@ -260,7 +263,7 @@ namespace AzureDreamsReimagined
         }
 
         // ----- Bloody: Bloodsucking -------------------------------------------------------------
-        // A bite that heals what it takes.
+        // A bite that heals what it takes. A magic mirror or the Mirror Shield undoes it: nobody loses or gains HP.
 
         private const int BloodsuckingMp = 10;
 
@@ -268,9 +271,13 @@ namespace AzureDreamsReimagined
         {
             if (target.Actor == null) return false;
             int stolen = 0;
+            bool reflected = false;
             string victim = TowerCombatName(target.Actor);
             if (!QueueSpeciesAbility(bat, view, direction, BloodsuckingMp, (int)RetailSfx.MonsterAttack, false, () =>
                 {
+                    if (reflected)
+                        AddSpeciesMessage(T($"{victim} reflected the Bloodsucking. It had no effect!",
+                            $"{victim} refletiu o Sugar sangue. Não teve efeito!"));
                     if (stolen <= 0) return;
                     int before = ItemTargetHealth(bat);
                     AdjustItemHealth(bat, stolen);
@@ -278,6 +285,17 @@ namespace AzureDreamsReimagined
                     AddSpeciesMessage(T($"{TowerCombatName(bat)} sucked {stolen} HP from {victim}!",
                         $"{TowerCombatName(bat)} sugou {stolen} PV de {victim}!"));
                 })) return false;
+            int element = UnitElement(bat);
+            if (reflected = ReflectMonsterSpell(target.Actor, element == 0 ? 7 : element))
+            {
+                var bite = CellPosition(from) + Vector3.up * 0.5f;
+                _spellCues.Add(new SpellCue
+                {
+                    From = bite, To = bite, ReflectFrom = CellPosition(target.Cell) + Vector3.up * 0.3f, Family = 17,
+                    Color = new Color(0.9f, 0.05f, 0.1f), Travel = 0.4f
+                });
+                return true;
+            }
             int damage = WithItemCombatEffects(bat, bat.CurrentAttack, target.Actor, from, target.Cell);
             stolen = Mathf.Min(damage, ItemTargetHealth(target.Actor));
             QueueAbilityDamage(bat, target.Actor, damage, UnitElement(bat));

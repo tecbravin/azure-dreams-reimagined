@@ -10,7 +10,11 @@ TrueTypeFontImporter:
   includeFontData: 1
   fontNames:
   - OpenDyslexic Bold
-  fallbackFontReferences: []
+  - BIZ UDPGothic
+  - Azure Sans SC
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: cb76d7081b0627843866dfc6aaecb4de, type: 3}
+  - {fileID: 12800000, guid: 8cee9b18ebe64c96be7f9429578394b2, type: 3}
   customCharacters: 
   fontRenderingMode: 0
   ascentCalculationMode: 1

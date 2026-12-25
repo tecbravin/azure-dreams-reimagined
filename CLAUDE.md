@@ -6349,3 +6349,57 @@ Kewne.json frameTints e KewneSpriteView(.Reimagined).cs multiplicam a cor de sta
 
 ## 2026-12-24 — Oleem arremessada num Barong (Claude, regra do dono)
 - Barong com MP engole a Oleem e cospe outro item, como faz com tudo; sem MP (ou como sapo) ela o faz sumir. Substitui a regra de 22/12. O elevador portátil continua tirando qualquer Barong. `ResolveThrownItem`, `Validation/OleemThrow/Throws.cs` (108).
+
+## 2026-12-24 — Japonês como sexto idioma, com o texto oficial do disco (Claude, pedido do dono)
+- Configurações → Idioma → 日本語 (`GameLanguage.Japanese.cs`). `JapaneseRetail.json` = texto oficial de *Other Life Azure Dreams* (SLPM-86047), prevalece; `JapaneseMenu.json` = tradução do agente para o que só existe no remake (menus, avisos, monstros do DS, seeds, falas novas). Chave = texto em inglês, como nos outros idiomas.
+- **Refazer:** `python Tools/extract_japanese_localization.py --install` (~75 s; lê o disco e casa as falas pelas instruções do roteiro, não pela ordem). Correções à mão ficam em `Tools/japanese_retail_tables.py`. Depois `python Tools/build_japanese_font.py <pasta da fonte>`: a fonte (BIZ UDPGothic, licença OFL, reserva da OpenDyslexic) só tem os caracteres usados e o JIS nível 1.
+- **Texto novo no jogo:** acrescentar `en`/`ja` em `JapaneseMenu.json`; sem isso aparece em inglês. Nome próprio dentro de `{0}` é traduzido sozinho.
+- Texto japonês não tem espaços: quebra de linha em `GameLanguage.LineBreak` (log) e corte de página em `SplitDialogue`.
+- O nome padrão "Koh" aparece como コウ; um nome digitado fica como está, a não ser que seja igual a uma palavra do catálogo (ex.: "Red").
+- Palavra inglesa com dois sentidos (Poison = magia e armadilha): `GameLanguage.Sense(en, pt, ja)`.
+- Mudado de propósito: a descrição da escultura (no disco, piada sobre meninas) usa a frase da versão americana. Também suavizadas (pedido do dono, 25/12): Fon (`芸はNo！だ。`, mesmo trocadilho sem a piada), Selfi (frase americana) e o título do romance da Mia (`ローリーへの愛`).
+- `Tools/extract_localization_sources.py` só lê `T(...)`/`StoryTalk(...)`: ~1.600 textos guardados em listas `("en", "pt")` ficam fora. O japonês os inclui (`listed_pairs`); em espanhol cerca de 1.500 ainda aparecem em inglês.
+- `Validation/Japanese`: `Check.cs`, `Unit.cs` e `glyphs.py` (`Font.HasCharacter` aceita as fontes do PC e não prova nada; a reserva embutida foi provada com um caractere privado). `TextFit` agora com `ja`. Não visto em partida nem no navegador.
+
+## 2026-12-25 — Chinês simplificado como sétimo idioma (Claude, pedido do dono)
+- Configurações → Idioma → 简体中文 (`zh-CN`, `GameLanguage.Chinese.cs`). Não existe versão chinesa oficial: os 5.282 textos de `Localization/Chinese.json` são tradução do agente, sem revisão de falante nativo. O arquivo é a fonte: editar nele. "Koh" aparece como 柯.
+- **Texto novo no jogo:** acrescentar `en`/`zh` em `Chinese.json` (e `en`/`ja` em `JapaneseMenu.json`); sem isso aparece em inglês.
+- **Fonte:** `UI/AzureSansSC-*` (recorte do Noto Sans SC, OFL, família renomeada; 1,1 MB por peso). Depois de acrescentar texto: `python Validation/Chinese/glyphs.py`; se faltar caractere, `python Tools/build_chinese_font.py <pasta com NotoSansSC.ttf e OFL.txt>`.
+- Japonês e chinês desenham os mesmos caracteres de forma diferente: a ordem de `Font.fontNames` decide qual fonte responde (`OrderFallbackFonts`). Caractere já desenhado fica como está até reabrir o jogo: quem passa pelo japonês no seletor (vem logo antes) vê alguns da tela de Configurações na forma japonesa. Correção completa, se pedida: cópias próprias das OpenDyslexic para o chinês (~0,8 MB).
+- `KanjiCatalog` (`GameLanguage.Japanese.cs`) serve aos dois idiomas. `Validation/Chinese`: `Check.cs`, `Unit.cs`, `FontOrder.cs`; `TextFit` com `zh-CN`. Não visto em partida nem no navegador.
+
+## 2026-12-25 — Curl Up, Bloodsucking refletida, Mandara chefe e Block de vento (Claude, regras do dono)
+- **Curl Up** (Madillon e King Madillon): enrolado recebe 1/4 do dano por 3 turnos e age normalmente. Só o Meturtle fica parado no casco (`IsWithdrawn`).
+- **Bloodsucking** (Bloody e Capran) contra espelho mágico ou Escudo espelhado (30%): gasta o MP e nada acontece, ninguém perde nem ganha PV. Antes ignorava os espelhos.
+- **Mandara chefe** com o azul vivo do `blue_fruit.png`, casado pela distribuição de tons do ícone (`Tools/build_mandara_oleem_palette.py`; Clássico em `MonsterPalettes.MandaraOleem`).
+- **Block de vento** verde em vez do azul do disco, nos dois estilos e nos retratos (`WIND_BLOCK` em `Tools/build_monster_palettes.py`).
+- Testes: `Validation/Guests/Turns.cs` e `Abilities.cs`, `BossAbilities`, `BlockWind/Render.cs`. Não visto em partida.
+
+## 2026-12-25 — Travamento com a cópia do Manoeva (Claude)
+- Quando Koh anda, o golpe do familiar é resolvido no planejamento, antes de alguém sair do lugar. A cópia nascia na casa para onde Koh ia, e `TurnSystem.ResolveTurn` recusa dois atores na mesma casa: exceção em todo turno seguinte, jogo parado.
+- **Monstro que nasce no meio do planejamento:** escolher casa com `IsReservedThisTurn` e chamar `ReserveSpawnTile` (`ActorAI.cs`). `SeparateSharedTiles` afasta quem ainda assim coincidir, com aviso no Console. `Validation/ManoevaCopy/Walk.cs`.
+
+## 2026-12-25 — Italiano e russo (Claude, pedido do dono)
+- Configurações → Idioma → Italiano (`it`) e Русский (`ru`), depois do francês (`GameLanguage.ItalianRussian.cs`). Os ~5.400 textos de `Localization/Italian.json` e `Russian.json` são tradução do agente, sem revisão de falante nativo; não há versão oficial nos arquivos do projeto. Os arquivos são a fonte: editar neles.
+- **Texto novo no jogo:** acrescentar `en`/`it` e `en`/`ru` nesses arquivos também; sem isso aparece em inglês.
+- Sem fonte nova: a OpenDyslexic já tem cirílico e acentos (`python Validation/Russian/glyphs.py`). Italiano mantém os nomes em inglês; russo os translitera, e o nome padrão "Koh" aparece como Ко.
+- Russo flexiona palavras: frase com `{0}` é escrita de modo que o nome fique no nominativo ("Дракон: урон 5").
+- `WholeCatalog(code)` = idiomas de catálogo único (it, ru, ja, zh). `Sense(...)` ganhou `it:` e `ru:`.
+- `Validation/Italian` e `Validation/Russian` (`Check.cs`), `Validation/Chinese/Unit.cs`, `TextFit` com `it` e `ru`. Não visto em partida nem no navegador.
+
+## 2026-12-25 — Empurrão de gelo do Glacier: momento do golpe (Claude)
+- O número, o som e o clarão do golpe aparecem quando o empurrado para (como no original), não mais na casa de onde ele saiu (`_icePushHits`, `PresentHitAfterPush`). Quem morre no golpe continua sendo mostrado na hora.
+- Relato "não causa dano" não reproduzido: 35 empurrões em turnos reais, todos com dano. Pela fórmula original ((2 × (7 + nível) − defesa) ÷ 2, mínimo 1), um escudo muito temperado reduz o dano a 1. `Validation/GlacierPush/Check.cs` tem a tabela. Não visto em partida.
+
+## 2026-12-25 — Final do Beldo: Kewne aparece sempre (Claude, igual ao original)
+- No disco o mesmo roteiro final (0x80175392) começa de dois jeitos: o golpe do Beldo deixa Koh com 1 PV (`advance_actor_transition_sequence`) **ou** a vida do Beldo acaba (ação 8 da tabela 0x80173B94, `resume_multi_form_actor_control`). Nenhum dos dois verifica se o Kewne está no grupo: ele é o braço do Beldo.
+- O remake exigia Kewne vivo no grupo ou na bolsa e, vencendo o Beldo, mostrava só uma página inventada. Agora os dois casos levam à cena completa (`KeepBeldoForFinale`, `StartBeldoEnding`, `Beldo.cs`); o Beldo fica de pé com 1 PV até o golpe da Seraphim. Substitui a nota antiga "resgate exige Kewne vivo; página de vitória direta".
+- A experiência dele é dada no fim da cena, sem pulo nem animação de evolução por cima (`GrantBeldoExperience`, `_quietGrowth`); a mensagem de volta conta quem evoluiu.
+- Oleem, Roche, Pergaminho Sagrado e elevador portátil arremessados nele caem no chão, como nos chefes (escolha do agente: sem ele não há cena).
+- Vida 47 e defesa 42 no nível 99 são os valores originais (fórmula de `can_entity_gain_level.c`): dois golpes fortes bastam.
+- `Validation/BeldoFinale/Check.cs` (413). Não visto em partida.
+
+## 2026-12-25 — Chefes do 10º, 20º e 30º da segunda torre mais fortes (Claude, pedido do dono)
+- Pulunpa nível 34 (era 13), Golem 38 (era 23), Garuda 40 (era 33): `Level` em `SecondTowerBosses`; sem ele vale andar + 3. HP x3 e MP x1,5 dos chefes continuam por cima. `Validation/BossMonsters`.
+- Fantasma de Beldo (40º): vida 120 → 270, ATQ 34 → 72, DEF 21 → 75, agilidade 19 → 40 (valores escolhidos pelo agente, entre o 30º e o 50º). Substitui o ajuste de 16/12.
+- **Varinha do Arquimago** pode ser temperada até +99, no Barry e com areia vermelha, como a Varinha de treino (`CanTemperEquipment`), e é vendida pelo mesmo preço dela: 5.000 G, +10% por nível (antes 1 G). `Validation/ArchmageWand/Temper.cs`.

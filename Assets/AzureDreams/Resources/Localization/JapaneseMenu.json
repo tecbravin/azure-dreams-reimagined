@@ -1,0 +1,7385 @@
+{
+ "provenance": "Japanese written for the remake: texts with no counterpart on the Japanese disc (JapaneseRetail.json has the official ones and wins).",
+ "entries": [
+  {
+   "en": "  Level {0}!",
+   "ja": "  レベル{0}！"
+  },
+  {
+   "en": " (Tried)",
+   "ja": "（食べた）"
+  },
+  {
+   "en": " - slot ",
+   "ja": " - 場所 "
+  },
+  {
+   "en": " Familiar gains {0} XP.",
+   "ja": " 使い魔はEXPを{0}獲得した。"
+  },
+  {
+   "en": " hatched at level 1!",
+   "ja": "が、レベル1で生まれた！！"
+  },
+  {
+   "en": " {0} gains {1} XP.",
+   "ja": " {0}はEXPを{1}獲得した。"
+  },
+  {
+   "en": " · A familiar learns it at Lv. ",
+   "ja": " · 使い魔が覚えるレベル："
+  },
+  {
+   "en": "(Koh was blessed! Coins are worth 10% more and cursed items appear less often.)",
+   "ja": "（コウは祝福を受けた！お金が10%多く手に入り、呪われた物が出にくくなった。）"
+  },
+  {
+   "en": "(Received a Restore Scroll! -{0}G)",
+   "ja": "（復活の光をもらった！ -{0}G）"
+  },
+  {
+   "en": "(Received {0}!)",
+   "ja": "（{0}をもらった！）"
+  },
+  {
+   "en": "(Tried)",
+   "ja": "（食べた）"
+  },
+  {
+   "en": "(max)",
+   "ja": "（最大）"
+  },
+  {
+   "en": "+{0} EXP",
+   "ja": "+{0} EXP"
+  },
+  {
+   "en": "+{0}G (test). Money: {1}G.",
+   "ja": "+{0}G（テスト）。所持金：{1}G。"
+  },
+  {
+   "en": "- slot",
+   "ja": "- 場所"
+  },
+  {
+   "en": "...\nYou’re such a nice guy!",
+   "ja": "・・・\nお前って、いい奴だなぁ！"
+  },
+  {
+   "en": "... well, keep trying.",
+   "ja": "・・・まぁ、頑張れよ。"
+  },
+  {
+   "en": "......\nI'm blushing, how embarrassing\n......",
+   "ja": "・・・・・・\nハズカシイ・・・\n・・・・・・"
+  },
+  {
+   "en": "......\nUmm... Ahh...\nMorning is here.  It's time to get up.",
+   "ja": "・・・・・・\nあの・・・えっと・・・\n朝ですぅ。起きる時間ですぅ。"
+  },
+  {
+   "en": "0 G...",
+   "ja": "0G・・・"
+  },
+  {
+   "en": "1 G...",
+   "ja": "1G・・・"
+  },
+  {
+   "en": "1,000 G",
+   "ja": "1,000G"
+  },
+  {
+   "en": "10% chance to deal double damage.",
+   "ja": "10%の確率でダメージが2倍になる。"
+  },
+  {
+   "en": "10% chance to take only 1 damage from a physical hit.",
+   "ja": "10%の確率で、直接攻撃のダメージが1になる。"
+  },
+  {
+   "en": "240p (original)",
+   "ja": "240p（オリジナル）"
+  },
+  {
+   "en": "3 rows",
+   "ja": "横3列"
+  },
+  {
+   "en": "3 rows + diagonals",
+   "ja": "横3列+ななめ"
+  },
+  {
+   "en": "30 saves battery. 60 is smoother but may use more battery and produce more heat.",
+   "ja": "30は電池が長持ちします。60はなめらかですが、電池を使い、熱を持ちやすくなります。"
+  },
+  {
+   "en": "A 1000-year-old turtle monster. When hiding in its shell, no attacks can hurt it.",
+   "ja": "千年生きた亀の魔物。甲羅に隠れると、どんな攻撃も効かない。"
+  },
+  {
+   "en": "A Barong takes the place of the Pulunpa on the tutorial floor. If you skip Kewne's explanation, it waits near the entrance.",
+   "ja": "説明の階で、プルンパの代わりにバロンが出ます。キューンの説明を飛ばすと、入口の近くで待っています。"
+  },
+  {
+   "en": "A Snowman could keep my herbs cool. Could you bring one?",
+   "ja": "サスカッチがいれば、薬草を涼しくしておけるんだ。連れてきてくれないか？"
+  },
+  {
+   "en": "A bat monster. Sucks target's blood to steal life.",
+   "ja": "コウモリの魔物。血を吸って、相手の命を奪う。"
+  },
+  {
+   "en": "A bee monster. Paralyzes enemies with poison stinger.",
+   "ja": "ハチの魔物。毒針で敵を金縛りにする。"
+  },
+  {
+   "en": "A bouncy dance that helps Koh dodge attacks for a while.",
+   "ja": "はずむ踊りで、しばらくの間コウが攻撃をかわしやすくなる。"
+  },
+  {
+   "en": "A carnivorous plant monster. Can use its large petals to suck up anything.",
+   "ja": "食虫植物の魔物。大きな花びらで何でも吸い込む。"
+  },
+  {
+   "en": "A cross between a gorilla and an elephant. Fearsomely strong. Specializes in brute strength.",
+   "ja": "ゴリラとゾウを合わせた様な魔物。恐ろしいほどの怪力が自慢。"
+  },
+  {
+   "en": "A cross between a poison moth and a butterfly. Has poison powder that puts people to sleep.",
+   "ja": "毒蛾と蝶を合わせた様な魔物。眠りを誘う毒の粉を持つ。"
+  },
+  {
+   "en": "A cross between a rock and a lizard. Attacks enemy with crystals from its body.",
+   "ja": "岩とトカゲを合わせた様な魔物。体の水晶で敵を攻撃する。"
+  },
+  {
+   "en": "A crystal orb containing LeoGrave magic.",
+   "ja": "レオグレイブの魔法が封じてある玉。"
+  },
+  {
+   "en": "A descendent of beastmen who guarded kings' tombs. Seals enemies' magic. Wields a scythe.",
+   "ja": "王の墓を守っていた獣人の子孫。敵の魔法を封じ、大鎌を振るう。"
+  },
+  {
+   "en": "A familiar is a frog. Wait for the effect to wear off before fusing.",
+   "ja": "使い魔がカエルになっている。融合は、元に戻ってからにしよう。"
+  },
+  {
+   "en": "A finishing blow has a 30% chance to turn the enemy into coins. ATK 1.",
+   "ja": "とどめを刺すと30%の確率で敵をお金に変える杖。攻撃力 1"
+  },
+  {
+   "en": "A flash that may blind every enemy in the room.",
+   "ja": "部屋の敵全ての目を見えなくすることがある光。"
+  },
+  {
+   "en": "A foliage plant.",
+   "ja": "水が無くても枯れないデゼール砂漠の植物だ。"
+  },
+  {
+   "en": "A frog monster. Tries to swallow everything it sees.",
+   "ja": "カエルの魔物。目に入る物は何でも飲み込もうとする。"
+  },
+  {
+   "en": "A gecko monster. Fire-type. Specializes in fireball attacks.",
+   "ja": "ヤモリの魔物。火属性で、火の玉の攻撃が得意。"
+  },
+  {
+   "en": "A horse monster. Its breath has a healing effect.",
+   "ja": "馬の魔物。その息には、傷をいやす力がある。"
+  },
+  {
+   "en": "A library at last. With these records, future tamers won't have to learn everything the hard way.",
+   "ja": "ついに図書館ができたのう。この記録があれば、これからの魔物使いは、苦労せずに学べるじゃろう。"
+  },
+  {
+   "en": "A library could make this knowledge useful to everyone. Please think about it.",
+   "ja": "図書館があれば、この知識が皆の役に立つ。考えておいてくれんか。"
+  },
+  {
+   "en": "A loyal friend keeps {0} here!",
+   "ja": "忠実な友が、{0}をここに引き止めた！"
+  },
+  {
+   "en": "A man is as important as the change\nhe brings to the world.",
+   "ja": "人の値打ちとは、\nその者が世の中をどう変えたかで決まるのじゃ。"
+  },
+  {
+   "en": "A mole monster. Moves quickly underground.",
+   "ja": "モグラの魔物。地中をすばやく動く。"
+  },
+  {
+   "en": "A monster formed from evil spirits. For some reason, though, it hates to fight.",
+   "ja": "悪霊が集まってできた魔物。それなのに、なぜか戦いが嫌い。"
+  },
+  {
+   "en": "A monster of the forest. Uses magic to change its enemy into a small animal.",
+   "ja": "森の魔物。魔法で敵を小さな動物に変える。"
+  },
+  {
+   "en": "A piece of meat. A familiar recovers MP by eating it.",
+   "ja": "ひときれの肉。使い魔が食べるとMPが回復する。"
+  },
+  {
+   "en": "A powerful monster has sealed the elevator. Defeat it to go on.",
+   "ja": "強力な魔物が昇行機を封印している。倒さないと先へ進めない。"
+  },
+  {
+   "en": "A rare item. Use it to go one floor up, or throw it at a monster to make it vanish as if it had stepped on a Go up trap. Rarer still while you carry two or more.",
+   "ja": "珍しいアイテムです。使うと1つ上の階へ行けます。魔物に投げると、上の階に飛ばすワナを踏んだ様に消えます。二つ以上持っていると、もっと出にくくなります。"
+  },
+  {
+   "en": "A rusty sword. ATK 1. Has a 10% chance to deal no damage.",
+   "ja": "錆びた剣。10%の確率でダメージを与えられない。攻撃力 1"
+  },
+  {
+   "en": "A seed is a code with special rules, made in Options > Settings > Create Seed.",
+   "ja": "シードは、特別なルールの入ったコードです。オプション > 設定 > シードを作る で作れます。"
+  },
+  {
+   "en": "A shield of solid gold. Pretty, but flimsy. DEF 1.",
+   "ja": "金でできた盾。きれいだが、もろい。防御力 1"
+  },
+  {
+   "en": "A small music box what plays \nsoothing music.",
+   "ja": "心地よい音色を奏でる小さなオルゴール。"
+  },
+  {
+   "en": "A storm of golden scales that heals Koh and nearby allies.",
+   "ja": "コウと近くの仲間を回復する、黄金の鱗粉の嵐。"
+  },
+  {
+   "en": "A stray dog monster. When angry, its body bursts into flames.",
+   "ja": "野良犬の魔物。怒ると体が炎に包まれる。"
+  },
+  {
+   "en": "A two-headed tiger monster. Specializes in blazing fire attacks.",
+   "ja": "二つの頭を持つ虎の魔物。激しい炎の攻撃が得意。"
+  },
+  {
+   "en": "A vine holds your leg. You cannot walk, but you can still act.",
+   "ja": "つるが足に、からみついている。歩けないが、行動はできる。"
+  },
+  {
+   "en": "A vine holds {0} by the leg!",
+   "ja": "つるが{0}の足に、からみついた！"
+  },
+  {
+   "en": "AGOIL",
+   "ja": "アゴイル"
+  },
+  {
+   "en": "ATK",
+   "ja": "攻撃力"
+  },
+  {
+   "en": "Abduct-proof",
+   "ja": "連れ去り防止"
+  },
+  {
+   "en": "Acid rain damages enemies in an area.",
+   "ja": "酸の雨が、範囲内の敵にダメージを与える。"
+  },
+  {
+   "en": "Actions",
+   "ja": "行動"
+  },
+  {
+   "en": "Active familiars share the damage Koh would take.",
+   "ja": "コウが受けるダメージを、出ている使い魔が分け合う。"
+  },
+  {
+   "en": "Adds 1 attack to the equipped weapon.",
+   "ja": "装備中の武器の攻撃力を1上げる。"
+  },
+  {
+   "en": "Adds 1 charge to a magic orb, up to 99.",
+   "ja": "魔法の玉の使用回数を1増やす。最大99回。"
+  },
+  {
+   "en": "Adds 1 defense to the equipped shield.",
+   "ja": "装備中の盾の防御力を1上げる。"
+  },
+  {
+   "en": "Adds a glow around bright areas.",
+   "ja": "明るい部分のまわりを光らせます。"
+  },
+  {
+   "en": "Adds a pattern to soften color banding.",
+   "ja": "色の段差を目立たなくする模様を加えます。"
+  },
+  {
+   "en": "Adds contact shadows around nearby surfaces.",
+   "ja": "近くの面に接触影をつけます。"
+  },
+  {
+   "en": "Adds depth and soft edges to tower floor tiles.",
+   "ja": "塔の床に立体感とやわらかいふちをつけます。"
+  },
+  {
+   "en": "Adds elemental power to Koh’s strike.",
+   "ja": "コウの攻撃に属性の力を加える。"
+  },
+  {
+   "en": "Adds fine film-like noise.",
+   "ja": "フィルムの様な細かいノイズを加えます。"
+  },
+  {
+   "en": "Adds horizontal lines like a CRT display.",
+   "ja": "CRTの様な横線を加えます。"
+  },
+  {
+   "en": "Adjust color vividness.",
+   "ja": "色のあざやかさを調整します。"
+  },
+  {
+   "en": "Adjust the difference between light and dark.",
+   "ja": "明るい所と暗い所の差を調整します。"
+  },
+  {
+   "en": "Adjust the strength of this effect:",
+   "ja": "この効果の強さを調整します："
+  },
+  {
+   "en": "Adjust the strength of this effect: ",
+   "ja": "この効果の強さを調整します："
+  },
+  {
+   "en": "Adjusts the overall color palette.",
+   "ja": "全体の色合いを調整します。"
+  },
+  {
+   "en": "Advanced Healing Orb",
+   "ja": "大回復の玉"
+  },
+  {
+   "en": "Again? Boy, you need a blessing.",
+   "ja": "またか？お前には、お祓いが必要じゃな。"
+  },
+  {
+   "en": "Agoil",
+   "ja": "アゴイル"
+  },
+  {
+   "en": "Agree",
+   "ja": "流す"
+  },
+  {
+   "en": "Ah, I feel young again watching the people here. It's so peaceful.",
+   "ja": "あぁ、ここで人を見ていると、若返った気がするよ。平和だねぇ。"
+  },
+  {
+   "en": "Ah. There we are. Thank you very much, young man. You continue to surprise me.",
+   "ja": "おぉ、ありました。本当にありがとう、お若いの。あなたには、いつも驚かされます。"
+  },
+  {
+   "en": "All",
+   "ja": "全て"
+  },
+  {
+   "en": "All equipment at the blacksmith",
+   "ja": "武器屋に全ての装備"
+  },
+  {
+   "en": "All monsters pushed/lifted",
+   "ja": "全ての魔物を押せる・持てる"
+  },
+  {
+   "en": "All right, {name}! Your new life is about to begin!",
+   "ja": "よし、{name}！君の新しい人生の始まりだ！"
+  },
+  {
+   "en": "All single-room floors",
+   "ja": "全ての階が一部屋"
+  },
+  {
+   "en": "Alone? Can't he see me right here? How rude!",
+   "ja": "一人？オイラが見えないのかな？失礼しちゃうよ！"
+  },
+  {
+   "en": "Already built.",
+   "ja": "もう建っています。"
+  },
+  {
+   "en": "Ambient occlusion",
+   "ja": "アンビエントオクルージョン"
+  },
+  {
+   "en": "An armadillo monster. Can roll into a ball and become hard as stone.",
+   "ja": "アルマジロの魔物。丸くなると、石の様に硬くなる。"
+  },
+  {
+   "en": "An aura bike.\nSomeday, I will get one.",
+   "ja": "いつか手にいれてやるぜ。"
+  },
+  {
+   "en": "An evolved form of apeman. Good at both magic and melee attacks.",
+   "ja": "猿人が進化した魔物。魔法も直接攻撃も得意。"
+  },
+  {
+   "en": "An orb containing powerful healing magic.",
+   "ja": "強力な回復魔法が封じてある玉。"
+  },
+  {
+   "en": "An owl monster. Its glance can make the enemy's body go crazy.",
+   "ja": "フクロウの魔物。その目でにらまれると、体の自由がきかなくなる。"
+  },
+  {
+   "en": "An unidentified item. Use it or look at it through Truth Glasses to learn what it is.",
+   "ja": "識別前でよく分からない。使ってみるか、真実のメガネで見ると分かる。"
+  },
+  {
+   "en": "And what should I call you?",
+   "ja": "それで、あんたのことは、なんて呼べばいい？"
+  },
+  {
+   "en": "Angel",
+   "ja": "天使"
+  },
+  {
+   "en": "Angel's Song",
+   "ja": "天使の歌"
+  },
+  {
+   "en": "Another time, then.",
+   "ja": "では、またの機会に。"
+  },
+  {
+   "en": "Appear",
+   "ja": "姿を現す"
+  },
+  {
+   "en": "Arcade construction requested",
+   "ja": "遊技場の建設を依頼"
+  },
+  {
+   "en": "Archmage Wand",
+   "ja": "大魔導師の杖"
+  },
+  {
+   "en": "Are you headed to the tower to tame monsters?",
+   "ja": "塔へ、魔物を使い魔にしに行くの？"
+  },
+  {
+   "en": "As long as we've got this, Cherrl will be cured.",
+   "ja": "これさえあれば、チェリルは治るぞ。"
+  },
+  {
+   "en": "Ask Tonka to build it",
+   "ja": "トンカに建ててもらう"
+  },
+  {
+   "en": "Ask about the Tower",
+   "ja": "塔のことを聞く"
+  },
+  {
+   "en": "At most {0} now. You have {1} G.",
+   "ja": "今は{0}までです。所持金は{1}Gです。"
+  },
+  {
+   "en": "At the same time, {0}'s attacking power has weakened!",
+   "ja": "同時に、{0}の攻撃力が下がった！"
+  },
+  {
+   "en": "Atrocious",
+   "ja": "残忍"
+  },
+  {
+   "en": "Attack",
+   "ja": "攻撃"
+  },
+  {
+   "en": "Attack aggressively",
+   "ja": "積極的に攻撃しろ"
+  },
+  {
+   "en": "Attack directly",
+   "ja": "直接攻撃しろ"
+  },
+  {
+   "en": "Attacking a target at or above Koh’s height raises his tile one level.",
+   "ja": "コウと同じか高い場所の敵を攻撃すると、コウのマスが1段上がる。"
+  },
+  {
+   "en": "Attendant",
+   "ja": "係員"
+  },
+  {
+   "en": "Atypical",
+   "ja": "珍しい属性"
+  },
+  {
+   "en": "Auto-picking",
+   "ja": "自動で拾う"
+  },
+  {
+   "en": "Automatic progress",
+   "ja": "自動セーブ"
+  },
+  {
+   "en": "Autorun",
+   "ja": "いつも走る"
+  },
+  {
+   "en": "Average",
+   "ja": "平均"
+  },
+  {
+   "en": "BGM",
+   "ja": "音楽"
+  },
+  {
+   "en": "BLD",
+   "ja": "盲"
+  },
+  {
+   "en": "BLOODY",
+   "ja": "ブラッディ"
+  },
+  {
+   "en": "BOWDER",
+   "ja": "バウダー"
+  },
+  {
+   "en": "Back",
+   "ja": "戻る"
+  },
+  {
+   "en": "Back / Jump",
+   "ja": "戻る / ジャンプ"
+  },
+  {
+   "en": "Bag",
+   "ja": "持ち物"
+  },
+  {
+   "en": "Ball in play…",
+   "ja": "投球中・・・"
+  },
+  {
+   "en": "Bark",
+   "ja": "吠える"
+  },
+  {
+   "en": "Bark-proof",
+   "ja": "吠え声防止"
+  },
+  {
+   "en": "Barong on the first floor",
+   "ja": "1階にバロンが出る"
+  },
+  {
+   "en": "Beldo 31F scene seen",
+   "ja": "ベルド31Fの場面を見た"
+  },
+  {
+   "en": "Beldo defeated",
+   "ja": "ベルド撃破"
+  },
+  {
+   "en": "Beldo is defeated. The Ultimate Egg and my father’s sword are finally safe.",
+   "ja": "ベルドを倒した。究極のタマゴと親父の剣は、やっと無事に戻ってきた。"
+  },
+  {
+   "en": "Beldo was defeated. Rewards that did not fit are in your item storage.",
+   "ja": "ベルドを倒した。持ちきれない物は、金庫に入っています。"
+  },
+  {
+   "en": "Beldo was defeated. You obtained Seraphim and the Ultimate Egg.",
+   "ja": "ベルドを倒した。ソウルシューターと究極のタマゴを手に入れた。"
+  },
+  {
+   "en": "Beldo's Ghost",
+   "ja": "幻影ベルド"
+  },
+  {
+   "en": "Berserk",
+   "ja": "暴れる"
+  },
+  {
+   "en": "Best lap   {0}",
+   "ja": "最速の1周   {0}"
+  },
+  {
+   "en": "Bet on x{0}",
+   "ja": "x{0}に賭ける"
+  },
+  {
+   "en": "Bet: {0} coin{1} ({2} G)\nLines:",
+   "ja": "賭け： {0}枚{1}（{2}G）\nライン："
+  },
+  {
+   "en": "Big Bro Kim",
+   "ja": "キム兄"
+  },
+  {
+   "en": "Big Brother",
+   "ja": "アニキ"
+  },
+  {
+   "en": "Bits per channel",
+   "ja": "チャンネルごとのビット数"
+  },
+  {
+   "en": "Blacksmith - Barry",
+   "ja": "武器屋 - バリー"
+  },
+  {
+   "en": "Blacksmith: floor 10 stock",
+   "ja": "武器屋：10階の品"
+  },
+  {
+   "en": "Blacksmith: floor 15 stock",
+   "ja": "武器屋：15階の品"
+  },
+  {
+   "en": "Blacksmith: floor 20 stock",
+   "ja": "武器屋：20階の品"
+  },
+  {
+   "en": "Blacksmith: floor 25 stock",
+   "ja": "武器屋：25階の品"
+  },
+  {
+   "en": "Blinder",
+   "ja": "目潰し"
+  },
+  {
+   "en": "Blinder-proof",
+   "ja": "目潰し防止"
+  },
+  {
+   "en": "Blinds the target for 20 turns.",
+   "ja": "20ターンの間、相手の目を見えなくする。"
+  },
+  {
+   "en": "Blizzard Sword/Stream Wand + Ice Shield = Mana Sap",
+   "ja": "吹雪の剣／流水の杖 ＋ 凍氷の盾 ＝ 魔力吸い"
+  },
+  {
+   "en": "Bloodsucking",
+   "ja": "吸血"
+  },
+  {
+   "en": "Bloody",
+   "ja": "ブラッディ"
+  },
+  {
+   "en": "Bloom",
+   "ja": "ブルーム"
+  },
+  {
+   "en": "Blue",
+   "ja": "青"
+  },
+  {
+   "en": "Blue Collar obtained. You can now summon two familiars.",
+   "ja": "青い首輪を手にいれた。使い魔を二匹出せるようになった。"
+  },
+  {
+   "en": "Blue collar",
+   "ja": "青い首輪"
+  },
+  {
+   "en": "Blue collar: {0}",
+   "ja": "青い首輪：{0}"
+  },
+  {
+   "en": "Blurs objects outside the focus distance.",
+   "ja": "ピントの合わない物をぼかします。"
+  },
+  {
+   "en": "Boing Orb",
+   "ja": "ボインの玉"
+  },
+  {
+   "en": "Boing-Boing Dance",
+   "ja": "ボインボインダンス"
+  },
+  {
+   "en": "Bomb",
+   "ja": "爆発"
+  },
+  {
+   "en": "Bonks: {0}/3",
+   "ja": "どつかれ：{0}/3"
+  },
+  {
+   "en": "Boss {0}",
+   "ja": "ボス {0}"
+  },
+  {
+   "en": "Both familiars must be near Koh.",
+   "ja": "使い魔が二匹とも、コウの近くにいないといけません。"
+  },
+  {
+   "en": "Bought a {0} Egg for {1}G.",
+   "ja": "{0}のタマゴを{1}Gで買った。"
+  },
+  {
+   "en": "Bouncy orb",
+   "ja": "はずむ玉"
+  },
+  {
+   "en": "Bowder",
+   "ja": "バウダー"
+  },
+  {
+   "en": "Bowling Center",
+   "ja": "ボーリング場"
+  },
+  {
+   "en": "Bowling construction requested",
+   "ja": "ボーリング場の建設を依頼"
+  },
+  {
+   "en": "Boy",
+   "ja": "男の子"
+  },
+  {
+   "en": "Brainwash",
+   "ja": "洗脳"
+  },
+  {
+   "en": "Build the amusement center",
+   "ja": "遊技場の建設"
+  },
+  {
+   "en": "Build the bowling alley",
+   "ja": "ボーリング場の建設"
+  },
+  {
+   "en": "Build the casino",
+   "ja": "カジノの建設"
+  },
+  {
+   "en": "Build the fountain",
+   "ja": "噴水の建設"
+  },
+  {
+   "en": "Build the gym",
+   "ja": "ジムの建設"
+  },
+  {
+   "en": "Build the library",
+   "ja": "図書館の建設"
+  },
+  {
+   "en": "Build the racetrack",
+   "ja": "競魔場の建設"
+  },
+  {
+   "en": "Build the theater",
+   "ja": "演芸場の建設"
+  },
+  {
+   "en": "Buildings {0}",
+   "ja": "建物 {0}"
+  },
+  {
+   "en": "Bump",
+   "ja": "でっぱり"
+  },
+  {
+   "en": "Bundled Herbs",
+   "ja": "薬草の束"
+  },
+  {
+   "en": "Burning Skin",
+   "ja": "燃える肌"
+  },
+  {
+   "en": "Burning Skin = physical attackers take damage when they hit Koh",
+   "ja": "燃える肌 ＝ コウを直接攻撃した敵がダメージを受ける"
+  },
+  {
+   "en": "But Daddy Tonka the carpenter says it takes 4,000 G to build.",
+   "ja": "だが、大工のトンカの話じゃ、建てるのに4,000Gかかるそうだ。"
+  },
+  {
+   "en": "But I guess there’s no one in\nthis city that would seriously\nthink about an amusement\ncenter.",
+   "ja": "でも、この街に、遊技場のことを\n本気で考えてくれる人なんていないよなぁ。"
+  },
+  {
+   "en": "But to rebuild this would cost 4,000 G. Do you have that kind of money?",
+   "ja": "じゃが、これを建て直すとなると4,000Gはかかる。そんな大金を持っておるのかな？"
+  },
+  {
+   "en": "But you’ve got promise.",
+   "ja": "でも、見込みはあるぜ。"
+  },
+  {
+   "en": "But, nothing happened.",
+   "ja": "しかし、なにも起こらなかった。"
+  },
+  {
+   "en": "Buy",
+   "ja": "買う"
+  },
+  {
+   "en": "Buy Dumplings for 100G?",
+   "ja": "たこ焼きを100Gで買いますか？"
+  },
+  {
+   "en": "Buy a Restore Scroll ({0}G)",
+   "ja": "復活の光を買う（{0}G）"
+  },
+  {
+   "en": "Buy tickets",
+   "ja": "券を買う"
+  },
+  {
+   "en": "Buy {0} Egg for {1}G?",
+   "ja": "{0}のタマゴを{1}Gで買いますか？"
+  },
+  {
+   "en": "Buy {0} for {1} G?",
+   "ja": "{0}を{1}Gで買いますか？"
+  },
+  {
+   "en": "By taking action myself to do something about the outside world, I accomplished something!",
+   "ja": "私が外にはたらきかけたから！"
+  },
+  {
+   "en": "By type",
+   "ja": "種類ごと"
+  },
+  {
+   "en": "By type: every monster of a kind gets the same new element (all Trolls are wind, for example). Each spawn: every monster gets a random element and keeps its usual spells. Each + spells: the spells take an element drawn for its kind. Monsters wear the colors of their element, as familiars do.",
+   "ja": "種類ごと：同じ種類は全て同じ属性になります（例：トロルは全て風）。一匹ごと：一匹ずつランダムな属性になり、魔法はいつものままです。一匹＋魔法：魔法も、種類ごとに決まった属性に変わります。魔物の色は、使い魔と同じく属性の色になります。"
+  },
+  {
+   "en": "CAPRAN",
+   "ja": "カプラン"
+  },
+  {
+   "en": "CROAKKEL",
+   "ja": "クロアッケル"
+  },
+  {
+   "en": "CRT scanlines",
+   "ja": "CRTの走査線"
+  },
+  {
+   "en": "Calls on the power of the wind to wound an opponent.",
+   "ja": "風の力を呼び、敵を傷つける。"
+  },
+  {
+   "en": "Cancel",
+   "ja": "キャンセル"
+  },
+  {
+   "en": "Cannot be mixed.",
+   "ja": "融合魔法にできない。"
+  },
+  {
+   "en": "Cannot place a trap here.",
+   "ja": "ここにはワナを置けません。"
+  },
+  {
+   "en": "Capran",
+   "ja": "カプラン"
+  },
+  {
+   "en": "Capture",
+   "ja": "捕まえる"
+  },
+  {
+   "en": "Carpenter · Tonka",
+   "ja": "大工 · トンカ"
+  },
+  {
+   "en": "Casino construction requested",
+   "ja": "カジノの建設を依頼"
+  },
+  {
+   "en": "Causes anger and raises critical hit chance by 50% for 15 turns.",
+   "ja": "怒り状態になり、15ターンの間クリティカルヒットの確率が50%上がる。"
+  },
+  {
+   "en": "Change AI",
+   "ja": "AI変更"
+  },
+  {
+   "en": "Change back",
+   "ja": "元の服に着替える"
+  },
+  {
+   "en": "Change into swimwear",
+   "ja": "水着に着替える"
+  },
+  {
+   "en": "Change into swimwear before using the slide.",
+   "ja": "すべり台を使う前に、水着に着替えよう。"
+  },
+  {
+   "en": "Changes a monster and its spells to Fire.",
+   "ja": "魔物とその魔法を火属性に変える。"
+  },
+  {
+   "en": "Changes a monster and its spells to Water.",
+   "ja": "魔物とその魔法を水属性に変える。"
+  },
+  {
+   "en": "Changes a monster and its spells to Wind.",
+   "ja": "魔物とその魔法を風属性に変える。"
+  },
+  {
+   "en": "Changes the monsters of the current tower floor to Fire. Single use.",
+   "ja": "今いる塔の階の魔物を火属性に変える。1回だけ使える。"
+  },
+  {
+   "en": "Changes the monsters of the current tower floor to Water. Single use.",
+   "ja": "今いる塔の階の魔物を水属性に変える。1回だけ使える。"
+  },
+  {
+   "en": "Changes the monsters of the current tower floor to Wind. Single use.",
+   "ja": "今いる塔の階の魔物を風属性に変える。1回だけ使える。"
+  },
+  {
+   "en": "Changes which spell each kind of monster has.",
+   "ja": "魔物の種類ごとに、覚えている魔法を変えます。"
+  },
+  {
+   "en": "Changing room",
+   "ja": "更衣室"
+  },
+  {
+   "en": "Chaos",
+   "ja": "混乱"
+  },
+  {
+   "en": "Charge",
+   "ja": "増やす"
+  },
+  {
+   "en": "Charge — 200 G",
+   "ja": "使用回数を増やす — 200G"
+  },
+  {
+   "en": "Charges added: {0}.",
+   "ja": "使用回数が{0}増えた。"
+  },
+  {
+   "en": "Charges:",
+   "ja": "使用回数："
+  },
+  {
+   "en": "Charges: ",
+   "ja": "使用回数："
+  },
+  {
+   "en": "Chero event complete",
+   "ja": "セロひきのイベント完了"
+  },
+  {
+   "en": "Cherrl becomes a nurse",
+   "ja": "チェリルが看護婦になる"
+  },
+  {
+   "en": "Cherrl received Healing Herb",
+   "ja": "チェリルに薬草を渡した"
+  },
+  {
+   "en": "Cherrl route complete",
+   "ja": "チェリルの物語 完了"
+  },
+  {
+   "en": "Cherrl's Theme",
+   "ja": "チェリルのテーマ"
+  },
+  {
+   "en": "Child",
+   "ja": "子供"
+  },
+  {
+   "en": "Chirp!",
+   "ja": "チュン！"
+  },
+  {
+   "en": "Choose a familiar",
+   "ja": "使い魔を選んでください"
+  },
+  {
+   "en": "Choose a familiar to replace",
+   "ja": "入れ替える使い魔を選んでください"
+  },
+  {
+   "en": "Choose a familiar to restore",
+   "ja": "回復する使い魔を選んでください"
+  },
+  {
+   "en": "Choose a file",
+   "ja": "ファイルを選ぶ"
+  },
+  {
+   "en": "Choose a magic orb",
+   "ja": "魔法の玉を選んでください"
+  },
+  {
+   "en": "Choose a monster and type its level.",
+   "ja": "魔物を選んで、レベルを入力してください。"
+  },
+  {
+   "en": "Choose a stored familiar",
+   "ja": "預けている使い魔を選んでください"
+  },
+  {
+   "en": "Choose an item to buy.",
+   "ja": "買う物を選んでください。"
+  },
+  {
+   "en": "Choose an item to identify",
+   "ja": "識別するアイテムを選んでください"
+  },
+  {
+   "en": "Choose an item to sell.",
+   "ja": "売る物を選んでください。"
+  },
+  {
+   "en": "Choose an item.",
+   "ja": "アイテムを選んでください。"
+  },
+  {
+   "en": "Choose an orb. Each charge costs 200 G.",
+   "ja": "玉を選んで下さいな。1回分200Gですわ。"
+  },
+  {
+   "en": "Choose slot 1 or 2. Left/right switches slots.",
+   "ja": "枠1か枠2を選びます。左右で切り替えます。"
+  },
+  {
+   "en": "Choose special rules to make yourself stronger or the game harder, then save the seed to get a code you can share.",
+   "ja": "自分を強くしたり、難しくしたりする特別なルールを選びます。シードを保存すると、人に教えられるコードができます。"
+  },
+  {
+   "en": "Choose the game style",
+   "ja": "ゲームのスタイルを選んでください"
+  },
+  {
+   "en": "Choose the language used by menus and dialogue.",
+   "ja": "メニューと会話の言語を選びます。"
+  },
+  {
+   "en": "Chromatic aberration",
+   "ja": "色収差"
+  },
+  {
+   "en": "Classic",
+   "ja": "クラシック"
+  },
+  {
+   "en": "Clear selected slot",
+   "ja": "選んだ枠を消す"
+  },
+  {
+   "en": "Clears negative status effects.",
+   "ja": "ステータス異常を全て回復する。"
+  },
+  {
+   "en": "Click a quest or use the arrow keys and Enter. Changes are saved immediately.",
+   "ja": "イベントをクリックするか、方向キーとEnterで選んでください。変更はすぐに保存されます。"
+  },
+  {
+   "en": "Click a trap or use the arrows and Enter.",
+   "ja": "ワナをクリックするか、方向キーとEnterで選んでください。"
+  },
+  {
+   "en": "Click an item or use the arrow keys and Enter.",
+   "ja": "アイテムをクリックするか、方向キーとEnterで選んでください。"
+  },
+  {
+   "en": "Close",
+   "ja": "閉じる"
+  },
+  {
+   "en": "Code copied.",
+   "ja": "コードをコピーしました。"
+  },
+  {
+   "en": "Cold orb",
+   "ja": "冷たい玉"
+  },
+  {
+   "en": "Collect gold",
+   "ja": "お金を拾う"
+  },
+  {
+   "en": "Collected {0}× {1}.",
+   "ja": "{1}を{0}個集めた。"
+  },
+  {
+   "en": "Color grading",
+   "ja": "色調補正"
+  },
+  {
+   "en": "Come back another day.",
+   "ja": "また今度、来てください。"
+  },
+  {
+   "en": "Come back anytime. My cello is always ready.",
+   "ja": "いつでも、いらしてください。私のセロは、いつでも弾けますよ。"
+  },
+  {
+   "en": "Come back tomorrow. I need time to put my notes in order.",
+   "ja": "明日、また来てくれ。書き物を片付けたいのでな。"
+  },
+  {
+   "en": "Come see me after your next trip to the Tower.",
+   "ja": "次に塔から帰ってきたら、会いに来てくれよ。"
+  },
+  {
+   "en": "Command",
+   "ja": "命令"
+  },
+  {
+   "en": "Confirm",
+   "ja": "決定"
+  },
+  {
+   "en": "Confirm fusion",
+   "ja": "融合する"
+  },
+  {
+   "en": "Confusion-proof",
+   "ja": "混乱防止"
+  },
+  {
+   "en": "Connect a gamepad to configure controls.",
+   "ja": "操作を設定するには、コントローラーをつないでください。"
+  },
+  {
+   "en": "Connect a gamepad to map buttons",
+   "ja": "ボタンを設定するには、コントローラーをつないでください"
+  },
+  {
+   "en": "Continue",
+   "ja": "続ける"
+  },
+  {
+   "en": "Contrast",
+   "ja": "コントラスト"
+  },
+  {
+   "en": "Copper Sword + Copper Shield = Penicillin",
+   "ja": "銅の剣 ＋ 銅の盾 ＝ ペニシリン"
+  },
+  {
+   "en": "Copy code",
+   "ja": "コードをコピー"
+  },
+  {
+   "en": "Corruption",
+   "ja": "堕落"
+  },
+  {
+   "en": "Corruption = damage taken is dealt to active familiars instead (the shield penalty is applied first, then damage is calculated as if it would hit koh, then it is applied to familiars. if there are two familiars, the damage is split between them).",
+   "ja": "堕落 ＝ 受けるダメージを、出ている使い魔が代わりに受ける（まず盾の弱点が加わり、コウに当たる場合のダメージを計算してから使い魔に与える。使い魔が二匹いれば分け合う）"
+  },
+  {
+   "en": "Could not save. Check free space.",
+   "ja": "セーブできませんでした。空き容量を確認してください。"
+  },
+  {
+   "en": "Could you help me out? I could use a Blume to tend this herb field. Bring one along if you find one.",
+   "ja": "手伝ってくれないか？薬草畑の世話に、ブルーメが欲しいんだ。見つけたら連れてきてくれよ。"
+  },
+  {
+   "en": "Cover",
+   "ja": "かばう"
+  },
+  {
+   "en": "Crack",
+   "ja": "陥没"
+  },
+  {
+   "en": "Crazy Glance",
+   "ja": "狂気の眼"
+  },
+  {
+   "en": "Create Rock",
+   "ja": "いわを作る"
+  },
+  {
+   "en": "Create Seed",
+   "ja": "シードを作る"
+  },
+  {
+   "en": "Creates a sacred tile that repels enemies for 20 turns.",
+   "ja": "20ターンの間、敵を寄せつけない聖なるマスを作る。"
+  },
+  {
+   "en": "Creates an obstacle on the tile ahead.",
+   "ja": "前のマスに障害物を作る。"
+  },
+  {
+   "en": "Critical flashes",
+   "ja": "クリティカルの光"
+  },
+  {
+   "en": "Critical hit chance rises by 5 percentage points.",
+   "ja": "クリティカルヒットの確率が5%上がる。"
+  },
+  {
+   "en": "Critical hit!",
+   "ja": "クリティカルヒット！"
+  },
+  {
+   "en": "Croakkel",
+   "ja": "クロアッケル"
+  },
+  {
+   "en": "Cure Appetite",
+   "ja": "拒食症を治す"
+  },
+  {
+   "en": "Cures every status ailment of the target or caster.",
+   "ja": "対象、または自分のステータス異常を全て治す。"
+  },
+  {
+   "en": "Cures negative conditions and fully restores the HP of Koh and nearby familiars. Also restores the MP of those familiars.",
+   "ja": "コウと近くの使い魔のステータス異常を治し、HPを全て回復する。使い魔のMPも回復する。"
+  },
+  {
+   "en": "Curl Up",
+   "ja": "丸くなる"
+  },
+  {
+   "en": "Cursed equipment is stuck. Use a De-curse Scroll.",
+   "ja": "呪われていてはずせない！！解呪の光を使おう。"
+  },
+  {
+   "en": "Curses an enemy: its luck is halved and it loses HP every turn.",
+   "ja": "敵を呪う。運が半分になり、毎ターンHPが減る。"
+  },
+  {
+   "en": "Customer",
+   "ja": "客"
+  },
+  {
+   "en": "Cutter",
+   "ja": "カッター"
+  },
+  {
+   "en": "DEF",
+   "ja": "防御"
+  },
+  {
+   "en": "DEMOROID",
+   "ja": "デモロイド"
+  },
+  {
+   "en": "DYNAMON",
+   "ja": "ダイナモン"
+  },
+  {
+   "en": "Dance at the Pub",
+   "ja": "酒場の踊り"
+  },
+  {
+   "en": "Dancer",
+   "ja": "踊り娘"
+  },
+  {
+   "en": "Dark Shield",
+   "ja": "暗黒の盾"
+  },
+  {
+   "en": "Dark Sword + Dark Shield = Corruption",
+   "ja": "暗黒剣 ＋ 暗黒の盾 ＝ 堕落"
+  },
+  {
+   "en": "Darkens the edges of the screen.",
+   "ja": "画面のはしを暗くします。"
+  },
+  {
+   "en": "Deals fire damage. Power {0}.",
+   "ja": "火のダメージを与える。威力 {0}。"
+  },
+  {
+   "en": "Deals water damage. Power {0}.",
+   "ja": "水のダメージを与える。威力 {0}。"
+  },
+  {
+   "en": "Deals wind damage. Power {0}.",
+   "ja": "風のダメージを与える。威力 {0}。"
+  },
+  {
+   "en": "Death Vacuum",
+   "ja": "死の吸引"
+  },
+  {
+   "en": "Decorative mist, dust and sparks. Turn off to reduce GPU work.",
+   "ja": "霧、ほこり、火花などの飾り。切るとGPUの負担が減ります。"
+  },
+  {
+   "en": "Deep Fried Prawns",
+   "ja": "えびフライ"
+  },
+  {
+   "en": "Defaults restored for this device.",
+   "ja": "この機器の設定を元に戻しました。"
+  },
+  {
+   "en": "Defeat both Snowmen to unseal the elevator.",
+   "ja": "昇行機の封印を解くには、二匹のサスカッチを倒すこと。"
+  },
+  {
+   "en": "Defeats non-boss enemies in the 3×3 area ahead.",
+   "ja": "前方3×3マスの、ボス以外の敵を倒す。"
+  },
+  {
+   "en": "Delete",
+   "ja": "消す"
+  },
+  {
+   "en": "Delete? Press again to confirm.",
+   "ja": "消しますか？もう一度押すと消えます。"
+  },
+  {
+   "en": "Delicious Octopus Dumplings. Restores HP and MP in the Tower.",
+   "ja": "おいしい、たこ焼き。塔の中で食べると、HPとMPが回復する。"
+  },
+  {
+   "en": "Delicious Octopus Dumplings. They restore HP and MP in the Tower.",
+   "ja": "おいしい、たこ焼き。塔の中で食べると、HPとMPが回復する。"
+  },
+  {
+   "en": "Demon Hunter Shield",
+   "ja": "悪魔狩りの盾"
+  },
+  {
+   "en": "Demonic Regeneration! {0} recovered {1} HP.",
+   "ja": "悪魔の再生！{0}の体力が{1}回復した。"
+  },
+  {
+   "en": "Demoroid",
+   "ja": "デモロイド"
+  },
+  {
+   "en": "Depth of field",
+   "ja": "被写界深度"
+  },
+  {
+   "en": "Deselect",
+   "ja": "選ぶのをやめる"
+  },
+  {
+   "en": "Despite her brazen attitude, Miss Selfi is a very sweet lady. Don't tell her I told this, but sometimes she says your name in her sleep.",
+   "ja": "あの様な態度をお取りになりますが、セルフィ様は、とてもお優しい方でございます。内緒でございますが、時々、寝言であなた様のお名前を・・・。"
+  },
+  {
+   "en": "Did you see me on stage?",
+   "ja": "舞台の私、見てくれた？"
+  },
+  {
+   "en": "Disarm this trap?",
+   "ja": "このワナを解除しますか？"
+  },
+  {
+   "en": "Discard",
+   "ja": "捨てる"
+  },
+  {
+   "en": "Discussions might tend to be positive but more than needed.",
+   "ja": "そんな時は、なんでか標準語になるんや。"
+  },
+  {
+   "en": "Dithering",
+   "ja": "ディザリング"
+  },
+  {
+   "en": "Dive",
+   "ja": "もぐる"
+  },
+  {
+   "en": "Divine Protection",
+   "ja": "聖なる加護"
+  },
+  {
+   "en": "Divine Protection = all damage is reduced by 10%",
+   "ja": "聖なる加護 ＝ 受けるダメージが全て10%減る"
+  },
+  {
+   "en": "Divine protection weakens Dogura!",
+   "ja": "聖なる加護がドグラを弱めた！"
+  },
+  {
+   "en": "Do you know how to move around?",
+   "ja": "動き方は分かっておるかの？"
+  },
+  {
+   "en": "Do you think so too, {name}?",
+   "ja": "{name}もそう思う？"
+  },
+  {
+   "en": "Do you understand everything so far?",
+   "ja": "ここまでは分かったかの？"
+  },
+  {
+   "en": "Do you want to go up?",
+   "ja": "昇行機だ、上がりますか？"
+  },
+  {
+   "en": "Doctor Hush is our specialist. He's a little silly, but he has a good heart.",
+   "ja": "うちの専門医はハッシュ先生です。ちょっとおバカだけど、心は優しいんですよ。"
+  },
+  {
+   "en": "Does not survive fusion",
+   "ja": "融合で姿が消える"
+  },
+  {
+   "en": "Dogura Chaos",
+   "ja": "ドグラカオス"
+  },
+  {
+   "en": "Done. You should feel more fortunate now.",
+   "ja": "終わりじゃ。これで、少しは運が良くなったはずじゃぞ。"
+  },
+  {
+   "en": "Dormant spells awakened",
+   "ja": "眠っている魔法が目覚める"
+  },
+  {
+   "en": "Doubles MP costs for 30 turns.",
+   "ja": "30ターンの間、MPの消費が2倍になる。"
+  },
+  {
+   "en": "Down",
+   "ja": "下"
+  },
+  {
+   "en": "Download",
+   "ja": "ダウンロード"
+  },
+  {
+   "en": "Download failed.",
+   "ja": "ダウンロードに失敗しました。"
+  },
+  {
+   "en": "Download failed. Try again.",
+   "ja": "ダウンロードに失敗しました。もう一度お試しください。"
+  },
+  {
+   "en": "Downloaded {0}",
+   "ja": "{0}をダウンロードしました"
+  },
+  {
+   "en": "Downloading",
+   "ja": "ダウンロード中"
+  },
+  {
+   "en": "Duel with Beldo",
+   "ja": "ベルドとの決闘"
+  },
+  {
+   "en": "Dumplings   100G",
+   "ja": "たこ焼き   100G"
+  },
+  {
+   "en": "Dynamon",
+   "ja": "ダイナモン"
+  },
+  {
+   "en": "E: Familiar actions",
+   "ja": "E：使い魔の行動"
+  },
+  {
+   "en": "Each + spells",
+   "ja": "一匹＋魔法"
+  },
+  {
+   "en": "Each spawn",
+   "ja": "一匹ごと"
+  },
+  {
+   "en": "Easy there. I came to talk, not to fight.",
+   "ja": "待ってよ。オイラは話をしに来たんだ、戦いに来たんじゃないよ。"
+  },
+  {
+   "en": "Edit a copy",
+   "ja": "コピーして編集"
+  },
+  {
+   "en": "Eeeek. Giggle.",
+   "ja": "きゃーっ。くすくす。"
+  },
+  {
+   "en": "Effects come from their side of the screen; the Redesigned tower echoes. Best with headphones.",
+   "ja": "効果音が、画面のその方向から聞こえます。リデザインの塔では音が響きます。ヘッドホンがおすすめです。"
+  },
+  {
+   "en": "Electric Shock",
+   "ja": "電気ショック"
+  },
+  {
+   "en": "Empty",
+   "ja": "空き"
+  },
+  {
+   "en": "Enable screen effects. Disabling them reduces GPU work.",
+   "ja": "画面効果を使います。切るとGPUの負担が減ります。"
+  },
+  {
+   "en": "Enemies gain one level each time this many minutes pass inside the tower. Leaving the tower starts it over. 0 turns it off.",
+   "ja": "塔の中でこの分数がたつごとに、敵のレベルが1上がります。塔を出ると最初からになります。0でオフです。"
+  },
+  {
+   "en": "Enemy elements",
+   "ja": "敵の属性"
+  },
+  {
+   "en": "Enemy levels rise with time",
+   "ja": "時間で敵のレベルが上がる"
+  },
+  {
+   "en": "English",
+   "ja": "English"
+  },
+  {
+   "en": "Enter a code",
+   "ja": "コードを入力"
+  },
+  {
+   "en": "Enter a level from 1 to 99.",
+   "ja": "1から99のレベルを入力してください。"
+  },
+  {
+   "en": "Enter a room to spawn a Monster Den.",
+   "ja": "魔物の巣窟を出すには、部屋に入ってください。"
+  },
+  {
+   "en": "Entrance of the Comedians",
+   "ja": "漫才師の登場"
+  },
+  {
+   "en": "Equip",
+   "ja": "装備"
+  },
+  {
+   "en": "Equip a shield first.",
+   "ja": "先に、盾を装備してください。"
+  },
+  {
+   "en": "Equip a weapon first.",
+   "ja": "先に、武器を装備してください。"
+  },
+  {
+   "en": "Erase",
+   "ja": "消す"
+  },
+  {
+   "en": "Euphoria",
+   "ja": "高揚感"
+  },
+  {
+   "en": "Euphoria protects {0}!",
+   "ja": "高揚感が{0}を守った！"
+  },
+  {
+   "en": "Every morning Koppe will cut a bit of the comb off, and use it for cooking.",
+   "ja": "ほんの少しだけ食用として切り取って使うそうだ。"
+  },
+  {
+   "en": "Every random floor is one big room.",
+   "ja": "ランダムな階が、全て一つの大部屋になります。"
+  },
+  {
+   "en": "Every visit to the Tower reveals another fragment, but I have nowhere safe to keep the records.",
+   "ja": "塔へ行くたびに新しいことが分かるが、記録をしまっておく場所がないのじゃ。"
+  },
+  {
+   "en": "Everything I told you, I heard from Guy. Think of it as your father telling you, and don’t forget.",
+   "ja": "今まで教えたことは、全部ガイから聞いた話だ。親父の言葉だと思って、忘れるなよ。"
+  },
+  {
+   "en": "Evil Eye",
+   "ja": "邪眼"
+  },
+  {
+   "en": "Exit",
+   "ja": "終了"
+  },
+  {
+   "en": "Exit of the Comedians",
+   "ja": "漫才師の退場"
+  },
+  {
+   "en": "Expand Koh's house I",
+   "ja": "コウの家の増築 I"
+  },
+  {
+   "en": "Expand Koh's house II",
+   "ja": "コウの家の増築 II"
+  },
+  {
+   "en": "Expand Koh's house first.",
+   "ja": "先に、コウの家を増築してください。"
+  },
+  {
+   "en": "Expand the monster hut to 3×3",
+   "ja": "魔物小屋の増築 3×3"
+  },
+  {
+   "en": "Expand the monster hut to 4×4",
+   "ja": "魔物小屋の増築 4×4"
+  },
+  {
+   "en": "Expand the monster hut to 6×6",
+   "ja": "魔物小屋の増築 6×6"
+  },
+  {
+   "en": "Expand the monster hut to 8×8",
+   "ja": "魔物小屋の増築 8×8"
+  },
+  {
+   "en": "Expand the monster hut to 9×9",
+   "ja": "魔物小屋の増築 9×9"
+  },
+  {
+   "en": "Explain the game.",
+   "ja": "遊び方を教えて。"
+  },
+  {
+   "en": "Export",
+   "ja": "書き出し"
+  },
+  {
+   "en": "Export / import saves",
+   "ja": "セーブの書き出し / 読み込み"
+  },
+  {
+   "en": "Export canceled or failed.",
+   "ja": "書き出しを中止したか、失敗しました。"
+  },
+  {
+   "en": "FXAA (Native resolution only)",
+   "ja": "FXAA（ネイティブ解像度のみ）"
+  },
+  {
+   "en": "Face",
+   "ja": "向き"
+  },
+  {
+   "en": "Face enemy monsters and attack with [{0}]!",
+   "ja": "魔物の方を向いて、[{0}] で攻撃だ！"
+  },
+  {
+   "en": "Face the tower gate and press {0} to enter.",
+   "ja": "塔の門の方を向いて{0}を押すと入れます。"
+  },
+  {
+   "en": "Face without moving",
+   "ja": "動かずに向きを変える"
+  },
+  {
+   "en": "Familiar",
+   "ja": "使い魔"
+  },
+  {
+   "en": "Familiar 1",
+   "ja": "使い魔 1"
+  },
+  {
+   "en": "Familiar 2",
+   "ja": "使い魔 2"
+  },
+  {
+   "en": "Familiar actions",
+   "ja": "使い魔の行動"
+  },
+  {
+   "en": "Familiar gains {0} XP.",
+   "ja": "使い魔はEXPを{0}獲得した。"
+  },
+  {
+   "en": "Familiar:",
+   "ja": "使い魔："
+  },
+  {
+   "en": "Familiars",
+   "ja": "使い魔"
+  },
+  {
+   "en": "Familiars normally follow their strategy. Use Command to choose their action and direction for the next turn.",
+   "ja": "使い魔は、いつもは作戦どおりに動くよ。「命令」を使うと、次のターンの行動と方向を決められるんだ。"
+  },
+  {
+   "en": "Familiars stay in the monster hut.",
+   "ja": "使い魔は、魔物小屋で待ちます。"
+  },
+  {
+   "en": "Familiars will follow you.",
+   "ja": "使い魔は、ついて来る。"
+  },
+  {
+   "en": "Familiars will wait here.",
+   "ja": "使い魔は、ここで待つ。"
+  },
+  {
+   "en": "Farmer",
+   "ja": "農夫"
+  },
+  {
+   "en": "Father. He hasn't got enough money to pay.",
+   "ja": "父さん。この人、お金が足りないの。"
+  },
+  {
+   "en": "Film grain",
+   "ja": "フィルムグレイン"
+  },
+  {
+   "en": "Finer pixel grid fitted to the screen (all pixels the same size): no shimmer.",
+   "ja": "画面に合わせた細かいピクセル（全て同じ大きさ）。ちらつきません。"
+  },
+  {
+   "en": "Finish game",
+   "ja": "ゲームを終わる"
+  },
+  {
+   "en": "Fira Shock",
+   "ja": "ファイラショック"
+  },
+  {
+   "en": "Fire",
+   "ja": "火"
+  },
+  {
+   "en": "Fire Ray",
+   "ja": "火の光線"
+  },
+  {
+   "en": "Fire Sword/Scarlet Wand + Scorch Shield = Burning Skin",
+   "ja": "烈火の剣／紅蓮の杖 ＋ 灼熱の盾 ＝ 燃える肌"
+  },
+  {
+   "en": "First familiar: {0}",
+   "ja": "1匹目の使い魔：{0}"
+  },
+  {
+   "en": "First monsters",
+   "ja": "最初の魔物"
+  },
+  {
+   "en": "Flame Rush",
+   "ja": "火炎突進"
+  },
+  {
+   "en": "Flash Orb",
+   "ja": "閃光の玉"
+  },
+  {
+   "en": "Flash the screen, target and HP bar on critical hits.",
+   "ja": "クリティカルヒットの時、画面と敵とHPバーが光ります。"
+  },
+  {
+   "en": "Fly",
+   "ja": "飛ぶ"
+  },
+  {
+   "en": "Focal distance",
+   "ja": "ピントの距離"
+  },
+  {
+   "en": "Follow",
+   "ja": "ついて来い"
+  },
+  {
+   "en": "Follow / Stay",
+   "ja": "ついて来い / 待て"
+  },
+  {
+   "en": "Forces enemies to leave their rooms for 15 turns.",
+   "ja": "15ターンの間、敵を部屋から追い出す。"
+  },
+  {
+   "en": "Fortune Teller",
+   "ja": "占いの館"
+  },
+  {
+   "en": "Frame rate",
+   "ja": "フレームレート"
+  },
+  {
+   "en": "Frame {0}/8\nPins: {1}/64",
+   "ja": "第{0}/8フレーム\nピン： {1}/64"
+  },
+  {
+   "en": "Frog-proof",
+   "ja": "カエル防止"
+  },
+  {
+   "en": "Front",
+   "ja": "正面"
+  },
+  {
+   "en": "Full screen resolution with 2x2 supersampling (no pixel look).",
+   "ja": "画面の解像度で、2x2のスーパーサンプリング（ピクセル感なし）。"
+  },
+  {
+   "en": "Fur route complete",
+   "ja": "ファーの物語 完了"
+  },
+  {
+   "en": "Fur's Theme",
+   "ja": "ファーのテーマ"
+  },
+  {
+   "en": "Fuse",
+   "ja": "融合"
+  },
+  {
+   "en": "Fusion",
+   "ja": "融合"
+  },
+  {
+   "en": "Fusion complete: {0}.",
+   "ja": "融合完了：{0}。"
+  },
+  {
+   "en": "GAME OVER",
+   "ja": "ゲームオーバー"
+  },
+  {
+   "en": "GECOLA",
+   "ja": "ゲコラ"
+  },
+  {
+   "en": "GONPHANTO",
+   "ja": "ゴンファント"
+  },
+  {
+   "en": "GUNDAGAL",
+   "ja": "ガンダガル"
+  },
+  {
+   "en": "Gambler",
+   "ja": "ギャンブラー"
+  },
+  {
+   "en": "Game Manual (English)",
+   "ja": "ゲーム説明書（英語）"
+  },
+  {
+   "en": "Game style",
+   "ja": "ゲームのスタイル"
+  },
+  {
+   "en": "Gamepad",
+   "ja": "コントローラー"
+  },
+  {
+   "en": "Garuda vanishes and reappears far away!",
+   "ja": "ガルーダは消えて、遠くに現れた！"
+  },
+  {
+   "en": "Gecola",
+   "ja": "ゲコラ"
+  },
+  {
+   "en": "General Store · Fur",
+   "ja": "よろず屋 · ファー"
+  },
+  {
+   "en": "Ghosh duel won",
+   "ja": "ゴーシュとの決闘に勝った"
+  },
+  {
+   "en": "Ghosh's Theme",
+   "ja": "ゴーシュのテーマ"
+  },
+  {
+   "en": "Girl",
+   "ja": "女の子"
+  },
+  {
+   "en": "Give",
+   "ja": "与える"
+  },
+  {
+   "en": "Give Blume",
+   "ja": "ブルーメを渡す"
+  },
+  {
+   "en": "Give Snowman",
+   "ja": "サスカッチを渡す"
+  },
+  {
+   "en": "Give Truth Glasses",
+   "ja": "真実のメガネを渡す"
+  },
+  {
+   "en": "Give an item to {0}",
+   "ja": "{0}にアイテムを与える"
+  },
+  {
+   "en": "Give him the pot",
+   "ja": "壷を渡す"
+  },
+  {
+   "en": "Give item",
+   "ja": "アイテムを与える"
+  },
+  {
+   "en": "Give to familiar",
+   "ja": "使い魔に与える"
+  },
+  {
+   "en": "Gives Koh an element. A mix magic attack with an element (Flame Sword, for example) then has Koh's element, the spell's and the weapon's.",
+   "ja": "コウに属性をつけます。属性のある融合魔法（フレイムソードなど）は、コウ、魔法、武器の属性を合わせ持ちます。"
+  },
+  {
+   "en": "Gloomy orb",
+   "ja": "薄暗い玉"
+  },
+  {
+   "en": "Glossy orb",
+   "ja": "つやつやな玉"
+  },
+  {
+   "en": "Go down",
+   "ja": "下の階へ"
+  },
+  {
+   "en": "Go to Hit the Mole",
+   "ja": "モグラ叩きへ行く"
+  },
+  {
+   "en": "Go to the batting center",
+   "ja": "バッティングセンターへ行く"
+  },
+  {
+   "en": "Go up",
+   "ja": "上がる"
+  },
+  {
+   "en": "Go up without saving",
+   "ja": "セーブしないで上がる"
+  },
+  {
+   "en": "Gold",
+   "ja": "所持金"
+  },
+  {
+   "en": "Gold Shield",
+   "ja": "黄金の盾"
+  },
+  {
+   "en": "Gold Storm",
+   "ja": "黄金の嵐"
+  },
+  {
+   "en": "Gold Sword/Money Wand + Gold Shield = Risk Management",
+   "ja": "金の剣／金の杖 ＋ 黄金の盾 ＝ 危機管理"
+  },
+  {
+   "en": "Gold {0} G",
+   "ja": "所持金 {0}G"
+  },
+  {
+   "en": "Golden Orb",
+   "ja": "黄金の玉"
+  },
+  {
+   "en": "Golden Picket dropped 5,000 G!",
+   "ja": "金色のスーベニアが5,000Gを落とした！"
+  },
+  {
+   "en": "Golden Picket dropped {0}!",
+   "ja": "金色のスーベニアが{0}を落とした！"
+  },
+  {
+   "en": "Gonphanto",
+   "ja": "ゴンファント"
+  },
+  {
+   "en": "Goo / Bloodsucking",
+   "ja": "粘液 / 吸血"
+  },
+  {
+   "en": "Good Boy",
+   "ja": "いい子"
+  },
+  {
+   "en": "Good morning Mr. Koh, I hope you are doing well today.",
+   "ja": "おはようございます、コウ様。お元気そうで何よりでございます。"
+  },
+  {
+   "en": "Good morning, I'm afraid Mr. Ghosh said to tell you he is not home at the moment.",
+   "ja": "おはようございます。ゴーシュ様から、今は留守だと伝えるように、申しつかっております。"
+  },
+  {
+   "en": "Good morning, I'm afraid miss selfi and Mr. Ghosh are not home.",
+   "ja": "おはようございます。あいにく、セルフィ様もゴーシュ様も、お留守でございます。"
+  },
+  {
+   "en": "Good, there is now a library.",
+   "ja": "いいね、図書館ができたんだ。"
+  },
+  {
+   "en": "Gotta lose weight.",
+   "ja": "やせないとなぁ。"
+  },
+  {
+   "en": "Grandma",
+   "ja": "ばあさん"
+  },
+  {
+   "en": "Grants a 10% chance to dodge physical hits.",
+   "ja": "10%の確率で直接攻撃をかわす。"
+  },
+  {
+   "en": "Graphics Effects",
+   "ja": "画面効果"
+  },
+  {
+   "en": "Graphics effects are unavailable.",
+   "ja": "画面効果は使えません。"
+  },
+  {
+   "en": "Green",
+   "ja": "緑"
+  },
+  {
+   "en": "Ground",
+   "ja": "足もと"
+  },
+  {
+   "en": "Growth Promoted",
+   "ja": "成長が早い"
+  },
+  {
+   "en": "Guild sign",
+   "ja": "組合の看板"
+  },
+  {
+   "en": "Gulfwind Sword/Gulf Wand + Earth Shield = Terraform",
+   "ja": "疾風の剣／電光の杖 ＋ 大地の盾 ＝ 大地変動"
+  },
+  {
+   "en": "Gundagal",
+   "ja": "ガンダガル"
+  },
+  {
+   "en": "Guy ate a fruit and recovered {0} HP.",
+   "ja": "ガイは実を食べて、HPが{0}回復した。"
+  },
+  {
+   "en": "Guy dashes at Koh!",
+   "ja": "ガイがコウに突進した！"
+  },
+  {
+   "en": "Guy vanishes and steps back!",
+   "ja": "ガイは姿を消して、後ろへ下がった！"
+  },
+  {
+   "en": "Gym construction requested",
+   "ja": "ジムの建設を依頼"
+  },
+  {
+   "en": "HEELAN",
+   "ja": "ヒーラン"
+  },
+  {
+   "en": "HOLIP",
+   "ja": "ホリップ"
+  },
+  {
+   "en": "HOOTKUN",
+   "ja": "フートクン"
+  },
+  {
+   "en": "HOWHOOT",
+   "ja": "ハウフート"
+  },
+  {
+   "en": "HP",
+   "ja": "HP"
+  },
+  {
+   "en": "HP ",
+   "ja": "HP "
+  },
+  {
+   "en": "HP Increased",
+   "ja": "HP上昇"
+  },
+  {
+   "en": "Hah! I see it! The one thing you lack the most when you fight is how to control your familiars! Other monsters have feelings too. Pay special attention to their physical and magical powers. The best place to return monsters is in the Monster Hut. I pray for your health.",
+   "ja": "ンマ！！わかりましたわ！戦いにおいて貴方様に最も欠けている要素が！その要素は・・・使い魔の扱い方よ！魔物にだって気持ちちゃんがあるの。体力と魔力には、よく気を付けてあげて。魔物を帰すなら、魔物小屋が一番ですわ。ではご健闘をお祈りしますわ。"
+  },
+  {
+   "en": "Hand over the Blue Cape",
+   "ja": "青いケープを渡す"
+  },
+  {
+   "en": "Hard",
+   "ja": "かたい体"
+  },
+  {
+   "en": "Hardback",
+   "ja": "ハードバック"
+  },
+  {
+   "en": "Has a 20% chance to return 20% of damage taken to the attacker. DEF 5.",
+   "ja": "20%の確率で、受けたダメージの20%を返す盾。防御力 5"
+  },
+  {
+   "en": "Hatch",
+   "ja": "かえす"
+  },
+  {
+   "en": "Have you decided on a name?",
+   "ja": "名前は決まったかい？"
+  },
+  {
+   "en": "Haw! I can see it. This is the exciting lifestyle I recommend to you! Start placing an emphasis on your love life. It is more than possible to have a Monsbaiya woman fall in love with you!",
+   "ja": "ンマ！見えましたわ。貴方様にオススメのわくわくライフが！！ズバリ！恋に生きるの！モンスバイアの女の子ちゃんを、貴方様にぞっこんラブにさせるのも夢じゃありませんわ！"
+  },
+  {
+   "en": "He is not a run-of-the-mill farmer, he is out standing in his field.",
+   "ja": "そこらの農夫とは、畑が違うよ。"
+  },
+  {
+   "en": "He's taking a bath.",
+   "ja": "お風呂に入ってるよ。"
+  },
+  {
+   "en": "He, he, what a fellow. You mean he's drunk on cola?",
+   "ja": "あはははっ。コーラに酔っぱらったのかい。"
+  },
+  {
+   "en": "Heavy Strike",
+   "ja": "強打"
+  },
+  {
+   "en": "Heelan",
+   "ja": "ヒーラン"
+  },
+  {
+   "en": "Hello again, {name}. Would you like to hear a song?",
+   "ja": "{name}さん、またお会いしましたね。一曲、いかがですか？"
+  },
+  {
+   "en": "Help Nico with her fundraiser.",
+   "ja": "ニコの募金を手伝ってください。"
+  },
+  {
+   "en": "Here you go.",
+   "ja": "はいよ。"
+  },
+  {
+   "en": "Hero's Finale",
+   "ja": "勇者の終曲"
+  },
+  {
+   "en": "Hero's Resolve",
+   "ja": "勇者の決意"
+  },
+  {
+   "en": "Hero's Resolve = 10% chance of dealing double damage",
+   "ja": "勇者の決意 ＝ 10%の確率でダメージが2倍になる"
+  },
+  {
+   "en": "Hey, I smell something important here! Stay alert!",
+   "ja": "ねぇ、なんか大事な物のニオイがするよ！気を付けて！"
+  },
+  {
+   "en": "Hey, I understand that you’ve sold all the tamed monsters your father left you to get by on living expenses,",
+   "ja": "なぁ、オヤジさんが残した使い魔を、生活のために全部売っちまったんだってな。"
+  },
+  {
+   "en": "Hey, that's right.\nBy throwing Chuppie out the window, I was able to meet you, {name}.",
+   "ja": "あっ、本当だ。\n私が、チャッピィを外に投げたから、{name}くんと会えたんだよね。"
+  },
+  {
+   "en": "Hey, {0}! You are free to come and go as you wish!",
+   "ja": "よぉ、{0}！好きな時に来て、好きな時に帰ってくれよ！"
+  },
+  {
+   "en": "He’ll soak this with sauce several times.",
+   "ja": "これに何度もタレを漬けながら焼いていて、"
+  },
+  {
+   "en": "He’s finally done it.",
+   "ja": "とうとう、やったな。"
+  },
+  {
+   "en": "Hi {name}!\nLook at me!  Look at me!\nSee, and I feel terrific.",
+   "ja": "{name}くん！\nねぇ、見て見て！\nもう、こんなに元気よ。"
+  },
+  {
+   "en": "Hide in Shell",
+   "ja": "甲羅に隠れる"
+  },
+  {
+   "en": "High",
+   "ja": "多い"
+  },
+  {
+   "en": "Highest floor: Tower {0}",
+   "ja": "最高到達階：塔 {0}"
+  },
+  {
+   "en": "Highest floor: Tower {0}, Tower 2: {1}",
+   "ja": "最高到達階：塔 {0}、第二の塔：{1}"
+  },
+  {
+   "en": "Hit the Mole",
+   "ja": "モグラ叩き"
+  },
+  {
+   "en": "Hit the moles accurately!",
+   "ja": "モグラを正確に叩いてください！"
+  },
+  {
+   "en": "Hit the switch (100 G)",
+   "ja": "スイッチを叩く（100G）"
+  },
+  {
+   "en": "Hits enemies within 3 tiles of Koh.",
+   "ja": "コウから3マス以内の敵に当たる。"
+  },
+  {
+   "en": "Hits have a 10% chance to restore 1 MP to active familiars.",
+   "ja": "攻撃が当たると10%の確率で、出ている使い魔のMPが1回復する。"
+  },
+  {
+   "en": "Hits have a 20% chance to blind the target.",
+   "ja": "攻撃が当たると20%の確率で目潰しにする。"
+  },
+  {
+   "en": "Hits have a 20% chance to paralyze the target. ATK 1.",
+   "ja": "攻撃が当たると20%の確率で金縛りにする杖。攻撃力 1"
+  },
+  {
+   "en": "Hits have a 20% chance to seal the target’s magic. ATK 1.",
+   "ja": "攻撃が当たると20%の確率で魔法を封じる杖。攻撃力 1"
+  },
+  {
+   "en": "Hits have a 30% chance to poison the target.",
+   "ja": "攻撃が当たると30%の確率で毒を与える。"
+  },
+  {
+   "en": "Hits the whole room or the enemy ahead in a corridor.",
+   "ja": "部屋全体、通路では前の敵に当たる。"
+  },
+  {
+   "en": "Hm? Let me have a look at that...",
+   "ja": "ん？ちょっと、それを見せてみなさい・・・。"
+  },
+  {
+   "en": "Hmm, the restaurant's food is very good, but these octopus balls have been my favorite since this place was just an oasis.",
+   "ja": "うーん、レストランの料理も美味しいけど、このたこ焼きは、ここがまだオアシスだった頃からの大好物なんだよ。"
+  },
+  {
+   "en": "Hmm... {0}.\nI could get used to that.",
+   "ja": "ふーん・・・{0}か。\nうん、いいかもね。"
+  },
+  {
+   "en": "Hold",
+   "ja": "持つ"
+  },
+  {
+   "en": "Hold Run [{0}] and Lift [{1}] together to pass turns and recover HP. Watch your familiar's MP while you wait.",
+   "ja": "走る [{0}] と持ち上げる [{1}] を一緒に押し続けると、ターンが進んでHPが回復するよ。待つ間は、使い魔のMPに気を付けて。"
+  },
+  {
+   "en": "Hold [{0}] 3s to skip",
+   "ja": "[{0}] を3秒押すと飛ばす"
+  },
+  {
+   "en": "Hold {0} to run faster. You can also press {1} and {2} to rotate the camera, or {3} and {4} to zoom in or out.",
+   "ja": "{0}を押している間は走れるぞ。{1}と{2}でカメラを回し、{3}と{4}で近づけたり遠ざけたりもできる。"
+  },
+  {
+   "en": "Holip",
+   "ja": "ホリップ"
+  },
+  {
+   "en": "Holy Sword + Diamond Shield = Divine Protection",
+   "ja": "聖なる剣 ＋ ダイヤの盾 ＝ 聖なる加護"
+  },
+  {
+   "en": "Hootkun",
+   "ja": "フートクン"
+  },
+  {
+   "en": "Hospital - Hush",
+   "ja": "病院 - ハッシュ"
+  },
+  {
+   "en": "Hospital construction requested",
+   "ja": "病院の建設を依頼"
+  },
+  {
+   "en": "How about for",
+   "ja": "これなら、どうかな："
+  },
+  {
+   "en": "How about for ",
+   "ja": "これなら、どうかな："
+  },
+  {
+   "en": "How about it? Will you take me with you?",
+   "ja": "どうだい？オイラを連れて行ってくれないか？"
+  },
+  {
+   "en": "How are the Nyuels doing out at the track?",
+   "ja": "競魔場のニュエル達は、元気にしているかの？"
+  },
+  {
+   "en": "How are you doing? I haven’t seen you in a while.",
+   "ja": "元気か？しばらく見なかったな。"
+  },
+  {
+   "en": "How can you talk?",
+   "ja": "なんで、しゃべれるんだ？"
+  },
+  {
+   "en": "How curious. I can smell lots of interesting things coming from inside. It looks like an adventure!",
+   "ja": "不思議だなぁ。中から、面白そうなニオイがいっぱいするよ。冒険のニオイだ！"
+  },
+  {
+   "en": "How many items lie on each floor. Story items always appear.",
+   "ja": "それぞれの階に落ちているアイテムの数です。物語に必要な物は必ず出ます。"
+  },
+  {
+   "en": "How many monsters a floor has and how often new ones arrive.",
+   "ja": "階にいる魔物の数と、新しく現れる早さです。"
+  },
+  {
+   "en": "How many traps each floor has. Very high is double.",
+   "ja": "それぞれの階のワナの数です。「とても多い」は2倍です。"
+  },
+  {
+   "en": "How much gold you start with, from 0 to 999999.",
+   "ja": "最初に持っているお金です（0～999999G）。"
+  },
+  {
+   "en": "How often a room turns out to be a monster den.",
+   "ja": "部屋が魔物の巣窟になる確率です。"
+  },
+  {
+   "en": "How often this trap appears.",
+   "ja": "このワナの出やすさです。"
+  },
+  {
+   "en": "Howhoot",
+   "ja": "ハウフート"
+  },
+  {
+   "en": "Hurry up and say something!\nYou’re name’s Dodo!",
+   "ja": "はよなんか言えっ！\nお前の名前はド坊や！"
+  },
+  {
+   "en": "Hush herb purchased",
+   "ja": "ハッシュの薬草を買った"
+  },
+  {
+   "en": "Hypnosis",
+   "ja": "催眠術"
+  },
+  {
+   "en": "I also hear that the same rumor was spread about 20 years ago.",
+   "ja": "20年前にもこんな噂が流れたらしいけど、"
+  },
+  {
+   "en": "I believe that shows that he’s most confident about this dish out of the whole menu.",
+   "ja": "コッペが一等自信を持っている料理なんだろうな。"
+  },
+  {
+   "en": "I buy eggs for half their purchase price.",
+   "ja": "タマゴは、売値の半分で買い取るんだな。"
+  },
+  {
+   "en": "I can see you're a champ! Let's go.",
+   "ja": "あんた、なかなかの強者だね！行こう。"
+  },
+  {
+   "en": "I didn't expect this, but I'm having a lot of fun here.",
+   "ja": "思ってもみなかったけど、ここ、すっごく楽しいわ。"
+  },
+  {
+   "en": "I don't think Mr. Ghosh wants to see you in the premises. May I ask why you keep returning?",
+   "ja": "ゴーシュ様は、あなた様にお会いになりたくないご様子でございます。なぜ何度もお越しになるのか、お聞きしてもよろしいでしょうか？"
+  },
+  {
+   "en": "I haven't enough money.",
+   "ja": "お金が足りないぞ。"
+  },
+  {
+   "en": "I haven't got a clue.",
+   "ja": "さっぱり分からないぞ。"
+  },
+  {
+   "en": "I hear Koppe owns a Niwawa bird at home.",
+   "ja": "自宅でニワワ鳥を飼っていて、"
+  },
+  {
+   "en": "I hear that a Kewne monster was seen in this city, although the Kewne monster were believed to have become extinct ages ago.",
+   "ja": "大昔に絶滅したはずのキューンって魔物の生き残りがこの街にいるらしいぜ。"
+  },
+  {
+   "en": "I knew you would become the greatest monster tamer.\nTake good care of your mother and your sister.\nI love you, son.",
+   "ja": "お前なら、最高の魔物使いになると分かっていた。\n母さんと妹を大切にな。\n愛しているぞ、息子よ。"
+  },
+  {
+   "en": "I knew you would come back! Thank you so much!",
+   "ja": "帰ってきてくれるって、信じてたよ！本当にありがとう！"
+  },
+  {
+   "en": "I know so much about you.\nWell... I thought I did...",
+   "ja": "貴方の事は色々知っていますわ。\nいえ・・・知っているつもり、でしたけど・・・。"
+  },
+  {
+   "en": "I like a simple room. Okay,\nthrow away all the furnishings.",
+   "ja": "何もなくてもすっきりした部屋が一番だな。よし、買った家財道具を全部すてて、壁紙もはがしてもらおう。"
+  },
+  {
+   "en": "I lived in the west as a child, but these days I wouldn't live anywhere else. Monsbaya's true treasure is its people.",
+   "ja": "子供の頃は西の方に住んでいたけど、今じゃ他の街に住む気にはならないね。モンスバイアの本当の宝は、人なのさ。"
+  },
+  {
+   "en": "I look after the windmills here.",
+   "ja": "俺は、ここの風車の番をしているんだ。"
+  },
+  {
+   "en": "I love this dish, and feel sorry for those who don’t understand this great taste.",
+   "ja": "この料理が大好きだぜ。この旨さが分からない奴は、気の毒だな。"
+  },
+  {
+   "en": "I need more time",
+   "ja": "もう少し考えたい"
+  },
+  {
+   "en": "I need to change first.",
+   "ja": "先に着替えないと。"
+  },
+  {
+   "en": "I see. I'll make sure to tell him you came here.\nEven when you don't.",
+   "ja": "左様でございますか。お見えになったと、お伝えしておきます。\nお見えにならない日も、でございます。"
+  },
+  {
+   "en": "I think I'm in love. I come here so often that I'm starting to get good at this game. And I don't even like bowling.",
+   "ja": "私、恋をしたみたい。しょっちゅう来てるから、このゲーム、上手くなってきちゃった。ボーリングなんて好きじゃないのに。"
+  },
+  {
+   "en": "I thought I could beat you at gaming, but you always come out on top, so maybe I could win at charity.",
+   "ja": "遊びならお前に勝てると思ったのに、いつも負けちまう。だったら、人助けで勝負だ。"
+  },
+  {
+   "en": "I use to live in the city of Haruka.",
+   "ja": "前は、ハルカの街に住んでいたの。"
+  },
+  {
+   "en": "I used to be an adventurer like you, but then I took an arrow in the knee.",
+   "ja": "昔はお前のような冒険者だったんだが、膝に矢を受けてしまってな・・・。"
+  },
+  {
+   "en": "I want to see Selfi.",
+   "ja": "セルフィに会いたいぞ。"
+  },
+  {
+   "en": "I was told by the old lady at our place that long ago people used to keep Kewne monsters as house pets.",
+   "ja": "キューンってやつはさあ、大昔に人間のペットだったって家の婆さんが言ってたぜ。"
+  },
+  {
+   "en": "I wonder what kind of monster it is.",
+   "ja": "いったいどんなモンスターなんだろうな。"
+  },
+  {
+   "en": "I would normally charge you, but because you brought her, I’m letting you in for free today.",
+   "ja": "いつもなら金をもらうところだが、彼女を連れてきたから、今日はタダで入れてやる。"
+  },
+  {
+   "en": "I'll help.",
+   "ja": "手伝うぞ。"
+  },
+  {
+   "en": "I'll keep her in the hospital for a little while for full recovery.",
+   "ja": "しっかり治るまで、しばらく入院させるからな。"
+  },
+  {
+   "en": "I'll sell.",
+   "ja": "売るぞ。"
+  },
+  {
+   "en": "I'm reading about the monsters in the tower. There is still so much to learn.",
+   "ja": "塔の魔物の本を読んでいるんだ。まだまだ知らない事ばかりだよ。"
+  },
+  {
+   "en": "I'm so excited.",
+   "ja": "ドキドキしますぅ。"
+  },
+  {
+   "en": "I'm still not sure.",
+   "ja": "まだ、よく分からないぞ。"
+  },
+  {
+   "en": "I've got an herb for you from today's harvest.",
+   "ja": "今日とれた薬草を、お前さんにあげよう。"
+  },
+  {
+   "en": "I've heard of this plant. Its roots can stretch for miles until they find an oasis like the one that gave birth to this city. It's a good sign of prosperity.",
+   "ja": "この木のこと、聞いたことがあるよ。根っこが何キロも伸びて、この街ができたオアシスみたいな所を見つけるんだって。栄えるしるしなんだよ。"
+  },
+  {
+   "en": "I've won {0} G, you've won {1} G.",
+   "ja": "俺は{0}G、お前は{1}G当てた。"
+  },
+  {
+   "en": "Ice Boulder",
+   "ja": "氷のかたまり"
+  },
+  {
+   "en": "Identified: {0}.",
+   "ja": "識別した：{0}。"
+  },
+  {
+   "en": "Identify an item.",
+   "ja": "アイテムを1つ識別する。"
+  },
+  {
+   "en": "If on, Koh runs in town. Hold the Run button to walk.",
+   "ja": "オンにすると、コウは街でいつも走ります。走るボタンを押している間は歩きます。"
+  },
+  {
+   "en": "If you find these notes, use this knowledge to go as high in the tower as you can.",
+   "ja": "この手記を見つけたなら、この知識を使って、塔のできるだけ高い所を目指してほしい。"
+  },
+  {
+   "en": "If you happen to meet someone\nwith lots of money, could you\nmention to that person about\nthe amusement center?",
+   "ja": "もし金持ちに会ったら、\n遊技場のことを話しておいてくれないか？"
+  },
+  {
+   "en": "Ifrit cast Rain Fire! Leave the red tiles!",
+   "ja": "イーフリートが火の雨を唱えた！赤いマスから離れろ！"
+  },
+  {
+   "en": "Import",
+   "ja": "読み込み"
+  },
+  {
+   "en": "Import seed",
+   "ja": "シードを読み込む"
+  },
+  {
+   "en": "Imported. Select Continue on the title screen.",
+   "ja": "読み込みました。タイトル画面で「つづきから」を選んでください。"
+  },
+  {
+   "en": "Improve equipment",
+   "ja": "装備を鍛える"
+  },
+  {
+   "en": "Improved by +{0}.",
+   "ja": "+{0} 強くなった。"
+  },
+  {
+   "en": "Increase EXP given",
+   "ja": "もらえるEXP増加"
+  },
+  {
+   "en": "Increases the power of fire magic. ATK 1.",
+   "ja": "火の魔法の威力を上げる杖。攻撃力 1"
+  },
+  {
+   "en": "Increases the power of water magic. ATK 1.",
+   "ja": "水の魔法の威力を上げる杖。攻撃力 1"
+  },
+  {
+   "en": "Increases the power of wind magic. ATK 1.",
+   "ja": "風の魔法の威力を上げる杖。攻撃力 1"
+  },
+  {
+   "en": "Index",
+   "ja": "目次"
+  },
+  {
+   "en": "Infuse",
+   "ja": "強化する"
+  },
+  {
+   "en": "Inky Hell",
+   "ja": "暗黒の墨"
+  },
+  {
+   "en": "Input Mapping",
+   "ja": "ボタン設定"
+  },
+  {
+   "en": "Intensity",
+   "ja": "強さ"
+  },
+  {
+   "en": "Interior metadata missing.",
+   "ja": "屋内のデータがありません。"
+  },
+  {
+   "en": "Interior preview travel (debug, Numpad 5) - exterior door locations pending",
+   "ja": "屋内プレビュー（デバッグ、Numpad 5） - 外のドアの位置は未定"
+  },
+  {
+   "en": "Interior scene is not in the build:",
+   "ja": "屋内シーンがビルドにありません："
+  },
+  {
+   "en": "Internal resolution",
+   "ja": "内部解像度"
+  },
+  {
+   "en": "Invalid or incompatible save.",
+   "ja": "このセーブは使えません。"
+  },
+  {
+   "en": "Inventory",
+   "ja": "持ち物"
+  },
+  {
+   "en": "Iron Fist",
+   "ja": "鉄の拳"
+  },
+  {
+   "en": "Iron Fist = +5% chance to crit",
+   "ja": "鉄の拳 ＝ クリティカルヒットの確率が5%上がる"
+  },
+  {
+   "en": "Iron Sword + Iron Shield = Iron Fist",
+   "ja": "鉄の剣 ＋ 鉄の盾 ＝ 鉄の拳"
+  },
+  {
+   "en": "Is that Guru's oil pot? May I have it?",
+   "ja": "それは、グルの油壷じゃないか？もらってもいいかい？"
+  },
+  {
+   "en": "It guards the tower. Rumor says it can change its form at will, and that it is the final, twisted form of a dark mage.",
+   "ja": "塔を守る魔物。自由に姿を変え、その正体は闇の魔導師のなれの果てだと噂されている。"
+  },
+  {
+   "en": "It reduced {0}'s attacking power!",
+   "ja": "{0}の攻撃力を下げた！"
+  },
+  {
+   "en": "It seems to be feeding on the tower's energy... I wonder what's going to happen to it?",
+   "ja": "塔の力を吸ってるみたいだ・・・。これから、どうなるんだろう？"
+  },
+  {
+   "en": "It's a Monster Den!",
+   "ja": "魔物の巣窟へ踏み込んでしまった！！"
+  },
+  {
+   "en": "It's a quality your ancestors had, so you should have inherited the same skills.",
+   "ja": "お前の先祖が持っていた力じゃ。お前も受けついでおるはずじゃぞ。"
+  },
+  {
+   "en": "It's dangerous to go alone. Take this.",
+   "ja": "一人で行くのは危険だ。これを持って行け。"
+  },
+  {
+   "en": "It's good to have a quiet place to read in Monsbaiya.",
+   "ja": "モンスバイアに、静かに本を読める場所があるのはいいね。"
+  },
+  {
+   "en": "It's good, it's good, it's great.",
+   "ja": "旨い、旨い、最高だ。"
+  },
+  {
+   "en": "Item actions",
+   "ja": "アイテムの操作"
+  },
+  {
+   "en": "Item dropped.",
+   "ja": "アイテムを置いた。"
+  },
+  {
+   "en": "Item given to familiar.",
+   "ja": "使い魔にアイテムを与えた。"
+  },
+  {
+   "en": "Item spawn rate",
+   "ja": "アイテムの出やすさ"
+  },
+  {
+   "en": "Items",
+   "ja": "アイテム"
+  },
+  {
+   "en": "Items that only a Barong gives in this tower can also be found on the floor. Rare items become less rare.",
+   "ja": "この塔ではバロンしかくれないアイテムも、床に落ちているようになります。珍しい物も出やすくなります。"
+  },
+  {
+   "en": "Its great taste is loved by everyone.",
+   "ja": "おいしい水気とあぶらをたっぷりたたえている庶民の味の代表だ。"
+  },
+  {
+   "en": "It’ll be {0}G.",
+   "ja": "{0}Gになります。"
+  },
+  {
+   "en": "It’ll cost 30000G.",
+   "ja": "30000Gかかるで。"
+  },
+  {
+   "en": "I’ll buy.",
+   "ja": "買うぞ。"
+  },
+  {
+   "en": "I’ll give you 4,000 G.",
+   "ja": "4,000G出すぞ。"
+  },
+  {
+   "en": "I’ll sell.",
+   "ja": "売るぞ。"
+  },
+  {
+   "en": "I’m Kewne. I’ll come with you and show you how to explore the Tower.",
+   "ja": "オイラはキューン。一緒に行って、塔の歩き方を教えてあげるよ。"
+  },
+  {
+   "en": "I’m so grateful for this place.\nAt this age,",
+   "ja": "ここは、ほんにええ所じゃ。"
+  },
+  {
+   "en": "I’m still working on your last order. Come back after your next trip to the tower.",
+   "ja": "前の注文が、まだ途中だ。次に塔へ行って、帰ってきたら来な。"
+  },
+  {
+   "en": "Jinx",
+   "ja": "ジンクス"
+  },
+  {
+   "en": "Jinx Orb",
+   "ja": "ジンクスの玉"
+  },
+  {
+   "en": "Jorda's blessing received",
+   "ja": "ヨダ和尚の祝福を受けた"
+  },
+  {
+   "en": "Just as I thought. A curse clings to it: {0}.",
+   "ja": "やはりな。呪いがかかっておる：{0}。"
+  },
+  {
+   "en": "Just visiting.",
+   "ja": "見に来ただけだ。"
+  },
+  {
+   "en": "KING MADILLON",
+   "ja": "キングマディロン"
+  },
+  {
+   "en": "Keep a medicinal herb with you in the Tower. Use it before your injuries get too serious.",
+   "ja": "塔には、薬草を持って行け。ケガがひどくなる前に使うんだぞ。"
+  },
+  {
+   "en": "Keep a medicinal herb with you in the tower. Use it before your injuries get too serious.",
+   "ja": "塔には薬草を持って行け。ケガがひどくなる前に使うんだぞ。"
+  },
+  {
+   "en": "Keep it for now",
+   "ja": "まだ渡さない"
+  },
+  {
+   "en": "Keep it on",
+   "ja": "このままでいる"
+  },
+  {
+   "en": "Keep my familiar",
+   "ja": "使い魔を渡さない"
+  },
+  {
+   "en": "Keep one button for this action.",
+   "ja": "この操作には、ボタンが1つ必要です。"
+  },
+  {
+   "en": "Keep playing",
+   "ja": "続ける"
+  },
+  {
+   "en": "Keep the item",
+   "ja": "渡さない"
+  },
+  {
+   "en": "Kewne is part of Beldo now and does not answer.",
+   "ja": "キューンは今、ベルドの一部になっていて、答えない。"
+  },
+  {
+   "en": "Kewne joined your bag.",
+   "ja": "キューンが袋に入った。"
+  },
+  {
+   "en": "Kewne lies on the floor, out of MP.",
+   "ja": "キューンが、魔力を使い果たして床に倒れている。"
+  },
+  {
+   "en": "Kewne recovered his MP.",
+   "ja": "キューンの魔力が回復した。"
+  },
+  {
+   "en": "Kewne's name",
+   "ja": "キューンの名前"
+  },
+  {
+   "en": "Keyboard / mouse",
+   "ja": "キーボード / マウス"
+  },
+  {
+   "en": "King Madillon",
+   "ja": "キングマディロン"
+  },
+  {
+   "en": "Know that you’re always welcome here. Be careful up in the tower. There are people here who care about you.",
+   "ja": "あんたは、いつでも大歓迎だよ。塔では気を付けるんだよ。ここには、あんたを心配してる人がいるんだからね。"
+  },
+  {
+   "en": "Koh can push and try to pick up every kind of monster. Picking one up still fails 3 times in 8.",
+   "ja": "コウが、全ての種類の魔物を押したり持ち上げたりできます。持ち上げるのは、8回に3回失敗します。"
+  },
+  {
+   "en": "Koh cannot eat Pita Fruit.",
+   "ja": "コウはピタの実を食べられない。"
+  },
+  {
+   "en": "Koh changed back into his regular clothes.",
+   "ja": "コウは元の服に着替えた。"
+  },
+  {
+   "en": "Koh changed into his swimsuit.",
+   "ja": "コウは水着に着替えた。"
+  },
+  {
+   "en": "Koh collapses!",
+   "ja": "コウは倒れた！"
+  },
+  {
+   "en": "Koh disarms the trap and gains 2 XP.",
+   "ja": "コウはワナを解除した。EXPを2獲得した。"
+  },
+  {
+   "en": "Koh disarms the trap.",
+   "ja": "コウはワナを解除した。"
+  },
+  {
+   "en": "Koh is wearing his swimsuit.",
+   "ja": "コウは水着を着ている。"
+  },
+  {
+   "en": "Koh rests in his bed.",
+   "ja": "コウはベッドで休んだ。"
+  },
+  {
+   "en": "Koh reveals a trap and gains 2 XP.",
+   "ja": "コウはワナを発見！！　EXPを2獲得した。"
+  },
+  {
+   "en": "Koh reveals a trap.",
+   "ja": "コウはワナを発見！！"
+  },
+  {
+   "en": "Koh steps on a trap ({0}).",
+   "ja": "コウはワナ（{0}）にかかった。"
+  },
+  {
+   "en": "Koh uses {0}.",
+   "ja": "コウは{0}を使った。"
+  },
+  {
+   "en": "Koh's House",
+   "ja": "コウの家"
+  },
+  {
+   "en": "Koh's element",
+   "ja": "コウの属性"
+  },
+  {
+   "en": "Koh's item storage",
+   "ja": "コウの金庫"
+  },
+  {
+   "en": "Koppe calls this dish his Special.",
+   "ja": "スペシャルなんて名前にしてるのだから、"
+  },
+  {
+   "en": "Kung Fu = increase evasion by 10%",
+   "ja": "カンフー ＝ 攻撃をかわす確率が10%上がる"
+  },
+  {
+   "en": "LEOSTAR",
+   "ja": "レオスター"
+  },
+  {
+   "en": "LOUIE",
+   "ja": "ルイー"
+  },
+  {
+   "en": "LV",
+   "ja": "LV"
+  },
+  {
+   "en": "LV ",
+   "ja": "LV "
+  },
+  {
+   "en": "Language",
+   "ja": "言語"
+  },
+  {
+   "en": "Lap {0}   {1}",
+   "ja": "{0}周目   {1}"
+  },
+  {
+   "en": "Lap {0}/{1}",
+   "ja": "{0}/{1}周"
+  },
+  {
+   "en": "Lap {0}/{1} · Place {2}/4",
+   "ja": "{0}/{1}周 · {2}/4位"
+  },
+  {
+   "en": "Later",
+   "ja": "あとで"
+  },
+  {
+   "en": "Launches an elemental shot forward.",
+   "ja": "前方に属性の弾を放つ。"
+  },
+  {
+   "en": "Leader: #{0} {1}",
+   "ja": "先頭：{0}番 {1}"
+  },
+  {
+   "en": "Leave",
+   "ja": "帰る"
+  },
+  {
+   "en": "Leave tower",
+   "ja": "塔を出る"
+  },
+  {
+   "en": "Left",
+   "ja": "左"
+  },
+  {
+   "en": "Left-handed controls",
+   "ja": "左利き用の配置"
+  },
+  {
+   "en": "Left/Right: character",
+   "ja": "左右：キャラクター"
+  },
+  {
+   "en": "Left/Right: tabs · {0}: character",
+   "ja": "左右：タブ · {0}：キャラクター"
+  },
+  {
+   "en": "Leostar",
+   "ja": "レオスター"
+  },
+  {
+   "en": "Less",
+   "ja": "少なめ"
+  },
+  {
+   "en": "Lets Koh summon a second familiar.",
+   "ja": "コウが使い魔を二匹出せるようになる。"
+  },
+  {
+   "en": "Lets the target move twice per turn for 20 turns.",
+   "ja": "20ターンの間、1ターンに2回動けるようになる。"
+  },
+  {
+   "en": "Level (1–99):",
+   "ja": "レベル（1～99）："
+  },
+  {
+   "en": "Level {0}!",
+   "ja": "レベル{0}！"
+  },
+  {
+   "en": "Librarian",
+   "ja": "司書"
+  },
+  {
+   "en": "Library",
+   "ja": "図書館"
+  },
+  {
+   "en": "Library construction requested",
+   "ja": "図書館の建設を依頼"
+  },
+  {
+   "en": "Lifeline",
+   "ja": "命綱"
+  },
+  {
+   "en": "Lifeline = increases regeneration to 3",
+   "ja": "命綱 ＝ HPの自然回復が3になる"
+  },
+  {
+   "en": "Lift",
+   "ja": "持ち上げる"
+  },
+  {
+   "en": "Little Bro Kim",
+   "ja": "キム弟"
+  },
+  {
+   "en": "Little Brother",
+   "ja": "オトウト"
+  },
+  {
+   "en": "Loading game resources…",
+   "ja": "ゲームのデータを読み込み中・・・"
+  },
+  {
+   "en": "Lock the aim",
+   "ja": "方向を決める"
+  },
+  {
+   "en": "Look how cute! It's so much bigger already!",
+   "ja": "見て、かわいいなぁ！もう、こんなに大きくなったよ！"
+  },
+  {
+   "en": "Look, Mom, I can do Vivian's dance!\nChoo choo choo!",
+   "ja": "見て、ママ！ビビアンの踊り、できるよ！\nちゅっちゅっちゅー！"
+  },
+  {
+   "en": "Louie",
+   "ja": "ルイー"
+  },
+  {
+   "en": "Low",
+   "ja": "少ない"
+  },
+  {
+   "en": "Low HP border",
+   "ja": "HPが少ない時の赤いふち"
+  },
+  {
+   "en": "Low resolution (point filter)",
+   "ja": "低解像度（ポイントフィルター）"
+  },
+  {
+   "en": "Lower values make touch controls more transparent.",
+   "ja": "小さくすると、タッチボタンが透明に近づきます。"
+  },
+  {
+   "en": "Lower values make vertex snapping more visible.",
+   "ja": "小さくすると、頂点スナップが目立ちます。"
+  },
+  {
+   "en": "Lowering ATK may not work",
+   "ja": "攻撃力低下を防ぐ"
+  },
+  {
+   "en": "Lowers the target’s level by 1.",
+   "ja": "相手のレベルを1下げる。"
+  },
+  {
+   "en": "Loyal Friend",
+   "ja": "忠実な友"
+  },
+  {
+   "en": "Lv. {0}",
+   "ja": "Lv. {0}"
+  },
+  {
+   "en": "MADILLON",
+   "ja": "マディロン"
+  },
+  {
+   "en": "METALBEE",
+   "ja": "メタルビー"
+  },
+  {
+   "en": "METURTLE",
+   "ja": "メタートル"
+  },
+  {
+   "en": "MISSURE",
+   "ja": "ミシュア"
+  },
+  {
+   "en": "MP Consumption Decreased",
+   "ja": "消費MP減少"
+  },
+  {
+   "en": "MP Increased",
+   "ja": "MP上昇"
+  },
+  {
+   "en": "Madillon",
+   "ja": "マディロン"
+  },
+  {
+   "en": "Magic Attack increased",
+   "ja": "魔法の威力上昇"
+  },
+  {
+   "en": "Magic Infusion",
+   "ja": "魔法強化"
+  },
+  {
+   "en": "Magic Infusion: I'll strengthen one spell for {0}G a level.\nA spell can't exceed the familiar's level. Which familiar?",
+   "ja": "魔法強化なんだな。1レベル{0}Gで、魔法を1つ強くするんだな。\n使い魔のレベルより上にはできないんだな。どの使い魔なのかな？"
+  },
+  {
+   "en": "Make some room in your bag first.",
+   "ja": "先に、持ち物を空けてきてくれよ。"
+  },
+  {
+   "en": "Make sure you're positive, make every effort, and live life happily and joyfully to the fullest.",
+   "ja": "元気を出して、努力して、楽しく、面白く生きなくっちゃ、"
+  },
+  {
+   "en": "Makes a familiar vanish and returns Koh to town. When thrown, only the target vanishes.",
+   "ja": "使い魔が消滅し、コウは街へ戻る。投げると、当たった相手だけが消える。"
+  },
+  {
+   "en": "Malicious beam bringing chaos for a while.",
+   "ja": "邪気の光で、しばらくの間混乱する。"
+  },
+  {
+   "en": "Man",
+   "ja": "男の人"
+  },
+  {
+   "en": "Mana Sap",
+   "ja": "魔力吸い"
+  },
+  {
+   "en": "Mana Sap = when Koh attacks an enemy, there is a 10% chance his active familiars recover 1 MP",
+   "ja": "魔力吸い ＝ コウの攻撃が敵に当たると10%の確率で、出ている使い魔のMPが1回復する"
+  },
+  {
+   "en": "Manoeva swapped places with a copy!",
+   "ja": "マネーバは分身と入れ替わった！"
+  },
+  {
+   "en": "Manual",
+   "ja": "説明書"
+  },
+  {
+   "en": "Map",
+   "ja": "地図"
+  },
+  {
+   "en": "Maximum ({0})",
+   "ja": "最大（{0}）"
+  },
+  {
+   "en": "May blind the target.",
+   "ja": "敵の目を見えなくすることがある。"
+  },
+  {
+   "en": "May confuse the target.",
+   "ja": "敵を混乱させることがある。"
+  },
+  {
+   "en": "May halve the target’s attack.",
+   "ja": "敵の攻撃力を半分にすることがある。"
+  },
+  {
+   "en": "May halve the target’s defense.",
+   "ja": "敵の防御力を半分にすることがある。"
+  },
+  {
+   "en": "May it keep you safe in the tower.",
+   "ja": "これが塔で、お前を守ってくれるじゃろう。"
+  },
+  {
+   "en": "May lower the target’s level by one.",
+   "ja": "敵のレベルを1下げることがある。"
+  },
+  {
+   "en": "May paralyze the target.",
+   "ja": "敵を金縛りにすることがある。"
+  },
+  {
+   "en": "May poison the target.",
+   "ja": "敵に毒を与えることがある。"
+  },
+  {
+   "en": "May put the target to sleep.",
+   "ja": "敵を眠らせることがある。"
+  },
+  {
+   "en": "May this house always shelter those who return to it.",
+   "ja": "この家が、帰って来る者を、いつまでも守ってくれますように。"
+  },
+  {
+   "en": "Maybe later",
+   "ja": "また今度"
+  },
+  {
+   "en": "Meek Wrath",
+   "ja": "弱者の怒り"
+  },
+  {
+   "en": "Meek Wrath = 30% de chance de envenenar o alvo",
+   "ja": "弱者の怒り ＝ 30%の確率で敵に毒を与える"
+  },
+  {
+   "en": "Mega Flash",
+   "ja": "メガフラッシュ"
+  },
+  {
+   "en": "Memoirs of the Knight\nIn my limited time in the tower, I managed to find many treasures and wonders.",
+   "ja": "騎士の回想録\n塔にいられた短い間に、多くの宝と不思議なものを見つけることができた。"
+  },
+  {
+   "en": "Metalbee",
+   "ja": "メタルビー"
+  },
+  {
+   "en": "Meturtle",
+   "ja": "メタートル"
+  },
+  {
+   "en": "Mia route complete",
+   "ja": "ミアの物語 完了"
+  },
+  {
+   "en": "Mia's Theme",
+   "ja": "ミアのテーマ"
+  },
+  {
+   "en": "Mia's glasses.",
+   "ja": "ミアのメガネだ。"
+  },
+  {
+   "en": "Mighty Wind Orb",
+   "ja": "烈風の玉"
+  },
+  {
+   "en": "Minimum brightness that receives bloom.",
+   "ja": "ブルームがかかる明るさの下限です。"
+  },
+  {
+   "en": "Missure",
+   "ja": "ミシュア"
+  },
+  {
+   "en": "Monster Racing",
+   "ja": "競魔"
+  },
+  {
+   "en": "Monster Shop",
+   "ja": "魔物屋"
+  },
+  {
+   "en": "Monster Shop - Master",
+   "ja": "魔物屋 - マスター"
+  },
+  {
+   "en": "Monster book",
+   "ja": "魔物図鑑"
+  },
+  {
+   "en": "Monster den",
+   "ja": "魔物の巣窟"
+  },
+  {
+   "en": "Monster hut",
+   "ja": "魔物小屋"
+  },
+  {
+   "en": "Monster hut - floor plan",
+   "ja": "魔物小屋 - 見取り図"
+  },
+  {
+   "en": "Monster spawn rate",
+   "ja": "魔物の出やすさ"
+  },
+  {
+   "en": "Monsters with a hidden spell can use it without a fusion.",
+   "ja": "隠れた魔法を持つ魔物が、融合しなくても使えるようになります。"
+  },
+  {
+   "en": "More",
+   "ja": "多め"
+  },
+  {
+   "en": "More bits preserve more color tones.",
+   "ja": "大きいほど、色の階調が残ります。"
+  },
+  {
+   "en": "More monsters",
+   "ja": "他の魔物"
+  },
+  {
+   "en": "Move",
+   "ja": "移動"
+  },
+  {
+   "en": "Move Down",
+   "ja": "下へ移動"
+  },
+  {
+   "en": "Move Left",
+   "ja": "左へ移動"
+  },
+  {
+   "en": "Move Right",
+   "ja": "右へ移動"
+  },
+  {
+   "en": "Move Up",
+   "ja": "上へ移動"
+  },
+  {
+   "en": "Move left or right and confirm your position",
+   "ja": "左右に動いて、投げる位置を決める"
+  },
+  {
+   "en": "Mr. {name}, when I’m with you, I get these feelings that I’ve never felt before.",
+   "ja": "{name}さんといると、今まで感じたことのない気持ちになるんですの。"
+  },
+  {
+   "en": "Mrs. Lin says that I have become a much better lady and that I have become much more modest.",
+   "ja": "リンおばさんに、前より、いいお嬢さんになったって言われたんよ。おしとやかになったって・・・"
+  },
+  {
+   "en": "Much still eludes me, but maybe you can. I believe in you.",
+   "ja": "私にはまだ分からないことが多いが、君なら解き明かせるかも知れない。君を信じている。"
+  },
+  {
+   "en": "Munch, munch.  Thanks.",
+   "ja": "もぐもぐ。ありがとう。"
+  },
+  {
+   "en": "Munch, munch.  This is good.",
+   "ja": "もぐもぐ。おいしいなぁ。"
+  },
+  {
+   "en": "Music Box added to your inventory.",
+   "ja": "オルゴールを持ち物に加えた。"
+  },
+  {
+   "en": "My friend Tonka here says you've helped everyone in town, so the only way to beat that is by helping you.",
+   "ja": "友達のトンカから聞いたぜ。お前、街のみんなを助けてるんだってな。それに勝つには、お前を助けるしかねえだろ。"
+  },
+  {
+   "en": "My mistake.",
+   "ja": "間違えた。"
+  },
+  {
+   "en": "My personality doesn’t allow me to stay still for long.",
+   "ja": "じっとしてるのは、性に合わないんだぜ。"
+  },
+  {
+   "en": "My record is {0} hits, yours is {1}.",
+   "ja": "俺の記録は{0}本、お前は{1}本だ。"
+  },
+  {
+   "en": "My record is {0} moles, yours is {1}.",
+   "ja": "俺の記録は{0}匹、お前は{1}匹だ。"
+  },
+  {
+   "en": "My record is {0} pins, yours is {1}.",
+   "ja": "俺の記録は{0}ピン、お前は{1}ピンだ。"
+  },
+  {
+   "en": "My son loves this character. As for me, I'm not much into superheroes.",
+   "ja": "うちの息子が、このキャラクターが大好きでね。私は、ヒーロー物はあんまり・・・。"
+  },
+  {
+   "en": "My stand-up partner ran away!",
+   "ja": "相方に逃げられてもうたんや！"
+  },
+  {
+   "en": "Name of the seed",
+   "ja": "シードの名前"
+  },
+  {
+   "en": "Name your familiar",
+   "ja": "使い魔に名前をつける"
+  },
+  {
+   "en": "Native",
+   "ja": "ネイティブ"
+  },
+  {
+   "en": "NcsDad",
+   "ja": "ニコの父"
+  },
+  {
+   "en": "Nenkojo Relina",
+   "ja": "ネンコジョレリーナ"
+  },
+  {
+   "en": "Never mind.",
+   "ja": "やっぱり、いいです。"
+  },
+  {
+   "en": "New Game",
+   "ja": "はじめから"
+  },
+  {
+   "en": "New lap record: {0}",
+   "ja": "1周の新記録：{0}"
+  },
+  {
+   "en": "New record!",
+   "ja": "新記録！"
+  },
+  {
+   "en": "Next",
+   "ja": "次へ"
+  },
+  {
+   "en": "Nico and Chero dispute",
+   "ja": "ニコとセロひきの言い争い"
+  },
+  {
+   "en": "Nico culture step",
+   "ja": "ニコ：文化の話"
+  },
+  {
+   "en": "Nico fountain thanks",
+   "ja": "ニコの噴水のお礼"
+  },
+  {
+   "en": "Nico morning event",
+   "ja": "ニコの朝のイベント"
+  },
+  {
+   "en": "Nico route complete",
+   "ja": "ニコの物語 完了"
+  },
+  {
+   "en": "Nico's Theme",
+   "ja": "ニコのテーマ"
+  },
+  {
+   "en": "No appropriate equipment.",
+   "ja": "合う装備品がありません。"
+  },
+  {
+   "en": "No familiar can receive this item.",
+   "ja": "このアイテムを受け取れる使い魔がいません。"
+  },
+  {
+   "en": "No images in this folder.",
+   "ja": "このフォルダに画像はありません。"
+  },
+  {
+   "en": "No limit on items brought in",
+   "ja": "持ち込み制限なし"
+  },
+  {
+   "en": "No more floors above you!",
+   "ja": "この上に、もう階はない！"
+  },
+  {
+   "en": "No need to hide!",
+   "ja": "隠すことないですわ！"
+  },
+  {
+   "en": "No prize.",
+   "ja": "はずれ。"
+  },
+  {
+   "en": "No projects are available.",
+   "ja": "建てられる物がありません。"
+  },
+  {
+   "en": "No reachable empty tile is available.",
+   "ja": "行ける場所に空きマスがありません。"
+  },
+  {
+   "en": "No reachable free tile is available for this item.",
+   "ja": "このアイテムを置ける空きマスがありません。"
+  },
+  {
+   "en": "No saved seeds yet.",
+   "ja": "保存したシードは、まだありません。"
+  },
+  {
+   "en": "No saves yet.",
+   "ja": "まだセーブがありません。"
+  },
+  {
+   "en": "No space for a Monster Den in this room.",
+   "ja": "この部屋には、魔物の巣窟を出す場所がありません。"
+  },
+  {
+   "en": "No spells",
+   "ja": "魔法なし"
+  },
+  {
+   "en": "No swords, shields or Trained Wands below +99.",
+   "ja": "+99未満の剣、盾、しこみ杖がありません。"
+  },
+  {
+   "en": "No traveling familiar",
+   "ja": "連れている使い魔はいません"
+  },
+  {
+   "en": "No way!  Your name is Dodo!",
+   "ja": "ちゃうやろ！お前の名前はド坊や！"
+  },
+  {
+   "en": "No, start the normal game",
+   "ja": "いいえ、普通に始める"
+  },
+  {
+   "en": "None",
+   "ja": "なし"
+  },
+  {
+   "en": "Normal",
+   "ja": "普通"
+  },
+  {
+   "en": "Normally you can take only 5 items and familiars into the tower. This removes the limit: take as many as your bag holds.",
+   "ja": "普通は、アイテムと使い魔を合わせて五つしか塔に持ち込めません。この制限を無くし、持てるだけ持ち込めるようにします。"
+  },
+  {
+   "en": "Northeast lot",
+   "ja": "北東の土地"
+  },
+  {
+   "en": "Northwest lot",
+   "ja": "北西の土地"
+  },
+  {
+   "en": "Not enough MP to scout.",
+   "ja": "偵察するには、MPが足りない。"
+  },
+  {
+   "en": "Not enough gold.",
+   "ja": "お金が足りません。"
+  },
+  {
+   "en": "Not now",
+   "ja": "今はいい"
+  },
+  {
+   "en": "Not now.",
+   "ja": "今はいいです。"
+  },
+  {
+   "en": "Nothing to use here.",
+   "ja": "ここには何もない。"
+  },
+  {
+   "en": "Notice",
+   "ja": "お知らせ"
+  },
+  {
+   "en": "Number of vertical pixels in the low resolution image.",
+   "ja": "低解像度の画像の、縦のピクセル数です。"
+  },
+  {
+   "en": "Nyuel charged!",
+   "ja": "ニュエルが突進した！"
+  },
+  {
+   "en": "Nyuel is preparing to charge!",
+   "ja": "ニュエルは、突進のかまえを取った！"
+  },
+  {
+   "en": "OK, I will teach you many things about the tower. Let's go.",
+   "ja": "よし、塔のこと、色々教えてあげるよ。行こう。"
+  },
+  {
+   "en": "Off",
+   "ja": "オフ"
+  },
+  {
+   "en": "Oh, Chappy!\nYou picked him up for me, didn't you?",
+   "ja": "あっ、チャッピィ！\n拾ってくれたのね？"
+  },
+  {
+   "en": "Oh, dear...",
+   "ja": "あらあら・・・。"
+  },
+  {
+   "en": "Oh, it’s you {name}.\nI’m still busy with the job you paid for.\nIt’ll be finished by the time you come back from the tower.",
+   "ja": "おぉ、{name}かい。\n金をもらった仕事が、まだ途中でな。\nお前が塔から帰ってくる頃には、出来上がってるぜ。"
+  },
+  {
+   "en": "Oh, right there, see?",
+   "ja": "あっ、ほら、あそこ。"
+  },
+  {
+   "en": "Oh, you’re awake. You are about to be reborn.",
+   "ja": "やあ、気が付いたかい？君は今から生まれ変わるんだよ。"
+  },
+  {
+   "en": "Oh, {name}, I'm so happy that you came.",
+   "ja": "あら、{name}くん。来てくれて嬉しいわ。"
+  },
+  {
+   "en": "Oh, {name}, you came.",
+   "ja": "あら、{name}くん。来てくれたのね。"
+  },
+  {
+   "en": "Okuchi Chuck",
+   "ja": "オクチチャック"
+  },
+  {
+   "en": "Old lady",
+   "ja": "おばあさん"
+  },
+  {
+   "en": "Old man",
+   "ja": "おじいさん"
+  },
+  {
+   "en": "On",
+   "ja": "オン"
+  },
+  {
+   "en": "On top of that, I hear you built that {0} recently.",
+   "ja": "しかも、最近出来た{0}は、あんたが建てたんだって？"
+  },
+  {
+   "en": "On your way! Enjoy!",
+   "ja": "さあ、行ってきな！がんばって！"
+  },
+  {
+   "en": "On-screen buttons",
+   "ja": "画面のボタン"
+  },
+  {
+   "en": "On-screen joystick",
+   "ja": "画面のスティック"
+  },
+  {
+   "en": "Only Troll types can equip this.",
+   "ja": "トロルタイプしか装備できない。"
+  },
+  {
+   "en": "Ooh, a bath is so relaxing.",
+   "ja": "ふぅ・・・お風呂って、いい気持ちだなぁ。"
+  },
+  {
+   "en": "Options",
+   "ja": "オプション"
+  },
+  {
+   "en": "Or else!",
+   "ja": "承知しないぞ！"
+  },
+  {
+   "en": "Orange",
+   "ja": "オレンジ"
+  },
+  {
+   "en": "Orange seed",
+   "ja": "オレンジ色の種"
+  },
+  {
+   "en": "Order the previous hut expansion first.",
+   "ja": "先に、前の魔物小屋の増築を頼んでください。"
+  },
+  {
+   "en": "Original PS1 pixels, smoothed with 8x8 supersampling.",
+   "ja": "PS1そのままのピクセル。8x8のスーパーサンプリングでなめらかにします。"
+  },
+  {
+   "en": "Overwrite",
+   "ja": "上書きする"
+  },
+  {
+   "en": "Overwrite this saved game?",
+   "ja": "このセーブデータに上書きしますか？"
+  },
+  {
+   "en": "PS1 affine texture warp",
+   "ja": "PS1のテクスチャゆがみ"
+  },
+  {
+   "en": "PS1 color quantization",
+   "ja": "PS1の色数"
+  },
+  {
+   "en": "PS1 vertex snapping",
+   "ja": "PS1の頂点スナップ"
+  },
+  {
+   "en": "PSN",
+   "ja": "毒"
+  },
+  {
+   "en": "Paralysis-proof",
+   "ja": "金縛り防止"
+  },
+  {
+   "en": "Particles",
+   "ja": "パーティクル"
+  },
+  {
+   "en": "Paste",
+   "ja": "貼り付け"
+  },
+  {
+   "en": "Patty route complete",
+   "ja": "パティの物語 完了"
+  },
+  {
+   "en": "Patty's Theme",
+   "ja": "パティのテーマ"
+  },
+  {
+   "en": "Penicilin",
+   "ja": "ペニシリン"
+  },
+  {
+   "en": "Penicillin= immune to poison",
+   "ja": "ペニシリン ＝ 毒を受けなくなる"
+  },
+  {
+   "en": "Physical attackers take damage.",
+   "ja": "直接攻撃してきた敵がダメージを受ける。"
+  },
+  {
+   "en": "Pick one herb from today's harvest.",
+   "ja": "今日とれた薬草から、一つ選んでくれ。"
+  },
+  {
+   "en": "Pick up",
+   "ja": "拾う"
+  },
+  {
+   "en": "Pick up that sword. Open the inventory with [{0}] and equip it before you fight.",
+   "ja": "その剣を拾いなよ。[{0}] で持ち物を開いて、戦う前に装備するんだ。"
+  },
+  {
+   "en": "Pick up the ball",
+   "ja": "ボールを拾う"
+  },
+  {
+   "en": "Pick up the living ball. Move left or right to choose where to bowl. Confirm when the black line points where you want the ball to go, then confirm again to set the spin. Each of the eight layouts gives you one roll.",
+   "ja": "生きたボールを拾います。左右に動いて投げる位置を選び、黒い線が投げたい方向を向いたら決定します。もう一度決定すると回転が決まります。8つの配置で、1回ずつ投げます。"
+  },
+  {
+   "en": "Pita Fruit obtained.",
+   "ja": "ピタの実を手にいれた。"
+  },
+  {
+   "en": "Pixel Art Preset",
+   "ja": "ドット絵プリセット"
+  },
+  {
+   "en": "Pixel height",
+   "ja": "縦のピクセル数"
+  },
+  {
+   "en": "Place",
+   "ja": "置く"
+  },
+  {
+   "en": "Place ",
+   "ja": "置く："
+  },
+  {
+   "en": "Place a bet first.",
+   "ja": "先に、賭けてください。"
+  },
+  {
+   "en": "Place movement on the right and actions on the left.",
+   "ja": "移動を右、行動を左に置きます。"
+  },
+  {
+   "en": "Place the egg in the monster hut to hatch it.",
+   "ja": "タマゴを魔物小屋に置くと、かえすことができる。"
+  },
+  {
+   "en": "Play again",
+   "ja": "もう一度"
+  },
+  {
+   "en": "Play with a seed?",
+   "ja": "シードを使って遊びますか？"
+  },
+  {
+   "en": "Playroom",
+   "ja": "遊技場"
+  },
+  {
+   "en": "Please get up.\n......",
+   "ja": "起きてくださいですぅ。\n・・・・・・"
+  },
+  {
+   "en": "Please make room in your bag first.",
+   "ja": "先に、持ち物を空けてくださいな。"
+  },
+  {
+   "en": "Poison Fangs",
+   "ja": "毒の牙"
+  },
+  {
+   "en": "Poison Spores",
+   "ja": "毒胞子"
+  },
+  {
+   "en": "Poison-proof",
+   "ja": "毒防止"
+  },
+  {
+   "en": "Pool medal requested",
+   "ja": "プールのメダルを頼まれた"
+  },
+  {
+   "en": "Pool restored",
+   "ja": "プール復活"
+  },
+  {
+   "en": "Portable Elevator",
+   "ja": "携帯昇行機"
+  },
+  {
+   "en": "Portrait Gallery",
+   "ja": "キャラクター図鑑"
+  },
+  {
+   "en": "Portraits",
+   "ja": "肖像"
+  },
+  {
+   "en": "Position",
+   "ja": "整列"
+  },
+  {
+   "en": "Post-processing",
+   "ja": "画面効果"
+  },
+  {
+   "en": "Prefer magic",
+   "ja": "魔法で援護しろ"
+  },
+  {
+   "en": "Preserves this familiar’s form in its next fusion.",
+   "ja": "次の融合で、この使い魔の姿が変わらなくなる。"
+  },
+  {
+   "en": "Press {0} to confirm and {1} to cancel. {2} lets you attack whatever is in front of you. You can hold a direction to try pushing a monster, but be careful: it may fight back!",
+   "ja": "{0}で決定、{1}でキャンセルじゃ。{2}で前にいる相手を攻撃できる。方向を入れ続ければ魔物を押すこともできるが、反撃されるかも知れんぞ！"
+  },
+  {
+   "en": "Press {0} to jump, press {1} for dash, press Directional button to move, and press {2} to attack.",
+   "ja": "{0}でジャンプ、{1}でダッシュ、方向キーで移動、{2}で攻撃です。"
+  },
+  {
+   "en": "Press {0} to lift items and even lighter monsters. While holding an item, {1} throws it and {0} puts it back on the ground. Hold {2} to face any direction without moving.\n\nPress {3} to pass your turn. This lets monsters approach so you can attack them. Or just rest for a while. Ho ho ho!",
+   "ja": "{0}で物や、軽い魔物を持ち上げられる。持っている時は{1}で投げ、{0}で下に置くのじゃ。{2}を押している間は、動かずに向きだけ変えられるぞ。\n\n{3}でターンを飛ばせる。魔物が近づくのを待って攻撃するもよし、少し休むもよし。ふぉっふぉっふぉっ！"
+  },
+  {
+   "en": "Pretty cool guy, you really can’t judge someone from their appearance.",
+   "ja": "なかなかの男じゃないか。人は見かけによらないな。"
+  },
+  {
+   "en": "Prevents MP costs for 30 turns.",
+   "ja": "30ターンの間、MPが減らなくなる。"
+  },
+  {
+   "en": "Prevents poisoning.",
+   "ja": "毒を受けなくなる。"
+  },
+  {
+   "en": "Previous",
+   "ja": "前へ"
+  },
+  {
+   "en": "Prison",
+   "ja": "金縛り"
+  },
+  {
+   "en": "Prize {0}G",
+   "ja": "当たり {0}G"
+  },
+  {
+   "en": "Protect Selfi! Defeat the Pulunpa.",
+   "ja": "セルフィを守れ！プルンパを倒そう。"
+  },
+  {
+   "en": "Protects Koh from damage for 8 turns.",
+   "ja": "8ターンの間、コウをダメージから守る。"
+  },
+  {
+   "en": "Protects against fire.",
+   "ja": "火から身を守る。"
+  },
+  {
+   "en": "Protects against water.",
+   "ja": "水から身を守る。"
+  },
+  {
+   "en": "Protects against wind.",
+   "ja": "風から身を守る。"
+  },
+  {
+   "en": "Psych Up",
+   "ja": "気合い"
+  },
+  {
+   "en": "Pulse the screen border red below 25% HP.",
+   "ja": "HPが25%より少ないと、画面のふちが赤く光ります。"
+  },
+  {
+   "en": "Pulunpa used Fierce Roar!",
+   "ja": "プルンパの猛烈な吠え声！"
+  },
+  {
+   "en": "Purchase cancelled.",
+   "ja": "買うのをやめました。"
+  },
+  {
+   "en": "Purchases",
+   "ja": "買った物"
+  },
+  {
+   "en": "Pure Heart",
+   "ja": "清らかな心"
+  },
+  {
+   "en": "Purple",
+   "ja": "紫"
+  },
+  {
+   "en": "Put down or throw what you are holding before using the elevator.",
+   "ja": "昇行機に乗る前に、持っている物を置くか投げるかしてください。"
+  },
+  {
+   "en": "Put down the item you are holding.",
+   "ja": "持っている物を下に置いてください。"
+  },
+  {
+   "en": "Put down what you are holding before saving.",
+   "ja": "セーブする前に、持っている物を下に置いてください。"
+  },
+  {
+   "en": "Put down what you are holding before warming an egg.",
+   "ja": "タマゴを温める前に、持っている物を下に置いてください。"
+  },
+  {
+   "en": "Put down what you are holding first.",
+   "ja": "先に、持っている物を下に置いてください。"
+  },
+  {
+   "en": "Put down what you’re holding first.",
+   "ja": "まず、持っている物を下に置いてください。"
+  },
+  {
+   "en": "Quest variables [Numpad 6]",
+   "ja": "イベント変数 [Numpad 6]"
+  },
+  {
+   "en": "Quick",
+   "ja": "倍速"
+  },
+  {
+   "en": "Quick Step",
+   "ja": "クイックステップ"
+  },
+  {
+   "en": "R...Really?",
+   "ja": "えっ・・・本当？"
+  },
+  {
+   "en": "RECORD {0}",
+   "ja": "記録 {0}"
+  },
+  {
+   "en": "Race Course",
+   "ja": "競魔場"
+  },
+  {
+   "en": "Race attendant",
+   "ja": "レースの係員"
+  },
+  {
+   "en": "Race results",
+   "ja": "レースの結果"
+  },
+  {
+   "en": "Race track construction requested",
+   "ja": "競魔場の建設を依頼"
+  },
+  {
+   "en": "Rage",
+   "ja": "レイジ"
+  },
+  {
+   "en": "Raise the charges of {0} from {1} to {2} for {3} G?",
+   "ja": "{0}の使用回数を{1}から{2}に増やしますか？　{3}G"
+  },
+  {
+   "en": "Raise {0}'s {1} from LV {2} to LV {3} for {4} G?",
+   "ja": "{0}の{1}をLV {2}からLV {3}に上げますか？　{4}G"
+  },
+  {
+   "en": "Raises ATK by 1. Permanent for familiars, until returning to town for Koh.",
+   "ja": "攻撃力が1上がる。使い魔はずっと、コウは街へ戻るまで。"
+  },
+  {
+   "en": "Raises Agility by 1. Permanent for familiars, until returning to town for Koh.",
+   "ja": "すばやさが1上がる。使い魔はずっと、コウは街へ戻るまで。"
+  },
+  {
+   "en": "Raises DEF by 1. Permanent for familiars, until returning to town for Koh.",
+   "ja": "防御力が1上がる。使い魔はずっと、コウは街へ戻るまで。"
+  },
+  {
+   "en": "Raises HP regeneration to 3.",
+   "ja": "HPの自然回復が3になる。"
+  },
+  {
+   "en": "Raises Luck by 1.",
+   "ja": "運が1上がる。"
+  },
+  {
+   "en": "Raises every enemy on this floor by 1 level.",
+   "ja": "この階の敵全てのレベルを1上げる。"
+  },
+  {
+   "en": "Raises the attack of the caster and its group by the spell's level for {0} turns.",
+   "ja": "{0}ターンの間、自分と仲間の攻撃力が魔法のレベル分上がる。"
+  },
+  {
+   "en": "Raises the defense of the caster and its group by the spell's level for {0} turns.",
+   "ja": "{0}ターンの間、自分と仲間の防御力が魔法のレベル分上がる。"
+  },
+  {
+   "en": "Raises the target’s level by 1.",
+   "ja": "相手のレベルを1上げる。"
+  },
+  {
+   "en": "Random",
+   "ja": "ランダム"
+  },
+  {
+   "en": "Randomize eggs",
+   "ja": "タマゴをランダムにする"
+  },
+  {
+   "en": "Randomize enemy monsters",
+   "ja": "敵の魔物をランダムにする"
+  },
+  {
+   "en": "Randomize monster spells",
+   "ja": "魔物の魔法をランダムにする"
+  },
+  {
+   "en": "Randomize starting items",
+   "ja": "最初のアイテムをランダムにする"
+  },
+  {
+   "en": "Randomizes the monsters found in eggs on each floor, except the Pulunpa egg of the tutorial floor. An egg may hold a Kewne.",
+   "ja": "それぞれの階のタマゴの中身をランダムにします（説明の階のプルンパのタマゴを除く）。キューンが生まれることもあります。"
+  },
+  {
+   "en": "Randomizes which enemies appear on which floors, except Barongs and the tutorial floor. Monsters that can heal themselves do not appear before the 6th floor, and major threats not before the 4th. Levels follow the floor and how dangerous the monster is.",
+   "ja": "どの階にどの敵が出るかをランダムにします（バロンと説明の階を除く）。自分を回復できる魔物は6階から、特に危険な魔物は4階から出ます。レベルは、階と魔物の危険さで決まります。"
+  },
+  {
+   "en": "Read the sacred book",
+   "ja": "聖なる本を読む"
+  },
+  {
+   "en": "Reader",
+   "ja": "読書客"
+  },
+  {
+   "en": "Ready… {0}",
+   "ja": "用意・・・ {0}"
+  },
+  {
+   "en": "Rearm",
+   "ja": "ワナを戻す"
+  },
+  {
+   "en": "Rearm this trap?",
+   "ja": "このワナを戻しますか？"
+  },
+  {
+   "en": "Received {0}!",
+   "ja": "{0}をもらった！"
+  },
+  {
+   "en": "Recovers weakened attack.",
+   "ja": "下げられた攻撃力を回復する。"
+  },
+  {
+   "en": "Red",
+   "ja": "赤"
+  },
+  {
+   "en": "Red Sand can temper swords, the Trained Wand and the Archmage Wand.",
+   "ja": "研錬の赤い砂で鍛えられるのは、剣としこみ杖、大魔導師の杖だけだ。"
+  },
+  {
+   "en": "Red collar",
+   "ja": "赤い首輪"
+  },
+  {
+   "en": "Red collar: {0}",
+   "ja": "赤い首輪：{0}"
+  },
+  {
+   "en": "Red: Koh  Yellow: exit  Purple: storage slot",
+   "ja": "赤：コウ  黄色：出口  紫：使い魔の場所"
+  },
+  {
+   "en": "Redesigned",
+   "ja": "リデザイン"
+  },
+  {
+   "en": "Redesigned Portraits",
+   "ja": "リデザインの肖像"
+  },
+  {
+   "en": "Redrawn high-definition art and new music.",
+   "ja": "新しく描いたHD画像と新しい音楽。"
+  },
+  {
+   "en": "Reduces damage from Fire attacks. DEF 5.",
+   "ja": "火の攻撃のダメージを減らす盾。防御力 5"
+  },
+  {
+   "en": "Reduces damage from Water attacks. DEF 5.",
+   "ja": "水の攻撃のダメージを減らす盾。防御力 5"
+  },
+  {
+   "en": "Reduces damage from Wind attacks. DEF 5.",
+   "ja": "風の攻撃のダメージを減らす盾。防御力 5"
+  },
+  {
+   "en": "Reduces damage taken by 10%.",
+   "ja": "受けるダメージが10%減る。"
+  },
+  {
+   "en": "Reduces the number of color tones.",
+   "ja": "色の数を減らします。"
+  },
+  {
+   "en": "Reduces the target’s MP to zero.",
+   "ja": "相手のMPを0にする。"
+  },
+  {
+   "en": "Reduces the target’s attack by 1.",
+   "ja": "相手の攻撃力を1下げる。"
+  },
+  {
+   "en": "Reduces the target’s defense by 1.",
+   "ja": "相手の防御力を1下げる。"
+  },
+  {
+   "en": "Reflects spells of all elements.",
+   "ja": "全ての属性の魔法を反射する。"
+  },
+  {
+   "en": "Reflects water spells.",
+   "ja": "水属性の魔法を反射する。"
+  },
+  {
+   "en": "Reflects wind spells.",
+   "ja": "風属性の魔法を反射する。"
+  },
+  {
+   "en": "Release, then press a button (10s). Esc cancels.",
+   "ja": "一度離してから、ボタンを押してください（10秒）。Escで中止。"
+  },
+  {
+   "en": "Remove",
+   "ja": "部屋の改装"
+  },
+  {
+   "en": "Remove blue collar",
+   "ja": "青い首輪をはずす"
+  },
+  {
+   "en": "Remove red collar",
+   "ja": "赤い首輪をはずす"
+  },
+  {
+   "en": "Rename",
+   "ja": "名前を変える"
+  },
+  {
+   "en": "Renders at lower resolution with sharp pixels.",
+   "ja": "低い解像度で、ピクセルをくっきり表示します。"
+  },
+  {
+   "en": "Renovate the hospital",
+   "ja": "病院の改築"
+  },
+  {
+   "en": "Renovate the temple",
+   "ja": "お寺の改築"
+  },
+  {
+   "en": "Repeat",
+   "ja": "もう一度"
+  },
+  {
+   "en": "Replace save {0}?",
+   "ja": "セーブ{0}と入れ替えますか？"
+  },
+  {
+   "en": "Reproduces the PS1 texture distortion.",
+   "ja": "PS1のテクスチャのゆがみを再現します。"
+  },
+  {
+   "en": "Reset",
+   "ja": "元に戻す"
+  },
+  {
+   "en": "Reset to preset",
+   "ja": "プリセットに戻す"
+  },
+  {
+   "en": "Resize the touch buttons and their spacing.",
+   "ja": "タッチボタンの大きさと間隔を変えます。"
+  },
+  {
+   "en": "Restore this device",
+   "ja": "この機器を元に戻す"
+  },
+  {
+   "en": "Restores 150 HP.",
+   "ja": "HPを150回復する。"
+  },
+  {
+   "en": "Restores 1–4 HP to Koh on a successful hit. ATK 1.",
+   "ja": "攻撃が当たるとコウのHPが1～4回復する杖。攻撃力 1"
+  },
+  {
+   "en": "Restores 32 to 39 HP.",
+   "ja": "HPを32～39回復する。"
+  },
+  {
+   "en": "Restores 32 to 39 HP. At full HP, raises maximum HP by 1. Koh loses the bonus when he returns to town.",
+   "ja": "HPを32～39回復する。HPが満タンなら最大HPが1増える。増えた分は、街へ戻ると無くなる。"
+  },
+  {
+   "en": "Restores HP to the target or caster.",
+   "ja": "対象、または自分のHPを回復する。"
+  },
+  {
+   "en": "Restores a large amount of HP.",
+   "ja": "HPを大きく回復する。"
+  },
+  {
+   "en": "Restores monster MP, or permanently adds 1 MP if full.",
+   "ja": "魔物のMPを回復する。満タンなら、最大MPがずっと1増える。"
+  },
+  {
+   "en": "Restores more monster MP, or permanently adds 1 MP if full.",
+   "ja": "魔物のMPを多く回復する。満タンなら、最大MPがずっと1増える。"
+  },
+  {
+   "en": "Restores up to 200 HP.",
+   "ja": "HPを200まで回復する。"
+  },
+  {
+   "en": "Restores weakened defense.",
+   "ja": "下げられた防御力を回復する。"
+  },
+  {
+   "en": "Result: {0}",
+   "ja": "結果：{0}"
+  },
+  {
+   "en": "Resulting stats",
+   "ja": "融合後の能力"
+  },
+  {
+   "en": "Results",
+   "ja": "結果"
+  },
+  {
+   "en": "Retry download",
+   "ja": "もう一度ダウンロードする"
+  },
+  {
+   "en": "Return",
+   "ja": "戻る"
+  },
+  {
+   "en": "Return the familiar to the hut?",
+   "ja": "使い魔を小屋へ帰しますか？"
+  },
+  {
+   "en": "Return to the lobby",
+   "ja": "受付に戻る"
+  },
+  {
+   "en": "Return to title screen",
+   "ja": "タイトル画面に戻る"
+  },
+  {
+   "en": "Return to title screen?",
+   "ja": "タイトル画面に戻りますか？"
+  },
+  {
+   "en": "Returns Koh to town.",
+   "ja": "コウを街へ戻す。"
+  },
+  {
+   "en": "Reveal the full floor map, enemies, elevator, items, and traps.",
+   "ja": "フロア全体の地図、敵、昇行機、アイテム、ワナが見えるようになる。"
+  },
+  {
+   "en": "Reveals and reactivates all traps on this floor.",
+   "ja": "この階のワナを全て見つけ、また作動するようにする。"
+  },
+  {
+   "en": "Reversal",
+   "ja": "天地逆転"
+  },
+  {
+   "en": "Revert Form",
+   "ja": "元の姿に戻る"
+  },
+  {
+   "en": "Revives a fainted familiar with half of its maximum HP.",
+   "ja": "気絶した使い魔を、最大HPの半分で蘇らせる。"
+  },
+  {
+   "en": "Ride the slide",
+   "ja": "すべり台をすべる"
+  },
+  {
+   "en": "Right",
+   "ja": "右"
+  },
+  {
+   "en": "Right!? But at the same time, the people of this city don’t have the luxury to be as elegant.",
+   "ja": "でもさ、この街の人達に、そんな優雅な余裕はないんだよ。"
+  },
+  {
+   "en": "Risk Management",
+   "ja": "危機管理"
+  },
+  {
+   "en": "Risk Management = taking damage gives gold equal to the floor number",
+   "ja": "危機管理 ＝ ダメージを受けると、階の数と同じGを得る"
+  },
+  {
+   "en": "Rock",
+   "ja": "いわ"
+  },
+  {
+   "en": "Rocket Punch",
+   "ja": "ロケットパンチ"
+  },
+  {
+   "en": "Rotate camera left",
+   "ja": "カメラを左に回す"
+  },
+  {
+   "en": "Rotate camera right",
+   "ja": "カメラを右に回す"
+  },
+  {
+   "en": "Round orb",
+   "ja": "丸い玉"
+  },
+  {
+   "en": "Rowan: Thanks very much. You’ve made the right decision.",
+   "ja": "ローワン：ありがとうございます。いい買い物をしましたね。"
+  },
+  {
+   "en": "Rowan: That’ll be {0} G.",
+   "ja": "ローワン：{0}Gになります。"
+  },
+  {
+   "en": "Rowan: You don’t have enough money.",
+   "ja": "ローワン：お金が足りないよ。"
+  },
+  {
+   "en": "Run",
+   "ja": "走る"
+  },
+  {
+   "en": "Running Boss",
+   "ja": "ランニングボス"
+  },
+  {
+   "en": "Rust",
+   "ja": "錆び"
+  },
+  {
+   "en": "Rustproof",
+   "ja": "錆び防止"
+  },
+  {
+   "en": "Rustproof diamond shield. DEF 7.",
+   "ja": "錆びないダイヤの盾。防御力 7"
+  },
+  {
+   "en": "Rustproof leather shield. DEF 1. Increases evasion.",
+   "ja": "錆びない皮の盾。攻撃をかわしやすくなる。防御力 1"
+  },
+  {
+   "en": "Rustproof wooden shield. DEF 2.",
+   "ja": "錆びない木の盾。防御力 2"
+  },
+  {
+   "en": "Rustproof. Has a 30% chance to reflect monster spells. DEF 3.",
+   "ja": "錆びない。30%の確率で魔物の魔法を跳ね返す。防御力 3"
+  },
+  {
+   "en": "Rusty Sword",
+   "ja": "錆びた剣"
+  },
+  {
+   "en": "Rusty Sword + Leather Shield = Meek Wrath",
+   "ja": "錆びた剣 ＋ 皮の盾 ＝ 弱者の怒り"
+  },
+  {
+   "en": "SCORE  {0}",
+   "ja": "スコア  {0}"
+  },
+  {
+   "en": "SFX",
+   "ja": "効果音"
+  },
+  {
+   "en": "Salaban",
+   "ja": "サラバン"
+  },
+  {
+   "en": "Salal",
+   "ja": "サラール"
+  },
+  {
+   "en": "Salaman",
+   "ja": "サラマンダ"
+  },
+  {
+   "en": "Saturation",
+   "ja": "彩度"
+  },
+  {
+   "en": "Save",
+   "ja": "セーブ"
+  },
+  {
+   "en": "Save [{0}]",
+   "ja": "セーブ [{0}]"
+  },
+  {
+   "en": "Save before going up?",
+   "ja": "上がる前にセーブしますか？"
+  },
+  {
+   "en": "Save exported.",
+   "ja": "セーブを書き出しました。"
+  },
+  {
+   "en": "Save game",
+   "ja": "ゲームをセーブする"
+  },
+  {
+   "en": "Saved in slot {0}.",
+   "ja": "スロット{0}にセーブしました。"
+  },
+  {
+   "en": "Saved seeds",
+   "ja": "保存したシード"
+  },
+  {
+   "en": "Saves {0}",
+   "ja": "セーブ {0}"
+  },
+  {
+   "en": "Say something!",
+   "ja": "なんか言えっ！"
+  },
+  {
+   "en": "Score {0}  ·  Best {1}  ·  {2}/30",
+   "ja": "スコア {0}  ·  最高 {1}  ·  {2}/30"
+  },
+  {
+   "en": "Score {0}.  Record {1}.",
+   "ja": "スコア {0}。  記録 {1}。"
+  },
+  {
+   "en": "Score: {0}\nMissed: {1}",
+   "ja": "スコア： {0}\nミス： {1}"
+  },
+  {
+   "en": "Scout (16 MP)",
+   "ja": "偵察（16 MP）"
+  },
+  {
+   "en": "Scrolls",
+   "ja": "掛け軸"
+  },
+  {
+   "en": "Seal",
+   "ja": "封呪"
+  },
+  {
+   "en": "Seal Magic",
+   "ja": "魔法封じ"
+  },
+  {
+   "en": "Seal Wand + Demon Hunter Shield = Witcher",
+   "ja": "封印の杖 ＋ 悪魔狩りの盾 ＝ ウィッチャー"
+  },
+  {
+   "en": "Second tower 100F boss defeated",
+   "ja": "第二の塔 100Fのボス撃破"
+  },
+  {
+   "en": "Second tower 10F boss defeated",
+   "ja": "第二の塔 10Fのボス撃破"
+  },
+  {
+   "en": "Second tower 20F boss defeated",
+   "ja": "第二の塔 20Fのボス撃破"
+  },
+  {
+   "en": "Second tower 30F boss defeated",
+   "ja": "第二の塔 30Fのボス撃破"
+  },
+  {
+   "en": "Second tower 40F boss defeated",
+   "ja": "第二の塔 40Fのボス撃破"
+  },
+  {
+   "en": "Second tower 50F boss defeated",
+   "ja": "第二の塔 50Fのボス撃破"
+  },
+  {
+   "en": "Second tower 60F boss defeated",
+   "ja": "第二の塔 60Fのボス撃破"
+  },
+  {
+   "en": "Second tower 80F boss defeated",
+   "ja": "第二の塔 80Fのボス撃破"
+  },
+  {
+   "en": "Second tower starts open",
+   "ja": "第二の塔に最初から入れる"
+  },
+  {
+   "en": "Second tower, floor {0}",
+   "ja": "第二の塔 {0}階"
+  },
+  {
+   "en": "Seed code",
+   "ja": "シードのコード"
+  },
+  {
+   "en": "Seeded tower",
+   "ja": "塔をシードで決める"
+  },
+  {
+   "en": "Select",
+   "ja": "選ぶ"
+  },
+  {
+   "en": "Select an egg to buy.",
+   "ja": "買うタマゴを選んでください。"
+  },
+  {
+   "en": "Select an item to move it between the bag and storage.",
+   "ja": "アイテムを選ぶと、持ち物と金庫の間で移動します。"
+  },
+  {
+   "en": "Select food in Items, then choose Give to familiar. How much MP it restores depends on the food and the monster.",
+   "ja": "「アイテム」で食べ物を選んで、「使い魔に与える」を選ぶんだ。MPがどれだけ回復するかは、食べ物と魔物で変わるよ。"
+  },
+  {
+   "en": "Self-Destruct",
+   "ja": "自爆"
+  },
+  {
+   "en": "Selfi gave the egg",
+   "ja": "セルフィがタマゴをくれた"
+  },
+  {
+   "en": "Selfi made it out safely.",
+   "ja": "セルフィは無事に逃げた。"
+  },
+  {
+   "en": "Selfi route complete",
+   "ja": "セルフィの物語 完了"
+  },
+  {
+   "en": "Selfi's Theme",
+   "ja": "セルフィのテーマ"
+  },
+  {
+   "en": "Sell",
+   "ja": "売る"
+  },
+  {
+   "en": "Sell Items",
+   "ja": "アイテムを売る"
+  },
+  {
+   "en": "Send this code to other players: choosing New Game and typing it starts the game with these rules.",
+   "ja": "このコードを他の人に教えましょう。「はじめから」を選んで入力すると、同じルールで始められます。"
+  },
+  {
+   "en": "Sends an elemental wave forward.",
+   "ja": "前方に属性の波を放つ。"
+  },
+  {
+   "en": "Separates color channels near screen edges.",
+   "ja": "画面のはしで色をずらします。"
+  },
+  {
+   "en": "Seraphim Sword/Trained Wand + Mirror Shield = Hero's Resolve",
+   "ja": "父の剣／しこみ杖 ＋ 鏡の盾 ＝ 勇者の決意"
+  },
+  {
+   "en": "Set the distance at which objects remain sharp.",
+   "ja": "ピントの合う距離を決めます。"
+  },
+  {
+   "en": "Set the spin and bowl",
+   "ja": "回転を決めて投げる"
+  },
+  {
+   "en": "Sets the game's appearance and music to the PSX version or recreated versions.",
+   "ja": "見た目と音楽を、PS版か新しく作った物から選びます。"
+  },
+  {
+   "en": "Settings",
+   "ja": "設定"
+  },
+  {
+   "en": "She’s No. {0}, {1}.",
+   "ja": "{0}番の、{1}だよ。"
+  },
+  {
+   "en": "Shift the image between green and magenta.",
+   "ja": "緑っぽく、または赤紫っぽくします。"
+  },
+  {
+   "en": "Shift the image towards cool blue or warm orange.",
+   "ja": "青っぽく、またはオレンジっぽくします。"
+  },
+  {
+   "en": "Shin's Octopus Dumplings",
+   "ja": "シンのたこ焼き屋"
+  },
+  {
+   "en": "Shin's Octopus Dumplings: 100G.",
+   "ja": "シンのたこ焼き、100Gだよ。"
+  },
+  {
+   "en": "Shocker",
+   "ja": "ショッカー"
+  },
+  {
+   "en": "Show action buttons independently of the movement joystick.",
+   "ja": "移動スティックとは別に、行動ボタンを表示します。"
+  },
+  {
+   "en": "Show the movement joystick independently of the other touch buttons.",
+   "ja": "他のタッチボタンとは別に、移動スティックを表示します。"
+  },
+  {
+   "en": "Skip [{0}]",
+   "ja": "飛ばす [{0}]"
+  },
+  {
+   "en": "Slam",
+   "ja": "落下物"
+  },
+  {
+   "en": "Sleep",
+   "ja": "眠り"
+  },
+  {
+   "en": "Sleep-proof",
+   "ja": "眠り防止"
+  },
+  {
+   "en": "Slicing wind hits every enemy in sight within {0} tiles. Power {1}.",
+   "ja": "切り裂く風が、{0}マス以内の見える敵全てに当たる。威力 {1}。"
+  },
+  {
+   "en": "Slot {0}",
+   "ja": "スロット {0}"
+  },
+  {
+   "en": "Slow",
+   "ja": "半速"
+  },
+  {
+   "en": "Smooths jagged edges at native resolution.",
+   "ja": "ネイティブ解像度で、ギザギザをなめらかにします。"
+  },
+  {
+   "en": "Snap resolution",
+   "ja": "スナップの解像度"
+  },
+  {
+   "en": "Snaps geometry to a coarse grid for the PS1 look.",
+   "ja": "PS1の様に、頂点を粗い格子に合わせます。"
+  },
+  {
+   "en": "So you will be {0}. Is that okay?",
+   "ja": "{0}だね。それでいいかい？"
+  },
+  {
+   "en": "So, {0} wins and {1} losses for you.",
+   "ja": "これで{0}勝{1}敗だな。"
+  },
+  {
+   "en": "Some HD art failed to load.",
+   "ja": "HD画像の一部を読み込めませんでした。"
+  },
+  {
+   "en": "Someone was peeking through the window. I was so surprised that I... my Chappy... Oh, my stuffed toy.\nI threw him up.",
+   "ja": "誰かが、窓からのぞいてたの。びっくりして、私・・・チャッピィを・・・、ぬいぐるみを投げちゃったの。"
+  },
+  {
+   "en": "Something seems to be keeping the elevator from working.",
+   "ja": "何かが、昇行機の動きを止めているようだ。"
+  },
+  {
+   "en": "Sort",
+   "ja": "ソート"
+  },
+  {
+   "en": "Sound effect volume.",
+   "ja": "効果音の大きさ。"
+  },
+  {
+   "en": "Southeast lot, below the bar",
+   "ja": "南東の土地（酒場の下）"
+  },
+  {
+   "en": "Southeast lot, right of the bar",
+   "ja": "南東の土地（酒場の右）"
+  },
+  {
+   "en": "Southwest lot",
+   "ja": "南西の土地"
+  },
+  {
+   "en": "Space",
+   "ja": "空白"
+  },
+  {
+   "en": "Spatial sound",
+   "ja": "立体音響"
+  },
+  {
+   "en": "Spawn / Enter",
+   "ja": "出す / Enter"
+  },
+  {
+   "en": "Spawn Barong-only items",
+   "ja": "バロン専用アイテムが出る"
+  },
+  {
+   "en": "Spawn inactive trap [Num 2]",
+   "ja": "作動していないワナを置く [Num 2]"
+  },
+  {
+   "en": "Spawn item [Numpad 0]",
+   "ja": "アイテムを出す [Numpad 0]"
+  },
+  {
+   "en": "Spawn monster [Num 4]",
+   "ja": "魔物を出す [Num 4]"
+  },
+  {
+   "en": "Spawn new spell orbs",
+   "ja": "新しい魔法の玉が出る"
+  },
+  {
+   "en": "Spawn portable elevators",
+   "ja": "携帯昇行機が出る"
+  },
+  {
+   "en": "Spectator",
+   "ja": "観客"
+  },
+  {
+   "en": "Spell-proof",
+   "ja": "封呪防止"
+  },
+  {
+   "en": "Spells: none",
+   "ja": "魔法：なし"
+  },
+  {
+   "en": "Spells: {0}",
+   "ja": "魔法：{0}"
+  },
+  {
+   "en": "Spike Shield",
+   "ja": "トゲの盾"
+  },
+  {
+   "en": "Spin",
+   "ja": "回す"
+  },
+  {
+   "en": "Stand-up comedy is so much fun!\nI can't wait for it to start.",
+   "ja": "マンザイって、すっごく面白いよな！\n早く始まらないかなぁ。"
+  },
+  {
+   "en": "Start a new game?",
+   "ja": "新しいゲームを始めますか？"
+  },
+  {
+   "en": "Start by helping Wookie at the pool. The Water Medal was stolen by a Picket said to hide on floor 25.",
+   "ja": "まず、プールのウォッタを助けてやってくれ。水のメダルが、25階に隠れるスーベニアに盗まれたそうじゃ。"
+  },
+  {
+   "en": "Start new game",
+   "ja": "始める"
+  },
+  {
+   "en": "Start with the Blue Collar",
+   "ja": "青い首輪を持って始める"
+  },
+  {
+   "en": "Start with the Blue Collar, which lets a second familiar fight beside you.",
+   "ja": "青い首輪を持って始めます。二匹目の使い魔も一緒に戦えます。"
+  },
+  {
+   "en": "Starting gold",
+   "ja": "最初の所持金"
+  },
+  {
+   "en": "Starting items",
+   "ja": "最初のアイテム"
+  },
+  {
+   "en": "Starting monster",
+   "ja": "最初の使い魔"
+  },
+  {
+   "en": "Starting monster's element",
+   "ja": "最初の使い魔の属性"
+  },
+  {
+   "en": "Starting type",
+   "ja": "最初の属性"
+  },
+  {
+   "en": "Stay",
+   "ja": "その場で待て"
+  },
+  {
+   "en": "Stealing-proof",
+   "ja": "盗み防止"
+  },
+  {
+   "en": "Steel Resolve",
+   "ja": "鋼の意志"
+  },
+  {
+   "en": "Steel Resolve = 10% chance of taking only 1 damage from physical hits",
+   "ja": "鋼の意志 ＝ 10%の確率で、直接攻撃のダメージが1になる"
+  },
+  {
+   "en": "Steel Sword + Steel Shield = Steel Resolve",
+   "ja": "ハガネの剣 ＋ ハガネの盾 ＝ 鋼の意志"
+  },
+  {
+   "en": "Stench",
+   "ja": "悪臭"
+  },
+  {
+   "en": "Stick",
+   "ja": "スティック"
+  },
+  {
+   "en": "Stop",
+   "ja": "やめる"
+  },
+  {
+   "en": "Stop playing?",
+   "ja": "やめますか？"
+  },
+  {
+   "en": "Storage",
+   "ja": "金庫"
+  },
+  {
+   "en": "Store",
+   "ja": "預ける"
+  },
+  {
+   "en": "Store ",
+   "ja": "預ける："
+  },
+  {
+   "en": "Store traveling familiar",
+   "ja": "連れている使い魔を預ける"
+  },
+  {
+   "en": "Stored {0}.",
+   "ja": "{0}を金庫にしまった。"
+  },
+  {
+   "en": "Storm Seed",
+   "ja": "嵐の種"
+  },
+  {
+   "en": "Strength Increased",
+   "ja": "力上昇"
+  },
+  {
+   "en": "Strike! Next frame",
+   "ja": "ストライク！次のフレームへ"
+  },
+  {
+   "en": "Stuffed Deer",
+   "ja": "鹿の剥製"
+  },
+  {
+   "en": "Summon both familiars first.",
+   "ja": "先に、二匹の使い魔を出してください。"
+  },
+  {
+   "en": "Summon: {0}",
+   "ja": "出す：{0}"
+  },
+  {
+   "en": "Summons a Salamander that moves up to twice per turn and fights for 30 turns.",
+   "ja": "サラマンダーを召喚する。1ターンに2回まで動き、30ターン戦う。"
+  },
+  {
+   "en": "Super-sticky goo slows {0} down!",
+   "ja": "ねばねばの粘液で{0}の動きが遅くなった！"
+  },
+  {
+   "en": "Surface",
+   "ja": "浮き上がる"
+  },
+  {
+   "en": "Survival mode",
+   "ja": "サバイバルモード"
+  },
+  {
+   "en": "Survives fusion",
+   "ja": "融合で姿が残る"
+  },
+  {
+   "en": "Swimmer",
+   "ja": "泳いでいる人"
+  },
+  {
+   "en": "Swimming Pool",
+   "ja": "プール"
+  },
+  {
+   "en": "Swimwear sprites could not be loaded.",
+   "ja": "水着の画像を読み込めませんでした。"
+  },
+  {
+   "en": "Switch device",
+   "ja": "機器を切り替える"
+  },
+  {
+   "en": "Switch x{0} · Bet {1} G",
+   "ja": "x{0}のスイッチ · 賭け {1}G"
+  },
+  {
+   "en": "T-shirt seller",
+   "ja": "Tシャツ屋"
+  },
+  {
+   "en": "TAMER",
+   "ja": "魔物使い"
+  },
+  {
+   "en": "TI-WU",
+   "ja": "ティーウー"
+  },
+  {
+   "en": "Take",
+   "ja": "連れて行く"
+  },
+  {
+   "en": "Take egg back",
+   "ja": "タマゴを持って行く"
+  },
+  {
+   "en": "Take good care of it.",
+   "ja": "大事にしてくれよ。"
+  },
+  {
+   "en": "Takes 30% less magic damage. DEF 3.",
+   "ja": "魔法のダメージを30%減らす盾。防御力 3"
+  },
+  {
+   "en": "Takes you one floor up. Thrown at a monster, it makes the monster vanish.",
+   "ja": "1つ上の階へ行く。魔物に投げると、その魔物は消える。"
+  },
+  {
+   "en": "Taking damage grants gold equal to the floor number.",
+   "ja": "ダメージを受けると、階の数と同じGを得る。"
+  },
+  {
+   "en": "Takopoo batting center",
+   "ja": "タコプー・バッティングセンター"
+  },
+  {
+   "en": "Talents:",
+   "ja": "特性："
+  },
+  {
+   "en": "Talents: ",
+   "ja": "特性："
+  },
+  {
+   "en": "Talk back",
+   "ja": "突っ込む"
+  },
+  {
+   "en": "Talk to Jorda about the temple.",
+   "ja": "お寺のことを、ヨダ和尚と話してください。"
+  },
+  {
+   "en": "Talk to Wookie at the pool. Once he asks for the Water Medal, a blue Picket will be waiting on floor 25.",
+   "ja": "プールのウォッタと話すのじゃ。水のメダルを頼まれたら、25階で青いスーベニアが待っておるぞ。"
+  },
+  {
+   "en": "Talk to the resident who requested this project.",
+   "ja": "依頼した人と話してください。"
+  },
+  {
+   "en": "Tavern quest complete",
+   "ja": "酒場のイベント完了"
+  },
+  {
+   "en": "Teleports all familiars on this floor to your room.",
+   "ja": "この階の使い魔全てを、自分の部屋に呼び寄せる。"
+  },
+  {
+   "en": "Temper",
+   "ja": "鍛える"
+  },
+  {
+   "en": "Temper {0} to {1} for {2} G?",
+   "ja": "{0}を{1}に鍛えますか？　{2}G"
+  },
+  {
+   "en": "Temper: +1, up to +99. Cost: resulting level × 100 G.",
+   "ja": "鍛える：+1ずつ、最大+99。料金は、鍛えた後の強さ×100G。"
+  },
+  {
+   "en": "Temperature",
+   "ja": "色温度"
+  },
+  {
+   "en": "Temple",
+   "ja": "お寺"
+  },
+  {
+   "en": "Terraform",
+   "ja": "大地変動"
+  },
+  {
+   "en": "Terraform = before attack damage is calculated, raise Koh’s tile by one level if the enemy is at or below his height",
+   "ja": "大地変動 ＝ 敵がコウと同じか低い場所にいると、攻撃の前にコウのマスが1段上がる"
+  },
+  {
+   "en": "Test invulnerability OFF",
+   "ja": "テスト無敵 オフ"
+  },
+  {
+   "en": "Test invulnerability ON",
+   "ja": "テスト無敵 オン"
+  },
+  {
+   "en": "Thank you very much!\n{0} will be set up at Koh's house.",
+   "ja": "おおきに！\n{0}は、コウの家に置いとくわな。"
+  },
+  {
+   "en": "Thank you very much, we love\nyou!",
+   "ja": "ありがとうございましたーっ！"
+  },
+  {
+   "en": "Thank you very much, we love you!",
+   "ja": "ありがとうございましたーっ！"
+  },
+  {
+   "en": "Thank you very much, {name}.\nNow I need to go to the store to buy\nsome furniture.",
+   "ja": "ありがとうよ、{name}。\nさて、家具でも買いに行くかの。"
+  },
+  {
+   "en": "Thank you! With Snowman's help, I'll have three herbs for you to choose from.",
+   "ja": "ありがとう！サスカッチのおかげで、これからは三つの薬草から選べるよ。"
+  },
+  {
+   "en": "Thank you, {name}.\nWe will get a big harvest this year for sure.",
+   "ja": "ありがとう、{name}。\nこれで、今年は豊作だよ。"
+  },
+  {
+   "en": "Thank you. Enjoy the dumplings!",
+   "ja": "まいどあり！おいしく食べてくれよ！"
+  },
+  {
+   "en": "Thanks to you, this clinic finally has the equipment it needs. Now I can properly care for the people of Monsbaya.",
+   "ja": "お前のおかげで、診療所にやっと必要な設備がそろった。これで、モンスバイアのみんなをちゃんと診てやれる。"
+  },
+  {
+   "en": "Thanks! After your next Tower trip, I'll share my harvest with you.",
+   "ja": "ありがとよ！次に塔から帰ってきたら、とれた薬草を分けてやるよ。"
+  },
+  {
+   "en": "That equipment can no longer be tempered.",
+   "ja": "その装備は、もう鍛えることができない。"
+  },
+  {
+   "en": "That item cannot be given to a familiar.",
+   "ja": "それは使い魔に与えることができない。"
+  },
+  {
+   "en": "That item has no supported effect here.",
+   "ja": "ここでは、使っても効果がない。"
+  },
+  {
+   "en": "That lot is occupied. Choose another lot.",
+   "ja": "その土地は使われています。他の土地を選んでください。"
+  },
+  {
+   "en": "That monster is too heavy to lift.",
+   "ja": "重くて持てなかった。"
+  },
+  {
+   "en": "That orb can no longer be charged.",
+   "ja": "その玉は、もう使用回数を増やせない。"
+  },
+  {
+   "en": "That's a lot, but you can review anything you forget in the menu. Would you like to change the controls now?",
+   "ja": "長くなったが、忘れたことはメニューでいつでも見られるぞ。今、操作を変えておくかの？"
+  },
+  {
+   "en": "That’s a monster egg. You can warm it here or hatch it at home.",
+   "ja": "それは魔物のタマゴだよ。ここで温めてもいいし、家でかえすこともできるよ。"
+  },
+  {
+   "en": "The Advanced Healing, Water Burst and Mighty Wind orbs can be found in the tower and work like their spells.",
+   "ja": "大回復の玉、激流の玉、烈風の玉が塔で見つかるようになります。効果は、それぞれの魔法と同じです。"
+  },
+  {
+   "en": "The Archmage Wand casts {0} (Lv. {1})!",
+   "ja": "大魔導師の杖が{0}（LV {1}）を唱えた！"
+  },
+  {
+   "en": "The Monster Tower lies beyond this gate.",
+   "ja": "この門の向こうに、魔物の塔がある。"
+  },
+  {
+   "en": "The Nyuel racing model is unavailable.",
+   "ja": "レース用のニュエルのモデルが使えません。"
+  },
+  {
+   "en": "The Tower has swallowed too much history. Will you hear about the work I want to do?",
+   "ja": "塔は、多くの歴史を飲み込みすぎた。わしのやりたい仕事の話を聞いてくれるかの？"
+  },
+  {
+   "en": "The Tower still has many secrets. A library will help us understand them.",
+   "ja": "塔には、まだ多くの謎がある。図書館があれば、謎を解く助けになるじゃろう。"
+  },
+  {
+   "en": "The Water Medal belongs to Wookie. Recover it from the Picket on floor 25, then return it to the pool.",
+   "ja": "水のメダルはウォッタの物じゃ。25階のスーベニアから取り戻して、プールに返してやってくれ。"
+  },
+  {
+   "en": "The best defense is attack. ATK 3. DEF 3.",
+   "ja": "攻撃は最大の防御。攻撃力 3　防御力 3"
+  },
+  {
+   "en": "The blacksmith sells every sword, shield and spell orb from the start.",
+   "ja": "武器屋が、最初から全ての剣、盾、魔法の玉を売ります。"
+  },
+  {
+   "en": "The bottom of the slide is blocked.",
+   "ja": "すべり台の下がふさがっている。"
+  },
+  {
+   "en": "The comb of this Niwawa bird apparently grows fairly quickly.",
+   "ja": "毎朝伸びるトサカの部分を、"
+  },
+  {
+   "en": "The crystal is charging",
+   "ja": "水晶が力をためている"
+  },
+  {
+   "en": "The dancing is great, but I\ncan't wait to hear the stand-up\ncomedy.",
+   "ja": "踊りもいいけど、早くマンザイが見たいなぁ。"
+  },
+  {
+   "en": "The door is locked.",
+   "ja": "ドアには鍵がかかっている。"
+  },
+  {
+   "en": "The duel with Ghosh begins.",
+   "ja": "ゴーシュとの決闘が始まった。"
+  },
+  {
+   "en": "The egg is ready. Warm it again with an empty tile beside Koh.",
+   "ja": "タマゴは十分温まった。コウの隣が空いている所で、もう一度温めよう。"
+  },
+  {
+   "en": "The element of your starting familiar. Atypical draws one of the two elements that are not native to it.",
+   "ja": "最初の使い魔の属性です。「珍しい属性」は、元の属性でない二つのどちらかになります。"
+  },
+  {
+   "en": "The elevator is working again!",
+   "ja": "昇行機が、また動くようになった！"
+  },
+  {
+   "en": "The elevator leaves the tower behind. You are back in town.",
+   "ja": "昇行機は塔を離れた。街へ戻ってきた。"
+  },
+  {
+   "en": "The evolved form of Agoil. Uses hypnosis to put its enemy to sleep.",
+   "ja": "アゴイルが進化した姿。催眠術で敵を眠らせる。"
+  },
+  {
+   "en": "The evolved form of Gundagal. Attacks with demonic flames.",
+   "ja": "ガンダガルが進化した姿。悪魔の炎で攻撃する。"
+  },
+  {
+   "en": "The evolved form of Hootkun. Uses its evil eyes to steal the life of a nearby enemy.",
+   "ja": "フートクンが進化した姿。邪眼で、近くの敵の命を奪う。"
+  },
+  {
+   "en": "The evolved form of Madillon. Bashes into enemy with its heavily armored body.",
+   "ja": "マディロンが進化した姿。よろいの様な体で体当たりする。"
+  },
+  {
+   "en": "The familiar could not place the obstacle.",
+   "ja": "使い魔は、障害物を置けなかった。"
+  },
+  {
+   "en": "The familiar could not use that ability.",
+   "ja": "使い魔は、その能力を使えなかった。"
+  },
+  {
+   "en": "The familiar has no appetite and refuses it.",
+   "ja": "使い魔は拒食症の影響で、食べられなかった。"
+  },
+  {
+   "en": "The familiar is out of MP.",
+   "ja": "使い魔の魔力が尽きた。"
+  },
+  {
+   "en": "The familiar refuses another Leva Fruit.",
+   "ja": "使い魔は、もうレヴァの実を食べようとしない。"
+  },
+  {
+   "en": "The familiar returned to the monster hut.",
+   "ja": "使い魔は魔物小屋へ戻った。"
+  },
+  {
+   "en": "The familiar that joins you at the tower gate.",
+   "ja": "塔の門で仲間になる使い魔です。"
+  },
+  {
+   "en": "The first floor becomes a large room full of useful items: choose there what to carry for the whole run. Nothing lies on the ground on the floors above, so the other item options have no effect.",
+   "ja": "1階が、役に立つアイテムでいっぱいの大部屋になります。最後まで使う物を、そこで選びます。上の階には何も落ちていないので、他のアイテムの設定は効きません。"
+  },
+  {
+   "en": "The floor is collapsing!",
+   "ja": "部屋が崩れ始めた！"
+  },
+  {
+   "en": "The food here is the best in Monsbaiya.",
+   "ja": "ここの料理は、モンスバイアで一番だ。"
+  },
+  {
+   "en": "The food's great and Patty's got a great personality.",
+   "ja": "料理は旨いし、パティは性格がいいし。"
+  },
+  {
+   "en": "The glance drove {0} crazy!",
+   "ja": "{0}は、にらまれて混乱した！"
+  },
+  {
+   "en": "The golden scales heal {0} HP of {1}.",
+   "ja": "黄金の鱗粉で、{1}のHPが{0}回復した。"
+  },
+  {
+   "en": "The hex was enveloped in a malicious light.",
+   "ja": "そのマスは、邪悪な光に包まれた。"
+  },
+  {
+   "en": "The hex was enveloped in the Holy Beam.",
+   "ja": "そのマスは、聖なる光に包まれた。"
+  },
+  {
+   "en": "The item storage is full.",
+   "ja": "金庫がいっぱいです。"
+  },
+  {
+   "en": "The items of the tutorial floor become a random weapon, shield, spell orb and egg, plus the usual medicinal herb. The egg may hold a Kewne.",
+   "ja": "説明の階のアイテムが、ランダムな武器、盾、魔法の玉、タマゴと、いつもの薬草になります。タマゴからキューンが生まれることもあります。"
+  },
+  {
+   "en": "The layout, first monsters, traps and items of each floor come from the seed, the floor and how many times you entered the tower.",
+   "ja": "それぞれの階の形、最初の魔物、ワナ、アイテムが、シードと階と、塔に入った回数で決まります。"
+  },
+  {
+   "en": "The list is full: delete a saved seed first. The code still works.",
+   "ja": "リストがいっぱいです。先に、保存したシードを消してください。コードは使えます。"
+  },
+  {
+   "en": "The meat and onions are cooked with this sauce until they soak up the taste.",
+   "ja": "肉とネギに程よく味が染み込んでいる。"
+  },
+  {
+   "en": "The monster hut is full.",
+   "ja": "魔物小屋がいっぱいです。"
+  },
+  {
+   "en": "The monster resists your lift.",
+   "ja": "魔物は、持ち上げられるのを嫌がった。"
+  },
+  {
+   "en": "The monsters of this floor are now of Fire!",
+   "ja": "この階の魔物が、火属性になった！"
+  },
+  {
+   "en": "The monsters of this floor are now of Water!",
+   "ja": "この階の魔物が、水属性になった！"
+  },
+  {
+   "en": "The monsters of this floor are now of Wind!",
+   "ja": "この階の魔物が、風属性になった！"
+  },
+  {
+   "en": "The original PlayStation graphics and music.",
+   "ja": "プレイステーション版の画像と音楽。"
+  },
+  {
+   "en": "The other familiar will be absorbed.",
+   "ja": "もう一匹の使い魔は吸収されます。"
+  },
+  {
+   "en": "The plans are with Tonka. Eight thousand gold will give Monsbaiya the library it deserves.",
+   "ja": "図面はトンカに渡してある。8,000Gあれば、モンスバイアにふさわしい図書館ができるぞ。"
+  },
+  {
+   "en": "The pool is open again. That is proof that Monsbaiya can change when people work together.",
+   "ja": "プールが、また開いたな。皆で力を合わせれば、モンスバイアは変われるという証じゃ。"
+  },
+  {
+   "en": "The post-processing shader is unavailable.",
+   "ja": "画面効果のシェーダーが使えません。"
+  },
+  {
+   "en": "The properties of this equipment are unknown.",
+   "ja": "この装備は、識別前でよく分からない。"
+  },
+  {
+   "en": "The return magic is activated.",
+   "ja": "帰還の魔法陣が描かれた。"
+  },
+  {
+   "en": "The roulette is speeding up…",
+   "ja": "ルーレットが速くなっていく・・・"
+  },
+  {
+   "en": "The second tower can be entered without defeating Beldo.",
+   "ja": "ベルドを倒さなくても、第二の塔に入れます。"
+  },
+  {
+   "en": "The spell had no effect on {0}.",
+   "ja": "{0}には、効果が無かった。"
+  },
+  {
+   "en": "The stinger paralyzed {0}!",
+   "ja": "{0}は、針で金縛りになった！"
+  },
+  {
+   "en": "The target acts only once every two turns for 20 turns.",
+   "ja": "20ターンの間、2ターンに1回しか行動できなくなる。"
+  },
+  {
+   "en": "The tower is shaking!",
+   "ja": "地震だ！！"
+  },
+  {
+   "en": "The unit won't budge.",
+   "ja": "びくともしない。"
+  },
+  {
+   "en": "The vine lets go of {0}.",
+   "ja": "つるが{0}を放した。"
+  },
+  {
+   "en": "The windmills are working thanks to you. If it's not too much to ask, could you also help Roost? He helps provide food for all of Monsbaya.",
+   "ja": "おかげで風車が動いているよ。もしよかったら、ルーストも手伝ってやってくれないか？モンスバイアのみんなの食べ物を作っている奴なんだ。"
+  },
+  {
+   "en": "Theater construction requested",
+   "ja": "演芸場の建設を依頼"
+  },
+  {
+   "en": "Theatre",
+   "ja": "演芸場"
+  },
+  {
+   "en": "Then get out of here.",
+   "ja": "じゃあ、出て行け。"
+  },
+  {
+   "en": "Then we're partners! What should I answer to?",
+   "ja": "じゃあ、相棒だ！オイラのことは、なんて呼んでくれる？"
+  },
+  {
+   "en": "There are no free lots large enough for this project.",
+   "ja": "これを建てられる広さの空き地がありません。"
+  },
+  {
+   "en": "There are no magic orbs with fewer than 99 charges in the bag.",
+   "ja": "持ち物に、使用回数が99未満の魔法の玉はありません。"
+  },
+  {
+   "en": "There are no other familiars in the hut.",
+   "ja": "小屋に、他の使い魔はいません。"
+  },
+  {
+   "en": "There are no unidentified items in the bag.",
+   "ja": "持ち物に、識別前のアイテムはありません。"
+  },
+  {
+   "en": "There are three specialized weapons this monster’s good with.",
+   "ja": "専用の武器は3種類あるから1匹で3度おいしい魔物だよな。"
+  },
+  {
+   "en": "There are two types of people, those who make an effort to reach their dreams, and those who sit back and dream about their dreams.",
+   "ja": "人間には二種類いるんだぜ。夢に向かって頑張る奴と、夢を見てるだけの奴だ。"
+  },
+  {
+   "en": "There is no free tile to put it down.",
+   "ja": "下に置ける空きマスがない。"
+  },
+  {
+   "en": "There is no room beneath the Troll to drop its equipment.",
+   "ja": "トロルの下に、装備を置く場所がない。"
+  },
+  {
+   "en": "There is no room for Kewne in your bag or in the monster hut.",
+   "ja": "持ち物にも魔物小屋にも、キューンが入る場所がない。"
+  },
+  {
+   "en": "There is no room for the egg to hatch.",
+   "ja": "タマゴをかえす場所がない。"
+  },
+  {
+   "en": "There is no room for the recycled item.",
+   "ja": "吐き出した物を置く場所がない。"
+  },
+  {
+   "en": "There is no room in your inventory.",
+   "ja": "持ち物がいっぱいです。"
+  },
+  {
+   "en": "There is no room to drop the item.",
+   "ja": "アイテムを置ける場所がない。"
+  },
+  {
+   "en": "There is no room to put the pot down.",
+   "ja": "ツボを置く場所がない。"
+  },
+  {
+   "en": "There is no room to summon your familiar.",
+   "ja": "使い魔を出す場所がありません。"
+  },
+  {
+   "en": "There is nothing to revert.",
+   "ja": "元に戻す物がない。"
+  },
+  {
+   "en": "There. The curse is gone. No charge, my boy.",
+   "ja": "ほれ。呪いは解けたぞ。金はいらんよ。"
+  },
+  {
+   "en": "There’s this clever monster called a Troll, who can handle a number of weapons simultaneously.",
+   "ja": "トロルって利口なやつでよ、武器を持ちかえるんだよ。"
+  },
+  {
+   "en": "These familiars cannot fuse.",
+   "ja": "この使い魔達は融合できません。"
+  },
+  {
+   "en": "They left the money behind!",
+   "ja": "お金を置いて行ったぞ！"
+  },
+  {
+   "en": "They’re probably real cute.",
+   "ja": "きっとかわいいやつなんだろうな。"
+  },
+  {
+   "en": "This bath is so relaxing.",
+   "ja": "このお風呂、いい気持ちだなぁ。"
+  },
+  {
+   "en": "This code is incomplete, mistyped or from a newer version.",
+   "ja": "コードが足りないか、間違っているか、新しいバージョンの物です。"
+  },
+  {
+   "en": "This egg's species cannot hatch here.",
+   "ja": "このタマゴは、ここではかえせない。"
+  },
+  {
+   "en": "This equipment is already at +99.",
+   "ja": "この装備は、もう+99だ。"
+  },
+  {
+   "en": "This game's seed",
+   "ja": "このゲームのシード"
+  },
+  {
+   "en": "This is a very rare egg, and you'll make better use of it than I would.",
+   "ja": "とても珍しいタマゴだ。俺が持ってるより、お前の方がうまく使えるだろう。"
+  },
+  {
+   "en": "This is almost as fun as a Konami game!",
+   "ja": "これ、コナミのゲームと同じくらい面白い！"
+  },
+  {
+   "en": "This is exciting.",
+   "ja": "わくわくするわ。"
+  },
+  {
+   "en": "This is not where you talk\nbackkkkk!",
+   "ja": "そこは突っ込むとこちゃうーっ！"
+  },
+  {
+   "en": "This makes the breaded coating light and crispy, and will bring out the true taste of",
+   "ja": "そのため衣はふっくら軽くサクサクとして、"
+  },
+  {
+   "en": "This project is unavailable in this build.",
+   "ja": "この建物は、今は建てられません。"
+  },
+  {
+   "en": "This replaces automatic progress. Numbered saves are kept.",
+   "ja": "自動セーブは上書きされます。番号のついたセーブは残ります。"
+  },
+  {
+   "en": "This restaurant prepares four different batches of vinegared rice, each used for a different",
+   "ja": "この店の寿司はネタにあわせて、"
+  },
+  {
+   "en": "This shop is very important to the city. When we get hurt in the tower, we can always count on Barry to start over stronger.",
+   "ja": "この店は、街にとってとても大事なんだ。塔でやられても、バリーのおかげで、もっと強くなってやり直せるからな。"
+  },
+  {
+   "en": "This town brings back so many good memories. I have photos of everyone. Would you like to see them?",
+   "ja": "この街には、いい思い出がたくさんあるんだ。みんなの写真を持ってるんだけど、見るかい？"
+  },
+  {
+   "en": "Three bonks! The show is over.",
+   "ja": "どつかれ3回！舞台はおしまい。"
+  },
+  {
+   "en": "Threshold",
+   "ja": "しきい値"
+  },
+  {
+   "en": "Throw Meat",
+   "ja": "肉を投げる"
+  },
+  {
+   "en": "Ti-Wu",
+   "ja": "ティーウー"
+  },
+  {
+   "en": "Ticket Clerk",
+   "ja": "切符売り場"
+  },
+  {
+   "en": "Tickets: {0} · {1} G",
+   "ja": "券：{0}枚 · {1}G"
+  },
+  {
+   "en": "Time passes, and the monsters grow stronger.",
+   "ja": "時間がたち、魔物達が強くなった。"
+  },
+  {
+   "en": "Time {0}",
+   "ja": "時間 {0}"
+  },
+  {
+   "en": "Tint",
+   "ja": "色合い"
+  },
+  {
+   "en": "To move left or right, press {0} or {1}.",
+   "ja": "左右に動くには、{0}か{1}じゃ。"
+  },
+  {
+   "en": "Too many belongings in the bag",
+   "ja": "持ち物の数が多すぎる"
+  },
+  {
+   "en": "Took {0}.",
+   "ja": "{0}を取り出した。"
+  },
+  {
+   "en": "Touch button opacity",
+   "ja": "タッチボタンの濃さ"
+  },
+  {
+   "en": "Touch button size",
+   "ja": "タッチボタンの大きさ"
+  },
+  {
+   "en": "Tower 2, {0}F",
+   "ja": "第二の塔 {0}F"
+  },
+  {
+   "en": "Tower Finale",
+   "ja": "塔の終曲"
+  },
+  {
+   "en": "Tower I",
+   "ja": "塔 I"
+  },
+  {
+   "en": "Tower II",
+   "ja": "塔 II"
+  },
+  {
+   "en": "Tower III",
+   "ja": "塔 III"
+  },
+  {
+   "en": "Tower IV",
+   "ja": "塔 IV"
+  },
+  {
+   "en": "Tower V",
+   "ja": "塔 V"
+  },
+  {
+   "en": "Tower VI",
+   "ja": "塔 VI"
+  },
+  {
+   "en": "Tower VII",
+   "ja": "塔 VII"
+  },
+  {
+   "en": "Tower VIII",
+   "ja": "塔 VIII"
+  },
+  {
+   "en": "Tower gate: east. Return safely to bank your salvage.",
+   "ja": "塔の門は東。無事に戻れば、塔の宝が自分の物になる。"
+  },
+  {
+   "en": "Tower resources could not load. Try again.",
+   "ja": "塔のデータを読み込めませんでした。もう一度お試しください。"
+  },
+  {
+   "en": "Tower tile relief and soft edges",
+   "ja": "塔の床の立体感とふち"
+  },
+  {
+   "en": "Tower {0}F  →  Continue at {1}F",
+   "ja": "塔 {0}F  →  {1}Fから続ける"
+  },
+  {
+   "en": "Town",
+   "ja": "街"
+  },
+  {
+   "en": "Town (Monsbaiya)",
+   "ja": "街（モンスバイア）"
+  },
+  {
+   "en": "Town Theme",
+   "ja": "街のテーマ"
+  },
+  {
+   "en": "Townsman",
+   "ja": "街の男の人"
+  },
+  {
+   "en": "Townswoman",
+   "ja": "街の女の人"
+  },
+  {
+   "en": "Traits: {0}",
+   "ja": "特性：{0}"
+  },
+  {
+   "en": "Trap spawn rate",
+   "ja": "ワナの出やすさ"
+  },
+  {
+   "en": "Traveling with Koh:",
+   "ja": "コウが連れている使い魔："
+  },
+  {
+   "en": "Traveling with Koh: ",
+   "ja": "コウが連れている使い魔："
+  },
+  {
+   "en": "Try to collect tower items when stepping onto them.",
+   "ja": "塔で、アイテムのマスに乗ると自動で拾います。"
+  },
+  {
+   "en": "Tumna",
+   "ja": "トゥムナ"
+  },
+  {
+   "en": "Turns a monster into an identified egg. An evolved monster gives the egg of its earlier form.",
+   "ja": "魔物を、識別されたタマゴに戻す。進化した魔物は、進化前の姿のタマゴになる。"
+  },
+  {
+   "en": "Turns the target into a frog for 20 turns. The target cannot attack or cast spells, and its shield stops working.",
+   "ja": "20ターンの間、相手をカエルにする。攻撃も魔法もできず、盾の効果も無くなる。"
+  },
+  {
+   "en": "Type a code you received. It is saved in your list to use later.",
+   "ja": "もらったコードを入力します。リストに残るので、あとで使えます。"
+  },
+  {
+   "en": "UNIGON",
+   "ja": "ユニゴン"
+  },
+  {
+   "en": "Ultimate",
+   "ja": "究極"
+  },
+  {
+   "en": "Unbrainwashable",
+   "ja": "洗脳防止"
+  },
+  {
+   "en": "Underneath its tough scales, its meat is soaked with oil and water to help it get across",
+   "ja": "固い甲羅の下には、"
+  },
+  {
+   "en": "Unequip",
+   "ja": "はずす"
+  },
+  {
+   "en": "Unidentified shield",
+   "ja": "識別前の盾"
+  },
+  {
+   "en": "Unidentified sword",
+   "ja": "識別前の剣"
+  },
+  {
+   "en": "Unidentified wand",
+   "ja": "識別前の杖"
+  },
+  {
+   "en": "Unigon",
+   "ja": "ユニゴン"
+  },
+  {
+   "en": "Unknown item ({0}:{1})",
+   "ja": "謎のアイテム（{0}:{1}）"
+  },
+  {
+   "en": "Unknown species",
+   "ja": "謎の種族"
+  },
+  {
+   "en": "Unsaved progress may be lost.",
+   "ja": "セーブしていない分は、失われることがあります。"
+  },
+  {
+   "en": "Up",
+   "ja": "上"
+  },
+  {
+   "en": "Up to 20 items that start in your bag. What does not fit goes to the storage at home.",
+   "ja": "最初から持っているアイテム（20個まで）。入りきらない物は、家の金庫に入ります。"
+  },
+  {
+   "en": "Up/down: horse · left/right: tickets",
+   "ja": "上下：馬 · 左右：枚数"
+  },
+  {
+   "en": "Upheaval",
+   "ja": "隆起"
+  },
+  {
+   "en": "Use",
+   "ja": "使う"
+  },
+  {
+   "en": "Use (warm)",
+   "ja": "使う（温める）"
+  },
+  {
+   "en": "Use Change AI to choose how a familiar helps you. You can also tell it exactly what to do.",
+   "ja": "「AI変更」で、使い魔の助け方を選べるよ。細かく命令することもできるんだ。"
+  },
+  {
+   "en": "Use magic",
+   "ja": "魔法を使う"
+  },
+  {
+   "en": "Use on myself",
+   "ja": "自分に使う"
+  },
+  {
+   "en": "Use the changing room before going into the pool.",
+   "ja": "プールに入る前に、更衣室を使おう。"
+  },
+  {
+   "en": "Use the changing room?",
+   "ja": "更衣室を使いますか？"
+  },
+  {
+   "en": "Use {0} on {1}?",
+   "ja": "{1}に{0}を使いますか？"
+  },
+  {
+   "en": "Used {0} on {1}.",
+   "ja": "{1}に{0}を使った。"
+  },
+  {
+   "en": "Used {0}.",
+   "ja": "{0}を使った。"
+  },
+  {
+   "en": "V - I - V - I - A - N - !",
+   "ja": "ビ・ビ・ア・ン！"
+  },
+  {
+   "en": "Vacuum",
+   "ja": "吸引"
+  },
+  {
+   "en": "Vanish",
+   "ja": "姿を消す"
+  },
+  {
+   "en": "Very good, but I doubt you can beat me at other games.",
+   "ja": "やるじゃねぇか。だが、他のゲームじゃ俺には勝てねぇだろうな。"
+  },
+  {
+   "en": "Very good, you must have practiced already.",
+   "ja": "よろしい。もう練習しておったようじゃな。"
+  },
+  {
+   "en": "Very high",
+   "ja": "とても多い"
+  },
+  {
+   "en": "Very low",
+   "ja": "とても少ない"
+  },
+  {
+   "en": "Vignette",
+   "ja": "ビネット"
+  },
+  {
+   "en": "Vine",
+   "ja": "つる"
+  },
+  {
+   "en": "Visitor",
+   "ja": "客"
+  },
+  {
+   "en": "Vital Sword / Life Wand + Live Shield = Lifeline",
+   "ja": "分裂封じの剣／命の杖 ＋ 命ある盾 ＝ 命綱"
+  },
+  {
+   "en": "Vivian isn't performing today.",
+   "ja": "今日は、ビビアンの出番はありません。"
+  },
+  {
+   "en": "Vivian route complete",
+   "ja": "ビビアンの物語 完了"
+  },
+  {
+   "en": "Vivian's Theme",
+   "ja": "ビビアンのテーマ"
+  },
+  {
+   "en": "Vivian's dance",
+   "ja": "ビビアンの踊り"
+  },
+  {
+   "en": "Wait",
+   "ja": "待つ"
+  },
+  {
+   "en": "Wait / Bike",
+   "ja": "待つ / バイク"
+  },
+  {
+   "en": "Wait. Is anyone going into the tower with you?",
+   "ja": "待って。塔には、誰か一緒に行くの？"
+  },
+  {
+   "en": "Wakes up the target.",
+   "ja": "眠っている相手の目を覚まさせる。"
+  },
+  {
+   "en": "Walk through the open door to enter Koh's house.",
+   "ja": "開いているドアを通ると、コウの家に入れる。"
+  },
+  {
+   "en": "Wallpaper 1",
+   "ja": "派手な壁紙"
+  },
+  {
+   "en": "Wallpaper 2",
+   "ja": "おしゃれ壁紙"
+  },
+  {
+   "en": "Wallpaper 3",
+   "ja": "のどかな壁紙"
+  },
+  {
+   "en": "Wand of a powerful wizard of old. Still has some power. ATK 1.",
+   "ja": "昔の偉大な魔導師の杖。まだ力が残っている。攻撃力 1"
+  },
+  {
+   "en": "Warm",
+   "ja": "温める"
+  },
+  {
+   "en": "Warm orb",
+   "ja": "ほんのり温かい玉"
+  },
+  {
+   "en": "Warp",
+   "ja": "場所移動"
+  },
+  {
+   "en": "Warp strength",
+   "ja": "ゆがみの強さ"
+  },
+  {
+   "en": "Washing Machine",
+   "ja": "洗濯機"
+  },
+  {
+   "en": "Watch Vivian dance",
+   "ja": "ビビアンの踊りを見る"
+  },
+  {
+   "en": "Watch the dance",
+   "ja": "踊りを見る"
+  },
+  {
+   "en": "Watch your step. There are hidden traps near the elevator.",
+   "ja": "足もとに気を付けて。昇行機の近くに、隠れたワナがあるよ。"
+  },
+  {
+   "en": "Watching the race",
+   "ja": "レースを見ている"
+  },
+  {
+   "en": "Water",
+   "ja": "水"
+  },
+  {
+   "en": "Water Burst Orb",
+   "ja": "激流の玉"
+  },
+  {
+   "en": "Water Ray",
+   "ja": "水の光線"
+  },
+  {
+   "en": "We made it home, {name}.",
+   "ja": "帰ってきたね、{name}。"
+  },
+  {
+   "en": "Weapon Shop",
+   "ja": "武器屋"
+  },
+  {
+   "en": "Weedy's Monster Book",
+   "ja": "ウェディの魔物図鑑"
+  },
+  {
+   "en": "Weedy's book is unavailable.",
+   "ja": "ウェディの本は使えません。"
+  },
+  {
+   "en": "Weedy's fruit already given this run",
+   "ja": "ウェディの果物をもらった"
+  },
+  {
+   "en": "Welcome here.",
+   "ja": "いらっしゃい。"
+  },
+  {
+   "en": "Welcome home, {name}.",
+   "ja": "おかえり、{name}。"
+  },
+  {
+   "en": "Welcome to Monsbaiya. Find the gate to enter the Tower.",
+   "ja": "モンスバイアへようこそ。塔に入るには、門を探してください。"
+  },
+  {
+   "en": "Welcome to the Fortune Telling Palace.",
+   "ja": "占いの館へ、ようこそ。"
+  },
+  {
+   "en": "Welcome to the bowling center. Do you want to try Bowling?",
+   "ja": "ボーリング場へようこそ。ボーリングで遊びますか？"
+  },
+  {
+   "en": "Welcome to the library. You can learn about the tower and its monsters here. Please keep your voice down.",
+   "ja": "図書館へようこそ。塔や魔物のことが学べます。館内では、お静かにお願いします。"
+  },
+  {
+   "en": "Welcome to the temple. Do you need anything?",
+   "ja": "よう来なさった。何か入り用かの？"
+  },
+  {
+   "en": "Welcome! I hope you have a lot of fun here!",
+   "ja": "ようこそ！たくさん楽しんでいってくださいね！"
+  },
+  {
+   "en": "Welcome, {name}.\nLooking cute, as always.",
+   "ja": "いらっしゃい、{name}。\n相変わらず、かわいいねえ。"
+  },
+  {
+   "en": "Welcome, {name}. What would you like to do at the track?",
+   "ja": "いらっしゃい、{name}さん。競魔場で何をしますか？"
+  },
+  {
+   "en": "Welcome.\nHey, looking good as always. Are you here today to shop?\n... or just to see my face?",
+   "ja": "いらっしゃーい。\nあら、今日も男前やねぇ。買い物？\n・・・それとも、私の顔見に来たん？"
+  },
+  {
+   "en": "Welcome.\nHow do you feel being treated like a big man?",
+   "ja": "いらっしゃーい。\n大物あつかいされる気分は、どないやのん？"
+  },
+  {
+   "en": "Welcome.\nWhat is it?  I smell something delicious.",
+   "ja": "いらっしゃーい。\nなんやー。むっちゃええ匂いするやん。"
+  },
+  {
+   "en": "Well I’m not fond of you.",
+   "ja": "俺は、お前達のことなんか好きじゃないぞ。"
+  },
+  {
+   "en": "Well, good try.",
+   "ja": "まぁ、よくやったよ。"
+  },
+  {
+   "en": "Well, tomorrow is another day! Ha ha ha!",
+   "ja": "まぁ、明日があるさ！ははははっ！"
+  },
+  {
+   "en": "Well, what would you like to eat today?",
+   "ja": "じゃあ、今日は何を食べる？"
+  },
+  {
+   "en": "Well... you did it. I'll admit it: I'm glad you're safe.",
+   "ja": "ふん・・・やったじゃないか。認めよう。無事で、よかった。"
+  },
+  {
+   "en": "What are you agreeing for!\nTalk back, why don’t you!?",
+   "ja": "なに流してんねん！\n突っ込まんかい！？"
+  },
+  {
+   "en": "What can I do for you?",
+   "ja": "何にするん？"
+  },
+  {
+   "en": "What did you serve him? I only served him a glass of cola.",
+   "ja": "何を飲ませたんだい？私は、コーラを一杯出しただけだよ。"
+  },
+  {
+   "en": "What do you say? That collar could make us partners.",
+   "ja": "どうする？その首輪があれば、オイラ達は相棒になれるよ。"
+  },
+  {
+   "en": "What will it be?",
+   "ja": "何にする？"
+  },
+  {
+   "en": "What?  Whaddaya want?",
+   "ja": "え？なんなん？"
+  },
+  {
+   "en": "When I was young, I was as beautiful as they are. It makes you think about enjoying life as much as you can.",
+   "ja": "わしも若い頃は、あの娘達みたいにキレイだったんじゃよ。人生、楽しめるうちに楽しまんとねぇ。"
+  },
+  {
+   "en": "When I'm speaking with a customer I dislike, I don't necessarily say what I feel, you know.",
+   "ja": "嫌な客と喋る時は、心にも無い事をしゃべらなあかんやろ。"
+  },
+  {
+   "en": "Which song shall I play?",
+   "ja": "どの曲を弾きましょうか？"
+  },
+  {
+   "en": "White",
+   "ja": "白"
+  },
+  {
+   "en": "Whoosh",
+   "ja": "フーシュ"
+  },
+  {
+   "en": "Why did you stop me?",
+   "ja": "なんで、俺を止めたんだ？"
+  },
+  {
+   "en": "Will you build a library for Monsbaiya? With it, we can preserve what the Tower teaches us.",
+   "ja": "モンスバイアのために、図書館を建ててくれんか？塔から学んだことを残しておけるのじゃ。"
+  },
+  {
+   "en": "Wind",
+   "ja": "風"
+  },
+  {
+   "en": "Wind Ray",
+   "ja": "風の光線"
+  },
+  {
+   "en": "Windmill repaired",
+   "ja": "風車の修理完了"
+  },
+  {
+   "en": "Winning ticket: +{0} G",
+   "ja": "当たり券：+{0}G"
+  },
+  {
+   "en": "Witcher = 20% chance to blind target",
+   "ja": "ウィッチャー ＝ 20%の確率で敵を目潰しにする"
+  },
+  {
+   "en": "Woman",
+   "ja": "女の人"
+  },
+  {
+   "en": "Wooden Wand + Wood Shield/Leather Shield = Kung Fu",
+   "ja": "木の杖 ＋ 木の盾／皮の盾 ＝ カンフー"
+  },
+  {
+   "en": "Would you like to know your fortune?",
+   "ja": "占ってさしあげましょうか？"
+  },
+  {
+   "en": "Wreath - Sell Items",
+   "ja": "リース - アイテムを売る"
+  },
+  {
+   "en": "Wreath home talk",
+   "ja": "リースとの家での会話"
+  },
+  {
+   "en": "Wreath's Pita Fruit available",
+   "ja": "リースのピタの実をもらえる"
+  },
+  {
+   "en": "Yay, octopus dumplings.",
+   "ja": "わーい、たこ焼きだ。"
+  },
+  {
+   "en": "Yellow",
+   "ja": "黄"
+  },
+  {
+   "en": "Yes, please.",
+   "ja": "はい、お願いします。"
+  },
+  {
+   "en": "You already bought this item.",
+   "ja": "これは、もう買ってあります。"
+  },
+  {
+   "en": "You and your familiars recover HP as turns pass. A familiar spends MP even when it walks. At zero MP, it can't move.",
+   "ja": "ターンが進むと、あんたも使い魔もHPが回復するよ。使い魔は歩くだけでもMPを使うんだ。MPが無くなると、動けなくなるからね。"
+  },
+  {
+   "en": "You are captured! You cannot get away.",
+   "ja": "捕まっている！逃げられない。"
+  },
+  {
+   "en": "You are captured! You cannot walk, but you can still act.",
+   "ja": "捕まっている！歩けないが、行動はできる。"
+  },
+  {
+   "en": "You are my main interest right now.",
+   "ja": "今の私にとって、貴方は一番面白い物なんですもの。"
+  },
+  {
+   "en": "You can change it later in Settings > Game style.",
+   "ja": "あとで、設定 > ゲームのスタイル で変えられます。"
+  },
+  {
+   "en": "You can take five items and familiars in total. Leave extras in the storage at home.",
+   "ja": "持って行けるのは、アイテムと使い魔を合わせて五つまでです。残りは家の金庫に入れてください。"
+  },
+  {
+   "en": "You could strengthen your legs\nby walking in the desert or on\nrocky areas,",
+   "ja": "砂漠や岩場を歩いて足をきたえるのもいいけど、"
+  },
+  {
+   "en": "You don't have any familiars.",
+   "ja": "使い魔がいません。"
+  },
+  {
+   "en": "You don't have enough gold, my boy.",
+   "ja": "お金が足りんようじゃな。"
+  },
+  {
+   "en": "You don’t have enough gold for that dish.",
+   "ja": "その料理には、お金が足りません。"
+  },
+  {
+   "en": "You drink a medicinal herb as the tower takes its turn.",
+   "ja": "薬草を飲んでいる間に、塔のターンが進んだ。"
+  },
+  {
+   "en": "You fall through to {0}.",
+   "ja": "{0}へ落ちてしまった。"
+  },
+  {
+   "en": "You feel dark forces emanating from it. DEF 6.",
+   "ja": "暗い力を感じる盾。防御力 6"
+  },
+  {
+   "en": "You found Mia's glasses. Return them to her.",
+   "ja": "ミアのメガネを見つけた。返してあげよう。"
+  },
+  {
+   "en": "You found tower salvage. Return safely to town to keep it.",
+   "ja": "塔の宝を見つけた。無事に街へ戻れば、自分の物になる。"
+  },
+  {
+   "en": "You have no items available to sell.",
+   "ja": "売れる物がありません。"
+  },
+  {
+   "en": "You have no orbs that can receive another charge.",
+   "ja": "これ以上、使用回数を増やせる玉がありません。"
+  },
+  {
+   "en": "You have no suitable item in the bag or in the storage.",
+   "ja": "持ち物にも金庫にも、使える物がありません。"
+  },
+  {
+   "en": "You have no unequipped gear I can buy.",
+   "ja": "買い取れる装備品（装備中を除く）がありません。"
+  },
+  {
+   "en": "You have nothing to sell.",
+   "ja": "売る物がないんだな。"
+  },
+  {
+   "en": "You haven't bought anything yet.",
+   "ja": "まだ、何も買っていません。"
+  },
+  {
+   "en": "You haven't got enough money.",
+   "ja": "お金が足りません。"
+  },
+  {
+   "en": "You made it!  I'm so glad.",
+   "ja": "来てくれたのね！嬉しい。"
+  },
+  {
+   "en": "You need 100 G to play.",
+   "ja": "遊ぶには100G必要です。"
+  },
+  {
+   "en": "You need the Aura Bike first.",
+   "ja": "先に、オーラバイクが必要です。"
+  },
+  {
+   "en": "You pick up {0}.",
+   "ja": "{0}を拾った。"
+  },
+  {
+   "en": "You push the unit back.",
+   "ja": "相手を押し返した。"
+  },
+  {
+   "en": "You reach {0}.",
+   "ja": "{0}に着いた。"
+  },
+  {
+   "en": "You restored the pool without my help. Excellent! I have been collecting what little is known about the Tower.",
+   "ja": "わしの手を借りずに、プールを直したか。見事じゃ！わしは、塔について分かっておることを集めておる。"
+  },
+  {
+   "en": "You returned with {0} salvage. You now have {1} G.",
+   "ja": "塔の宝{0}Gを持って帰った。所持金は{1}Gになった。"
+  },
+  {
+   "en": "You set a new track record. Congratulations!",
+   "ja": "コースの新記録です。おめでとうございます！"
+  },
+  {
+   "en": "You set the object down.",
+   "ja": "持っていた物を下に置いた。"
+  },
+  {
+   "en": "You two had better keep quiet, or I won't bring you here anymore!",
+   "ja": "二人とも静かにしてなさい。もう連れてきてあげないわよ！"
+  },
+  {
+   "en": "You were rescued from the Tower and kept {0} G of the {1} you found.",
+   "ja": "塔から助け出された。見つけた{1}Gのうち、{0}Gが残った。"
+  },
+  {
+   "en": "You were rescued from the Tower and returned empty-handed.",
+   "ja": "塔から助け出されたが、何も持って帰れなかった。"
+  },
+  {
+   "en": "You won {0} G! Collect the coins.",
+   "ja": "{0}G当たった！コインを拾おう。"
+  },
+  {
+   "en": "You won! Collect the money.",
+   "ja": "当たった！お金を拾おう。"
+  },
+  {
+   "en": "Your bag is full.",
+   "ja": "持ち物がいっぱいです。"
+  },
+  {
+   "en": "Your bag is full. Come back when you have room for the fruit.",
+   "ja": "持ち物がいっぱいだね。空けてから、またおいで。"
+  },
+  {
+   "en": "Your bag is full. Kewne went to the monster hut.",
+   "ja": "持ち物がいっぱいだ。キューンは魔物小屋へ行った。"
+  },
+  {
+   "en": "Your bag is full. Make some room and come talk to me again.",
+   "ja": "持ち物がいっぱいだな。空けてから、また話しかけてくれ。"
+  },
+  {
+   "en": "Your familiar cannot fight and returns to the bag.",
+   "ja": "使い魔は戦闘不能になり、袋へ戻った。"
+  },
+  {
+   "en": "Your familiar cannot fight.",
+   "ja": "使い魔は戦闘不能だ。"
+  },
+  {
+   "en": "Your familiar follows the order after you take your own action.",
+   "ja": "あんたが行動した後に、使い魔が命令どおりに動くよ。"
+  },
+  {
+   "en": "Your familiar is too far away.",
+   "ja": "使い魔が遠すぎる。"
+  },
+  {
+   "en": "Your father was a great man and taught you well. I say that because my daughter seems to have grown fond of you. That makes me happy. You’re a good young man.",
+   "ja": "お前の親父さんは立派な男だった。お前もしっかり教わったようだな。うちの娘が、お前を気に入っているみたいでね。嬉しいよ。お前はいい若者だ。"
+  },
+  {
+   "en": "Your friend, Silverflame",
+   "ja": "君の友、シルバーフレイム"
+  },
+  {
+   "en": "Your hands are full.",
+   "ja": "両手がふさがっている。"
+  },
+  {
+   "en": "Your hands are full. Make some room first.",
+   "ja": "持ち物がいっぱいじゃ。先に、少し空けてきなさい。"
+  },
+  {
+   "en": "Your inventory is full.",
+   "ja": "持ち物がいっぱいです。"
+  },
+  {
+   "en": "Your name",
+   "ja": "あなたの名前"
+  },
+  {
+   "en": "Your own life. Your own story.",
+   "ja": "君だけの人生。君だけの物語。"
+  },
+  {
+   "en": "Your party defeats {0}. Koh gains {1} XP.",
+   "ja": "仲間が{0}をやっつけた。コウはEXPを{1}獲得した。"
+  },
+  {
+   "en": "Your purchases",
+   "ja": "買った物"
+  },
+  {
+   "en": "Your shield rusted and lost 1 DEF.",
+   "ja": "盾が錆びてしまい、防御力が1下がった。"
+  },
+  {
+   "en": "Your sword and shield rusted. You lost 1 ATK and 1 DEF.",
+   "ja": "剣と盾が錆びてしまった。攻撃力と防御力が1下がった。"
+  },
+  {
+   "en": "Your sword rusted and lost 1 ATK.",
+   "ja": "剣が錆びてしまい、攻撃力が1下がった。"
+  },
+  {
+   "en": "Your time: {0}",
+   "ja": "あなたのタイム：{0}"
+  },
+  {
+   "en": "Yup! I found a fruit for you, but your hands are full! Make some room, okay?",
+   "ja": "おにいちゃん！果物みつけたけど、もう持てないよ！あけてね、ね？"
+  },
+  {
+   "en": "Yup! Yup! I picked this in the garden. It’s for you, {name}!",
+   "ja": "おにいちゃん！これ、お庭でとったの。{name}おにいちゃんにあげる！"
+  },
+  {
+   "en": "Zoom",
+   "ja": "拡大"
+  },
+  {
+   "en": "Zoom in",
+   "ja": "近づける"
+  },
+  {
+   "en": "Zoom out",
+   "ja": "遠ざける"
+  },
+  {
+   "en": "Zzzz... What! Did you say you wanted some booze? Well that's a first! What can I get you.",
+   "ja": "zzzz・・・。なんだって！酒を飲むだって？初めてじゃないか！何にするんだい。"
+  },
+  {
+   "en": "[... but this feels good like\n this.]",
+   "ja": "［・・・でも、これも気持ちいいぞ。］"
+  },
+  {
+   "en": "[You gotta be kidding!]",
+   "ja": "［なんでやねん！］"
+  },
+  {
+   "en": "[{0}] forward (tap to trot faster) · [{1}] back · [{2}] jump · [{3}/{4}] steer",
+   "ja": "[{0}] 前へ（連打で速く） · [{1}] 後ろ · [{2}] ジャンプ · [{3}/{4}] 向き"
+  },
+  {
+   "en": "[{0}] jump from the diving board",
+   "ja": "[{0}] 飛び込み台から飛ぶ"
+  },
+  {
+   "en": "[{0}] stop reel {1}",
+   "ja": "[{0}] リール{1}を止める"
+  },
+  {
+   "en": "a Bomb trap",
+   "ja": "爆発のワナ"
+  },
+  {
+   "en": "a Slam trap",
+   "ja": "落下物のワナ"
+  },
+  {
+   "en": "agility",
+   "ja": "すばやさ"
+  },
+  {
+   "en": "attack",
+   "ja": "攻撃力"
+  },
+  {
+   "en": "became confused",
+   "ja": "は混乱した"
+  },
+  {
+   "en": "but I also understand you’re starting to run low on your funds.",
+   "ja": "でも、その金も残り少ないんだろ？"
+  },
+  {
+   "en": "but it’s also cool to move your\nbody in a safe and clean indoor\nenvironment like here.",
+   "ja": "こんな安全できれいな所で体を動かすのも、いいものですよ。"
+  },
+  {
+   "en": "carpenter_fon",
+   "ja": "フォン"
+  },
+  {
+   "en": "cherrl",
+   "ja": "チェリル"
+  },
+  {
+   "en": "defense",
+   "ja": "防御力"
+  },
+  {
+   "en": "fell asleep",
+   "ja": "は眠ってしまった"
+  },
+  {
+   "en": "fire wall",
+   "ja": "炎の壁"
+  },
+  {
+   "en": "floor {0}",
+   "ja": "{0}階"
+  },
+  {
+   "en": "had its magic sealed",
+   "ja": "は魔法を封印された"
+  },
+  {
+   "en": "hal",
+   "ja": "ハル教授"
+  },
+  {
+   "en": "hatched at level",
+   "ja": "が、生まれた！！ レベル"
+  },
+  {
+   "en": "hatched at level ",
+   "ja": "が、生まれた！！ レベル"
+  },
+  {
+   "en": "hatched at level 1!",
+   "ja": "が、レベル1で生まれた！！"
+  },
+  {
+   "en": "ice wall",
+   "ja": "氷の壁"
+  },
+  {
+   "en": "isaac",
+   "ja": "イサク"
+  },
+  {
+   "en": "level",
+   "ja": "レベル"
+  },
+  {
+   "en": "lost its appetite",
+   "ja": "は食欲がなくなった"
+  },
+  {
+   "en": "luck",
+   "ja": "運"
+  },
+  {
+   "en": "maximum HP",
+   "ja": "最大HP"
+  },
+  {
+   "en": "maximum MP",
+   "ja": "最大MP"
+  },
+  {
+   "en": "mia",
+   "ja": "ミア"
+  },
+  {
+   "en": "middle",
+   "ja": "中央"
+  },
+  {
+   "en": "nadia",
+   "ja": "ナディア"
+  },
+  {
+   "en": "nico",
+   "ja": "ニコ"
+  },
+  {
+   "en": "nico_door_ghosh",
+   "ja": "ゴーシュ"
+  },
+  {
+   "en": "nico_ghosh",
+   "ja": "ゴーシュ"
+  },
+  {
+   "en": "nico_library",
+   "ja": "ニコ"
+  },
+  {
+   "en": "nico_theater",
+   "ja": "ニコ"
+  },
+  {
+   "en": "on itself",
+   "ja": "自分"
+  },
+  {
+   "en": "pool_cherrl",
+   "ja": "チェリル"
+  },
+  {
+   "en": "pool_fur",
+   "ja": "ファー"
+  },
+  {
+   "en": "pool_ghosh",
+   "ja": "ゴーシュ"
+  },
+  {
+   "en": "pool_nico",
+   "ja": "ニコ"
+  },
+  {
+   "en": "pool_patty",
+   "ja": "パティ"
+  },
+  {
+   "en": "pool_selfi",
+   "ja": "セルフィ"
+  },
+  {
+   "en": "revealed its true power!",
+   "ja": "が真の力を見せた！"
+  },
+  {
+   "en": "rock",
+   "ja": "いわ"
+  },
+  {
+   "en": "selection of the sushi ingredients.",
+   "ja": "4色のシャリを用意してあるみたいだぜ。"
+  },
+  {
+   "en": "silver",
+   "ja": "シルバー"
+  },
+  {
+   "en": "storm wall",
+   "ja": "竜巻の壁"
+  },
+  {
+   "en": "the curse",
+   "ja": "呪い"
+  },
+  {
+   "en": "the desert.",
+   "ja": "砂漠を渡るために貯め込んだ、"
+  },
+  {
+   "en": "the meat.",
+   "ja": "お肉の味をいっそう引き立てているぜ。"
+  },
+  {
+   "en": "theater_fon",
+   "ja": "フォン"
+  },
+  {
+   "en": "to annoy him.",
+   "ja": "嫌がらせをしに。"
+  },
+  {
+   "en": "vivian",
+   "ja": "ビビアン"
+  },
+  {
+   "en": "was blinded",
+   "ja": "は目が見えなくなった"
+  },
+  {
+   "en": "was knocked out",
+   "ja": "は気絶した"
+  },
+  {
+   "en": "was paralyzed",
+   "ja": "は金縛りになった"
+  },
+  {
+   "en": "was poisoned",
+   "ja": "は毒を受けた"
+  },
+  {
+   "en": "wookie",
+   "ja": "ウォッタ"
+  },
+  {
+   "en": "{0} (LV {1}). Which spell?",
+   "ja": "{0}（LV {1}）。どの魔法なのかな？"
+  },
+  {
+   "en": "{0} Egg",
+   "ja": "{0}のタマゴ"
+  },
+  {
+   "en": "{0} Egg   {1}G",
+   "ja": "{0}のタマゴ   {1}G"
+  },
+  {
+   "en": "{0} G obtained",
+   "ja": "{0}Gを手にいれた"
+  },
+  {
+   "en": "{0} absorbed {1}.",
+   "ja": "{0}は{1}を吸収した。"
+  },
+  {
+   "en": "{0} already cures everything.",
+   "ja": "{0}は、もう全てを治せる。"
+  },
+  {
+   "en": "{0} already knows {1}.",
+   "ja": "{0}は、もう{1}を覚えている。"
+  },
+  {
+   "en": "{0} ate the meat.",
+   "ja": "{0}は肉を食べた。"
+  },
+  {
+   "en": "{0} ate {1}.",
+   "ja": "{0}は{1}を食べた。"
+  },
+  {
+   "en": "{0} barked loudly.",
+   "ja": "{0}は大声で吠えた。"
+  },
+  {
+   "en": "{0} blew itself up!",
+   "ja": "{0}は自爆した！"
+  },
+  {
+   "en": "{0} bursts into flames and rushes!",
+   "ja": "{0}は炎に包まれて突進した！"
+  },
+  {
+   "en": "{0} can no longer use Demonic Regeneration!",
+   "ja": "{0}は、もう悪魔の再生を使えない！"
+  },
+  {
+   "en": "{0} can't go above {1}'s level (LV {2}).",
+   "ja": "{0}は、{1}のレベル（LV {2}）より上げられない。"
+  },
+  {
+   "en": "{0} cannot learn more than {1} spells.",
+   "ja": "{0}は、魔法を{1}個までしか覚えられない。"
+  },
+  {
+   "en": "{0} cannot learn {1}: it already knows {2} spells.",
+   "ja": "{0}は{1}を覚えられない。もう魔法を{2}個覚えている。"
+  },
+  {
+   "en": "{0} captured {1}!",
+   "ja": "{0}は{1}を捕まえた！"
+  },
+  {
+   "en": "{0} carries {1} away!",
+   "ja": "{0}が{1}を連れ去った！"
+  },
+  {
+   "en": "{0} cast Hardback! The group's defense rose by {1}!",
+   "ja": "{0}はハードバックを唱えた！仲間の防御力が{1}上がった！"
+  },
+  {
+   "en": "{0} cast Hardback! The monsters' defense rose by {1}!",
+   "ja": "{0}はハードバックを唱えた！魔物達の防御力が{1}上がった！"
+  },
+  {
+   "en": "{0} cast Rage! The group's attack rose by {1}!",
+   "ja": "{0}はレイジを唱えた！仲間の攻撃力が{1}上がった！"
+  },
+  {
+   "en": "{0} cast Rage! The monsters' attack rose by {1}!",
+   "ja": "{0}はレイジを唱えた！魔物達の攻撃力が{1}上がった！"
+  },
+  {
+   "en": "{0} cast SpineWall!",
+   "ja": "{0}はスパインウォールを唱えた！"
+  },
+  {
+   "en": "{0} cast {1}!",
+   "ja": "{0}は{1}を唱えた！"
+  },
+  {
+   "en": "{0} casts {1}.",
+   "ja": "{0}は{1}を唱えた。"
+  },
+  {
+   "en": "{0} copies {1}!",
+   "ja": "{0}は{1}に化けた！"
+  },
+  {
+   "en": "{0} could not steal an item.",
+   "ja": "{0}は、アイテムを盗めなかった。"
+  },
+  {
+   "en": "{0} covers Koh!",
+   "ja": "{0}がコウをかばっている！"
+  },
+  {
+   "en": "{0} created a rock.",
+   "ja": "{0}はいわを作った。"
+  },
+  {
+   "en": "{0} created an ice block.",
+   "ja": "{0}は氷のかたまりを作った。"
+  },
+  {
+   "en": "{0} cured itself with Salal.",
+   "ja": "{0}はサラールで自分を治した。"
+  },
+  {
+   "en": "{0} defeats {1} and gains {2} XP.",
+   "ja": "{0}が{1}をやっつけて、EXPを{2}獲得した。"
+  },
+  {
+   "en": "{0} did the Boing-Boing Dance!",
+   "ja": "{0}はボインボインダンスを踊った！"
+  },
+  {
+   "en": "{0} disguises as the item!",
+   "ja": "{0}はアイテムに化けた！"
+  },
+  {
+   "en": "{0} dives underground.",
+   "ja": "{0}は地面にもぐった。"
+  },
+  {
+   "en": "{0} dodges better for a while!",
+   "ja": "{0}は、しばらく攻撃をかわしやすくなった！"
+  },
+  {
+   "en": "{0} doesn't know any spells.",
+   "ja": "{0}は魔法を覚えていない。"
+  },
+  {
+   "en": "{0} doesn't want {1}.",
+   "ja": "{0}は{1}を拒絶した。"
+  },
+  {
+   "en": "{0} drops to level {1}.",
+   "ja": "{0}はレベル{1}に下がった！"
+  },
+  {
+   "en": "{0} egg",
+   "ja": "{0}のタマゴ"
+  },
+  {
+   "en": "{0} equipped {1}.",
+   "ja": "{0}は{1}を装備した。"
+  },
+  {
+   "en": "{0} evaded {1}'s attack!",
+   "ja": "{0}は、{1}の攻撃をかわした。"
+  },
+  {
+   "en": "{0} evolved into {1}!",
+   "ja": "{0}は{1}に進化した！"
+  },
+  {
+   "en": "{0} fired a rocket punch.",
+   "ja": "{0}はロケットパンチを放った。"
+  },
+  {
+   "en": "{0} floated away.",
+   "ja": "{0}は、ふわふわと飛んで行った。"
+  },
+  {
+   "en": "{0} gained 1 attack.",
+   "ja": "{0}の攻撃力が1上がった。"
+  },
+  {
+   "en": "{0} gained 1 defense.",
+   "ja": "{0}の防御力が1上がった。"
+  },
+  {
+   "en": "{0} gained the power of {1}, {2}",
+   "ja": "{0}は{1}の力を得た。{2}"
+  },
+  {
+   "en": "{0} gains {1} XP.",
+   "ja": "{0}はEXPを{1}獲得した。"
+  },
+  {
+   "en": "{0} got its appetite back.",
+   "ja": "{0}の食欲が戻った。"
+  },
+  {
+   "en": "{0} has become confused.",
+   "ja": "{0}は混乱した。"
+  },
+  {
+   "en": "{0} has no ailment.",
+   "ja": "{0}に、ステータス異常はない。"
+  },
+  {
+   "en": "{0} has no effect on {1} and falls to the floor.",
+   "ja": "{0}は{1}に効果が無く、床に落ちた。"
+  },
+  {
+   "en": "{0} has recovered from fainting.",
+   "ja": "{0}の気絶状態が回復した。"
+  },
+  {
+   "en": "{0} hatched at level {1}!",
+   "ja": "レベル{1}の{0}が、生まれた！！"
+  },
+  {
+   "en": "{0} healed itself.",
+   "ja": "{0}は自分の体力を回復した。"
+  },
+  {
+   "en": "{0} hid in its shell! Nothing can hurt it!",
+   "ja": "{0}は甲羅に隠れた！何も効かない！"
+  },
+  {
+   "en": "{0} hit {1} for {2} damage.",
+   "ja": "{0}は{1}に{2}のダメージを与えた。"
+  },
+  {
+   "en": "{0} hits {1}.",
+   "ja": "{0}は{1}を攻撃した。"
+  },
+  {
+   "en": "{0} increased {1} by {2}!",
+   "ja": "{0}の{1}が{2}上がった！"
+  },
+  {
+   "en": "{0} is already of this genus: it will only restore MP.",
+   "ja": "{0}は、もうこの属性です。MPが回復するだけです。"
+  },
+  {
+   "en": "{0} is captured and cannot get away!",
+   "ja": "{0}は捕まっていて、逃げられない！"
+  },
+  {
+   "en": "{0} is confused!",
+   "ja": "{0}は混乱した！"
+  },
+  {
+   "en": "{0} is cursed: the sand had no effect.",
+   "ja": "{0}は呪われていて、砂の効果が無かった！"
+  },
+  {
+   "en": "{0} is free again.",
+   "ja": "{0}は、自由になった。"
+  },
+  {
+   "en": "{0} is immune.",
+   "ja": "{0}には、効かない。"
+  },
+  {
+   "en": "{0} is now {1} genus.",
+   "ja": "{0}の属性が、{1}に変化した。"
+  },
+  {
+   "en": "{0} is preparing Demonic Regeneration!",
+   "ja": "{0}は、悪魔の再生の準備をしている！"
+  },
+  {
+   "en": "{0} is psyched up!",
+   "ja": "{0}は気合いを入れた！"
+  },
+  {
+   "en": "{0} is too far away",
+   "ja": "{0}は遠すぎる"
+  },
+  {
+   "en": "{0} joined your side!",
+   "ja": "{0}が味方になった！"
+  },
+  {
+   "en": "{0} learned {1}!",
+   "ja": "{0}は{1}を覚えた！"
+  },
+  {
+   "en": "{0} makes copies of itself!",
+   "ja": "{0}が分裂した！"
+  },
+  {
+   "en": "{0} nods off.",
+   "ja": "{0}は、うとうとした。"
+  },
+  {
+   "en": "{0} obtained",
+   "ja": "{0}を手にいれた"
+  },
+  {
+   "en": "{0} opens your inventory to equip and use items. {1} expands your minimap. {2} opens settings so you can make everything comfortable for you.",
+   "ja": "{0}で持ち物を開いて、装備したり使ったりできる。{1}で地図が大きくなる。{2}で設定を開いて、好きなように変えるとよい。"
+  },
+  {
+   "en": "{0} picked up the egg!",
+   "ja": "{0}はタマゴを飲み込んだ！"
+  },
+  {
+   "en": "{0} pins. Continue",
+   "ja": "{0}ピン。続ける"
+  },
+  {
+   "en": "{0} raised a Gold Storm!",
+   "ja": "{0}は黄金の嵐を起こした！"
+  },
+  {
+   "en": "{0} reaches level {1} and recovers all HP!",
+   "ja": "{0}はレベル{1}になり、体力が全て回復した！"
+  },
+  {
+   "en": "{0} recovered from confusion.",
+   "ja": "{0}の混乱が、解けた。"
+  },
+  {
+   "en": "{0} resisted.",
+   "ja": "{0}には、効果が無かった。"
+  },
+  {
+   "en": "{0} revealed its true power!",
+   "ja": "{0}が真の力を見せた！"
+  },
+  {
+   "en": "{0} reverts to its true form!",
+   "ja": "{0}は元の姿に戻った！"
+  },
+  {
+   "en": "{0} rolled a block of ice.",
+   "ja": "{0}は氷のかたまりを転がした。"
+  },
+  {
+   "en": "{0} rolled into a ball, hard as stone!",
+   "ja": "{0}は丸くなって、石の様に硬くなった！"
+  },
+  {
+   "en": "{0} scattered Poison Spores!",
+   "ja": "{0}は毒胞子をまいた！"
+  },
+  {
+   "en": "{0} scouted the floor.",
+   "ja": "{0}はフロアを偵察した。"
+  },
+  {
+   "en": "{0} smashed the obstacle.",
+   "ja": "{0}は障害物をこわした。"
+  },
+  {
+   "en": "{0} spat a Death Ball!",
+   "ja": "{0}は死の玉を吐いた！"
+  },
+  {
+   "en": "{0} spat out {1}.",
+   "ja": "{0}は{1}を吐き出した。"
+  },
+  {
+   "en": "{0} splits in two!",
+   "ja": "{0}は分裂した！"
+  },
+  {
+   "en": "{0} spun {1} around.",
+   "ja": "{0}は{1}を回した。"
+  },
+  {
+   "en": "{0} stole {1}!",
+   "ja": "{0}が{1}を盗んだ！"
+  },
+  {
+   "en": "{0} struck from the shadows!",
+   "ja": "{0}が影から襲いかかった！"
+  },
+  {
+   "en": "{0} reflected the Bloodsucking. It had no effect!",
+   "ja": "{0}は吸血をはね返した。効果がなかった！"
+  },
+  {
+   "en": "{0} sucked {1} HP from {2}!",
+   "ja": "{0}は{2}からHPを{1}吸い取った！"
+  },
+  {
+   "en": "{0} surfaces.",
+   "ja": "{0}は浮き上がった。"
+  },
+  {
+   "en": "{0} threw a piece of meat.",
+   "ja": "{0}は肉を投げた。"
+  },
+  {
+   "en": "{0} ticket(s) on {1}. Payout: ×{2}.",
+   "ja": "{1}の券を{0}枚。配当：×{2}。"
+  },
+  {
+   "en": "{0} took the blow for Koh!",
+   "ja": "{0}がコウをかばって攻撃を受けた！"
+  },
+  {
+   "en": "{0} took {1} damage from {2}'s shock.",
+   "ja": "{0}は{2}の電撃で{1}のダメージを受けた。"
+  },
+  {
+   "en": "{0} took {1} damage from {2}.",
+   "ja": "{0}は{2}から{1}のダメージを受けた。"
+  },
+  {
+   "en": "{0} triggers a Stench trap. ATK and DEF decrease by 1 (minimum 1).",
+   "ja": "{0}は悪臭のワナにかかった。攻撃力と防御力が1下がった（最低1）。"
+  },
+  {
+   "en": "{0} turned into a frog!",
+   "ja": "{0}は、カエルになってしまった！"
+  },
+  {
+   "en": "{0} turned into coins.",
+   "ja": "{0}はお金に変わった。"
+  },
+  {
+   "en": "{0} used Hack 'n' Slash!",
+   "ja": "{0}のめった斬り！"
+  },
+  {
+   "en": "{0} used Inky Hell!",
+   "ja": "{0}は暗黒の墨を吐いた！"
+  },
+  {
+   "en": "{0} used Jinx!",
+   "ja": "{0}はジンクスを使った！"
+  },
+  {
+   "en": "{0} used Poison Fangs!",
+   "ja": "{0}は毒の牙でかみついた！"
+  },
+  {
+   "en": "{0} used Poke-Poke Attack!",
+   "ja": "{0}のつっつき攻撃！"
+  },
+  {
+   "en": "{0} used Skewer!",
+   "ja": "{0}の串刺し！"
+  },
+  {
+   "en": "{0} used Tail Whip!",
+   "ja": "{0}のしっぽ攻撃！"
+  },
+  {
+   "en": "{0} used hypnosis.",
+   "ja": "{0}は催眠術を使った。"
+  },
+  {
+   "en": "{0} used {1} on {2}!",
+   "ja": "{0}は{2}に{1}を使った！"
+  },
+  {
+   "en": "{0} vanished!",
+   "ja": "{0}は姿を消した！"
+  },
+  {
+   "en": "{0} was blinded!",
+   "ja": "{0}は目が見えなくなった！"
+  },
+  {
+   "en": "{0} was brainwashed!",
+   "ja": "{0}は洗脳されてしまった！"
+  },
+  {
+   "en": "{0} was cured of every ailment.",
+   "ja": "{0}のステータスが、全て回復した。"
+  },
+  {
+   "en": "{0} was cursed!",
+   "ja": "{0}は呪われた！"
+  },
+  {
+   "en": "{0} was defeated.",
+   "ja": "{0}をやっつけた。"
+  },
+  {
+   "en": "{0} was fused with {1}.",
+   "ja": "{0}は{1}と融合した。"
+  },
+  {
+   "en": "{0} was fused with {1}.\nResult: {2}.",
+   "ja": "{0}は{1}と融合した。\n結果：{2}。"
+  },
+  {
+   "en": "{0} was jinxed!",
+   "ja": "{0}にジンクスがかかった！"
+  },
+  {
+   "en": "{0} was not affected by the barking.",
+   "ja": "{0}は吠え声に影響されなかった。"
+  },
+  {
+   "en": "{0} was poisoned!",
+   "ja": "{0}は毒を受けた！"
+  },
+  {
+   "en": "{0} was slowed!",
+   "ja": "{0}の動きが遅くなった！"
+  },
+  {
+   "en": "{0} went berserk!",
+   "ja": "{0}は暴れ出した！"
+  },
+  {
+   "en": "{0} whacked {1}.",
+   "ja": "{0}は{1}をなぐった。"
+  },
+  {
+   "en": "{0} will attack aggressively.",
+   "ja": "{0}は、積極的に攻撃する。"
+  },
+  {
+   "en": "{0} will attack directly.",
+   "ja": "{0}は、直接攻撃する。"
+  },
+  {
+   "en": "{0} will follow you.",
+   "ja": "{0}は、ついて来る。"
+  },
+  {
+   "en": "{0} will prefer magic.",
+   "ja": "{0}は、魔法で援護する。"
+  },
+  {
+   "en": "{0} will stay put.",
+   "ja": "{0}は、その場で動かない。"
+  },
+  {
+   "en": "{0} will use Mix Magic.",
+   "ja": "{0}は、融合魔法を使う。"
+  },
+  {
+   "en": "{0} will wait here.",
+   "ja": "{0}は、ここで待つ。"
+  },
+  {
+   "en": "{0} would have no effect on {1}.",
+   "ja": "{0}は{1}には効果がありません。"
+  },
+  {
+   "en": "{0} {1} is now {2} genus.",
+   "ja": "{0} {1}の属性が、{2}に変化した。"
+  },
+  {
+   "en": "{0}'s Vacuum pulls in {1}!",
+   "ja": "{0}の吸引が{1}を引き寄せた！"
+  },
+  {
+   "en": "{0}'s attack was cut in half.",
+   "ja": "{0}の攻撃力が半分になった。"
+  },
+  {
+   "en": "{0}'s barrier is gone!",
+   "ja": "{0}の結界が消えた！"
+  },
+  {
+   "en": "{0}'s behaviour changed!",
+   "ja": "{0}の行動が変わった！"
+  },
+  {
+   "en": "{0}'s curse was lifted.",
+   "ja": "{0}の呪いが解けた。"
+  },
+  {
+   "en": "{0}'s defense was cut in half.",
+   "ja": "{0}の防御力が半分になった。"
+  },
+  {
+   "en": "{0}'s evasion is back to normal.",
+   "ja": "{0}のかわす力が元に戻った。"
+  },
+  {
+   "en": "{0}'s evil eye stole {1} HP from {2}!",
+   "ja": "{0}の邪眼が、{2}からHPを{1}奪った！"
+  },
+  {
+   "en": "{0}'s {1} drags {2} in!",
+   "ja": "{0}の{1}が{2}を引きずり込んだ！"
+  },
+  {
+   "en": "{0}'s {1} is back to normal.",
+   "ja": "{0}の{1}が元に戻った。"
+  },
+  {
+   "en": "{0}'s {1} rose to LV {2}.",
+   "ja": "{0}の{1}がLV {2}に上がった。"
+  },
+  {
+   "en": "{0}'s {1} rose to LV {2}. (Paid {3}G.)",
+   "ja": "{0}の{1}がLV {2}に上がった。（{3}G払った。）"
+  },
+  {
+   "en": "{0}, but there is no room in the inventory",
+   "ja": "{0}だ。でも、持ち物がいっぱいだ"
+  },
+  {
+   "en": "{0}, you're jockey number one. A ticket costs 100 G. Choose the winner.",
+   "ja": "{0}、あなたは1番の騎手です。券は1枚100G。勝つ馬を選んでください。"
+  },
+  {
+   "en": "{0}: OFF",
+   "ja": "{0}：オフ"
+  },
+  {
+   "en": "{0}: ON",
+   "ja": "{0}：オン"
+  },
+  {
+   "en": "{0}: character",
+   "ja": "{0}：キャラクター"
+  },
+  {
+   "en": "{0}: move   {1} or {2} + direction: face\n{3}: attack   {4}: pass turn   {5}: interact\n{6}: map   {7}: lift   {8}: inventory   {9}: familiar\nHold toward an enemy to push; hold {10} too to stay in place\nHold {11}+{12} to pass turns   {13}: settings",
+   "ja": "{0}：移動   {1}か{2}+方向：向きを変える\n{3}：攻撃   {4}：ターンを飛ばす   {5}：調べる\n{6}：地図   {7}：持ち上げる   {8}：持ち物   {9}：使い魔\n敵の方へ押し続けると押せる。{10}も押すと動かない\n{11}+{12}を押し続けるとターンを飛ばす   {13}：設定"
+  },
+  {
+   "en": "{0}: move   {1}: interact   {2}: jump\n{3}: run   {4}: lift   {5}: inventory\n{6}: zoom   {7}: rotate camera\n{8}: settings",
+   "ja": "{0}：移動   {1}：話す・調べる   {2}：ジャンプ\n{3}：走る   {4}：持ち上げる   {5}：持ち物\n{6}：ズーム   {7}：カメラを回す\n{8}：設定"
+  },
+  {
+   "en": "{0}F",
+   "ja": "{0}F"
+  },
+  {
+   "en": "{name}!",
+   "ja": "{name}！"
+  },
+  {
+   "en": "{name}! {name}!",
+   "ja": "{name}！{name}！"
+  },
+  {
+   "en": "{name}, how are you doing? I haven't seen you in a while.",
+   "ja": "{name}、元気か？しばらく見なかったな。"
+  },
+  {
+   "en": "{name}, this amusement center is really fun, isn’t it?",
+   "ja": "{name}お兄ちゃん、この遊技場って面白いね。"
+  },
+  {
+   "en": "{name}, this entertainment center is really fun, isn’t it?",
+   "ja": "{name}お兄ちゃん、この遊技場って面白いね。"
+  },
+  {
+   "en": "{name}, you're actually a pretty tough guy, aren't you?",
+   "ja": "{name}、おまえ、実は結構強者だな・・・。"
+  },
+  {
+   "en": "{name}. Let me guess. Seeing that this clinic doesn't have sufficient equipment, you've come to make a donation towards building a hospital.",
+   "ja": "{name}。当ててやろう。診療所の設備が足りないのを見て、病院を建てる金を寄付しに来たんだな。"
+  },
+  {
+   "en": "{name}...",
+   "ja": "{name}・・・。"
+  },
+  {
+   "en": "{name}...?",
+   "ja": "{name}・・・？"
+  },
+  {
+   "en": "· A familiar learns it at Lv.",
+   "ja": " · 使い魔が覚えるレベル："
+  },
+  {
+   "en": "↑↓ bet · [{0}] decide · cancel: refund",
+   "ja": "↑↓ 賭け · [{0}] 決定 · キャンセル：返金"
+  },
+  {
+   "en": "↑↓ bet · [{0}] start · cancel: refund",
+   "ja": "↑↓ 賭け · [{0}] スタート · キャンセル：返金"
+  },
+  {
+   "en": "♪ ... \"{0}\". I hope you enjoy it.",
+   "ja": "♪ ・・・「{0}」です。お楽しみください。"
+  }
+ ]
+}

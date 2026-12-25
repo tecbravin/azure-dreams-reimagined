@@ -14,8 +14,8 @@ namespace AzureDreamsReimagined
         private const string French = "fr";
         private const string CatalogResourcePath = "Localization/EuropeanMenu";
         private const string OfficialCatalogResourcePath = "Localization/EuropeanPAL";
-        private static readonly string[] Codes = { English, BrazilianPortuguese, Spanish, German, French };
-        private static readonly string[] Names = { "English", "Português (Brasil)", "Español", "Deutsch", "Français" };
+        private static readonly string[] Codes = { English, BrazilianPortuguese, Spanish, German, French, Italian, Russian, Japanese, Chinese };
+        private static readonly string[] Names = { "English", "Português (Brasil)", "Español", "Deutsch", "Français", "Italiano", "Русский", "日本語", "简体中文" };
 
         [Serializable]
         private sealed class Catalog
@@ -43,6 +43,11 @@ namespace AzureDreamsReimagined
         private static void ResetSelection()
         {
             ResetSpanish();
+            JapaneseTexts.Reset();
+            ChineseTexts.Reset();
+            ItalianTexts.Reset();
+            RussianTexts.Reset();
+            _chineseFirst = false;
             _selectedCode = null;
             _catalogLoaded = false;
             _catalog = null;
@@ -56,6 +61,10 @@ namespace AzureDreamsReimagined
             Spanish => Spanish,
             German => German,
             French => French,
+            Italian => Italian,
+            Russian => Russian,
+            Japanese => Japanese,
+            Chinese => Chinese,
             _ => English
         };
 
@@ -78,6 +87,8 @@ namespace AzureDreamsReimagined
             string code = CurrentCode;
             SyncBrowserLanguage(code);
             if (code == Spanish) EnsureSpanishLoaded();
+            WholeCatalog(code)?.Load();
+            OrderFallbackFonts();
             if (code == German || code == French) EnsureCatalogLoaded();
         }
 
@@ -88,6 +99,8 @@ namespace AzureDreamsReimagined
             string code = CurrentCode;
             if (code == Spanish) return SpanishText(en);
             if (code == BrazilianPortuguese) return !string.IsNullOrEmpty(ptBr) ? ptBr : en;
+            var whole = WholeCatalog(code);
+            if (whole != null) return whole.Text(en);
             if ((code == German || code == French) && TryGetTranslation(en, code, out string translated))
                 return translated;
             return en;
@@ -97,6 +110,8 @@ namespace AzureDreamsReimagined
         {
             _selectedCode = Normalize(code);
             if (_selectedCode == Spanish) EnsureSpanishLoaded();
+            WholeCatalog(_selectedCode)?.Load();
+            OrderFallbackFonts();
             if (_selectedCode == German || _selectedCode == French) EnsureCatalogLoaded();
             if (!save) return;
             PlayerPrefs.SetString(Preference, _selectedCode);

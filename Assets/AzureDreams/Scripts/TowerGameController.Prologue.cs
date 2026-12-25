@@ -38,7 +38,10 @@ namespace AzureDreamsReimagined
         private const int AngelNameLine = 2;
         private const int BrokenAmuletLine = 6;
         private const string HeroNameControl = "PrologueHeroName";
-        private static string HeroName => TownSaveVariables.GetString(HeroNameKey, DefaultHeroName);
+        private static string HeroName => ShownHeroName(TownSaveVariables.GetString(HeroNameKey, DefaultHeroName));
+        /// <summary>The default name is written as in the Japanese game (柯 in Chinese, Ко in Russian); a name the player typed never changes.</summary>
+        private static string ShownHeroName(string name) => name != DefaultHeroName ? name
+            : GameLanguage.IsJapanese ? "コウ" : GameLanguage.IsChinese ? "柯" : GameLanguage.IsRussian ? "Ко" : name;
         private static string ResolveHeroName(string line) =>
             (line ?? string.Empty).Replace("{name}", HeroName);
 
@@ -958,7 +961,7 @@ namespace AzureDreamsReimagined
             if (_prologueActing) line = null; // the actors move first, then the window opens
             bool editingName = EditingPrologueName;
             float nameRowHeight = editingName ? PrologueNameRowHeight() : 0f;
-            string name = _prologue <= Prologue.Farewell ? _prologueName : HeroName;
+            string name = _prologue <= Prologue.Farewell ? ShownHeroName(_prologueName) : HeroName;
             string body = line.HasValue ? GameLanguage.Dialogue(line.Value.Speaker, line.Value.En, line.Value.Pt).Replace("{name}", name) :
                 editingName ? T("Have you decided on a name?", "Já escolheu um nome?") :
                 T($"So you will be {_prologueName}. Is that okay?", $"Então seu nome será {_prologueName}. Tudo bem?");

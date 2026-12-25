@@ -2,6 +2,11 @@
   "provenance": "New translations from the remake English strings, 2026-12-11. Not extracted PAL text. Official DE/FR source files unavailable locally.",
   "entries": [
     {
+      "en": "Red Sand can temper swords, the Trained Wand and the Archmage Wand.",
+      "de": "Roter Sand kann Schwerter, den Übungsstab und den Erzmagierstab härten.",
+      "fr": "Le sable rouge peut tremper les épées, la baguette d'entraînement et la baguette d'archimage."
+    },
+    {
       "en": "{0} is already of this genus: it will only restore MP.",
       "de": "{0} gehört schon zu dieser Gattung: Es stellt nur MP wieder her.",
       "fr": "{0} est déjà de ce genre : cela ne rendra que des PM."
@@ -4002,6 +4007,11 @@
       "fr": "{0} fait la Danse Boing-boing !"
     },
     {
+      "en": "{0} reflected the Bloodsucking. It had no effect!",
+      "de": "{0} hat das Blutsaugen zurückgeworfen. Es hatte keine Wirkung!",
+      "fr": "{0} a renvoyé le Suceur de sang. Aucun effet !"
+    },
+    {
       "en": "{0} sucked {1} HP from {2}!",
       "de": "{0} saugt {1} LP von {2}!",
       "fr": "{0} aspire {1} PV à {2} !"
@@ -4455,6 +4465,7 @@
       "en": "This is almost as fun as a Konami game!",
       "de": "Das macht fast so viel Spaß wie ein Spiel von Konami!",
       "fr": "C’est presque aussi amusant qu’un jeu Konami !"
-    }
+    },
+  {"en": "  Level {0}!", "de": "  Stufe {0}!", "fr": "  Niveau {0} !"}
   ]
 }

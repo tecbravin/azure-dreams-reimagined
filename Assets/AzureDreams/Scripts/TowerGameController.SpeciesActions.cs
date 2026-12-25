@@ -270,6 +270,7 @@ namespace AzureDreamsReimagined
             clone.Actor.Hp = StatByte(half);
             clone.Health = half;
             _creatures[cloneIndex] = clone;
+            ReserveSpawnTile(clone.Actor);
             AddSpeciesMessage(T($"{TowerCombatName(target)} splits in two!",
                 $"{TowerCombatName(target)} se multiplicou!"));
             return target.Hp - half; // dano ajustado para que o HP final seja exatamente 'half'

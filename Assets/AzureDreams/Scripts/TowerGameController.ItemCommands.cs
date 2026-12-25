@@ -175,7 +175,7 @@ namespace AzureDreamsReimagined
                 ? T("Remove blue collar", "Tirar colar azul") : T("Blue collar", "Colar azul"),
             ItemCommand.Select => T("Select", "Selecionar"),
             ItemCommand.Deselect => T("Deselect", "Desselecionar"),
-            ItemCommand.Return => T("Return", "Enviar ao alojamento"),
+            ItemCommand.Return => GameLanguage.Sense("Return", "Enviar ao alojamento", "小屋へ帰す", "送回小屋", "Manda alla capanna", "Отправить в хижину"),
             ItemCommand.Rename => T("Rename", "Renomear"),
             _ => T("Use (warm)", "Usar (aquecer)")
         };

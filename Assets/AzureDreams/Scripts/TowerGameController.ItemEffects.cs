@@ -127,8 +127,8 @@ namespace AzureDreamsReimagined
             }
             if (!CanTemperEquipment(equipment, shield))
             {
-                _message = T("Red Sand can temper swords and the Trained Wand.",
-                    "A areia vermelha pode aprimorar espadas e a Varinha de treino.");
+                _message = T("Red Sand can temper swords, the Trained Wand and the Archmage Wand.",
+                    "A areia vermelha pode aprimorar espadas, a Varinha de treino e a Varinha do Arquimago.");
                 return null;
             }
             if (ItemSystem.GetEquipmentModifier(equipment) >= MaximumTemper)
@@ -142,7 +142,7 @@ namespace AzureDreamsReimagined
         private static bool CanTemperEquipment(DungeonItemEntry equipment, bool shield) =>
             shield ? equipment.Kind == ItemKind.Shield :
                 equipment.Kind == ItemKind.Sword ||
-                (equipment.Kind == ItemKind.Wand && equipment.Subtype == ItemSystem.Id.TrainedWand);
+                (equipment.Kind == ItemKind.Wand && equipment.Subtype is ItemSystem.Id.TrainedWand or ArchmageWandSubtype);
 
         private void TemperEquipment(DungeonItemEntry equipment, bool silent = false)
         {

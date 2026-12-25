@@ -384,7 +384,7 @@ namespace AzureDreamsReimagined
                     ThrownEggBlocking(destination)?.Actor;
                 if (familiar != null)
                 {
-                    if (MonsterExhausted(familiar) || ItemImmobilized(familiar) || IsHeldByVine(familiar) || IsCurled(familiar) ||
+                    if (MonsterExhausted(familiar) || ItemImmobilized(familiar) || IsHeldByVine(familiar) || IsWithdrawn(familiar) ||
                         (familiar == _familiarActor && _landingFamiliar)) return false;
                     pushStep = FindFamiliarYieldStep(destination, step);
                     if (pushStep == Vector2Int.zero) return false;
@@ -418,6 +418,7 @@ namespace AzureDreamsReimagined
             _huntedThisPhase.Clear();
             _finishingBlows.Clear();
             _turnDamageMessages.Clear();
+            _icePushHits.Clear();
             _turnCriticals.Clear();
             _speciesActionMessages = null;
             _pendingSpeciesEffects.Clear();
@@ -491,7 +492,7 @@ namespace AzureDreamsReimagined
                 // Only the confrontation on floor 40 waits for its scene; the second tower's Beldo is a plain monster.
                 bool beldo = cs.Actor.Species == (byte)BeldoBossSpecies && !cs.Boss;
                 bool skipsAction = (beldo && !_beldoIntroduced) || MonsterExhausted(cs.Actor) ||
-                    ItemImmobilized(cs.Actor) || SlowBlocksAction(cs.Actor) || IsCurled(cs.Actor);
+                    ItemImmobilized(cs.Actor) || SlowBlocksAction(cs.Actor) || IsWithdrawn(cs.Actor);
                 bool soloOpponent = beldo || (_ghoshDuelActive && cs.Actor.Species == (byte)MonsterSpecies.GHOSH);
                 // Monstros decidem com base em onde Koh vai ficar neste turno (sua acao ja
                 // "aconteceu" do ponto de vista da IA), nao em onde ele estava antes de agir -
@@ -1415,11 +1416,15 @@ namespace AzureDreamsReimagined
             string damage = TakeTowerDamageMessages(kohBefore, redBefore, blueBefore);
             string defeats = null;
             bool defeatedBeldo = false;
-            GameObject kneelingBeldo = null;
             for (int ci = _creatures.Count - 1; ci >= 0; ci--)
             {
                 var creature = _creatures[ci];
-                if (kewneRescue && creature.Actor.Species == (byte)BeldoBossSpecies) continue;
+                if (KeepBeldoForFinale(ci))
+                {
+                    defeatedBeldo = true;
+                    _beldoBeaten = creature.Actor;
+                    continue;
+                }
                 bool duelOpponent = _ghoshDuelActive && creature.Actor.Species == (byte)MonsterSpecies.GHOSH;
                 if (creature.Health > 0 && !(duelOpponent && lostGhoshDuel)) continue;
                 if (duelOpponent)
@@ -1445,19 +1450,10 @@ namespace AzureDreamsReimagined
                         defeats = JoinTowerMessages(defeats, unsealed);
                     if (finisher.Wand == MoneyWand)
                         defeats = JoinTowerMessages(defeats, DropMoneyWandCoins(creature));
-                    if (_floor == TowerFloorRules.BeldoFloor && creature.Actor.Species == (byte)BeldoBossSpecies)
-                        defeatedBeldo = true;
                 }
                 if (creature.Actor == _chargingNyuel) ClearNyuelCharge();
                 _bossCopies.Remove(creature.Actor);
                 if (creature.Actor == _oleemRemoved) RemoveGenerated(creature.View);
-                else if (defeatedBeldo && creature.Actor.Species == (byte)BeldoBossSpecies &&
-                         creature.View && creature.View.GetComponentInChildren<MonsterTurnSpriteView>() is { } beldo &&
-                         beldo.BeginBeldoKneel())
-                {
-                    kneelingBeldo = creature.View;
-                    DisableColliders(kneelingBeldo);
-                }
                 else if (!KeepGuyForFarewell(creature)) RetireTowerHitView(creature.View);
                 _creatures.RemoveAt(ci);
             }
@@ -1479,13 +1475,12 @@ namespace AzureDreamsReimagined
                 RestoreExpiredTrapTerrain();
                 ExpireTrapReversal();
             }
-            if (_health > 0 && (kewneRescue || defeatedBeldo))
+            if (kewneRescue || defeatedBeldo)
             {
-                StartBeldoEnding(kewneRescue, kneelingBeldo);
+                StartBeldoEnding(kewneRescue);
                 CoreTurns.BeginTurn();
                 return;
             }
-            if (kneelingBeldo) RetireTowerHitView(kneelingBeldo);
             if (_health <= 0 || _returnWithCrystal)
             {
                 if (_health <= 0)
@@ -1674,8 +1669,10 @@ namespace AzureDreamsReimagined
         private string TakeTowerDamageMessages(int kohHp, int redHp, int blueHp)
         {
             string report = TakeTowerEvasionMessages();
+            int message = -1;
             foreach (var hit in _turnDamageMessages)
             {
+                message++;
                 if (hit.target == _playerActor && _testInvulnerable) continue;
                 if (hit.needsActiveFamiliar && !_familiar) continue;
                 if (IsUnseenMonsterFight(hit.source, hit.target)) continue;
@@ -1686,8 +1683,14 @@ namespace AzureDreamsReimagined
                 else if (hit.target == _blueCollarAlly?.Actor) lethal = CrossedZero(ref blueHp, hit.damage);
                 else lethal = hit.lethal || (critical && hit.target.Hp == 0 && ThrownEggOf(hit.target) != null);
                 if (critical) report = JoinTowerMessages(report, PresentTowerCritical(hit.target, hit.source));
-                if (hit.isAttack) PlayRetailSound(RetailSfx.Hit, at: TowerActorPosition(hit.target));
-                PresentTowerHit(hit.target, hit.source, hit.element, hit.damage, hit.shock, critical);
+                // A unit that dies is presented at once: its view is retired right after this.
+                if (hit.target.Hp > 0 && _icePushHits.TryGetValue(message, out float pushSeconds))
+                    StartCoroutine(PresentHitAfterPush(hit.target, hit.source, hit.element, hit.damage, pushSeconds));
+                else
+                {
+                    if (hit.isAttack) PlayRetailSound(RetailSfx.Hit, at: TowerActorPosition(hit.target));
+                    PresentTowerHit(hit.target, hit.source, hit.element, hit.damage, hit.shock, critical);
+                }
                 string line = hit.line;
                 if (critical && lethal && hit.target.Hp == 0)
                 {
@@ -1697,6 +1700,7 @@ namespace AzureDreamsReimagined
                 report = JoinTowerMessages(report, line);
             }
             _turnDamageMessages.Clear();
+            _icePushHits.Clear();
             _turnCriticals.Clear();
             return report;
         }

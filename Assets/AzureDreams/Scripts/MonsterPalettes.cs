@@ -78,7 +78,7 @@ namespace AzureDreamsReimagined
         internal static readonly int[] MandaraOleem =
         {
             0, 0xD8D8D8, 0xE0D890, 0xC8B030, 0xB08800, 0x806008, 0x705000, 0x403000,
-            0x181000, 0x5C94E8, 0xA8DCFF, 0x1C68F4, 0x0838B4, 0x041C68, 0x020824, 0x080808
+            0x181000, 0x1F97F8, 0xA8F0FF, 0x0C75F2, 0x0A47E2, 0x022896, 0x010B3C, 0x080808
         };
 
         private static readonly Dictionary<int[], Texture2D> CustomLuts = new();

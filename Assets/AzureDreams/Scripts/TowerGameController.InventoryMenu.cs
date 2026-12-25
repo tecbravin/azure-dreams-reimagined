@@ -469,7 +469,7 @@ namespace AzureDreamsReimagined
             Vector2Int direction, ManualOrder order, Vector2Int kohDestination, Vector2Int? reserved, Vector2Int? otherDestination)
         {
             var wait = (Vector2Int.zero, -1);
-            if (IsFamiliarLost(actor) || MonsterExhausted(actor) || ItemImmobilized(actor) || SlowBlocksAction(actor) || IsCurled(actor) ||
+            if (IsFamiliarLost(actor) || MonsterExhausted(actor) || ItemImmobilized(actor) || SlowBlocksAction(actor) || IsWithdrawn(actor) ||
                 Combat.HasStatus(actor, StatusId.CONFUSION) || (actor == _familiarActor && _landingFamiliar))
                 return wait;
             if (order == ManualOrder.Wait) return wait;

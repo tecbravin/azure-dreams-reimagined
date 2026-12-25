@@ -23,6 +23,7 @@ namespace AzureDreamsReimagined
         private sealed class BossEncounter
         {
             public int Floor; // as shown in the second tower
+            public int Level; // owner's balance; 0 = the floor plus BossLevelBonus
             public Vector2Int? Cell; // null = a random free tile
             public MonsterSpecies Species;
             public MonsterPaletteVariant Palette = MonsterPaletteVariant.Enemy; // Classic genus row
@@ -40,19 +41,19 @@ namespace AzureDreamsReimagined
 
         private static readonly BossEncounter[] SecondTowerBosses =
         {
-            new() { Floor = 10, Species = MonsterSpecies.PULUNPA, Palette = MonsterPaletteVariant.Water, HdPalette = "blue" },
+            new() { Floor = 10, Level = 34, Species = MonsterSpecies.PULUNPA, Palette = MonsterPaletteVariant.Water, HdPalette = "blue" },
             // Requested floor-20 Golem: its HD palette comes from customPalettes.json Extra 7.
-            new() { Floor = 20, Species = MonsterSpecies.GOLEM, HdPalette = "boss", AlternatingRest = true },
+            new() { Floor = 20, Level = 38, Species = MonsterSpecies.GOLEM, HdPalette = "boss", AlternatingRest = true },
             // Requested floor-30 Garuda: use the Extra 9 palette created for its HD atlas.
-            new() { Floor = 30, Species = MonsterSpecies.GARUDA, HdPalette = "extra9" },
+            new() { Floor = 30, Level = 40, Species = MonsterSpecies.GARUDA, HdPalette = "extra9" },
             // Growth and spells read from "Azure Dreams (beldo).bin", species 56: DUNGEON.BIN 0xF871C = 05 4B 06 00 00 00 08
             // (the retail disc has 03 04 06 00 00 04 08) and spell slots 0x0D (Poison) and 0x2B (Grave) in
             // SLUS_006.14 0x40EB0. The base stats are the retail ones: 8 6 4 128 100 16.
-            // Owner's balance: defence keeps the retail growth (4, not the 75 of that disc) and HP is fixed at 120.
+            // Owner's balance (2026-12-25): fixed HP, attack and defence between the bosses of the 30th and the 50th; agility growth 14.
             new()
             {
-                Floor = 40, Species = BeldoBossSpecies, Spectral = true, Health = 120,
-                Growth = new[] { 5, 4, 6, 0, 0, 0 }, Spells = new[] { 0x0D, 0x2B }
+                Floor = 40, Species = BeldoBossSpecies, Spectral = true, Health = 270, Attack = 72, Defense = 75,
+                Growth = new[] { 5, 4, 14, 0, 0, 0 }, Spells = new[] { 0x0D, 0x2B }
             },
             // Heals itself and walks two tiles: TowerGameController.NyuelBoss.cs.
             new() { Floor = 50, Species = MonsterSpecies.NYUEL, HdPalette = "black", ClassicPalette = MonsterPalettes.NyuelBlack },
@@ -127,6 +128,8 @@ namespace AzureDreamsReimagined
             _message = BossSealMessage;
         }
 
+        private static int BossLevel(BossEncounter boss) => boss.Level > 0 ? boss.Level : Mathf.Min(99, boss.Floor + BossLevelBonus);
+
         private static BossEncounter FindBoss(int secondTowerFloor) =>
             secondTowerFloor == ChaosFloor && !GuestMonstersAppear ? null // seeded games keep their floors
             : System.Array.Find(SecondTowerBosses, boss => boss.Floor == secondTowerFloor);
@@ -173,7 +176,7 @@ namespace AzureDreamsReimagined
                 _snowRed = SpawnBossAt(RedSnowman, other, level);
                 return;
             }
-            SpawnBossAt(boss, cell, Mathf.Min(99, SecondTowerFloorNumber + BossLevelBonus));
+            SpawnBossAt(boss, cell, BossLevel(boss));
         }
 
         // Every tenth floor must have its boss: any free walkable tile when no room tile is left.
@@ -299,7 +302,8 @@ namespace AzureDreamsReimagined
             bool deflected = (item.Kind == ItemKind.Fruit && item.Subtype is 7 or 9) ||
                 (item.Kind == ItemKind.Scroll && item.Subtype == 1);
             deflected |= IsPortableElevator(item);
-            if (!deflected || !IsBoss(target)) return false;
+            bool storyBeldo = OnBeldoFloor && target?.Species == (byte)BeldoBossSpecies; // his finale needs him there
+            if (!deflected || (!storyBeldo && !IsBoss(target))) return false;
             DropItemNear(impact, item);
             string name = TowerCombatName(target), thrown = InventoryItemName(item);
             _message = T($"{thrown} has no effect on {name} and falls to the floor.",

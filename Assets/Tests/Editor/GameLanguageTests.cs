@@ -10,7 +10,7 @@ namespace AzureDreams.Reimagined.EditorTests
         private static readonly System.Type LanguageType = typeof(TowerGameController).Assembly.GetType("AzureDreamsReimagined.GameLanguage");
 
         [Test]
-        public void LanguageSelectorCyclesFiveLanguagesAndFallsBackToEnglishWithoutSaving()
+        public void LanguageSelectorCyclesEveryLanguageAndFallsBackToEnglishWithoutSaving()
         {
             var snapshot = new LanguageSnapshot();
             try
@@ -26,9 +26,17 @@ namespace AzureDreams.Reimagined.EditorTests
                 Cycle(1);
                 AssertLanguage("fr", 4, "Français", portuguese: false);
                 Cycle(1);
+                AssertLanguage("it", 5, "Italiano", portuguese: false);
+                Cycle(1);
+                AssertLanguage("ru", 6, "Русский", portuguese: false);
+                Cycle(1);
+                AssertLanguage("ja", 7, "日本語", portuguese: false);
+                Cycle(1);
+                AssertLanguage("zh-CN", 8, "简体中文", portuguese: false);
+                Cycle(1);
                 AssertLanguage("en", 0, "English", portuguese: false);
                 Cycle(-1);
-                AssertLanguage("fr", 4, "Français", portuguese: false);
+                AssertLanguage("zh-CN", 8, "简体中文", portuguese: false);
 
                 Select("de");
                 Assert.That(Text("Close", "Cerrar"), Is.EqualTo("Schließen"));
@@ -38,6 +46,22 @@ namespace AzureDreams.Reimagined.EditorTests
                 Assert.That(Text("__missing_catalog_key__", "fallback"), Is.EqualTo("__missing_catalog_key__"));
                 Select("es");
                 Assert.That(Text("Close", "Cerrar"), Is.EqualTo("Cerrar"));
+                Assert.That(Text("__missing_catalog_key__", "fallback"), Is.EqualTo("__missing_catalog_key__"));
+                Select("ja");
+                Assert.That(Text("Close", "Cerrar"), Is.EqualTo("閉じる"));
+                Assert.That(Localize("閉じる"), Is.EqualTo("閉じる"));
+                Assert.That(Localize("Your Dragon hatched!"), Does.Not.Contain("{0}"));
+                Assert.That(Text("__missing_catalog_key__", "fallback"), Is.EqualTo("__missing_catalog_key__"));
+                Select("zh-CN");
+                Assert.That(Text("Close", "Cerrar"), Is.EqualTo("关闭"));
+                Assert.That(Localize("关闭"), Is.EqualTo("关闭"));
+                Assert.That(Text("__missing_catalog_key__", "fallback"), Is.EqualTo("__missing_catalog_key__"));
+                Select("it");
+                Assert.That(Text("Close", "Cerrar"), Is.EqualTo("Chiudi"));
+                Assert.That(Localize("Dragon vanished!"), Is.EqualTo("Dragon è svanito!"));
+                Select("ru");
+                Assert.That(Text("Close", "Cerrar"), Is.EqualTo("Закрыть"));
+                Assert.That(Localize("Закрыть"), Is.EqualTo("Закрыть"));
                 Assert.That(Text("__missing_catalog_key__", "fallback"), Is.EqualTo("__missing_catalog_key__"));
                 Select("invalid-code");
                 AssertLanguage("en", 0, "English", portuguese: false);

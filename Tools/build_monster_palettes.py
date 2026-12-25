@@ -56,6 +56,9 @@ def source_color_indices(species, rows, texture_paths):
     return [value for rgb in sorted(used) for value in (rgb, lookup[rgb])]
 
 
+WIND_BLOCK = [0x000000, 0xE4F5E7, 0xB5EFBD, 0x90EA9C, 0x76E685, 0x46C457, 0x29A439, 0x1B862A, 0x105419, 0x094C12, 0x03370A, 0x002204, 0x000D02, 0xF04048, 0x780808, 0xD01018]
+
+
 def build():
     monsters = json.loads(SOURCE.read_text(encoding="utf-8"))["monsters"]
     if COMMUNITY_SOURCE.exists():
@@ -82,6 +85,8 @@ def build():
                            for role, start in ROLES.items()},
                         "rgbIndices": source_color_indices(species, rows, paths) if paths else []})
 
+    # The disc paints the wind Block blue; the remake uses green (owner, 2026-12-25).
+    next(e for e in entries if e["species"] == 20)["wind"][:16] = WIND_BLOCK
     DESTINATION.write_text('{"entries":[\n' + ',\n'.join(json.dumps(e, separators=(",", ":")) for e in entries)
                            + '\n]}\n', encoding="utf-8")
     print(f"Mapped {len(entries)} species, {len(entries) * len(ROLES)} palette variants, and {sum(map(len, RGB_SOURCES.values()))} RGB textures.")

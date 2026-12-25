@@ -2350,6 +2350,7 @@ namespace AzureDreamsReimagined
                                 take--;
                             }
 
+                            take = GameLanguage.LineBreak(remainder, take);
                             string part = remainder.Substring(0, take);
                             remainder = remainder.Substring(take);
                             if (remainder.Length > 0) lines.Add(part);

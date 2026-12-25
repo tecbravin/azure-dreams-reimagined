@@ -298,20 +298,6 @@ namespace AzureDreamsReimagined
         }
 
         /// <summary>Remake-only ending for defeating Beldo outright; retail has no script for it.</summary>
-        private IEnumerator BeldoVictoryScript(int scene, GameObject kneelingBeldo)
-        {
-            if (kneelingBeldo)
-            {
-                yield return BeldoWait(22);
-                if (scene != _beldoGeneration) yield break;
-                if (kneelingBeldo) RetireTowerHitView(kneelingBeldo);
-            }
-            yield return BeldoSay(scene, "{name}", null,
-                "Beldo is defeated. The Ultimate Egg and my father’s sword are finally safe.",
-                "Beldo foi derrotado. O Ovo Supremo e a espada do meu pai finalmente estão a salvo.");
-            CompleteBeldoVictory();
-        }
-
         private void BeldoEndScene()
         {
             _beldoScene = BeldoScene.None;

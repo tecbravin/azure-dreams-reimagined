@@ -454,7 +454,10 @@ namespace AzureDreamsReimagined
                 "map" => ("Map", "Mapa"), "waitTurn" => ("Wait / Bike", "Turno / Moto"),
                 _ => (null, null)
             };
-            if (en != null && (label.text == en || label.text == pt)) label.text = text(en, pt);
+            if (en == null || label.text != en && label.text != pt) return;
+            label.text = text(en, pt);
+            // The built-in font has no Japanese, Chinese or Russian in the browser.
+            if (GameLanguage.IsJapanese || GameLanguage.IsChinese || GameLanguage.IsRussian) label.font = AssetMode.Load<Font>(WindowDesignSystem.FontResource);
         }
 
         public void SetWaitBikeVisible(bool visible)
