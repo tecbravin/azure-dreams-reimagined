@@ -5,7 +5,7 @@
   "pivotX": 0.5,
   "pivotY": 0.35185185185185186,
   "ticksPerSecond": 60,
-  "source": "Remake kneel. Existing profile plus four authored views from GuySilhouetteHD.",
+  "source": "Remake kneel. Five views based on standing gy HD (GuySilhouetteHD/kneel-v2.png).",
   "groundingPixels": 12.0,
   "pixelsPerUnitScale": 3.0,
   "clips": [
@@ -88,10 +88,10 @@
     }
   ],
   "frameOpaqueTopPixels": [
-    210,
-    210,
-    210,
-    210,
-    210
+    219,
+    219,
+    219,
+    219,
+    219
   ]
 }

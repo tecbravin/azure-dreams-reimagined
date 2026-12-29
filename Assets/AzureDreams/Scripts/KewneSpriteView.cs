@@ -70,6 +70,13 @@ namespace AzureDreamsReimagined
             if (direction.sqrMagnitude > 0.0001f) _facing = new Vector3(direction.x, 0f, direction.y);
         }
 
+        internal void PresentMovement(Vector3 direction, bool moving)
+        {
+            if (!_townFlight && !_carried && _attackProgress < 0f && _castProgress >= 1f &&
+                direction.sqrMagnitude > 0.000001f)
+                _facing = new Vector3(direction.x, 0f, direction.z);
+        }
+
         private void Awake()
         {
             if (!_atlas || _atlas.width != 512 || _atlas.height != 320) return;
@@ -146,11 +153,15 @@ namespace AzureDreamsReimagined
         private void LateUpdate()
         {
             if (!_renderer || _frames == null || _frames.Length == 0) return;
+            if (!_locomotion) _locomotion = GetComponent<ActorLocomotionView>();
             Vector3 delta = transform.position - _previousPosition;
             _previousPosition = transform.position;
             delta.y = 0f;
-            bool moving = !_carried && (_townFlight || (_locomotion && _locomotion.IsMoving)) && delta.sqrMagnitude > 0.000001f;
-            if (moving && !_townFlight && _attackProgress < 0f) _facing = delta;
+            bool moving = !_carried && (
+                (_townFlight && delta.sqrMagnitude > 0.000001f) ||
+                (_locomotion ? (_locomotion.IsMoving && delta.sqrMagnitude > 1e-9f) : delta.sqrMagnitude > 0.000001f));
+            if (moving && !_townFlight && _attackProgress < 0f && _castProgress >= 1f && delta.sqrMagnitude > 1e-9f)
+                _facing = delta;
             if (!_townFlight && !_carried && _locomotion && _locomotion.PartyWalking)
             {
                 moving = true;
@@ -162,7 +173,8 @@ namespace AzureDreamsReimagined
             _stationarySeconds = canIdle ? _stationarySeconds + Time.deltaTime : 0f;
             bool landingIdle = _stationarySeconds >= 30f;
             bool groundedIdle = _stationarySeconds >= 31f;
-            var camera = _viewCamera;
+            var camera = Rendering.ActorVisualBudget.Camera;
+            if (!camera) camera = _viewCamera ? _viewCamera : _viewCamera = Camera.main;
             float angle = Mathf.Atan2(_facing.x, _facing.z) * Mathf.Rad2Deg;
             if (camera)
             {

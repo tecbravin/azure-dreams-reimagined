@@ -29,7 +29,7 @@ namespace AzureDreamsReimagined
             foreach (var foe in spell == FlashSpell ? FlashTargets(caster, origin) : new List<SpeciesTarget> { new(caster, origin) })
                 _spellCues.Add(new SpellCue
                 {
-                    From = CellPosition(origin) + Vector3.up * 0.9f, To = CellPosition(foe.Cell) + Vector3.up * 0.4f, Family = 17,
+                    Direct = true, To = CellPosition(foe.Cell) + Vector3.up * 0.4f, Family = 17,
                     Color = spell == FlashSpell ? new Color(1f, 1f, 0.85f) : new Color(1f, 0.55f, 0.85f),
                     Impact = spell == FlashSpell ? "FX_Lightning" : "FX_Magic",
                     Travel = spell == FlashSpell ? 0.12f : 0.3f, Sound = spell == FlashSpell ? 33 : 0

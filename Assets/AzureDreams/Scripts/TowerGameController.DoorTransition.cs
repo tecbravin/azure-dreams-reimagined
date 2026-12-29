@@ -11,6 +11,7 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private const double StreamedRevealGraceSeconds = 2d;
+        private const double ResidentRevealGraceSeconds = 1d; // added when the room's people are not ready either
         private const float DoorFadeOutSeconds = 0.22f;
         private const float DoorFadeInSeconds = 0.4f;
         // A loading hitch must not swallow the fade: one frame never advances it by more than this.
@@ -30,6 +31,10 @@ namespace AzureDreamsReimagined
 
         private bool UsesDoorFade() => _titlePage == TitlePage.Closed && _prologue == Prologue.Off &&
             !HomecomingPlaying && _fadeToBlack < 0.99f && !InRaceCourse;
+
+        /// <summary>Everyone in the room, or everyone Koh is about to see outside.</summary>
+        private bool ResidentArtPending() => _player &&
+            StreamedArtWait.Pending(_player.transform.position, _interior ? 1000f : 12f);
 
         private void BeginDoorFadeOut()
         {
@@ -56,6 +61,7 @@ namespace AzureDreamsReimagined
         // Called from LateUpdate, so the screen can never stay black if a transition ends early.
         private void TickDoorFade()
         {
+            StreamedArtWait.Tick();
             if (_doorCovering && !_changingInterior) RevealAfterDoor();
             float step = Mathf.Min(Time.unscaledDeltaTime, DoorFadeMaxStep);
             if (_doorCovering) _doorFade = Mathf.MoveTowards(_doorFade, 1f, step / DoorFadeOutSeconds);

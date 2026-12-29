@@ -46,6 +46,7 @@ namespace AzureDreamsReimagined
             "AzureDreams/TownWater", "AzureDreams/ActorGroundShadow", "AzureDreams/TowerBrazierParticle",
             "AzureDreams/TowerNaturalFoliage", "AzureDreams/TowerObstacleSurface", "AzureDreams/NativeAdditiveSprite", "AzureDreams/TownNaturalSurface", "Sprites/Default", "Unlit/Texture",
             "Universal Render Pipeline/2D/Sprite-Unlit-Default", "Universal Render Pipeline/Particles/Unlit",
+            "Universal Render Pipeline/Unlit", "AzureDreams/TowerEntrancePortal", "AzureDreams/StoredFamiliarAura",
         };
 
         private static readonly string[] WarmUpShaderResources =
@@ -55,7 +56,10 @@ namespace AzureDreamsReimagined
             "Shaders/RetailTowerTranslucent", "Town/Arcade/Creature", "Shaders/ActorGroundShadow",
             "Shaders/TowerBrazierParticle", "Shaders/TowerNaturalFoliage", "Shaders/TownNaturalSurface", "Shaders/FractalBake", "Shaders/DustMote", "Shaders/ScreenDissolve",
             "Shaders/ReturnMagic", "Shaders/TowerObstacleSurface", "Shaders/NativeAdditiveSprite", "Shaders/ParticlePuff", "Shaders/RareGlow",
-            "Shaders/TownLeaf",
+            "Shaders/TownLeaf", "Shaders/BellTint", "Shaders/DeathVortex", "Shaders/ElementalWall", "Shaders/FlameFireHD",
+            "Shaders/HolyBeam", "Shaders/IfritAsh", "Shaders/InteriorObjectSurface", "Shaders/NyuelTongue",
+            "Shaders/SnowmanPuddle", "Shaders/Steam", "Shaders/TownCanopyShadow", "Shaders/UBoatSubmerged",
+            "Shaders/WaterCrystal", "Town/Arcade/SoilclawSprite",
         };
 
         private static readonly string[] FxPrefabNames =
@@ -264,13 +268,14 @@ namespace AzureDreamsReimagined
             return instance;
         }
 
-        private void SpawnPooledFx(GameObject prefab, Vector3 position, float? animationSpeed)
+        private void SpawnPooledFx(GameObject prefab, Vector3 position, float? animationSpeed, float dustScale = 1f)
         {
             var pool = PoolFor(prefab);
             GameObject instance = null;
             while (pool.Idle.Count > 0 && !instance) instance = pool.Idle.Pop();
             if (!instance) instance = CreatePooledFx(prefab);
             instance.transform.SetParent(transform, false);
+            if (prefab == _fxDust) instance.transform.localScale = Vector3.one * dustScale;
             instance.transform.SetPositionAndRotation(position, Quaternion.identity);
             instance.SetActive(true);
 
@@ -286,6 +291,7 @@ namespace AzureDreamsReimagined
                 {
                     var main = system.main;
                     if (main.loop) main.loop = false;
+                    if (prefab == _fxDust) main.scalingMode = ParticleSystemScalingMode.Hierarchy;
                     main.simulationSpeed = speed;
                     lifetime = Mathf.Max(lifetime,
                         (main.duration + main.startLifetime.constantMax) / Mathf.Max(0.01f, speed) + 0.5f);
@@ -299,6 +305,7 @@ namespace AzureDreamsReimagined
         private void TickFxPool()
         {
             TickCombatBursts(Time.time);
+            TickImpactDetails();
             TickDodgeAfterImages();
             float now = Time.time;
             for (int i = _activeFx.Count - 1; i >= 0; i--)

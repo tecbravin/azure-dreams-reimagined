@@ -43,7 +43,7 @@ namespace AzureDreamsReimagined
         /// <summary>A known, uncursed item: what the shops sell, with a useful number of charges.</summary>
         internal static DungeonItemEntry CreateSeedItem(byte kind, byte id, int index) => kind switch
         {
-            ItemKind.Herb => new DungeonItemEntry(id, kind, (sbyte)(id == BundledHerbsSubtype ? 100 : 20), 0),
+            ItemKind.Herb => new DungeonItemEntry(id, kind, (sbyte)(id is BundledHerbsSubtype or TowerBundledHerbsSubtype ? 100 : 20), 0),
             ItemKind.Ball => new DungeonItemEntry(id, kind, (sbyte)(id == 17 ? 1 : 7), 0),
             MonsterEgg.Kind => MonsterEgg.Encode((byte)EggForm(id), index & 7, identified: true, heat: 50),
             _ => ItemSystem.CreateFloorItem(Inventory.CurrentSubtype(kind, id), kind, 0)

@@ -8,10 +8,29 @@ namespace AzureDreamsReimagined
         private const string BgmVolumePref = "ad_settings_bgm";
         private const string SfxVolumePref = "ad_settings_sfx";
         private const string AutorunPref = "ad_settings_autorun";
-        private const int LowHealthRow = 10, CriticalFlashesRow = 11, SpatialSoundRow = 12, TransferRow = 13, SeedMenuRow = 14, ReturnTitleRow = 15, CloseOptionsRow = 16;
+        private const int LowHealthRow = 10, CriticalFlashesRow = 11, SpatialSoundRow = 12, TextSpeedRow = 13, CameraShakeRow = 14, FootstepsRow = 15, NarrationRow = 16, TransferRow = 17, SeedMenuRow = 18, ReturnTitleRow = 19, CloseOptionsRow = 20;
         private const string LowHealthPref = "ad_settings_low_health_border";
         private const string CriticalFlashesPref = "ad_settings_critical_flashes";
-        private bool _lowHealthBorderEnabled = true, _criticalFlashesEnabled = true;
+        private const string TextSpeedPref = "ad_settings_text_speed";
+        private const string CameraShakePref = "ad_settings_camera_shake";
+        private const string FootstepsPref = "ad_settings_footsteps";
+        private bool _lowHealthBorderEnabled = true, _criticalFlashesEnabled = true, _footstepsEnabled = true;
+        private int _textSpeed, _cameraShake;
+        private float DialogueCharsPerSecond => _textSpeed == 1 ? 84f : 42f;
+        private bool InstantDialogueText => _textSpeed >= 2;
+        private float CameraShakeScale => _cameraShake == 1 ? 0.4f : _cameraShake >= 2 ? 0f : 1f;
+        private int DialogueVisibleLength(string line, float started) =>
+            string.IsNullOrEmpty(line) ? 0
+            : InstantDialogueText ? line.Length
+            : Mathf.Clamp(Mathf.FloorToInt((Time.unscaledTime - started) * DialogueCharsPerSecond), 0, line.Length);
+        private bool IsDialogueStillTyping(string line, float started) =>
+            !string.IsNullOrEmpty(line) && !InstantDialogueText &&
+            (Time.unscaledTime - started) * DialogueCharsPerSecond < line.Length;
+        private void RevealFullDialogue(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            _dialogueStarted = Time.unscaledTime - (line.Length + 1) / DialogueCharsPerSecond;
+        }
         private const string AutoPickingPref = "ad_settings_auto_picking";
         private const string OnScreenButtonsPref = "ad_settings_on_screen_buttons";
         private const float DefaultMusicVolume = 0.32f;
@@ -45,12 +64,18 @@ namespace AzureDreamsReimagined
         private void InitializeSettings()
         {
             GameLanguage.Initialize();
+            LoadSavedLanguage();
             _bgmVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(BgmVolumePref, 1f));
             _sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(SfxVolumePref, 1f));
             _autorun = PlayerPrefs.GetInt(AutorunPref, 1) != 0;
             _lowHealthBorderEnabled = PlayerPrefs.GetInt(LowHealthPref, 1) != 0;
             _criticalFlashesEnabled = PlayerPrefs.GetInt(CriticalFlashesPref, 1) != 0;
             _spatialSound = PlayerPrefs.GetInt(SpatialSoundPref, 1) != 0;
+            _textSpeed = Mathf.Clamp(PlayerPrefs.GetInt(TextSpeedPref, 0), 0, 2);
+            _cameraShake = Mathf.Clamp(PlayerPrefs.GetInt(CameraShakePref, 0), 0, 2);
+            _footstepsEnabled = PlayerPrefs.GetInt(FootstepsPref, 1) != 0;
+            _narrationEnabled = PlayerPrefs.GetInt(NarrationPref, 1) != 0;
+            ApplyNarrationSetting();
             _autoPicking = PlayerPrefs.GetInt(AutoPickingPref, 1) != 0;
             _onScreenButtonsExplicit = PlayerPrefs.HasKey(OnScreenButtonsPref);
             _onScreenButtons = PlayerPrefs.GetInt(OnScreenButtonsPref, OnScreenButtonsDefault ? 1 : 0) != 0;
@@ -118,6 +143,35 @@ namespace AzureDreamsReimagined
             PlayRetailSound(RetailSfx.Confirm);
         }
 
+        private void SetTextSpeed(int value)
+        {
+            value = Mathf.Clamp(value, 0, 2);
+            if (value == _textSpeed) return;
+            _textSpeed = value;
+            PlayerPrefs.SetInt(TextSpeedPref, value);
+            PlayerPrefs.Save();
+            PlayRetailSound(RetailSfx.Confirm);
+        }
+
+        private void SetCameraShake(int value)
+        {
+            value = Mathf.Clamp(value, 0, 2);
+            if (value == _cameraShake) return;
+            _cameraShake = value;
+            PlayerPrefs.SetInt(CameraShakePref, value);
+            PlayerPrefs.Save();
+            PlayRetailSound(RetailSfx.Confirm);
+        }
+
+        private void SetFootsteps(bool value)
+        {
+            if (value == _footstepsEnabled) return;
+            _footstepsEnabled = value;
+            PlayerPrefs.SetInt(FootstepsPref, value ? 1 : 0);
+            PlayerPrefs.Save();
+            PlayRetailSound(RetailSfx.Confirm);
+        }
+
         private void SetOnScreenButtons(bool value)
         {
             if (_onScreenButtonsExplicit && value == _onScreenButtons) return;
@@ -136,6 +190,14 @@ namespace AzureDreamsReimagined
             if (_entranceAudio) _entranceAudio.volume = _sfxVolume;
             if (_elevatorAudio) _elevatorAudio.volume = _sfxVolume;
             if (_gameplayAudio) _gameplayAudio.volume = _sfxVolume;
+            if (_beldoVoice) _beldoVoice.volume = _sfxVolume;
+            if (_narrationSource) _narrationSource.volume = _sfxVolume;
+            if (_beldoSealAudio) _beldoSealAudio.volume = _sfxVolume * 0.65f;
+            if (_homecomingRain) _homecomingRain.volume = _sfxVolume * 0.16f;
+            if (_auraBikeAudio) _auraBikeAudio.volume = _sfxVolume * 0.38f;
+            for (int i = 0; i < _spatialVoices.Count; i++)
+                if (_spatialVoices[i] && _spatialVoices[i].isPlaying && _sfxVolume <= 0f)
+                    _spatialVoices[i].Stop();
         }
 
         private void SetAudioSettings(float bgm, float sfx)
@@ -199,7 +261,7 @@ namespace AzureDreamsReimagined
         {
             if (_transfer != TransferPage.Closed) ExitTransfer();
             _seedPage = SeedPage.Closed;
-            _settingsOpen = _mappingOpen = _graphicsSettingsOpen = false;
+            _settingsOpen = _mappingOpen = _graphicsSettingsOpen = _languageListOpen = false;
             _returnTitleConfirmation = false;
             _rebindingRow = -1;
             SaveAudioSettings();
@@ -237,13 +299,15 @@ namespace AzureDreamsReimagined
             if ((_cancel?.WasPressedThisFrame() == true))
             {
                 PlayRetailSound(RetailSfx.Cancel);
-                if (_returnTitleConfirmation) _returnTitleConfirmation = false;
+                if (_languageListOpen) _languageListOpen = false;
+                else if (_returnTitleConfirmation) _returnTitleConfirmation = false;
                 else if (_rebindingRow >= 0) _rebindingRow = -1;
                 else if (_mappingOpen) CloseInputMapping();
                 else if (_graphicsSettingsOpen) _graphicsSettingsOpen = false;
                 else CloseSettings();
                 return true;
             }
+            if (_languageListOpen) { HandleLanguageListInput(ConfirmPressed); return true; }
             if (_graphicsSettingsOpen) { ReadFormNavigation(); return true; }
 
             int vertical = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
@@ -302,7 +366,7 @@ namespace AzureDreamsReimagined
                 if (_settingsRow == 2 && (horizontal != 0 || confirm))
                 {
                     PlayRetailSound(RetailSfx.Confirm);
-                    GameLanguage.Cycle(horizontal != 0 ? horizontal : 1);
+                    OpenLanguageList();
                 }
                 if (_settingsRow == 3 && (horizontal != 0 || confirm))
                 {
@@ -316,6 +380,12 @@ namespace AzureDreamsReimagined
                 if (_settingsRow == LowHealthRow && (horizontal != 0 || confirm)) SetCombatVisual(LowHealthRow, !_lowHealthBorderEnabled);
                 if (_settingsRow == CriticalFlashesRow && (horizontal != 0 || confirm)) SetCombatVisual(CriticalFlashesRow, !_criticalFlashesEnabled);
                 if (_settingsRow == SpatialSoundRow && (horizontal != 0 || confirm)) SetSpatialSound(!_spatialSound);
+                if (_settingsRow == TextSpeedRow && (horizontal != 0 || confirm))
+                    SetTextSpeed(horizontal != 0 ? (_textSpeed + horizontal + 3) % 3 : (_textSpeed + 1) % 3);
+                if (_settingsRow == CameraShakeRow && (horizontal != 0 || confirm))
+                    SetCameraShake(horizontal != 0 ? (_cameraShake + horizontal + 3) % 3 : (_cameraShake + 1) % 3);
+                if (_settingsRow == FootstepsRow && (horizontal != 0 || confirm)) SetFootsteps(!_footstepsEnabled);
+                if (_settingsRow == NarrationRow && (horizontal != 0 || confirm)) SetNarration(!_narrationEnabled);
                 if (confirm && (_settingsRow == 5 || _settingsRow == 6 || _settingsRow == ReturnTitleRow && SettingsOfferReturnToTitle)) PlayRetailSound(RetailSfx.Confirm);
                 if (_settingsRow == 5 && confirm) OpenGraphicsSettings();
                 if (_settingsRow == 6 && confirm) OpenInputMapping();
@@ -402,6 +472,7 @@ namespace AzureDreamsReimagined
             }
             if (_transfer != TransferPage.Closed) { DrawTransfer(width, height); return; }
             if (_seedPage != SeedPage.Closed) { DrawSeedMenu(width, height); return; }
+            if (_languageListOpen) { DrawLanguageList(width, height); return; }
             if (_returnTitleConfirmation)
             {
                 DrawReturnTitleConfirmation(width, height);
@@ -464,7 +535,7 @@ namespace AzureDreamsReimagined
                 int pick = HudFormChoice(row, T("Language", "Idioma"), 180f, _settingsRow == 2,
                     new[] { GameLanguage.DisplayName }, 0);
                 HudFormTooltip(row, T("Choose the language used by menus and dialogue.", "Escolhe o idioma dos menus e diálogos."));
-                if (pick >= 0) { _settingsRow = 2; GameLanguage.Cycle(1); }
+                if (pick >= 0) { _settingsRow = 2; OpenLanguageList(); }
             }
             if (HudFormRow(SettingsRowHeight, out row))
             {
@@ -520,6 +591,38 @@ namespace AzureDreamsReimagined
                 HudFormTooltip(row, T("Effects come from their side of the screen; the Redesigned tower echoes. Best with headphones.",
                     "Os efeitos vêm do lado certo da tela, e a torre do Redesenhado tem eco. Melhor com fones."));
                 if (pick >= 0) { _settingsRow = SpatialSoundRow; SetSpatialSound(pick == 0); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, T("Text speed", "Velocidade do texto"), 240f, _settingsRow == TextSpeedRow,
+                    new[] { T("Normal", "Normal"), T("Fast", "Rápido"), T("Instant", "Instantâneo") }, _textSpeed);
+                HudFormTooltip(row, T("Controls how fast dialogue lines appear on screen.",
+                    "Controla a velocidade com que as falas aparecem na tela."));
+                if (pick >= 0) { _settingsRow = TextSpeedRow; SetTextSpeed(pick); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, T("Camera shake", "Tremor de câmera"), 240f, _settingsRow == CameraShakeRow,
+                    new[] { T("Normal", "Normal"), T("Reduced", "Reduzido"), T("Off", "Desligado") }, _cameraShake);
+                HudFormTooltip(row, T("Adjusts or disables camera shake on heavy hits and tower quakes.",
+                    "Ajusta ou desliga o tremor de câmera em golpes fortes e tremores da torre."));
+                if (pick >= 0) { _settingsRow = CameraShakeRow; SetCameraShake(pick); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, T("Footsteps", "Passos"), 180f, _settingsRow == FootstepsRow,
+                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, _footstepsEnabled ? 0 : 1);
+                HudFormTooltip(row, T("Subtle surface footsteps (stone, wood, grass) in the Redesigned style.",
+                    "Passos discretos conforme o piso (pedra, madeira, grama) no estilo Redesenhado."));
+                if (pick >= 0) { _settingsRow = FootstepsRow; SetFootsteps(pick == 0); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, T("Narration", "Narração"), 180f, _settingsRow == NarrationRow,
+                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, _narrationEnabled ? 0 : 1);
+                HudFormTooltip(row, T("Characters speak their lines with the Japanese voices of the original game.",
+                    "Os personagens falam com as vozes em japonês do jogo original."));
+                if (pick >= 0) { _settingsRow = NarrationRow; SetNarration(pick == 0); }
             }
             if (HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row, TransferTitle, _settingsRow == TransferRow))
                 OpenTransfer();

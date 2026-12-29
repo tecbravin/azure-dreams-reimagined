@@ -198,7 +198,8 @@ namespace AzureDreams.Reimagined.EditorTests
 
         private static object Property(string name) => LanguageType.GetProperty(name, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
         private static void Select(string code) => LanguageType.GetMethod("Select", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { code, false });
-        private static void Cycle(int direction) => LanguageType.GetMethod("Cycle", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { direction, false });
+        private static void Cycle(int direction) => Select((string)LanguageType.GetMethod("CodeAt", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[]
+            { ((int)LanguageType.GetProperty("CurrentIndex", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null) + direction + 9) % 9 }));
         private static string Text(string en, string ptBr) => (string)LanguageType.GetMethod("Text", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { en, ptBr });
         private static string Dialogue(string speaker, string en) => (string)LanguageType.GetMethod("Dialogue", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { speaker, en, null });
         private static string Localize(string text) => (string)LanguageType.GetMethod("Localize", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { text });

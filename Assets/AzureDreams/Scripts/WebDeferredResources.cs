@@ -20,7 +20,11 @@ namespace AzureDreamsReimagined
         {
             public string logicalPath, address, pack;
             public string[] loadableTypes;
+            public bool png; // a texture stored as the bytes of its .png (WebDeferredResourcePacks.IsPackedAsPng)
         }
+
+        // Textures opened from .png bytes: one instance per path, owned by whoever calls Unload.
+        private static readonly Dictionary<string, Texture2D> PngTextures = new(StringComparer.Ordinal);
 
         private static readonly Dictionary<string, List<Entry>> Entries = new(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, AssetBundle> Bundles = new(StringComparer.Ordinal);
@@ -61,6 +65,7 @@ namespace AzureDreamsReimagined
         {
             foreach (var request in Requests.Values) request.Dispose();
             Requests.Clear();
+            PngTextures.Clear();
             Bundles.Clear();
             Entries.Clear();
             Hashes.Clear();
@@ -80,7 +85,8 @@ namespace AzureDreamsReimagined
                 request = Hashes.TryGetValue(pack, out var hash)
                     ? UnityWebRequestAssetBundle.GetAssetBundle(url, hash)
                     : UnityWebRequestAssetBundle.GetAssetBundle(url);
-                request.timeout = 90;
+                // For the whole pack (up to 180 MB), not for a silence: 90 s failed on every connection below 16 Mbps.
+                request.timeout = 1800;
                 Requests.Add(pack, request);
                 var operation = request.SendWebRequest();
                 if (background) operation.priority = -1;
@@ -99,8 +105,12 @@ namespace AzureDreamsReimagined
             }
         }
 
-        private static bool Find<T>(string path, out AssetBundle bundle, out string address) where T : Object
+        private static bool Find<T>(string path, out AssetBundle bundle, out string address) where T : Object =>
+            Find<T>(path, out bundle, out address, out _);
+
+        private static bool Find<T>(string path, out AssetBundle bundle, out string address, out bool png) where T : Object
         {
+            png = false;
             if (Enabled && Entries.TryGetValue(path, out var entries))
             {
                 string type = typeof(T).FullName;
@@ -108,6 +118,7 @@ namespace AzureDreamsReimagined
                 {
                     if (Array.IndexOf(entry.loadableTypes, type) < 0) continue;
                     address = entry.address;
+                    png = entry.png;
                     return Bundles.TryGetValue(entry.pack, out bundle);
                 }
             }
@@ -118,11 +129,40 @@ namespace AzureDreamsReimagined
 
         internal static T Load<T>(string path) where T : Object
         {
-            if (!Find<T>(path, out var bundle, out string address)) return null;
+            if (!Find<T>(path, out var bundle, out string address, out bool png)) return null;
+            if (png) return OpenPng(bundle, address) as T;
             var asset = bundle.LoadAsset<T>(address);
             if (asset || typeof(T) != typeof(Sprite)) return asset;
             var sprites = bundle.LoadAssetWithSubAssets<T>(address);
             return sprites.Length == 0 ? null : sprites[0];
+        }
+
+        /// <summary>
+        /// Tile sheets are uncompressed in memory, and the pack's own LZ4 left them three times the size of their .png.
+        /// Opening one takes a moment (25 ms on a PC): callers do it while the floor is being built behind the fade.
+        /// </summary>
+        private static Texture2D OpenPng(AssetBundle bundle, string address)
+        {
+            if (PngTextures.TryGetValue(address, out var texture) && texture) return texture;
+            var data = bundle.LoadAsset<TextAsset>(address);
+            if (!data) return null;
+            texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            bool opened = ImageConversion.LoadImage(texture, data.bytes, markNonReadable: true);
+            Resources.UnloadAsset(data);
+            if (!opened) { Object.Destroy(texture); return null; }
+            int slash = address.LastIndexOf('/') + 1;
+            texture.name = address.Substring(slash, address.LastIndexOf('.') - slash);
+            return PngTextures[address] = texture;
+        }
+
+        /// <summary>Frees a texture got from Load, whichever way it was stored.</summary>
+        internal static void Unload(Texture texture)
+        {
+            string opened = null;
+            foreach (var entry in PngTextures) if (entry.Value == texture) opened = entry.Key;
+            if (opened == null) { Resources.UnloadAsset(texture); return; }
+            PngTextures.Remove(opened);
+            if (Application.isPlaying) Object.Destroy(texture); else Object.DestroyImmediate(texture);
         }
 
         internal static Object Load(string path, Type type)
@@ -130,11 +170,13 @@ namespace AzureDreamsReimagined
             if (!Enabled || !Entries.TryGetValue(path, out var entries)) return null;
             foreach (var entry in entries)
                 if (Array.IndexOf(entry.loadableTypes, type.FullName) >= 0 && Bundles.TryGetValue(entry.pack, out var bundle))
-                    return bundle.LoadAsset(entry.address, type);
+                    return entry.png ? OpenPng(bundle, entry.address) : bundle.LoadAsset(entry.address, type);
             return null;
         }
 
+        // For a .png this warms its bytes; the texture itself is opened by the Load that needs it.
         internal static AssetBundleRequest LoadAsync<T>(string path) where T : Object =>
-            Find<T>(path, out var bundle, out string address) ? bundle.LoadAssetAsync<T>(address) : null;
+            !Find<T>(path, out var bundle, out string address, out bool png) ? null :
+            png ? bundle.LoadAssetAsync<TextAsset>(address) : bundle.LoadAssetAsync<T>(address);
     }
 }

@@ -375,11 +375,11 @@ namespace AzureDreamsReimagined
             ResetResidentDialoguePose();
             _shielaChargeOpen = false;
             bool closingChangingRoom = _storySpeaker && _storySpeaker == _poolChangingRoomSpeaker;
-            bool closingMemoir = _storySpeaker &&
-                _storySpeaker.TryGetComponent<TownObject>(out var storyObject) && storyObject.objectId == SilverflameMemoirObjectId;
+            bool closingBook = _storySpeaker &&
+                _storySpeaker.TryGetComponent<TownObject>(out var storyObject) && IsLibraryBook(storyObject.objectId);
             _storySpeaker = null;
             _storyChoices = null;
-            if (closingMemoir)
+            if (closingBook)
             {
                 _dialogueLine = _dialogueSpeaker = null;
                 _visibleDialogue = string.Empty;

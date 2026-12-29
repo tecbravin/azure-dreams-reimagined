@@ -7,6 +7,29 @@ from PIL import Image,ImageOps
 P=Path(__file__).resolve().parents[1];R=P/'ArtExperiments/IfritHD/FullSheet-v1';O=P/'Assets/AzureDreams/Resources/Reimagined/Monsters/HD'
 VIEWS=[4,3,2,1,0,1,2,3];FLIPS=[False,True,True,True,False,False,False,False]
 
+# DUNGEON.BIN 0x13b6000: groups 0..4 stride, 5..9 breathe on the
+# middle stance. HD pose correspondence by leading foot, front to rear.
+STRIDES=((5,7,8,1,6),(20,18,24,22,21),(38,34,35,32,36),
+         (53,52,50,49,51),(66,62,65,61,68))
+
+def material_weights(rgba):
+ # Classify the material from saturated neighbours, not individual highlights.
+ # A shadow on the gold gauntlet used to switch to the red body ramp.
+ r,g,b=rgba[:,:,:3].astype(np.float32).transpose(2,0,1)
+ visible=rgba[:,:,3]>100
+ chroma=r-b
+ colored=(chroma>0.43*r)&(r>g)&visible
+ def votes(seed):
+  s=np.pad(seed.astype(np.int32),((5,4),(5,4))).cumsum(0,dtype=np.int32).cumsum(1,dtype=np.int32)
+  return s[9:,9:]-s[:-9,9:]-s[9:,:-9]+s[:-9,:-9]
+ gold=votes(colored&(g-b>chroma*.56)&(r>110))
+ red=votes(colored&(g-b<chroma*.35)&(r>100))
+ active=visible&((red+gold)>2)&(chroma>.32*r)
+ ma=np.zeros_like(rgba);ma[:,:,3]=rgba[:,:,3]
+ ma[active&(red>=gold),0]=255
+ ma[active&(gold>red),1]=255
+ return ma
+
 def main():
  original=P/'Assets/AzureDreams/Resources/Monsters/RetailActions/monster_05.png';classic=Image.open(original).convert('RGBA')
  native=json.loads((P.parent/'extracted_assets/rom_monster_sprites/05_Ifrit.json').read_text());split=runpy.run_path(str(P/'ArtExperiments/TrollHD/FullSheet-v1/pack.py'))['split']
@@ -36,8 +59,9 @@ def main():
   def seq(phases,ticks):return [dict(frame=d*15+f,ticks=t)for f,t in zip(phases,ticks)]
   # Species5 native idle/walk/sleep/magic weights; partial attack reconstructed.
   def ticks(a):return [e['ticks']for e in native['animations'][a+d]if e.get('frame')is not None]
-  actions['idle'].append(seq([0,1,2,3,4,3,2,1],ticks(0)))
-  actions['walk'].append(seq([5,6,7,8],ticks(5)))
+  stride=STRIDES[d]
+  actions['idle'].append(seq([stride[2]%15]*4,ticks(5)))
+  actions['walk'].append(seq([stride[i]%15 for i in (0,1,2,3,4,3,2,1)],ticks(0)))
   actions['attack'].append(seq([9,10,11,0],[2,4,8,2]))
   actions['magic'].append(seq(([0]+[12]*(len(ticks(45))-2)+[0])if len(ticks(45))>1 else [12],ticks(45)))
   actions['sleep'].append(seq([13]*len(ticks(10)),ticks(10)))
@@ -50,10 +74,7 @@ def main():
  hashes={str(f):hashlib.sha256(f.read_bytes()).hexdigest()for f in [original,P.parent/'extracted_assets/rom_monster_sprites/05_Ifrit.png',P.parent/'extracted_assets/rom_monster_sprites/05_Ifrit.json']};(R/'source-hashes.json').write_text(json.dumps(hashes,indent=2))
  # Red/fire body and gold extremities are distinct native hue families.
  ramps=[list(range(10,16)),[8,9,10,4]];palette=variants.entry(5)
- rgba=np.asarray(atlas);rgb=rgba[:,:,:3].astype(float);ma=np.zeros_like(rgba);ma[:,:,3]=rgba[:,:,3]
- red=(rgb[:,:,0]>rgb[:,:,1]*1.65)&(rgb[:,:,0]>rgb[:,:,2]*1.5)
- gold=(rgb[:,:,0]>rgb[:,:,1]*1.05)&(rgb[:,:,1]>rgb[:,:,2]*1.4)&~red
- ma[red,0]=255;ma[gold,1]=255;mask=Image.fromarray(ma);mask.save(O/'Ifrit_VariantMask.png')
+ mask=Image.fromarray(material_weights(np.asarray(atlas)));mask.save(O/'Ifrit_VariantMask.png')
  preview=Image.new('RGBA',(1024,256),(37,41,49,255))
  for i,v in enumerate(variants.VARIANTS):
   lut=variants.build_lut(palette,ramps,v)

@@ -48,7 +48,7 @@ namespace AzureDreamsReimagined
                             }
                         }
                     }
-                    SpawnSilverflameMemoir();
+                    SpawnLibraryBooks();
                     break;
                 case BarRoom:
                     SpawnRetailResident("bar_barten", "Barten", "Town/Residents/Barten");
@@ -88,9 +88,20 @@ namespace AzureDreamsReimagined
                 // Authored ambience until the retail library speaker scripts
                 // are mapped; do not pass these off as extracted game dialogue.
                 if (npc.npcId == "library_keeper") return LibraryKeeperDialogue(npc);
-                if(npc.npcId=="library_reader_woman") return StoryTalk(npc,
-                    "I'm reading about the monsters in the tower. There is still so much to learn.",
-                    "Estou lendo sobre os monstros da torre. Ainda tem tanta coisa pra aprender.");
+                if (npc.npcId == "library_reader_woman")
+                {
+                    const string hunters = "SandKnight, Czaj, SepticTank, Alymra, Wugga, Hextree, GeneFreak, Reven. ";
+                    var (race, question) = GameLanguage.CurrentCode switch
+                    {
+                        "pt-BR" => ("Você sabia que caçadores experientes costumavam disputar quem conseguia subir a torre mais rápido?", "Será que eles ainda estão por aí?"),
+                        "es" => ("¿Sabías que los cazadores veteranos competían para ver quién subía más rápido a la torre?", "¿Seguirán por ahí?"),
+                        "de" => ("Wusstest du, dass erfahrene Jäger früher darum wetteiferten, wer den Turm am schnellsten erklimmen konnte?", "Ob sie noch hier in der Gegend sind?"),
+                        "fr" => ("Tu savais que les chasseurs expérimentés faisaient la course pour voir qui gravirait la tour le plus vite ?", "Je me demande s’ils sont encore dans le coin…"),
+                        _ => ("Did you know veteran hunters used to race to see who could climb the tower the fastest?", "I wonder if they're still around.")
+                    };
+                    string names = hunters + question;
+                    return TownDialogueSequence(npc, null, null, (race, race), (names, names));
+                }
                 if(npc.npcId=="library_reader_man") return StoryTalk(npc,
                     "It's good to have a quiet place to read in Monsbaiya.",
                     "É bom ter um lugar tranquilo para ler em Monsbaiya.", () => LibraryFarmerOriginal(npc));

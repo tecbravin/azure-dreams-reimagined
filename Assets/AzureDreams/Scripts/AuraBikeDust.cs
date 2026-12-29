@@ -32,6 +32,8 @@ namespace AzureDreamsReimagined
             renderer.sharedMaterial=_material;renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;
         }
 
+        internal const float WheelOffset = .6f;
+
         public void Present(Vector3 feet,Vector2 travel,float intensity,float dt)
         {
             if(!_particles || intensity<=0f || dt<=0f || !TowerGameController.ParticlesEnabled){_remainder=0;return;}
@@ -44,7 +46,7 @@ namespace AzureDreamsReimagined
             for(int i=0;i<count;i++)
             {
                 var p=new ParticleSystem.EmitParams{
-                    position=feet+backward*.6f+side*Random.Range(-.19f,.19f)+Vector3.up*Random.Range(.08f,.18f),
+                    position=feet+backward*WheelOffset+side*Random.Range(-.19f,.19f)+Vector3.up*Random.Range(.08f,.18f),
                     velocity=backward*Random.Range(.5f,1.5f)+side*Random.Range(-.4f,.4f)+Vector3.up*Random.Range(.12f,.5f),
                     startSize=Random.Range(.28f,.48f)*Mathf.Lerp(.8f,1.25f,intensity),
                     startLifetime=Random.Range(.5f,.95f),startColor=Color.white,

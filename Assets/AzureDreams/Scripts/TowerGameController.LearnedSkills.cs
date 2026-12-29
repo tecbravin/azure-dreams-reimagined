@@ -9,30 +9,33 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private const int LearnedSkillLevel = 40, LearnedSkillRange = 2, LearnedSkillLimit = 32;
-        private const int SporesMp = 14, InkMp = 14, FangsMp = 8, CoverMp = 8, CoverTurns = 4, JinxMp = 12, JinxTurns = 8;
+        private const int SporesMp = 14, InkMp = 14, FangsMp = 8, CoverMp = 8, CoverTurns = 5, JinxMp = 12, JinxTurns = 8;
         private readonly Dictionary<ActorRecord, int> _coveringActors = new(), _jinxedActors = new();
 
-        private static bool HasLearnedSkill(ActorRecord actor) => actor != null && actor.Level >= LearnedSkillLevel &&
-            LearnsSkill(actor.Species);
+        private bool HasLearnedSkill(ActorRecord actor) => actor != null &&
+            (_manoevaCopied.TryGetValue(actor, out var copied) ? copied.HasLearnedSkill
+                : actor.Level >= LearnedSkillLevel && LearnsSkill(actor.Species));
 
         private static bool LearnsSkill(int species) => (MonsterSpecies)species is
-            MonsterSpecies.DREAMIN or MonsterSpecies.BLUME or MonsterSpecies.KRAKEN or MonsterSpecies.WEADOG or MonsterSpecies.MISSURE;
+            MonsterSpecies.DREAMIN or MonsterSpecies.BLUME or MonsterSpecies.KRAKEN or MonsterSpecies.WEADOG or
+            MonsterSpecies.MISSURE or MonsterSpecies.TYRANT;
 
-        private static string LearnedSkillLabel(ActorRecord actor) => (MonsterSpecies)actor.Species switch
+        private string LearnedSkillLabel(ActorRecord actor) => (MonsterSpecies)EffectiveSpecies(actor) switch
         {
             MonsterSpecies.DREAMIN => T("Jinx", "Azaração"),
             MonsterSpecies.BLUME => T("Poison Spores", "Esporos venenosos"),
             MonsterSpecies.KRAKEN => T("Inky Hell", "Inferno de tinta"),
             MonsterSpecies.WEADOG => T("Poison Fangs", "Presas venenosas"),
             MonsterSpecies.MISSURE => T("Cover", "Cobrir"),
+            MonsterSpecies.TYRANT => T("Tail Whip", "Chicotada de cauda"),
             _ => string.Empty
         };
 
         /// <summary>Whether the familiar has anybody to use it on; Cover only needs Koh.</summary>
-        private bool CanUseLearnedSkill(ActorRecord actor, Vector2Int from) => (MonsterSpecies)actor.Species switch
+        private bool CanUseLearnedSkill(ActorRecord actor, Vector2Int from) => (MonsterSpecies)EffectiveSpecies(actor) switch
         {
             MonsterSpecies.MISSURE => true,
-            MonsterSpecies.WEADOG => FirstBitten(actor, from).Actor != null,
+            MonsterSpecies.WEADOG or MonsterSpecies.TYRANT => FirstBitten(actor, from).Actor != null,
             _ => FoesAround(actor, from, LearnedSkillRange).Count > 0
         };
 
@@ -44,7 +47,7 @@ namespace AzureDreamsReimagined
         private bool UseLearnedSkill(ActorRecord actor, GameObject view, Vector2Int from)
         {
             if (!HasLearnedSkill(actor)) return false;
-            switch ((MonsterSpecies)actor.Species)
+            switch ((MonsterSpecies)EffectiveSpecies(actor))
             {
                 case MonsterSpecies.BLUME:
                     return QueueCloud(actor, view, from, SporesMp, StatusId.POISON, new Color(0.55f, 0.85f, 0.2f),
@@ -58,6 +61,8 @@ namespace AzureDreamsReimagined
                     return QueueJinx(actor, view, from);
                 case MonsterSpecies.WEADOG:
                     return QueuePoisonFangs(actor, view, from, FirstBitten(actor, from));
+                case MonsterSpecies.TYRANT:
+                    return QueueTailWhip(actor, view, from, FirstBitten(actor, from));
                 case MonsterSpecies.MISSURE:
                     if (!QueueSpeciesAbility(actor, view, HeadingStep(CurrentHeading(actor)), CoverMp, (int)RetailSfx.PutDown, true, null))
                         return false;
@@ -82,7 +87,7 @@ namespace AzureDreamsReimagined
             foreach (var foe in foes)
                 _spellCues.Add(new SpellCue
                 {
-                    From = CellPosition(from) + Vector3.up * 0.6f, To = CellPosition(foe.Cell) + Vector3.up * 0.25f, Family = 17,
+                    Direct = true, To = CellPosition(foe.Cell) + Vector3.up * 0.25f, Family = 17,
                     Color = color, Impact = "FX_Smoke", Travel = 0.3f
                 });
             return true;
@@ -112,7 +117,7 @@ namespace AzureDreamsReimagined
             foreach (var foe in foes)
                 _spellCues.Add(new SpellCue
                 {
-                    From = CellPosition(from) + Vector3.up * 0.8f, To = CellPosition(foe.Cell) + Vector3.up * 0.5f, Family = 17,
+                    Direct = true, To = CellPosition(foe.Cell) + Vector3.up * 0.5f, Family = 17,
                     Color = new Color(0.6f, 0.15f, 0.7f), Impact = "FX_Smoke", Travel = 0.35f
                 });
             return true;
@@ -138,16 +143,16 @@ namespace AzureDreamsReimagined
             return true;
         }
 
-        /// <summary>Missure next to Koh, able to act and covering him: it takes the blows aimed at him, at half strength.</summary>
-        private SpeciesTarget CoveringFamiliar(Vector2Int kohCell)
+        /// <summary>Familiar in the Covering status (5 turns): takes damage aimed at Koh at half strength.</summary>
+        private SpeciesTarget CoveringFamiliar()
         {
             if (_coveringActors.Count == 0) return default;
-            if (_familiar && _familiarHealth > 0 && Covers(_familiarActor, _familiarCell)) return new SpeciesTarget(_familiarActor, _familiarCell);
-            if (_blueCollarAlly?.View && Covers(_blueCollarAlly.Actor, _blueCollarAlly.Cell))
+            if (_familiar && _familiarHealth > 0 && Covers(_familiarActor)) return new SpeciesTarget(_familiarActor, _familiarCell);
+            if (_blueCollarAlly?.View && Covers(_blueCollarAlly.Actor))
                 return new SpeciesTarget(_blueCollarAlly.Actor, _blueCollarAlly.Cell);
             return default;
-            bool Covers(ActorRecord actor, Vector2Int cell) => actor.Hp > 0 && _coveringActors.ContainsKey(actor) &&
-                TileDistance(cell, kohCell) == 1 && !ItemImmobilized(actor) && !IsFrog(actor);
+            bool Covers(ActorRecord actor) => actor.Hp > 0 && _coveringActors.ContainsKey(actor) &&
+                !ItemImmobilized(actor) && !IsFrog(actor);
         }
 
         /// <summary>Spell a species learns by itself at level 40, 0 if none (owner's rule: Unigon, DeForth).</summary>

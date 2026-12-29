@@ -74,7 +74,7 @@ def main():
         raise ValueError("Expected the NTSC PS-X executable and an uncompressed PS1 VRAM capture.")
     mapping = read_item_map(executable)
     icons = sorted(set(mapping) - {0})
-    atlas = Image.new("RGBA", (16 * ICON_SIZE, 8 * ICON_SIZE))
+    atlas = Image.new("RGBA", (16 * ICON_SIZE, 3 * ICON_SIZE))
     for slot, descriptor in enumerate(icons, 1):
         atlas.paste(read_icon(executable, vram, descriptor - 1),
                     (slot % 16 * ICON_SIZE, slot // 16 * ICON_SIZE))

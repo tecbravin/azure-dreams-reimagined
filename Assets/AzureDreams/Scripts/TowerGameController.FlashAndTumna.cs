@@ -10,7 +10,7 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private const int MegaFlashMp = 14, MegaFlashRange = 4, MegaFlashLimit = 32, MegaFlashTurns = 5;
-        private const int TumnaMp = 15, TumnaPercent = 40, TumnaTurns = 6, TumnaRange = 3;
+        private const int TumnaMp = 15, TumnaPercent = 40, TumnaTurns = 6, TumnaRange = 4;
 
         private bool TryWildMegaFlash(CreatureState creature, ActorRecord target) =>
             target != null && !Combat.HasStatus(target, StatusId.BLIND) && RollActorRange(GuestSkillOdds) == 0 &&
@@ -41,7 +41,7 @@ namespace AzureDreamsReimagined
             foreach (var foe in foes)
                 _spellCues.Add(new SpellCue
                 {
-                    From = CellPosition(from) + Vector3.up * 0.9f, To = CellPosition(foe.Cell) + Vector3.up * 0.4f, Family = 17,
+                    Direct = true, To = CellPosition(foe.Cell) + Vector3.up * 0.4f, Family = 17,
                     Color = new Color(1f, 1f, 0.85f), Impact = "FX_Lightning", Travel = 0.12f, Sound = 33
                 });
             return true;
@@ -56,14 +56,21 @@ namespace AzureDreamsReimagined
 
         private bool QueueTumna(ActorRecord dynamon, GameObject view, Vector2Int from, Vector2Int direction, SpeciesTarget target)
         {
-            if (!CanTumna(target)) return false;
             var victim = target.Actor;
+            var endCell = victim != null ? target.Cell : from;
+            if (victim == null)
+                for (int i = 0; i < TumnaRange && HasThrowPassage(endCell, direction); i++) endCell += direction;
             // Against the party it lands after Koh has acted, and that turn counts down too.
             int turns = TumnaTurns + (CreatureIndexOf(dynamon) >= 0 ? 1 : 0);
             if (!QueueSpeciesAbility(dynamon, view, direction, TumnaMp, (int)RetailSfx.Spell, true, () =>
                 {
-                    if (victim.Hp == 0) return;
+                    if (victim == null || victim.Hp == 0) return;
                     string name = TowerCombatName(victim);
+                    if (IsFrog(victim))
+                    {
+                        AddSpeciesMessage(T($"{name} is already a frog.", $"{name} já é um sapo."));
+                        return;
+                    }
                     _statusShruggedOff = false;
                     if (RollSpawnRange(100) < TumnaPercent && InflictSpeciesStatus(victim, StatusId.FROG, turns))
                         AddSpeciesMessage(T($"{name} turned into a frog!", $"{name} virou sapo!"));
@@ -71,7 +78,7 @@ namespace AzureDreamsReimagined
                 })) return false;
             _spellCues.Add(new SpellCue
             {
-                From = CellPosition(from) + Vector3.up * 0.9f, To = CellPosition(target.Cell) + Vector3.up * 0.5f, Family = 17,
+                From = CellPosition(from) + Vector3.up * 0.9f, To = CellPosition(endCell) + Vector3.up * 0.5f, Family = 17,
                 Color = new Color(0.45f, 1f, 0.35f), Impact = "FX_Magic", Travel = 0.3f
             });
             return true;

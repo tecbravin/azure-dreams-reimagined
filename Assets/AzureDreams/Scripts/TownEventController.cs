@@ -79,7 +79,7 @@ namespace AzureDreamsReimagined
             if (!(payload is TownObject.InteractionEvent e) || !e.Source ||
                 !e.Source.transform.IsChildOf(transform)) return;
             // The book's story prompt manages its own pages and input.
-            if (e.ObjectId == TowerGameController.SilverflameMemoirObjectId) return;
+            if (TowerGameController.IsLibraryBook(e.ObjectId)) return;
             // Pickup only posts a log message and removes the object. There is no
             // dialogue window to release TownDialogue, regardless of subscriber order.
             if (e.ObjectId == TowerGameController.MiaGlassesObjectId) return;

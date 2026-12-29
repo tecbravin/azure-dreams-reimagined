@@ -8,8 +8,7 @@ namespace AzureDreamsReimagined
 {
     /// <summary>
     /// Reimagined spell effects layered on the original spell presentation (SpellPresentation.cs): a particle
-    /// trail on every projectile, an impact burst, a short point light (which also lights the floor and the
-    /// characters through the light pools) and a small camera shake. The look follows the spell's genus
+    /// trail on every projectile, an impact burst, dynamic lighting via SpellCue and a small camera shake. The look follows the spell's genus
     /// (family) and the caster's element; Koh's mix magic follows the element and the weapon held (sword:
     /// fast slashes; wand: a rising spiral of sparks). Classic shows only the original presentation.
     /// Not part of the original game.
@@ -63,7 +62,7 @@ namespace AzureDreamsReimagined
         private Transform _spellParticleRoot;
         private readonly List<(int Key, ParticleSystem System, float Until)> _combatBursts = new(CombatBurstLimit);
 
-        private bool ReplayCombatBurst(int key, Vector3 position, float duration)
+        private bool ReplayCombatBurst(int key, Vector3 position, float duration, Quaternion? rotation = null)
         {
             for (int i = 0; i < _combatBursts.Count; i++)
             {
@@ -71,6 +70,7 @@ namespace AzureDreamsReimagined
                 if (entry.Key != key || entry.Until > 0 || !entry.System) continue;
                 var system = entry.System;
                 system.transform.position = position;
+                if (rotation.HasValue) system.transform.rotation = rotation.Value;
                 system.gameObject.SetActive(true);
                 system.Play();
                 // Keep the least recently played systems at the front.
@@ -273,7 +273,6 @@ namespace AzureDreamsReimagined
                 Fade(system, a, b);
                 PlayCombatBurst(burstKey, system, 2.2f);
             }
-            if (isActiveAndEnabled) StartCoroutine(SpellLightFlash(position + Vector3.up * .5f, Color.Lerp(a, b, .4f), mix ? 4f : 3f));
             ShakeCamera(mix ? .09f : .06f, .22f);
         }
 
@@ -322,29 +321,42 @@ namespace AzureDreamsReimagined
 
         private Vector3 ImpactShake()
         {
-            if (!_gameCamera || Time.time >= _impactShakeUntil) return Vector3.zero;
+            float scale = CameraShakeScale;
+            if (scale <= 0f || !_gameCamera || Time.time >= _impactShakeUntil) return Vector3.zero;
             float left = (_impactShakeUntil - Time.time) * 4f;
-            float amount = _impactShakeStrength * Mathf.Clamp01(left);
+            float amount = _impactShakeStrength * Mathf.Clamp01(left) * scale;
             return _gameCamera.transform.right * (Mathf.Sin(Time.time * 97f) * amount) +
                 _gameCamera.transform.up * (Mathf.Sin(Time.time * 131f) * amount * .6f);
         }
 
-        /// <summary>Melee/impact juice: white flash on the target, small sparks, a light shake on big hits.</summary>
-        private void HitJuice(GameObject view, int damage, int targetMaxHp, bool flash)
+        /// <summary>Melee/impact juice: white flash on the target, small directional sparks, a light shake on big hits.</summary>
+        private void HitJuice(GameObject view, int damage, int targetMaxHp, bool flash, Vector3 attackDirection = default)
         {
             if (!AssetMode.IsReimagined || !view) return;
             if (flash) ActorSpriteDepth.Flash(view);
             bool heavy = targetMaxHp > 0 && damage * 4 >= targetMaxHp;
+            if (heavy) TriggerMusicDuck(0.85f);
             if (!SpellParticleMaterial()) return;
             int burstKey = heavy ? 25 : 24;
-            if (!ReplayCombatBurst(burstKey, view.transform.position + Vector3.up * .45f, 1f))
+            attackDirection.y = 0f;
+            var rotation = attackDirection.sqrMagnitude > .0001f
+                ? Quaternion.LookRotation(attackDirection.normalized, Vector3.up)
+                : Quaternion.identity;
+            var position = view.transform.position + Vector3.up * .45f;
+            if (!ReplayCombatBurst(burstKey, position, 1f, rotation))
             {
-                var system = NewSpellParticles("Hit sparks", null, view.transform.position + Vector3.up * .45f, 30);
+                var system = NewSpellParticles("Hit sparks", null, position, 30);
+                system.transform.rotation = rotation;
                 var main = system.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(.12f, .28f);
                 main.startSpeed = new ParticleSystem.MinMaxCurve(2f, heavy ? 5f : 3.5f);
                 main.startSize = new ParticleSystem.MinMaxCurve(.04f, .08f);
                 main.startColor = new Color(1f, .95f, .8f);
+                var shape = system.shape;
+                shape.enabled = true;
+                shape.shapeType = ParticleSystemShapeType.Cone;
+                shape.angle = heavy ? 35f : 28f;
+                shape.radius = .08f;
                 var renderer = system.GetComponent<ParticleSystemRenderer>();
                 renderer.renderMode = ParticleSystemRenderMode.Stretch;
                 renderer.velocityScale = .08f;

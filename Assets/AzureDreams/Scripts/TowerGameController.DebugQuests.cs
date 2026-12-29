@@ -224,7 +224,7 @@ namespace AzureDreamsReimagined
                     DebugQuestValueKind.StoryRoute => variable.Route + "/" + variable.FlagId,
                     _ => variable.SaveKey
                 };
-                if (CrispButton(row, $"{prefix}{state} {T(variable.English, variable.Portuguese)}  [{key}]")) clicked = i;
+                if (PickerRow(row, PickerList.Quest, i, $"{prefix}{state} {T(variable.English, variable.Portuguese)}  [{key}]")) clicked = i;
             }
             HudFormSkip((DebugQuestVariables.Length - last) * DebugQuestRowHeight);
             _debugQuestScroll.y = EndHudForm(out _, DebugQuestRowHeight);

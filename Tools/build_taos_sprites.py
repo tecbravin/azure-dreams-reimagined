@@ -26,6 +26,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render_glb_sheet as G
 import taos_armor
+import taos_chrome
 import taos_steel
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -305,7 +306,7 @@ MONSTERS = {
             "water": [0xC8C4FF, 0x9C94FC, 0x746CF0, 0x5248D4, 0x3A32AC, 0x282280, 0x181656, 0x0A0A2A],
             "wind": [0xD0F898, 0xA0E05C, 0x70C038, 0x4C9C28, 0x347820, 0x225618, 0x143810, 0x0A1C08]}),
     "Metalbee": dict(
-        folder="17_Metalbee", species=75, texture=None, units=.29, centre=-.2, travel=.3, warm=2.0, hover=True, margin=14,
+        folder="17_Metalbee", species=75, texture=None, units=.29, centre=-.2, travel=.3, warm=2.0, hover=True, margin=14, chrome=True,  # taos_chrome.py
         land={"sleep": [1, 1], "defeated": [.3, .7, 1]},
         clips=[("idle", "002", SIX), ("walk", "003", SIX), ("attack", "021", [.12, .25, .37, .5, .62, .87]),
                ("magic", "016", [.12, .25, .5, .62, .75]), ("sleep", "008", [0, .5]), ("hit", "010", [.25, .5]),
@@ -639,7 +640,8 @@ class Model:
             self.corner_uv[list(CFG["plain"]), :, 0] += .5
         self.level(3)
         self.armor = None                                # casca refeita: taos_armor ou taos_steel
-        shell = taos_armor if CFG.get("armor") else taos_steel if CFG.get("steel") else None
+        shell = taos_armor if CFG.get("armor") else taos_steel if CFG.get("steel") else \
+            taos_chrome if CFG.get("chrome") else None
         if shell:
             shell.setup(self, CFG["clips"][0][1])
             self.armor = shell

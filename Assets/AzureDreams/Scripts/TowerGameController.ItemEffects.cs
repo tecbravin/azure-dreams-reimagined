@@ -63,7 +63,7 @@ namespace AzureDreamsReimagined
             if (IsMeat(item)) return giving;
             return item.Kind switch
             {
-                ItemKind.Herb => item.Subtype is >= 1 and <= BundledHerbsSubtype and not 8,
+                ItemKind.Herb => item.Subtype is >= 1 and <= TowerBundledHerbsSubtype and not 8,
                 ItemKind.Fruit => (giving && (IsPitaFruit(item) || item.Subtype == 4)) || (_area == Area.Tower && (item.Subtype switch
                 {
                     3 or 5 or 6 or 8 or 10 => true,
@@ -389,6 +389,8 @@ namespace AzureDreamsReimagined
             var view = actor == _familiarActor ? _familiar :
                 _creatures.Find(creature => creature.Actor == actor).View ??
                 _thrownEggs.Find(ally => ally.Actor == actor)?.View;
+            if (view && actor.Species == (byte)MonsterSpecies.PULUNPA && element != 0 && !IsBoss(actor))
+                ShowCollarJackColours(view, false);
             if (view) MonsterPalettes.Apply(view, actor.Species, MonsterPalettes.ForElement(element));
         }
 
@@ -538,7 +540,7 @@ namespace AzureDreamsReimagined
                 BenefitFlash(actor);
             if (turns != 0)
             {
-                if (status == StatusId.CONFUSION && HasHolySwordProtection(actor)) return;
+                if (status == StatusId.CONFUSION && HasHolySwordProtection(actor)) { GuardFeedback(actor, true); return; }
 
                 int immunity = status switch
                 {
@@ -552,9 +554,16 @@ namespace AzureDreamsReimagined
                     StatusId.FROG => FrogProofTalent,
                     _ => 0
                 };
-                if (status == StatusId.POISON && actor == _playerActor && KohHasSet(EquipmentSet.Penicilin)) return;
-                if (!HasTalent(actor, immunity) && !HasActiveFamiliarImmunity(actor, immunity) && !ShrugsOffStatus(actor, status, turns))
+                if (status == StatusId.POISON && actor == _playerActor && KohHasSet(EquipmentSet.Penicilin)) { GuardFeedback(actor, true); return; }
+                if (HasTalent(actor, immunity) || HasActiveFamiliarImmunity(actor, immunity))
+                {
+                    if (IsAilment(status, turns)) GuardFeedback(actor, true);
+                }
+                else if (!ShrugsOffStatus(actor, status, turns))
+                {
                     ActorStatusEffects.SetOrClear(actor, status, status == StatusId.BLIND && !exactTurns ? BlindnessTurns : turns);
+                    if (Combat.HasStatus(actor, status)) StatusDetail(actor, status, turns);
+                }
                 if (IsAilment(status, turns) && Combat.HasStatus(actor, status)) BreakChaosRegeneration(actor);
                 if (status == StatusId.FROG && IsFrog(actor)) SeeMonster(FrogSpecies);
                 if (actor == _playerActor && status == StatusId.FROG && IsFrog(actor)) DropCarriedObjectForFrog();
@@ -623,8 +632,10 @@ namespace AzureDreamsReimagined
                 case 1: ApplyMedicinalHerb(actor); break;
                 // Shop herbs (Barry, Hush) heal but never raise max HP (owner, 2026-12-17).
                 case ShopMedicinalHerbSubtype: ApplyMedicinalHerb(actor, raisesMaxHp: false); break;
-                // Bundled Herbs heal 150 but never raise max HP (owner, 2026-12-17).
+                // Bundled Herbs (shop) heal 150 but never raise max HP (owner, 2026-12-17).
                 case BundledHerbsSubtype: ApplyMedicinalHerb(actor, BundledHerbsRecovery, raisesMaxHp: false); break;
+                // Bundled Herbs (second tower) heal 150 and raise max HP by 1 when full (owner, 2026-12-27).
+                case TowerBundledHerbsSubtype: ApplyMedicinalHerb(actor, BundledHerbsRecovery, raisesMaxHp: true); break;
                 case 2: Status(actor, StatusId.POISON, 0); break;
                 case 3: Status(actor, StatusId.CONFUSION, 0); break;
                 case 4: Status(actor, StatusId.SLEEP, 0); break;
@@ -694,7 +705,8 @@ namespace AzureDreamsReimagined
                     break;
                 case 3: Status(actor, StatusId.FROG, 32); break;
                 case 4:
-                    if (actor == _familiarActor || actor == _blueCollarAlly?.Actor)
+                    if (actor == _familiarActor || actor == _blueCollarAlly?.Actor ||
+                        _bagFamiliars.Exists(familiar => familiar.Actor == actor))
                         actor.Flags14 |= LevaFusionProtection;
                     break;
                 case 5: _mpProtection[actor] = 16; break;
@@ -1005,7 +1017,7 @@ namespace AzureDreamsReimagined
             ClampPermanentAttributes(target);
             ClampPermanentAttributes(actor);
             attack = Mathf.Max(1, attack);
-            if (BlocksDamage(target)) return 0;
+            if (BlocksDamage(target)) { GuardFeedback(target, true); return 0; }
             var weapon = CombatGear(actor, false);
             if (IsSword(weapon, RustySwordSubtype) && RollCombatItemEffect(10)) return 0;
             bool trollSword = IsTroll(actor) && IsTrollWeapon(weapon) && weapon.Subtype == 13;
@@ -1091,6 +1103,7 @@ namespace AzureDreamsReimagined
                 // Retail sword mixtures increase prepared attack power by power * level / (level + 1).
                 if (mixLevel > 0) power += power * mixLevel / (mixLevel + 1);
                 int attackElements = UnitElement(actor) | GearElement(weapon) | mixElement;
+                RememberElements(actor, target, attackElements, GearElement(shield), false);
                 int damage = -Combat.ResolvePhysicalDamage(actor, target, power, critical,
                     attackElements, UnitElement(target) | GearElement(shield));
                 damage = ApplyDarkShieldPenalty(ApplyElementalShield(damage, attackElements, shield), shield);
@@ -1217,7 +1230,7 @@ namespace AzureDreamsReimagined
         {
             ClampPermanentAttributes(target);
             ClampPermanentAttributes(caster);
-            if (BlocksDamage(target)) return 0;
+            if (BlocksDamage(target)) { GuardFeedback(target, true); return 0; }
             var shield = ActiveCombatShield(target);
             byte oldDefense = target.CurrentDefense;
             byte oldDefenseBonus = target.DefenseEquipBase;
@@ -1227,6 +1240,7 @@ namespace AzureDreamsReimagined
                 ApplyCombatDefense(target, shield);
                 ApplyHardback(target);
                 if (caster != null) power = WandSpellPower(CombatGear(caster, false), power, spellLevel, element);
+                RememberElements(caster, target, element, GearElement(shield), true);
                 int damage = SpellDamage(target, power, spellLevel, element, UnitElement(target) | GearElement(shield));
                 damage = ApplyDemonHunterShield(ApplyDarkShieldPenalty(ApplyElementalShield(damage, element, shield), shield), shield);
                 damage = CurlGuard(target, ApplyDivineProtection(WeakenedDamage(damage, caster), target));
@@ -1709,6 +1723,7 @@ namespace AzureDreamsReimagined
                 { _message = T("There is no room for the egg to hatch.", "Não há espaço para o ovo chocar."); return; }
                 var view = SpawnActor(HatchedFamiliarPrefab(item.Subtype), landing, data.name + " (thrown egg)",
                     species: item.Subtype, palette: FamiliarPalette(item.Subtype));
+                ConfigureLocomotion(view);
                 SeeMonster(item.Subtype);
                 var actor = new ActorRecord { Species = item.Subtype };
                 int hatchLevel = Mathf.Clamp(EffectiveTowerFloor, 1, 99);

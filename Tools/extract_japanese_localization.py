@@ -323,6 +323,7 @@ def match_dialogue(groups, sources):
             rows.append((score, group["file"] + str(group["us"] >> 14), group, "\n".join(lines), "\n".join(english)))
         if rows:
             found[source["english"]] = rows
+    match_dialogue.rows = found  # every place in the script: build_japanese_narration.py
     # The same English line can be said by several people: prefer the scene the rest of that code uses.
     votes = collections.defaultdict(collections.Counter)
     places = {s["english"]: {(x["file"], x.get("method")) for x in s["sources"]} for s in sources}

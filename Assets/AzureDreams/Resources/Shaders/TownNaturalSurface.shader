@@ -4,7 +4,8 @@ Shader "AzureDreams/TownNaturalSurface"
  {
   _MainTex ("Painted foliage", 2D) = "white" {}
   _Tint ("Tint", Color) = (1,1,1,1)
-  _SurfaceKind ("0 bark, 1 foliage, 2 sign wood, 3 old panel", Float) = 0
+  _SurfaceKind ("0 bark, 1 foliage, 2 sign wood, 3 old panel, 4 soil, 5 garden", Float) = 0
+  [HideInInspector] _Cull ("Cull", Float) = 2
   _UseVertexColor ("Use mesh colors", Float) = 1
   [HideInInspector] _UsePaintedTexture ("Use full UV painted surface", Float) = 0
   [HideInInspector] _TreeProjection ("Tree foliage world projection", Float) = 0
@@ -15,6 +16,7 @@ Shader "AzureDreams/TownNaturalSurface"
  SubShader
  {
   Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
+  Cull [_Cull]
   Pass
   {
    Tags { "LightMode"="UniversalForward" }
@@ -64,6 +66,7 @@ Shader "AzureDreams/TownNaturalSurface"
  SubShader
  {
   Tags { "RenderType"="Opaque" }
+  Cull [_Cull]
   Pass
   {
    CGPROGRAM

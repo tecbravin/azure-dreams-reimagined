@@ -30,7 +30,7 @@ namespace AzureDreamsReimagined
             ["center_aunt_2"] = "ran",
             ["library_keeper"] = "gigi",
             ["library_reader_woman"] = "narder",
-            ["library_reader_man"] = "nouhuko",
+            ["library_reader_man"] = "miru",
             ["rhodes_butler"] = "slot80",
             ["shin"] = "sinn",
             ["windmill_shin"] = "sinn",
@@ -224,12 +224,22 @@ namespace AzureDreamsReimagined
             foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
 
             if (!retail) retail = instance.AddComponent<RetailTownResidentSpriteView>();
+            // Some residents are configured before ActorSpriteDepth.Awake creates their shadow.
+            bool paintedLighting = bank is "hunter1" or "hunter2" or "hunter3" or "hunter4" or "hunter5"
+                or "pool_hunter1" or "obasan" or "obasan2" or "pool_obasan";
+            if (paintedLighting)
+            {
+                if (!instance.TryGetComponent<Rendering.ActorSpriteDepth>(out _))
+                    instance.AddComponent<Rendering.ActorSpriteDepth>();
+                if (!instance.TryGetComponent<Rendering.ActorGroundShadow>(out _))
+                    instance.AddComponent<Rendering.ActorGroundShadow>();
+            }
             retail.ConfigureArt(atlas, data, RetailTownResidentSpriteView.TownPixelsPerUnit, path);
             if (instance.TryGetComponent<Rendering.ActorSpriteDepth>(out var depth))
             {
-                depth.SoftenFaceShadows = bank is "cheril_bed" or "cheril_window" or "cheril_recovery" or "nerdia";
-                depth.IgnoreCloudShadow = depth.SoftenFaceShadows || bank is "cheril" or "pool_cheril" or
-                    "obasan" or "pool_obasan" or "pool_gigi";
+                depth.SoftenFaceShadows = bank is "cheril_bed" or "cheril_window" or "cheril_recovery" or "nerdia" or "pool_obasan";
+                depth.IgnoreCloudShadow = paintedLighting || depth.SoftenFaceShadows ||
+                    bank is "cheril" or "pool_cheril" or "pool_gigi";
             }
             if (instance.TryGetComponent<ActorLocomotionView>(out var locomotion))
                 locomotion.UseRetailTownSprite(retail);

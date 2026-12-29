@@ -16,6 +16,7 @@ namespace AzureDreamsReimagined
 
         private void DrawSpeakerWindow(Rect dialogue, string speaker)
         {
+            NoteNarrationSpeaker(speaker);
             if (string.IsNullOrWhiteSpace(speaker)) return; // Narration has no speaker.
             var measured = CachedTextSize(_bodyStyle, speaker);
             var window = WindowDesignSystem.SpeakerWindow(dialogue, measured);

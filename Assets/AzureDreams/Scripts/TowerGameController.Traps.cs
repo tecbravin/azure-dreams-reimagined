@@ -65,6 +65,7 @@ namespace AzureDreamsReimagined
                     yield return null;
                 }
                 _fadeToBlack = 1f;
+                UnloadPreviousFloorsAssets(_floor + 1);
                 yield return new WaitForSecondsRealtime(2f);
                 RestoreKohAfterTrapMotion(kohOrigin);
                 CompleteElevatorAscent();
@@ -95,6 +96,7 @@ namespace AzureDreamsReimagined
                     yield return null;
                 }
                 _fadeToBlack = 1f;
+                UnloadPreviousFloorsAssets(_floor - 1);
                 yield return new WaitForSecondsRealtime(2f);
                 RestoreKohAfterTrapMotion(kohOrigin);
                 CompleteTrapDescent();
@@ -178,6 +180,8 @@ namespace AzureDreamsReimagined
         private static bool EnteredTowerCell(Vector3 from, Vector2Int cell) =>
             Mathf.RoundToInt(from.x) != cell.x || Mathf.RoundToInt(from.z) != cell.y;
 
+        private readonly Dictionary<Vector2Int, (SpriteRenderer sprite, float started)> _trapVisuals = new();
+
         private void CreateTrapMarker(Vector2Int cell)
         {
             var marker = new GameObject("Tower Trap");
@@ -189,6 +193,7 @@ namespace AzureDreamsReimagined
             if (sprite.sprite) marker.transform.localScale = Vector3.one * (TrapMarkerWidth / sprite.sprite.bounds.size.x);
             _generated.Add(marker);
             _trapMarkers.Add(cell, marker);
+            _trapVisuals[cell] = (sprite, float.NegativeInfinity);
             RefreshTrapMarker(cell);
         }
 
@@ -198,81 +203,82 @@ namespace AzureDreamsReimagined
             // of projecting it a second time as a flat floor decal.
             Quaternion.Euler(55f, _gameCamera ? _gameCamera.transform.eulerAngles.y : 0f, 0f);
 
-        private void OrientVisibleTrapMarkers()
+        private static Color TrapTint(bool armed, bool rune, float phase, bool hd)
         {
-            if (_trapMarkers.Count == 0) return;
-            var rotation = TrapMarkerRotation();
-            foreach (var marker in _trapMarkers.Values)
-                if (marker && marker.activeSelf)
-                {
-                    marker.transform.rotation = rotation;
-                    GroundTrapMarker(marker);
-                }
+            float pulse = rune ? Mathf.Sin(phase) : 0;
+            if (!hd) return new Color(1, 1, 1, rune ? (armed ? 1f : .5f) * (.78f + .22f * pulse) : armed ? .5f : 1f);
+            if (!armed) return new Color(.67f, .69f, .73f, .55f);
+            return new Color(1, 1, 1, rune ? .91f + .09f * pulse : 1f);
         }
 
-        private void GroundTrapMarker(GameObject marker)
+        private static Vector2 TrapMotion(float t, bool rearming, bool rune)
         {
-            var visual = marker.GetComponent<SpriteRenderer>();
-            if (!visual || !visual.sprite) return;
-            var position = marker.transform.position;
-            var cell = new Vector2Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
-            float halfHeight = visual.sprite.bounds.extents.y * marker.transform.localScale.y;
-            position.y = TowerGroundY(cell) + .025f + halfHeight * Mathf.Abs(marker.transform.up.y);
-            marker.transform.position = position;
+            if (t < 0 || t >= 1) return Vector2.one;
+            float wave = Mathf.Sin(Mathf.PI * t);
+            if (rune) return Vector2.one * (1 + .18f * wave);
+            float press = t < .24f ? Mathf.SmoothStep(0, 1, t / .24f)
+                : Mathf.SmoothStep(1, 0, (t - .24f) / .76f);
+            float rebound = .08f * wave * Mathf.Sin(3 * Mathf.PI * t);
+            return rearming ? new Vector2(1 - .06f * wave, 1 + .24f * wave + rebound)
+                : new Vector2(1 + .085f * press, 1 - .42f * press + rebound);
         }
 
-        // Efeitos continuos dos marcadores de armadilha ja revelados: pentagrama pulsando
-        // (Seal e Frog) e a mola do Go Up balancando depois de ativada (go_up2, so Reimagined).
         private void AnimateTrapMarkerEffects()
         {
-            if (_trapMarkers.Count == 0) return;
-            foreach (var pair in _trapMarkers)
+            if (_trapVisuals.Count == 0) return;
+            var rotation = TrapMarkerRotation();
+            foreach (var pair in _trapVisuals)
             {
-                var marker = pair.Value;
-                if (!marker || !marker.activeSelf) continue;
+                var (sprite, started) = pair.Value;
+                if (!sprite || !sprite.gameObject.activeSelf) continue;
                 var trap = TrapAt(pair.Key);
-                var markerSprite = marker.GetComponent<SpriteRenderer>();
-                if (trap == null || !markerSprite) continue;
-                float seed = pair.Key.x * 0.7f + pair.Key.y * 0.9f;
-                switch (trap.Effect)
-                {
-                    case TowerTrapEffect.Seal or TowerTrapEffect.Frog:
-                    {
-                        float baseAlpha = trap.IsActive ? 1f : 0.5f;
-                        float pulse = 0.78f + 0.22f * Mathf.Sin(Time.time * 2.2f + seed);
-                        markerSprite.color = new Color(1f, 1f, 1f, baseAlpha * pulse);
-                        break;
-                    }
-                    case TowerTrapEffect.GoUp when !trap.IsActive && _sprungGoUpTraps.Contains(pair.Key):
-                    {
-                        var sprung = GoUpSprungSprite();
-                        if (!sprung) break;
-                        if (markerSprite.sprite != sprung) markerSprite.sprite = sprung;
-                        marker.transform.localScale = Vector3.one * (TrapMarkerWidth / sprung.bounds.size.x);
-                        GroundTrapMarker(marker);
-                        break;
-                    }
-                }
+                if (trap != null && trap.IsRevealed)
+                    PresentTrapMarker(pair.Key, sprite, started, trap, rotation);
             }
         }
 
-        private void RefreshTrapMarker(Vector2Int cell)
+        private void PresentTrapMarker(Vector2Int cell, SpriteRenderer renderer, float started, TowerTrapState trap, Quaternion rotation)
         {
-            if (!_trapMarkers.TryGetValue(cell, out var marker) || !marker) return;
-            var trap = TrapAt(cell);
-            marker.SetActive(trap?.IsRevealed == true);
-            if (trap?.IsRevealed == true)
+            bool hd = AssetMode.IsReimagined;
+            bool rune = trap.Effect is TowerTrapEffect.Seal or TowerTrapEffect.Frog;
+            float phase = Time.time * 2.2f + cell.x * .7f + cell.y * .9f;
+            float t = hd ? (Time.time - started) / .32f : 1;
+            var tint = TrapTint(trap.IsActive, rune, phase, hd);
+            if (t >= 0 && t < 1)
             {
-                var renderer = marker.GetComponent<SpriteRenderer>();
-                if (trap.IsActive)
-                {
-                    _sprungGoUpTraps.Remove(cell);
-                    renderer.sprite = TrapSprite(trap.Effect);
-                    if (renderer.sprite) marker.transform.localScale = Vector3.one * (TrapMarkerWidth / renderer.sprite.bounds.size.x);
-                }
-                renderer.color = new Color(1f, 1f, 1f, trap.IsActive ? 0.5f : 1f);
-                GroundTrapMarker(marker);
+                float flash = Mathf.Sin(Mathf.PI * t);
+                tint = Color.Lerp(tint, trap.IsActive ? new Color(.64f, 1, .88f) : new Color(1, .83f, .45f), flash);
+                if (rune) rotation *= Quaternion.Euler(0, 0, 18 * flash);
             }
+            renderer.color = tint;
+            if (!renderer.sprite) return;
+            var size = TrapMotion(t, trap.IsActive, rune);
+            float scale = TrapMarkerWidth / renderer.sprite.bounds.size.x;
+            var tr = renderer.transform;
+            tr.localScale = new Vector3(size.x * scale, size.y * scale, scale);
+            float halfHeight = renderer.sprite.bounds.extents.y * size.y * scale;
+            float y = TowerGroundY(cell) + .025f + halfHeight * Mathf.Abs((rotation * Vector3.up).y);
+            tr.SetPositionAndRotation(new Vector3(cell.x, y, cell.y), rotation);
+        }
+
+        private void RefreshTrapMarker(Vector2Int cell, bool animate = false)
+        {
+            if (!_trapVisuals.TryGetValue(cell, out var visual) || !visual.sprite) return;
+            var trap = TrapAt(cell);
+            bool visible = trap?.IsRevealed == true;
+            var renderer = visual.sprite;
+            renderer.gameObject.SetActive(visible);
+            if (!visible) return;
+            if (trap.IsActive) _sprungGoUpTraps.Remove(cell);
+            bool sprung = trap.Effect == TowerTrapEffect.GoUp && !trap.IsActive && _sprungGoUpTraps.Contains(cell);
+            var replacement = sprung ? GoUpSprungSprite() : null;
+            renderer.sprite = replacement ? replacement : TrapSprite(trap.Effect);
+            if (animate && AssetMode.IsReimagined)
+            {
+                visual.started = Time.time;
+                _trapVisuals[cell] = visual;
+            }
+            PresentTrapMarker(cell, renderer, visual.started, trap, TrapMarkerRotation());
         }
 
         private void RevealTowerTraps(bool rearm = false)
@@ -281,13 +287,14 @@ namespace AzureDreamsReimagined
             {
                 var trap = TrapAt(cell);
                 if (trap == null) continue;
+                bool wasActive = trap.IsActive;
                 trap.Reveal();
                 if (rearm)
                 {
                     if (_towerItemTraps != null) _towerItemTraps.TryRearmTrap(cell);
                     else trap.Rearm();
                 }
-                RefreshTrapMarker(cell);
+                RefreshTrapMarker(cell, !wasActive && trap.IsActive);
             }
         }
 
@@ -315,8 +322,9 @@ namespace AzureDreamsReimagined
                 : TrapAt(cell)?.Spring(deferMinimapReveal) == true;
             if (!sprung) return;
             ClampPermanentAttributes(actor);
-            RefreshTrapMarker(cell);
             var effect = TrapAt(cell).Effect;
+            if (effect == TowerTrapEffect.GoUp) _sprungGoUpTraps.Add(cell);
+            RefreshTrapMarker(cell, animate: true);
             bool audible = TrapSoundAudible(effect, actor, cell);
             if (audible) PlayTrapSound(TrapCue(effect), CellPosition(cell));
             switch (effect)
@@ -349,7 +357,6 @@ namespace AzureDreamsReimagined
                     if (actor != _playerActor) Status(actor, StatusId.MAGIC_BIND, 20);
                     break;
                 case TowerTrapEffect.GoUp:
-                    _sprungGoUpTraps.Add(cell);
                     StartCoroutine(PresentGoUpSpring(cell));
                     if (actor == _playerActor && CanAscendFromFloor &&
                         _towerRun?.CurrentState == TowerRunManager.State.InTower)
@@ -510,7 +517,8 @@ namespace AzureDreamsReimagined
                 _towerItemTraps?.RemoveTrapAt(cell);
                 _demoTraps.Remove(cell);
                 _sprungGoUpTraps.Remove(cell);
-                if (_trapMarkers.Remove(cell, out var marker) && marker) RemoveGenerated(marker);
+                _trapVisuals.Remove(cell);
+            if (_trapMarkers.Remove(cell, out var marker) && marker) RemoveGenerated(marker);
             }
         }
 
@@ -693,15 +701,18 @@ namespace AzureDreamsReimagined
                     awardExperience = false;
                 }
                 if (!disarmed) return;
+                PlayTrapRearmSound(CellPosition(cell), disarm: true);
+                if (AssetMode.IsReimagined && ParticlesEnabled) SpawnFx(_fxDust, CellPosition(cell));
                 RefreshTrapMarker(cell);
                 if (!awardExperience)
                 {
                     _message = T("Koh disarms the trap.", "Koh desarma a armadilha.");
                     return;
                 }
-                AddExperience(_playerActor, 2, ref _health);
+                int award = Mathf.Max(1, EffectiveTowerFloor); // the number shown on the HUD, in either tower
+                AddExperience(_playerActor, award, ref _health);
                 _towerRun?.SetHealth(_health);
-                _message = T("Koh disarms the trap and gains 2 XP.", "Koh desarma a armadilha e ganha 2 XP.");
+                _message = T($"Koh disarms the trap and gains {award} XP.", $"Koh desarma a armadilha e ganha {award} XP.");
             });
         }
 
@@ -715,7 +726,8 @@ namespace AzureDreamsReimagined
             {
                 if (_towerItemTraps != null) _towerItemTraps.TryRearmTrap(cell);
                 else _demoTraps[cell].Rearm();
-                RefreshTrapMarker(cell);
+                PlayTrapRearmSound(CellPosition(cell));
+                RefreshTrapMarker(cell, TrapAt(cell)?.IsActive == true);
             });
         }
 

@@ -119,15 +119,37 @@ namespace AzureDreamsReimagined
                 }
                 string name = TowerCombatName(target);
                 string source = TowerCombatName(attacker);
-                report = JoinTowerMessages(report, T($"{name} evaded {source}'s attack!",
-                    $"{name} se esquivou do ataque de {source}!"));
+                // Original NTSC-U combat text (DUNGEON.BIN 0xFAC8C table; D_800E0D92 0xFB632 + D_800E0DB8 0xFB658;
+                // decomp src/dungeon/effect/screen/change.c): "<attacker>'s attack" / "<target> deflected an attack."
+                report = JoinTowerMessages(report, T($"{source}'s attack: {name} deflected an attack.",
+                    $"Ataque de {source}: {name} desviou do ataque."));
             }
             _turnEvasions.Clear();
             return report;
         }
 
+        private double _criticalStopUntil;
+        private float _scaleBeforeCritical;
+
+        private void BeginCriticalStop(double now)
+        {
+            // Simultaneous hits share one pause. Leave an existing pause alone.
+            if (_criticalStopUntil != 0 || Time.timeScale <= 0f) return;
+            _scaleBeforeCritical = Time.timeScale;
+            _criticalStopUntil = now + 0.040;
+            Time.timeScale = 0f;
+        }
+
+        private void EndCriticalStopIfDue(double now)
+        {
+            if (_criticalStopUntil == 0 || now < _criticalStopUntil) return;
+            _criticalStopUntil = 0;
+            if (Time.timeScale == 0f) Time.timeScale = _scaleBeforeCritical;
+        }
+
         private string PresentTowerCritical(CoreActor target, CoreActor source)
         {
+            BeginCriticalStop(Time.unscaledTimeAsDouble);
             PlayRetailSound(RetailSfx.Critical, at: TowerActorPosition(target));
             Haptics.Pulse(45);
             int slot = target == _playerActor ? 0 : target == _familiarActor ? 1 : target == _blueCollarAlly?.Actor ? 2 : -1;
@@ -186,19 +208,29 @@ namespace AzureDreamsReimagined
             GUI.color = previous;
         }
 
-        private void CriticalJuice(GameObject view)
+        private void CriticalJuice(GameObject view, Vector3 attackDirection = default)
         {
             if (!AssetMode.IsReimagined || !view) return;
             ShakeCamera(.13f, .28f);
             if (!SpellParticleMaterial()) return;
             var center = view.transform.position + Vector3.up * .45f;
-            if (ReplayCombatBurst(CriticalBurstKey, center, 1.2f)) return;
+            attackDirection.y = 0f;
+            var rotation = attackDirection.sqrMagnitude > .0001f
+                ? Quaternion.LookRotation(attackDirection.normalized, Vector3.up)
+                : Quaternion.identity;
+            if (ReplayCombatBurst(CriticalBurstKey, center, 1.2f, rotation)) return;
             var burst = NewSpellParticles("Critical burst", null, center, 40);
+            burst.transform.rotation = rotation;
             var main = burst.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.18f, .4f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 7.5f);
             main.startSize = new ParticleSystem.MinMaxCurve(.06f, .12f);
             main.startColor = new Color(1f, .9f, .45f);
+            var shape = burst.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 45f;
+            shape.radius = .1f;
             var renderer = burst.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Stretch;
             renderer.velocityScale = .1f;

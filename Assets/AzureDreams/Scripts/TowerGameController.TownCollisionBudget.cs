@@ -176,6 +176,7 @@ namespace AzureDreamsReimagined
         private void ClearTownBuildings()
         {
             _townBuildings.Clear();
+            _townPlanters.Clear();
             _townBuildingBuckets.Clear();
             _largeTownBuildings.Clear();
             _townBuildingIndexDirty = true;
@@ -230,7 +231,7 @@ namespace AzureDreamsReimagined
         {
             foreach (var rectangle in footprints)
             {
-                if (_townLowColliders.TryGetValue(rectangle, out float lowTop) && feetHeight >= lowTop) continue;
+                if (_townLowColliders.TryGetValue(rectangle, out float lowTop) && feetHeight + TownGroundTolerance >= lowTop) continue;
                 if (position.x > rectangle.xMin - radius && position.x < rectangle.xMax + radius &&
                     position.z > rectangle.yMin - radius && position.z < rectangle.yMax + radius)
                     return float.IsNegativeInfinity(HomeRoofGround(position));

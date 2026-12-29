@@ -6,9 +6,9 @@ namespace AzureDreamsReimagined
     {
         // NTSC-U default frameTable bytes select groups5..9 for these species.
         // Griffon: DUNGEON.BIN0xABF43C / vram0x80174C3C =7,6,5,6,7,8,9,8.
-        // Grineut0xA94948, Zu0xFAB2D4, Garuda0x1029080, Golem0x10A8710.
+        // Grineut0xA94948, Zu0xFAB2D4, Garuda0x1029080. Golem0x10A8710 now puts idle (group 5) in cols 0..1 and walk (group 0) in cols 2..6.
         // The existing five walking columns already contain the sampled fidget cels.
-        private bool UsesNativeFidgetIdle => _indexedSpecies is 7 or 8 or 38 or 41 or 44;
+        private bool UsesNativeFidgetIdle => _indexedSpecies is 7 or 8 or 38 or 41;
 
         private Vector3 _hdIdleBaseScale;
         private bool _hdIdleBreathing;

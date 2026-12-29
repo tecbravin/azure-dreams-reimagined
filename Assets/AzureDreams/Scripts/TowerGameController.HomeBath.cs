@@ -53,6 +53,11 @@ namespace AzureDreamsReimagined
             _townMomentum = Vector2.zero;
             _townJumpHeight = _townJumpVelocity = 0f;
             _message = string.Empty;
+            if (AssetMode.IsReimagined && _sfxVolume > 0f)
+            {
+                if (!_townSplashClip) _townSplashClip = AssetMode.Load<AudioClip>("Sfx/Town/WaterStep");
+                if (_townSplashClip) PlayPlacedClip(_townSplashClip, 0.35f, null, 0.74f);
+            }
             ClearMessageLog();
             if (_playerLocomotion) _playerLocomotion.Present(Vector3.zero, 0f, false);
             if (_kohSprite) _kohSprite.SetAirborne(false);
@@ -258,8 +263,10 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < frames; i++) yield return null;
         }
 
-        private bool HomeBathTextTyping => _homeBathDialogue && _dialogueLine != null &&
-            (Time.unscaledTime - _dialogueStarted) * HomeBathTextSpeed < _dialogueLine.Length;
+        private float EffectiveHomeBathTextSpeed => _textSpeed == 1 ? HomeBathTextSpeed * 2f : HomeBathTextSpeed;
+
+        private bool HomeBathTextTyping => _homeBathDialogue && _dialogueLine != null && !InstantDialogueText &&
+            (Time.unscaledTime - _dialogueStarted) * EffectiveHomeBathTextSpeed < _dialogueLine.Length;
 
         /// <summary>Adds a line to the open window (it keeps earlier lines until the script clears it).</summary>
         private IEnumerator BathSay(string text)
@@ -271,7 +278,7 @@ namespace AzureDreamsReimagined
             _dialoguePortrait = null;
             _dialogueLine = shown + ResolveHeroName(text);
             _visibleDialogue = string.Empty;
-            _dialogueStarted = Time.unscaledTime - shown.Length / HomeBathTextSpeed;
+            _dialogueStarted = Time.unscaledTime - shown.Length / EffectiveHomeBathTextSpeed;
             _dialogueTextScroll = Vector2.zero;
             while (HomeBathTextTyping) yield return null;
         }
@@ -292,7 +299,7 @@ namespace AzureDreamsReimagined
                 Touchscreen.current?.primaryTouch.press.wasPressedThisFrame == true;
             if (!pressed) return;
             if (HomeBathTextTyping)
-                _dialogueStarted = Time.unscaledTime - _dialogueLine.Length / HomeBathTextSpeed - 1f;
+                _dialogueStarted = Time.unscaledTime - _dialogueLine.Length / EffectiveHomeBathTextSpeed - 1f;
             else if (_homeBathAwaitingButton) _homeBathButton = true;
         }
 

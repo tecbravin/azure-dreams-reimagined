@@ -14,8 +14,8 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         // The unload walks every loaded object, so it does not run at every door.
-        private const int RoomsPerAssetUnload = 6;
-        private const int RoomsPerAssetUnloadMobile = 3;
+        private const int RoomsPerAssetUnload = 4;
+        private const int RoomsPerAssetUnloadMobile = 2;
         private int _roomsSinceAssetUnload;
 
         // Dropping a warmed shader would bring back the compile hitch the title warm-up paid for.
@@ -39,12 +39,33 @@ namespace AzureDreamsReimagined
             yield return Resources.UnloadUnusedAssets();
         }
 
+        // A run up the tower never leaves the area, so nothing was unloaded between the first floor and the return:
+        // its door, the swapped weapons' sheets and the monsters' fallback sheets stayed.
+        private const int FloorsPerAssetUnload = 5;
+        private const int FloorsPerAssetUnloadMobile = 3;
+        private int _floorsSinceAssetUnload;
+
+        /// <summary>
+        /// Called where a pause does not show: as the elevator starts to move (it accelerates from zero) and while the
+        /// trap doors keep the screen black. Frees what the floors before this one left behind.
+        /// </summary>
+        private void UnloadPreviousFloorsAssets(int destination)
+        {
+            if (_floor > 2 && !_innerTowerDoor) ReleaseTowerEntranceArt(); // cached for the first floor's gate only
+            if (++_floorsSinceAssetUnload < (MobileProfile.Active ? FloorsPerAssetUnloadMobile : FloorsPerAssetUnload)) return;
+            // Beldo's floors have just been prewarmed; that art is only referenced once the floor exists.
+            if (destination is 31 or TowerFloorRules.BeldoFloor || !CanUnloadAssets()) return;
+            _floorsSinceAssetUnload = 0;
+            Resources.UnloadUnusedAssets();
+        }
+
         /// <summary>The system is running out of memory: worth a hitch.</summary>
         private void UnloadAssetsForLowMemory()
         {
             if (_changingInterior || !CanUnloadAssets()) return;
             _roomsSinceAssetUnload = 0;
             Resources.UnloadUnusedAssets();
+            System.GC.Collect();
         }
     }
 }

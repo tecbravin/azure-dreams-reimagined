@@ -172,12 +172,33 @@ namespace AzureDreamsReimagined
 
         private void SelectInventoryPage(int page)
         {
-            int previousPage = _inventoryPage;
+            int previousPage = _familiarStatus ? -1 : _inventoryPage;
             _familiarStatus = false;
             _inventoryPage = Mathf.Clamp(page, 0, Mathf.Max(0, OccupiedInventoryPageCount - 1));
             ClampInventorySelection(FirstItemRowOnPage);
             if (UseCompactMobileHud) _mobileInventoryScroll = _inventoryPage * InventoryRowsPerPage * _mobileInventoryRowHeight;
             if (_inventoryPage != previousPage) PlayRetailSound(RetailSfx.Cursor);
+        }
+
+        private void StepInventoryPage(int direction)
+        {
+            // Keep the bag accessible even when empty, but skip an empty familiar list.
+            int itemPages = Mathf.Max(1, OccupiedInventoryPageCount);
+            int familiarPages = (FamiliarInventoryCount + InventoryRowsPerPage - 1) / InventoryRowsPerPage;
+            int total = itemPages + familiarPages;
+            int current = _familiarStatus
+                ? itemPages + Mathf.Max(0, _inventoryOffset) / InventoryRowsPerPage
+                : _inventoryPage;
+            int next = (current + direction + total) % total;
+            if (next == current) return;
+            if (next < itemPages)
+            {
+                SelectInventoryPage(next);
+                return;
+            }
+            _familiarStatus = true;
+            ClampInventorySelection((next - itemPages) * InventoryRowsPerPage);
+            PlayRetailSound(RetailSfx.Cursor);
         }
 
         private void ToggleInventoryFamiliars()
@@ -187,6 +208,7 @@ namespace AzureDreamsReimagined
             {
                 _familiarStatus = true;
                 ClampInventorySelection(0);
+                PlayRetailSound(RetailSfx.Cursor);
             }
         }
 
@@ -269,18 +291,9 @@ namespace AzureDreamsReimagined
                 HandleFamiliarOrders(collarActor, 0, delta, confirm);
                 return true;
             }
-            if (horizontal != 0 && !_familiarStatus)
+            if (horizontal != 0)
             {
-                int next = _inventoryPage + horizontal;
-                if (horizontal > 0 && next >= OccupiedInventoryPageCount && TryInspectGroundItem())
-                {
-                    _inventoryOpen = false;
-                    _groundItemActionsOpen = _groundItemPrompt.HasValue;
-                    _groundItemSelection = GroundItemAction.Use;
-                    PlayRetailSound(RetailSfx.Confirm);
-                    return true;
-                }
-                if (next >= 0 && next < OccupiedInventoryPageCount) SelectInventoryPage(next);
+                StepInventoryPage(horizontal);
                 return true;
             }
             if (delta != 0)
@@ -345,8 +358,14 @@ namespace AzureDreamsReimagined
             DrawInventoryFittedText(new Rect(items.x + 10f, items.y + 6f, panelWidth - 54f - (showSort ? 104f : 0f), 30f),
                 (_familiarStatus ? T("Familiars", "Familiares") + $" {FamiliarInventoryCount}/{Inventory.SlotCapacity}" :
                     T("Items", "Itens") + $" {count}/{Inventory.SlotCapacity}") + $"   {_gold} G", InventoryEmphasisStyle(_bodyStyle));
-            if (!_familiarStatus && _itemCommandIndex < 0 && itemCount > 1 && DrawInventoryFittedButton(
-                new Rect(items.xMax - 136, items.y + 6, 92, 24), T("Sort", "Ordenar"))) SortInventory();
+            if (showSort)
+            {
+                var sort = new Rect(items.xMax - 136, items.y + 6, 92, 24);
+                if (DrawInventoryFittedButton(sort, T("Sort", "Ordenar"))) SortInventory();
+                float pulse = 1f - (Time.unscaledTime - _sortPulseAt) / .36f;
+                if (pulse > 0f && AssetMode.IsReimagined)
+                    DrawHudBorder(sort, new Color(1f, .85f, .35f, pulse), 2f);
+            }
             DrawCornerSettingsButton(new Rect(items.xMax-49f,items.y+6f,39f,39f));
             DrawInventoryTabs(items);
             int first = _familiarStatus ? Mathf.Max(0, _inventoryOffset) / InventoryRowsPerPage * InventoryRowsPerPage :
@@ -459,7 +478,7 @@ namespace AzureDreamsReimagined
             if (!showingEffect && _familiarStatus && actor != null && _itemCommandIndex < 0)
             {
                 var talents = new Rect(layout.Description.x+10f,descriptionY+33f,layout.Description.width-20f,layout.Description.height-40f);
-                DrawInventoryParagraph(talents,T("Talents: ", "Talentos: ")+DescribeTalents(actor),3);
+                DrawHoverableTalents(talents, actor, _messageStyle);
             }
             DrawItemCommands(width, height);
         }
@@ -689,7 +708,7 @@ namespace AzureDreamsReimagined
             if (familiar && actor.Species == 0) species = name;
             if (familiar && name == species) name = GameLanguage.Localize(name); // no nickname given
             species = GameLanguage.Localize(species.ToUpperInvariant());
-            string displayName = familiar ? ((actor.Flags14 & LevaFusionProtection) != 0 ? name + " [Leva]" : name) : HeroName;
+            string displayName = familiar ? ((actor.Flags14 & LevaFusionProtection) != 0 ? name + " [Continuum]" : name) : HeroName;
             string level = T("LV ", "NÍV ") + Mathf.Max(1, actor.Level);
             float levelWidth = Mathf.Max(86f, CachedTextSize(textStyle, level).x + 12f);
             float nameHeight = Mathf.Max(rowHeight, CachedTextHeight(headingStyle, displayName, width - nameX - 38f) + 2f);
@@ -701,7 +720,7 @@ namespace AzureDreamsReimagined
             var set = familiar ? EquipmentSet.None : ActiveEquipmentSet();
             string setName = EquipmentSetLabel(set);
             float heldHeight = hasHeldItem ? Mathf.Max(rowHeight, CachedTextHeight(headingStyle,
-                actor.Weapon != null ? InventoryItemName(actor.Weapon) : T("Leva Fruit", "Fruta Leva"), width - 26f) + 2f) : 0f;
+                actor.Weapon != null ? InventoryItemName(actor.Weapon) : T("Continuum Fruit", "Fruta Continuum"), width - 26f) + 2f) : 0f;
             float setHeight = string.IsNullOrEmpty(setName) ? 0f : Mathf.Max(rowHeight, CachedTextHeight(headingStyle, setName, width) + 2f);
             float spellRowHeight = rowHeight;
             int spellCount = familiar ? PrepareStatusSpells(actor) : 0;
@@ -710,7 +729,8 @@ namespace AzureDreamsReimagined
                 float spellLevelWidth = Mathf.Max(64f, CachedTextSize(textStyle, T("LV ", "NÍV ") + "99").x + 6f);
                 foreach (var spell in _statusSpells)
                     spellRowHeight = Mathf.Max(spellRowHeight, CachedTextHeight(headingStyle,
-                        GameLanguage.Localize(CommandSpellName(spell.Id)), width - spellLevelWidth - 35f) + 2f);
+                        $"{GameLanguage.Localize(CommandSpellName(spell.Id))} {MpCostTag(actor, NativeSpellCost(spell.Id))}",
+                        width - spellLevelWidth - 35f) + 2f);
             }
             float contentHeight = headerHeight + rowHeight * (familiar ? 3f : 4f) + heldHeight + setHeight +
                 (familiar ? spellRowHeight * Mathf.Max(1, spellCount) : 0f);
@@ -722,7 +742,7 @@ namespace AzureDreamsReimagined
             if (compactSpells)
                 foreach (var spell in _statusSpells)
                     spellGridRowHeight = Mathf.Max(spellGridRowHeight, CachedTextHeight(headingStyle,
-                        GameLanguage.Localize(CommandSpellName(spell.Id)) + " " + Mathf.Clamp(spell.Level, 1, 99),
+                        $"{GameLanguage.Localize(CommandSpellName(spell.Id))} {MpCostTag(actor, NativeSpellCost(spell.Id))} {Mathf.Clamp(spell.Level, 1, 99)}",
                         (width - 12f) * .5f - 23f) + 2f);
             var previousMatrix = GUI.matrix;
             GUI.matrix = previousMatrix * Matrix4x4.Translate(new Vector3(viewport.x, viewport.y, 0f));
@@ -752,7 +772,9 @@ namespace AzureDreamsReimagined
                     }
                 }
                 if (familiar) DrawFamiliarStatusIcon(new Rect(72f, 5f, 21.25f, 21.25f), FamiliarGenusIcon(UnitElement(actor)));
-                DrawHudText(new Rect(nameX, 0f, width - nameX - 38f, nameHeight), displayName, headingStyle, dialogue: true);
+                var nameRect = new Rect(nameX, 0f, width - nameX - 38f, nameHeight);
+                if (heldFruit && EffectHovered(nameRect)) _hoverEffect = ItemDescription(new DungeonItemEntry(4, ItemKind.Fruit, 0, 0));
+                DrawHudText(nameRect, displayName, headingStyle, dialogue: true);
                 DrawHudText(new Rect(72f, nameHeight, speciesWidth, speciesHeight), species, headingStyle, dialogue: true);
                 DrawInventoryFittedText(new Rect(width - levelWidth, nameHeight, levelWidth, speciesHeight), level, textStyle);
                 float nextY = headerHeight;
@@ -770,8 +792,12 @@ namespace AzureDreamsReimagined
                     DrawGear(width * .5f, true);
                     nextY += rowHeight;
                 }
-                DrawPair(T("ATK", "ATQ"), $"{attack}/{actor.EffectiveAttack}", T("DEF", "DEF"),
-                    $"{(IsFrog(actor) ? Mathf.Max(1, defense / 2) : defense)}/{actor.EffectiveDefense}");
+                int rageBonus = RageBonus(actor);
+                int hardbackBonus = HardbackBonus(actor);
+                int defShown = IsFrog(actor) ? Mathf.Max(1, defense / 2) : defense;
+                string atkText = rageBonus > 0 ? $"{attack}+{rageBonus}/{actor.EffectiveAttack}" : $"{attack}/{actor.EffectiveAttack}";
+                string defText = hardbackBonus > 0 ? $"{defShown}+{hardbackBonus}/{actor.EffectiveDefense}" : $"{defShown}/{actor.EffectiveDefense}";
+                DrawPair(T("ATK", "ATQ"), atkText, T("DEF", "DEF"), defText);
                 float expWidth = Mathf.Max(52f, CachedTextSize(textStyle, "EXP").x + 12f);
                 DrawInventoryFittedText(new Rect(0f, nextY, expWidth, rowHeight), "EXP", textStyle);
                 DrawExperienceStars(new Rect(expWidth, nextY + (rowHeight - 16.25f) * .5f, width - expWidth, 16.25f), ExperienceHalfStars(actor.Level, actor.Experience));
@@ -779,8 +805,10 @@ namespace AzureDreamsReimagined
                 if (hasHeldItem)
                 {
                     var held = actor.Weapon ?? new DungeonItemEntry(4, ItemKind.Fruit, 0, 0);
+                    var heldRect = new Rect(0f, nextY, width, heldHeight);
+                    if (EffectHovered(heldRect)) _hoverEffect = ItemDescription(held);
                     DrawInventoryItemIcon(new Rect(0f, nextY + (rowHeight - 17.5f) * .5f, 17.5f, 17.5f), held);
-                    DrawHudText(new Rect(26f, nextY, width - 26f, heldHeight), actor.Weapon != null ? InventoryItemName(actor.Weapon) : T("Leva Fruit", "Fruta Leva"), headingStyle, dialogue: true);
+                    DrawHudText(new Rect(26f, nextY, width - 26f, heldHeight), actor.Weapon != null ? InventoryItemName(actor.Weapon) : T("Continuum Fruit", "Fruta Continuum"), headingStyle, dialogue: true);
                     nextY += heldHeight;
                 }
                 if (compactSpells)
@@ -794,8 +822,8 @@ namespace AzureDreamsReimagined
                             (spell.Id - 1) % 3 == 1 ? Element.Water : Element.Wind;
                         if (EffectHovered(new Rect(x, y, columnWidth, spellGridRowHeight))) _hoverEffect = SpellEffect(spell.Id);
                         DrawFamiliarStatusIcon(new Rect(x, y + 4f, 16.25f, 16.25f), FamiliarGenusIcon(element));
-                        DrawHudText(new Rect(x + 23f, y, columnWidth - 23f, spellGridRowHeight),
-                            GameLanguage.Localize(CommandSpellName(spell.Id)) + " " + Mathf.Clamp(spell.Level, 1, 99), headingStyle, dialogue: true);
+                        DrawInventoryFittedText(new Rect(x + 23f, y, columnWidth - 23f, spellGridRowHeight),
+                            $"{GameLanguage.Localize(CommandSpellName(spell.Id))} {MpCostTag(actor, NativeSpellCost(spell.Id))} {Mathf.Clamp(spell.Level, 1, 99)}", headingStyle);
                     }
                 }
                 else if (familiar) DrawFamiliarSpells(new Rect(0f, nextY, width, spellRowHeight * Mathf.Max(1, spellCount)), actor);
@@ -809,11 +837,7 @@ namespace AzureDreamsReimagined
                 {
                     nextY += compactSpells ? spellGridRowHeight * ((spellCount + 1) / 2) : spellRowHeight * Mathf.Max(1, spellCount);
                     float room = Mathf.Max(1f, viewport.height - nextY - 6f);
-                    int size = textStyle.fontSize;
-                    var traitStyle = InventoryFitStyle(textStyle, size, true);
-                    while (size > LastResortTextSize && CachedTextHeight(traitStyle, traits, width) > room)
-                        traitStyle = InventoryFitStyle(textStyle, --size, true);
-                    DrawHudText(new Rect(0f, nextY + 6f, width, room), traits, traitStyle, dialogue: true);
+                    DrawHoverableTalents(new Rect(0f, nextY + 6f, width, room), actor, textStyle);
                 }
 
                 void DrawVital(float x, string icon, string value, float available)
@@ -1011,6 +1035,69 @@ namespace AzureDreamsReimagined
             }
         }
 
+        private void DrawHoverableTalents(Rect area, ActorRecord actor, GUIStyle baseStyle)
+        {
+            if (area.width <= 0f || area.height <= 0f || actor == null) return;
+            var talents = GetProgression()?.talents;
+            int size = baseStyle.fontSize;
+            string prefix = T("Talents: ", "Talentos: ");
+            string fallback = prefix + DescribeTalents(actor);
+            var style = InventoryFitStyle(baseStyle, size, false);
+            var wrapStyle = InventoryFitStyle(baseStyle, size, true);
+            while (size > LastResortTextSize && CachedTextHeight(wrapStyle, fallback, area.width) > area.height)
+            {
+                size--;
+                style = InventoryFitStyle(baseStyle, size, false);
+                wrapStyle = InventoryFitStyle(baseStyle, size, true);
+            }
+            if (talents == null || actor.StatusFlags == 0)
+            {
+                DrawHudText(area, fallback, wrapStyle, dialogue: true);
+                return;
+            }
+            var active = new List<TalentText>();
+            foreach (var t in talents)
+                if (HasTalent(actor, t.talentId)) active.Add(t);
+            if (active.Count == 0)
+            {
+                DrawHudText(area, fallback, wrapStyle, dialogue: true);
+                return;
+            }
+            float lineH = Mathf.Max(14f, style.lineHeight + 2f);
+            float x = area.x, y = area.y;
+            float prefixW = CachedTextSize(style, prefix).x;
+            DrawHudText(new Rect(x, y, prefixW, lineH), prefix, style, dialogue: true);
+            x += prefixW;
+            for (int i = 0; i < active.Count; i++)
+            {
+                var talent = active[i];
+                string label = T(talent.name, talent.ptBr);
+                string sep = i < active.Count - 1 ? ", " : string.Empty;
+                float itemW = CachedTextSize(style, label).x + 2f;
+                float sepW = string.IsNullOrEmpty(sep) ? 0f : CachedTextSize(style, sep).x;
+                if (x > area.x && x + itemW > area.xMax)
+                {
+                    x = area.x;
+                    y += lineH;
+                }
+                if (y + lineH > area.yMax + lineH * 0.5f) break;
+                float drawW = Mathf.Min(itemW, Mathf.Max(1f, area.xMax - x));
+                var rect = new Rect(x, y, drawW, lineH);
+                if (EffectHovered(rect))
+                {
+                    string effect = TalentEffect(talent.talentId);
+                    if (!string.IsNullOrEmpty(effect)) _hoverEffect = effect;
+                }
+                DrawHudText(rect, label, style, dialogue: true);
+                x += itemW;
+                if (!string.IsNullOrEmpty(sep))
+                {
+                    DrawHudText(new Rect(x - 2f, y, sepW + 2f, lineH), sep, style, dialogue: true);
+                    x += sepW;
+                }
+            }
+        }
+
         private void DrawFamiliarSpells(Rect panel, ActorRecord actor)
         {
             int count = PrepareStatusSpells(actor);
@@ -1027,7 +1114,8 @@ namespace AzureDreamsReimagined
                 int element = id == 49 ? Element.Water : (id - 1) % 3 == 0 ? Element.Fire :
                     (id - 1) % 3 == 1 ? Element.Water : Element.Wind;
                 DrawFamiliarStatusIcon(new Rect(panel.x, y + (rowHeight - 16.25f) * .5f, 16.25f, 16.25f), FamiliarGenusIcon(element));
-                DrawHudText(new Rect(panel.x + 25f, y, panel.width - levelWidth - 35f, rowHeight), GameLanguage.Localize(CommandSpellName(id)), InventoryFitStyle(style, style.fontSize, true), dialogue: true);
+                string label = $"{GameLanguage.Localize(CommandSpellName(id))} {MpCostTag(actor, NativeSpellCost(id))}";
+                DrawInventoryFittedText(new Rect(panel.x + 25f, y, panel.width - levelWidth - 35f, rowHeight), label, style);
                 DrawInventoryFittedText(new Rect(panel.xMax - levelWidth, y, levelWidth, rowHeight), T("LV ", "NÍV ") + Mathf.Clamp(spell.Level, 1, 99), style);
             }
         }
@@ -1054,7 +1142,7 @@ namespace AzureDreamsReimagined
             ItemDescription(item) + (item.Kind == ItemKind.Ball && !SecondTowerItems.IsUnknown(item) ?
             "  " + BallChargeText(item) + (item.Param >= 10
                 ? T(" · A familiar learns it at Lv. ", " · Um familiar aprende no nív. ") + BallSpellLevel(item.Param)
-                : "") : "");
+                : "") : EquipmentChange(item) is { Length: > 0 } change ? "\n" + change : "");
 
         private string ItemDescription(DungeonItemEntry item)
         {

@@ -241,7 +241,7 @@ namespace AzureDreamsReimagined
                 var input = new Rect(choices.x, choices.y, Mathf.Max(1f, choices.width - buttonWidth - 10f), KewneNamingRowHeight - 2f);
                 _kewneNameInputStyle ??= new GUIStyle(GUI.skin.textField)
                 {
-                    fontSize = 15,
+                    fontSize = MinTextSize,
                     alignment = TextAnchor.MiddleLeft,
                     padding = new RectOffset(7, 7, 3, 3),
                     fixedHeight = 0f

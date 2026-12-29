@@ -219,8 +219,8 @@ Monsters/HD/Baloon	2560	1856	1	2	1	0	0
 Monsters/HD/Baloon_VariantMask	1280	928	1	2	1	1	1
 Monsters/HD/Barong	3904	1840	1	2	1	0	0
 Monsters/HD/Barong_VariantMask	1952	920	1	2	1	1	1
-Monsters/HD/Battnel	3200	1472	1	2	1	0	0
-Monsters/HD/Battnel_VariantMask	1600	736	1	2	1	1	1
+Monsters/HD/Battnel	2176	2192	1	2	1	0	0
+Monsters/HD/Battnel_VariantMask	1088	1096	1	2	1	1	1
 Monsters/HD/Beldo	2688	1696	1	2	1	0	0
 Monsters/HD/Block	3520	1264	1	2	1	0	0
 Monsters/HD/Block_VariantMask	1760	632	1	2	1	1	1
@@ -272,7 +272,7 @@ Monsters/HD/Gundagal	3072	2160	1	2	1	0	0
 Monsters/HD/Gundagal_VariantMask	1536	1080	1	2	1	1	1
 Monsters/HD/Heelan	4096	1888	1	2	1	0	0
 Monsters/HD/Heelan_VariantMask	2048	944	1	2	1	1	1
-Monsters/HD/Hikewne	2752	1584	1	2	1	0	0
+Monsters/HD/Hikewne	3136	1680	1	2	1	0	0
 Monsters/HD/Holip	3968	1216	1	2	1	0	0
 Monsters/HD/Holip_VariantMask	1984	608	1	2	1	1	1
 Monsters/HD/Hootkun	4032	1856	1	2	1	0	0
@@ -281,7 +281,7 @@ Monsters/HD/Howhoot	2688	2896	1	2	1	0	0
 Monsters/HD/Howhoot_VariantMask	1344	1448	1	2	1	1	1
 Monsters/HD/Ifrit	2944	1408	1	2	1	0	0
 Monsters/HD/Ifrit_VariantMask	1472	704	1	2	1	1	1
-Monsters/HD/Kewne	1280	1648	1	2	1	0	0
+Monsters/HD/Kewne	2432	1760	1	2	1	0	0
 Monsters/HD/Kid	3072	1520	1	2	1	0	0
 Monsters/HD/Kid_VariantMask	1536	760	1	2	1	1	1
 Monsters/HD/Killer	3264	2048	1	2	1	0	0
@@ -304,8 +304,8 @@ Monsters/HD/Maximum	4032	1456	1	2	1	0	0
 Monsters/HD/Maximum_VariantMask	2016	728	1	2	1	1	1
 Monsters/HD/Metal	3712	1072	1	2	1	0	0
 Monsters/HD/Metal_VariantMask	1856	536	1	2	1	1	1
-Monsters/HD/Metalbee	3520	1696	1	2	1	0	0
-Monsters/HD/Metalbee_VariantMask	1760	848	1	2	1	1	1
+Monsters/HD/Metalbee	3136	1920	1	2	1	0	0
+Monsters/HD/Metalbee_VariantMask	1568	960	1	2	1	1	1
 Monsters/HD/Meturtle	4096	1616	1	2	1	0	0
 Monsters/HD/Meturtle_VariantMask	2048	808	1	2	1	1	1
 Monsters/HD/Missure	2304	2624	1	2	1	0	0
@@ -1999,7 +1999,7 @@ Town/Residents/Retail/nako	2592	972	1	2	1	0	0
 Town/Residents/Retail/narder	2592	972	1	2	1	0	0
 Town/Residents/Retail/neko	2592	648	1	2	1	0	0
 Town/Residents/Retail/nerdia	2592	972	1	2	1	0	0
-Town/Residents/Retail/niko	2304	2304	1	2	1	0	0
+Town/Residents/Retail/niko	2688	2688	1	2	1	0	0
 Town/Residents/Retail/nikotiti	2592	972	1	2	1	0	0
 Town/Residents/Retail/nouhuko	2592	972	1	2	1	0	0
 Town/Residents/Retail/obasan	2592	972	1	2	1	0	0

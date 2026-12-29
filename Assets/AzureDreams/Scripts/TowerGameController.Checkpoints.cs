@@ -264,6 +264,7 @@ namespace AzureDreamsReimagined
             _hatchedSpecies = data.familiarSpecies;
             _familiarDefinition = RestoreCheckpointFamiliar(data.familiar, data.familiarSpecies, data.familiarActor);
             _familiarHealth = _familiarActor.Hp;
+            if (data.floor == 0) ReadChosenAi(_familiarActor, TownSaveVariables.GetString("traveling_familiar_record"));
             ReadEntryCollars();
             if (data.floor == 0)
             {

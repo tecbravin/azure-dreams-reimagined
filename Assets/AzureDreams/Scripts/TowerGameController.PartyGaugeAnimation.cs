@@ -26,6 +26,19 @@ namespace AzureDreamsReimagined
             float edge = PartyGaugeFraction(cache, actor, mp, current, max, now);
             ref var state = ref _partyGaugeStates[cache * 2 + (mp ? 1 : 0)];
             DrawPartyVitalsBar(bar, Mathf.Min(edge, state.Target), color);
+            if (AssetMode.IsReimagined && state.From < state.Target && edge > state.From)
+            {
+                // Only the recovered portion glows. It never extends past the animated fill.
+                float gain = Mathf.Clamp01(1f - (now - state.Started) / .42f);
+                if (gain > 0f)
+                {
+                    float inner = Mathf.Max(0f, bar.width - 4f);
+                    Color tint = mp ? new Color(.68f, .94f, 1f, .65f * gain)
+                                    : new Color(.55f, 1f, .66f, .9f * gain);
+                    DrawHudFill(new Rect(bar.x + 2f + inner * state.From, bar.y + 2f,
+                        inner * (edge - state.From), bar.height - 4f), tint);
+                }
+            }
             if (!mp && _criticalFlashesEnabled && _criticalBarActors[cache] == actor && now < _criticalBarUntil[cache])
                 DrawHudFill(bar, new Color(1f, 0f, 0f, Mathf.Min(.95f, (_criticalBarUntil[cache] - now) * 5f)));
             if (edge <= state.Target) return;

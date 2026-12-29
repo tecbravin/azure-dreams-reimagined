@@ -111,6 +111,8 @@ namespace AzureDreamsReimagined
             finally { _towerReturnRevealing = false; }
         }
 
+        private bool _wakeUpBeforeReveal; // still black: nobody walks or speaks yet
+
         private IEnumerator PlayWakeUp(bool survived, string returnMessage)
         {
             var bed = HomeLayoutCell(HouseIndex, WakeUpBeds[HouseIndex]);
@@ -133,12 +135,17 @@ namespace AzureDreamsReimagined
             SetKohInBed(true);
             StartFirstFloorPreload();
             UpdateCameraFollow(snap: true);
-            // The Tower return keeps the screen black until here: reveal Koh already lying in bed.
-            StartCoroutine(FadeInAfterTowerReturn(0.6f));
             // Place the morning visitor at the foot of the bed before Koh gets up (no walk in from the door).
             _wakeUpKohUp = false;
             var visitorCell = hasExit ? FindWakeUpCell(exit, MattressHeight) : exit;
+            _wakeUpBeforeReveal = true;
             bool visiting = hasExit && visitorCell.x >= 0 && TryStartWakeUpVisit(visitorCell, survived, returnMessage);
+            // The visitor was created after the room's own wait: give that art a moment too.
+            double artDeadline = Time.realtimeSinceStartupAsDouble + ResidentRevealGraceSeconds;
+            while (ResidentArtPending() && Time.realtimeSinceStartupAsDouble < artDeadline) yield return null;
+            _wakeUpBeforeReveal = false;
+            // The Tower return keeps the screen black until here: reveal Koh already lying in bed.
+            StartCoroutine(FadeInAfterTowerReturn(0.6f));
             yield return new WaitForSecondsRealtime(0.85f);
             if (visiting && _nicoPowHoldKoh)
             {
@@ -286,6 +293,7 @@ namespace AzureDreamsReimagined
         {
             if (!npc) { _wakeUpVisitorArriving = false; yield break; }
             var room = _interior;
+            while (_wakeUpBeforeReveal && npc && room == _interior) yield return null;
             yield return WalkWakeUpVisitorsTogether(npc, destination);
             if (!npc || room != _interior) yield break;
             while (!_wakeUpKohUp && !_nicoPowHoldKoh && npc && room == _interior) yield return null;

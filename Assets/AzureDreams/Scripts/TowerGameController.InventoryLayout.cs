@@ -50,6 +50,8 @@ namespace AzureDreamsReimagined
 
             internal bool TryGetValue(TKey key, out TValue value) => _entries.TryGetValue(key, out value);
 
+            internal void Clear() { _entries.Clear(); _insertionOrder.Clear(); }
+
             internal void Add(TKey key, TValue value)
             {
                 if (_entries.Count >= MaxFittedStyleCacheEntries)

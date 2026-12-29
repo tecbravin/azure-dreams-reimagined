@@ -47,6 +47,9 @@ namespace AzureDreamsReimagined.Editor
             else RepackBrotli(streamRoot, Application.streamingAssetsPath, true);
         }
 
+        /// <summary>Release: the smallest lossless packing of the HD art (slow only for textures not packed before).</summary>
+        internal static bool SmallestDownload;
+
         internal static string WebNode()
         {
             string tools = Path.Combine(EditorApplication.applicationContentsPath, "PlaybackEngines", "WebGLSupport", "BuildTools");
@@ -76,7 +79,17 @@ namespace AzureDreamsReimagined.Editor
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
             };
+            if (SmallestDownload)
+            {
+                start.EnvironmentVariables["AZURE_WEB_HD_QUALITY"] = "11";
+                start.EnvironmentVariables["UV_THREADPOOL_SIZE"] = "8";
+            }
             start.EnvironmentVariables["AZURE_WEB_HD_CACHE"] = Path.GetFullPath("Validation/WebHdCache");
+            string baseGameData = !string.IsNullOrEmpty(WebDeferredPlayerBuild.StagedRoot)
+                ? Path.Combine(WebDeferredPlayerBuild.StagedRoot, "BaseGameData")
+                : "Assets/AzureDreams/Resources/BaseGameData";
+            if (!Directory.Exists(baseGameData)) baseGameData = "Assets/AzureDreams/Resources/BaseGameData";
+            start.EnvironmentVariables["AZURE_WEB_BASE_DATA_DIR"] = Path.GetFullPath(baseGameData);
             using var process = Process.Start(start);
             var stdout = process.StandardOutput.ReadToEndAsync();
             var stderr = process.StandardError.ReadToEndAsync();

@@ -9,7 +9,8 @@ namespace AzureDreamsReimagined.Editor
   private void OnPreprocessTexture()
   {
    if(assetPath.StartsWith("Assets/AzureDreams/Resources/Monsters/Community/", StringComparison.Ordinal) ||
-      assetPath.StartsWith("Assets/AzureDreams/Resources/Monsters/RetailActions/", StringComparison.Ordinal))
+      assetPath.StartsWith("Assets/AzureDreams/Resources/Monsters/RetailActions/", StringComparison.Ordinal) ||
+      assetPath == "Assets/AzureDreams/Resources/Town/Racetrack/NyuelIndexed.png")
    {
     var atlas=(TextureImporter)assetImporter;
     atlas.textureType=TextureImporterType.Default;

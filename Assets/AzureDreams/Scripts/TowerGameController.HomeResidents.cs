@@ -546,6 +546,7 @@ namespace AzureDreamsReimagined
             }
             _weedyReading = true;
             _weedyBookIndexOpen = true;
+            PlayMapPaperSound(opening: true);
             SelectWeedyPage(Array.FindIndex(_weedyBook.pages, page => page.number is >= 1 and <= 50));
         }
 
@@ -561,7 +562,11 @@ namespace AzureDreamsReimagined
             // Pages of monsters not met yet are skipped.
             for (int page = previous + direction; page >= 0 && page < _weedyBook.pages.Length; page += direction)
                 if (IsBookPageSeen(page)) { SelectWeedyPage(page); break; }
-            if (_weedyPage != previous) PlayRetailSound(RetailSfx.Cursor);
+            if (_weedyPage != previous)
+            {
+                if (AssetMode.IsReimagined) PlayMapPaperSound(opening: direction >= 0);
+                else PlayRetailSound(RetailSfx.Cursor);
+            }
         }
 
         private void OpenWeedyBookEntry(int pageIndex)

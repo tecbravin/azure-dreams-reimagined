@@ -10,7 +10,25 @@ namespace AzureDreamsReimagined
     {
         [Serializable] private sealed class SpanishCatalog { public SpanishEntry[] entries; }
         [Serializable] private sealed class SpanishEntry { public string en, es, formal; }
-        private sealed class SpanishTemplate { public Regex Pattern; public string Translation; public string Prefix; public int LiteralLength; }
+        /// <summary>
+        /// A catalog text with slots. Its literals must all be in a matching text, so comparing them first rejects nearly
+        /// every template without running (or even building) its pattern: a new HP number used to run hundreds of them.
+        /// </summary>
+        private sealed class SpanishTemplate
+        {
+            public string Source, Translation, Prefix, Suffix, Longest;
+            public int LiteralLength;
+            private Regex _pattern;
+
+            public Match Match(string text)
+            {
+                if (text.Length < LiteralLength || !text.StartsWith(Prefix, StringComparison.Ordinal) ||
+                    !text.EndsWith(Suffix, StringComparison.Ordinal) ||
+                    text.IndexOf(Longest, StringComparison.Ordinal) < 0) return null;
+                var match = (_pattern ??= SpanishPattern(Source)).Match(text);
+                return match.Success ? match : null;
+            }
+        }
         private static Dictionary<string, string> _spanish, _spanishFormal;
         private static HashSet<string> _spanishValues;
         private static readonly Dictionary<string, string> SpanishResolved = new(StringComparer.Ordinal);
@@ -46,6 +64,15 @@ namespace AzureDreamsReimagined
         }
 
         internal static string Dialogue(string speaker, string en, string ptBr = null)
+        {
+            string shown = Worded(speaker, en, ptBr);
+            if (!Narration.Listening) return shown;
+            Narration.Heard(en, shown);
+            Narration.Reworded(en, shown);
+            return shown;
+        }
+
+        private static string Worded(string speaker, string en, string ptBr)
         {
             if (CurrentCode != Spanish)
                 return CurrentCode is German or French ? Localize(en) : Text(en, ptBr);
@@ -89,9 +116,8 @@ namespace AzureDreamsReimagined
         {
             foreach (var template in templates)
             {
-                if (template.Prefix.Length != 0 && !source.StartsWith(template.Prefix, StringComparison.Ordinal)) continue;
-                var match = template.Pattern.Match(source);
-                if (!match.Success) continue;
+                var match = template.Match(source);
+                if (match == null) continue;
                 return SpanishPlaceholder.Replace(template.Translation, placeholder =>
                     match.Groups["p" + placeholder.Groups["key"].Value].Value);
             }
@@ -102,18 +128,32 @@ namespace AzureDreamsReimagined
         {
             var slots = SpanishPlaceholder.Matches(source);
             if (slots.Count == 0 || source.Length <= slots[0].Length) return;
-            var pattern = new StringBuilder(@"\A"); int position = 0, literalLength = source.Length;
+            int position = 0, literalLength = source.Length;
+            string longest = string.Empty;
             foreach (Match slot in slots)
+            {
+                if (slot.Index - position > longest.Length) longest = source.Substring(position, slot.Index - position);
+                position = slot.Index + slot.Length;
+                literalLength -= slot.Length;
+            }
+            string suffix = source.Substring(position);
+            if (suffix.Length > longest.Length) longest = suffix;
+            templates.Add(new SpanishTemplate {
+                Source = source, Translation = translated, Prefix = source.Substring(0, slots[0].Index), Suffix = suffix,
+                Longest = longest, LiteralLength = literalLength });
+        }
+
+        private static Regex SpanishPattern(string source)
+        {
+            var pattern = new StringBuilder(@"\A"); int position = 0;
+            foreach (Match slot in SpanishPlaceholder.Matches(source))
             {
                 pattern.Append(Regex.Escape(source.Substring(position, slot.Index - position)));
                 pattern.Append("(?<p").Append(slot.Groups["key"].Value).Append(">.*?)");
                 position = slot.Index + slot.Length;
-                literalLength -= slot.Length;
             }
             pattern.Append(Regex.Escape(source.Substring(position))).Append(@"\z");
-            templates.Add(new SpanishTemplate {
-                Pattern = new Regex(pattern.ToString(), RegexOptions.CultureInvariant | RegexOptions.Singleline),
-                Translation = translated, Prefix = source.Substring(0, slots[0].Index), LiteralLength = literalLength });
+            return new Regex(pattern.ToString(), RegexOptions.CultureInvariant | RegexOptions.Singleline);
         }
 
         private static void EnsureSpanishLoaded()

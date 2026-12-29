@@ -60,12 +60,18 @@ namespace AzureDreamsReimagined
         {
             InvalidateFurnitureDepth();
             _capturedFurniture.Clear();
+            _planterTiles.Clear();
             if(data?.vertices==null || data.surfaces==null || !heights) return;
+            CachePlanterTiles(data);
             var ground=heights.bytes;
             if(ground.Length<128*128*2) return;
-            foreach(var surface in data.surfaces)
+            // These dedicated cards overhang the pot tile. They are visual only.
+            int leaves = IndoorLeafSurface;
+            bool petals = interiorId != ClinicOneInteriorId && interiorId != KohHouseLevelOneId;
+            for (int sub = 0; sub < data.surfaces.Length; sub++)
             {
-                var triangles=surface.triangles;
+                if (_planterTiles.Count > 0 && (sub == leaves || (petals && sub == leaves - 1))) continue;
+                var triangles=data.surfaces[sub].triangles;
                 if(triangles==null) continue;
                 for(int i=0;i+2<triangles.Length;i+=3)
                 {
@@ -117,6 +123,91 @@ namespace AzureDreamsReimagined
             }
         }
         private int _fortuneGlowSurface = -1, _fortuneGlowSource = -1;
+
+        internal static void StraightenFortuneBalcony(Geometry data)
+        {
+            if (data?.vertices == null || data.uv == null || data.surfaces == null || data.surfaces.Length <= 4) return;
+            var surface = data.surfaces[4];
+            var triangles = surface?.triangles;
+            if (triangles == null || triangles.Length < 6) return;
+
+            float frontZ = 12.249984f;
+            for (int i = 0; i < data.vertices.Length; i++)
+            {
+                Vector3 v = data.vertices[i];
+                if (Mathf.Abs(v.x - 14f) < .001f && v.y > 4.7f && v.y < 4.8f && v.z > 12.2f && v.z < 12.3f)
+                {
+                    frontZ = v.z;
+                    break;
+                }
+            }
+
+            var kept = new List<int>(triangles.Length);
+            bool changed = false;
+            for (int i = 0; i + 5 < triangles.Length; i += 6)
+            {
+                bool inOverhang = true;
+                float minX = float.MaxValue, minY = float.MaxValue, maxY = float.MinValue, maxZ = float.MinValue;
+                for (int j = 0; j < 6; j++)
+                {
+                    Vector3 p = data.vertices[triangles[i + j]];
+                    if (p.x < 13.999f || p.x > 18.001f || p.y < 3.999f || p.y > 4.751f || p.z < 11.999f || p.z > 13.001f)
+                    {
+                        inOverhang = false;
+                        break;
+                    }
+                    if (p.x < minX) minX = p.x;
+                    if (p.y < minY) minY = p.y;
+                    if (p.y > maxY) maxY = p.y;
+                    if (p.z > maxZ) maxZ = p.z;
+                }
+
+                if (!inOverhang || maxZ <= 12.26f)
+                {
+                    for (int j = 0; j < 6; j++) kept.Add(triangles[i + j]);
+                    continue;
+                }
+
+                changed = true;
+                // Owner request: keep the upper balcony straight above Shiela (x14..18) instead of jutting to z13.
+                if (maxY - minY < .001f && minY < 4.1f) continue;
+
+                bool topFace = maxY - minY < .001f;
+                bool frontFace = !topFace && maxZ > 12.87f;
+                for (int j = 0; j < 6; j++)
+                {
+                    int idx = triangles[i + j];
+                    kept.Add(idx);
+                    bool seen = false;
+                    for (int k = 0; k < j; k++)
+                        if (triangles[i + k] == idx) { seen = true; break; }
+                    if (seen) continue;
+
+                    Vector3 p = data.vertices[idx];
+                    if (topFace)
+                    {
+                        bool isFrontEdge = (p.x > 14.5f && p.x < 17.5f) ? p.z > 12.87f : p.z > 12.12f;
+                        p.z = isFrontEdge ? frontZ : 12f;
+                        data.vertices[idx] = p;
+                        data.uv[idx] = new Vector2(
+                            p.x < minX + .5f ? 64.5f / 256f : 95.5f / 256f,
+                            isFrontEdge ? 40.5f / 256f : 47.5f / 256f);
+                    }
+                    else
+                    {
+                        p.z = frontFace ? frontZ : 12f;
+                        data.vertices[idx] = p;
+                    }
+                }
+            }
+
+            if (changed)
+            {
+                for (int rem = (triangles.Length / 6) * 6; rem < triangles.Length; rem++)
+                    kept.Add(triangles[rem]);
+                surface.triangles = kept.ToArray();
+            }
+        }
 
         private void SeparateFortuneLampGlow(Geometry data)
         {
@@ -188,7 +279,8 @@ namespace AzureDreamsReimagined
             {
                 var bounds = surface.footprint;
                 if (position.x > bounds.xMin - radius && position.x < bounds.xMax + radius &&
-                    position.z > bounds.yMin - radius && position.z < bounds.yMax + radius)
+                    position.z > bounds.yMin - radius && position.z < bounds.yMax + radius &&
+                    !(surface.top <= 1.51f && IsPlanterPiece(bounds)))
                     top = Mathf.Max(top, surface.top);
             }
             return top;
@@ -233,6 +325,23 @@ namespace AzureDreamsReimagined
         }
 
         private int[][] _capturedTriangles;
+        private List<int[]> _lastHiddenGroups;
+
+        private static List<int> FilterHiddenTriangles(int[] source, List<HashSet<int>> hidden)
+        {
+            var kept = new List<int>(source?.Length ?? 0);
+            if (source == null) return kept;
+            for (int t = 0; t + 2 < source.Length; t += 3)
+            {
+                bool replaced = false;
+                foreach (var set in hidden)
+                    if (set.Contains(source[t]) && set.Contains(source[t + 1]) && set.Contains(source[t + 2]))
+                    { replaced = true; break; }
+                if (replaced) continue;
+                kept.Add(source[t]); kept.Add(source[t + 1]); kept.Add(source[t + 2]);
+            }
+            return kept;
+        }
 
         private void RemoveKohHouseBathroomDoorBacking(Geometry data)
         {
@@ -280,29 +389,33 @@ namespace AzureDreamsReimagined
         /// </summary>
         internal void HideCapturedVertices(List<int[]> groups)
         {
-            if (!_mesh) return;
+            _lastHiddenGroups = groups;
+            if (!_mesh || groups == null) return;
             if (_capturedTriangles == null)
             {
                 _capturedTriangles = new int[_mesh.subMeshCount][];
-                for (int s = 0; s < _capturedTriangles.Length; s++) _capturedTriangles[s] = _mesh.GetTriangles(s);
+                for (int s = 0; s < _capturedTriangles.Length; s++)
+                {
+                    int[] orig = null;
+                    foreach (var part in _indoorFaces) if (part.surface == s) { orig = part.original; break; }
+                    _capturedTriangles[s] = orig ?? _mesh.GetTriangles(s);
+                }
             }
             var hidden = new List<HashSet<int>>();
             foreach (var group in groups)
                 if (group != null) hidden.Add(new HashSet<int>(group));
             for (int s = 0; s < _capturedTriangles.Length; s++)
             {
-                var source = _capturedTriangles[s];
-                var kept = new List<int>(source.Length);
-                for (int t = 0; t + 2 < source.Length; t += 3)
+                int faceIndex = -1;
+                for (int f = 0; f < _indoorFaces.Count; f++)
+                    if (_indoorFaces[f].surface == s) { faceIndex = f; break; }
+                if (faceIndex >= 0)
                 {
-                    bool replaced = false;
-                    foreach (var set in hidden)
-                        if (set.Contains(source[t]) && set.Contains(source[t + 1]) && set.Contains(source[t + 2]))
-                        { replaced = true; break; }
-                    if (replaced) continue;
-                    kept.Add(source[t]); kept.Add(source[t + 1]); kept.Add(source[t + 2]);
+                    var part = _indoorFaces[faceIndex];
+                    _mesh.SetTriangles(FilterHiddenTriangles(_indoorHd ? part.trimmed : part.original, hidden), s, false);
+                    continue;
                 }
-                _mesh.SetTriangles(kept, s, false);
+                _mesh.SetTriangles(FilterHiddenTriangles(_capturedTriangles[s], hidden), s, false);
             }
         }
 
@@ -312,6 +425,7 @@ namespace AzureDreamsReimagined
         {
             if (_mesh || !geometry) return;
             var data = JsonUtility.FromJson<Geometry>(geometry.text);
+            if (interiorId == "Interior_17_fortune_house") StraightenFortuneBalcony(data);
             RecoverFurnitureSurfaces(data);
             if (interiorId == KohHouseLevelOneId) RemoveKohHouseBathroomDoorBacking(data);
             if (UsesMirroredCoordinateFrame && data.vertices != null)
@@ -396,6 +510,7 @@ namespace AzureDreamsReimagined
             }
             renderer.sharedMaterials = assigned;
             renderer.enabled = true;
+            PrepareIndoorPlants(data);
             BuildPoolBasin(data);
             AssetMode.Changed += RefreshInteriorObjectStyle;
             StreamedTextures.Ready += OnStreamedTextureReady;
@@ -414,6 +529,7 @@ namespace AzureDreamsReimagined
             if (TryGetComponent<MeshRenderer>(out var renderer)) renderer.enabled = false;
             AssetMode.Changed -= RefreshInteriorObjectStyle;
             StreamedTextures.Ready -= OnStreamedTextureReady;
+            ClearIndoorDetails();
             ClearPoolBasin();
             InvalidateFurnitureDepth();
             _capturedFurniture.Clear();
@@ -432,6 +548,7 @@ namespace AzureDreamsReimagined
             _interiorObjectBaseTexturePropertyNames = null;
             _interiorObjectBaseTexturePropertyValues = null;
             _capturedTriangles = null;
+            _lastHiddenGroups = null;
             if (!_mesh) return;
             if (Application.isPlaying) Destroy(_mesh); else DestroyImmediate(_mesh);
             _mesh = null;

@@ -16,6 +16,7 @@ namespace AzureDreamsReimagined
             public float Rise, Life;        // world units climbed during one life in seconds
             public float StartSize, EndSize;
             public float Opacity, Sway;
+            public Color32 Tint;            // left empty: white vapour
         }
 
         private Settings _settings;
@@ -33,6 +34,7 @@ namespace AzureDreamsReimagined
 
         private Puff[] _puffs;
         private float _started;
+        internal float Strength = 1f;       // fades the whole plume
 
         /// <param name="overTop">Draw over everything (the bath room is painted without a depth buffer).</param>
         internal static SteamPlume Create(string name, Transform parent, Vector3 position, Settings settings,
@@ -52,6 +54,7 @@ namespace AzureDreamsReimagined
         private void Build(Shader shader, Settings settings, bool overTop, int sortingOrder)
         {
             _settings = settings;
+            if (_settings.Tint.a == 0) _settings.Tint = new Color32(244, 247, 250, 255);
             _started = Time.unscaledTime;
             _material = new Material(shader) { name = "Steam (runtime)" };
             _material.SetFloat("_ZTest", (float)(overTop
@@ -128,9 +131,9 @@ namespace AzureDreamsReimagined
                 centre += right * (Mathf.Sin(puff.Phase + age * 4.2f) * _settings.Sway * age);
                 float half = 0.5f * Mathf.Lerp(_settings.StartSize, _settings.EndSize, age) *
                     puff.Scale;
-                float alpha = _settings.Opacity * Mathf.SmoothStep(0f, 1f, age / 0.25f) *
+                float alpha = Strength * _settings.Opacity * Mathf.SmoothStep(0f, 1f, age / 0.25f) *
                     (1f - Mathf.SmoothStep(0f, 1f, (age - 0.4f) / 0.6f));
-                var colour = new Color32(244, 247, 250, (byte)Mathf.RoundToInt(Mathf.Clamp01(alpha) * 255f));
+                var colour = new Color32(_settings.Tint.r, _settings.Tint.g, _settings.Tint.b, (byte)Mathf.RoundToInt(Mathf.Clamp01(alpha) * 255f));
                 var seed = new Vector2(puff.Seed, age);
                 // A little taller than wide, which reads as rising vapour.
                 Vector3 side = right * half, lift = up * (half * 1.15f);

@@ -12,6 +12,7 @@ namespace AzureDreamsReimagined
     {
         private const int WaterMedalSoldFlag = 4600; // F_sell_mizu_medaru
         private const int SoldMedalPoolPrice = 1000;
+        private const int RegularPoolPrice = 10; // TOWN.BIN 0x533395
         private const string SoldMedalScoldedKey = "pool.sold_medal_scolded";
 
         private static bool WaterMedalSold => TownRetailScriptFlags.CreatePersistent().IsFlagSet(WaterMedalSoldFlag);
@@ -31,39 +32,74 @@ namespace AzureDreamsReimagined
         private IEnumerator EnterPoolFromTown(Vector3 outside)
         {
             yield return LoadInterior(PoolRestored ? PoolOpenRoom : PoolClosedRoom, outside, spawnAboveExitMarker: true);
-            if (!InRestoredPool || !WaterMedalSold) yield break;
+            if (!InRestoredPool) yield break;
             // With a girl he lets them in for free (WottaGreetsDate).
             if (MiaStage() == MiaPoolDate || TownSaveVariables.GetInt(VivianPoolDateKey) == 1) yield break;
+            bool sold = WaterMedalSold;
+            bool hasFreePass = !sold && TownRetailScriptFlags.CreatePersistent().IsFlagSet(PoolQuestCompleteFlag);
+            if (hasFreePass) yield break;
             var wotta = FindStoryActor("wookie");
             if (!wotta) yield break;
             var room = _interior;
             bool paid = false;
-            void Ask() => StoryAsk(wotta, $"Oh, it’s you {{name}}.\nAdmission to the pool is {SoldMedalPoolPrice} G.",
-                $"Ah, é você, {{name}}.\nA entrada da piscina custa {SoldMedalPoolPrice} G.",
-                (T("I’m going to the pool", "Vou entrar"), () =>
-                {
-                    if (_gold < SoldMedalPoolPrice)
+            if (sold)
+            {
+                void AskSold() => StoryAsk(wotta, $"Oh, it’s you {{name}}.\nAdmission to the pool is {SoldMedalPoolPrice} G.",
+                    $"Ah, é você, {{name}}.\nA entrada da piscina custa {SoldMedalPoolPrice} G.",
+                    (T("I’m going to the pool", "Vou entrar"), () =>
                     {
-                        StoryTalk(wotta, "If you haven’t got the money, get out of here.", "Se não tem dinheiro, dê o fora daqui.");
-                        return;
-                    }
-                    _gold -= SoldMedalPoolPrice;
-                    paid = true;
-                    PersistTownProgress();
-                    StoryTalk(wotta, $"Enjoy.\n(Paid {SoldMedalPoolPrice} G.)", $"Divirta-se.\n(Pagou {SoldMedalPoolPrice} G.)");
-                }),
-                (T("I’m not going in", "Não vou entrar"), () => StoryTalk(wotta, "Then get out of here.", "Então dê o fora daqui.")));
-            if (!TownSaveVariables.GetBool(SoldMedalScoldedKey))
-                TownDialogueSequence(wotta, null, () =>
-                    {
-                        TownSaveVariables.SetBool(SoldMedalScoldedKey, true);
-                        Ask();
-                    },
-                    ("Hey, {name}!\nYou sold the Water Medal, didn’t you?", "Ei, {name}!\nVocê vendeu o Medalhão da Água, não foi?"),
-                    ("It cost me 5000 G to buy it back.", "Paguei 5000 G para comprá-lo de volta."),
-                    ("Oh mannnn!\nFrom now on, I’m charging only you 1000 G for admission!",
-                        "Ah, caraaamba!\nDe agora em diante, só de você eu cobro 1000 G de entrada!"));
-            else Ask();
+                        if (_gold < SoldMedalPoolPrice)
+                        {
+                            StoryTalk(wotta, "If you haven’t got the money, get out of here.", "Se não tem dinheiro, dê o fora daqui.");
+                            return;
+                        }
+                        _gold -= SoldMedalPoolPrice;
+                        paid = true;
+                        PersistTownProgress();
+                        StoryTalk(wotta, $"Enjoy.\n(Paid {SoldMedalPoolPrice} G.)", $"Divirta-se.\n(Pagou {SoldMedalPoolPrice} G.)");
+                    }),
+                    (T("I’m not going in", "Não vou entrar"), () => StoryTalk(wotta, "Then get out of here.", "Então dê o fora daqui.")));
+                if (!TownSaveVariables.GetBool(SoldMedalScoldedKey))
+                    TownDialogueSequence(wotta, null, () =>
+                        {
+                            TownSaveVariables.SetBool(SoldMedalScoldedKey, true);
+                            AskSold();
+                        },
+                        ("Hey, {name}!\nYou sold the Water Medal, didn’t you?", "Ei, {name}!\nVocê vendeu o Medalhão da Água, não foi?"),
+                        ("It cost me 5000 G to buy it back.", "Paguei 5000 G para comprá-lo de volta."),
+                        ("Oh mannnn!\nFrom now on, I’m charging only you 1000 G for admission!",
+                            "Ah, caraaamba!\nDe agora em diante, só de você eu cobro 1000 G de entrada!"));
+                else AskSold();
+            }
+            else
+            {
+                // TOWN.BIN 0x53333E–0x53358E: regular pool admission when open without the lifetime pass.
+                TownDialogueSequence(wotta, null, () => StoryAsk(wotta,
+                        $"Admission to the pool is {RegularPoolPrice} G.",
+                        $"A entrada da piscina custa {RegularPoolPrice} G.",
+                        (T("I’m going to the pool", "Vou entrar"), () =>
+                        {
+                            if (_gold < RegularPoolPrice)
+                            {
+                                paid = true;
+                                TownDialogueSequence(wotta, null, null,
+                                    ("Wo, you don’t even have 10 G?\nWell, don’t tell anyone, but I’ll let you in for free.",
+                                        "Uau, você não tem nem 10 G?\nBem, não conte a ninguém, mas vou deixar você entrar de graça."),
+                                    ("Have lots of fun!", "Divirta-se bastante!"));
+                                return;
+                            }
+                            _gold -= RegularPoolPrice;
+                            paid = true;
+                            PersistTownProgress();
+                            StoryTalk(wotta, $"Have lots of fun!\n(Paid {RegularPoolPrice} G.)",
+                                $"Divirta-se bastante!\n(Pagou {RegularPoolPrice} G.)");
+                        }),
+                        (T("I’m not going in", "Não vou entrar"), () =>
+                            StoryTalk(wotta, "Is that so... even though it’s so much fun...\nNext time, then.",
+                                "É mesmo... mesmo sendo tão divertido...\nNa próxima, então."))),
+                    ("Hey, {name}!\nYou came to have fun at the pool?",
+                        "Ei, {name}!\nVeio se divertir na piscina?"));
+            }
             while (_storySpeaker && room == _interior) yield return null;
             if (!paid && room && room == _interior) yield return LeaveInterior();
         }

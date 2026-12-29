@@ -9,6 +9,8 @@ namespace AzureDreamsReimagined
     {
         private const string LibrarianStory = "library_keeper_glasses";
         internal const string SilverflameMemoirObjectId = "library_silverflame_memoir";
+        private const string TributeBookObjectId = "library_tribute";
+        internal static bool IsLibraryBook(string id) => id is SilverflameMemoirObjectId or TributeBookObjectId;
         private const int LibrarianGlassesDelivered = 1;
         private static Sprite _silverflameStarSprite;
 
@@ -63,15 +65,24 @@ namespace AzureDreamsReimagined
         private static bool IsSilverflameMemoirReady(int stage, bool newDay) =>
             stage == LibrarianGlassesDelivered && newDay;
 
-        private void SpawnSilverflameMemoir()
+        private void SpawnLibraryBooks()
         {
             if (!SilverflameMemoirAvailable) return;
 
             // Left case in Interior_07_library: x 9–9.5, z 12–18, height 3.
-            // The front faces +X. Place the star 60% along and 80% up the case.
-            var marker = new GameObject("Silverflame memoir");
+            // Separate the stars by more than the sum of their interaction radii.
+            SpawnLibraryBook(SilverflameMemoirObjectId, "Silverflame", 15.60f);
+            SpawnLibraryBook(TributeBookObjectId, GameLanguage.CurrentCode switch
+            {
+                "pt-BR" => "Homenagem", "es" => "Homenaje", "fr" => "Hommage", "de" => "Widmung", _ => "Tribute"
+            }, 12.50f);
+        }
+
+        private void SpawnLibraryBook(string id, string title, float z)
+        {
+            var marker = new GameObject(id);
             marker.transform.SetParent(transform, false);
-            marker.transform.position = new Vector3(9.60f, 2.40f, 15.60f);
+            marker.transform.position = new Vector3(9.60f, 2.40f, z);
             _generated.Add(marker);
 
             var texture = AssetMode.Load<Texture2D>("Tower/Familiar_exp_star");
@@ -89,30 +100,39 @@ namespace AzureDreamsReimagined
             }
 
             var narrator = marker.AddComponent<NPCController>();
-            narrator.npcId = "Silverflame";
+            narrator.npcId = id == SilverflameMemoirObjectId ? "Silverflame" : id;
             narrator.enabled = false;
-            marker.GetComponent<CharacterStats>().displayName = "Silverflame";
+            marker.GetComponent<CharacterStats>().displayName = title;
 
             var interaction = marker.AddComponent<TownObject>();
-            interaction.objectId = SilverflameMemoirObjectId;
+            interaction.objectId = id;
             interaction.persistInteraction = false;
             interaction.interactionRadius = 1.50f;
             _townObjects.Add(interaction);
         }
 
-        private void OpenSilverflameMemoir(NPCController narrator)
+        private void OpenLibraryBook(NPCController narrator, string id)
         {
             if (!narrator || !SilverflameMemoirAvailable) return;
+            if (id == TributeBookObjectId)
+            {
+                ReadLibraryPages(narrator, TributePages(GameLanguage.CurrentCode));
+                return;
+            }
 
             float scale = Mathf.Max(.5f, Mathf.Min(Screen.width / 640f, Screen.height / 480f));
             float width = Screen.width / scale * .87f - 26f;
             // Leave a little room for pixel-snapped font measurement in the dialogue renderer.
             var style = new GUIStyle(_dialogueTextStyle ?? new GUIStyle
             {
-                font = AssetMode.Load<Font>(WindowDesignSystem.FontResource),
+                font = GameLanguage.LoadFace("Regular"),
                 fontSize = MobileProfile.Active ? MinTextSize + 2 : MinTextSize
             }) { wordWrap = false };
-            var pages = SilverflameMemoirPages(width, style);
+            ReadLibraryPages(narrator, SilverflameMemoirPages(width, style));
+        }
+
+        private void ReadLibraryPages(NPCController narrator, IReadOnlyList<string> pages)
+        {
             ShowPage(0);
 
             void ShowPage(int page)
@@ -122,6 +142,66 @@ namespace AzureDreamsReimagined
                 StoryTalk(narrator, pages[page], pages[page], page + 1 < pages.Count ? () => ShowPage(page + 1) : null);
             }
         }
+
+        // Each entry stays in one dialogue window, including on narrow screens.
+        private static string[] TributePages(string language) => language switch
+        {
+            "pt-BR" => new[]
+            {
+                "Grandes heróis criaram essa cidade.",
+                "O fenomenal Kouji Yamada deu vida a nossos moradores e trabalhou no Suikoden I e II (meu preferido!)",
+                "O espetacular Hiroshi Tamawari compôs as belas canções que enchem nossos corações de esperança. Também trabalhou em Suikoden e Vandal Hearts I e II.",
+                "O grande Keisuke Hattori deu vida aos monstros de Azure Dreams, Goemon, Splatoon e Suikoden II. O homem é uma máquina de criatividade.",
+                "O espetacular Kenichirou Horio trabalhou em Contra III, Goemon e Suikoden, entre muitos outros títulos.",
+                "O lendário Kazumi Kitaue que trabalhou em mais de 201 jogos, como Castlevania Symphony of the Night e Silent Hill: Shattered Memories.",
+                "Nossa querida Konami que continua atiçando nossa curiosidade com ótimos jogos a mais de 50 anos.",
+                "Tantos outros fazem parte dessa história que continua cativando gerações. Nosso muito obrigado a dedicação de vocês."
+            },
+            "es" => new[]
+            {
+                "Grandes héroes fundaron esta ciudad.",
+                "El fenomenal Kouji Yamada dio vida a nuestros vecinos y trabajó en Suikoden I y II (¡mi favorito!).",
+                "El magnífico Hiroshi Tamawari compuso las hermosas canciones que nos llenan el corazón de esperanza. También trabajó en Suikoden y Vandal Hearts I y II.",
+                "El gran Keisuke Hattori dio vida a los monstruos de Azure Dreams, Goemon, Splatoon y Suikoden II. ¡Este hombre es un genio de la creatividad!",
+                "El espectacular Kenichirou Horio trabajó en Contra III, Goemon y Suikoden, entre muchos otros títulos.",
+                "El legendario Kazumi Kitaue trabajó en más de 201 juegos, como Castlevania Symphony of the Night y Silent Hill: Shattered Memories.",
+                "Nuestra querida Konami lleva más de 50 años despertando nuestra curiosidad con juegos maravillosos.",
+                "Tantas otras personas forman parte de esta historia que sigue cautivando a generaciones enteras. Muchas gracias por su dedicación."
+            },
+            "fr" => new[]
+            {
+                "De grands héros ont fondé cette ville.",
+                "Le phénoménal Kouji Yamada a donné vie à nos habitants et a travaillé sur Suikoden I et II (mon préféré !).",
+                "Le formidable Hiroshi Tamawari a composé les belles chansons qui emplissent nos cœurs d’espoir. Il a aussi travaillé sur Suikoden et Vandal Hearts I et II.",
+                "Le grand Keisuke Hattori a donné vie aux monstres d’Azure Dreams, de Goemon, de Splatoon et de Suikoden II. Quelle imagination débordante !",
+                "Le remarquable Kenichirou Horio a travaillé sur Contra III, Goemon et Suikoden, entre bien d’autres titres.",
+                "Le légendaire Kazumi Kitaue a travaillé sur plus de 201 jeux, dont Castlevania Symphony of the Night et Silent Hill: Shattered Memories.",
+                "Voilà plus de 50 ans que notre cher Konami pique notre curiosité avec des jeux formidables.",
+                "Tant d’autres ont contribué à cette histoire qui continue de captiver des générations entières. Merci de tout cœur pour votre dévouement."
+            },
+            "de" => new[]
+            {
+                "Große Helden haben diese Stadt gegründet.",
+                "Der phänomenale Kouji Yamada erweckte unsere Bewohner zum Leben und arbeitete an Suikoden I und II (meinem Lieblingsteil!).",
+                "Der wunderbare Hiroshi Tamawari komponierte die schönen Lieder, die unsere Herzen mit Hoffnung erfüllen. Er arbeitete auch an Suikoden und Vandal Hearts I und II.",
+                "Der große Keisuke Hattori erweckte die Monster aus Azure Dreams, Goemon, Splatoon und Suikoden II zum Leben. Der Mann sprüht nur so vor Ideen!",
+                "Der großartige Kenichirou Horio arbeitete unter anderem an Contra III, Goemon und Suikoden.",
+                "Der legendäre Kazumi Kitaue wirkte an mehr als 201 Spielen mit, darunter Castlevania Symphony of the Night und Silent Hill: Shattered Memories.",
+                "Unser geliebtes Konami weckt seit über 50 Jahren mit großartigen Spielen unsere Neugier.",
+                "So viele andere sind Teil dieser Geschichte, die Generation um Generation in ihren Bann zieht. Von Herzen danken wir euch für euren Einsatz."
+            },
+            _ => new[]
+            {
+                "Great heroes built this town.",
+                "The phenomenal Kouji Yamada brought our townsfolk to life and worked on Suikoden I and II (my favorite!).",
+                "The incredible Hiroshi Tamawari composed the beautiful songs that fill our hearts with hope. He also worked on Suikoden and Vandal Hearts I and II.",
+                "The great Keisuke Hattori brought the monsters of Azure Dreams, Goemon, Splatoon and Suikoden II to life. The man is a fountain of ideas!",
+                "The amazing Kenichirou Horio worked on Contra III, Goemon and Suikoden, among many other titles.",
+                "The legendary Kazumi Kitaue worked on over 201 games, including Castlevania Symphony of the Night and Silent Hill: Shattered Memories.",
+                "Our beloved Konami has kept us curious with wonderful games for over 50 years.",
+                "So many others are part of this story that continues to captivate generation after generation. Thank you all for your dedication."
+            }
+        };
 
         private List<string> SilverflameMemoirPages(float width, GUIStyle style)
         {

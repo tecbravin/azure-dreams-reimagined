@@ -1552,9 +1552,9 @@
       "fr": "Maudit"
     },
     {
-      "en": "Leva Fruit",
-      "de": "Leva-Frucht",
-      "fr": "Fruit Leva"
+      "en": "Continuum Fruit",
+      "de": "Continuum-Frucht",
+      "fr": "Fruit Continuum"
     },
     {
       "en": "Confirm name",
@@ -3882,9 +3882,9 @@
       "fr": "Ruée ardente"
     },
     {
-      "en": "Salal",
-      "de": "Salal",
-      "fr": "Salal"
+      "en": "Filwel",
+      "de": "Filwel",
+      "fr": "Filwel"
     },
     {
       "en": "{0} bursts into flames and rushes!",
@@ -3907,9 +3907,9 @@
       "fr": "{0} n'a aucun mal."
     },
     {
-      "en": "{0} cured itself with Salal.",
-      "de": "{0} heilte sich mit Salal.",
-      "fr": "{0} s'est soigné avec Salal."
+      "en": "{0} cured itself with Filwel.",
+      "de": "{0} heilte sich mit Filwel.",
+      "fr": "{0} s'est soigné avec Filwel."
     },
     {
       "en": "{0} already cures everything.",
@@ -4466,6 +4466,200 @@
       "de": "Das macht fast so viel Spaß wie ein Spiel von Konami!",
       "fr": "C’est presque aussi amusant qu’un jeu Konami !"
     },
-  {"en": "  Level {0}!", "de": "  Stufe {0}!", "fr": "  Niveau {0} !"}
+    {
+      "en": "  Level {0}!",
+      "de": "  Stufe {0}!",
+      "fr": "  Niveau {0} !"
+    },
+    {
+      "en": "Choose the game style",
+      "de": "Spielstil wählen",
+      "fr": "Choisissez le style du jeu"
+    },
+    {
+      "en": "You can change it later in Settings > Game style.",
+      "de": "Du kannst ihn später unter Einstellungen > Spielstil ändern.",
+      "fr": "Vous pourrez le changer plus tard dans Paramètres > Style du jeu."
+    },
+    {
+      "en": "Redrawn high-definition art and new music.",
+      "de": "Neu gezeichnete HD-Grafik und neue Musik.",
+      "fr": "Graphismes HD redessinés et nouvelle musique."
+    },
+    {
+      "en": "The original PlayStation graphics and music.",
+      "de": "Die Originalgrafik und -musik der PlayStation.",
+      "fr": "Les graphismes et la musique d'origine de la PlayStation."
+    },
+    {
+      "en": "Loading game resources…",
+      "de": "Spieldaten werden geladen…",
+      "fr": "Chargement des données du jeu…"
+    },
+    {
+      "en": "Download failed. Try again.",
+      "de": "Download fehlgeschlagen. Versuche es erneut.",
+      "fr": "Échec du téléchargement. Réessayez."
+    },
+    {
+      "en": "Low HP border",
+      "de": "Roter Rand (wenig HP)",
+      "fr": "Bordure PV faibles"
+    },
+    {
+      "en": "Pulse the screen border red below 25% HP.",
+      "de": "Der Bildschirmrand pulsiert rot, wenn du weniger als 25 % HP hast.",
+      "fr": "Le bord de l'écran clignote en rouge sous 25 % de PV."
+    },
+    {
+      "en": "Critical flashes",
+      "de": "Blitz bei Volltreffern",
+      "fr": "Flashs critiques"
+    },
+    {
+      "en": "Flash the screen, target and HP bar on critical hits.",
+      "de": "Bildschirm, Ziel und HP-Balken blitzen bei Volltreffern auf.",
+      "fr": "L'écran, la cible et la barre de PV clignotent lors des coups critiques."
+    },
+    {
+      "en": "Koh is blind and cannot see the map.",
+      "de": "Koh ist blind und kann die Karte nicht sehen.",
+      "fr": "Koh est aveuglé et ne voit pas la carte."
+    },
+    {
+      "en": "the lava",
+      "de": "Lava",
+      "fr": "la lave"
+    },
+    {
+      "en": "Wait 1 turn",
+      "de": "1 Zug warten",
+      "fr": "Attendre 1 tour"
+    },
+    {
+      "en": "AI: Stay still",
+      "de": "KI: Stillstehen",
+      "fr": "IA : Rester immobile"
+    },
+    {
+      "en": "Familiars: Stay here.",
+      "de": "Vertraute: Hier bleiben.",
+      "fr": "Familiers : Restez ici."
+    },
+    {
+      "en": "{0}: Stay here.",
+      "de": "{0}: Hier bleiben.",
+      "fr": "{0} : Reste ici."
+    },
+    {
+      "en": "{0}: AI stays still.",
+      "de": "{0}: KI bleibt stehen.",
+      "fr": "{0} : IA reste immobile."
+    },
+    {
+      "en": "Text speed",
+      "de": "Texttempo",
+      "fr": "Vitesse du texte"
+    },
+    {
+      "en": "Fast",
+      "de": "Schnell",
+      "fr": "Rapide"
+    },
+    {
+      "en": "Instant",
+      "de": "Sofort",
+      "fr": "Instantané"
+    },
+    {
+      "en": "Controls how fast dialogue lines appear on screen.",
+      "de": "Legt fest, wie schnell Dialogzeilen auf dem Bildschirm erscheinen.",
+      "fr": "Règle la vitesse d'affichage des dialogues à l'écran."
+    },
+    {
+      "en": "Camera shake",
+      "de": "Kamerawackeln",
+      "fr": "Secousses de caméra"
+    },
+    {
+      "en": "Reduced",
+      "de": "Reduziert",
+      "fr": "Réduit"
+    },
+    {
+      "en": "Adjusts or disables camera shake on heavy hits and tower quakes.",
+      "de": "Passt das Kamerawackeln bei starken Treffern und Turmbeben an oder schaltet es aus.",
+      "fr": "Ajuste ou désactive les secousses lors des coups puissants et des tremblements de la tour."
+    },
+    {
+      "en": "Messages",
+      "de": "Nachrichten",
+      "fr": "Messages"
+    },
+    {
+      "en": "Floor Messages",
+      "de": "Etagen-Nachrichten",
+      "fr": "Messages de l'étage"
+    },
+    {
+      "en": "No messages on this floor yet.",
+      "de": "Noch keine Nachrichten auf dieser Etage.",
+      "fr": "Aucun message à cet étage pour le moment."
+    },
+    {
+      "en": "Footsteps",
+      "de": "Schritte",
+      "fr": "Bruits de pas"
+    },
+    {
+      "en": "Subtle surface footsteps (stone, wood, grass) in the Redesigned style.",
+      "de": "Dezente Schritte je nach Boden (Stein, Holz, Gras) im neu gestalteten Stil.",
+      "fr": "Bruits de pas discrets selon le sol (pierre, bois, herbe) dans le style repensé."
+    },
+    {
+      "en": "{0}'s attack: {1} deflected an attack.",
+      "de": "{0}s Angriff: {1} wehrte den Angriff ab.",
+      "fr": "Attaque de {0} : {1} a dévié l'attaque."
+    },
+    {
+      "en": "{0}'s attack: {1} received {2} damage.",
+      "de": "{0}s Angriff: {1} erlitt {2} Schaden.",
+      "fr": "Attaque de {0} : {1} a reçu {2} points de dégâts."
+    },
+    {
+      "en": "{0}'s attack: {1} suffered {2} damage.",
+      "de": "{0}s Angriff: {1} erlitt {2} schweren Schaden.",
+      "fr": "Attaque de {0} : {1} a subi {2} points de dégâts."
+    },
+    {
+      "en": "{0} to interact",
+      "de": "{0}: Interagieren",
+      "fr": "{0} pour interagir"
+    },
+    {
+      "en": "{0}'s collar-jack attack!",
+      "de": "{0} setzt Halsbandraub ein!",
+      "fr": "{0} utilise le vol de collier !"
+    },
+    {
+      "en": "Took over {0}'s collar!",
+      "de": "Hat das Halsband von {0} übernommen!",
+      "fr": "A pris le collier de {0} !"
+    },
+    {
+      "en": "Pulunpa has the collar, so the familiar cannot be taken out.",
+      "de": "Pulunpa hat das Halsband, darum kann der Begleiter nicht gerufen werden.",
+      "fr": "Pulunpa a le collier : impossible de faire sortir le familier."
+    },
+    {
+      "en": "Narration",
+      "de": "Sprachausgabe",
+      "fr": "Voix"
+    },
+    {
+      "en": "Characters speak their lines with the Japanese voices of the original game.",
+      "de": "Die Figuren sprechen mit den japanischen Stimmen des Originalspiels.",
+      "fr": "Les personnages parlent avec les voix japonaises du jeu original."
+    }
   ]
 }

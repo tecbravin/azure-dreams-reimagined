@@ -15,6 +15,8 @@ namespace AzureDreamsReimagined
         private const int ShopMedicinalHerbPrice = 20;
         // Owner's item (2026-12-15), inspired by the disc's unused "Bundled Medicinal": heals 150 HP, no max-HP bonus (2026-12-17).
         private const byte BundledHerbsSubtype = 16;
+        // Owner's item (2026-12-27): second-tower-only Bundled Herbs (not sold in shops), heals 150 HP and raises max HP by 1 when full.
+        private const byte TowerBundledHerbsSubtype = 17;
         private const int BundledHerbsPrice = 100;
         private const int BundledHerbsRecovery = 150;
         private const int HushMedicinalHerbPrice = 15;
@@ -114,6 +116,7 @@ namespace AzureDreamsReimagined
 
         private static int NativeResalePrice(DungeonItemEntry item)
         {
+            if (item.Kind == ItemKind.Herb && item.Subtype == TowerBundledHerbsSubtype) return 50;
             if (_nativeResaleValues == null)
                 _nativeResaleValues = AssetMode.Load<TextAsset>("Town/Retail/item_resale")?.bytes;
             int offset = (item.Kind * 256 + item.Subtype) * 2;
@@ -161,8 +164,12 @@ namespace AzureDreamsReimagined
             if (values == null || item.Subtype >= values.Length) return 0;
             int basePrice = values[item.Subtype];
             if (basePrice == 0) return 0;
-            return basePrice * Mathf.Max(0, 10 + ItemSystem.GetEquipmentModifier(item)) / 10 +
-                (Inventory.IsCursedEquipment(item) ? 1000 : 0);
+            int modifier = ItemSystem.GetEquipmentModifier(item);
+            // Owner rule (2026-12-26): positive equipment bonus adds modifier * 100 G to the resale price.
+            int price = modifier >= 0
+                ? basePrice + modifier * 100
+                : basePrice * Mathf.Max(0, 10 + modifier) / 10;
+            return price + (Inventory.IsCursedEquipment(item) ? 1000 : 0);
         }
 
         private int BarryOptionCount => _barryPage switch
@@ -243,7 +250,6 @@ namespace AzureDreamsReimagined
         private void TradeWithBarry()
         {
             if (!_barryConfirm || _barrySelection >= BarryOptionCount) return;
-            PlayRetailSound(RetailSfx.Confirm);
             bool buying = _barryPage == BarryShopPage.Buy;
             if (buying)
             {
@@ -253,9 +259,10 @@ namespace AzureDreamsReimagined
                     _barryFeedback = _hospitalHerbShop
                         ? T("You don't have enough gold.", "Você não tem ouro suficiente.")
                         : T("You don’t have enough money.", "Você não tem dinheiro suficiente.");
+                    PlayTradeSound(false);
                     return;
                 }
-                if (!_townInventory.HasSpace()) { _barryFeedback = T("Your inventory is full.", "Seu inventário está cheio."); return; }
+                if (!_townInventory.HasSpace()) { _barryFeedback = T("Your inventory is full.", "Seu inventário está cheio."); PlayTradeSound(false); return; }
                 _townInventory.AddDungeonItem(BarryStockItem(_barrySelection));
                 _gold -= price;
                 if (_hospitalHerbShop)
@@ -268,11 +275,12 @@ namespace AzureDreamsReimagined
                 if (offer.Index >= items.Count || Equipped(items[offer.Index]) ||
                     items[offer.Index].Kind != offer.Item.Kind || items[offer.Index].Subtype != offer.Item.Subtype ||
                     CurrentItemResalePrice(items[offer.Index]) != offer.Price || _gold > int.MaxValue - offer.Price ||
-                    !_townInventory.ConsumeDungeonItem(offer.Index, offer.Item.Kind)) return;
+                    !_townInventory.ConsumeDungeonItem(offer.Index, offer.Item.Kind)) { PlayTradeSound(false); return; }
                 _gold += offer.Price;
                 OnTownItemSold(offer.Item.Kind, offer.Item.Subtype);
             }
 
+            PlayTradeSound(true);
             PersistTownProgress();
             int selection = _barrySelection;
             SetBarryShopPage(_barryPage);
@@ -321,6 +329,7 @@ namespace AzureDreamsReimagined
                 string offer = _hospitalHerbShop ? $"{action} {InventoryItemName(item)} ({price}G)?" :
                     buying ? T($"That’ll be {price}G.", $"São {price}G.") : T($"How about {price}G?", $"Que tal {price}G?");
                 FlexText(_barryFeedback ?? offer, cursed: _barryFeedback == null ? item : null);
+                if (_barryFeedback == null) FlexText(EquipmentChange(item));
                 FlexPair(0, _hospitalHerbShop ? WithInteractHint("Confirm", "Confirmar") :
                         buying ? T("I’ll buy.", "Vou comprar.") : T("I’ll sell.", "Vou vender."),
                     FlexBack, _hospitalHerbShop ? T("Back", "Voltar") : T("My mistake.", "Foi engano meu."));

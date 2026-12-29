@@ -84,6 +84,11 @@ namespace AzureDreamsReimagined
             return true;
         }
 
+        internal void SortDungeonItems(System.Comparison<AzureDreams.Core.DungeonItemEntry> comparison)
+        {
+            if (comparison != null) _dungeonItems.Sort(comparison);
+        }
+
         internal const byte WornMask = 0xE0;
         internal const byte CursedEquipmentFlag = 0x04;
         internal const byte UnrevealedEquipmentFlag = 0x08;

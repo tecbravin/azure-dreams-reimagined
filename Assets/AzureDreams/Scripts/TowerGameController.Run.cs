@@ -8,6 +8,13 @@ namespace AzureDreamsReimagined
     {
         private TowerRunManager _towerRun;
 
+        // Owner rule (2026-12-26): on defeat in the tower, Koh keeps equipped gear and tower quest items.
+        private static bool KeepOnTowerDefeat(AzureDreams.Core.DungeonItemEntry item) =>
+            item != null &&
+            ((Inventory.IsGear(item) && (item.Flags & Inventory.WornMask) != 0) ||
+             (item.Kind == QuestItemKind && item.Subtype is BlueCapeId or GurusOilPotId or WaterMedalId) ||
+             TowerItemTrapManager.IsCherrlHealingHerb(item));
+
         private bool FinishManagedTowerRun(bool survived)
         {
             if (_area != Area.Tower || _towerRun == null ||
@@ -17,13 +24,24 @@ namespace AzureDreamsReimagined
             ResetWindCrystalCharge();
             if (_carriedItem != null)
             {
-                if (survived && !CreditCoinPickup(_carriedItem))
+                if ((survived || KeepOnTowerDefeat(_carriedItem)) && !CreditCoinPickup(_carriedItem))
                 {
                     if (_runInventory != null && _runInventory.HasSpace()) _runInventory.AddDungeonItem(_carriedItem);
                     else if (_townStorage.TotalItems < HomeStorageCapacity) _townStorage.AddDungeonItem(_carriedItem);
                     else _townInventory.AddDungeonItem(_carriedItem);
                 }
                 _carriedItem = null;
+            }
+            if (!survived && _runInventory != null)
+            {
+                var carriedItems = _runInventory.DungeonItems;
+                for (int i = 0; i < carriedItems.Count; i++)
+                {
+                    var item = carriedItems[i];
+                    if (!KeepOnTowerDefeat(item)) continue;
+                    item.Flags = (byte)(item.Flags & ~BlueFamiliarEquipped);
+                    _townInventory.AddDungeonItem(item);
+                }
             }
             _runInventory?.ClearEquipped(BlueFamiliarEquipped);
             RestoreConditions(_playerActor);

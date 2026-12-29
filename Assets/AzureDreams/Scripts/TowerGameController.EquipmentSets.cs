@@ -134,7 +134,7 @@ namespace AzureDreamsReimagined
             return damage;
         }
 
-        // Called while resolving a turn: Risk Management gold, then Corruption redirect.
+        // Called while resolving a turn: Risk Management gold, Cover redirect, then Corruption redirect.
         private void ResolveSetDamageRedirect()
         {
             if (_pendingPlayerDamage <= 0) return;
@@ -143,6 +143,17 @@ namespace AzureDreamsReimagined
             {
                 _towerRun.AddLoot(Mathf.Max(1, EffectiveTowerFloor));
                 _runLoot = _towerRun.RunLoot;
+            }
+            var cover = CoveringFamiliar();
+            if (cover.Actor != null)
+            {
+                int redirected = Mathf.Max(1, _pendingPlayerDamage / 2);
+                _pendingPlayerDamage = 0;
+                if (cover.Actor == _familiarActor) _pendingFamiliarDamage += redirected;
+                else _pendingBlueCollarDamage += redirected;
+                AddSpeciesMessage(T($"{TowerCombatName(cover.Actor)} took the blow for Koh!",
+                    $"{TowerCombatName(cover.Actor)} recebeu o golpe no lugar de Koh!"));
+                return;
             }
             if (set != EquipmentSet.Corruption) return;
             bool red = _familiar && _familiarHealth > 0;

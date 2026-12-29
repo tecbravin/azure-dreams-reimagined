@@ -1421,8 +1421,8 @@ namespace AzureDreamsReimagined
                 if (placedProject.Id == "home_1")
                 {
                     AddTownBuilding(Rect.MinMaxRect(52f, 55f, 54f, 57f));
-                    AddTownBuilding(Rect.MinMaxRect(51f, 51f, 52f, 53f));
-                    AddTownBuilding(Rect.MinMaxRect(60f, 51f, 61f, 53f));
+                    _townPlanters.Add(Rect.MinMaxRect(51f, 51f, 52f, 53f));
+                    _townPlanters.Add(Rect.MinMaxRect(60f, 51f, 61f, 53f));
                 }
                 CreateConstructionMesh(RetailTownObjectRoot(town.transform.parent), shader, data, placedProject);
             }
@@ -1582,6 +1582,7 @@ namespace AzureDreamsReimagined
             int sections = reader.ReadInt32();
             var materials = new Material[sections];
             var triangles = new int[sections][];
+            var textureNames = new string[sections];
             var vertices = new List<Vector3>(data.Length / 20); // 20 bytes per vertex
             var uv = new List<Vector2>(data.Length / 20);
             for (int sub = 0; sub < sections; sub++)
@@ -1590,7 +1591,8 @@ namespace AzureDreamsReimagined
                 int count = reader.ReadInt32();
                 var texture = AssetMode.Load<Texture2D>(ConstructionResources + "Textures/" + textureName);
                 var material = new Material(shader) { mainTexture = texture };
-                ConfigureTownFlowerMaterial(material, textureName);
+                if (project.Id is "fountain" or "home_1") material.name = textureName;
+                textureNames[sub] = textureName;
                 float groundLight = AssetMode.IsReimagined ? TownGroundLight(textureName) : 0f;
                 if (groundLight > 0f)
                 {
@@ -1648,7 +1650,18 @@ namespace AzureDreamsReimagined
             root.transform.localPosition = new Vector3(project.WorldOffset.x, 0f, project.WorldOffset.y);
             root.AddComponent<MeshFilter>().sharedMesh = mesh;
             root.AddComponent<MeshRenderer>().sharedMaterials = materials;
-            if (project.Id == "fountain") SetupFountainCollision(root, mesh);
+            if (project.Id == "fountain")
+            {
+                SetupFountainCollision(root, mesh);
+                BuildTownFlowerStems(root);
+            }
+            else if (project.Id == "home_1")
+            {
+                BuildGarden(root, true);
+            }
+            // The 3D garden replaces the flat flower cards: their sheets are only loaded where cards remain.
+            for (int i = 0; i < sections; i++)
+                if (mesh.GetIndexCount(i) > 0) ConfigureTownFlowerMaterial(materials[i], textureNames[i]);
             _generated.Add(root);
         }
 

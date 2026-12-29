@@ -140,7 +140,8 @@ namespace AzureDreamsReimagined
                 pot.SetSolid(true);
                 yield break;
             }
-            SpawnFx(_fxDust, current);
+            if (!TownContactInWater(current + Vector3.up * TownActorFootOffset)) SpawnFx(_fxDust, current);
+            PlayPotBreakSound(current);
             if (pot.ShardFrames != null)
             {
                 float shardGround = Mathf.Max(TownTerrainHeight(lastFree), TownStackTop(lastFree, radius, pot.transform));

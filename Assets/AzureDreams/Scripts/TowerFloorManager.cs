@@ -163,22 +163,26 @@ namespace AzureDreamsReimagined
             var random = new System.Random(seed ^ 0x5A17);
             entrance = exit = default;
             if (retail.Rooms.Count == 0) return false;
-            bool Pick(int roomIndex, out Vector2Int cell)
+            bool Pick(int roomIndex, out Vector2Int cell, bool avoidRoomItems)
             {
                 var room = retail.Rooms[roomIndex];
                 for (int attempt = 0; attempt < 200; attempt++)
                 {
                     cell = new Vector2Int(room.x + random.Next(room.width), room.y + random.Next(room.height));
                     int i = retail.Index(cell.x, cell.y);
-                    if (retail.IsWalkable(cell.x, cell.y) && retail.Kind[i] >= 19 && retail.Kind[i] <= 38) return true;
+                    if (!retail.IsWalkable(cell.x, cell.y) || retail.Kind[i] < 19 || retail.Kind[i] > 38) continue;
+                    if (avoidRoomItems && retail.RoomItems.Contains(cell)) continue;
+                    return true;
                 }
                 cell = default;
                 return false;
             }
             int exitRoom = random.Next(retail.Rooms.Count);
             int entryRoom = retail.Rooms.Count > 1 ? (exitRoom + 1 + random.Next(retail.Rooms.Count - 1)) % retail.Rooms.Count : exitRoom;
-            if (!Pick(exitRoom, out exit) || !Pick(entryRoom, out entrance)) return false;
-            for (int attempt = 0; entrance == exit && attempt < 20; attempt++) Pick(entryRoom, out entrance);
+            if (!Pick(exitRoom, out exit, avoidRoomItems: true) && !Pick(exitRoom, out exit, avoidRoomItems: false)) return false;
+            if (!Pick(entryRoom, out entrance, avoidRoomItems: true) && !Pick(entryRoom, out entrance, avoidRoomItems: false)) return false;
+            for (int attempt = 0; entrance == exit && attempt < 20; attempt++)
+                if (!Pick(entryRoom, out entrance, avoidRoomItems: true)) Pick(entryRoom, out entrance, avoidRoomItems: false);
             return entrance != exit;
         }
 

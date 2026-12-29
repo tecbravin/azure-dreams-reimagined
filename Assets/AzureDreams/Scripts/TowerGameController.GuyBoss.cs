@@ -19,7 +19,9 @@ namespace AzureDreamsReimagined
         private const int TripleGenus = Element.Fire | Element.Water | Element.Wind;
 
         private int _guyTurns;
+        private int _guyActionToken;
         private bool _guyFollowsUp;
+        private bool _guyKneeling;
         private GameObject _guyGhost; // defeated: waits for the end of the turn to say goodbye
         private Vector2Int _guyGhostCell;
 
@@ -43,19 +45,61 @@ namespace AzureDreamsReimagined
 
         private void PrepareGuyBoss(GameObject view)
         {
+            ClearSoulStrike();
             _guyTurns = 0;
             _guyFollowsUp = false;
+            _guyKneeling = false;
             if (!view.TryGetComponent<RetailTownResidentSpriteView>(out var resident)) return;
             resident.SetSpectralPalette(true);
+            StreamedArtWait.End(resident); // an invisible boss would be worse than the original sprite
             // Ready for the farewell. Leased to him: freed with the floor, not pinned until the next one.
             AssetMode.LoadForOwner<Texture2D>("Town/Residents/Retail/gy_kneel", resident);
+            if (AssetMode.IsReimagined) AssetMode.LoadForOwner<Texture2D>("Tower/GuyAttack", resident);
+        }
+
+        private void UpdateGuyKneelPose()
+        {
+            if (_floorBoss?.Species != MonsterSpecies.GUY || _guyGhost) return;
+            for (int i = 0; i < _creatures.Count; i++)
+                if (_creatures[i].Boss && IsGuy(_creatures[i].Actor) && _creatures[i].Health > 0)
+                {
+                    UpdateGuyKneelPose(_creatures[i]);
+                    return;
+                }
+        }
+
+        private void UpdateGuyKneelPose(CreatureState guy)
+        {
+            if (!guy.Boss || !IsGuy(guy.Actor) || !guy.View || _guyGhost) return;
+            bool outOfMp = guy.Actor.CurrentMp <= 0 || guy.Actor.MpRaw <= 0;
+            if (outOfMp == _guyKneeling) return;
+            var resident = guy.View.GetComponent<RetailTownResidentSpriteView>();
+            if (!resident) return;
+            string bank = outOfMp ? GuyKneelBank : "gy";
+            if (!RetailResidentBanks.ApplyBank(guy.View, bank)) return;
+            _guyKneeling = outOfMp;
+            resident.SetSpectralPalette(true);
+            StreamedArtWait.End(resident);
+            _guyActionToken++;
+            resident.ResumeLocomotion();
         }
 
         // ----- turns ---------------------------------------------------------------------------
 
         private bool TryGuyTurn(CreatureState creature, bool aware, Vector2Int kohCell)
         {
-            if (!creature.Boss || !IsGuy(creature.Actor) || !aware) return false;
+            if (!creature.Boss || !IsGuy(creature.Actor)) return false;
+            UpdateGuyKneelPose(creature);
+            if (_soulStrikeFacing != Vector2Int.zero)
+            {
+                if (_completedTowerTurns != _soulStrikeTurn)
+                {
+                    _guyTurns++;
+                    ReleaseSoulStrike(creature);
+                }
+                return true;
+            }
+            if (!aware) return false;
             var actor = creature.Actor;
             var from = creature.Cell;
             if (_guyFollowsUp)
@@ -78,7 +122,7 @@ namespace AzureDreamsReimagined
                 _pendingSpeciesEffects.Add((actor, () => GuyTeleports(actor, retreat)));
                 return true;
             }
-            return TryGuyBrainwash(creature) || TryGuySpell(creature);
+            return TryChargeSoulStrike(creature) || TryGuyBrainwash(creature) || TryGuySpell(creature);
         }
 
         private bool GuyLineReaches(Vector2Int from, Vector2Int kohCell)
@@ -129,10 +173,13 @@ namespace AzureDreamsReimagined
             int index = CreatureIndexOf(guy);
             if (index < 0) return;
             var view = _creatures[index].View;
+            var startCell = _creatures[index].Cell;
+            var dashStep = new Vector2Int(System.Math.Sign(to.x - startCell.x), System.Math.Sign(to.y - startCell.y));
             var from = view ? view.transform.position : CellPosition(to);
-            for (var cell = _creatures[index].Cell; cell != to; cell += new Vector2Int(System.Math.Sign(to.x - cell.x), System.Math.Sign(to.y - cell.y)))
+            for (var cell = startCell; cell != to; cell += dashStep)
                 SpawnFx(_fxMagic, CellPosition(cell));
             PlaceActorAt(guy, to);
+            PresentGuyAction(view, dashStep, casting: false);
             if (view && isActiveAndEnabled) StartCoroutine(SlideGuyDash(view, from, view.transform.position));
         }
 
@@ -153,7 +200,7 @@ namespace AzureDreamsReimagined
             int before = _creatures[CreatureIndexOf(guy)].Health;
             AdjustItemHealth(guy, GuyFruitHealing);
             int healed = _creatures[CreatureIndexOf(guy)].Health - before;
-            PlayRetailSound(RetailSfx.Restore, at: TowerActorPosition(guy));
+            PlayRetailSound(RetailSfx.Eat, at: TowerActorPosition(guy));
             ShowItemRecovery(guy, healed, 0);
             AddSpeciesMessage(T($"Guy ate a fruit and recovered {healed} HP.", $"Guy comeu uma fruta e recuperou {healed} PV."));
         }));
@@ -195,20 +242,31 @@ namespace AzureDreamsReimagined
                 QueueBrainwash(guy.Actor, guy.View, HeadingStep(RoundedHeading(guy.Cell, cell).Heading), familiar);
         }
 
-        /// <summary>Physical strikes use existing action cels from the HD field bank; spells retain action_04.</summary>
-        private bool PresentGuyAction(GameObject view, Vector2Int direction, bool casting)
+        private static readonly int[] GuyAttackTicks = { 6, 18, 8 };
+
+        /// <summary>Physical strikes use the full Seraphim sword sheet in Redesigned mode (Tower/GuyAttack); spells raise the sword (column 0).</summary>
+        private bool PresentGuyAction(GameObject view, Vector2Int direction, bool casting) =>
+            PresentGuySwordPose(view, direction, casting, fixedColumn: casting ? 0 : -1, hold: false);
+
+        private bool PresentGuySwordPose(GameObject view, Vector2Int direction, bool casting, int fixedColumn, bool hold = false)
         {
             if (!view || !view.TryGetComponent<RetailTownResidentSpriteView>(out var resident) ||
                 !resident.UsesResidentPath("Town/Residents/Retail/gy")) return false;
             resident.Present(new Vector3(direction.x, 0f, direction.y), false);
-            if (resident.PlayClip(casting ? "action_04" : "attack") && isActiveAndEnabled) StartCoroutine(EndGuyAction(resident));
+            bool usingExternal = AssetMode.IsReimagined &&
+                AssetMode.Load<Texture2D>("Tower/GuyAttack") is { } attackSheet &&
+                resident.PlayExternalAttack(attackSheet, GuyAttackTicks, fixedColumn);
+            bool started = usingExternal || resident.PlayClip(casting ? "action_04" : "attack");
+            int token = ++_guyActionToken;
+            if (started && (!usingExternal || !hold) && isActiveAndEnabled)
+                StartCoroutine(EndGuyAction(resident, token));
             return true;
         }
 
-        private static IEnumerator EndGuyAction(RetailTownResidentSpriteView guy)
+        private IEnumerator EndGuyAction(RetailTownResidentSpriteView guy, int token)
         {
             yield return new WaitForSeconds(32f / 60f); // the clip's own length
-            if (guy) guy.ResumeLocomotion();
+            if (guy && token == _guyActionToken) guy.ResumeLocomotion();
         }
 
         // ----- farewell ------------------------------------------------------------------------
@@ -216,6 +274,7 @@ namespace AzureDreamsReimagined
         private bool KeepGuyForFarewell(CreatureState creature)
         {
             if (!creature.Boss || !IsGuy(creature.Actor) || !creature.View) return false;
+            ClearSoulStrike();
             _guyGhost = creature.View;
             _guyGhostCell = creature.Cell;
             DisableColliders(_guyGhost);
@@ -245,7 +304,11 @@ namespace AzureDreamsReimagined
 
             yield return SquashGuy(ghost, 1f, .84f, .12f);
             if (scene != _beldoGeneration || !ghost) yield break;
-            if (RetailResidentBanks.ApplyBank(ghost, GuyKneelBank) && resident) resident.SetSpectralPalette(true);
+            if (RetailResidentBanks.ApplyBank(ghost, GuyKneelBank) && resident)
+            {
+                resident.SetSpectralPalette(true);
+                StreamedArtWait.End(resident);
+            }
             FaceKoh();
             yield return SquashGuy(ghost, 1.12f, 1f, .16f);
             yield return new WaitForSecondsRealtime(.4f);

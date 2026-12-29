@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AzureDreamsReimagined
 {
     /// <summary>
-    /// Phone behaviour: 30 fps, screen kept on, and town progress saved whenever the game goes to the
+    /// Phone behaviour: chosen frame rate, screen kept on, and town progress saved whenever the game goes to the
     /// background (app switch, tab hidden, page closed), since phones kill background apps/tabs.
     /// </summary>
     public sealed partial class TowerGameController
@@ -20,7 +20,7 @@ namespace AzureDreamsReimagined
         {
             if (MobileProfile.Active)
             {
-                Application.targetFrameRate = MobileControlPreferences.FrameRate; // half the heat and battery of 60; the game logic is turn/tick based
+                Application.targetFrameRate = MobileControlPreferences.FrameRate; // 60 by default (owner, 2026-12-29); 30 in the options saves battery
                 Screen.sleepTimeout = SleepTimeout.NeverSleep;
             }
 #if UNITY_WEBGL && !UNITY_EDITOR

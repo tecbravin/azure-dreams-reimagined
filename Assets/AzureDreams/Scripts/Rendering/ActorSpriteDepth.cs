@@ -295,7 +295,7 @@ namespace AzureDreamsReimagined.Rendering
                     anchor = anchor, normal = depthNormal, flash = _flash, flashColor = _flashColor,
                     water = _waterClip, ignoreCloud = IgnoreCloudShadow ? 1f : 0f,
                     breath = _monster && AssetMode.IsReimagined ? .03f : 0f,
-                    volume = _volume && !IgnoreCloudShadow && AssetMode.IsReimagined ? 1f : 0f,
+                    volume = _volume && !IgnoreCloudShadow && AssetMode.IsReimagined && !MobileProfile.Active ? 1f : 0f,
                     frame = frame, material = sprite.sharedMaterial, revision = stamp != null ? stamp.revision : 0,
                     face = SoftenFaceShadows ? new Vector4(frame.rect.y / frame.texture.height,
                         (float)frame.texture.height / frame.rect.height, 1f, 0f) : Vector4.zero

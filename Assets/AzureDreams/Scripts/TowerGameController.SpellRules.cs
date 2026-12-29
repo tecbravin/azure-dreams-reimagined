@@ -140,7 +140,7 @@ namespace AzureDreamsReimagined
             string name = TowerCombatName(target);
             if (!hits)
             {
-                if (seen) AddSpeciesMessage(SpellResisted(name));
+                if (seen) { GuardFeedback(target, false); AddSpeciesMessage(SpellResisted(name)); }
                 return;
             }
             if (variant == 2)
@@ -200,7 +200,7 @@ namespace AzureDreamsReimagined
                     (UnitElement(actor) & (variant == 0 ? Element.Wind : Element.Fire)) == 0;
                 if (immune || !SpellHits(actor, chance))
                 {
-                    if (!IsUnseenMonsterFight(caster, actor)) AddSpeciesMessage(SpellResisted(TowerCombatName(actor)));
+                    if (!IsUnseenMonsterFight(caster, actor)) { GuardFeedback(actor, false); AddSpeciesMessage(SpellResisted(TowerCombatName(actor))); }
                     return;
                 }
                 int turns = status switch

@@ -5,9 +5,20 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
-        private void BuildTownPlanterSoil(GameObject town)
+        private readonly List<Rect> _townPlanters = new();
+
+        private float TownPlanterTop(Vector3 position, float radius)
         {
-            if (!AssetMode.IsReimagined) return;
+            foreach (var pot in _townPlanters)
+                if (position.x > pot.xMin - radius && position.x < pot.xMax + radius &&
+                    position.z > pot.yMin - radius && position.z < pot.yMax + radius)
+                    return .5f;
+            return float.NegativeInfinity;
+        }
+
+        private HashSet<Vector2Int> BuildTownPlanterSoil(GameObject town)
+        {
+            var pots = new HashSet<Vector2Int>();
             var points = new List<Vector3>();
             var indices = new List<int>();
             var uv = new List<Vector2>();
@@ -40,6 +51,8 @@ namespace AzureDreamsReimagined
                         }
                         if (!lid) continue;
                         var center = (Vector3.Min(a, Vector3.Min(b,c)) + Vector3.Max(a, Vector3.Max(b,c))) * .5f;
+                        pots.Add(new Vector2Int(Mathf.FloorToInt(center.x), Mathf.FloorToInt(center.z)));
+                        if (!AssetMode.IsReimagined) continue;
                         int start = points.Count;
                         foreach (var p in new[] { a, b, c })
                         {
@@ -52,7 +65,7 @@ namespace AzureDreamsReimagined
                     }
                 }
             }
-            if (points.Count == 0) return;
+            if (points.Count == 0) return pots;
             var soil = new Mesh { name = "HD planter soil and roots" };
             soil.SetVertices(points); soil.SetUVs(0, uv); soil.SetTriangles(indices, 0);
             soil.RecalculateNormals(); soil.RecalculateBounds();
@@ -63,6 +76,7 @@ namespace AzureDreamsReimagined
             root.AddComponent<MeshFilter>().sharedMesh = soil;
             root.AddComponent<MeshRenderer>().sharedMaterial = material;
             _generated.Add(root);
+            return pots;
         }
     }
 }

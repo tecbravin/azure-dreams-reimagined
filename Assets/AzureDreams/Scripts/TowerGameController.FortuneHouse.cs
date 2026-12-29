@@ -51,6 +51,7 @@ namespace AzureDreamsReimagined
             var source = Resources.Load<TextAsset>("Town/Interiors/" + FortuneHouseInterior + "/geometry");
             if (!source) return;
             var geometry = JsonUtility.FromJson<TownInteriorScene.Geometry>(source.text);
+            TownInteriorScene.StraightenFortuneBalcony(geometry);
             foreach (var surface in geometry.surfaces)
             for (int i = 0; i + 2 < surface.triangles.Length; i += 3)
             {
@@ -97,8 +98,7 @@ namespace AzureDreamsReimagined
         {
             if (!InFortuneHouse) return;
             LoadFortuneFloors();
-            // Captured floor ends at z12.75, but its raised wooden lip extends
-            // to z13 (y4..4.75). Keep her upright depth plane beyond that lip.
+            // Upper balcony above Shiela is straightened to z12..12.25 so it never covers her at z12.7.
             var shiela = FindStoryActor("shiela");
             if (shiela)
                 shiela.transform.position = new Vector3(16f, 2f + TownActorFootOffset, 12.7f);

@@ -26,6 +26,7 @@ namespace AzureDreamsReimagined
             public int cellSize, columns, frameCount;
             public float pivotX, pivotY, ticksPerSecond, groundingPixels;
             public float pixelsPerUnitScale; // Optional HD overlay scale; absent native manifests retain 1x.
+            public bool idleBreathing = false;
             // Optional per-cel HD calibration. Native banks omit these and retain 1x.
             public float[] frameScales;
             public int[] frameOpaqueTopPixels; // Offline alpha>16 top+1, in bottom-up cell pixels.
@@ -48,6 +49,10 @@ namespace AzureDreamsReimagined
         private Camera _camera;
         private double _ticks;
         private bool _moving, _explicitClip, _childBank, _childRunning;
+        private Sprite[] _externalFrames;
+        private Texture2D _externalTexture;
+        private int[] _externalTicks;
+        private int _externalFixedColumn = -1;
         private float _runDistance;
         private Vector3 _lastPosition;
         internal bool UsesAtlas(Texture2D atlas) => _atlas == atlas && _frames != null;
@@ -68,6 +73,8 @@ namespace AzureDreamsReimagined
             // minigame bank in the casino or gym): drop the previous frames and visual.
             if (_frames != null)
             {
+                if (_renderer && _bank != null && _bank.idleBreathing) SetSeated(_seated);
+                ReleaseExternalFrames();
                 foreach (var frame in _frames)
                     if (frame) ReleaseFieldObject(frame);
                 if (_renderer && !reuseHdRenderer) ReleaseFieldObject(_renderer.gameObject);
@@ -133,6 +140,7 @@ namespace AzureDreamsReimagined
             }
             PresentFrame(_clip.directions.Length == 8 ? 2 : 1);
             ApplyTheaterCostume();
+            StreamedArtWait.Begin(this, _renderer, RedesignedArtMissing);
         }
 
         private bool ValidBankForAtlas()
@@ -161,9 +169,52 @@ namespace AzureDreamsReimagined
         public bool PlayClip(string key)
         {
             if (!SelectClip(key)) return false;
+            _externalTicks = null;
+            _externalFixedColumn = -1;
             _explicitClip = true;
             _ticks = 0;
             return true;
+        }
+
+        /// <summary>Plays a 3x5 external attack sheet (front, front-left, left, back-left, back) on this resident's renderer.</summary>
+        internal bool PlayExternalAttack(Texture2D sheet, int[] ticks, int fixedColumn = -1)
+        {
+            if (!sheet || _bank == null || ticks == null || ticks.Length != 3 ||
+                sheet.width < 3 || sheet.height < 5 || sheet.width % 3 != 0 || sheet.height % 5 != 0)
+                return false;
+            int cellW = sheet.width / 3;
+            int cellH = sheet.height / 5;
+            if (_externalTexture != sheet || _externalFrames == null || _externalFrames.Length != 15)
+            {
+                ReleaseExternalFrames();
+                _externalTexture = sheet;
+                _externalFrames = new Sprite[15];
+                var pivot = new Vector2(_bank.pivotX, _bank.pivotY - _bank.groundingPixels / _bank.cellSize);
+                float bankScale = _bank.pixelsPerUnitScale > 0f ? _bank.pixelsPerUnitScale : 1f;
+                float cellScale = _bank.cellSize > 0 ? (float)cellW / _bank.cellSize : 1f;
+                float ppu = _pixelsPerUnit * bankScale * cellScale;
+                for (int r = 0; r < 5; r++)
+                    for (int c = 0; c < 3; c++)
+                        _externalFrames[r * 3 + c] = Sprite.Create(sheet,
+                            new Rect(c * cellW, sheet.height - (r + 1) * cellH, cellW, cellH),
+                            pivot, ppu, 0, SpriteMeshType.FullRect);
+            }
+            _externalTicks = ticks;
+            _externalFixedColumn = fixedColumn;
+            _ticks = 0;
+            _explicitClip = true;
+            return true;
+        }
+
+        private void ReleaseExternalFrames()
+        {
+            if (_externalFrames != null)
+                foreach (var frame in _externalFrames)
+                    if (frame) ReleaseFieldObject(frame);
+            _externalFrames = null;
+            _externalTexture = null;
+            _externalTicks = null;
+            _externalFixedColumn = -1;
         }
 
         public string CurrentClip => _clip?.key;
@@ -171,6 +222,8 @@ namespace AzureDreamsReimagined
 
         public void ResumeLocomotion()
         {
+            _externalTicks = null;
+            _externalFixedColumn = -1;
             _explicitClip = false;
             SelectClip(_moving ? "walk" : "idle");
         }
@@ -327,6 +380,25 @@ namespace AzureDreamsReimagined
         private void PresentFrame(int direction)
         {
             _presentedDirection = direction;
+            if (_externalFrames != null && _externalTicks != null)
+            {
+                int row = direction switch { 2 => 0, 1 or 3 => 1, 0 or 4 => 2, 5 or 7 => 3, _ => 4 };
+                int extEntry = 0;
+                if (_externalFixedColumn >= 0)
+                {
+                    extEntry = Math.Min(_externalFixedColumn, 2);
+                }
+                else
+                {
+                    int extTotal = _externalTicks[0] + _externalTicks[1] + _externalTicks[2];
+                    double extTime = Math.Min(_ticks, extTotal - 0.001);
+                    while (extEntry + 1 < _externalTicks.Length && extTime >= _externalTicks[extEntry])
+                        extTime -= _externalTicks[extEntry++];
+                }
+                _renderer.sprite = _externalFrames[row * 3 + extEntry];
+                _renderer.flipX = direction is >= 3 and <= 5;
+                return;
+            }
             var sequence = _clip.directions[direction];
             int total = 0;
             foreach (int ticks in sequence.ticks) total += ticks;
@@ -345,6 +417,15 @@ namespace AzureDreamsReimagined
             int frameIndex = sequence.frames[entry];
             if (_frames == null || frameIndex >= _frames.Length) return; // sprites lost to a script reload; the next load refills them
             _renderer.sprite = _frames[frameIndex];
+            // HD banks whose original idle slots contain strides use a planted pose.
+            // Keep the pivot fixed and restore normal height on the first walking frame.
+            if (_bank.idleBreathing)
+            {
+                float height = _seated ? .78f : 1f;
+                if (!_poolSwimming && (_clip.key == "idle" || _clip.key == "action_05"))
+                    height *= 1f - .005f * (1f - Mathf.Cos((float)(_ticks % 108d) * (2f * Mathf.PI / 108f)));
+                _renderer.transform.localScale = new Vector3(1f, height, 1f);
+            }
             ApplyTheaterCostume();
             // The source side chain faces left; the opposite direction mirrors it.
             _renderer.flipX = _clip.directions.Length == 8 ? direction is >= 3 and <= 5 : direction == 2;
@@ -352,6 +433,7 @@ namespace AzureDreamsReimagined
 
         private void OnDestroy()
         {
+            ReleaseExternalFrames();
             if (_poolSpriteMaterial) ReleaseFieldObject(_poolSpriteMaterial);
             if (_frames != null)
                 foreach (var frame in _frames)

@@ -42,6 +42,13 @@ namespace AzureDreamsReimagined
             _wallVisibilityMaterials[source] = material;
             return material;
         }
+
+        private void ReleaseWallVisibilityMaterials()
+        {
+            foreach (var material in _wallVisibilityMaterials.Values)
+                if (material) Destroy(material);
+            _wallVisibilityMaterials.Clear();
+        }
         private const float TowerWallHeight = 2.2f;
         private const float CutawayWallHeight = 0.16f;
         private const int TowerBackdropTextureSize = 128;
@@ -157,9 +164,12 @@ namespace AzureDreamsReimagined
             }
 
             var retail = _towerFloorLayout.Retail;
+            _changedFloorCells.Clear();
             foreach (var cell in _towerFloorLayout.OpenCells)
             {
                 int height = newHeight(cell);
+                if (height == _towerFloorLayout.GroundHeight(cell.x, cell.y)) continue;
+                _changedFloorCells.Add(cell);
                 if (retail != null)
                 {
                     // Retail cells carry their own height value; move the cell's tile with the terrain change.
@@ -168,14 +178,17 @@ namespace AzureDreamsReimagined
                 }
                 _towerFloorLayout.SetHeight(cell.x, cell.y, height);
             }
-            RemoveSurface(_managedFloorMesh);
-            RemoveSurface(_managedWallMesh);
-            BuildManagedFloorMeshes(includeBackdrop: false);
+            if (!TryRefreshRetailFloor(_changedFloorCells, heights: true))
+            {
+                RemoveSurface(_managedFloorMesh);
+                RemoveSurface(_managedWallMesh);
+                BuildManagedFloorMeshes(includeBackdrop: false);
+            }
             if (_carriedView) PresentCarry(1f);
 
             void RemoveSurface(GameObject surface)
             {
-                if (!surface) return;
+                if (!surface || _retailSurfaces.Contains(surface)) return; // the retail builder removes its own
                 var mesh = surface.GetComponent<MeshFilter>().sharedMesh;
                 _ownedManagedFloorMeshes.Remove(mesh);
                 surface.SetActive(false);
@@ -186,6 +199,8 @@ namespace AzureDreamsReimagined
 
         private void OnDestroy()
         {
+            if (_rippleMesh) Destroy(_rippleMesh);
+            if (_rippleMaterial) Destroy(_rippleMaterial);
             ReleaseTownMirror();
             if (_streamedTitleBackground) Destroy(_streamedTitleBackground);
             if (_retailTitleLensMaterial) Destroy(_retailTitleLensMaterial);
@@ -213,6 +228,8 @@ namespace AzureDreamsReimagined
             if (_spellShapeMaterial) Destroy(_spellShapeMaterial);
             foreach (var shape in _spellShapes) if (shape.Geometry) Destroy(shape.Geometry);
             _spellShapes.Clear();
+            if (_impactBatch?.Geometry) Destroy(_impactBatch.Geometry);
+            _impactBatch = null;
             if (_spellOrbSprite) Destroy(_spellOrbSprite);
             if (_spellOrbTexture) Destroy(_spellOrbTexture);
             if (_softOrbSprite) Destroy(_softOrbSprite);

@@ -125,8 +125,10 @@ namespace AzureDreamsReimagined
         private void PlayRoomEcho(AudioClip dry, float gain)
         {
             if (!_spatialSound || _area != Area.Tower || !dry) return;
+            // Open forest floors absorb stone reverb; crystal caverns ring a bit brighter.
+            float biomeScale = InDeepForestFloor ? 0.25f : InCrystalFloor ? 1.15f : 1f;
             var echo = RoomEcho(dry.name);
-            if (echo) PlayRetailClip(echo, gain);
+            if (echo) PlayRetailClip(echo, gain * biomeScale);
         }
 
         /// <summary>With the other tower preparations, so that the first blow of a run already has its echo.</summary>
@@ -138,6 +140,14 @@ namespace AzureDreamsReimagined
                 var echo = RoomEcho(name);
                 if (echo && echo.loadState == AudioDataLoadState.Unloaded) echo.LoadAudioData();
             }
+        }
+
+        private void ReleaseRoomEchoes()
+        {
+            if (_roomEchoes.Count == 0) return;
+            foreach (var echo in _roomEchoes.Values)
+                if (echo) Resources.UnloadAsset(echo);
+            _roomEchoes.Clear();
         }
     }
 }

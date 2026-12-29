@@ -160,13 +160,16 @@ namespace AzureDreamsReimagined
             if (!view || direction.sqrMagnitude < .01f) return;
             var sprite = view.GetComponentInChildren<MonsterTurnSpriteView>(true);
             if (sprite) sprite.FaceDirection(new Vector2(direction.x, direction.z));
+            else if (view.TryGetComponent<KewneSpriteView>(out var kewne)) kewne.Face(new Vector2(direction.x, direction.z));
             else view.GetComponent<ActorLocomotionView>()?.FaceMonster(direction);
         }
 
         private static Vector3 EvolvingFacing(GameObject view)
         {
             var sprite = view.GetComponentInChildren<MonsterTurnSpriteView>(true);
-            return sprite ? new Vector3(sprite.Facing.x, 0f, sprite.Facing.y) : Vector3.zero;
+            if (sprite) return new Vector3(sprite.Facing.x, 0f, sprite.Facing.y);
+            return view && view.TryGetComponent<KewneSpriteView>(out var kewne)
+                ? new Vector3(kewne.Facing.x, 0f, kewne.Facing.y) : Vector3.zero;
         }
 
         // The actor's root is above its feet: the feet stay where they are.

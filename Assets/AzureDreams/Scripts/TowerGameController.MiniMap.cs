@@ -53,8 +53,8 @@ namespace AzureDreamsReimagined
         {
             var color = new Color(0.1f, 0.45f, 1f, opacity);
             foreach (var pair in _itemMarkers)
-                if (IsKnown(pair.Key, pair.Value)) DrawMinimapMarker(map, pair.Key, color);
-            if (_hasLoot && IsKnown(_lootCell, _salvageMarker)) DrawMinimapMarker(map, _lootCell, color);
+                if (IsKnown(pair.Key, pair.Value)) DrawMinimapMarker(map, pair.Key, color, MapMarkerShape.Circle);
+            if (_hasLoot && IsKnown(_lootCell, _salvageMarker)) DrawMinimapMarker(map, _lootCell, color, MapMarkerShape.Circle);
 
             bool IsKnown(Vector2Int cell, GameObject view) => view && view.activeInHierarchy &&
                 (_seeAllItems || (_revealedMapItems.TryGetValue(cell, out var known) && known == view));
@@ -155,6 +155,11 @@ namespace AzureDreamsReimagined
             if (KohIsBlind)
             {
                 CloseMinimap();
+                if (_mapAction.WasPressedThisFrame())
+                {
+                    _message = T("Koh is blind and cannot see the map.", "Koh está cego e não consegue ver o mapa.");
+                    PlayRetailSound(RetailSfx.LiftFail);
+                }
                 return;
             }
 
@@ -172,6 +177,7 @@ namespace AzureDreamsReimagined
                 return;
             }
 
+            var previousMapView = _mapView;
             if (_mapAction.WasPressedThisFrame())
             {
                 _mapView = _mapView == MapView.Full ? MapView.Sidebar : MapView.Preview;
@@ -193,6 +199,8 @@ namespace AzureDreamsReimagined
                 else if ((_mapHeldSeconds += delta) >= MapHoldSeconds)
                     _mapView = MapView.Full;
             }
+            if (_mapView != previousMapView && (previousMapView == MapView.Sidebar || _mapView == MapView.Sidebar))
+                PlayMapPaperSound(opening: _mapView != MapView.Sidebar);
 
             _mapExpansion = Mathf.MoveTowards(_mapExpansion, _mapView == MapView.Sidebar ? 0f : 1f,
                 delta / MapTransitionSeconds);
@@ -464,12 +472,12 @@ namespace AzureDreamsReimagined
             DrawVisibleMapItems(map, opacity * markerPulse);
             foreach (var cell in _trapMarkers.Keys)
                 if (TrapAt(cell) is { IsRevealedOnMinimap: true } trap)
-                    DrawMinimapMarker(map, cell, new Color(0.7f, 0.25f, 1f, opacity * (trap.IsActive ? 0.65f : 1f)));
+                    DrawMinimapMarker(map, cell, new Color(0.7f, 0.25f, 1f, opacity * (trap.IsActive ? 0.65f : 1f)), MapMarkerShape.Cross);
             if (!_seeMonsters && _gameCamera)
                 GeometryUtility.CalculateFrustumPlanes(_gameCamera, _monsterVisibilityPlanes);
             foreach (var enemy in _creatures)
                 if (IsEnemyKnownOnMinimap(enemy))
-                    DrawMinimapMarker(map, enemy.Cell, new Color(1f, 0.12f, 0.1f, opacity));
+                    DrawMinimapMarker(map, enemy.Cell, new Color(1f, 0.12f, 0.1f, opacity), MapMarkerShape.Triangle);
             // Elevator and Koh: full-strength colours, no outline (owner, 2026-12-22).
             var elevatorColor = new Color(1f, 0.92f, 0f, Mathf.Lerp(.8f, 1f, markerPulse));
             if (_floor == 2 || IsElevatorKnownOnMinimap())
@@ -482,20 +490,75 @@ namespace AzureDreamsReimagined
             // and temporary allies hatched on this floor. Koh stays on top when carried.
             var familiarColor = new Color(1f, 0.5f, 0.05f, opacity * markerPulse);
             if (_familiar && _familiar.activeInHierarchy && _familiarHealth > 0)
-                DrawMinimapMarker(map, _familiarCell, familiarColor);
+                DrawMinimapMarker(map, _familiarCell, familiarColor, MapMarkerShape.Diamond);
             foreach (var ally in _thrownEggs)
                 if (ally.View && ally.View.activeInHierarchy && ally.Actor.Hp > 0)
-                    DrawMinimapMarker(map, ally.Cell, familiarColor);
+                    DrawMinimapMarker(map, ally.Cell, familiarColor, MapMarkerShape.Diamond);
             DrawMapSquare(map, _playerCell, new Color(0.1f, 1f, 0.2f, 1f));
             DrawLoupeMarkers(map);
             GUI.matrix = previousMatrix;
             GUI.color = previousColor;
         }
 
+        private enum MapMarkerShape { Square, Triangle, Diamond, Circle, Cross }
+
         private const float MapMarkerShade = 0.7f;
 
         private const float SidebarMapZoom = 1.3f;
         private Rect _mapWindow; // cells of the floor currently shown
+        private Texture2D[] _mapShapeTextures;
+
+        private Texture2D MapShapeTexture(MapMarkerShape shape)
+        {
+            if (shape == MapMarkerShape.Square) return Texture2D.whiteTexture;
+            _mapShapeTextures ??= new Texture2D[5];
+            int idx = (int)shape;
+            if (_mapShapeTextures[idx]) return _mapShapeTextures[idx];
+            const int S = 16;
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false)
+            {
+                name = "MinimapShape_" + shape,
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.DontSave
+            };
+            float half = (S - 1) * 0.5f;
+            for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float nx = (x - half) / half; // -1..1
+                float ny = (y - half) / half; // -1..1 (top is +1)
+                float a = 0f;
+                switch (shape)
+                {
+                    case MapMarkerShape.Circle:
+                        a = Mathf.Clamp01((0.88f - Mathf.Sqrt(nx * nx + ny * ny)) * 5.5f);
+                        break;
+                    case MapMarkerShape.Diamond:
+                        a = Mathf.Clamp01((0.92f - (Mathf.Abs(nx) + Mathf.Abs(ny))) * 5.5f);
+                        break;
+                    case MapMarkerShape.Triangle:
+                    {
+                        float t = (ny + 0.82f) / 1.68f; // 0 at base, 1 at tip
+                        float halfW = Mathf.Lerp(0.92f, 0.0f, t);
+                        float dEdge = Mathf.Min(ny + 0.82f, Mathf.Min(0.86f - ny, halfW - Mathf.Abs(nx)));
+                        a = Mathf.Clamp01(dEdge * 5.5f);
+                        break;
+                    }
+                    case MapMarkerShape.Cross:
+                    {
+                        float d1 = Mathf.Abs(nx - ny) * 0.7071f;
+                        float d2 = Mathf.Abs(nx + ny) * 0.7071f;
+                        float bound = 0.86f - Mathf.Max(Mathf.Abs(nx), Mathf.Abs(ny));
+                        a = Mathf.Clamp01(Mathf.Min(0.28f - Mathf.Min(d1, d2), bound) * 6.5f);
+                        break;
+                    }
+                }
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+            tex.Apply(false, true);
+            return _mapShapeTextures[idx] = tex;
+        }
 
         private bool TryMapPoint(Rect map, Vector2Int cell, out float x, out float y, out float tileSize)
         {
@@ -506,15 +569,19 @@ namespace AzureDreamsReimagined
             return column >= 0f && row >= 0f && column <= _mapWindow.width && row <= _mapWindow.height;
         }
 
-        private void DrawMinimapMarker(Rect map, Vector2Int cell, Color color) =>
-            DrawMapSquare(map, cell, new Color(color.r * MapMarkerShade, color.g * MapMarkerShade, color.b * MapMarkerShade, color.a));
+        private void DrawMinimapMarker(Rect map, Vector2Int cell, Color color, MapMarkerShape shape = MapMarkerShape.Square) =>
+            DrawMapShape(map, cell, new Color(color.r * MapMarkerShade, color.g * MapMarkerShade, color.b * MapMarkerShade, color.a), shape);
 
-        private void DrawMapSquare(Rect map, Vector2Int cell, Color color)
+        private void DrawMapSquare(Rect map, Vector2Int cell, Color color) =>
+            DrawMapShape(map, cell, color, MapMarkerShape.Square);
+
+        private void DrawMapShape(Rect map, Vector2Int cell, Color color, MapMarkerShape shape)
         {
             if (!TryMapPoint(map, cell, out float x, out float y, out float tileSize)) return;
-            float size = Mathf.Max(5f, tileSize * 1.5f); // a little larger than a tile, readable on the small map
+            float scale = shape == MapMarkerShape.Square ? 1.5f : 1.85f;
+            float size = Mathf.Max(shape == MapMarkerShape.Square ? 5f : 6.5f, tileSize * scale);
             GUI.DrawTexture(new Rect(x - size * 0.5f, y - size * 0.5f, size, size),
-                Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, 0f, 0f);
+                MapShapeTexture(shape), ScaleMode.StretchToFill, true, 0f, color, 0f, 0f);
         }
     }
 }

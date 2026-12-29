@@ -28,7 +28,7 @@ namespace AzureDreamsReimagined
             public int extraHp, extraAgility; // whole at level 99, spread evenly from level 1 (owner's adjustments)
         }
         [Serializable] private sealed class EnemyFloor { public int floor; public EnemyEntry[] entries; }
-        [Serializable] private sealed class EnemyEntry { public int unitId, level; }
+        [Serializable] private sealed class EnemyEntry { public int unitId, level, likelihood; }
         [Serializable] private struct LevelStats
         {
             public int level, hp, mp, atk, def, agility, luck, expGiven, talents, hit;
@@ -236,7 +236,7 @@ namespace AzureDreamsReimagined
             var floor = floors == null ? null : Array.Find(floors, data => data.floor == _floor);
             var entry = floor?.entries == null ? null : Array.Find(floor.entries, data => data.unitId == (int)species);
             if (TryGetLevelStats((int)species, levelOverride ??
-                ClampActorLevel((SecondTowerMonsterLevel(species) ?? RandomMonsterLevel(species) ?? entry?.level ?? 1) + SeedLevelsGiven), out var stats))
+                ClampActorLevel((SecondTowerMonsterLevel(species) ?? RandomMonsterLevel(species) ?? PulunpaFloorLevel(species, floor) ?? entry?.level ?? 1) + SeedLevelsGiven), out var stats))
                 ApplyFreshStats(actor, stats);
             else actor.MaxHp = actor.Hp = AttributeByte(_creatureDefinition ? _creatureDefinition.MaxHealth : 10);
             if (allowSpawnSleep && !InTowerTutorial && species != BeldoBossSpecies && !levelOverride.HasValue && _towerRun?.Rng is { } rng)
@@ -349,7 +349,16 @@ namespace AzureDreamsReimagined
             if (actor == _playerActor && level > oldLevel && _area == Area.Tower)
                 _levelUpCelebrationPending = true;
             // raise_entity_level: every unit that gains a level shows "LEVEL UP!!" over its head.
-            if (level > oldLevel && _area == Area.Tower) ShowLevelUpPopup(TowerViewOf(actor));
+            if (level > oldLevel && _area == Area.Tower)
+            {
+                var view = TowerViewOf(actor);
+                ShowLevelUpPopup(view);
+                if (AssetMode.IsReimagined && view)
+                {
+                    AzureDreamsReimagined.Rendering.ActorSpriteDepth.Flash(view, new Color(1f, 0.86f, 0.28f, 1f));
+                    if (ParticlesEnabled) SpawnFx(_fxMagic, view.transform.position);
+                }
+            }
         }
 
         private void EvolveFamiliar(ActorRecord actor, BagFamiliar reserve, ActorDefinition definition, byte species, int luckDelta)

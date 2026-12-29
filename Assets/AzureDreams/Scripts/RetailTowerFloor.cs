@@ -197,6 +197,9 @@ namespace AzureDreamsReimagined
         public readonly List<(Vector2Int Cell, int Kind)> RoomTraps = new();
         public RetailTowerGeometry Geometry { get; private set; }
         public string TextureSet { get; private set; }
+        public readonly HashSet<Vector2Int> VolcanicLavaCells = new();
+        public readonly HashSet<Vector2Int> CrystalIceCells = new();
+        public readonly HashSet<Vector2Int> ForestWaterCells = new();
         public int BackdropPackage { get; private set; }
         public int BackdropSpeed { get; private set; } = 2;
         public bool IsFixedLayout { get; private set; }
@@ -219,20 +222,205 @@ namespace AzureDreamsReimagined
 
         public static RetailTowerFloor CreateRandom(int floor, int seed, bool eventFloor, bool largerFloor = false, bool singleRoom = false)
         {
+            bool volcanic = floor >= TowerGameController.SecondTowerFirstFloor && !eventFloor && (floor % 8 == 0);
+            bool crystal = !volcanic && floor >= TowerGameController.SecondTowerFirstFloor && !eventFloor && (floor % 8 == 4);
+            bool deepForest = !volcanic && !crystal && floor >= TowerGameController.SecondTowerFirstFloor && !eventFloor &&
+                new System.Random(seed ^ 0x464F5245).Next(100) < 20;
             var geometry = RetailTowerGeometry.Load("geometry_29");
             if (geometry == null) return null;
             int variant = FloorVariant(floor);
             var result = new RetailTowerFloor(largerFloor ? Size * 2 : Size)
             {
                 Geometry = geometry,
-                TextureSet = $"tiles_v{variant:00}",
+                TextureSet = volcanic ? TowerGameController.VolcanicTextureSet
+                    : crystal ? TowerGameController.CrystalTextureSet
+                    : deepForest ? TowerGameController.DeepForestTextureSet
+                    : $"tiles_v{variant:00}",
                 BackdropPackage = variant + 3,
                 BackdropSpeed = 2
             };
-            new Generator(result, geometry, seed, floor, eventFloor, singleRoom).Run();
+            new Generator(result, geometry, seed, floor, eventFloor, singleRoom, crystal).Run();
             result.ApplyTileFlags();
+            if (volcanic) result.ApplyVolcanicPoolsAndHeight(seed, singleRoom);
+            else if (crystal) result.ApplyCrystalIceTiles(seed);
+            else if (deepForest) result.ApplyDeepForestPlantsAndWater(seed);
             result.WriteGridBorder();
             return result;
+        }
+
+        /// <summary>
+        /// Populates crystal cavern rooms with rectangular strips and patches of slippery sapphire ice blocks
+        /// on the flat room floor so Koh can slide across them.
+        /// </summary>
+        private void ApplyCrystalIceTiles(int seed)
+        {
+            CrystalIceCells.Clear();
+            var rng = new System.Random(seed ^ 0x49434553);
+            foreach (var room in Rooms)
+            {
+                if (room.width < 4 || room.height < 4) continue;
+                int patches = room.width * room.height >= 48 ? 3 : 2;
+                for (int p = 0; p < patches; p++)
+                {
+                    bool wide = room.width >= room.height ? rng.Next(100) < 75 : rng.Next(100) < 25;
+                    int pw = wide ? Mathf.Clamp(room.width - 2, 2, room.width - 1) : Mathf.Clamp(2 + rng.Next(3), 2, room.width - 2);
+                    int ph = !wide ? Mathf.Clamp(room.height - 2, 2, room.height - 1) : Mathf.Clamp(2 + rng.Next(3), 2, room.height - 2);
+                    int sx = room.x + 1 + rng.Next(Mathf.Max(1, room.width - 1 - pw));
+                    int sy = room.y + 1 + rng.Next(Mathf.Max(1, room.height - 1 - ph));
+                    for (int y = sy; y < sy + ph && y < room.yMax - 1; y++)
+                    for (int x = sx; x < sx + pw && x < room.xMax - 1; x++)
+                    {
+                        int i = Index(x, y);
+                        if (Kind[i] == 0 || (Flags[i] & 0x8000) != 0) continue;
+                        Flags[i] = (ushort)(Flags[i] & ~0x0400);
+                        CrystalIceCells.Add(new Vector2Int(x, y));
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Populates deep forest rooms with shallow water pools (matching the first floor's water surface)
+        /// and clusters of cuttable plant beds (geometry_29 kinds 99..103) while keeping doorways and rims open.
+        /// </summary>
+        private void ApplyDeepForestPlantsAndWater(int seed)
+        {
+            ForestWaterCells.Clear();
+            var rng = new System.Random(seed ^ 0x464F5254);
+            var reserved = new HashSet<Vector2Int>();
+            foreach (var marker in Markers) reserved.Add(marker.Cell);
+            foreach (var den in Dens) reserved.Add(den.Cell);
+            foreach (var item in RoomItems) reserved.Add(item);
+            foreach (var trap in RoomTraps) reserved.Add(trap.Cell);
+
+            foreach (var room in Rooms)
+            {
+                if (room.width < 5 || room.height < 5) continue;
+                int poolW = Mathf.Clamp(2 + rng.Next(Mathf.Max(1, room.width - 5)), 2, Mathf.Max(2, room.width - 4));
+                int poolH = Mathf.Clamp(2 + rng.Next(Mathf.Max(1, room.height - 5)), 2, Mathf.Max(2, room.height - 4));
+                int startX = room.x + 2 + rng.Next(Mathf.Max(1, room.width - 3 - poolW));
+                int startY = room.y + 2 + rng.Next(Mathf.Max(1, room.height - 3 - poolH));
+                bool hasPool = rng.Next(100) < 65;
+
+                // Keep a dry, walkable perimeter inside every room so doorways are never blocked.
+                for (int y = room.y + 1; y < room.yMax - 1; y++)
+                for (int x = room.x + 1; x < room.xMax - 1; x++)
+                {
+                    var cell = new Vector2Int(x, y);
+                    if (reserved.Contains(cell)) continue;
+                    int i = Index(x, y);
+                    if (Kind[i] < 19 || Kind[i] > 38 || (Flags[i] & 0x8408) != 0) continue;
+
+                    bool inInnerCore = x >= room.x + 2 && x < room.xMax - 2 && y >= room.y + 2 && y < room.yMax - 2;
+                    bool inPool = hasPool && inInnerCore &&
+                        x >= startX && x < startX + poolW && y >= startY && y < startY + poolH &&
+                        rng.Next(100) < 70;
+                    if (inPool)
+                    {
+                        Value[i] -= 0x20;
+                        Flags[i] = (ushort)((Flags[i] & ~0x8000) | 0x0400);
+                        ForestWaterCells.Add(cell);
+                    }
+                    else if (rng.Next(100) < (inInnerCore ? 26 : 14))
+                    {
+                        // geometry_29 plant beds (kinds 99..103): base height lives at Value + 0x60.
+                        Value[i] = (short)(Value[i] - 0x60);
+                        Kind[i] = (ushort)(99 + rng.Next(5));
+                        Flags[i] = (ushort)(Flags[i] | 0x8000);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Shapes volcanic rooms with stepped stone heights (0x20 per step) and carves walkable lava pools
+        /// in the lower interior tiles so height variation mirrors the first tower's water basins.
+        /// Single-room floors use smaller scattered pools plus guaranteed wide dry walkways toward the elevator.
+        /// </summary>
+        private void ApplyVolcanicPoolsAndHeight(int seed, bool singleRoom = false)
+        {
+            VolcanicLavaCells.Clear();
+            var rng = new System.Random(seed ^ 0x4C415641);
+            var dry = new HashSet<Vector2Int>();
+            foreach (var marker in Markers)
+                for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    dry.Add(marker.Cell + new Vector2Int(dx, dy));
+            foreach (var item in RoomItems) dry.Add(item);
+
+            bool sparseSingle = singleRoom || Rooms.Count == 1;
+            foreach (var room in Rooms)
+            {
+                if (room.width < 5 || room.height < 5) continue;
+                int midX = room.x + room.width / 2;
+                int midY = room.y + room.height / 2;
+
+                if (sparseSingle)
+                {
+                    // Carve 2-4 modest separated lava pools instead of flooding the entire room,
+                    // keeping wide dry stone paths along the perimeter and cross-bridges to the elevator.
+                    int poolCount = Mathf.Clamp((room.width * room.height) / 48, 2, 4);
+                    int maxLava = Mathf.Max(4, (room.width - 2) * (room.height - 2) * 24 / 100);
+                    int placed = 0;
+                    for (int p = 0; p < poolCount && placed < maxLava; p++)
+                    {
+                        int pw = Mathf.Clamp(2 + rng.Next(2), 2, Mathf.Max(2, room.width / 3));
+                        int ph = Mathf.Clamp(2 + rng.Next(2), 2, Mathf.Max(2, room.height / 3));
+                        int sx = room.x + 2 + rng.Next(Mathf.Max(1, room.width - 3 - pw));
+                        int sy = room.y + 2 + rng.Next(Mathf.Max(1, room.height - 3 - ph));
+                        for (int y = sy; y < sy + ph && y < room.yMax - 2 && placed < maxLava; y++)
+                        for (int x = sx; x < sx + pw && x < room.xMax - 2 && placed < maxLava; x++)
+                        {
+                            var cell = new Vector2Int(x, y);
+                            // Preserve a wide dry cross-walkway and perimeter around the room.
+                            if (dry.Contains(cell) || VolcanicLavaCells.Contains(cell)) continue;
+                            if (Mathf.Abs(x - midX) <= 1 || Mathf.Abs(y - midY) <= 1) continue;
+                            int i = Index(x, y);
+                            if (Kind[i] == 0 || (Flags[i] & 0x8000) != 0) continue;
+                            Value[i] -= 0x20;
+                            Flags[i] = (ushort)(Flags[i] & ~0x0400); // always walkable
+                            VolcanicLavaCells.Add(cell);
+                            placed++;
+                        }
+                    }
+                    for (int y = room.y; y < room.yMax; y++)
+                    for (int x = room.x; x < room.xMax; x++)
+                    {
+                        bool onRim = x == room.x || y == room.y || x == room.xMax - 1 || y == room.yMax - 1;
+                        int i = Index(x, y);
+                        if (onRim && Kind[i] != 0 && (Flags[i] & 0x8000) == 0 && rng.Next(100) < 25)
+                            Value[i] += 0x20;
+                    }
+                    continue;
+                }
+
+                int poolWidth = Mathf.Max(2, room.width - 4);
+                int poolHeight = Mathf.Max(2, room.height - 4);
+                int startX = room.x + 2 + (poolWidth > 2 ? rng.Next(Mathf.Min(2, room.width - 3 - poolWidth + 1)) : 0);
+                int startY = room.y + 2 + (poolHeight > 2 ? rng.Next(Mathf.Min(2, room.height - 3 - poolHeight + 1)) : 0);
+
+                for (int y = room.y; y < room.yMax; y++)
+                for (int x = room.x; x < room.xMax; x++)
+                {
+                    int i = Index(x, y);
+                    if (Kind[i] == 0 || (Flags[i] & 0x8000) != 0) continue;
+                    var cell = new Vector2Int(x, y);
+                    bool onRim = x == room.x || y == room.y || x == room.xMax - 1 || y == room.yMax - 1;
+                    bool inPool = !dry.Contains(cell) &&
+                        x >= startX && x < startX + poolWidth && y >= startY && y < startY + poolHeight &&
+                        rng.Next(100) < 65;
+                    if (inPool)
+                    {
+                        Value[i] -= 0x20;
+                        Flags[i] = (ushort)(Flags[i] & ~0x0400); // always walkable
+                        VolcanicLavaCells.Add(cell);
+                    }
+                    else if (onRim && rng.Next(100) < 35)
+                    {
+                        Value[i] += 0x20;
+                    }
+                }
+            }
         }
 
         /// <summary>Fixed layout (load_dungeon_layout) with the track tileset/texture set of its floor event.</summary>
@@ -375,13 +563,17 @@ namespace AzureDreamsReimagined
 
         // geometry_2b, tile 115: five leaf cards above a soil quad at local Z=0.
         // The fixed layout's solid bit belongs to the plant, not its soil.
-        internal bool IsPlantBed(int index) => Kind[index] == 115 && TextureSet == "tiles_t2";
+        internal bool IsPlantBed(int index) =>
+            TextureSet is "tiles_t1" or "tiles_t2" ? Kind[index] == 115 : Kind[index] is >= 99 and <= 103;
         internal bool HasPlant(int index) => IsPlantBed(index) && (Flags[index] & 0x8000) != 0;
+
+        internal int PlantBaseValue(int index) =>
+            Kind[index] is >= 99 and <= 103 ? Value[index] + 0x60 : Value[index];
 
         private int WalkSurface(int x,int y)
         {
             int index=Index(x,y);
-            if (IsPlantBed(index) && !HasPlant(index)) return -Value[index];
+            if (IsPlantBed(index) && !HasPlant(index)) return -PlantBaseValue(index);
             // Doorway emits four orientations, five variants each (79..98).
             // All contain an overhead lintel; sample the passage floor beneath it.
             int minimum=Kind[index] is >=79 and <=98 ? -Value[index]-TowerFloorManager.TerrainBlockHeight : -0x400;
@@ -471,7 +663,7 @@ namespace AzureDreamsReimagined
             private readonly RetailTowerFloor _f;
             private readonly RetailTowerGeometry _g;
             private readonly int _floor;
-            private readonly bool _eventFloor, _singleRoom;
+            private readonly bool _eventFloor, _singleRoom, _crystal;
             private uint _seed, _savedSeed;
             private readonly Room[] _rooms = new Room[36];
             private int _cols, _rows, _ready;
@@ -481,7 +673,7 @@ namespace AzureDreamsReimagined
             private int _forwardLimit;
             private readonly int[,] _sideMarks = new int[2, 8];
 
-            public Generator(RetailTowerFloor floor, RetailTowerGeometry geometry, int seed, int floorNumber, bool eventFloor, bool singleRoom)
+            public Generator(RetailTowerFloor floor, RetailTowerGeometry geometry, int seed, int floorNumber, bool eventFloor, bool singleRoom, bool crystal = false)
             {
                 _f = floor;
                 _g = geometry;
@@ -489,6 +681,7 @@ namespace AzureDreamsReimagined
                 _floor = floorNumber;
                 _eventFloor = eventFloor;
                 _singleRoom = singleRoom;
+                _crystal = crystal;
                 for (int i = 0; i < _rooms.Length; i++) _rooms[i] = new Room();
             }
 
@@ -1095,18 +1288,30 @@ namespace AzureDreamsReimagined
             private int GenerateLayout()
             {
                 int r = Next();
-                _cols = (r & 0x7F) == 0 ? 2 : (r & 0x1F) == 0 ? 3 : 4;
-                r = Next();
-                _rows = (r & 0x7F) == 0 ? 2 : (r & 0x1F) == 0 ? 3 : 4;
+                bool larger = _f.SideLength > Size;
+                // Crystal biome tends toward larger, rectangular rooms (fewer grid divisions); larger floors add more rooms.
+                if (_crystal)
+                {
+                    bool wideGrid = (r & 1) == 0;
+                    _cols = larger ? (wideGrid ? 6 : 5) : (wideGrid ? 4 : 3);
+                    r = Next();
+                    _rows = larger ? (wideGrid ? 5 : 6) : (wideGrid ? 3 : 4);
+                }
+                else
+                {
+                    _cols = larger ? ((r & 0x1F) == 0 ? 5 : 6) : ((r & 0x7F) == 0 ? 2 : (r & 0x1F) == 0 ? 3 : 4);
+                    r = Next();
+                    _rows = larger ? ((r & 0x1F) == 0 ? 5 : 6) : ((r & 0x7F) == 0 ? 2 : (r & 0x1F) == 0 ? 3 : 4);
+                }
                 _links.Clear();
                 int cols = _cols, rows = _rows, n = rows * cols;
-                var flags = new int[16];
-                var connections = new int[16, 4];
+                var flags = new int[n];
+                var connections = new int[n, 4];
                 int built = 0;
                 if ((short)Range16(0, 512) < 2 || _singleRoom) built = 1;
                 else
                 {
-                    for (int k = 0; k < n; k++) flags[k] = (Next() & 3) != 0 ? 1 : 0;
+                    for (int k = 0; k < n; k++) flags[k] = (Next() & (_crystal ? 7 : 3)) != 0 ? 1 : 0;
                     int cellW = _f.SideLength / cols, cellH = _f.SideLength / rows;
                     for (int oy = 0; oy < rows; oy++)
                     for (int ox = 0; ox < cols; ox++)
@@ -1115,10 +1320,17 @@ namespace AzureDreamsReimagined
                         var room = _rooms[k];
                         if (flags[k] > 0)
                         {
-                            int rx = Range16(0, cellW / 2 - 1) + ox * cellW;
-                            int ry = Range16(0, cellH / 2 - 1) + oy * cellH;
-                            int dw = Range16(0, cellW / 2 - 1);
-                            int jr = Range16(0, cellH / 2 - 1) + 5;
+                            int rx = _crystal ? Range16(1, Mathf.Max(1, cellW / 5)) + ox * cellW : Range16(0, cellW / 2 - 1) + ox * cellW;
+                            int ry = _crystal ? Range16(1, Mathf.Max(1, cellH / 5)) + oy * cellH : Range16(0, cellH / 2 - 1) + oy * cellH;
+                            bool stretchX = (Next() & 1) == 0;
+                            int maxDw = Mathf.Max(2, (ox + 1) * cellW - rx - 8);
+                            int maxJr = Mathf.Max(2, (oy + 1) * cellH - ry - 8);
+                            int dw = _crystal
+                                ? (stretchX ? Range16(Mathf.Min(maxDw, Mathf.Max(3, maxDw * 2 / 3)), maxDw) : Range16(1, Mathf.Max(1, maxDw / 2)))
+                                : Range16(0, cellW / 2 - 1);
+                            int jr = _crystal
+                                ? (!stretchX ? Range16(Mathf.Min(maxJr, Mathf.Max(3, maxJr * 2 / 3)), maxJr) + 5 : Range16(1, Mathf.Max(1, maxJr / 2)) + 5)
+                                : Range16(0, cellH / 2 - 1) + 5;
                             int rh = (short)jr >= 5 ? jr : 5;
                             int x0 = (short)(rx - 2), y0 = (short)(ry - 2), w0 = (short)(dw + 9), h0 = (short)(rh + 4);
                             if (FirstMark(x0, y0, w0, h0) == 0)

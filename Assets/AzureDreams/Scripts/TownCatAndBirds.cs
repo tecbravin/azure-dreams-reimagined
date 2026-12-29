@@ -61,7 +61,100 @@ namespace AzureDreamsReimagined
             if (_catFrames != null) RefreshFrames();
         }
 
-        private void OnDisable() => AssetMode.Changed -= RefreshFrames;
+        private void OnDisable()
+        {
+            EndPet();
+            AssetMode.Changed -= RefreshFrames;
+        }
+
+        private Sprite[] _petFrames;
+        private KohSpriteView _petter;
+        private Vector3 _petStart, _petHands;
+        private float _petTime;
+        internal bool Petting { get; private set; }
+
+        private bool PreparePetFrames()
+        {
+            var sheet = AssetMode.Load<Texture2D>("Town/Critters/KohCat");
+            if (!sheet || sheet.width * 2 != sheet.height * 3) return false;
+            if (_petFrames != null && _petFrames[0].texture == sheet) return true;
+            DestroyFrames(_petFrames);
+            // Boot centres in the 512px source cells. The first pose reaches far to the left.
+            int[] centres = { 318, 270, 239, 276, 259, 239 };
+            int cell = sheet.width / 3;
+            _petFrames = new Sprite[6];
+            for (int i = 0; i < 6; i++)
+            {
+                var rect = new Rect(i % 3 * cell, (1 - i / 3) * cell, cell, cell);
+                var pivot = new Vector2(centres[i], i < 3 ? 43 : 42) / 512f;
+                _petFrames[i] = Sprite.Create(sheet, rect, pivot, cell, 0, SpriteMeshType.FullRect);
+            }
+            return true;
+        }
+
+        internal bool TryPet(KohSpriteView koh, Vector3 player, Vector2 facing, Vector3 right)
+        {
+            if (Petting || !koh || !_cat || _state == CatState.Pounce) return false;
+            Vector3 delta = Flat(_cat.position - player);
+            if (delta.sqrMagnitude > 1.5f * 1.5f ||
+                Mathf.Abs(player.y - TowerGameController.TownActorFootOffset - _cat.position.y) > .45f ||
+                Vector2.Dot(facing, new Vector2(delta.x, delta.z)) < -.12f || !PreparePetFrames()) return false;
+
+            _petStart = _cat.position;
+            _petter = koh;
+            koh.CatFacingRight = Vector3.Dot(delta, right) > 0;
+            _petHands = Ground(player + Flat(right).normalized * (koh.CatFacingRight ? .64f : -.64f));
+            _state = CatState.Sit;
+            _prey = null;
+            _petTime = 0;
+            Petting = true;
+            Face(player - _petHands);
+            return true;
+        }
+
+        internal bool TickPet(float dt)
+        {
+            _petTime += dt;
+            if (!_petter || !_cat || _petTime >= 2.65f)
+            {
+                EndPet();
+                return false;
+            }
+            if (_petTime < .24f || _petTime >= 2.41f)
+            {
+                _petter.CatPose = null;
+                if (!_cat.gameObject.activeSelf) Face(_petStart - _petHands);
+                _cat.gameObject.SetActive(true);
+                float t = Mathf.Min(_petTime, 2.65f - _petTime) / .24f;
+                _cat.position = Vector3.Lerp(_petStart, _petHands, Mathf.SmoothStep(0, 1, t));
+                _catRenderer.sprite = _catFrames[(int)(t * 3) % 3];
+                return true;
+            }
+            if (_cat.gameObject.activeSelf)
+            {
+                _cat.gameObject.SetActive(false);
+                _sound?.Invoke("Meow1", _petStart);
+            }
+            float edge = Mathf.Min(_petTime, 2.65f - _petTime) - .24f;
+            int frame = edge < .42f ? (int)(edge / .14f)
+                : 3 + Mathf.RoundToInt(Mathf.PingPong((_petTime - .66f) * 9f, 2f));
+            _petter.CatPose = _petFrames[frame];
+            return true;
+        }
+
+        internal void EndPet()
+        {
+            if (!Petting) return;
+            Petting = false;
+            if (_petter) _petter.CatPose = null;
+            _petter = null;
+            if (!_cat) return;
+            _cat.position = _petStart;
+            _catRenderer.sprite = _catFrames[3];
+            _cat.gameObject.SetActive(true);
+            _stateUntil = Time.time + 1.4f;
+            _nextMeow = Time.time + 12f;
+        }
 
         public static TownCatAndBirds Create(Transform parent, Vector3 tree, Func<Vector3, float> ground, Transform player,
             Action<string, Vector3> sound = null)
@@ -176,12 +269,14 @@ namespace AzureDreamsReimagined
         {
             AssetMode.Changed -= RefreshFrames;
             DestroyFrames(_catFrames);
+            DestroyFrames(_petFrames);
             DestroyFrames(_birdFrames);
         }
 
         private void Update()
         {
             foreach (var bird in _birds) TickBird(bird);
+            if (Petting) return;
             TickCat();
             NoticeKoh();
         }

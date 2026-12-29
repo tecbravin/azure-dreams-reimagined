@@ -162,8 +162,14 @@ def pulunpa(s):
     cels = {i: pose(s, i, size=z) for v, z in enumerate((.95, .92, .86, .9)) for i in (15 + 3 * v, 16 + 3 * v, 17 + 3 * v, 30 + 2 * v, 31 + 2 * v)}; return cels
 
 
+def picket(s):
+    # Owner fix: several walk, attack and hit cels were drawn taller/shorter than their neighbours, causing flicker.
+    scales = {23: 1.12, 28: 1.16, 32: .93, 41: .81, 44: .92, 47: .87, 48: 1.17, 50: .93, 56: .92, 70: .92}
+    return {i: pose(s, i, size=z) for i, z in scales.items()}
+
+
 NAMES = dict(uboat='UBoat')
-FIX = {NAMES.get(f.__name__, f.__name__.capitalize()): f for f in (griffon, mandara, baloon, blume, barong, garuda, uboat, weadog, grineut, kraken, ashra, pulunpa)}
+FIX = {NAMES.get(f.__name__, f.__name__.capitalize()): f for f in (griffon, mandara, baloon, blume, barong, garuda, uboat, weadog, grineut, kraken, ashra, pulunpa, picket)}
 
 
 def run(name, install):

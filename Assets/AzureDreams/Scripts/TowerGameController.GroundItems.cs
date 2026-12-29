@@ -12,6 +12,7 @@ namespace AzureDreamsReimagined
         private GroundItemAction _groundItemSelection;
         private GameObject _pickupView;
         private Vector3 _pickupOrigin;
+        private Rendering.GlowHalo _pickupHalo;
         private float _pickupElapsed;
         private const float PickupDuration = 0.38f;
         private bool CanRearmUnderKoh => _area == Area.Tower && TrapAt(_playerCell) is { IsRevealed: true, IsActive: false };
@@ -113,7 +114,13 @@ namespace AzureDreamsReimagined
                     if (CheckGroundItemBagSpace(item)) ScheduleInventoryAction(() => PutGroundItemInBag(cell));
                     break;
                 case GroundItemAction.Use:
-                    if (item.Kind == MonsterEgg.Kind && _carriedView)
+                    if (item.Kind == ItemKind.Coin)
+                    {
+                        if (_runInventory != null && !_runInventory.HasSpace())
+                            _message = T($"{InventoryItemName(item)}, but there is no room in the inventory", $"{InventoryItemName(item)}, mas não há espaço no inventário");
+                        else ScheduleInventoryAction(() => StoreGroundCoinInBag(cell));
+                    }
+                    else if (item.Kind == MonsterEgg.Kind && _carriedView)
                         _message = T("Put down what you are holding before warming an egg.", "Coloque no chão o que está segurando antes de aquecer um ovo.");
                     else if (item.Kind == MonsterEgg.Kind)
                         BeginEggWarming(-1, cell);
@@ -186,7 +193,22 @@ namespace AzureDreamsReimagined
             }
             else if (action == GroundItemAction.Use)
             {
-                if (drop.item.Kind == MonsterEgg.Kind)
+                if (drop.item.Kind == ItemKind.Coin)
+                {
+                    if (!_townInventory.HasSpace())
+                        _message = T("Too many belongings in the bag", "Há itens demais na bolsa");
+                    else
+                    {
+                        PlayRetailSound(RetailSfx.Pickup);
+                        RemoveTownGroundItem(cell, out _);
+                        RemoveGenerated(drop.view);
+                        _townInventory.AddDungeonItem(drop.item);
+                        string coinName = InventoryItemName(drop.item);
+                        _message = T($"{coinName} stored in the bag.", $"{coinName} guardado na bolsa.");
+                        PersistTownProgress();
+                    }
+                }
+                else if (drop.item.Kind == MonsterEgg.Kind)
                     _message = T("Place the egg in the monster hut to hatch it.", "Coloque o ovo no alojamento para chocá-lo.");
                 else if (CanUseInventoryEffect(drop.item, false) && drop.item.Kind != ItemKind.Sand)
                 {
@@ -213,6 +235,11 @@ namespace AzureDreamsReimagined
             item = _towerItemTraps.TryPickup(cell);
             if (item == null) return;
             PlayRetailSound(item.Kind == ItemKind.Coin ? RetailSfx.CoinPickup : RetailSfx.Pickup);
+            if (AssetMode.IsReimagined && item.Kind != ItemKind.Coin && (IsBlueCollar(item) || HasGroundItemHalo(item)))
+            {
+                PlayRetailSound(RetailSfx.SandSparkle, gain: 0.45f, at: _player ? _player.transform.position : (Vector3?)null);
+                BenefitFlash(_playerActor);
+            }
             if (IsBlueCollar(item))
             {
                 TownSaveVariables.SetBool(BlueCollarKey, true);
@@ -229,6 +256,30 @@ namespace AzureDreamsReimagined
             }
             if (!_itemMarkers.Remove(cell, out _pickupView) || !_pickupView)
                 _pickupView = CreateGroundItemView(cell, item);
+            _pickupHalo = AssetMode.IsReimagined ? _pickupView.GetComponentInChildren<Rendering.GlowHalo>() : null;
+            _pickupOrigin = _pickupView.transform.position;
+            _pickupElapsed = 0f;
+        }
+
+        private void StoreGroundCoinInBag(Vector2Int cell)
+        {
+            var item = _towerItemTraps?.GetItemAt(cell);
+            if (item == null || item.Kind != ItemKind.Coin) return;
+            if (_runInventory != null && !_runInventory.HasSpace())
+            {
+                _message = T($"{InventoryItemName(item)}, but there is no room in the inventory", $"{InventoryItemName(item)}, mas não há espaço no inventário");
+                return;
+            }
+            item = _towerItemTraps.TryPickup(cell);
+            if (item == null) return;
+            PlayRetailSound(RetailSfx.Pickup);
+            _runInventory ??= new Inventory();
+            _runInventory.AddDungeonItem(item);
+            string name = InventoryItemName(item);
+            _message = T($"{name} stored in the bag.", $"{name} guardado na bolsa.");
+            if (!_itemMarkers.Remove(cell, out _pickupView) || !_pickupView)
+                _pickupView = CreateGroundItemView(cell, item);
+            _pickupHalo = AssetMode.IsReimagined ? _pickupView.GetComponentInChildren<Rendering.GlowHalo>() : null;
             _pickupOrigin = _pickupView.transform.position;
             _pickupElapsed = 0f;
         }
@@ -316,10 +367,17 @@ namespace AzureDreamsReimagined
             {
                 RemoveGenerated(_pickupView);
                 _pickupView = null;
+                _pickupHalo = null;
                 return;
             }
             PlaceHeldView(_pickupView);
             float progress = Mathf.Clamp01(_pickupElapsed / 0.17f);
+            if (_pickupHalo)
+            {
+                float pulse = Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(_pickupElapsed - .17f) / .11f);
+                float fade = Mathf.SmoothStep(1f, 0f, (_pickupElapsed - .29f) / (PickupDuration - .29f));
+                _pickupHalo.SetPickupLight((1f + .45f * pulse) * fade, pulse);
+            }
             _pickupView.transform.position = Vector3.Lerp(_pickupOrigin, _pickupView.transform.position,
                 Mathf.SmoothStep(0f, 1f, progress));
         }
@@ -362,10 +420,14 @@ namespace AzureDreamsReimagined
                     _groundItemActionsOpen = true;
                 return;
             }
-            DrawGroundItemAction(panel, GroundItemAction.Use, _area == Area.Tower && item.Kind == MonsterEgg.Kind ? T("Warm", "Aquecer") : T("Use", "Usar"));
+            int coinAmount = item.Kind == ItemKind.Coin ? BlessedCoinValue(CoinPickupValue(item)) : 0;
+            DrawGroundItemAction(panel, GroundItemAction.Use,
+                item.Kind == ItemKind.Coin ? T("Store coin (takes 1 slot)", "Guardar moeda (ocupa 1 espaço)")
+                : _area == Area.Tower && item.Kind == MonsterEgg.Kind ? T("Warm", "Aquecer")
+                : T("Use", "Usar"));
             DrawGroundItemAction(panel, GroundItemAction.PutIntoBag, item.Kind == ItemKind.Coin
-                ? T("Collect gold", "Recolher ouro") : T("Pick up", "Pegar"));
-            DrawGroundItemAction(panel, GroundItemAction.Lift, T("Lift", "Levantar"));
+                ? T($"Collect +{coinAmount} G", $"Recolher +{coinAmount} G") : T("Pick up", "Pegar"));
+            DrawGroundItemAction(panel, GroundItemAction.Lift, T("Hold", "Segurar"));
             DrawGroundItemAction(panel, GroundItemAction.Give, T("Give to familiar", "Dar para o familiar"));
             if (CanRearmUnderKoh) DrawGroundItemAction(panel, GroundItemAction.Rearm, T("Rearm", "Reativar"));
         }

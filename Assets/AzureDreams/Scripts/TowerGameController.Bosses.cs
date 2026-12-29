@@ -292,6 +292,7 @@ namespace AzureDreamsReimagined
 
         private void ShowBossImmunity(ActorRecord actor)
         {
+            GuardFeedback(actor, true);
             string name = TowerCombatName(actor);
             _message = T($"{name} is immune.", $"{name} é imune.");
         }
@@ -322,6 +323,7 @@ namespace AzureDreamsReimagined
             seal.transform.localPosition = Vector3.up * 0.024f;
             seal.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             var renderer = seal.AddComponent<SpriteRenderer>();
+            renderer.enabled = false; // an already unlocked floor has no release animation
             renderer.sprite = TrapSprite(TowerTrapEffect.Seal);
             renderer.sortingOrder = 0;
             if (renderer.sprite)
@@ -340,12 +342,13 @@ namespace AzureDreamsReimagined
                 _elevatorBase.color = new Color(0.42f, 0.42f, 0.45f, 1f);
                 _elevatorBase.transform.localScale = Vector3.one * (2f * ElevatorBlockHalfWidth * 0.62f);
                 _elevatorGlow.enabled = false;
+                _bossRelease.Reset(_elevatorSeal);
                 _elevatorSeal.enabled = true;
                 _elevatorSeal.color = new Color(1f, 1f, 1f, 0.75f + 0.25f * Mathf.Sin(Time.time * 2.2f));
             }
             else if (_elevatorSeal && _elevatorSeal.enabled)
             {
-                _elevatorSeal.enabled = false;
+                _bossRelease.Animate(_elevatorSeal, Time.time);
                 _elevatorGlow.enabled = true;
                 _elevatorBase.color = Color.white;
                 _elevatorBase.transform.localScale = Vector3.one * (2f * ElevatorBlockHalfWidth);

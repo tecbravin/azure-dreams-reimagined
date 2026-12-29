@@ -41,6 +41,7 @@ namespace AzureDreamsReimagined
             _storageSelectDepot = _townInventory.TotalItems == 0 && _townStorage.TotalItems > 0;
             _storageRow = 0;
             _storageFeedback = null;
+            if (!fromWreath) PlayInteriorDoorSound(entering: true);
             RefreshHomeStorageRows();
         }
 
@@ -48,7 +49,11 @@ namespace AzureDreamsReimagined
         {
             _homeStorageOpen = false;
             _storageBagRows = _storageDepotRows = null;
-            if (!_storageFromWreath) return;
+            if (!_storageFromWreath)
+            {
+                PlayInteriorDoorSound(entering: false);
+                return;
+            }
             _storageFromWreath = false;
             ReturnToWreathServices();
         }
@@ -79,9 +84,12 @@ namespace AzureDreamsReimagined
                 if (moveLeft) SelectStorageSide(false);
                 else if (moveRight) SelectStorageSide(true);
 
+                int prevRow = _storageRow;
                 if (moveUp) _storageRow = Mathf.Clamp(_storageRow - 1, 0, Mathf.Max(0, StorageCount(_storageSelectDepot) - 1));
                 else if (moveDown) _storageRow = Mathf.Clamp(_storageRow + 1, 0, Mathf.Max(0, StorageCount(_storageSelectDepot) - 1));
+                if (_storageRow != prevRow) PlayRetailSound(RetailSfx.Cursor);
             }
+            if (_liftAction?.WasPressedThisFrame() == true) SortHomeStorage();
             if (_interact?.WasPressedThisFrame() == true) TransferHomeStorageItem();
             return true;
         }
@@ -92,6 +100,7 @@ namespace AzureDreamsReimagined
             _storageSelectDepot = depot;
             _storageRow = 0;
             _storageFeedback = null;
+            PlayRetailSound(RetailSfx.Cursor);
         }
 
         private void TransferHomeStorageItem()
@@ -101,12 +110,14 @@ namespace AzureDreamsReimagined
             if (withdrawing && _townInventory.TotalItems + FamiliarInventoryCount >= Inventory.SlotCapacity)
             {
                 _storageFeedback = T("Your bag is full.", "Sua sacola está cheia.");
+                PlayRetailSound(RetailSfx.LiftFail);
                 return;
             }
 
             if (!withdrawing && _townStorage.TotalItems >= HomeStorageCapacity)
             {
                 _storageFeedback = T("The item storage is full.", "O depósito de itens está cheio.");
+                PlayRetailSound(RetailSfx.LiftFail);
                 return;
             }
 
@@ -124,6 +135,7 @@ namespace AzureDreamsReimagined
                 if (item.Kind == ItemSystem.Kind.Familiar)
                 {
                     _storageFeedback = T("Familiars stay in the monster hut.", "Os familiares ficam no alojamento de monstros.");
+                    PlayRetailSound(RetailSfx.LiftFail);
                     return;
                 }
                 if (!source.ConsumeDungeonItem(_storageRow, item.Kind)) return;
@@ -131,9 +143,32 @@ namespace AzureDreamsReimagined
             }
 
             string name = StorageItemName(item);
+            PlayRetailSound(withdrawing ? RetailSfx.Pickup : RetailSfx.PutDown, 0.55f);
             _storageFeedback = withdrawing ? T($"Took {name}.", $"Retirou {name}.") : T($"Stored {name}.", $"Guardou {name}.");
             RefreshHomeStorageRows();
             _storageRow = Mathf.Clamp(_storageRow, 0, Mathf.Max(0, StorageCount(withdrawing) - 1));
+            PersistTownProgress();
+        }
+
+        private void SortHomeStorage()
+        {
+            var side = StorageSide(_storageSelectDepot);
+            if (side.DungeonItems.Count <= 1) { PlayRetailSound(RetailSfx.LiftFail, 0.35f); return; }
+            side.SortDungeonItems((a, b) =>
+            {
+                int byKind = a.Kind.CompareTo(b.Kind);
+                if (byKind != 0) return byKind;
+                int byName = System.StringComparer.OrdinalIgnoreCase.Compare(StorageLabel(a), StorageLabel(b));
+                if (byName != 0) return byName;
+                int bySubtype = a.Subtype.CompareTo(b.Subtype);
+                return bySubtype != 0 ? bySubtype : b.Param.CompareTo(a.Param);
+            });
+            _storageRow = 0;
+            RefreshHomeStorageRows();
+            PlayRetailSound(RetailSfx.Confirm);
+            _storageFeedback = _storageSelectDepot
+                ? T("Storage sorted.", "Depósito reordenado.")
+                : T("Bag sorted.", "Sacola reordenada.");
             PersistTownProgress();
         }
 
@@ -152,6 +187,7 @@ namespace AzureDreamsReimagined
                     _storageFeedback=T("Item given to familiar.","Item entregue ao familiar.");
                     RefreshHomeStorageRows();
                     _storageRow=Mathf.Clamp(_storageRow,0,Mathf.Max(0,StorageCount(withdrawing)-1));
+                    PersistTownProgress();
                 }));
         }
 
@@ -188,12 +224,15 @@ namespace AzureDreamsReimagined
             DrawStorageColumn(true, right, panel.y + 45f, column, rowHeight, perPage);
             string action = _storageSelectDepot ? WithInteractHint("Take", "Retirar") : WithInteractHint("Store", "Guardar");
             float buttonsY = panel.yMax - 43f;
+            float buttonWidth = (innerWidth - 16f) / 3f;
             DrawHudText(new Rect(left, buttonsY - helpHeight - 4f, innerWidth, helpHeight), help, helpStyle, dialogue: true);
             bool previousEnabled = GUI.enabled;
             GUI.enabled = previousEnabled && StorageCount(_storageSelectDepot) > 0;
-            if (CrispButton(new Rect(left, buttonsY, column, 32f), action)) TransferHomeStorageItem();
+            if (CrispButton(new Rect(left, buttonsY, buttonWidth, 32f), action)) TransferHomeStorageItem();
+            GUI.enabled = previousEnabled && StorageRows(_storageSelectDepot).Count > 1;
+            if (CrispButton(new Rect(left + buttonWidth + 8f, buttonsY, buttonWidth, 32f), T("Sort", "Reordenar"))) SortHomeStorage();
             GUI.enabled = previousEnabled;
-            if (CrispButton(new Rect(right, buttonsY, column, 32f), T("Back", "Voltar"))) CloseHomeStorage();
+            if (CrispButton(new Rect(left + (buttonWidth + 8f) * 2f, buttonsY, buttonWidth, 32f), T("Back", "Voltar"))) CloseHomeStorage();
         }
 
         private GUIStyle StorageLabelStyle(DungeonItemEntry item)

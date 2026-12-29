@@ -205,9 +205,9 @@ namespace AzureDreamsReimagined
         {
             if (value is TownObject.InteractionEvent e && e.Source && e.Source.transform.IsChildOf(transform) && e.Actor == _player)
             {
-                if (e.ObjectId == SilverflameMemoirObjectId && StoryRoom == LibraryRoom)
+                if (IsLibraryBook(e.ObjectId) && StoryRoom == LibraryRoom)
                 {
-                    OpenSilverflameMemoir(e.Source.GetComponent<NPCController>());
+                    OpenLibraryBook(e.Source.GetComponent<NPCController>(), e.ObjectId);
                     return;
                 }
                 if (e.ObjectId == MiaGlassesObjectId)
@@ -522,10 +522,9 @@ namespace AzureDreamsReimagined
                     return true;
                 }
             }
-            if (_activeTownNpc && _dialogueLine != null &&
-                (Time.unscaledTime - _dialogueStarted) * 42f < _dialogueLine.Length)
+            if (_activeTownNpc && _dialogueLine != null && IsDialogueStillTyping(_dialogueLine, _dialogueStarted))
             {
-                _dialogueStarted = Time.unscaledTime - (_dialogueLine.Length + 1) / 42f;
+                RevealFullDialogue(_dialogueLine);
                 return true;
             }
             string line = speaker.Talk();

@@ -15,23 +15,42 @@ namespace AzureDreamsReimagined.Editor
     {
         public const string BootSharedPack = "boot_shared";
         public const string TowerPack = "tower";
+
+        // One file per language (GameLanguage.PackOf). English and Portuguese are part of the game.
+        private static readonly (string Prefix, string Pack)[] LanguagePacks =
+        {
+            ("Localization/Spanish.", "lang_es"), ("Localization/European", "lang_de_fr"), ("Localization/Italian.", "lang_it"),
+            ("Localization/Russian.", "lang_ru"), ("Localization/Japanese", "lang_ja"), ("Localization/Fonts/ja/", "lang_ja"),
+            ("Localization/Chinese.", "lang_zh"), ("Localization/Fonts/zh/", "lang_zh")
+        };
+
+        public static readonly string[] AllPacks =
+            new[] { BootSharedPack, TowerPack }.Concat(LanguagePacks.Select(entry => entry.Pack).Distinct()).ToArray();
+
+        private static string PackFor(string resourcePath)
+        {
+            if (!resourcePath.StartsWith("Localization/", StringComparison.Ordinal))
+                return IsTowerPackPath(resourcePath) ? TowerPack : BootSharedPack;
+            foreach (var (prefix, pack) in LanguagePacks)
+                if (resourcePath.StartsWith(prefix, StringComparison.Ordinal)) return pack;
+            throw new InvalidOperationException("No language pack is defined for " + resourcePath);
+        }
         private const string ResourceRoot = "Assets/AzureDreams/Resources/";
         private const string ManifestFileName = "deferred-resource-packs.json";
 
         private static readonly string[] IncludedResourceRoots =
         {
+            "BaseGameData",
+            "BaseGameMedia",
             "Monsters",
             "Tower",
+            "Town",
             "Reimagined/Monsters",
             "Reimagined/Tower",
+            "Reimagined/Town",
             "Music",
             "Reimagined/Music",
-            // Only seen after buying them or in minigames; New Game and Continue wait for boot_shared.
-            "Town/Home",
-            "Reimagined/Town/Home",
-            "Town/Retail/Bath",
-            "Reimagined/Town/Retail/Bath",
-            "Town/Racetrack"
+            "Localization"
         };
 
         private static readonly string[] AdditionalResourceAssets =
@@ -50,7 +69,12 @@ namespace AzureDreamsReimagined.Editor
             "Reimagined/Tower/Retail/",
             "Reimagined/Tower/FloorTiles/",
             "Reimagined/Tower/Traps/",
-            "Reimagined/Tower/Obstacles/"
+            "Reimagined/Tower/Obstacles/",
+            "Reimagined/Tower/Entrance/",
+            "Reimagined/Tower/StatusPortraits/",
+            "Reimagined/Tower/KohActionsHD/",
+            "Reimagined/Tower/KohWeaponsHD/",
+            "Reimagined/Tower/GuyAttack.png"
         };
 
         [Serializable]
@@ -73,6 +97,7 @@ namespace AzureDreamsReimagined.Editor
             public string[] loadableTypes;
             public string address;
             public string pack;
+            public bool png;
         }
 
         [Serializable]
@@ -94,6 +119,7 @@ namespace AzureDreamsReimagined.Editor
             public Type MainType;
             public string[] LoadableTypes;
             public string Address;
+            public string SharedAddress; // the identical sheet of the same pack that is shipped instead of this one
         }
 
         /// <summary>
@@ -124,25 +150,108 @@ namespace AzureDreamsReimagined.Editor
             if (candidates.Count == 0)
                 throw new InvalidOperationException("No assets were found under the configured Resources roots.");
 
-            var builds = new[]
+            ShareIdenticalSheets(candidates);
+            AssetBundleManifest manifest;
+            try
             {
-                BuildDefinition(BootSharedPack, candidates),
-                BuildDefinition(TowerPack, candidates)
-            };
-            var manifest = BuildPipeline.BuildAssetBundles(outputPath, builds,
-                BuildAssetBundleOptions.ChunkBasedCompression, BuildTarget.WebGL);
+                WritePngBytes(candidates);
+                var builds = AllPacks.Select(pack => BuildDefinition(pack, candidates)).ToArray();
+                manifest = BuildPipeline.BuildAssetBundles(outputPath, builds,
+                    BuildAssetBundleOptions.ChunkBasedCompression, BuildTarget.WebGL);
+            }
+            finally { AssetDatabase.DeleteAsset(PngBytesFolder); }
             if (manifest == null)
                 throw new InvalidOperationException("Unity did not produce the WebGL AssetBundle manifest.");
             if (manifest.GetAllDependencies(BootSharedPack).Contains(TowerPack, StringComparer.Ordinal))
                 throw new InvalidOperationException("boot_shared depends on tower. Move the shared prerequisite into boot_shared or remove the reverse reference.");
 
+            foreach (string pack in AllPacks)
+                if (pack.StartsWith("lang_", StringComparison.Ordinal) && manifest.GetAllDependencies(pack).Length > 0)
+                    throw new InvalidOperationException(pack + " depends on another pack: " + string.Join(", ", manifest.GetAllDependencies(pack)));
+
             WriteManifest(outputPath, candidates, manifest);
             return manifest;
         }
 
+        // The floor tile sheets are uncompressed textures of up to 17 MB each. LZ4 packed them badly (98 MB for the pack);
+        // their .png is many times smaller and loses nothing, so the pack carries the file and WebDeferredResources opens
+        // it. The project keeps using the ordinary textures: the copies only exist while the bundles are built.
+        private const string PngBytesFolder = "Assets/AzureDreams/WebPackPngBytes";
+
+        private static bool IsPackedAsPng(Candidate candidate) => candidate.Pack == TowerPack && candidate.Extension == ".png" &&
+            (candidate.ResourcePath.StartsWith("Tower/Retail/tiles_", StringComparison.Ordinal) ||
+             candidate.ResourcePath.StartsWith("Reimagined/Tower/Retail/tiles_", StringComparison.Ordinal));
+
+        // The embedded HD sheets of the residents, shop fronts and Koh's home: gzip in the project, smaller Brotli in the pack.
+        private static bool IsRepacked(Candidate candidate) => candidate.Extension == ".bytes" &&
+            candidate.ResourcePath.StartsWith("BaseGameData/", StringComparison.Ordinal);
+
+        private static bool IsCopied(Candidate candidate) => IsPackedAsPng(candidate) || IsRepacked(candidate);
+
+        private static string PngBytesPath(Candidate candidate) =>
+            PngBytesFolder + "/" + candidate.ResourcePath.Replace('/', '_') + (candidate.Extension == ".bytes" ? "" : ".bytes");
+
+        private static void WritePngBytes(List<Candidate> candidates)
+        {
+            AssetDatabase.DeleteAsset(PngBytesFolder); // an interrupted build
+            Directory.CreateDirectory(PngBytesFolder);
+            RepackTextures(candidates.Where(c => IsRepacked(c) && c.SharedAddress == null)
+                .Select(c => Path.GetFullPath(c.AssetPath) + "\t" + Path.GetFullPath(PngBytesPath(c))).ToArray());
+            foreach (var candidate in candidates.Where(c => IsCopied(c) && c.SharedAddress == null))
+            {
+                string path = PngBytesPath(candidate);
+                if (IsPackedAsPng(candidate)) File.Copy(candidate.AssetPath, path);
+                // A fixed GUID: an unchanged pack keeps its hash, and players keep it in the browser cache.
+                File.WriteAllText(path + ".meta", "fileFormatVersion: 2\nguid: " + Hash128.Compute("web-png:" + candidate.ResourcePath) +
+                    "\nTextScriptImporter:\n  externalObjects: {}\n");
+            }
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        }
+
+        // Several residents use the same sheet under their own name: one copy travels, every name finds it.
+        private static void ShareIdenticalSheets(List<Candidate> candidates)
+        {
+            var first = new Dictionary<string, Candidate>();
+            foreach (var candidate in candidates.Where(IsRepacked).OrderBy(c => c.Address, StringComparer.Ordinal))
+            {
+                string key = candidate.Pack + Hash128.Compute(File.ReadAllBytes(candidate.AssetPath));
+                if (!first.TryGetValue(key, out var same)) first.Add(key, candidate);
+                else if (File.ReadAllBytes(same.AssetPath).AsSpan().SequenceEqual(File.ReadAllBytes(candidate.AssetPath)))
+                    candidate.SharedAddress = same.Address;
+            }
+        }
+
+        // Slow only for sheets that changed: the results are kept in Validation/WebHdCache.
+        private static void RepackTextures(string[] rows)
+        {
+            if (rows.Length == 0) return;
+            string list = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllLines(list, rows);
+                var start = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = WebStreamedTextureDeduplication.WebNode(),
+                    Arguments = $"\"{Path.GetFullPath("Tools/pack_web_textures.cjs")}\" \"{list}\" \"{Path.GetFullPath("Validation/WebHdCache")}\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                start.EnvironmentVariables["UV_THREADPOOL_SIZE"] = "8";
+                using var process = System.Diagnostics.Process.Start(start);
+                var error = process.StandardError.ReadToEndAsync();
+                string summary = process.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+                if (process.ExitCode != 0) throw new InvalidOperationException("Embedded textures: " + error.GetAwaiter().GetResult());
+                Debug.Log("[WebGL packs] Embedded textures " + summary.Trim());
+            }
+            finally { File.Delete(list); }
+        }
+
         internal static string DependencyKey()
         {
-            var key = new System.Text.StringBuilder();
+            var key = new System.Text.StringBuilder("tiles as png v4 - route GuyAttack to tower pack - base sheets as brotli, shared\n");
             foreach (var candidate in DiscoverCandidates())
                 key.AppendLine(candidate.AssetPath).AppendLine(candidate.Address).AppendLine(candidate.Pack)
                     .AppendLine(string.Join(",", candidate.LoadableTypes))
@@ -170,7 +279,7 @@ namespace AzureDreamsReimagined.Editor
                     if (mainType == null) continue;
 
                     string logicalPath = resourcePath.Substring(0, resourcePath.Length - extension.Length);
-                    string pack = IsTowerPackPath(resourcePath) ? TowerPack : BootSharedPack;
+                    string pack = PackFor(resourcePath);
                     string[] loadableTypes = FindLoadableTypes(assetPath, mainType);
                     candidates.Add(new Candidate
                     {
@@ -190,6 +299,7 @@ namespace AzureDreamsReimagined.Editor
 
             foreach (string assetPath in AdditionalResourceAssets)
             {
+                if (candidates.Any(candidate => candidate.AssetPath == assetPath)) continue;
                 var mainAsset = AssetDatabase.LoadMainAssetAtPath(assetPath);
                 if (!mainAsset) continue;
                 Type mainType = mainAsset.GetType();
@@ -258,10 +368,15 @@ namespace AzureDreamsReimagined.Editor
 
         private static bool IsBaseGameAsset(string path)
         {
-            string key = path.StartsWith(ResourceRoot, StringComparison.Ordinal) ? path[ResourceRoot.Length..] : path;
-            if (key.StartsWith("Reimagined/", StringComparison.Ordinal)) key = key[11..];
-            if (key.StartsWith("BaseGameData/", StringComparison.Ordinal) ||
-                key.StartsWith("BaseGameMedia/", StringComparison.Ordinal)) return true;
+            string fullKey = path.StartsWith(ResourceRoot, StringComparison.Ordinal) ? path[ResourceRoot.Length..] : path;
+            // Needed by the title screen even when the first film is skipped offline (StreamMediaTexture).
+            if (fullKey.StartsWith("BaseGameMedia/Title/WreathResting", StringComparison.Ordinal) ||
+                fullKey.StartsWith("BaseGameMedia/Title/Newborn", StringComparison.Ordinal)) return true;
+            // Deferred to boot_shared: only used after leaving the title screen.
+            if (fullKey.StartsWith("BaseGameData/", StringComparison.Ordinal) ||
+                fullKey.StartsWith("BaseGameMedia/", StringComparison.Ordinal) ||
+                fullKey.StartsWith("Reimagined/Tower/Entrance/", StringComparison.Ordinal)) return false;
+            string key = fullKey.StartsWith("Reimagined/", StringComparison.Ordinal) ? fullKey[11..] : fullKey;
             if (key.IndexOf("portrait", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 key.IndexOf("StatusSheet", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 key.IndexOf("KohStatusFaces", StringComparison.OrdinalIgnoreCase) >= 0) return false;
@@ -270,12 +385,6 @@ namespace AzureDreamsReimagined.Editor
                 key.StartsWith("Town/MonsterHut/AuraClassic.", StringComparison.Ordinal) ||
                 key.StartsWith("Town/Plants/RedFlowerAtlas.", StringComparison.Ordinal) ||
                 key.StartsWith("Town/Home/KohFurnitureWood.", StringComparison.Ordinal) ||
-                key.StartsWith("BaseGameData/", StringComparison.Ordinal) ||
-                key.StartsWith("Town/Residents/", StringComparison.Ordinal) ||
-                key.StartsWith("Town/Vegetation/", StringComparison.Ordinal) ||
-                key.StartsWith("Town/Critters/", StringComparison.Ordinal) ||
-                key.StartsWith("Town/Retail/Construction/Textures/page_12_clut_3238", StringComparison.Ordinal) ||
-                key.StartsWith("Town/Retail/Construction/Textures/page_44_clut_3239", StringComparison.Ordinal) ||
                 key.StartsWith("Tower/Entrance/", StringComparison.Ordinal) ||
                 key.StartsWith("Tower/Familiar_", StringComparison.Ordinal) ||
                 key.StartsWith("Tower/RetailHudFrames.", StringComparison.Ordinal) ||
@@ -311,11 +420,11 @@ namespace AzureDreamsReimagined.Editor
 
         private static AssetBundleBuild BuildDefinition(string packName, List<Candidate> candidates)
         {
-            var assets = candidates.Where(candidate => candidate.Pack == packName).ToArray();
+            var assets = candidates.Where(candidate => candidate.Pack == packName && candidate.SharedAddress == null).ToArray();
             return new AssetBundleBuild
             {
                 assetBundleName = packName,
-                assetNames = assets.Select(candidate => candidate.AssetPath).ToArray(),
+                assetNames = assets.Select(candidate => IsCopied(candidate) ? PngBytesPath(candidate) : candidate.AssetPath).ToArray(),
                 addressableNames = assets.Select(candidate => candidate.Address).ToArray()
             };
         }
@@ -333,12 +442,13 @@ namespace AzureDreamsReimagined.Editor
                     extension = candidate.Extension,
                     type = candidate.MainType.FullName,
                     loadableTypes = candidate.LoadableTypes,
-                    address = candidate.Address,
-                    pack = candidate.Pack
+                    address = candidate.SharedAddress ?? candidate.Address,
+                    pack = candidate.Pack,
+                    png = IsPackedAsPng(candidate)
                 });
             }
 
-            foreach (string packName in new[] { BootSharedPack, TowerPack })
+            foreach (string packName in AllPacks)
             {
                 string[] dependencies = builtManifest.GetAllDependencies(packName);
                 Array.Sort(dependencies, StringComparer.Ordinal);
@@ -347,7 +457,7 @@ namespace AzureDreamsReimagined.Editor
                     name = packName,
                     hash = builtManifest.GetAssetBundleHash(packName).ToString(),
                     dependencies = dependencies,
-                    assetCount = candidates.Count(candidate => candidate.Pack == packName)
+                    assetCount = candidates.Count(candidate => candidate.Pack == packName && candidate.SharedAddress == null)
                 });
             }
 

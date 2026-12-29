@@ -18,6 +18,14 @@ namespace AzureDreamsReimagined
             return true;
         }
 
+        /// <summary>"Resisted" over a monster that does not let itself be lifted (owner, 2026-12-29).</summary>
+        private bool ResistTowerLift(AzureDreams.Core.ActorRecord actor)
+        {
+            if (!FailTowerLift()) return false;
+            GuardFeedback(actor, false);
+            return true;
+        }
+
         private void FailTownLift()
         {
             if (_area != Area.Town || !_player || _townJumpHeight > 0f || _ridingAuraBike || TownLiftAttemptActive) return;

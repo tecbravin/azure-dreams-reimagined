@@ -59,7 +59,7 @@ namespace AzureDreamsReimagined
         private static float StickScrollDistance(float axis, float seconds) =>
             Mathf.Sign(axis) * Mathf.InverseLerp(.22f, 1f, Mathf.Abs(axis)) * 480f * Mathf.Min(.05f, seconds);
 
-        private bool WheelNavigatesMenu => !_settingsOpen && _inputRoute == InputRoute.Menu;
+        private bool WheelNavigatesMenu => (!_settingsOpen || _languageListOpen) && _inputRoute == InputRoute.Menu;
 
         /// <summary>Menus that are really open (not just an animation frame): used by the mouse click confirm.</summary>
         private bool ListMenuOpen =>

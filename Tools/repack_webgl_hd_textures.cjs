@@ -10,7 +10,11 @@ const compress = promisify(zlib.brotliCompress);
 const decompress = promisify(zlib.brotliDecompress);
 const marker = Buffer.from('ADBR');
 const deltaMarker = Buffer.from('ADDX');
-const options = { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } };
+// Release packs with the smallest Brotli (about 11% less to download, same pixels, same decoder): minutes the first time,
+// then cached per texture. Quick keeps level 5. Each level has its own cache entries.
+const quality = process.env.AZURE_WEB_HD_QUALITY === '11' ? 11 : 5;
+const jobs = quality > 5 ? 8 : 3; // UV_THREADPOOL_SIZE is raised with it
+const options = { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: quality } };
 
 const crypto = require('node:crypto');
 const hash = (...parts) => parts.reduce((h, p) => h.update(p), crypto.createHash('sha256')).digest();
@@ -20,7 +24,7 @@ let version, hits = 0;
 // One replaceable entry per logical name. The checksum covers the key and size flag too.
 async function cached(name, key, build) {
     if (!cache) return build();
-    const file = path.join(cache, hash(name).toString('hex'));
+    const file = path.join(cache, hash(quality > 5 && !name.startsWith('check:') ? 'q11:' + name : name).toString('hex'));
     try {
         const data = await fs.readFile(file);
         if (data.length >= 65 && data.subarray(32, 64).equals(key) &&
@@ -206,8 +210,9 @@ function groupTextures(source, output, entries, plan) {
         let bytes;
         try { bytes = io.readFileSync(input); }
         catch (e) {
-            if (e.code === 'ENOENT' && io.existsSync(path.join(__dirname,
-                '../Assets/AzureDreams/Resources/BaseGameData', name + '.bytes'))) continue;
+            const baseDataDir = process.env.AZURE_WEB_BASE_DATA_DIR ||
+                path.join(__dirname, '../Assets/AzureDreams/Resources/BaseGameData');
+            if (e.code === 'ENOENT' && io.existsSync(path.join(baseDataDir, name + '.bytes'))) continue;
             throw e;
         }
         const digest = hash(bytes).toString('base64');
@@ -358,7 +363,7 @@ async function main(output, decoderPath, manifestPath) {
             else if (input || !result.packed.equals(original)) await writeChanged(file, result.packed);
         }
     }
-    await Promise.all([convert(), convert(), convert()]);
+    await Promise.all(Array.from({ length: jobs }, convert));
     const families = await atlasFamilies(blobs, output, entries, reduced);
     const rows = aliasRows.filter(line => !line.includes('\t@size\t'));
     for (const name of [...reduced].sort()) rows.push(name + '\t@size\t512');
@@ -368,7 +373,7 @@ async function main(output, decoderPath, manifestPath) {
     async function convertFamilies() {
         while (cursor < families.length) await packAtlasFamily(families[cursor++], stats);
     }
-    await Promise.all([convertFamilies(), convertFamilies(), convertFamilies()]);
+    await Promise.all(Array.from({ length: jobs }, convertFamilies));
     if (direct) {
         const pending = pages.keys();
         async function flush() {

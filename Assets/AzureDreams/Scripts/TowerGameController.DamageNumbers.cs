@@ -14,7 +14,9 @@ namespace AzureDreamsReimagined
         private sealed class DamageNumber
         {
             internal Vector3 Head, Feet;
+            internal Vector2 ScreenAnchor;
             internal float Started, Side;
+            internal int Lane, Affinity;
             internal GUIContent Label;
             internal Color Color = new(1f, .12f, .12f);
             internal float Scale = 1f;
@@ -23,12 +25,12 @@ namespace AzureDreamsReimagined
         private readonly List<SpriteRenderer> _damageNumberSprites = new();
         private GUIStyle _damageNumberStyle;
 
-        private void ShowDamageNumber(GameObject unit, int damage, bool critical = false)
+        private void ShowDamageNumber(GameObject unit, int damage, bool critical = false, int affinity = 0)
         {
             if (damage <= 0) return;
             // The original pops the same red number for a critical; Reimagined makes it larger and golden.
             bool loud = critical && AssetMode.IsReimagined;
-            ShowCombatPopup(unit, damage.ToString(), loud ? new Color(1f, .82f, .2f) : new Color(1f, .12f, .12f), loud ? 1.45f : 1f);
+            ShowCombatPopup(unit, damage.ToString(), loud ? new Color(1f, .82f, .2f) : new Color(1f, .12f, .12f), loud ? 1.45f : 1f, 0f, affinity);
         }
 
         private void ShowItemRecovery(AzureDreams.Core.ActorRecord target, int hp, int mp)
@@ -42,7 +44,7 @@ namespace AzureDreamsReimagined
         }
 
         /// <summary>Text popup over a unit with the damage-number motion (numbers, the original "MISS!!").</summary>
-        private void ShowCombatPopup(GameObject unit, string text, Color color, float scale, float horizontalOffset = 0f)
+        private void ShowCombatPopup(GameObject unit, string text, Color color, float scale, float horizontalOffset = 0f, int affinity = 0)
         {
             if (!unit || !_gameCamera) return;
             var feet = unit.transform.position - Vector3.up * TownActorFootOffset;
@@ -69,15 +71,59 @@ namespace AzureDreamsReimagined
             if (float.IsNegativeInfinity(highest)) highest = _gameCamera.WorldToScreenPoint(head).y;
             head = _gameCamera.ScreenToWorldPoint(new Vector3(projectedFeet.x, highest + 5f, projectedFeet.z));
             head = Vector3.Lerp(feet, head, .6f);
-            int simultaneous = 0;
-            foreach (var number in _damageNumbers)
-                if (Time.unscaledTime - number.Started < DamageNumberSeconds &&
-                    (number.Feet - feet).sqrMagnitude < .1f) simultaneous++;
+            // Reserve a stable screen-space lane when another live number is close.
+            // Keeping this lane through flight, rest and fade prevents the labels
+            // from collapsing back into one another after their bounce finishes.
+            var screenAnchor = new Vector2(projectedFeet.x, projectedFeet.y);
+            float laneNearX = Mathf.Max(40f, Screen.height * .09f);
+            float laneNearY = Mathf.Max(30f, Screen.height * .055f);
+            int lane = 0;
+            for (int radius = 0; radius <= _damageNumbers.Count; radius++)
+            {
+                bool used = false;
+                int positive = radius;
+                int negative = -radius;
+                foreach (var number in _damageNumbers)
+                {
+                    if (Time.unscaledTime - number.Started >= DamageNumberSeconds ||
+                        Mathf.Abs(number.ScreenAnchor.x - screenAnchor.x) > laneNearX ||
+                        Mathf.Abs(number.ScreenAnchor.y - screenAnchor.y) > laneNearY) continue;
+                    if (number.Lane == positive)
+                    {
+                        used = true;
+                        break;
+                    }
+                }
+                if (!used)
+                {
+                    lane = positive;
+                    break;
+                }
+                if (radius == 0) continue;
+                used = false;
+                foreach (var number in _damageNumbers)
+                {
+                    if (Time.unscaledTime - number.Started >= DamageNumberSeconds ||
+                        Mathf.Abs(number.ScreenAnchor.x - screenAnchor.x) > laneNearX ||
+                        Mathf.Abs(number.ScreenAnchor.y - screenAnchor.y) > laneNearY) continue;
+                    if (number.Lane == negative)
+                    {
+                        used = true;
+                        break;
+                    }
+                }
+                if (!used)
+                {
+                    lane = negative;
+                    break;
+                }
+            }
             var offset = _gameCamera.transform.right * horizontalOffset;
             _damageNumbers.Add(new DamageNumber
             {
-                Head = head + offset, Feet = feet + offset, Started = Time.unscaledTime,
-                Side = simultaneous == 0 ? 0f : (simultaneous % 2 == 0 ? -1f : 1f) * .25f,
+                Head = head + offset, Feet = feet + offset, ScreenAnchor = screenAnchor,
+                Started = Time.unscaledTime, Lane = lane, Affinity = Mathf.Clamp(affinity, -1, 1),
+                Side = lane == 0 ? 0f : (lane > 0 ? 1f : -1f) * .25f,
                 Label = new GUIContent(text), Color = color, Scale = scale
             });
         }
@@ -113,7 +159,7 @@ namespace AzureDreamsReimagined
             // Do not inherit the window label's background or draw a black outline.
             _damageNumberStyle ??= new GUIStyle
             {
-                font = Resources.Load<Font>(WindowDesignSystem.FontResource),
+                font = GameLanguage.LoadFace("Regular"),
                 fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter,
                 wordWrap = false, richText = false, clipping = TextClipping.Overflow,
                 padding = new RectOffset(2, 2, 2, 2)
@@ -137,12 +183,38 @@ namespace AzureDreamsReimagined
                 _damageNumberStyle.fontSize = Mathf.RoundToInt(baseFontSize * number.Scale);
                 var size = _damageNumberStyle.CalcSize(number.Label);
                 // Whole screen pixels: a fractional origin puts every glyph between two pixels.
-                var rect = new Rect(Mathf.Round(screen.x - size.x * .5f), Mathf.Round(Screen.height - screen.y - size.y * .5f), size.x, size.y);
+                float laneSpacing = baseFontSize * 4.25f;
+                var rect = new Rect(Mathf.Round(screen.x - size.x * .5f + number.Lane * laneSpacing), Mathf.Round(Screen.height - screen.y - size.y * .5f), size.x, size.y);
                 _damageNumberStyle.normal.textColor = new Color(number.Color.r, number.Color.g, number.Color.b, alpha);
+                if (number.Affinity != 0) DrawAffinityChevron(rect, number.Affinity, alpha, _damageNumberStyle.fontSize);
                 CrispLabel(rect, number.Label, _damageNumberStyle);
             }
             if (_area == Area.Tower) DrawLevelUpPopups();
             GUI.color = previousColor;
+        }
+
+        private static void DrawAffinityChevron(Rect labelRect, int affinity, float alpha, int fontSize)
+        {
+            float halfWidth = Mathf.Max(4f, fontSize * .28f);
+            float halfHeight = halfWidth * .62f;
+            float thickness = Mathf.Max(2f, fontSize * .085f);
+            float segmentLength = Mathf.Sqrt(halfWidth * halfWidth + halfHeight * halfHeight);
+            var center = new Vector2(labelRect.x - halfWidth - 5f, labelRect.center.y);
+            bool rising = affinity > 0;
+            float yOffset = rising ? halfHeight * .5f : -halfHeight * .5f;
+            Color oldColor = GUI.color;
+            GUI.color = rising ? new Color(1f, .78f, .12f, alpha) : new Color(.22f, .58f, 1f, alpha);
+            DrawChevronSegment(center + new Vector2(-halfWidth * .5f, yOffset), segmentLength, thickness, rising ? -34f : 34f);
+            DrawChevronSegment(center + new Vector2(halfWidth * .5f, yOffset), segmentLength, thickness, rising ? 34f : -34f);
+            GUI.color = oldColor;
+        }
+
+        private static void DrawChevronSegment(Vector2 center, float length, float thickness, float angle)
+        {
+            Matrix4x4 oldMatrix = GUI.matrix;
+            GUIUtility.RotateAroundPivot(angle, center);
+            GUI.DrawTexture(new Rect(center.x - length * .5f, center.y - thickness * .5f, length, thickness), Texture2D.whiteTexture);
+            GUI.matrix = oldMatrix;
         }
     }
 }

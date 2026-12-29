@@ -28,6 +28,9 @@ namespace AzureDreamsReimagined
             if (pressed) DrawHudFill(new Rect(rect.x + 2f, rect.y + 2f, Mathf.Max(0f, rect.width - 4f), 2f), new Color(0f, 0f, 0f, .55f));
         }
 
+        /// <summary>A trade that went through and one that was refused must not sound alike.</summary>
+        private void PlayTradeSound(bool accepted) => PlayRetailSound(accepted ? RetailSfx.CoinPickup : RetailSfx.LiftFail);
+
         private void ReportNoAppropriateEquipment()
         {
             _message = T("No appropriate equipment.", "Nenhum equipamento apropriado.");

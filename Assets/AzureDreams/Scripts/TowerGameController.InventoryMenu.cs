@@ -7,8 +7,8 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
-        private enum InventoryMenu { Closed, Main, Ground, Commands, Direction }
-        private enum ManualOrder { Attack, Magic, Assist, Move, Wait, Species, Scout, Learned }
+        private enum InventoryMenu { Closed, Main, Ground, Commands, Direction, Messages }
+        private enum ManualOrder { Attack, Magic, Assist, Move, Wait, Species, Scout, Learned, RevertForm, SecondarySpecies }
         private InventoryMenu _inventoryMenu;
         private int _inventoryMenuRow, _commandCollar;
         private Vector2Int _commandDirection;
@@ -20,8 +20,8 @@ namespace AzureDreamsReimagined
         {
             _redOrderDraft = null;
             _inventoryMenu = InventoryMenu.Main;
-            _inventoryMenuRow = 0;
             _inventoryActorSlot = 0;
+            _inventoryMenuRow = FirstEnabledMainMenuRow();
         }
 
         private void OpenInventoryItems()
@@ -71,7 +71,9 @@ namespace AzureDreamsReimagined
         private void OpenManualOrderList(int collar)
         {
             _commandCollar = collar;
-            FillFamiliarSpellList(InventoryCollarActor(collar), _commandSpells);
+            var actor = InventoryCollarActor(collar);
+            FillFamiliarSpellList(actor, _commandSpells);
+            RebuildCommandBaseOrders(actor);
             _selectedCommandSpell = 0;
             _inventoryMenu = InventoryMenu.Commands;
             _inventoryMenuRow = 0;
@@ -111,7 +113,7 @@ namespace AzureDreamsReimagined
                 if (characterDelta != 0)
                 {
                     CycleInventoryActor(characterDelta);
-                    _inventoryMenuRow = 0;
+                    _inventoryMenuRow = FirstEnabledMainMenuRow();
                     return true;
                 }
             }
@@ -131,6 +133,11 @@ namespace AzureDreamsReimagined
                 return true;
             }
             int vertical = MenuDirectionPressed(1) ? -1 : MenuDirectionPressed(2) ? 1 : 0;
+            if (_inventoryMenu == InventoryMenu.Messages)
+            {
+                HandleFloorMessageHistoryInput(vertical);
+                return true;
+            }
             if (RootFamiliar is { } selected && _familiarOrderPicker != FamiliarOrderPicker.None)
             {
                 int horizontal = MenuDirectionPressed(3) ? -1 : MenuDirectionPressed(4) ? 1 : 0;
@@ -141,9 +148,8 @@ namespace AzureDreamsReimagined
             if (count > 0)
             {
                 int previousRow = _inventoryMenuRow;
-                _inventoryMenuRow = RootFamiliar is { } rootActor
-                    ? NextFamiliarMenuRow(_inventoryMenuRow, vertical, count, TrollCanUnequip(rootActor) ? 3 : 2,
-                        FamiliarFusionAvailable)
+                _inventoryMenuRow = _inventoryMenu == InventoryMenu.Main
+                    ? NextMainMenuRow(_inventoryMenuRow, vertical, count)
                     : Mathf.Clamp(_inventoryMenuRow + vertical, 0, count - 1);
                 if (_inventoryMenuRow != previousRow) PlayRetailSound(RetailSfx.Cursor);
                 if (_interact?.WasPressedThisFrame() == true) SelectInventoryMenuRow(_inventoryMenuRow);
@@ -170,12 +176,12 @@ namespace AzureDreamsReimagined
                 InventoryMenu.Main => InventoryMenu.Closed,
                 _ => InventoryMenu.Main
             };
-            _inventoryMenuRow = 0;
+            _inventoryMenuRow = _inventoryMenu == InventoryMenu.Main ? FirstEnabledMainMenuRow() : 0;
         }
 
         private int InventoryMenuRowCount() => _inventoryMenu switch
         {
-            InventoryMenu.Main => RootFamiliar != null ? (TrollCanUnequip(RootFamiliar) ? 5 : 4) : 3,
+            InventoryMenu.Main => RootFamiliar != null ? (TrollCanUnequip(RootFamiliar) ? 5 : 4) : (_area == Area.Tower ? 4 : 3),
             InventoryMenu.Commands => SpellCommandCount,
             InventoryMenu.Ground => CanRearmUnderKoh ? 1 : 0,
             _ => 0
@@ -183,6 +189,7 @@ namespace AzureDreamsReimagined
 
         private void SelectInventoryMenuRow(int row)
         {
+            if (_inventoryMenu == InventoryMenu.Main && !IsMainMenuRowEnabled(row)) return;
             switch (_inventoryMenu)
             {
                 case InventoryMenu.Main when RootFamiliar is { } selected:
@@ -203,7 +210,7 @@ namespace AzureDreamsReimagined
                     if (IsFamiliarLost(selected)) return;
                     if (row == 1)
                     {
-                        _familiarAiCursor = OrdersFor(selected).Ai;
+                        _familiarAiCursor = FirstSelectableAi(selected, OrdersFor(selected).Ai);
                         _familiarOrderPicker = FamiliarOrderPicker.Ai;
                     }
                     else if (row == 3)
@@ -217,6 +224,11 @@ namespace AzureDreamsReimagined
                     else if (row == 1)
                     {
                         BeginManualOrders();
+                        return;
+                    }
+                    else if (row == 3)
+                    {
+                        OpenFloorMessageHistory();
                         return;
                     }
                     else if (_area == Area.Tower && TryOpenElevatorFromGround())
@@ -287,6 +299,9 @@ namespace AzureDreamsReimagined
             if (_selectedManualOrder == ManualOrder.Species &&
                 (!HasSpeciesCommand(actor) || (IsDirectionalSpecies(actor) &&
                     !CanAimSpecies(actor, from, _commandDirection)))) { PlayRetailSound(RetailSfx.LiftFail); return; }
+            if (_selectedManualOrder == ManualOrder.SecondarySpecies &&
+                (EffectiveSpecies(actor) != (byte)MonsterSpecies.CAPRAN ||
+                 TouchedEnemy(actor, from, _commandDirection).Actor == null)) { PlayRetailSound(RetailSfx.LiftFail); return; }
             if (_selectedManualOrder == ManualOrder.Learned && !CanUseLearnedSkill(actor, from)) { PlayRetailSound(RetailSfx.LiftFail); return; }
             if (_selectedManualOrder == ManualOrder.Move &&
                 !CanMoveCommandedFamiliar(actor, from, _commandDirection, _playerCell, null, DraftRedDestination)) { PlayRetailSound(RetailSfx.LiftFail); return; }
@@ -322,8 +337,8 @@ namespace AzureDreamsReimagined
             CanTowerStep(from, step) &&
             FamiliarOrderCellOpen(actor, from + step, kohDestination, reserved, otherDestination, avoidTraps: false);
 
-        private static bool ManualOrderNeedsDirection(ActorRecord actor, ManualOrder order) =>
-            order is ManualOrder.Attack or ManualOrder.Magic or ManualOrder.Move ||
+        private bool ManualOrderNeedsDirection(ActorRecord actor, ManualOrder order) =>
+            order is ManualOrder.Attack or ManualOrder.Magic or ManualOrder.Move or ManualOrder.SecondarySpecies ||
             (order == ManualOrder.Species && IsDirectionalSpecies(actor));
 
         private string ManualOrderLabel(ManualOrder order) => order switch
@@ -332,10 +347,17 @@ namespace AzureDreamsReimagined
             ManualOrder.Magic => T("Use magic", "Usar magia"),
             ManualOrder.Assist => "Mix Magic",
             ManualOrder.Move => T("Move", "Andar"),
-            ManualOrder.Species when InventoryCollarActor(_commandCollar) is { } actor => SpeciesCommandLabel(actor),
-            ManualOrder.Scout => T("Scout (16 MP)", "Explorar (16 MP)"),
-            ManualOrder.Learned when InventoryCollarActor(_commandCollar) is { } skilled => LearnedSkillLabel(skilled),
-            _ => T("Wait", "Esperar")
+            ManualOrder.Species when InventoryCollarActor(_commandCollar) is { } actor =>
+                $"{SpeciesCommandLabel(actor)} {MpCostTag(actor, SpeciesCommandMp(actor) * 256)}",
+            ManualOrder.SecondarySpecies =>
+                $"{T("Bloodsucking", "Sugar sangue")} {MpCostTag(InventoryCollarActor(_commandCollar), BloodsuckingMp * 256)}",
+            ManualOrder.Scout =>
+                $"{T("Scout", "Explorar")} {MpCostTag(InventoryCollarActor(_commandCollar), 16 * 256)}",
+            ManualOrder.Learned when InventoryCollarActor(_commandCollar) is { } skilled =>
+                $"{LearnedSkillLabel(skilled)} {MpCostTag(skilled, LearnedSkillMp(skilled) * 256)}",
+            ManualOrder.RevertForm =>
+                $"{T("Revert Form", "Forma Original")} {MpCostTag(InventoryCollarActor(_commandCollar), 0)}",
+            _ => T("Wait 1 turn", "Esperar 1 turno")
         };
 
         private string CommandFamiliarLabel() => _commandCollar == 1
@@ -348,6 +370,11 @@ namespace AzureDreamsReimagined
             if (_inventoryMenu == InventoryMenu.Direction)
             {
                 DrawManualDirection(width, height);
+                return true;
+            }
+            if (_inventoryMenu == InventoryMenu.Messages)
+            {
+                DrawFloorMessageHistory(width, height);
                 return true;
             }
             _familiarMenuHeight = height;
@@ -391,40 +418,41 @@ namespace AzureDreamsReimagined
             if (count == 0)
                 DrawInventoryText(new Rect(panel.x + 8f, panel.y + 8f, panel.width - 16f, 46f),
                     T("Nothing to use here.", "Não há nada para usar aqui."), _messageStyle);
+            string selectedCommandEffect = null;
             for (int row = 0; row < count; row++)
             {
                 string label = _inventoryMenu switch
                 {
                     InventoryMenu.Main when RootFamiliar != null => FamiliarRootActionLabel(row),
-                    InventoryMenu.Main => row == 0 ? T("Items", "Itens") : row == 1 ? T("Command", "Comandar") : T("Ground", "Chão"),
+                    InventoryMenu.Main => row == 0 ? T("Items", "Itens") : row == 1 ? T("Command", "Comandar") : row == 2 ? T("Ground", "Chão") : T("Messages", "Mensagens"),
                     InventoryMenu.Commands => SpellCommandLabel(CommandOrderAt(row), CommandSpellAt(row)),
                     _ => T("Rearm", "Reativar")
                 };
                 var button = new Rect(panel.x + 8f, panel.y + 8f + headerHeight + row * 30f, panel.width - 16f, 27f);
                 bool enabled = GUI.enabled;
                 var color = GUI.color;
-                var rootFamiliar = RootFamiliar;
-                if (_inventoryMenu == InventoryMenu.Main &&
-                    row == (rootFamiliar == null || TrollCanUnequip(rootFamiliar) ? 1 : 0))
-                    GUI.enabled = enabled && FirstCommandCollar != 0;
-                else if (rootFamiliar is { } familiarActor)
-                    GUI.enabled = enabled && !IsFamiliarLost(familiarActor) &&
-                        (row != (TrollCanUnequip(familiarActor) ? 3 : 2) ||
-                        FamiliarFusionAvailable);
+                if (_inventoryMenu == InventoryMenu.Main)
+                    GUI.enabled = enabled && IsMainMenuRowEnabled(row);
                 if (_inventoryMenu == InventoryMenu.Commands && CommandOrderAt(row) is ManualOrder.Magic or ManualOrder.Assist)
                     GUI.enabled = enabled && CommandSpellAt(row) != 0 &&
                         (CommandOrderAt(row) != ManualOrder.Assist || MixtureFor(CommandSpellAt(row)).Type != Mixture.None);
                 if (!GUI.enabled) GUI.color = color * new Color(1f, 1f, 1f, 0.48f);
-                if (_inventoryMenu == InventoryMenu.Commands && CommandSpellAt(row) > 0 && EffectHovered(button))
+                if (_inventoryMenu == InventoryMenu.Commands)
                 {
-                    int spellId = CommandSpellAt(row);
-                    _hoverEffect = CommandOrderAt(row) == ManualOrder.Assist ? MixEffect(spellId) : SpellEffect(spellId);
+                    string effect = CommandDescription(CommandOrderAt(row), CommandSpellAt(row), InventoryCollarActor(_commandCollar));
+                    if (!string.IsNullOrEmpty(effect))
+                    {
+                        if (EffectHovered(button)) _hoverEffect = effect;
+                        if (row == _inventoryMenuRow) selectedCommandEffect = effect;
+                    }
                 }
                 bool clicked = DrawInventoryButton(button, label, GUI.enabled && row == _inventoryMenuRow);
                 GUI.enabled = enabled;
                 GUI.color = color;
                 if (clicked) { SelectInventoryMenuRow(row); break; }
             }
+            if (_inventoryMenu == InventoryMenu.Commands && _hoverEffect == null && selectedCommandEffect != null)
+                _hoverEffect = selectedCommandEffect;
             return true;
         }
 
@@ -477,9 +505,16 @@ namespace AzureDreamsReimagined
                 return CanMoveCommandedFamiliar(actor, from, direction, kohDestination, reserved, otherDestination)
                     ? (direction, -1) : wait;
             if (IsFrog(actor)) return wait;
+            if (order == ManualOrder.RevertForm)
+            {
+                if (!RevertManoevaCopy(actor))
+                    AddSpeciesMessage(T("There is nothing to revert.", "Não há nada para desfazer."));
+                return wait;
+            }
             if (order == ManualOrder.Scout)
             {
-                if (actor.Species != (byte)MonsterSpecies.U_BOAT || IsSubmerged(actor)) return wait;
+                if (EffectiveSpecies(actor) != (byte)MonsterSpecies.U_BOAT) return wait;
+                if (IsSubmerged(actor)) Surface(actor, from);
                 if (!TryScoutTowerFloor(actor, view, direction))
                     AddSpeciesMessage(T("Not enough MP to scout.", "MP insuficiente para explorar."));
                 return wait;
@@ -490,19 +525,27 @@ namespace AzureDreamsReimagined
                     AddSpeciesMessage(T("The familiar could not use that ability.", "O familiar não conseguiu usar a habilidade."));
                 return wait;
             }
+            if (order == ManualOrder.SecondarySpecies)
+            {
+                if (EffectiveSpecies(actor) != (byte)MonsterSpecies.CAPRAN ||
+                    !QueueBloodsucking(actor, view, from, direction, TouchedEnemy(actor, from, direction)))
+                    AddSpeciesMessage(T("The familiar could not use that ability.", "O familiar não conseguiu usar a habilidade."));
+                return wait;
+            }
             if (order == ManualOrder.Species)
             {
-                if (actor.Species == (byte)MonsterSpecies.U_BOAT)
+                int species = EffectiveSpecies(actor);
+                if (species == (byte)MonsterSpecies.U_BOAT)
                 {
                     if (IsSubmerged(actor)) Surface(actor, from);
                     else Dive(actor, view, from);
                 }
-                else if (actor.Species == (byte)MonsterSpecies.MANOEVA)
+                else if (species == (byte)MonsterSpecies.MANOEVA)
                 {
-                    if (!RevertManoevaDisguise(actor))
-                        AddSpeciesMessage(T("There is nothing to revert.", "Não há nada para desfazer."));
+                    if (!QueueManoevaCopy(actor, view, from, direction))
+                        AddSpeciesMessage(T("The familiar could not copy that target.", "O familiar não conseguiu copiar esse alvo."));
                 }
-                else if (actor.Species == (byte)MonsterSpecies.VOLCANO)
+                else if (species == (byte)MonsterSpecies.VOLCANO)
                 {
                     if (!TryQueueSpeciesObstacle(actor, view, from, direction))
                         AddSpeciesMessage(T("The familiar could not place the obstacle.", "O familiar não conseguiu criar o obstáculo."));
@@ -517,8 +560,10 @@ namespace AzureDreamsReimagined
             }
             if (order == ManualOrder.Attack)
             {
-                int enemy = FamiliarHasSight(from, from + direction) ? CreatureAt(from + direction) : -1;
+                var targetCell = from + direction;
+                int enemy = FamiliarHasSight(from, targetCell) ? CreatureAt(targetCell) : -1;
                 if (enemy >= 0) return (Vector2Int.zero, enemy);
+                if (CanActorCutPlant(actor, from, targetCell)) _plantToCut = targetCell;
                 if (SpendMonsterMp(actor, 256)) QueueMonsterSpriteAction(view, direction, targetHeight: 0);
                 return wait;
             }
@@ -538,7 +583,7 @@ namespace AzureDreamsReimagined
             int family = SpellFamily(spell);
             var end = from;
             ActorRecord target = null;
-            if (IsBoostSpell(spell)) target = actor;
+            if (IsBoostSpell(spell) || IsAreaOrb(spell)) target = actor;
             else if (family == 15) target = _playerActor;
             else if (family is 5 or 6) target = WardRecipient(actor, from, direction, out end);
             else
@@ -563,7 +608,8 @@ namespace AzureDreamsReimagined
             bool reflected = target != null && target != actor && (DirectSpellPower(spell) > 0 || DirectSpellStatus(spell) != 0 || family == 13) &&
                 ReflectMonsterSpell(target, element);
             var destination = reflected ? from : end;
-            QueueSpellCue(spell, element, from, destination, reflected ? end : null);
+            if (IsAreaOrb(spell)) QueueAreaOrbCues(spell, actor, from);
+            else QueueSpellCue(spell, element, from, destination, reflected ? end : null);
             int level = FamiliarSpellLevel(actor, spell);
             _spellImpactAction += () => ResolveCrystalBall(spell, element, actor, reflected ? actor : target, from, destination, direction,
                 family == 7 && end != from && target == null ? end : from, level);

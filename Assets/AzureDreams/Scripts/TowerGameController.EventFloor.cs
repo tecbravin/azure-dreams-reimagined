@@ -344,9 +344,9 @@ namespace AzureDreamsReimagined
         private void AdvanceVisitorDialogue()
         {
             if (_uBoatChaseBusy) return;
-            if ((Time.unscaledTime - _dialogueStarted) * 42f < _dialogueLine.Length)
+            if (IsDialogueStillTyping(_dialogueLine, _dialogueStarted))
             {
-                _dialogueStarted = Time.unscaledTime - (_dialogueLine.Length + 1) / 42f;
+                RevealFullDialogue(_dialogueLine);
                 return;
             }
             if (++_visitorLine < CurrentVisitorScript.Length)
@@ -517,6 +517,7 @@ namespace AzureDreamsReimagined
                 TownSaveVariables.SetBool(GhoshDuelWon, true);
             }
             TownSaveVariables.Save();
+            TriggerMusicDuck(1.4f);
             PlayRetailSound(RetailSfx.MonsterDefeat);
             BeginGhoshDuelDialogue(VisitorStage.DuelResult, GhoshDuelVictoryScript);
         }

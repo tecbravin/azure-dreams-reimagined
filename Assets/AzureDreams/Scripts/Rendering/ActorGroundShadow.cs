@@ -33,6 +33,7 @@ namespace AzureDreamsReimagined.Rendering
         /// (looking along +Z) it falls back and to the right of the actor, never in front of it.
         /// </summary>
         public static readonly Vector3 LightCast = new Vector3(0.78f, 0f, 0.62f).normalized;
+        private static readonly Quaternion FlatRotation = Quaternion.LookRotation(Vector3.down, LightCast);
 
         private const float ClassicStrength = 0.5f;
         private const float ContactStrength = 0.38f;
@@ -95,25 +96,27 @@ namespace AzureDreamsReimagined.Rendering
 
         private void LateUpdate()
         {
-            if (ContactOverride) { SetVisible(false, false); return; }
-            if (!ActorVisualBudget.IsVisible(new Bounds(transform.position, Vector3.one * 6f)))
+            bool reimagined = AssetMode.IsReimagined;
+            if (ContactOverride || (!reimagined && !(ClassicShadowsAllowed?.Invoke() ?? true)))
+            { SetVisible(false, false); return; }
+            var root = transform.position;
+            if (!ActorVisualBudget.IsVisible(new Bounds(root, Vector3.one * 6f)))
             { SetVisible(false, false); return; }
             if (--_rescan <= 0 || !SourceVisible) FindSource();
-            bool reimagined = AssetMode.IsReimagined;
-            if (!SourceVisible || (_depth && _depth.OnFacade) || (!reimagined && !(ClassicShadowsAllowed?.Invoke() ?? true)))
+            if (!_source || (_depth && _depth.OnFacade))
             {
                 SetVisible(false, false);
                 return;
             }
-            EnsureObjects();
-
-            var root = transform.position;
+            if (!_blob) EnsureBlob();
             // Feet: a SpriteRenderer's pivot (the Koh/resident banks put it on the lowest foot pixel; the
             // frame's bounding box also holds the transparent margin under the feet). A mesh quad has its
             // feet on the bottom edge.
             // Sprites with a centred pivot (some monster sheets) use the bottom of the frame instead.
-            bool footPivot = _sprite && (SoftContactOnly || _sprite.sprite.pivot.y <= _sprite.sprite.rect.height * 0.3f);
-            float feet = footPivot ? _sprite.transform.position.y : _source.bounds.min.y;
+            var bounds = _source.bounds;
+            var frame = _sprite ? _sprite.sprite : null;
+            bool footPivot = frame && (SoftContactOnly || frame.pivot.y <= frame.rect.height * 0.3f);
+            float feet = footPivot ? _sprite.transform.position.y : bounds.min.y;
             // Ground: the terrain under the actor (works for both spawn conventions: Koh/familiars stand
             // 0.55 above their root, residents have the root on the ground, and it stays on the floor while
             // jumping). Only when the terrain is clearly above the actor (walking under a bridge) the feet win.
@@ -130,11 +133,11 @@ namespace AzureDreamsReimagined.Rendering
             float elevation = Mathf.Max(0f, feet - ground);
             float rise = Mathf.Clamp01(1f - elevation * 0.5f); // retail: (dz * 32 + 4096) / 4096
             float fade = _sprite ? _sprite.color.a : 1f;
-            float width = Mathf.Clamp(_source.bounds.size.x, 0.4f, 1.6f);
+            float width = Mathf.Clamp(bounds.size.x, 0.4f, 1.6f);
             var floor = new Vector3(root.x, ground + 0.015f, root.z);
             // Fixed light: nothing depends on the camera. Blobs are world-space circles; the camera pitch
             // already draws them as the flat retail ellipse on screen.
-            var flat = Quaternion.LookRotation(Vector3.down, LightCast);
+            var flat = FlatRotation;
 
             if (!reimagined)
             {
@@ -191,10 +194,13 @@ namespace AzureDreamsReimagined.Rendering
                 SetBlobColor(new Color(0f, 0f, 0f, ContactStrength * fade * rise));
             }
 
-            bool seated = _depth && _depth.IsSeated;
-            bool silhouette = _sprite && !seated && !SoftContactOnly && SupportsSilhouette(_sprite);
+            // Mobile keeps Koh's cast shadow. Other actors retain the animated foot contact,
+            // including the wide ellipse for long bodies, without drawing a second atlas sprite.
+            bool silhouette = _sprite && !SoftContactOnly && (_kohContact || !MobileProfile.Active)
+                && !(_depth && _depth.IsSeated) && SupportsSilhouette(_sprite);
             if (silhouette)
             {
+                if (!_silhouette) EnsureSilhouette();
                 var scale = _sprite.transform.lossyScale;
                 float sx = Mathf.Abs(scale.x), sy = Mathf.Abs(scale.y) * SilhouetteLength;
                 // The sprite pivot is on the feet, so the flat copy is anchored at the same point.
@@ -214,7 +220,7 @@ namespace AzureDreamsReimagined.Rendering
                     _silhouette.transform.localScale = silScale;
                     _silPos = silPos; _silScale = silScale;
                 }
-                if (_silhouette.sprite != _sprite.sprite) _silhouette.sprite = _sprite.sprite;
+                if (_silhouette.sprite != frame) _silhouette.sprite = frame;
                 bool flipX = _sprite.flipX ^ (scale.x < 0f);
                 if (_silhouette.flipX != flipX) _silhouette.flipX = flipX;
                 if (_silhouette.flipY != _sprite.flipY) _silhouette.flipY = _sprite.flipY;
@@ -223,7 +229,7 @@ namespace AzureDreamsReimagined.Rendering
                 if (silColor != _silColor) { _silhouette.color = silColor; _silColor = silColor; }
                 var sourceMaterial = _sprite.sharedMaterial;
                 float colorKey = sourceMaterial && sourceMaterial.HasProperty(ColorKeyId) ? sourceMaterial.GetFloat(ColorKeyId) : 0f;
-                Texture silTexture = _sprite.sprite.texture;
+                Texture silTexture = frame.texture;
                 // The property block only changes with the sprite's atlas or colour key, not every frame.
                 if (silTexture != _silTexture || colorKey != _silColorKey || baseline != _silBaseline)
                 {
@@ -328,20 +334,18 @@ namespace AzureDreamsReimagined.Rendering
             }
         }
 
-        private void EnsureObjects()
+        private void EnsureBlob()
         {
             EnsureShared();
-            if (!_blob)
-            {
-                _blob = CreateRenderer("Ground Shadow", -2);
-                _blobPos = new Vector3(float.NaN, 0f, 0f); _blobColor = new Color(float.NaN, 0f, 0f, 0f);
-            }
-            if (!_silhouette)
-            {
-                _silhouette = CreateRenderer("Ground Shadow Silhouette", -1);
-                _silPos = new Vector3(float.NaN, 0f, 0f); _silColor = new Color(float.NaN, 0f, 0f, 0f);
-                _silTexture = null; _silColorKey = float.NaN;
-            }
+            _blob = CreateRenderer("Ground Shadow", -2);
+            _blobPos = new Vector3(float.NaN, 0f, 0f); _blobColor = new Color(float.NaN, 0f, 0f, 0f);
+        }
+
+        private void EnsureSilhouette()
+        {
+            _silhouette = CreateRenderer("Ground Shadow Silhouette", -1);
+            _silPos = new Vector3(float.NaN, 0f, 0f); _silColor = new Color(float.NaN, 0f, 0f, 0f);
+            _silTexture = null; _silColorKey = float.NaN;
         }
 
         private SpriteRenderer CreateRenderer(string objectName, int order)

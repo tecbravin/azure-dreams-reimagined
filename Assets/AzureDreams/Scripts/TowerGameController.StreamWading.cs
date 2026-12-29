@@ -24,37 +24,60 @@ namespace AzureDreamsReimagined
         private const float WaterStride = .7f;
         private AudioClip _townSplashClip;
 
+        private int _waterLandingFrame = -1;
+
+        private bool TownContactInWater(Vector3 position)
+        {
+            if (_interior)
+                return InRestoredPool && (_poolKohSwimming ||
+                    (_interior.TryGetPoolWaterHeight(position, out float water) &&
+                     position.y - TownActorFootOffset <= water + TownGroundTolerance));
+            return !float.IsNaN(OutdoorWaterHeight(position, out _));
+        }
+
+        private float OutdoorWaterHeight(Vector3 p, out float depth)
+        {
+            if (_townWaterScanCount != _generated.Count) ScanTownWater();
+            depth = 0f;
+            float feet = p.y - TownActorFootOffset;
+            float fountain = FountainWaterSurface(p);
+            if (fountain >= feet) return fountain;
+            if (TryWadeSurface(p, feet, out float water) &&
+                float.IsNegativeInfinity(TownBridgeTop(p)) && float.IsNegativeInfinity(TownSteppingStoneTop(p)))
+            {
+                depth = StreamWadeDepth;
+                return water;
+            }
+            return float.NaN;
+        }
+
         private void UpdateStreamWading()
         {
             bool outdoors = _area == Area.Town && !_interior && _player && _kohSprite;
-            if (outdoors && _townWaterScanCount != _generated.Count) ScanTownWater();
             float target = 0f, surface = float.NaN;
             if (outdoors && _townJumpHeight <= 0f)
-            {
-                var p = _player.transform.position;
-                float feet = p.y - TownActorFootOffset;
-                float fountain = FountainWaterSurface(p);
-                if (!float.IsNegativeInfinity(fountain) && fountain >= feet)
-                    surface = fountain; // the basin floor is already knee-deep (Fountain.cs): only hide the legs
-                else if (TryWadeSurface(p, feet, out float water) &&
-                    float.IsNegativeInfinity(TownBridgeTop(p)) && float.IsNegativeInfinity(TownSteppingStoneTop(p)))
-                {
-                    target = StreamWadeDepth;
-                    surface = water;
-                }
-            }
+                surface = OutdoorWaterHeight(_player.transform.position, out target);
+            bool landing = _waterLandingFrame == Time.frameCount && outdoors;
+
             bool wading = !float.IsNaN(surface);
+            _bikeWakeSurface = _ridingAuraBike ? surface : float.NaN;
             // The walk cycle only advances by actual horizontal movement, including partial
             // moves against obstacles. A stationary actor or a blocked input cannot splash.
             float walked = Mathf.Max(0f, (_townWalkCycle - _lastWaterWalkCycle) / .65f);
             _lastWaterWalkCycle = _townWalkCycle;
             if (wading && _wasWading) _waterStepDistance += walked;
             else _waterStepDistance = 0f;
-            if (wading && (!_wasWading || _waterStepDistance >= WaterStride))
+            if (wading && (landing || !_wasWading || _waterStepDistance >= WaterStride))
             {
                 _waterStepDistance %= WaterStride;
+                if (AssetMode.IsReimagined && ParticlesEnabled)
+                {
+                    Vector3 at = _player.transform.position;
+                    at.y = surface + .015f;
+                    SpawnRipple(at, landing ? RippleKind.Landing : RippleKind.Step);
+                }
                 if (!_townSplashClip) _townSplashClip = AssetMode.Load<AudioClip>("Sfx/Town/WaterStep");
-                if (_townSplashClip) PlayPlacedClip(_townSplashClip, .65f, null, RepeatedSoundPitch());
+                if (_townSplashClip) PlayPlacedClip(_townSplashClip, .65f, _player ? _player.transform.position : (Vector3?)null, RepeatedSoundPitch());
             }
             _wasWading = wading;
             _wadeDepth = Mathf.MoveTowards(_wadeDepth, target, Time.deltaTime * 2.5f);

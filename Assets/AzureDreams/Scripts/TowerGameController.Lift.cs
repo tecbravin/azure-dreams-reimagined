@@ -17,6 +17,7 @@ namespace AzureDreamsReimagined
         private bool _landingFamiliar;
         private GameObject _releasedView;
         private Vector3 _releaseFrom, _releaseTo;
+        private Vector3? _releaseImpact;
         private bool _releaseThrown;
         private GameObject _salvageMarker;
 
@@ -49,13 +50,13 @@ namespace AzureDreamsReimagined
                 if (!IsLiftable(actor.Species) && !unusual)
                 {
                     _message = T("That monster is too heavy to lift.", "Esse monstro é pesado demais para levantar.");
-                    return FailTowerLift();
+                    return ResistTowerLift(actor);
                 }
                 // Use the run RNG. Awake hostile monsters resist one attempt in four.
                 if (!familiar && !MonsterExhausted(actor) && !Combat.HasStatus(actor, StatusId.SLEEP) && (unusual ? _towerRun.Rng.Next() % 8 < 3 : _towerRun.Rng.Next() % 4 == 0))
                 {
                     _message = T("The monster resists your lift.", "O monstro resiste.");
-                    return FailTowerLift();
+                    return ResistTowerLift(actor);
                 }
                 if (familiar)
                 {
@@ -172,7 +173,7 @@ namespace AzureDreamsReimagined
             InsideMap(cell) && !_walls.Contains(cell) && !_npcCells.Contains(cell) &&
             cell != _stairCell && (!_familiar || cell != _familiarCell) &&
             (_carriedMonster.Actor == null || !IsSacredTile(cell)) &&
-            CreatureAt(cell) < 0 && !_thrownEggs.Exists(ally => ally.View && ally.Turns > 0 && ally.Cell == cell) &&
+            CreatureAt(cell) < 0 && ThrownEggBlocking(cell) == null &&
             !_itemMarkers.ContainsKey(cell) && (!_hasLoot || cell != _lootCell);
 
         private bool HasThrowPassage(Vector2Int from, Vector2Int step)
@@ -189,130 +190,123 @@ namespace AzureDreamsReimagined
         private static Vector3 ReleaseArc(Vector3 from, Vector3 to, float progress, bool throwing) =>
             Vector3.Lerp(from, to, progress) + Vector3.up * (throwing ? Mathf.Sin(progress * Mathf.PI) * 0.9f : 0f);
 
-        private bool HasClearThrowArc(Vector3 from, Vector3 to)
+        private const int PlayerThrowRange = 8;
+
+        private bool WithinThrowRange(Vector2Int cell) =>
+            Mathf.Max(Mathf.Abs(cell.x - _playerCell.x), Mathf.Abs(cell.y - _playerCell.y)) <= PlayerThrowRange;
+
+        // Use the tower grid for collisions. Visual colliders (including floor and loot)
+        // are not obstacles, and the arc is only presentation.
+        private bool PlayerThrowPassage(Vector2Int from, Vector2Int direction) =>
+            HasTowerPassage(from, direction) && CanStrike(from, from + direction);
+
+        private bool CanReceiveThrow(Vector2Int cell) =>
+            CanLandObject(cell) && !(_blueCollarAlly?.View && _blueCollarAlly.Cell == cell) &&
+            (_carriedItem == null || _towerItemTraps == null || DiscardCellHasRoom(cell));
+
+        private bool TryBounceLanding(Vector2Int origin, out Vector2Int landing)
         {
-            const float radius = 0.13f;
-            int segments = Mathf.Max(8, Mathf.CeilToInt(Vector3.Distance(from, to) * 6f));
-            var previous = from;
-            for (int i = 1; i <= segments; i++)
+            for (int i = 0; i < 8; i++)
             {
-                var point = ReleaseArc(from, to, (float)i / segments, true);
-                var cell = new Vector2Int(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.z));
-                if (!InsideMap(cell) || _walls.Contains(cell) || _npcCells.Contains(cell)) return false;
-
-                var delta = point - previous;
-                foreach (var hit in Physics.SphereCastAll(previous, radius, delta.normalized, delta.magnitude,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                    if (BlocksThrow(hit.collider)) return false;
-                previous = point;
+                var (x, y) = DirStep.Step(i);
+                var step = new Vector2Int(x, y);
+                var neighbor = origin + step;
+                if (neighbor == _playerCell || !WithinThrowRange(neighbor) ||
+                    !PlayerThrowPassage(origin, step) || !CanReceiveThrow(neighbor)) continue;
+                landing = neighbor;
+                return true;
             }
-            return true;
+            landing = _playerCell;
+            return false;
         }
 
-        private bool BlocksThrow(Collider collider)
+        private (Vector2Int landing, Vector2Int? struckCell, bool impact, int target,
+            bool hitFamiliar, bool hitBlue, ThrownEggAlly hitAlly) TraceRelease(Vector2Int direction, bool throwing, bool isMonster)
         {
-            var hit = collider.transform;
-            // Units are resolved by grid occupancy so thrown-item effects use the correct actor.
-            return !hit.IsChildOf(_player.transform) && !hit.IsChildOf(_carriedView.transform) &&
-                (!_familiar || !hit.IsChildOf(_familiar.transform)) &&
-                (!_fallenKewne || !hit.IsChildOf(_fallenKewne.transform)) &&
-                !_creatures.Exists(creature => creature.View && hit.IsChildOf(creature.View.transform)) &&
-                !_thrownEggs.Exists(ally => ally.View && hit.IsChildOf(ally.View.transform));
-        }
-
-        private bool ReleaseCarriedObject(Vector2Int direction, bool throwing)
-        {
-            if (!CanUseLift() || !IsTowerAttackDirection(direction)) return false;
-            if (KohSkipsAction) return TryTowerAction(Vector2Int.zero);
-            if (throwing) Physics.SyncTransforms();
-            Vector3 releaseOrigin = _carriedView.transform.position;
-            if (throwing && TryThrowAtFallenKewne(direction, releaseOrigin, out bool thrownAtKewne)) return thrownAtKewne;
-            bool isMonster = _carriedMonster.Actor != null || _carriedFamiliar;
             var landing = _playerCell;
             bool impact = false;
             bool hitFamiliar = false;
+            bool hitBlue = false;
             ThrownEggAlly hitAlly = null;
             int target = -1;
-            Vector3 flightEnd = ThrowLandingPosition(landing, isMonster);
             var previous = _playerCell;
-            for (int distance = 1; distance <= (throwing ? 8 : 1); distance++)
+            Vector2Int? struckCell = null;
+            for (int distance = 1; distance <= (throwing ? PlayerThrowRange : 1); distance++)
             {
                 var cell = previous + direction;
-                // A unit right next to Koh is hit whenever a blow would reach it: past a pit or low corner on the
-                // diagonal, or on a block, the throw used to stop at once and the item landed at his own feet.
-                bool pointBlank = throwing && distance == 1 && CanStrike(_playerCell, cell);
-                bool passage = HasThrowPassage(previous, direction);
-                if (!passage && !pointBlank)
+                bool passage = throwing ? PlayerThrowPassage(previous, direction) : HasThrowPassage(previous, direction);
+                bool adjacentStrike = throwing && distance == 1 && CanStrike(previous, cell);
+                if (!passage && !adjacentStrike)
                 {
-                    impact = true;
+                    impact = InsideMap(cell);
                     break;
                 }
 
                 int enemy = CreatureAt(cell);
                 if (enemy >= 0 && IsSubmerged(_creatures[enemy].Actor)) enemy = -1;
                 bool familiar = _familiar && cell == _familiarCell && !IsSubmerged(_familiarActor);
-                var ally = _thrownEggs.Find(entry => entry.View && entry.Turns > 0 && entry.Cell == cell && !IsSubmerged(entry.Actor));
-                bool hitsUnit = enemy >= 0 || familiar || ally != null;
-                Vector3 end = hitsUnit
-                    ? CellPosition(cell) - new Vector3(direction.x, 0f, direction.y).normalized * 0.33f
-                    : ThrowLandingPosition(cell, isMonster);
-                pointBlank &= hitsUnit;
-                if (!pointBlank && (!passage || (throwing && !HasClearThrowArc(releaseOrigin, end))))
-                {
-                    impact = true;
-                    break;
-                }
+                bool blue = _blueCollarAlly != null && _blueCollarAlly.View && _blueCollarAlly.Actor.Hp > 0 &&
+                    cell == _blueCollarAlly.Cell && !IsSubmerged(_blueCollarAlly.Actor);
+                var ally = ThrownEggBlocking(cell);
+                if (ally != null && IsSubmerged(ally.Actor)) ally = null;
+                bool hitsUnit = enemy >= 0 || familiar || blue || ally != null;
                 if (hitsUnit)
                 {
+                    struckCell = cell;
                     target = enemy;
                     hitFamiliar = familiar;
+                    hitBlue = blue;
                     hitAlly = ally;
                     impact = true;
-                    flightEnd = end;
                     break;
                 }
-                if (CanLandObject(cell))
+                if (!passage) { impact = true; break; }
+                if (throwing ? CanReceiveThrow(cell) : CanLandObject(cell))
                 {
                     landing = cell;
-                    flightEnd = end;
                 }
                 previous = cell;
             }
 
-            // An adjacent impact can leave no tile in the throw direction.
-            // Monsters need a free square, so look for a nearby landing.
-            if (throwing && isMonster && landing == _playerCell)
+            // At point blank, rebound beside the target or Koh, never onto another actor.
+            if (throwing && isMonster && landing == _playerCell &&
+                (!struckCell.HasValue || !TryBounceLanding(struckCell.Value, out landing)))
             {
-                for (int i = 0; i < 8; i++)
-                {
-                    var (x, y) = DirStep.Step(i);
-                    var step = new Vector2Int(x, y);
-                    var neighbor = _playerCell + step;
-                    if (!HasThrowPassage(_playerCell, step) || !CanLandObject(neighbor) ||
-                        !HasClearThrowArc(releaseOrigin, ThrowLandingPosition(neighbor, true))) continue;
-                    landing = neighbor;
-                    break;
-                }
+                if (!TryBounceLanding(_playerCell, out landing) && _towerItemTraps != null &&
+                    TryFindDiscardCell(_playerCell, out var spare, discarding: true, forThrow: true))
+                    landing = spare;
             }
-            if (throwing && _carriedItem != null && (target >= 0 || hitFamiliar || hitAlly != null || _carriedItem.Kind == MonsterEgg.Kind))
+
+            return (landing, struckCell, impact, target, hitFamiliar, hitBlue, hitAlly);
+        }
+
+        private bool ReleaseCarriedObject(Vector2Int direction, bool throwing)
+        {
+            if (!CanUseLift() || !IsTowerAttackDirection(direction)) return false;
+            if (KohSkipsAction) return TryTowerAction(Vector2Int.zero);
+            Vector3 releaseOrigin = _carriedView.transform.position;
+            if (throwing && TryThrowAtFallenKewne(direction, out bool thrownAtKewne)) return thrownAtKewne;
+            bool isMonster = _carriedMonster.Actor != null || _carriedFamiliar;
+            var (landing, struckCell, impact, target, hitFamiliar, hitBlue, hitAlly) = TraceRelease(direction, throwing, isMonster);
+            Vector3 flightEnd = struckCell.HasValue
+                ? CellPosition(struckCell.Value) - new Vector3(direction.x, 0f, direction.y).normalized * .33f
+                : ThrowLandingPosition(landing, isMonster);
+            if (throwing && _carriedItem != null && (target >= 0 || hitFamiliar || hitBlue || hitAlly != null || _carriedItem.Kind == MonsterEgg.Kind))
             {
-                var hit = target >= 0 ? _creatures[target].Actor : hitFamiliar ? _familiarActor : hitAlly?.Actor;
-                Vector2Int impactCell = target >= 0 ? _creatures[target].Cell : hitFamiliar ? _familiarCell : hitAlly?.Cell ?? landing;
+                var hit = target >= 0 ? _creatures[target].Actor : hitFamiliar ? _familiarActor : hitBlue ? _blueCollarAlly.Actor : hitAlly?.Actor;
+                Vector2Int impactCell = target >= 0 ? _creatures[target].Cell : hitFamiliar ? _familiarCell : hitBlue ? _blueCollarAlly.Cell : hitAlly?.Cell ?? landing;
                 return ThrowInventoryItem(hit, impactCell, landing, flightEnd);
             }
 
             // A thrown item always leaves Koh's hands: with no room ahead it drops on the nearest free tile.
-            if (throwing && _carriedItem != null && landing == _playerCell && !CanLandObject(landing) &&
-                TryFindDiscardCell(_playerCell, out var spare)) landing = spare;
+            if (throwing && _carriedItem != null && landing == _playerCell && !CanReceiveThrow(landing) &&
+                TryFindDiscardCell(_playerCell, out var spare, forThrow: true)) landing = spare;
 
             if (landing == _playerCell && (isMonster || !throwing || !CanLandObject(landing)))
             {
                 _message = T("There is no free tile to put it down.", "Não há espaço livre para colocá-lo no chão.");
                 return false;
             }
-
-            if (throwing && _carriedItem == null &&
-                !HasClearThrowArc(releaseOrigin, ThrowLandingPosition(landing, isMonster))) return false;
 
             if (_carriedItem != null && _towerItemTraps?.TryPlaceItem(landing, _carriedItem) != true)
                 return false;
@@ -321,6 +315,7 @@ namespace AzureDreamsReimagined
             _releasedView = _carriedView;
             _releaseFrom = releaseOrigin;
             _releaseTo = ThrowLandingPosition(landing, isMonster);
+            _releaseImpact = throwing && struckCell.HasValue ? flightEnd : null;
             _releaseThrown = throwing;
             PlayRetailSound(throwing ? RetailSfx.Throw : RetailSfx.PutDown, at: CellPosition(_playerCell));
 
@@ -375,6 +370,12 @@ namespace AzureDreamsReimagined
                     _pendingFamiliarDamage += damage;
                     RecordTowerHit(_playerActor, _familiarActor, damage, needsActiveFamiliar: true);
                 }
+                if (isMonster && hitBlue && _blueCollarAlly != null)
+                {
+                    int damage = SpellOrImpactDamage(_blueCollarAlly.Actor, 8, 1);
+                    _pendingBlueCollarDamage += damage;
+                    RecordTowerHit(_playerActor, _blueCollarAlly.Actor, damage, needsActiveFamiliar: false);
+                }
             }
             if (!throwing) _message = T("You set the object down.", "Você coloca o objeto no chão.");
             return true;
@@ -387,6 +388,7 @@ namespace AzureDreamsReimagined
             if (!TryTowerAction(Vector2Int.zero)) return false;
             _releasedView = view;
             _releaseFrom = view.transform.position;
+            _releaseImpact = null;
             _releaseTo = flightEnd;
             _releaseThrown = true;
             PlayRetailSound(RetailSfx.Throw, at: CellPosition(_playerCell));
@@ -413,7 +415,14 @@ namespace AzureDreamsReimagined
             if (_carriedView) PlaceHeldView(_carriedView, _carriedFamiliar || _carriedMonster.Actor != null);
             if (_releasedView)
             {
-                _releasedView.transform.position = ReleaseArc(_releaseFrom, _releaseTo, progress, _releaseThrown);
+                if (_releaseImpact is Vector3 contact)
+                {
+                    const float hitTime = .72f;
+                    _releasedView.transform.position = progress < hitTime
+                        ? ReleaseArc(_releaseFrom, contact, progress / hitTime, true)
+                        : Vector3.Lerp(contact, _releaseTo, (progress - hitTime) / (1f - hitTime));
+                }
+                else _releasedView.transform.position = ReleaseArc(_releaseFrom, _releaseTo, progress, _releaseThrown);
                 if (progress >= 1f) _releasedView = null;
             }
         }

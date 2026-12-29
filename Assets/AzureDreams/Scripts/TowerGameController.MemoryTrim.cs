@@ -16,6 +16,7 @@ namespace AzureDreamsReimagined
             MonsterTurnSpriteView.TrimSharedHdPresentations();
             LoadKohActionBanksInTransition(4); // area changes happen behind a fade: no visible hitch
             ReleaseKewneStatusSheet();
+            StreamedTextures.InTower = _area == Area.Tower;
             StreamedTextures.BeginGeneration();
             CollectGarbageBehindFade();
             // Only the static mask/LUT cache is dropped; Unity's own unload on scene changes then

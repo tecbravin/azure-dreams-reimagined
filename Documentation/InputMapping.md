@@ -13,8 +13,8 @@ A captura aguarda a liberação do botão que abriu a edição. Esc cancela; sem
 | Cancelar / salto na cidade | Q / Espaço | Botão direito (B / Circle) |
 | Correr | Shift esquerdo | LB / L1 |
 | Levantar / ordenar / salto no arcade | X | RB / R1 |
-| Atacar / arremessar / salto na corrida | F | Botão esquerdo (X / Square) |
-| Inventário | I | Botão superior (Y / Triangle) |
+| Atacar / arremessar | F | Botão esquerdo (X / Square) |
+| Inventário / salto na corrida | I | Botão superior (Y / Triangle) |
 | Familiar seguir / esperar | J | Clique do analógico esquerdo |
 | Mapa | M | Select / View |
 | Virar sem andar | C | LT / L2 |

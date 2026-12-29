@@ -19,7 +19,7 @@ for a in layout['actions']:
   assert all(0<=f<25 for f in d['frames']);entries+=len(d['frames'])
 gpu=json.loads((P/'Validation/FrogHD/gpu-result.json').read_text());bounds=[r['bounds']for r in gpu['rows'][:2]]
 assert max(abs(a-b)for a,b in zip(*bounds))<=1,bounds
-paths=[P.parent/'extracted_assets/rom_monster_sprites/46_Frog.png',P.parent/'extracted_assets/rom_monster_sprites/46_Frog.json',P/'Assets/AzureDreams/Sprites/Monsters/Community/FrogActions.png']
+paths=[P.parent/'extracted_assets/rom_monster_sprites/46_Frog.png',P.parent/'extracted_assets/rom_monster_sprites/46_Frog.json',P/'Assets/AzureDreams/Resources/Monsters/Authored/FrogActions.png']
 result=dict(poses=25,rectangles=25,sequenceEntries=entries,alphaAndBounds=True,classicHdBounds=bounds,sourceSha256={str(p):hashlib.sha256(p.read_bytes()).hexdigest()for p in paths})
 (R/'validation.json').write_text(json.dumps(result,indent=2))
 with zipfile.ZipFile(R/'Frog-HD-complete.zip','w',zipfile.ZIP_DEFLATED)as z:

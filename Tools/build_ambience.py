@@ -113,6 +113,81 @@ def breeze():
     return moving_wind(16, 71, 150, 350, 1700, leaves=.5)
 
 
+def lava():
+    n = RATE * 8
+    # Slow subterranean magma rumble + viscous low-pitched bubbles + faint heat hiss.
+    x = band(n, 45, 190, 2) * swell(n, (2, 5, 11), .55) * .72 + band(n, 700, 2600, 1) * swell(n, (3, 7, 13), .35) * .09
+    drops(x, 120, 95, 290, 1.9)
+    return x
+
+
+def crystal():
+    n = RATE * 9
+    # Hollow cavern air + faint resonant crystalline shimmers.
+    x = band(n, 130, 520, 2) * swell(n, (2, 5, 9), .5) * .45
+    for _ in range(28):
+        size = int(RATE * rng.uniform(.35, 1.05))
+        t = np.arange(size) / RATE
+        f0 = np.exp(rng.uniform(np.log(1200), np.log(3400)))
+        env = np.sin(np.linspace(0, np.pi, size)) ** 1.4 * np.exp(-np.linspace(0, 3.2, size))
+        tone = (np.sin(2 * np.pi * f0 * t) + .25 * np.sin(2 * np.pi * f0 * 1.498 * t)) * env * rng.uniform(.06, .18)
+        add(x, rng.integers(n), tone)
+    return x
+
+
+def forest():
+    # Lush foliage rustle + faint distant forest crickets.
+    x = moving_wind(10, 113, 180, 420, 1900, leaves=.85)
+    n = len(x)
+    for _ in range(24):
+        size = int(RATE * rng.uniform(.18, .42))
+        t = np.arange(size) / RATE
+        f0 = rng.uniform(3600, 4900)
+        pulse = 0.5 + 0.5 * np.sin(2 * np.pi * rng.uniform(22, 34) * t)
+        env = np.sin(np.linspace(0, np.pi, size)) ** 1.2 * pulse
+        add(x, rng.integers(n), np.sin(2 * np.pi * f0 * t) * env * rng.uniform(.015, .045))
+    return x
+
+
+def bar():
+    n = RATE * 8
+    # Warm muffled tavern murmur (no intelligible voices) + sparse soft glass clinks.
+    x = band(n, 150, 620, 2) * swell(n, (3, 7, 13), .55) * .55 + band(n, 620, 1400, 2) * swell(n, (5, 11, 17), .4) * .18
+    for _ in range(10):
+        size = int(RATE * rng.uniform(.045, .11))
+        t = np.arange(size) / RATE
+        f0 = rng.uniform(1900, 3200)
+        tone = (np.sin(2 * np.pi * f0 * t) + .35 * np.sin(2 * np.pi * f0 * 1.37 * t)) * np.exp(-np.linspace(0, 7, size))
+        add(x, rng.integers(n), tone * rng.uniform(.05, .13))
+    return x
+
+
+def smithy():
+    n = RATE * 8
+    # Steady furnace hearth + distant muted anvil taps.
+    x = band(n, 65, 250, 2) * swell(n, (3, 9, 17), .55) * .62 + band(n, 850, 3200, 1) * swell(n, (5, 13, 23), .35) * .08
+    for _ in range(5):
+        size = int(RATE * rng.uniform(.14, .28))
+        t = np.arange(size) / RATE
+        f0 = rng.uniform(880, 1450)
+        ring = (np.sin(2 * np.pi * f0 * t) + .5 * np.sin(2 * np.pi * f0 * 2.18 * t) + .25 * np.sin(2 * np.pi * f0 * 3.41 * t))
+        add(x, rng.integers(n), ring * np.exp(-np.linspace(0, 8, size)) * rng.uniform(.09, .18))
+    return x
+
+
+def restaurant():
+    n = RATE * 8
+    # Gentle kitchen sizzle + cozy low room murmur + faint dish clinks.
+    x = band(n, 170, 580, 2) * swell(n, (3, 8, 15), .55) * .45 + band(n, 900, 3600, 1) * swell(n, (4, 11, 19), .5) * .16
+    for _ in range(12):
+        size = int(RATE * rng.uniform(.035, .085))
+        t = np.arange(size) / RATE
+        f0 = rng.uniform(1700, 2900)
+        tone = np.sin(2 * np.pi * f0 * t) * np.exp(-np.linspace(0, 8, size))
+        add(x, rng.integers(n), tone * rng.uniform(.04, .10))
+    return x
+
+
 def bird(notes):
     rate, out = 44100, []
     for start, end, seconds, wobble, gap in notes:
@@ -135,7 +210,10 @@ BIRDS = {
     'Bird4': [(5200, 4300, .05, 0, .045)] * 5,
     'Bird5': [(2700, 3300, .17, 60, .11), (3300, 2900, .22, 60, 0)],
 }
-LEVEL = {'Fire': -22, 'TowerWind': -24, 'River': -23, 'Fountain': -23, 'Breeze': -25}
+LEVEL = {
+    'Fire': -22, 'TowerWind': -24, 'River': -23, 'Fountain': -23, 'Breeze': -25,
+    'Lava': -23, 'Crystal': -25, 'Forest': -24, 'Bar': -27, 'Smithy': -26, 'Restaurant': -27,
+}
 
 
 def meta(path, text):
@@ -149,7 +227,10 @@ def main():
     clip = next(Path('Assets/AzureDreams/Resources/Sfx/Retail').glob('601.*.meta')).read_text(encoding='utf8')
     data = Path('Assets/AzureDreams/Resources/Sfx/Retail/Prologue704RainLoop.bytes.meta').read_text(encoding='utf8')
     only = sys.argv[1:]  # names to redo; the others stay as they are
-    for name, make in (('Fire', fire), ('TowerWind', tower_wind), ('River', river), ('Fountain', fountain), ('Breeze', breeze)):
+    for name, make in (
+        ('Fire', fire), ('TowerWind', tower_wind), ('River', river), ('Fountain', fountain), ('Breeze', breeze),
+        ('Lava', lava), ('Crystal', crystal), ('Forest', forest), ('Bar', bar), ('Smithy', smithy), ('Restaurant', restaurant),
+    ):
         if only and name not in only: continue
         x = make()
         x = x - x.mean()

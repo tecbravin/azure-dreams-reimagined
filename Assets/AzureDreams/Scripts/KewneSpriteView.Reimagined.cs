@@ -43,6 +43,7 @@ namespace AzureDreamsReimagined
 
         private void OnEnable()
         {
+            _previousPosition = transform.position;
             AssetMode.Changed += RefreshReimaginedPresentation;
             StreamedTextures.Ready += OnStreamedTextureReady;
             RefreshReimaginedPresentation();
@@ -58,6 +59,14 @@ namespace AzureDreamsReimagined
         private void OnStreamedTextureReady(string path)
         {
             if (path.StartsWith("Monsters/HD/Kewne", System.StringComparison.Ordinal)) RefreshReimaginedPresentation();
+        }
+
+        /// <summary>In town (never in the Tower): not drawn until the redesigned sheet is ready.</summary>
+        internal void HideUntilRedesigned()
+        {
+            StreamedTextures.RegisterLocation("Monsters/HD/Kewne", new Bounds(transform.position, Vector3.one * 4f));
+            StreamedArtWait.Begin(this, _renderer, () => _hdFrames == null && StreamedTextures.Handles("Monsters/HD/Kewne") &&
+                !StreamedTextures.HasTerminalFailure("Monsters/HD/Kewne"));
         }
 
         private void RefreshReimaginedPresentation()

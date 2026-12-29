@@ -10,6 +10,13 @@
  float3 NaturalSurface(float3 color, float3 normal, float3 world, float2 uv, float kind, float3 painted)
  {
   float light = .72 + .38*saturate(dot(normalize(normal),normalize(float3(-.5,1,-.35))));
+  if (kind > 4.5)
+  {
+   float along = uv.y, across = abs(uv.x * 2 - 1);
+   float vein = 1 - smoothstep(.015,.065,across);
+   float ribs = sin((along - across*.18)*38) * .035 * (1-across);
+   return color * (light + vein*.11 + ribs);
+  }
   if (kind > 3.5)
   {
    // HD planter soil: world-space detail stays continuous across the two top triangles.

@@ -9,7 +9,20 @@ namespace AzureDreamsReimagined
         // Tree beside the start plaza (also a tree in Classic mode: same retail coordinates, see placements.json).
         private static readonly Vector2[] CatAndBirdTrees = { new(61f, 47f), new(69f, 49f), new(80f, 55f) };
 
-        /// <summary>A cat stalking the birds under one of the plaza trees (TownCatAndBirds). Presentation only.</summary>
+        private TownCatAndBirds _plazaCat;
+
+        private bool TryPetPlazaCat()
+        {
+            if (!_plazaCat || !_plazaCat.isActiveAndEnabled || !_player || !_kohSprite || _interior ||
+                _ridingAuraBike || _heldTownPot || _carriedItem != null || _townJumpVelocity != 0f ||
+                TownLiftAttemptActive || (_townFlow && _townFlow.State.Current != TownGameState.State.TownIdle)) return false;
+            if (!_plazaCat.TryPet(_kohSprite, _player.transform.position, _townFacing,
+                _gameCamera ? _gameCamera.transform.right : Vector3.right)) return false;
+            _townMomentum = Vector2.zero;
+            if (_playerLocomotion) _playerLocomotion.Present(Vector3.zero, 0f, false);
+            return true;
+        }
+
         private void CreateTreeCatAndBirds()
         {
             if (!UsingRetailTown) return;
@@ -18,11 +31,14 @@ namespace AzureDreamsReimagined
                 if (IsBuiltLot(spot)) continue;
                 var tree = new Vector3(spot.x, 0f, spot.y);
                 var view = TownCatAndBirds.Create(transform, tree, TownTerrainHeight, _player ? _player.transform : null, PlayCritterSound);
+                _plazaCat = view;
                 if (view) _generated.Add(view.gameObject);
                 CreateTreeBirds(spot);
                 return;
             }
         }
+
+        private readonly Dictionary<string, AudioClip> _critterClips = new();
 
         /// <summary>The cat's voice and the birds' wings (Tools/build_cat_sounds.py), both styles: only heard close by, louder beside it.</summary>
         private void PlayCritterSound(string clip, Vector3 at)
@@ -34,7 +50,9 @@ namespace AzureDreamsReimagined
             offset.y = 0f;
             float near = 1f - offset.magnitude / range;
             if (near <= 0f) return;
-            PlayPlacedClip(AssetMode.Load<AudioClip>("Sfx/Critters/" + clip), 0.15f + 0.5f * near, at,
+            if (!_critterClips.TryGetValue(clip, out var audio) || !audio)
+                _critterClips[clip] = audio = AssetMode.Load<AudioClip>("Sfx/Critters/" + clip);
+            PlayPlacedClip(audio, 0.15f + 0.5f * near, at,
                 0.96f + 0.08f * (float)_soundRandom.NextDouble());
         }
 

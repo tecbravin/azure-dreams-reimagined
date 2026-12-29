@@ -20,15 +20,14 @@ namespace AzureDreamsReimagined
         private readonly Dictionary<ActorRecord, AzureDreams.Core.DungeonItemEntry> _viperCarriedEgg = new();
         private string _speciesActionMessages;
 
-        // Narcolepsia do Naplass e Abduct do Garuda sao involuntarias/hostis e nunca aparecem
-        // como comando no menu da coleira.
-        private static bool HasSpeciesCommand(ActorRecord actor) =>
-            actor != null && (IsDirectionalSpecies(actor) || (MonsterSpecies)actor.Species is
-                MonsterSpecies.U_BOAT or MonsterSpecies.MANOEVA or MonsterSpecies.BALOON or MonsterSpecies.STEALTH or
+        // Narcolepsia do Naplass e involuntaria e nunca aparece como comando no menu da coleira.
+        private bool HasSpeciesCommand(ActorRecord actor) =>
+            actor != null && (IsDirectionalSpecies(actor) || (MonsterSpecies)EffectiveSpecies(actor) is
+                MonsterSpecies.U_BOAT or MonsterSpecies.BALOON or MonsterSpecies.STEALTH or
                 MonsterSpecies.MADILLON or MonsterSpecies.KING_MADILLON or MonsterSpecies.METURTLE or MonsterSpecies.DEMOROID or
-                MonsterSpecies.GECOLA or MonsterSpecies.HEELAN or MonsterSpecies.HOLIP);
+                MonsterSpecies.GECOLA or MonsterSpecies.HOLIP);
 
-        private string SpeciesCommandLabel(ActorRecord actor) => (MonsterSpecies)actor.Species switch
+        private string SpeciesCommandLabel(ActorRecord actor) => (MonsterSpecies)EffectiveSpecies(actor) switch
         {
             MonsterSpecies.U_BOAT => IsSubmerged(actor) ? T("Surface", "Emergir") : T("Dive", "Mergulhar"),
             MonsterSpecies.VOLCANO => T("Create Rock", "Criar pedra"),
@@ -44,19 +43,19 @@ namespace AzureDreamsReimagined
             MonsterSpecies.HOOTKUN => T("Crazy Glance", "Olhar maluco"),
             MonsterSpecies.LOUIE => T("Death Vacuum", "Vácuo da morte"),
             MonsterSpecies.GONPHANTO => T("Capture", "Capturar"),
-            MonsterSpecies.HEELAN => T("Gold Storm", "Tempestade dourada"),
             MonsterSpecies.GECOLA => T("Self-Destruct", "Autodestruição"),
-            MonsterSpecies.DEMOROID => T("Boing-Boing Dance", "Dança Boing-Boing"),
+            MonsterSpecies.DEMOROID => T("Boing-Boing Dance", "Dança do Gingado"),
             MonsterSpecies.BLOODY => T("Bloodsucking", "Sugar sangue"),
-            MonsterSpecies.CAPRAN => T("Goo / Bloodsucking", "Gosma / Sugar sangue"), // by distance
+            MonsterSpecies.CAPRAN => T("Super-Sticky Goo", "Gosma supergrudenta"),
             MonsterSpecies.ZU => T("Bark", "Latir"),
             MonsterSpecies.MANDARA => T("Spin", "Girar alvo"),
             MonsterSpecies.NOISE => T("Seal Magic", "Selar magia"),
             MonsterSpecies.CYCLONE => T("Cure Appetite", "Curar apetite"),
             MonsterSpecies.SABER or MonsterSpecies.SNOWMAN => T("Heavy Strike", "Golpe forte"),
             MonsterSpecies.WEADOG => T("Throw Meat", "Jogar carne"),
-            MonsterSpecies.BALOON => T("Fly", "Voar"),
-            MonsterSpecies.MANOEVA => T("Revert Form", "Forma Original"),
+            MonsterSpecies.BALOON => T("Float Up", "Subir andar"),
+            MonsterSpecies.GARUDA => T("Seize", "Seize"),
+            MonsterSpecies.MANOEVA => T("Copy", "Copiar"),
             MonsterSpecies.GOLEM => T("Rocket Punch", "Soco à distância"),
             MonsterSpecies.TYRANT => T("Berserk", "Fúria"),
             MonsterSpecies.KILLER => T("Psych Up", "Golpe poderoso"),
@@ -185,6 +184,7 @@ namespace AzureDreamsReimagined
             int tier = ManoevaDisguiseTier(actor);
             if (tier == 0) return false;
             var target = cell + HeadingStep(CurrentHeading(actor));
+            bool enemyActor = CreatureIndexOf(actor) >= 0;
             if (tier >= 2)
             {
                 int enemy = CreatureAt(target);
@@ -194,17 +194,21 @@ namespace AzureDreamsReimagined
                 {
                     _manoevaDisguised[actor] = false;
                     ShowManoevaAsMonster(actor, _creatures[enemy].Actor);
-                    var copiedName = TowerCombatName(_creatures[enemy].Actor);
-                    AddSpeciesMessage(T($"{TowerCombatName(actor)} copies {copiedName}!",
-                        $"{TowerCombatName(actor)} copiou {copiedName}!"));
+                    if (!enemyActor)
+                    {
+                        var copiedName = TowerCombatName(_creatures[enemy].Actor);
+                        AddSpeciesMessage(T($"{TowerCombatName(actor)} copies {copiedName}!",
+                            $"{TowerCombatName(actor)} copiou {copiedName}!"));
+                    }
                     return true;
                 }
             }
             if (_towerItemTraps?.GetItemAt(target) is not { } copiedItem) return false;
             _manoevaDisguised[actor] = true;
             ShowManoevaAsItem(actor, copiedItem);
-            AddSpeciesMessage(T($"{TowerCombatName(actor)} disguises as the item!",
-                $"{TowerCombatName(actor)} se disfarcou do item!"));
+            if (!enemyActor)
+                AddSpeciesMessage(T($"{TowerCombatName(actor)} disguises as the item!",
+                    $"{TowerCombatName(actor)} se disfarcou do item!"));
             return true;
         }
 
@@ -402,7 +406,9 @@ namespace AzureDreamsReimagined
             if ((!_mpProtection.ContainsKey(actor) && actor.MpRaw < effectiveCost) ||
                 !SpendMonsterMp(actor, cost)) return false;
             QueueMonsterSpriteAction(view, direction, casting: true);
-            RevealStarGlassesTargets();
+            RevealStarGlassesTargets(revealMap: true);
+            DiscoverMinimapItems();
+            UpdateMinimap();
             string name = TowerCombatName(actor);
             AddSpeciesMessage(T($"{name} scouted the floor.", $"{name} explorou o andar."));
             return true;
@@ -418,15 +424,35 @@ namespace AzureDreamsReimagined
             _barongRecycleLevel = target.Level;
             var item = RollBarongItem();
             if (item == null) return true;
-            if (DropTowerReward(impact, item))
+            var landing = BarongSpitCell(target, impact);
+            if (DropTowerReward(landing, item))
             {
-                SpawnFx(_fxMagic, CellPosition(impact));
+                SpawnFx(_fxMagic, CellPosition(landing));
                 string name = TowerCombatName(target);
                 string itemName = InventoryItemName(item);
                 AddSpeciesMessage(T($"{name} spat out {itemName}.", $"{name} cuspiu {itemName}."));
             }
             else AddSpeciesMessage(T("There is no room for the recycled item.", "Não há espaço para o item reciclado."));
             return true;
+        }
+
+        // Owner rule (2026-12-25): in front of the Barong first, then the tiles around it, turning away from the front.
+        private Vector2Int BarongSpitCell(ActorRecord barong, Vector2Int from)
+        {
+            // The side its sprite is turned to.
+            int index = CreatureIndexOf(barong);
+            var sprite = index >= 0 && _creatures[index].View
+                ? _creatures[index].View.GetComponentInChildren<MonsterTurnSpriteView>() : null;
+            var facing = sprite ? sprite.Facing : Vector2.zero;
+            int front = facing == Vector2.zero ? CurrentHeading(barong)
+                : RoundedHeading(Vector2Int.zero, Vector2Int.RoundToInt(facing.normalized * 8f)).Heading;
+            foreach (int turn in HeadingTurns)
+            {
+                var cell = from + HeadingStep(front + turn);
+                if (cell != _playerCell && CanStrike(from, cell) && CanPlaceInventoryItem(cell) && !_walls.Contains(cell) &&
+                    _towerItemTraps?.GetItemAt(cell) == null && CreatureAt(cell) < 0 && !BellCellOccupied(cell)) return cell;
+            }
+            return from;
         }
 
         private DungeonItemEntry RollBarongItem()
@@ -480,6 +506,7 @@ namespace AzureDreamsReimagined
         private void ResetSpeciesActions()
         {
             ClearSpecialEffectPresentations(cancel: true);
+            _redCollarThief = _blueCollarThief = null;
             _actorMinds.Clear();
             _submergedActors.Clear();
             _speciesAiRolls.Clear();
@@ -488,7 +515,9 @@ namespace AzureDreamsReimagined
             _pendingIceBoulders.Clear();
             ResetBossAbilities();
             _manoevaDisguised.Clear();
+            _manoevaCopied.Clear();
             _manoevaForms.Clear();
+            _manoevaSprites.Clear();
             _berserkActors.Clear();
             _curledActors.Clear();
             _coveringActors.Clear();

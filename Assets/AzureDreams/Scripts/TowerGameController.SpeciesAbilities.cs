@@ -49,6 +49,8 @@ namespace AzureDreamsReimagined
             if (TryWildLearnedSkill(creature)) return true;
             switch ((MonsterSpecies)actor.Species)
             {
+                case MonsterSpecies.PULUNPA:
+                    return TryCollarJack(creature, kohCell);
                 case MonsterSpecies.DREAMIN:
                     return facing && !Combat.HasStatus(target, StatusId.SLEEP) && RollSpeciesAiOnce(actor, 2) &&
                         QueueHypnosis(actor, view, from, toTarget, new SpeciesTarget(target, targetCell));
@@ -129,28 +131,30 @@ namespace AzureDreamsReimagined
 
         // ----- Comando de especie dos familiares ---------------------------------------------
 
-        private static bool IsDirectionalSpecies(ActorRecord actor) =>
-            actor != null && (MonsterSpecies)actor.Species is MonsterSpecies.VOLCANO or MonsterSpecies.GLACIER or
+        private bool IsDirectionalSpecies(ActorRecord actor) =>
+            actor != null && (MonsterSpecies)EffectiveSpecies(actor) is MonsterSpecies.VOLCANO or MonsterSpecies.GLACIER or
                 MonsterSpecies.BLUME or MonsterSpecies.DREAMIN or MonsterSpecies.ZU or MonsterSpecies.MANDARA or MonsterSpecies.NOISE or
                 MonsterSpecies.CYCLONE or MonsterSpecies.SABER or MonsterSpecies.SNOWMAN or MonsterSpecies.WEADOG or
                 MonsterSpecies.GOLEM or MonsterSpecies.TYRANT or MonsterSpecies.KILLER or MonsterSpecies.HOWHOOT or
                 MonsterSpecies.BOWDER or MonsterSpecies.GUNDAGAL or MonsterSpecies.LEOSTAR or MonsterSpecies.LOUIE or MonsterSpecies.GONPHANTO or MonsterSpecies.BLOODY or
-                MonsterSpecies.CAPRAN or MonsterSpecies.HOOTKUN or MonsterSpecies.DYNAMON;
+                MonsterSpecies.CAPRAN or MonsterSpecies.HOOTKUN or MonsterSpecies.DYNAMON or MonsterSpecies.GARUDA or MonsterSpecies.MANOEVA;
 
         private bool CanAimSpecies(ActorRecord actor, Vector2Int from, Vector2Int direction)
         {
             if (direction == Vector2Int.zero || !InsideMap(from + direction)) return false;
-            return (MonsterSpecies)actor.Species switch
+            return (MonsterSpecies)EffectiveSpecies(actor) switch
             {
                 MonsterSpecies.VOLCANO => CanCreateRockAt(from, direction),
+                MonsterSpecies.MANOEVA => ManoevaCopyTarget(actor, from, direction) != null,
                 MonsterSpecies.BLUME => BlumeTarget(from, direction) != null,
-                MonsterSpecies.DYNAMON => CanTumna(EnemyInLine(actor, from, direction, TumnaRange)),
+                MonsterSpecies.DYNAMON => true,
                 MonsterSpecies.HOOTKUN => EnemyInLine(actor, from, direction, GlanceRange).Actor != null,
                 MonsterSpecies.HOWHOOT => EvilEyeTarget(actor, from, direction).Actor != null,
                 MonsterSpecies.BOWDER or MonsterSpecies.GUNDAGAL or MonsterSpecies.LEOSTAR => FlameRushEnemy(actor, from, direction, out _).Actor != null,
                 MonsterSpecies.GLACIER => IceBoulderStep(from, direction),
                 MonsterSpecies.LOUIE => EnemyInLine(actor, from, direction, DeathVacuumRange).Actor != null,
                 MonsterSpecies.GONPHANTO => CanCapture(TouchedEnemy(actor, from, direction)),
+                MonsterSpecies.GARUDA => GarudaSeizeTarget(actor, from, direction).Actor != null,
                 MonsterSpecies.BLOODY => TouchedEnemy(actor, from, direction).Actor != null,
                 MonsterSpecies.CAPRAN => EnemyInLine(actor, from, direction, GooRange).Actor != null,
                 _ => true
@@ -162,7 +166,7 @@ namespace AzureDreamsReimagined
         {
             var front = from + direction;
             bool used;
-            switch ((MonsterSpecies)actor.Species)
+            switch ((MonsterSpecies)EffectiveSpecies(actor))
             {
                 case MonsterSpecies.GLACIER:
                     used = QueueIceBoulder(actor, view, from, direction);
@@ -182,19 +186,15 @@ namespace AzureDreamsReimagined
                 case MonsterSpecies.GONPHANTO:
                     used = QueueCapture(actor, view, direction, TouchedEnemy(actor, from, direction));
                     break;
-                case MonsterSpecies.HEELAN:
-                    used = QueueGoldStorm(actor, view, from);
-                    break;
                 case MonsterSpecies.GECOLA:
                     used = QueueSelfDestruct(actor, view, from);
                     break;
                 case MonsterSpecies.DEMOROID:
                     used = QueueDance(actor, view, from, direction == Vector2Int.zero ? HeadingStep(CurrentHeading(actor)) : direction);
                     break;
-                case MonsterSpecies.CAPRAN when TouchedEnemy(actor, from, direction).Actor == null:
+                case MonsterSpecies.CAPRAN:
                     used = QueueGoo(actor, view, from, direction, EnemyInLine(actor, from, direction, GooRange));
                     break;
-                case MonsterSpecies.CAPRAN:
                 case MonsterSpecies.BLOODY:
                     used = QueueBloodsucking(actor, view, from, direction, TouchedEnemy(actor, from, direction));
                     break;
@@ -208,7 +208,7 @@ namespace AzureDreamsReimagined
                     used = QueueMegaFlash(actor, view, from);
                     break;
                 case MonsterSpecies.DYNAMON:
-                    used = QueueTumna(actor, view, from, direction, EnemyInLine(actor, from, direction, TumnaRange));
+                    used = QueueTumna(actor, view, from, direction, FirstActorAlong(actor, from, direction, TumnaRange));
                     break;
                 case MonsterSpecies.HOOTKUN:
                     used = QueueGlance(actor, view, from, direction, EnemyInLine(actor, from, direction, GlanceRange));
@@ -260,7 +260,10 @@ namespace AzureDreamsReimagined
                     else used = TryVanish(actor, view, direction == Vector2Int.zero ? _towerFacing : direction);
                     break;
                 case MonsterSpecies.BALOON:
-                    used = QueueBaloonFlight(actor, view, direction == Vector2Int.zero ? _towerFacing : direction);
+                    used = QueueBaloonLift(actor, view, direction == Vector2Int.zero ? _towerFacing : direction);
+                    break;
+                case MonsterSpecies.GARUDA:
+                    used = QueueGarudaSeize(actor, view, from, direction, GarudaSeizeTarget(actor, from, direction));
                     break;
                 default:
                     return false;
@@ -333,7 +336,7 @@ namespace AzureDreamsReimagined
             if (!red && target != _blueCollarAlly?.Actor) return false;
             var current = red && _familiarWaiting ? FamiliarAi.Wait : OrdersFor(target).Ai;
             if (current == FamiliarAi.Wait) return false;
-            SetFamiliarAi(target, current switch
+            ApplyFamiliarAi(target, current switch
             {
                 FamiliarAi.Aggressive => FamiliarAi.Direct,
                 FamiliarAi.Direct => FamiliarAi.Support,
@@ -461,7 +464,90 @@ namespace AzureDreamsReimagined
             return Combat.HasStatus(target, status);
         }
 
-        // Voo do Baloon ferido: reaparece longe de Koh (distancia Manhattan 33+, 32 tentativas).
+        private const int GarudaSeizeMp = 1;
+
+        private SpeciesTarget GarudaSeizeTarget(ActorRecord garuda, Vector2Int from, Vector2Int direction)
+        {
+            var front = from + direction;
+            return TryActorAt(front, garuda, out var target) && CanStrike(from, front) && !IsSacredTile(front) &&
+                !IsSubmerged(target) && !IsObstacle(target) && !IsBoss(target) && !IsCaptured(target) &&
+                !HasTalent(target, AbductProofTalents)
+                ? new SpeciesTarget(target, front) : default;
+        }
+
+        // Familiar Garuda: teleports the target directly ahead to a random open tile (1 MP).
+        private bool QueueGarudaSeize(ActorRecord caster, GameObject view, Vector2Int from, Vector2Int direction, SpeciesTarget target)
+        {
+            if (target.Actor == null) return false;
+            var cells = new List<Vector2Int>();
+            var sameRoomCells = new List<Vector2Int>();
+            int sourceRoom = ActorRoomAt(target.Cell);
+            for (int y = 1; y < ActiveMapSize - 1; y++)
+            for (int x = 1; x < ActiveMapSize - 1; x++)
+            {
+                var cell = new Vector2Int(x, y);
+                if (!GarudaLandingOpen(cell) || _abductionReservedCells.Contains(cell)) continue;
+                if (sourceRoom >= 0 && ActorRoomAt(cell) == sourceRoom) sameRoomCells.Add(cell);
+                else cells.Add(cell);
+            }
+            if (cells.Count == 0) cells = sameRoomCells;
+            if (cells.Count == 0) return false;
+            var destination = cells[RollSpawnRange(cells.Count)];
+            var victim = target.Actor;
+            var victimFrom = target.Cell;
+            if (!QueueSpeciesAbility(caster, view, direction, GarudaSeizeMp, (int)RetailSfx.Spell, true, () =>
+                {
+                    if (victim.Hp == 0 || !GarudaLandingOpen(destination)) return;
+                    if (IsCaptured(victim)) { ReportCaptureHeld(victim); return; }
+                    SpawnFx(_fxMagic, CellPosition(victimFrom), TrapAnimationSpeed);
+                    PlaceActorAt(victim, destination, snapPlayerCamera: false);
+                    SpawnFx(_fxMagic, CellPosition(destination), TrapAnimationSpeed);
+                    AddSpeciesMessage(T($"{TowerCombatName(caster)} seized {TowerCombatName(victim)} and teleported it away!",
+                        $"{TowerCombatName(caster)} usou Seize e teleportou {TowerCombatName(victim)} para longe!"));
+                })) return false;
+            _abductionReservedCells.Add(destination);
+            return true;
+        }
+
+        // update_actor_approach_descent_return.c: familiar Baloon carries Koh up one floor for 32 MP (0x2000)
+        // when its level is at least the current floor and another floor exists above.
+        private const int BaloonLiftMp = 32;
+
+        private bool QueueBaloonLift(ActorRecord caster, GameObject view, Vector2Int direction)
+        {
+            if (IsCaptured(caster)) { ReportCaptureHeld(caster); return true; }
+            if (IsCaptured(_playerActor)) { ReportCaptureHeld(_playerActor); return true; }
+            return QueueSpeciesAbility(caster, view, direction, BaloonLiftMp, (int)RetailSfx.ReturnBeam, true, () =>
+            {
+                if (!CanAscendFromFloor)
+                {
+                    AddSpeciesMessage(T("No more floors above you!", "Não há mais andares acima de você!"));
+                    return;
+                }
+                if (BossLocksElevator)
+                {
+                    AddSpeciesMessage(BossSealMessage);
+                    return;
+                }
+                if (ItemImmobilized(_playerActor))
+                {
+                    AddSpeciesMessage(T($"{HeroName} cannot be lifted right now.", $"{HeroName} não pode ser erguido agora."));
+                    return;
+                }
+                if (caster.Level < EffectiveTowerFloor)
+                {
+                    AddSpeciesMessage(T($"{TowerCombatName(caster)}'s level is too low to lift {HeroName} on this floor.",
+                        $"O nível de {TowerCombatName(caster)} é baixo demais para erguer {HeroName} neste andar."));
+                    return;
+                }
+                AddSpeciesMessage(T($"{TowerCombatName(caster)} lifted {HeroName} up a floor!",
+                    $"{TowerCombatName(caster)} ergueu {HeroName} para o próximo andar!"));
+                _trapAnimationSpeed = TowerAnimationSpeed * 0.7f;
+                _trapGoUp = true;
+            });
+        }
+
+        // Voo do Baloon ferido (relocate_entity_after_animation.c): reaparece longe de Koh (distancia Manhattan 33+, 32 tentativas).
         private bool QueueBaloonFlight(ActorRecord caster, GameObject view, Vector2Int direction) =>
             QueueSpeciesAbility(caster, view, direction, 16, 0x80A, true, () =>
             {
@@ -535,7 +621,7 @@ namespace AzureDreamsReimagined
             _pendingSpeciesEffects.Add((actor, () =>
             {
                 RestoreConditions(actor);
-                AddSpeciesMessage(T($"{TowerCombatName(actor)} cured itself with Salal.", $"{TowerCombatName(actor)} se curou com Salal."));
+                AddSpeciesMessage(T($"{TowerCombatName(actor)} cured itself with Filwel.", $"{TowerCombatName(actor)} se curou com Filwel."));
             }));
             return true;
         }
@@ -835,11 +921,11 @@ namespace AzureDreamsReimagined
         // Hit message -> seconds until the pushed unit stops: the retail blow lands there, not where the push began.
         private readonly Dictionary<int, float> _icePushHits = new();
 
-        private IEnumerator PresentHitAfterPush(ActorRecord target, ActorRecord source, int element, int damage, float seconds)
+        private IEnumerator PresentHitAfterPush(ActorRecord target, ActorRecord source, int element, int damage, float seconds, int affinity)
         {
             yield return new WaitForSeconds(seconds);
             PlayRetailSound(RetailSfx.Hit, at: TowerActorPosition(target));
-            PresentTowerHit(target, source, element, damage, false);
+            PresentTowerHit(target, source, element, damage, false, affinity: affinity);
         }
 
         private GameObject IceBoulderActorView(ActorRecord actor)
@@ -1049,6 +1135,7 @@ namespace AzureDreamsReimagined
             foreach (var (caster, effect) in _pendingSpeciesEffects)
                 if (caster.Hp > 0) effect();
             _pendingSpeciesEffects.Clear();
+            ReleaseLostCollars();
         }
     }
 }

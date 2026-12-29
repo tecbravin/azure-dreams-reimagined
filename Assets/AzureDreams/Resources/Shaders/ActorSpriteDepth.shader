@@ -3,6 +3,7 @@ Shader "AzureDreams/ActorSpriteDepth"
  Properties
  {
   [PerRendererData] _MainTex ("Sprite",2D)="white" {}
+  [PerRendererData] _MetalbeeRect ("Metalbee frame", Vector)=(0,0,0,0)
   [PerRendererData] _UBoatPropellerTime ("Propeller time", Float)=0
   [PerRendererData] _UBoatPropeller ("Propeller center and projected radius", Vector)=(0,0,0,0)
   _Color ("Tint",Color)=(1,1,1,1)
@@ -71,6 +72,7 @@ Shader "AzureDreams/ActorSpriteDepth"
    float _MonsterIndexed, _MonsterPaletteRow;
    float4 _FlashColor;
    float4 _UBoatPropeller;
+   float4 _MetalbeeRect;
    float _UBoatPropellerTime;
    CBUFFER_END
    
@@ -212,6 +214,42 @@ Shader "AzureDreams/ActorSpriteDepth"
     output.vertex.z=depthClip.z/depthClip.w*output.vertex.w;
     return output;
    }
+   // The pale foil is neutral on the source sheet, before genus recolouring.
+   half BeeFoil(half4 c)
+   {
+    half low=min(c.r,min(c.g,c.b));
+    return smoothstep(.12h,.36h,low)*(1-smoothstep(.12h,.32h,max(c.r,max(c.g,c.b))-low));
+   }
+   half4 BeeFinish(half4 c, half4 source, float2 uv, float height)
+   {
+    half foil=BeeFoil(source);
+    float2 p=uv*_MainTex_TexelSize.zw-_MetalbeeRect.xy;
+    float phase=height*6.5+sin(_Time.y*2.35)*2.4+UNITY_MATRIX_V[0][0]*1.8;
+    half light=saturate(.5+.5*cos(phase));
+    half spec=light*light;
+    spec*=spec;
+    spec*=spec;
+    half3 chrome=c.rgb*(.69h+.55h*light)+half3(.68h,.85h,1)*spec*.48h;
+    c.rgb=lerp(c.rgb,chrome,(1-foil)*smoothstep(.02h,.25h,max(c.r,max(c.g,c.b))));
+    if(_MetalbeeRect.z<0) return c;
+    // Blur along the wing stroke, clipped to this packed cel. Keep the shell opaque.
+    half streak=0;
+    [unroll] for(int i=-4;i<=4;i++)
+    {
+     float y=p.y+i*5.5;
+     float2 q=clamp(float2(p.x,y),.5,_MetalbeeRect.zw-.5);
+     half4 tap=SAMPLE_TEXTURE2D_LOD(_MainTex,sampler_MainTex,(q+_MetalbeeRect.xy)*_MainTex_TexelSize.xy,0);
+     streak+=tap.a*BeeFoil(tap)*(5-abs(i))*.04h;
+    }
+    // A thin dark rim between moving foil and air travels with the wing.
+    foil=max(foil,smoothstep(.10h,.35h,streak)*(1-smoothstep(.08h,.32h,max(source.r,max(source.g,source.b)))));
+    half solid=c.a*(1-foil);
+    half film=(1-solid)*streak*.84h;
+    half core=c.a*lerp(1.0h,.22h,foil);
+    c.a=core+film*(1-core);
+    c.rgb=lerp(half3(.71h,.83h,1),c.rgb,core/max(.001h,c.a));
+    return c;
+   }
    half4 frag(AzPixel input):SV_Target
    {
     // Wading (town stream): nothing below the water surface.
@@ -233,6 +271,7 @@ Shader "AzureDreams/ActorSpriteDepth"
      return color;
     }
     color=AzSampleSprite(input.texcoord);
+    half4 beeSource=color;
     if(_ColorKey>.5)
     {
      half3 key=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,float2(.0005,.0005)).rgb;
@@ -242,6 +281,8 @@ Shader "AzureDreams/ActorSpriteDepth"
     else color.rgb=AzureHdBodyHue(color.rgb,_HdBodyHueShift);
     if(_HdVolume>.5 && _HdSprite>.5) color.rgb=AzHdVolume(color.rgb,input.texcoord);
     if(_UBoatPropeller.z>0) color.rgb=DrawUBoatPropeller(color.rgb,input.texcoord,_UBoatPropeller,_UBoatPropellerTime);
+    UNITY_BRANCH if(_MetalbeeRect.z!=0 && _HdSprite>.5)
+     color=BeeFinish(color,beeSource,input.texcoord,input.worldY);
     // Normalize texture opacity before multiplying the actor's intentional fade.
     if(color.a>=.95) color.a=1;
     color.rgb=AzureResidentCostume(color.rgb,_ResidentCostume,input.texcoord,_ResidentCostumeFrame);
@@ -286,6 +327,7 @@ Shader "AzureDreams/ActorSpriteDepth"
    float _MonsterIndexed, _MonsterPaletteRow;
    float4 _FlashColor;
    float4 _UBoatPropeller;
+   float4 _MetalbeeRect;
    float _UBoatPropellerTime;
    CBUFFER_END
    

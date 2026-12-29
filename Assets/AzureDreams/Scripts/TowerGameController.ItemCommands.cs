@@ -38,6 +38,7 @@ namespace AzureDreamsReimagined
 
         private void SortInventory()
         {
+            if (AssetMode.IsReimagined) _sortPulseAt = Time.unscaledTime;
             _inventoryAlphabetical = true;
             _inventoryPage = 0;
             _inventoryOffset = 0;
@@ -166,7 +167,7 @@ namespace AzureDreamsReimagined
             ItemCommand.UseOnSelf => T("Use on myself", "Usar em mim"),
             ItemCommand.Equip => T("Equip", "Equipar"),
             ItemCommand.Unequip => T("Unequip", "Desequipar"),
-            ItemCommand.Drop => T("Discard", "Descartar"),
+            ItemCommand.Drop => T("Place on floor", "Colocar no chão"),
             ItemCommand.Hold => T("Hold", "Segurar"),
             ItemCommand.Give => T("Give to familiar", "Dar para o familiar"),
             ItemCommand.EntryRed => TownCollarIcon(ReserveForRow(SelectedRawIndex)) == RedCollarIconSlot
@@ -277,7 +278,7 @@ namespace AzureDreamsReimagined
         {
             if (SelectedRawIndex <= FamiliarInventoryRow)
             {
-                PlayRetailSound(RetailSfx.Confirm);
+                PlayRetailSound(command is ItemCommand.EntryRed or ItemCommand.EntryBlue ? RetailSfx.Equip : RetailSfx.Confirm);
                 ExecuteFamiliarCommand(command);
                 return;
             }
@@ -310,6 +311,7 @@ namespace AzureDreamsReimagined
                     var previousSet = ActiveEquipmentSet();
                     if (!inventory.SetEquipped(index, wearer, inTower)) return;
                     if (wearer == PlayerEquipped) PlayRetailSound(RetailSfx.Equip);
+                    else PlayRetailSound(RetailSfx.PutDown, 0.45f);
                     if (inTower && wearer == PlayerEquipped && Inventory.IsCursedEquipment(inventory.DungeonItems[index]))
                         Status(_playerActor, StatusId.CURSE, 1);
                     if (inTower && HasHolySwordProtection(_playerActor))
@@ -513,8 +515,10 @@ namespace AzureDreamsReimagined
             }
             else if (sourceIndex < 0 || sourceIndex >= items.Count || !IsTruthGlasses(items[sourceIndex])) return;
 
+            var glasses = groundCell.HasValue ? _towerItemTraps?.GetItemAt(groundCell.Value) : items[sourceIndex];
             var item = items[targetIndex];
             SecondTowerItems.Learn(item);
+            SecondTowerItems.Learn(glasses);
             var identified = item.Kind == MonsterEgg.Kind ? MonsterEgg.Identify(item) :
                 new DungeonItemEntry(item.Subtype, item.Kind, item.Param, (byte)(item.Flags & ~Inventory.UnrevealedEquipmentFlag));
             if (!inventory.ReplaceDungeonItem(targetIndex, item.Kind, identified)) return;
@@ -551,7 +555,8 @@ namespace AzureDreamsReimagined
         private bool TryFindDropCell(Vector2Int koh, out Vector2Int destination) =>
             TryFindDiscardCell(koh, out destination, discarding: true) || TryFindDiscardCell(koh, out destination);
 
-        private bool TryFindDiscardCell(Vector2Int origin, out Vector2Int destination, bool discarding = false)
+        private bool TryFindDiscardCell(Vector2Int origin, out Vector2Int destination, bool discarding = false,
+            bool forThrow = false)
         {
             if (!discarding && DiscardCellHasRoom(origin))
             {
@@ -585,6 +590,7 @@ namespace AzureDreamsReimagined
                     foreach (var step in preferredSteps)
                     {
                         var next = cell + step;
+                        if (forThrow && !WithinThrowRange(next)) continue;
                         if (!visited.Add(next) || !CanTowerStep(cell, step)) continue;
                         if (DiscardCellHasRoom(next) && CanLandObject(next) && !(_blueCollarAlly?.View && next == _blueCollarAlly.Cell))
                         {
@@ -650,7 +656,8 @@ namespace AzureDreamsReimagined
                     Mathf.RoundToInt(pickup.transform.position.z) == cell.y));
 
         private bool CanPlaceInventoryItem(Vector2Int cell) => _area == Area.Tower
-            ? _towerItemTraps != null && !_itemMarkers.ContainsKey(cell) && cell != _stairCell
+            ? _towerItemTraps != null && !_itemMarkers.ContainsKey(cell) && cell != _stairCell &&
+              !(HasSecondTowerElevator && cell == SecondTowerElevatorCell)
             : true;
 
         private bool PlaceInventoryItem(Vector2Int cell, DungeonItemEntry item)
@@ -701,7 +708,7 @@ namespace AzureDreamsReimagined
             if (throwing)
             {
                 var step = new Vector2Int(Mathf.RoundToInt(_townFacing.x), Mathf.RoundToInt(_townFacing.y));
-                for (int distance = 1; distance <= 8; distance++)
+                for (int distance = 1; distance <= PlayerThrowRange; distance++)
                 {
                     var next = _playerCell + step * distance;
                     if (!TownPositionOpen(CellPosition(next))) break;

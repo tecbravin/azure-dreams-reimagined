@@ -637,18 +637,28 @@ namespace AzureDreamsReimagined
 
         private void DrawHutFusion(float width, float height)
         {
-            float panelWidth = Mathf.Min(600f, width - 24f);
-            float panelHeight = Mathf.Min(456f, height - 24f);
+            float panelWidth = Mathf.Min(620f, width - 16f);
+            float panelHeight = Mathf.Min(456f, height - 16f);
             var panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f, panelWidth, panelHeight);
             DrawDialogueFrame(panel);
             float x = panel.x + 12f, innerWidth = panel.width - 24f;
-            DrawInventoryFittedText(new Rect(x, panel.y + 9f, innerWidth - 24f, 34f),
+            DrawInventoryFittedText(new Rect(x, panel.y + 9f, innerWidth - 28f, 30f),
                 T("Choose a stored familiar", "Escolha um familiar guardado"), _bodyStyle);
-            DrawHutCloseButton(panel);
-            DrawInventoryFittedText(new Rect(x, panel.y + 47f, innerWidth, 34f),
+            if (DrawStatusCloseButton(panel))
+            {
+                PlayRetailSound(RetailSfx.Cancel);
+                _homePanel = 0;
+            }
+            DrawInventoryFittedText(new Rect(x, panel.y + 41f, innerWidth, 24f),
                 T($"First familiar: {_hutFusionSource.Name}", $"Primeiro familiar: {_hutFusionSource.Name}"), _messageStyle);
 
-            var list = new Rect(x, panel.y + 87f, innerWidth, HutFusionListHeight);
+            float bodyTop = panel.y + 70f;
+            float bodyHeight = Mathf.Max(80f, panel.yMax - 48f - bodyTop);
+            float leftWidth = Mathf.Round(innerWidth * 0.36f);
+            float rightX = x + leftWidth + 12f;
+            float rightWidth = innerWidth - leftWidth - 12f;
+
+            var list = new Rect(x, bodyTop, leftWidth, bodyHeight);
             if (_hutFusionCandidates.Count == 0)
                 DrawInventoryParagraph(list, T("There are no other familiars in the hut.", "Não há outro familiar no alojamento."));
             else
@@ -666,16 +676,68 @@ namespace AzureDreamsReimagined
                 _hutFusionScroll.y = EndHudForm(out _, HutFusionRowHeight);
             }
 
-            var details = new Rect(x, panel.y + 218f, innerWidth, Mathf.Max(32f, panel.height - 270f));
-            BeginHudForm(details, _hutFusionDetailsScroll.y, 276f);
+            var details = new Rect(rightX, bodyTop, rightWidth, bodyHeight);
             var preview = _hutFusionPreview;
+            int spellCount = preview != null ? PrepareStatusSpells(preview.Result) : 0;
+            var talents = preview != null ? GetProgression()?.talents : null;
+            var activeTalents = new List<TalentText>();
+            if (preview != null && talents != null && preview.Result.StatusFlags != 0)
+                foreach (var talent in talents)
+                    if (HasTalent(preview.Result, talent.talentId)) activeTalents.Add(talent);
+
+            float detailRowH = 22f;
+            float spellsHeight = preview == null ? 0f : 22f + Mathf.Max(1, spellCount) * detailRowH;
+            float talentsHeight = preview == null ? 0f : 22f + Mathf.Max(1, activeTalents.Count) * detailRowH;
+            float totalDetailsHeight = preview != null ? 60f + 100f + spellsHeight + talentsHeight + 16f : 60f;
+
+            BeginHudForm(details, _hutFusionDetailsScroll.y, totalDetailsHeight);
             if (preview != null)
             {
                 if (HudFormRow(60f, out var header)) DrawFusionResultHeader(header, preview);
                 if (HudFormRow(100f, out var stats)) DrawFusionResultStatsChart(stats, preview.Result);
-                if (HudFormRow(60f, out var spells)) DrawInventoryParagraph(spells, DescribeFusionSpells(preview.Result), 2);
-                if (HudFormRow(60f, out var talents)) DrawInventoryParagraph(talents,
-                    T($"Traits: {DescribeTalents(preview.Result)}", $"Talentos: {DescribeTalents(preview.Result)}"), 2);
+
+                var labelStyle = InventoryFitStyle(_messageStyle, MinTextSize, false);
+                var rowStyle = InventoryFitStyle(_messageStyle, MinTextSize, false);
+
+                if (HudFormRow(20f, out var spellsTitle, gap: 2f))
+                    DrawInventoryFittedText(spellsTitle, T("Spells (hover for details)", "Magias (passe o mouse)"), labelStyle);
+                if (spellCount == 0)
+                {
+                    if (HudFormRow(detailRowH, out var noneRow, gap: 2f))
+                        DrawInventoryFittedText(noneRow, T("None", "Nenhuma"), rowStyle);
+                }
+                else
+                {
+                    for (int i = 0; i < spellCount; i++)
+                    {
+                        var spell = _statusSpells[i];
+                        if (!HudFormRow(detailRowH, out var spellRow, gap: 2f)) continue;
+                        if (EffectHovered(spellRow)) _hoverEffect = SpellEffect(spell.Id);
+                        int element = spell.Id == 49 ? Element.Water : (spell.Id - 1) % 3 == 0 ? Element.Fire :
+                            (spell.Id - 1) % 3 == 1 ? Element.Water : Element.Wind;
+                        DrawFamiliarStatusIcon(new Rect(spellRow.x, spellRow.y + 3f, 16f, 16f), FamiliarGenusIcon(element));
+                        DrawInventoryFittedText(new Rect(spellRow.x + 20f, spellRow.y, spellRow.width - 20f, spellRow.height),
+                            $"{GameLanguage.Localize(CommandSpellName(spell.Id))} {MpCostTag(preview.Result, NativeSpellCost(spell.Id))} ({T("LV", "NÍV")} {Mathf.Clamp(spell.Level, 1, 99)})", rowStyle);
+                    }
+                }
+
+                if (HudFormRow(20f, out var talentsTitle, gap: 2f))
+                    DrawInventoryFittedText(talentsTitle, T("Traits (hover for details)", "Talentos (passe o mouse)"), labelStyle);
+                if (activeTalents.Count == 0)
+                {
+                    if (HudFormRow(detailRowH, out var noneTalent, gap: 2f))
+                        DrawInventoryFittedText(noneTalent, T("None", "Nenhum"), rowStyle);
+                }
+                else
+                {
+                    for (int i = 0; i < activeTalents.Count; i++)
+                    {
+                        var talent = activeTalents[i];
+                        if (!HudFormRow(detailRowH, out var talentRow, gap: 2f)) continue;
+                        if (EffectHovered(talentRow)) _hoverEffect = TalentEffect(talent.talentId);
+                        DrawInventoryFittedText(talentRow, T(talent.name, talent.ptBr), rowStyle);
+                    }
+                }
             }
             else if (_hutFusionTarget >= 0)
             {
@@ -683,15 +745,18 @@ namespace AzureDreamsReimagined
                     T("These familiars cannot fuse.", "Esses familiares não podem se fundir."));
             }
             _hutFusionDetailsScroll.y = EndHudForm(out _);
+
             if (preview != null)
             {
-                if (DrawInventoryFittedButton(new Rect(x, panel.yMax - 42f, (innerWidth - 8f) * 0.5f, 34f),
+                if (DrawInventoryFittedButton(new Rect(x, panel.yMax - 40f, (innerWidth - 8f) * 0.5f, 32f),
                     WithInteractHint("Confirm fusion", "Confirmar fusão")))
                     ConfirmHutFusion();
             }
-            if (DrawInventoryFittedButton(new Rect(panel.center.x + 4f, panel.yMax - 42f, (innerWidth - 8f) * 0.5f, 34f),
-                WithCancelHint("Back", "Voltar")))
+            if (ShopBackButton(new Rect(panel.center.x + 4f, panel.yMax - 40f, (innerWidth - 8f) * 0.5f, 32f)))
                 _homePanel = 2;
+
+            if (!string.IsNullOrEmpty(_hoverEffect))
+                DrawEffectDialogue(new Rect(x, panel.yMax - 110f, innerWidth, 64f));
         }
 
         private BagFamiliar HutFusionFamiliar(string slot)
@@ -721,17 +786,18 @@ namespace AzureDreamsReimagined
             }
 
             var stored = _hutStatusActor;
-            var panel = new Rect(176f, 40f, 288f, 400f);
+            var panel = new Rect(110f, 14f, 420f, 452f);
             DrawDialogueFrame(panel);
             string nickname = HutFamiliarNickname(slot);
-            DrawActorStatus(new Rect(panel.x, panel.y, panel.width, 292f), string.IsNullOrEmpty(nickname) ? definition.DisplayName : nickname, stored, true,
-                stored.Hp, stored.MaxHp, stored.CurrentAttack, stored.CurrentDefense);
-            DrawHudText(new Rect(panel.x + 10f, panel.y + 296f, panel.width - 20f, 56f),
-                T("Talents: ", "Talentos: ") + DescribeTalents(stored), _messageStyle);
+            DrawActorStatus(new Rect(panel.x, panel.y, panel.width, panel.height - 46f),
+                string.IsNullOrEmpty(nickname) ? definition.DisplayName : nickname, stored, true,
+                stored.Hp, stored.MaxHp, stored.CurrentAttack, stored.CurrentDefense, showTraits: true);
 
             bool confirm = _hutStatusConfirm && Event.current.type == EventType.Repaint;
             if (confirm) _hutStatusConfirm = false;
-            if (DrawInventoryFittedButton(new Rect(panel.x + 101f, panel.yMax - 32f, 86f, 24f), T("Fuse", "Fundir"), _hutStatusChoice == 1) ||
+            float buttonWidth = (panel.width - 36f) / 3f;
+            float buttonY = panel.yMax - 36f;
+            if (DrawInventoryFittedButton(new Rect(panel.x + 18f + buttonWidth, buttonY, buttonWidth, 28f), T("Fuse", "Fundir"), _hutStatusChoice == 1) ||
                 confirm && _hutStatusChoice == 1)
             {
                 _hutStatusChoice = 1;
@@ -740,7 +806,7 @@ namespace AzureDreamsReimagined
                 return;
             }
 
-            if (DrawInventoryFittedButton(new Rect(panel.x + 192f, panel.yMax - 32f, 86f, 24f), T("Give item", "Dar item"), _hutStatusChoice == 2) ||
+            if (DrawInventoryFittedButton(new Rect(panel.x + 24f + buttonWidth * 2f, buttonY, buttonWidth, 28f), T("Give item", "Dar item"), _hutStatusChoice == 2) ||
                 confirm && _hutStatusChoice == 2)
             {
                 _hutStatusChoice = 2;
@@ -749,7 +815,7 @@ namespace AzureDreamsReimagined
                 return;
             }
 
-            if (DrawInventoryFittedButton(new Rect(panel.x + 10f, panel.yMax - 32f, 86f, 24f), T("Take", "Retirar"), _hutStatusChoice == 0) ||
+            if (DrawInventoryFittedButton(new Rect(panel.x + 12f, buttonY, buttonWidth, 28f), T("Take", "Retirar"), _hutStatusChoice == 0) ||
                 confirm && _hutStatusChoice == 0)
             {
                 var familiar = new BagFamiliar { Definition = definition, Species = hatchedSpecies,

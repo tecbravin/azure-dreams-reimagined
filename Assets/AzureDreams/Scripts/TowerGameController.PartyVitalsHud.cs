@@ -8,6 +8,9 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private const float PartyVitalsFooterY = 132f;
+        private float _kohWaitPulseAt = -10f;
+
+        private void TriggerKohWaitPulse() => _kohWaitPulseAt = Time.unscaledTime;
         private sealed class PartyHpLabel
         {
             internal int Hp = -1, Max = -1;
@@ -68,16 +71,33 @@ namespace AzureDreamsReimagined
             // On-screen mobile controls keep their original tap/hold handlers, press effect and coin flip.
             if (_mobileControls && OnScreenButtonsEnabled) return;
             Rect button = PartyQuickAiRect(card);
+            bool enabled = GUI.enabled;
+            bool interactive = enabled && !_turnBusy && !KohIsAsleep && !HudCoveredByMenu;
+            bool hovered = interactive && button.Contains(Event.current.mousePosition);
+            if (hovered && Event.current.type == EventType.Repaint)
+            {
+                var ring = new Rect(button.x - 2f, button.y - 2f, button.width + 4f, button.height + 4f);
+                GUI.DrawTexture(ring, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
+                    new Color(1f, 0.86f, 0.36f, 0.85f), 2f, ring.width * 0.5f);
+            }
             var icon = SettingsGearVisual.IconSprite(CollarIconName(actor));
             if (icon) DrawItemSprite(button, icon);
             else DrawInventoryFittedText(button, CollarWaiting(actor) ? "II" : ">", _bodyStyle);
-            bool enabled = GUI.enabled;
-            GUI.enabled = enabled && !_turnBusy && !KohIsAsleep && !HudCoveredByMenu;
+            GUI.enabled = interactive;
             if (PointerButton(button, GUIContent.none, GUIStyle.none))
                 ToggleCollarMovementOverride(collar);
             if (GUI.enabled && Event.current.type == EventType.MouseDown && Event.current.button == 1 && button.Contains(Event.current.mousePosition))
             {
                 Event.current.Use(); OpenCollarCommands(collar);
+            }
+            if (hovered && Event.current.type == EventType.Repaint)
+            {
+                string tip = T("Click: Stay/Follow · Right-click: Commands", "Clique: Ficar/Seguir · Botão direito: Comandos");
+                var style = InventoryFitStyle(_messageStyle, Mathf.Max(MinTextSize, _messageStyle.fontSize - 2), false);
+                float tipW = Mathf.Clamp(style.CalcSize(new GUIContent(tip)).x + 18f, 180f, 380f);
+                var tipRect = new Rect(button.x, button.yMax + 4f, tipW, 26f);
+                DrawHudFill(tipRect, new Color(0.04f, 0.06f, 0.14f, 0.88f));
+                DrawHudText(new Rect(tipRect.x + 8f, tipRect.y + 3f, tipRect.width - 16f, tipRect.height - 6f), tip, style, dialogue: true);
             }
             GUI.enabled = enabled;
         }
@@ -128,11 +148,26 @@ namespace AzureDreamsReimagined
             DrawHudFill(portrait, new Color(.02f, .03f, .05f, .25f));
             if (Event.current.type == EventType.Repaint)
             {
-                if (koh) DrawPartyKohPortrait(portrait, actor);
+                if (koh)
+                {
+                    DrawPartyKohPortrait(portrait, actor);
+                    float waitAge = Time.unscaledTime - _kohWaitPulseAt;
+                    if (waitAge >= 0f && waitAge < .22f)
+                    {
+                        float pulse = Mathf.Sin((waitAge / .22f) * Mathf.PI);
+                        var ring = new Color(.72f, .92f, 1f, .42f * pulse);
+                        DrawHudFill(new Rect(portrait.x, portrait.y, portrait.width, 2f), ring);
+                        DrawHudFill(new Rect(portrait.x, portrait.yMax - 2f, portrait.width, 2f), ring);
+                        DrawHudFill(new Rect(portrait.x, portrait.y + 2f, 2f, portrait.height - 4f), ring);
+                        DrawHudFill(new Rect(portrait.xMax - 2f, portrait.y + 2f, 2f, portrait.height - 4f), ring);
+                        DrawHudFill(portrait, new Color(.85f, .96f, 1f, .14f * pulse));
+                    }
+                }
                 else
                 {
                     Color previous = GUI.color;
-                    _greyPortrait = ShownAsLost(actor, cache);
+                    bool lost = ShownAsLost(actor, cache);
+                    _greyPortrait = lost;
                     if (_greyPortrait) GUI.color *= new Color(.8f, .8f, .8f);
                     else if (Combat.HasStatus(actor, StatusId.POISON)) GUI.color *= new Color(.8f, 1f, .65f);
                     else if (Combat.HasStatus(actor, StatusId.ANGER)) GUI.color *= new Color(1f, .65f, .65f);
@@ -140,13 +175,7 @@ namespace AzureDreamsReimagined
                     DrawFamiliarStatusPortrait(portrait, actor, null);
                     _greyPortrait = false;
                     GUI.color = previous;
-                    string status = PartyPortraitStatus(actor);
-                    if (status != null)
-                    {
-                        var badge = new Rect(portrait.xMax - 30f, portrait.yMax - 20f, 30f, 20f);
-                        DrawHudFill(badge, new Color(0f, 0f, 0f, .65f));
-                        DrawInventoryFittedText(badge, status, _messageStyle);
-                    }
+                    if (!lost) DrawFamiliarConditions(portrait, actor);
                 }
             }
             bool canOpen = !_turnBusy && !_inventoryOpen && _inventoryMenu == InventoryMenu.Closed &&
@@ -212,19 +241,10 @@ namespace AzureDreamsReimagined
         {
             DrawHudFill(bar, new Color(.02f, .03f, .05f, .55f));
             DrawHudBorder(bar, color, 1f);
-            DrawHudFill(new Rect(bar.x + 2f, bar.y + 2f, Mathf.Max(0f, bar.width - 4f) * fraction, bar.height - 4f), color);
-        }
-
-        private string PartyPortraitStatus(ActorRecord actor)
-        {
-            if (Combat.HasStatus(actor, StatusId.SLEEP)) return "Zzz";
-            if (Combat.HasStatus(actor, StatusId.PARALYSIS)) return "!";
-            if (Combat.HasStatus(actor, StatusId.POISON)) return T("PSN", "VEN");
-            if (Combat.HasStatus(actor, StatusId.BLIND)) return T("BLD", "CEG");
-            if (Combat.HasStatus(actor, StatusId.CONFUSION)) return "?";
-            if (Combat.HasStatus(actor, StatusId.ANGER)) return "!!";
-            int speed = MovementSpeedTurns(actor);
-            return speed > 0 ? ">>" : speed < 0 ? "<<" : null;
+            float fill = Mathf.Max(0f, bar.width - 4f) * Mathf.Clamp01(fraction);
+            DrawHudFill(new Rect(bar.x + 2f, bar.y + 2f, fill, bar.height - 4f), color);
+            if (AssetMode.IsReimagined && fill > 0f)
+                DrawHudFill(new Rect(bar.x + 2f, bar.y + 2f, fill, 1f), new Color(1f, 1f, 1f, .34f));
         }
     }
 }

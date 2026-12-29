@@ -32,12 +32,18 @@ namespace AzureDreamsReimagined
         {
             public bool Forward, Back, Left, Right;
             public bool ForwardPressed, BackPressed, JumpPressed;
+            // Continuous steering (-1 left .. +1 right); when UseImprovedSteering is true,
+            // enables analog fine control, smooth ramp-up, sharper max turn rate (0x30/tick),
+            // and faster chase-camera follow.
+            public float Steer;
+            public bool UseImprovedSteering;
         }
 
         internal sealed class Horse
         {
             public bool Piloted;
             public int X, Y, Z, VelocityX, VelocityY, VelocityZ, ImpulseX, ImpulseY;
+            public float SteerVelocity;
             public int Speed, Facing, Zone, Checkpoint, Laps;
             public int Path, Waypoint, PathTicks, TotalTicks, Place;
             public int[] WaypointFlags;
@@ -284,15 +290,44 @@ namespace AzureDreamsReimagined
                 else if (horse.Speed > -0x100000) horse.Speed -= 0x18000;
             }
             Slow(horse);
-            if (pad.Left) horse.Facing = (horse.Facing + 0xFE0) & 0xFFF;
-            else if (pad.Right) horse.Facing = (horse.Facing + 0x20) & 0xFFF;
+            bool turning;
+            if (pad.UseImprovedSteering)
+            {
+                float target = Mathf.Clamp(pad.Steer, -1f, 1f);
+                // Fast ramp-in for short fine taps, higher max turn rate (0x30 = +50%) for tight corners,
+                // instant stop when releasing so the horse never overshoots.
+                if (Mathf.Abs(target) > 0.01f)
+                {
+                    if (horse.SteerVelocity * target < 0f) horse.SteerVelocity = 0f;
+                    float ramp = Mathf.Abs(target) * 0.42f;
+                    horse.SteerVelocity = Mathf.MoveTowards(horse.SteerVelocity, target, Mathf.Max(0.28f, ramp));
+                }
+                else horse.SteerVelocity = 0f;
+
+                int turnStep = Mathf.RoundToInt(horse.SteerVelocity * 0x30);
+                if (turnStep != 0) horse.Facing = (horse.Facing + turnStep) & 0xFFF;
+                turning = turnStep != 0;
+            }
+            else
+            {
+                if (pad.Left) horse.Facing = (horse.Facing + 0xFE0) & 0xFFF;
+                else if (pad.Right) horse.Facing = (horse.Facing + 0x20) & 0xFFF;
+                turning = pad.Left || pad.Right;
+            }
             horse.VelocityX = Sin(horse.Facing) * (horse.Speed >> 12);
             horse.VelocityY = Cos(horse.Facing) * (horse.Speed >> 12);
 
-            // Chase camera: lags behind while turning, never more than 0x180 at a gallop.
+            // Chase camera: lags behind while turning; tighter follow when improved steering is active.
             int delta = WrapAngle(horse.Facing - (_camera - 0x800));
             int camera;
-            if (Math.Abs(horse.Speed) > 0x3FFFF && (pad.Left || pad.Right))
+            if (pad.UseImprovedSteering)
+            {
+                int maxLag = 0x110;
+                if (delta < -maxLag) camera = horse.Facing + 0x800 + maxLag;
+                else if (delta > maxLag) camera = horse.Facing + 0x800 - maxLag;
+                else camera = Math.Abs(delta) >= 4 ? _camera + (delta >> 2) : horse.Facing + 0x800;
+            }
+            else if (Math.Abs(horse.Speed) > 0x3FFFF && turning)
             {
                 if (delta < -0x180) camera = horse.Facing + 0x980;
                 else if (delta >= 0x181) camera = horse.Facing + 0x680;

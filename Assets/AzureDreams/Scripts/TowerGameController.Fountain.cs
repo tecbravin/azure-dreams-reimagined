@@ -10,6 +10,7 @@ namespace AzureDreamsReimagined
         // Water of the basin and the jet (page_44_clut_32390 / 32448) is not solid: inside the basin Koh
         // stands knee-deep (surface - FountainWadeDepth), so he can jump in over the rim and out again.
         private readonly Dictionary<Vector2Int, List<FountainFace>> _fountainWater = new();
+        private readonly HashSet<Vector2Int> _fountainBeds = new();
         private const float FountainWadeDepth = 0.35f;
         // Measured on Construction/fountain.bytes: the basin rim rises from Y1 to Y1.5.
         private const float FountainRimHeight = 1.5f;
@@ -32,6 +33,7 @@ namespace AzureDreamsReimagined
         {
             _fountainCollisionRoot=root;
             _fountainFaces.Clear();
+            _fountainBeds.Clear();
             _fountainWater.Clear();
             var solidIndices = new List<int>();
             var vertices=mesh.vertices;
@@ -39,6 +41,20 @@ namespace AzureDreamsReimagined
             for(int sub=0;sub<mesh.subMeshCount;sub++)
             {
             var texture=materials!=null && sub<materials.Length && materials[sub] && materials[sub].mainTexture ? materials[sub].mainTexture.name : "";
+            // Each lower leaf card spans one raised soil tile (Construction/fountain.bytes).
+            // Keep its footprint, not the height of the foliage or overhanging petals.
+            if (texture == "page_8_clut_29577")
+            {
+                var leaves = mesh.GetTriangles(sub);
+                for (int i = 0; i < leaves.Length; i += 3)
+                {
+                    var center = root.transform.TransformPoint((vertices[leaves[i]] +
+                        vertices[leaves[i+1]] + vertices[leaves[i+2]]) / 3f);
+                    _fountainBeds.Add(new Vector2Int(Mathf.FloorToInt(center.x), Mathf.FloorToInt(center.z)));
+                }
+                continue;
+            }
+            if (TownFlowerVariant(texture) != 0 || TownPlantVariant(texture) != 0 || texture == "page_8_clut_29578") continue;
             bool water=texture is "page_44_clut_32390" or "page_44_clut_32448";
             bool jet=texture=="page_44_clut_32448";
             var indices=mesh.GetTriangles(sub);
@@ -93,16 +109,29 @@ namespace AzureDreamsReimagined
             return top;
         }
 
+        private bool TouchesFountainBed(Vector3 point, float radius)
+        {
+            if (_interior || !_fountainCollisionRoot || _fountainBeds.Count == 0) return false;
+            // Include the shared edge when a floor probe lands exactly on a tile boundary.
+            radius += .0001f;
+            int endX = Mathf.FloorToInt(point.x + radius), endZ = Mathf.FloorToInt(point.z + radius);
+            for (int z = Mathf.FloorToInt(point.z - radius); z <= endZ; z++)
+                for (int x = Mathf.FloorToInt(point.x - radius); x <= endX; x++)
+                    if (_fountainBeds.Contains(new Vector2Int(x,z))) return true;
+            return false;
+        }
+
         private float FountainObstacleTop(Vector3 point,float radius)
         {
             float top=FountainSurface(point);
-            if(radius<=0f)return top <= 1.01f ? float.NegativeInfinity : top;
+            if(radius<=0f) return top > 1.01f ? top : TouchesFountainBed(point, 0f) ? 1f : float.NegativeInfinity;
             for(int i=0;i<8;i++)
             {
                 float angle=i*Mathf.PI*.25f;
                 top=Mathf.Max(top,FountainSurface(point+new Vector3(Mathf.Cos(angle)*radius,0f,Mathf.Sin(angle)*radius)));
             }
-            return top <= 1.01f ? float.NegativeInfinity : top;
+            if (top > 1.01f) return top;
+            return TouchesFountainBed(point, radius) ? 1f : float.NegativeInfinity;
         }
 
         private float FountainRimStepHeight(Vector3 destination, float feetHeight)
@@ -123,6 +152,13 @@ namespace AzureDreamsReimagined
 
         private bool FountainWalkwayOpen(Vector3 point, float radius)
         {
+            // At the bed edge the footprint straddles grass and stone. Let the
+            // obstacle height handle clearance instead of rejecting the mixed floor.
+            if (TouchesFountainBed(point, radius))
+            {
+                float floor = RetailTownGround(point);
+                return floor >= -.75f && floor <= 1.01f;
+            }
             float ground = FountainSurface(point, FountainRimHeight + TownGroundTolerance);
             if (float.IsNegativeInfinity(ground) || ground < -.75f) return false;
             for (int i = 0; i < 4; i++)

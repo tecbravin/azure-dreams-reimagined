@@ -103,6 +103,7 @@ namespace AzureDreamsReimagined
             _kohSprite?.PresentSeraphimStrike(Vector2.zero, 0); // StopCoroutine skips the strike's cleanup
             if (_beldoVoice) _beldoVoice.Stop();
             _beldoVision = null;
+            ClearSoulStrike();
             _guyGhost = null;
             _beldoScene = BeldoScene.None;
             _beldoSpeaker = _beldoPortrait = null;
@@ -353,6 +354,7 @@ namespace AzureDreamsReimagined
             if (enemy < 0) return;
             var view = _creatures[enemy].View;
             _creatures.RemoveAt(enemy);
+            TriggerMusicDuck(1.4f);
             PlayRetailSound(RetailSfx.MonsterDefeat);
             RetireTowerHitView(view);
         }

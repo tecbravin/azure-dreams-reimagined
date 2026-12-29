@@ -80,13 +80,14 @@ namespace AzureDreamsReimagined
                 }
                 if (_secondTowerSeal)
                 {
+                    _entranceRelease.Reset(_secondTowerSeal);
                     _secondTowerSeal.enabled = true;
                     float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 2.2f);
                     _secondTowerSeal.color = new Color(1f, 1f, 1f, pulse);
                 }
                 return;
             }
-            if (_secondTowerSeal) _secondTowerSeal.enabled = false;
+            if (_secondTowerSeal && _secondTowerSeal.enabled) _entranceRelease.Animate(_secondTowerSeal, Time.time);
             _secondTowerGlow.enabled = true;
             _secondTowerOrb.color = Color.white;
             _secondTowerOrb.transform.localScale = Vector3.one * (2f * ElevatorBlockHalfWidth);

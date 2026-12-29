@@ -3394,7 +3394,7 @@
       "specialDamage": "",
       "specialAccuracy": "",
       "evolvesInto": "",
-      "talentIds": 0,
+      "talentIds": -2147483648,
       "url": "Tao's Adventure: Curse of the Demon Seal (DS); values chosen for the remake"
     },
     {
@@ -3891,7 +3891,7 @@
       "baseMp": 90,
       "baseHp": 9,
       "baseExp": 2,
-      "nativeSpellId": 39,
+      "nativeSpellId": 51,
       "nativeElement": 4,
       "pushable": true,
       "liftable": true,
@@ -4156,7 +4156,7 @@
       "specialDamage": "",
       "specialAccuracy": "",
       "evolvesInto": "3B",
-      "talentIds": 0,
+      "talentIds": -2147483648,
       "url": "Tao's Adventure: Curse of the Demon Seal (DS); values chosen for the remake"
     },
     {
@@ -5624,6 +5624,11 @@
       "talentId": 16777216,
       "name": "Pure Heart",
       "ptBr": "Coração Puro"
+    },
+    {
+      "talentId": -2147483648,
+      "name": "Low Flight",
+      "ptBr": "Vôo baixo"
     }
   ],
   "talentSource": "https://adrando.com/guide/talents/"

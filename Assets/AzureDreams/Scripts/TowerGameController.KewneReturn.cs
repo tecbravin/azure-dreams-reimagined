@@ -115,7 +115,7 @@ namespace AzureDreamsReimagined
         /// A thrown herb or fruit reaches the fallen Kewne. His cell blocks every other throw like any resident's,
         /// so it is opened only while this path is traced. Returns false to let the normal throw run.
         /// </summary>
-        private bool TryThrowAtFallenKewne(Vector2Int direction, Vector3 releaseOrigin, out bool thrown)
+        private bool TryThrowAtFallenKewne(Vector2Int direction, out bool thrown)
         {
             thrown = false;
             if (!_fallenKewne || _fallenKewneRevived || _carriedItem == null ||
@@ -125,17 +125,18 @@ namespace AzureDreamsReimagined
             Vector3 end = CellPosition(_fallenKewneCell) -
                 new Vector3(direction.x, 0f, direction.y).normalized * 0.33f;
             var previous = _playerCell;
-            for (int distance = 1; distance <= 8; distance++)
+            for (int distance = 1; distance <= PlayerThrowRange; distance++)
             {
-                if (!HasThrowPassage(previous, direction)) break;
+                if (!PlayerThrowPassage(previous, direction)) break;
                 var cell = previous + direction;
                 if (cell == _fallenKewneCell)
                 {
-                    reaches = HasClearThrowArc(releaseOrigin, end);
+                    reaches = true;
                     break;
                 }
                 // A unit in front of him takes the hit instead.
                 if (CreatureAt(cell) >= 0 || (_familiar && cell == _familiarCell) ||
+                    (_blueCollarAlly?.View && _blueCollarAlly.Cell == cell) ||
                     _thrownEggs.Exists(ally => ally.View && ally.Turns > 0 && ally.Cell == cell)) break;
                 previous = cell;
             }

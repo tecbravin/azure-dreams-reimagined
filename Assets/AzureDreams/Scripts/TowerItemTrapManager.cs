@@ -101,6 +101,13 @@ namespace AzureDreamsReimagined
             _trapTerrain.Clear();
         }
 
+        private bool IsElevatorCell(Vector2Int cell) =>
+            cell == _floor.StairsDownCell || cell == _floor.StairsUpCell ||
+            (_floor.CurrentFloor == 2 && cell == TowerGameController.SecondTowerElevatorCell) ||
+            (_floor.Retail?.VolcanicLavaCells.Contains(cell) ?? false) ||
+            (_floor.Retail?.CrystalIceCells.Contains(cell) ?? false) ||
+            (_floor.Retail?.ForestWaterCells.Contains(cell) ?? false);
+
         private List<Vector2Int> PlacementCandidates(bool allowCorridors)
         {
             var cells = new List<Vector2Int>();
@@ -112,7 +119,7 @@ namespace AzureDreamsReimagined
                 var cell = new Vector2Int(x, y);
                 var terrain = _floor.Dungeon.Grid[y, x];
                 if (terrain != CoreDungeon.TileType.Floor && !(allowCorridors && terrain == CoreDungeon.TileType.Corridor)) continue;
-                if (cell == _floor.StairsDownCell || cell == _floor.StairsUpCell) continue;
+                if (IsElevatorCell(cell)) continue;
                 if ((_floor.Dungeon.GetFlags(x, y) & (ushort)occupied) != 0) continue;
                 if (_cellToSlot.ContainsKey(cell) || _traps.ContainsKey(cell) || _triggeredTraps.Contains(cell)) continue;
                 cells.Add(cell);
@@ -208,7 +215,7 @@ namespace AzureDreamsReimagined
             {
                 // Seeding can fill the floor: keep slots for its gold, story items and starting gear.
                 if (SeedRules.HasSeed && _cellToSlot.Count >= CoreDungeon.MaxFloorItems - 20) break;
-                if (GetItemAt(cell) == null) TryPlaceItem(cell, SelectItem());
+                if (!IsElevatorCell(cell) && GetItemAt(cell) == null) TryPlaceItem(cell, SelectItem());
             }
         }
 
@@ -290,6 +297,20 @@ namespace AzureDreamsReimagined
             floor > TowerFloorRules.BeldoFloor && ((floor - TowerFloorRules.BeldoFloor) % 10 == 0 ||
                 floor - TowerFloorRules.BeldoFloor == TowerGameController.ChaosFloor && TowerGameController.GuestMonstersAppear);
 
+        private const int FloorChangeTrapCut = 15; // percent of Go up traps that become something else
+        private const int GoDownTrapCut = 30; // 15% base + 15% extra reduction for Go down traps
+
+        // The number of traps on the floor stays the same. Seeded games keep the floors of codes already shared.
+        private TowerTrapEffect ThinFloorChangeTraps(TowerTrapEffect effect)
+        {
+            int cut = effect == TowerTrapEffect.GoDown ? GoDownTrapCut :
+                effect == TowerTrapEffect.GoUp ? FloorChangeTrapCut : 0;
+            if (cut == 0 || SeedRules.HasSeed || _rng.Next() % 100 >= cut) return effect;
+            do effect = GeneratedTrapEffects[_rng.Next() % GeneratedTrapEffects.Length];
+            while (effect is TowerTrapEffect.GoUp or TowerTrapEffect.GoDown);
+            return effect;
+        }
+
         // Seeding, "Off / Less / Average / More" per trap. Trap rooms keep half of the "Less" ones.
         private bool KeepsSeedTrap(TowerTrapEffect effect) =>
             TowerGameController.TrapWeight(effect) is var weight && weight > 1 || weight == 1 && (_rng.Next() & 1) == 0;
@@ -348,9 +369,10 @@ namespace AzureDreamsReimagined
                     var cell = record.Cell;
                     if (!TryRetailTrapEffect(record.Kind, out var effect) ||
                         (effect == TowerTrapEffect.GoUp && ForbidsGoUpTrap(_floor.CurrentFloor)) ||
-                        !_floor.IsWalkable(cell.x, cell.y) || cell == _floor.StairsDownCell || cell == _floor.StairsUpCell ||
+                        !_floor.IsWalkable(cell.x, cell.y) || IsElevatorCell(cell) ||
                         _cellToSlot.ContainsKey(cell) || _traps.ContainsKey(cell) || _traps.Count >= RetailMaxTrapsPerFloor) continue;
                     if (custom && !KeepsSeedTrap(effect)) continue;
+                    effect = ThinFloorChangeTraps(effect);
                     _trapTerrain[cell] = _floor.Dungeon.Grid[cell.y, cell.x];
                     _floor.Dungeon.Grid[cell.y, cell.x] = CoreDungeon.TileType.Trap;
                     _floor.Dungeon.SetFlag(cell.x, cell.y, CoreDungeon.TileFlag.HasTrap);
@@ -363,7 +385,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < count && candidates.Count > 0; i++)
             {
                 TowerTrapEffect effect;
-                if (!custom) effect = GeneratedTrapEffect(_floor.CurrentFloor, i);
+                if (!custom) effect = ThinFloorChangeTraps(GeneratedTrapEffect(_floor.CurrentFloor, i));
                 else if (!TryRollSeedTrap(_floor.CurrentFloor, out effect)) break;
                 var cell = TakeCandidate(candidates);
                 _trapTerrain[cell] = _floor.Dungeon.Grid[cell.y, cell.x];
@@ -421,7 +443,7 @@ namespace AzureDreamsReimagined
         internal bool TryPlaceItem(Vector2Int cell, CoreItem item)
         {
             RegisterExistingItems();
-            if (!_floor.IsWalkable(cell.x, cell.y) || _cellToSlot.ContainsKey(cell)) return false;
+            if (!_floor.IsWalkable(cell.x, cell.y) || IsElevatorCell(cell) || _cellToSlot.ContainsKey(cell)) return false;
             int slot = FirstFreeSlot();
             if (slot < 0) return false;
             _floor.Dungeon.FloorItems[slot] = item;

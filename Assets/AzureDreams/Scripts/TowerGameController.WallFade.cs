@@ -16,6 +16,7 @@ namespace AzureDreamsReimagined
     {
         private const int WallOccluderLayer = 2; // Ignore Raycast
         private const int MaxWallPlanes = 4;
+        private static readonly int PropFocusId = Shader.PropertyToID("_TowerPropFocus");
         private static readonly int WallFadeTargetId = Shader.PropertyToID("_KohWallFadeTarget");
         private static readonly int WallPlanesId = Shader.PropertyToID("_KohWallPlanes");
         private static readonly int WallPlaneCountId = Shader.PropertyToID("_KohWallPlaneCount");
@@ -45,12 +46,14 @@ namespace AzureDreamsReimagined
             bool townOutside = _area != Area.Tower;
             if (!_player || !_player.activeInHierarchy || !_gameCamera || townOutside)
             {
+                Shader.SetGlobalVector(PropFocusId, Vector4.zero);
                 Shader.SetGlobalVector(WallFadeTargetId, Vector4.zero);
                 Shader.SetGlobalInt(WallPlaneCountId, 0);
                 return;
             }
             EnsureWallOccluders();
             var feet = _player.transform.position - Vector3.up * TownActorFootOffset;
+            Shader.SetGlobalVector(PropFocusId, new Vector4(feet.x, feet.y, feet.z, 1));
             var eye = _gameCamera.transform.position;
             int count = 0;
             const int mask = (1 << 0) | (1 << WallOccluderLayer);
@@ -61,9 +64,16 @@ namespace AzureDreamsReimagined
                 float distance = ray.magnitude - 0.2f; // stop just short of Koh
                 if (distance <= 0f) continue;
                 int hits = Physics.RaycastNonAlloc(eye, ray / ray.magnitude, _wallHits, distance, mask, QueryTriggerInteraction.Ignore);
+                // The floor's blocks count as one surface: only its first face on the ray matters.
+                var floor = _managedFloorMesh ? _managedFloorMesh.transform : null;
+                float firstFloorHit = float.MaxValue;
+                if (floor)
+                    for (int i = 0; i < hits; i++)
+                        if (_wallHits[i].transform.parent == floor) firstFloorHit = Mathf.Min(firstFloorHit, _wallHits[i].distance);
                 for (int i = 0; i < hits && count < MaxWallPlanes; i++)
                 {
                     var hit = _wallHits[i];
+                    if (floor && hit.distance > firstFloorHit && hit.transform.parent == floor) continue;
                     if (!_wallOccluders.Contains(hit.collider)) continue;
                     var normal = hit.normal;
                     if (normal.y < -0.5f) continue;                 // undersides never hide him

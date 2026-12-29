@@ -209,7 +209,16 @@ namespace AzureDreamsReimagined
                     return;
                 case ItemCommand.Select:
                     if (_area != Area.Tower || _carriedFamiliar) return;
-                    bool useBlueCollar = _familiar && HasBlueCollar && reserve != null && _blueCollarFamiliar == null;
+                    bool redTaken = CollarTaken(false);
+                    bool useBlueCollar = (_familiar || redTaken) && HasBlueCollar && reserve != null && _blueCollarFamiliar == null &&
+                        !CollarTaken(true);
+                    if (redTaken && !useBlueCollar)
+                    {
+                        PlayRetailSound(RetailSfx.LiftFail);
+                        _message = CollarTakenMessage;
+                        _inventoryOpen = false;
+                        return;
+                    }
                     if (_familiar && !useBlueCollar)
                     {
                         if (reserve == null) return;
@@ -501,7 +510,7 @@ namespace AzureDreamsReimagined
         {
             string id = species > 0 ? HatchedPrefix + species : definition == _kewneDefinition ? "kewne" : "recruited";
             return id + "@" + actor.Experience + "@" + Convert.ToBase64String(Encoding.UTF8.GetBytes(nickname ?? "")) +
-                "@" + Convert.ToBase64String(CaptureActor(actor));
+                "@" + Convert.ToBase64String(CaptureActor(actor)) + ChosenAiField(actor);
         }
 
         private static bool RestoreStoredFamiliarActor(string slot, ActorRecord actor)
@@ -510,9 +519,10 @@ namespace AzureDreamsReimagined
             if (fields.Length < 4) return false;
             try
             {
-                var bytes = Convert.FromBase64String(fields[3]);
+                var bytes = Convert.FromBase64String(fields[3].Split(ChosenAiMark)[0]);
                 if (!ValidActorSnapshot(bytes)) return false;
                 RestoreActor(actor, bytes);
+                ReadChosenAi(actor, slot);
                 return true;
             }
             catch (FormatException) { return false; }

@@ -173,7 +173,7 @@ namespace AzureDreamsReimagined
                 }
                 if (TryRollGoldenPicketFloorSpawn() && TryFindManagedCreatureCell(false, out var goldenPicketCell))
                     SpawnManagedCreature(goldenPicketCell, AzureDreams.Core.MonsterSpecies.PICKET,
-                        levelOverride: _floor, goldenPicket: true);
+                        levelOverride: EffectiveTowerFloor, goldenPicket: true);
                 SpawnFloorBoss();
                 PlaceEntranceBarong();
                 _turnsUntilReinforcement = RetailSpawnInterval();
@@ -245,10 +245,9 @@ namespace AzureDreamsReimagined
 
         private bool TryRollGoldenPicketFloorSpawn()
         {
-            // One floor-level roll, only in the first tower. The blue quest Picket and
-            // Beldo's floor keep their authored encounters unchanged.
-            if (_area != Area.Tower || InSecondTower || InTowerTutorial || _towerRun?.Rng == null ||
-                _floor is 1 or 2 or TowerFloorRules.BeldoFloor ||
+            // One floor-level roll in either tower. Authored floors (tutorial, 1F/2F, Beldo 40F, Guy 100F) keep their encounters unchanged.
+            if (_area != Area.Tower || InTowerTutorial || _towerRun?.Rng == null ||
+                _floor is 1 or 2 or TowerFloorRules.BeldoFloor or TowerFloorRules.GuyFloor ||
                 !TowerFloorRules.AllowsRandomMonsters(_floor)) return false;
             return RollSpawnRange(120) == 0;
         }
@@ -369,6 +368,8 @@ namespace AzureDreamsReimagined
             var view = SpawnActor(visual ? visual : MonsterPrefab(species), cell, name, species: (int)species, palette: palette,
                 actionAtlas: EnemyTrollActionAtlas(actor));
             if (goldenPicket) view.GetComponentInChildren<MonsterTurnSpriteView>(true)?.SetGoldenPalette();
+            if (species == AzureDreams.Core.MonsterSpecies.PULUNPA && actor.Level >= CollarJackLevel && palette == MonsterPaletteVariant.Enemy)
+                ShowCollarJackColours(view, true);
             SetActorCell(actor, cell);
             var creature = new CreatureState
             {
@@ -407,7 +408,7 @@ namespace AzureDreamsReimagined
             if (candidates.Count == 0) return false;
             var selected = candidates[RollSpawnRange(candidates.Count)];
             const AzureDreams.Core.MonsterSpecies picket = AzureDreams.Core.MonsterSpecies.PICKET;
-            var actor = CreateTowerEnemy(picket, levelOverride: _floor);
+            var actor = CreateTowerEnemy(picket, levelOverride: EffectiveTowerFloor);
             var view = SpawnActor(MonsterPrefab(picket), selected, "Tower creature: Golden Picket - editable floor",
                 species: (int)picket);
             view.GetComponentInChildren<MonsterTurnSpriteView>(true)?.SetGoldenPalette();

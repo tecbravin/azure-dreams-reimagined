@@ -21,7 +21,11 @@ namespace AzureDreamsReimagined
 
         private void NoteStatusEnded(ActorRecord actor, sbyte status, int value)
         {
-            if (LeavesResistance(status, value)) _statusResistances[(actor, status)] = StatusResistanceTurns;
+            if (LeavesResistance(status, value))
+            {
+                _statusResistances[(actor, status)] = StatusResistanceTurns;
+                StatusDetail(actor, status, 0);
+            }
         }
 
         private void TickStatusResistances()
@@ -41,6 +45,7 @@ namespace AzureDreamsReimagined
                 status == StatusId.SLEEP && actor.Species == (byte)MonsterSpecies.NAPLASS ||
                 RollActorRange(100) >= StatusResistanceChance) return false;
             _statusShruggedOff = true;
+            GuardFeedback(actor, false);
             string name = TowerCombatName(actor);
             AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
             return true;

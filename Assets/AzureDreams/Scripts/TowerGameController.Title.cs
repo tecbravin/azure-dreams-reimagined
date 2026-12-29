@@ -16,7 +16,7 @@ namespace AzureDreamsReimagined
         private GUIStyle _titleOptionStyle;
         private static int TitleMainOptionCount => TitleExitAvailable ? 4 : 3;
 
-        private enum TitlePage { Closed, Opening, Main, Continue, NewGame, Options, Manual, Gallery, StyleChoice, Seed }
+        private enum TitlePage { Closed, Opening, Main, Continue, NewGame, Options, Manual, Gallery, LanguageChoice, StyleChoice, Seed }
         private const int ManualPageCount = 32;
         private TitlePage _titlePage;
         private int _titleSelection;
@@ -63,6 +63,7 @@ namespace AzureDreamsReimagined
 
         private void ShowTitle(bool skipOpening = false)
         {
+            if (!skipOpening && NeedsLanguageChoice) { OpenLanguageChoice(); return; } // first launch (Language.cs)
             // First launch: choose Redesigned or Classic before the Konami logo (StyleChoice.cs).
             if (!skipOpening && NeedsStyleChoice) { OpenStyleChoice(); return; }
             _titleConfirmRow = -1;
@@ -213,6 +214,7 @@ namespace AzureDreamsReimagined
             if (_titleConfirmRow >= 0) { TickTitleConfirmation(); return true; }
             bool confirm = ConfirmPressed;
             bool back = (_cancel?.WasPressedThisFrame() == true);
+            if (_titlePage == TitlePage.LanguageChoice) { HandleLanguageListInput(confirm); return true; }
             if (_titlePage == TitlePage.StyleChoice) return HandleStyleChoiceInput(confirm);
             if (_titlePage == TitlePage.Opening)
             {
@@ -398,7 +400,8 @@ namespace AzureDreamsReimagined
         {
             int next = Mathf.Clamp(_manualPage + step, 1, ManualPageCount);
             if (next == _manualPage) return;
-            PlayRetailSound(RetailSfx.Cursor);
+            if (AssetMode.IsReimagined) PlayMapPaperSound(opening: step >= 0);
+            else PlayRetailSound(RetailSfx.Cursor);
             _manualPage = next;
             _titleImageScroll = Vector2.zero;
         }
@@ -407,6 +410,7 @@ namespace AzureDreamsReimagined
         {
             var screen = new Rect(0, 0, width, height);
             GUI.DrawTexture(screen, Texture2D.blackTexture);
+            if (_titlePage == TitlePage.LanguageChoice) { DrawLanguageList(width, height); return; }
             if (_titlePage == TitlePage.StyleChoice) { DrawStyleChoice(width, height); return; }
             if (_titlePage == TitlePage.Opening)
             {

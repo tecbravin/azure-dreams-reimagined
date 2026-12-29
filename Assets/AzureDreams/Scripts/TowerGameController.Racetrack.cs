@@ -37,6 +37,7 @@ namespace AzureDreamsReimagined
         private NyuelRaceSimulation _race;
         private float _raceTickClock, _raceHintUntil, _raceResultsReadyAt;
         private bool _raceForwardPressed, _raceBackPressed, _raceJumpPressed;
+        private float _raceHoofClock;
         private bool _raceSpectating;
 
         private bool InRaceLobby => _interior && _interior.interiorId == RaceLobby;
@@ -283,18 +284,51 @@ namespace AzureDreamsReimagined
             while (_raceTickClock >= step && !_race.Finished)
             {
                 _raceTickClock -= step;
-                float steer = ReadMove().x;
+                float rawSteer = ReadMove().x;
+                float absSteer = Mathf.Abs(rawSteer);
+                // Small 0.15 deadzone + gentle response curve for fine line adjustments on stick/touch,
+                // while keyboard (+/-1) reaches full turn rate cleanly.
+                float shapedSteer = absSteer <= 0.15f ? 0f
+                    : Mathf.Sign(rawSteer) * Mathf.Pow(Mathf.Clamp01((absSteer - 0.15f) / 0.85f), 1.35f);
+                int prevZ = _race.Horses[0].Z;
                 _race.Tick(new NyuelRaceSimulation.Pad
                 {
                     Forward = _interact?.IsPressed() == true,
                     Back = _cancel?.IsPressed() == true,
-                    Left = steer < -0.5f,
-                    Right = steer > 0.5f,
+                    Left = rawSteer < -0.15f,
+                    Right = rawSteer > 0.15f,
+                    Steer = shapedSteer,
+                    UseImprovedSteering = true,
                     ForwardPressed = _raceForwardPressed,
                     BackPressed = _raceBackPressed,
                     JumpPressed = _raceJumpPressed
                 });
+                if (!_raceSpectating && _raceScreen == RaceScreen.Racing)
+                {
+                    int curZ = _race.Horses[0].Z;
+                    if (prevZ == 0 && curZ < 0) PlayRetailSound(RetailSfx.Jump, 0.52f);
+                    else if (prevZ < 0 && curZ == 0)
+                    {
+                        if (_footstepsEnabled && AssetMode.IsReimagined) PlayFootstep(FootstepSurface.Stone, 1.3f);
+                        if (AssetMode.IsReimagined && ParticlesEnabled && _player)
+                            SpawnFx(_fxDust, _player.transform.position - Vector3.up * 0.65f);
+                    }
+                }
                 _raceForwardPressed = _raceBackPressed = _raceJumpPressed = false;
+            }
+            if (!_raceSpectating && _raceScreen == RaceScreen.Racing && _footstepsEnabled && AssetMode.IsReimagined && _race.Horses[0].Z == 0)
+            {
+                float speed = Mathf.Sqrt((float)_race.Horses[0].VelocityX * _race.Horses[0].VelocityX +
+                    (float)_race.Horses[0].VelocityY * _race.Horses[0].VelocityY) / 65536f;
+                if (speed > 2.5f)
+                {
+                    _raceHoofClock += dt * Mathf.Clamp(speed / 12f, 0.6f, 2.2f);
+                    if (_raceHoofClock >= 0.28f)
+                    {
+                        _raceHoofClock %= 0.28f;
+                        PlayFootstep(FootstepSurface.Stone, 0.80f);
+                    }
+                }
             }
             if (_raceScreen == RaceScreen.Countdown && _race.Phase == NyuelRaceSimulation.Stage.Racing)
             {

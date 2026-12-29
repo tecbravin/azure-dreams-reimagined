@@ -87,11 +87,17 @@ namespace AzureDreamsReimagined
         private readonly Dictionary<RetailSfx, AudioClip> _retailSounds = new();
         private readonly Dictionary<RetailSfx, int> _retailSoundFrames = new();
 
+        private AudioClip _launchWind;
+
         private void PreloadCommonSounds()
         {
+            _launchWind = AssetMode.Load<AudioClip>("Sfx/Retail/LaunchWind");
+            if (_launchWind) _launchWind.LoadAudioData();
             foreach (var sound in new[] { RetailSfx.Cursor, RetailSfx.Confirm, RetailSfx.Cancel, RetailSfx.TitleStart, RetailSfx.TitleOptions,
-                         RetailSfx.Hit, RetailSfx.WeaponSwing, RetailSfx.MonsterAttack, RetailSfx.Spell,
-                         RetailSfx.AttributeIncrease, RetailSfx.LiftFail, RetailSfx.Pickup, RetailSfx.CoinPickup, RetailSfx.Equip, RetailSfx.Eat, RetailSfx.MonsterDefeat, RetailSfx.Jump })
+                         RetailSfx.Hit, RetailSfx.Critical, RetailSfx.DodgeHop, RetailSfx.WeaponSwing, RetailSfx.MonsterAttack, RetailSfx.Spell,
+                         RetailSfx.AttributeIncrease, RetailSfx.Lift, RetailSfx.LiftFail, RetailSfx.Throw, RetailSfx.PutDown,
+                         RetailSfx.Pickup, RetailSfx.CoinPickup, RetailSfx.SandSparkle, RetailSfx.Equip, RetailSfx.Eat, RetailSfx.FeedFamiliar,
+                         RetailSfx.Rumble, RetailSfx.MonsterDefeat, RetailSfx.Jump })
             {
                 var clip = AssetMode.Load<AudioClip>($"Sfx/Retail/{(int)sound:X3}");
                 if (!clip) continue;
@@ -110,7 +116,8 @@ namespace AzureDreamsReimagined
                 _retailSounds[sound] = clip = AssetMode.Load<AudioClip>($"Sfx/Retail/{(int)sound:X3}");
             if (!clip) return;
             _retailSoundFrames[sound] = Time.frameCount;
-            float pitch = VariesInPitch(sound) ? RepeatedSoundPitch() : 1f;
+            bool attack = sound is RetailSfx.WeaponSwing or RetailSfx.MonsterAttack or RetailSfx.Punch or RetailSfx.Hit;
+            float pitch = attack && _area == Area.Tower ? AttackPitch(sound) : VariesInPitch(sound) ? RepeatedSoundPitch() : 1f;
             if (!at.HasValue && pitch == 1f) { PlayRetailClip(clip, gain); return; }
             PlayPlacedClip(clip, gain, at, pitch); // SpatialSound.cs: from its side of the screen, with the tower's echo
             if (at.HasValue) PlayRoomEcho(clip, gain);

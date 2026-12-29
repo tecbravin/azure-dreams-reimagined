@@ -240,7 +240,7 @@ namespace AzureDreamsReimagined
             return QueueSpeciesAbility(dancer, view, direction, DanceMp, 0x812, true, () =>
             {
                 AddSpeciesMessage(T($"{TowerCombatName(dancer)} did the Boing-Boing Dance!",
-                    $"{TowerCombatName(dancer)} fez a dança Boing-Boing!"));
+                    $"{TowerCombatName(dancer)} fez a dança do Gingado!"));
                 RaiseEvasion(dancer);
                 if (withKoh) RaiseEvasion(_playerActor);
             });
@@ -310,7 +310,7 @@ namespace AzureDreamsReimagined
 
         // ----- Capran: Super-Sticky Goo ---------------------------------------------------------
 
-        private const int GooRange = 4, GooMp = 10, GooLimit = 32;
+        private const int GooRange = 3, GooMp = 10, GooLimit = 32;
         private const sbyte GooTurns = 6;
 
         private bool TryWildGoo(CreatureState creature, ActorRecord target, Vector2Int targetCell) =>
@@ -405,7 +405,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < 2; i++)
                 _spellCues.Add(new SpellCue
                 {
-                    From = CellPosition(from) + Vector3.up * (0.9f + 0.3f * i), To = CellPosition(foes[f].Cell) + Vector3.up * 0.25f, Family = 17,
+                    Direct = true, To = CellPosition(foes[f].Cell) + Vector3.up * (0.25f + 0.3f * i), Family = 17,
                     Color = new Color(1f, 0.8f, 0.15f), Impact = i == 0 ? "FX_Magic" : null, Travel = 0.3f, Delay = 0.12f * i,
                     Sound = i == 0 ? 3 : 0 // the wind spell's
                 });
@@ -453,6 +453,9 @@ namespace AzureDreamsReimagined
 
         // Loyal Friend (Bowder and its evolutions): the Warp trap and Garuda cannot take it away. Good Boy (Leostar): +5% luck.
         private const int GoodBoyTalent = 0x00001000, LoyalFriendTalent = 0x00002000, GoodBoyPercent = 5;
+        // Low Flight (Hootkun and Howhoot, owner's trait): can climb up to 3 terrain height steps instead of 1.
+        // Shared with Koh while active as a familiar (HasSharedTalent).
+        private const int LowFlightTalent = unchecked((int)0x80000000), LowFlightSteps = 3;
         // Pure Heart (Unigon, owner's trait): every HP or MP recovery received counts double. The slow recovery of each
         // turn is not one. Like the other guest traits, an active Unigon shares it with Koh.
         private const int PureHeartTalent = 0x01000000;
@@ -472,6 +475,7 @@ namespace AzureDreamsReimagined
                 MonsterSpecies.UNIGON => PureHeartTalent,
                 MonsterSpecies.BOWDER or MonsterSpecies.GUNDAGAL => LoyalFriendTalent,
                 MonsterSpecies.LEOSTAR => LoyalFriendTalent | GoodBoyTalent,
+                MonsterSpecies.HOWHOOT or MonsterSpecies.HOOTKUN => LowFlightTalent,
                 _ => 0
             };
         }
@@ -512,19 +516,22 @@ namespace AzureDreamsReimagined
             return true;
         }
 
-        /// <summary>Pulunpa boss: a lash of the tail, a fifth stronger than its blow, that throws the target back.</summary>
-        private bool TryTailWhip(CreatureState boss, ActorRecord target, Vector2Int targetCell)
+        /// <summary>Pulunpa boss (and Lv. 40+ Tyrant): a lash of the tail, a fifth stronger than its blow, that throws the target back.</summary>
+        private bool TryTailWhip(CreatureState boss, ActorRecord target, Vector2Int targetCell) =>
+            TryWildTouch(boss, target, targetCell) &&
+            QueueTailWhip(boss.Actor, boss.View, boss.Cell, new SpeciesTarget(target, targetCell));
+
+        private bool QueueTailWhip(ActorRecord actor, GameObject view, Vector2Int from, SpeciesTarget target)
         {
-            if (!TryWildTouch(boss, target, targetCell)) return false;
-            var step = targetCell - boss.Cell;
-            var lashed = new SpeciesTarget(target, targetCell);
-            var landing = targetCell;
-            if (!QueueSpeciesAbility(boss.Actor, boss.View, step, TailWhipMp, (int)RetailSfx.MonsterAttack, false, () =>
-                    FinishShove(lashed, landing))) return false;
-            AddSpeciesMessage(T($"{TowerCombatName(boss.Actor)} used Tail Whip!", $"{TowerCombatName(boss.Actor)} usou a chicotada de cauda!"));
-            int damage = WithItemCombatEffects(boss.Actor, boss.Actor.CurrentAttack * 6 / 5, target, boss.Cell, targetCell);
-            QueueAbilityDamage(boss.Actor, target, damage, UnitElement(boss.Actor));
-            if (damage > 0) landing = StartShove(lashed, step, TailWhipTiles);
+            if (target.Actor == null) return false;
+            var step = target.Cell - from;
+            var landing = target.Cell;
+            if (!QueueSpeciesAbility(actor, view, step, TailWhipMp, (int)RetailSfx.MonsterAttack, false, () =>
+                    FinishShove(target, landing))) return false;
+            AddSpeciesMessage(T($"{TowerCombatName(actor)} used Tail Whip!", $"{TowerCombatName(actor)} usou a chicotada de cauda!"));
+            int damage = WithItemCombatEffects(actor, actor.CurrentAttack * 6 / 5, target.Actor, from, target.Cell);
+            QueueAbilityDamage(actor, target.Actor, damage, UnitElement(actor));
+            if (damage > 0) landing = StartShove(target, step, TailWhipTiles);
             return true;
         }
 

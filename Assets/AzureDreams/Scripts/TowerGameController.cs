@@ -97,6 +97,7 @@ namespace AzureDreamsReimagined
                 if (IsDialogueWindowActive) return;
                 _messageRevision++;
                 _messageStack.Add(value);
+                RecordFloorMessage(value);
                 _messageStackActivity = Time.unscaledTime;
                 _messageScroll = _messageStack.Count - 1;
             }
@@ -261,6 +262,7 @@ namespace AzureDreamsReimagined
         {
             var prefab = species switch
             {
+                AzureDreams.Core.MonsterSpecies.KEWNE => _kewnePrefab,
                 AzureDreams.Core.MonsterSpecies.PULUNPA => _pulunpaPrefab,
                 AzureDreams.Core.MonsterSpecies.NOISE => _noisePrefab,
                 AzureDreams.Core.MonsterSpecies.TROLL => _trollPrefab,
@@ -365,10 +367,15 @@ namespace AzureDreamsReimagined
 
         private void OnDisable()
         {
+            if (_plazaCat) _plazaCat.EndPet();
+            EndCriticalStopIfDue(double.PositiveInfinity);
             foreach (var ghost in _dodgeAfterImages) ReleaseDodgeAfterImage(ghost);
             TickCombatBursts(float.PositiveInfinity);
+            TickImpactDetailsAt(float.PositiveInfinity);
             CancelInteriorTransition();
             ReleaseAmbientSound();
+            ReleaseDustMotesResources();
+            ReleaseWallVisibilityMaterials();
             ClearSpecialEffectPresentations(cancel: true);
             _pendingSpeciesEffects.Clear();
             ReleaseLoadingCoverage();
@@ -595,6 +602,7 @@ namespace AzureDreamsReimagined
 
         private void Update()
         {
+            if (_criticalStopUntil != 0) EndCriticalStopIfDue(Time.unscaledTimeAsDouble);
             if (_inputRoute != InputRoute.Free) ClearTowerActionBuffer();
             TickImageStreaming();
             if (_waitingForWebPack) return;
@@ -615,6 +623,12 @@ namespace AzureDreamsReimagined
             TickMiaStalker();
             if (_applicationUnfocused && Application.isFocused) OnApplicationFocus(true);
             if (_applicationUnfocused || _focusChangedFrame == Time.frameCount) return;
+            if (_plazaCat && _plazaCat.Petting)
+            {
+                if (_area != Area.Town || _interior || _changingInterior || !_player || !_kohSprite)
+                    _plazaCat.EndPet();
+                else if (_plazaCat.TickPet(Time.deltaTime)) return;
+            }
             if (HandleVideoDoubleTap()) return;
             if (_area == Area.Town)
             {
@@ -738,8 +752,11 @@ namespace AzureDreamsReimagined
                 return;
             }
             if (TryOpenDebugTrapPicker() || TryOpenDebugQuestPicker() || TryOpenDebugItemPicker() || TryOpenDebugMonsterPicker() || TrySpawnDebugMonsterDen()) return;
-            if (_area == Area.Town && _skipAction?.WasPressedThisFrame() == true &&
-                (TryAuraBikeInteraction() || SummonAuraBike())) return;
+            if (_area == Area.Town && _skipAction?.WasPressedThisFrame() == true)
+            {
+                if (TryAuraBikeInteraction() || SummonAuraBike()) return;
+                SignalUnavailableAction();
+            }
             ReadCameraControls();
             if (HandleMobileFacingSwipe()) return;
             Vector2 direction = ReadMovementDirection();
@@ -839,30 +856,72 @@ namespace AzureDreamsReimagined
             TryTowerFace(new Vector2Int(Mathf.RoundToInt(normalized.x), Mathf.RoundToInt(normalized.y)));
         }
 
+        private Vector2Int _towerBlockedBumpStep;
+        private Coroutine _towerWallBumpCoroutine;
+
         private void MoveInTower(Vector2 direction)
         {
             if (direction.sqrMagnitude < 0.5f)
             {
                 ResetTowerPushHold();
+                _towerBlockedBumpStep = Vector2Int.zero;
                 return;
             }
             if (_faceAction?.IsPressed() == true)
             {
                 ResetTowerPushHold();
+                _towerBlockedBumpStep = Vector2Int.zero;
                 FaceTowerDirection(direction);
                 return;
             }
             Vector2 normalized = direction.normalized;
             Vector2Int step = new(Mathf.RoundToInt(normalized.x), Mathf.RoundToInt(normalized.y));
+            bool alreadyFacing = _towerFacing == step;
             TryTowerFace(step);
             if (RefuseHeldStep()) return;
             if (CreatureAt(_playerCell + step) >= 0)
             {
+                _towerBlockedBumpStep = Vector2Int.zero;
                 TickTowerPush(step, Time.deltaTime, stayInPlace: false);
                 return;
             }
             ResetTowerPushHold();
-            TryTowerAction(step);
+            if (TryTowerAction(step))
+            {
+                _towerBlockedBumpStep = Vector2Int.zero;
+                return;
+            }
+            if (alreadyFacing && _towerBlockedBumpStep != step && !_turnBusy && !KohIsAsleep &&
+                !CanTowerStep(_playerCell, step, _playerActor))
+            {
+                _towerBlockedBumpStep = step;
+                PlayTowerWallBump(step);
+            }
+        }
+
+        private void PlayTowerWallBump(Vector2Int step)
+        {
+            if (!_player || !isActiveAndEnabled) return;
+            if (_towerWallBumpCoroutine != null) StopCoroutine(_towerWallBumpCoroutine);
+            _towerWallBumpCoroutine = StartCoroutine(AnimateTowerWallBump(step));
+        }
+
+        private System.Collections.IEnumerator AnimateTowerWallBump(Vector2Int step)
+        {
+            var anchorCell = _playerCell;
+            Vector3 origin = CellPosition(anchorCell);
+            Vector3 nudge = new Vector3(step.x, 0f, step.y).normalized * .11f;
+            const float duration = .11f;
+            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+            {
+                if (!_player || _area != Area.Tower || _turnBusy || _playerCell != anchorCell) break;
+                float u = Mathf.Sin((t / duration) * Mathf.PI);
+                _player.transform.position = origin + nudge * u;
+                yield return null;
+            }
+            if (_player && _area == Area.Tower && !_turnBusy && _playerCell == anchorCell)
+                _player.transform.position = origin;
+            _towerWallBumpCoroutine = null;
         }
 
         private void Interact()
@@ -892,6 +951,7 @@ namespace AzureDreamsReimagined
                 if (_activeTownNpc && TryTownConversation()) return;
                 if (TryAuraBikeInteraction()) return;
                 if (_townObjectDialogueOpen && TryTownObjectInteraction()) return;
+                if (TryPetPlazaCat()) return;
                 if (TryTownGateInteraction()) return;
                 if (TryCollectDroppedTownItem() || TryCollectNearbyTownItem()) return;
                 if (TryTownObjectInteraction()) return;
@@ -900,15 +960,8 @@ namespace AzureDreamsReimagined
                 if (TryKohHomeInteraction()) return;
                 if (TryTownConversation()) return;
             }
-            else
-            {
-                // A successful potion use consumes exactly one shared tower turn.
-                if (_runInventory != null && _potionItem != null && _runInventory.HasItem(_potionItem, 1))
-                {
-                    if (TryTowerUseItem(_potionItem))
-                        _message = T("You drink a medicinal herb as the tower takes its turn.", "Você usa uma erva medicinal enquanto os monstros agem.");
-                }
-            }
+            SignalUnavailableAction();
+            PlayRetailSound(RetailSfx.LiftFail, gain: 0.32f, at: _player ? _player.transform.position : (Vector3?)null);
         }
 
         private ItemDefinition CreatePotionDefinition()
@@ -1368,6 +1421,11 @@ namespace AzureDreamsReimagined
             else if (species == (int)MonsterSpecies.GHOSH) UseGhoshFallbackSheet(actor);
             else if (species == (int)MonsterSpecies.GUY && RetailResidentBanks.Apply(actor, "guy"))
                 actor.GetComponent<RetailTownResidentSpriteView>().FloorAnchorOffset = -TownActorFootOffset;
+            if (_area == Area.Town && !koh)
+            {
+                if (actor.TryGetComponent<KewneSpriteView>(out var townKewne)) townKewne.HideUntilRedesigned();
+                else if (actor.GetComponentInChildren<MonsterTurnSpriteView>() is { } townMonster) townMonster.HideUntilRedesigned();
+            }
             return actor;
         }
 
@@ -1508,6 +1566,8 @@ namespace AzureDreamsReimagined
             _familiarEvolutionVersion++;
             _familiarEvolutionsPlaying = 0;
             _damageNumbers.Clear();
+            _impactDetails.Clear();
+            _hitElements.Clear();
             ResetArcade();
             ResetRestaurantMeal(endingVisit: true);
             EndHomeBath();
@@ -1535,6 +1595,7 @@ namespace AzureDreamsReimagined
             System.Array.Clear(_partyGaugeStates, 0, _partyGaugeStates.Length);
             ResetMinimap();
             ReleaseTowerTiles(_area == Area.Tower ? TowerTileLabel(_floor) : null);
+            if (_area != Area.Tower) ReleaseRetailSurfaceTextures(null);
             ResetCarry();
             ResetPush();
             _checkpointMenu = CheckpointMenu.Closed;
@@ -1574,6 +1635,7 @@ namespace AzureDreamsReimagined
             CancelTurn();
             ClearTownBuildings();
             _townLowColliders.Clear();
+            _townBedDecks = null;
             _townFacadeDoors.Clear();
             _facadeInteriors.Clear();
             _townPickups.Clear();
@@ -1607,6 +1669,7 @@ namespace AzureDreamsReimagined
             _towerItemTraps = null;
             _itemMarkers.Clear();
             _trapMarkers.Clear();
+            _trapVisuals.Clear();
             _sprungGoUpTraps.Clear();
             _demoTraps.Clear();
             _trapTerrainChanges.Clear();
@@ -1641,8 +1704,13 @@ namespace AzureDreamsReimagined
             var current = Event.current;
             EventType before = current.type;
             int button = current.button;
+            if (before == EventType.MouseDown && button == 0) _pressedList = PickerList.None;
             try { OnGUICore(); }
-            finally { NoteGuiMouseUse(before, button, current); }
+            finally
+            {
+                if (before == EventType.MouseUp && button == 0) _pressedList = PickerList.None;
+                NoteGuiMouseUse(before, button, current);
+            }
         }
 
         private void OnGUICore()
@@ -1733,6 +1801,7 @@ namespace AzureDreamsReimagined
             GUI.matrix = previousMatrix * Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float width = Screen.width / scale;
             float height = Screen.height / scale;
+            DrawAcidRain(width, height);
             DrawStreamLoadingIcon(width);
             DrawStreamFailureNotice(width);
             if (_titlePage != TitlePage.Closed)
@@ -1823,6 +1892,12 @@ namespace AzureDreamsReimagined
                 GUI.matrix = previousMatrix;
                 return;
             }
+            if (_checkpointMenu == CheckpointMenu.SaveSlots && Event.current.isMouse)
+            {
+                DrawCheckpointMenu(width, height);
+                GUI.matrix = previousMatrix;
+                return;
+            }
             if (_area == Area.Tower)
                 DrawRetailTowerHud(width, height);
             else
@@ -1838,6 +1913,7 @@ namespace AzureDreamsReimagined
                 GUI.matrix = previousMatrix;
                 return;
             }
+            DrawActionHints(width, height);
             var hudMatrix = GUI.matrix;
             GUI.matrix = previousMatrix;
             if (!_inventoryOpen) DrawMinimap();
@@ -1856,7 +1932,11 @@ namespace AzureDreamsReimagined
                 DrawExperienceNotice(width, height);
             if (_homeStorageOpen)
             {
+                bool previousEnabled = GUI.enabled;
+                if (_giveRecipientAction != null) GUI.enabled = false;
                 DrawHomeStorage(width, height);
+                GUI.enabled = previousEnabled;
+                DrawGiveRecipientPicker(width, height);
                 GUI.matrix = previousMatrix;
                 return;
             }
@@ -1941,13 +2021,14 @@ namespace AzureDreamsReimagined
                 // DrawContinuePrompt below draws its own icon, so showing both would be redundant.
                 string fullLine = _dialogueLine;
                 float fullHeight = Mathf.Max(logLineHeight, CachedTextHeight(_dialogueTextStyle, fullLine, textWidth) + 2f);
-                float textHeight = Mathf.Min(fullHeight, Mathf.Max(1f, maxHeight - reservedHeight));
+                float threeLineMax = Mathf.Max(logLineHeight, _dialogueTextStyle.lineHeight * 3f + _dialogueTextStyle.padding.vertical + 2f);
+                float textHeight = Mathf.Min(fullHeight, Mathf.Min(threeLineMax, Mathf.Max(1f, maxHeight - reservedHeight)));
                 float panelHeight = Mathf.Max(Mathf.Min(height * 0.23f, maxHeight), textHeight + reservedHeight);
                 var panel = new Rect(width * 0.065f, windowBottom - panelHeight, boxWidth, panelHeight);
                 DrawDialogueFrame(panel, dialoguePole: true);
                 DrawMessagePortrait(panel);
 
-                int count = Mathf.Clamp(Mathf.FloorToInt((Time.unscaledTime - _dialogueStarted) * 42f), 0, _dialogueLine.Length);
+                int count = DialogueVisibleLength(_dialogueLine, _dialogueStarted);
                 if (_visibleDialogue.Length != count) _visibleDialogue = _dialogueLine.Substring(0, count);
                 string line = count == _dialogueLine.Length ? fullLine : _visibleDialogue;
                 var textRect = new Rect(panel.x + inset, panel.y + padding, textWidth, textHeight);
@@ -2075,6 +2156,7 @@ namespace AzureDreamsReimagined
 
         private void DrawDialogueText(Rect viewport, string line, string fullLine)
         {
+            NoteNarration(fullLine);
             if (CachedTextHeight(_dialogueTextStyle, fullLine, viewport.width) <= viewport.height)
             {
                 DrawHudText(viewport, line, _dialogueTextStyle, dialogue: true);
@@ -2252,12 +2334,11 @@ namespace AzureDreamsReimagined
 
         private void InitialiseWindowSkin(GUISkin original)
         {
-            _windowFont = Resources.Load<Font>(WindowDesignSystem.FontResource) ?? _windowFont;
+            _windowFont = GameLanguage.LoadFace("Regular") ?? _windowFont;
             _windowSkin = Instantiate(original);
             _windowSkin.hideFlags = HideFlags.HideAndDontSave;
             if (_windowFont) _windowSkin.font = _windowFont;
-            foreach (var style in new[] { _windowSkin.label, _windowSkin.button, _windowSkin.box,
-                _windowSkin.toggle, _windowSkin.textField, _windowSkin.textArea, _windowSkin.window })
+            foreach (var style in SkinStyles(_windowSkin))
             {
                 WindowDesignSystem.ApplyText(style, _windowFont);
                 style.padding = new RectOffset(8, 8, 5, 5);

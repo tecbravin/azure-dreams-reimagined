@@ -39,21 +39,25 @@ namespace AzureDreamsReimagined
         {
             if (!CanCastMagic(guy.Actor) || RollActorRange(GuySpellOdds) != 0) return false;
             var spell = GuySpells[RollActorRange(GuySpells.Length)];
-            var foes = FoesAround(guy.Actor, guy.Cell, spell.Range).ToArray();
-            if (foes.Length == 0) return false;
-            if (spell.Single) foes = new[] { foes[RollActorRange(foes.Length)] };
-            return CastGuySpell(guy, spell, foes);
+            var foes = FoesAround(guy.Actor, guy.Cell, spell.Range);
+            if (spell.Single)
+                foes.RemoveAll(foe => !IsAligned(guy.Cell, foe.Cell) || !FamiliarHasSight(guy.Cell, foe.Cell, clearShot: true));
+            if (foes.Count == 0) return false;
+            var chosen = spell.Single ? new[] { foes[RollActorRange(foes.Count)] } : foes.ToArray();
+            return CastGuySpell(guy, spell, chosen);
         }
 
         private const int CutterSpell = 57, CutterFamily = 25;
         private static GuySpell Cutter => GuySpells[0];
 
-        /// <summary>Every opponent in sight; nothing is spent when there is none.</summary>
+        /// <summary>Every opponent in sight; for Metalbee, only activates when a target is in a straight line.</summary>
         private bool CastCutter(ActorRecord caster, GameObject view, Vector2Int from, int level)
         {
             if (!CanCastMagic(caster)) return false;
-            var foes = FoesAround(caster, from, Cutter.Range).ToArray();
-            return foes.Length > 0 && CastGuySpell(new CreatureState { Actor = caster, View = view, Cell = from }, Cutter, foes, level);
+            var foes = FoesAround(caster, from, Cutter.Range);
+            if (caster.Species == (byte)MonsterSpecies.METALBEE)
+                foes.RemoveAll(foe => !IsAligned(from, foe.Cell) || !FamiliarHasSight(from, foe.Cell, clearShot: true));
+            return foes.Count > 0 && CastGuySpell(new CreatureState { Actor = caster, View = view, Cell = from }, Cutter, foes.ToArray(), level);
         }
 
         private bool TryWildCutter(CreatureState creature, bool aware) =>
@@ -86,6 +90,7 @@ namespace AzureDreamsReimagined
                 bool falls = spell.Stuns || spell.Element == Element.Water; // lightning and ice come from above
                 _spellCues.Add(new SpellCue
                 {
+                    Direct = !spell.Single,
                     From = (falls ? CellPosition(foe.Cell) + Vector3.up * 3f : CellPosition(guy.Cell) + Vector3.up * 0.9f),
                     To = CellPosition(foe.Cell) + Vector3.up * 0.2f, Family = 17, Color = spell.Color, Impact = spell.Impact, Travel = 0.3f
                 });

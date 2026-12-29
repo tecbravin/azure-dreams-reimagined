@@ -16,7 +16,7 @@ Só medição: nenhum arquivo do jogo foi alterado. Editor parado, RTX 3060, sem
 - **No PC não compensa** (`RenderTime.cs`): de 0,05 ms a menos até 0,04 ms a mais por quadro, conforme o ponto. A malha inteira custa de 0,05 a 0,21 ms.
 - **No celular/WebGL** cada chamada de desenho costuma pesar mais, mas isso não foi medido aqui. É o único candidato desta revisão.
 - **Risco:** `TownUvPatches` (índices absolutos), `TownBridgeUv` (troca triângulos e acrescenta superfície), cerca, poço e `TownExteriorArtView` (renderer + índice) dependem dessa malha e reagem à troca de estilo. A divisão teria de ser o último passo da montagem e ser refeita ao trocar de estilo.
-- **Em aberto:** perto da fonte (64, 72) o protótipo dividido deu imagem diferente em cerca de 36% dos pixels, nos dois estilos (nos outros pontos, zero ou quase). Causa não investigada; pode ser a água animada ou a ordem de desenho. Faltou o controle "atual contra atual".
+- **Verificado (2026-12-27):** reexecutado `Validation/SceneDraws/CullingClassic.cs` no Editor (Edit Mode, sem Play): `TownSurfaceCulling` reduz os desenhos de **124** para **45 méd. / 62 máx.** com **0** vistas invisíveis. Perto da fonte `(64, 0, 72)`, o controle (mesmo modo capturado duas vezes) já varia até **147.412 px** por causa da animação das ondas da água (`AzureWaterRipple` em `_Time.y`). Inspeção visual de `diff1.png` e `diff2.png` confirma geometria, texturas, árvores, flores, blocos e ordem de desenho **idênticos** ao renderizador único (nenhum defeito de culling).
 
 ## Medidos e sem ganho relevante
 

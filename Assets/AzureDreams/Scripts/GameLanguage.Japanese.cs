@@ -87,9 +87,8 @@ namespace AzureDreamsReimagined
             {
                 foreach (var template in _templates)
                 {
-                    if (template.Prefix.Length != 0 && !source.StartsWith(template.Prefix, StringComparison.Ordinal)) continue;
-                    var match = template.Pattern.Match(source);
-                    if (!match.Success) continue;
+                    var match = template.Match(source);
+                    if (match == null) continue;
                     return SpanishPlaceholder.Replace(template.Translation, placeholder =>
                     {
                         // Names put into a sentence (monsters, items) often arrive in English.

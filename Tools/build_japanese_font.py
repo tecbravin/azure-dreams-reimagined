@@ -1,16 +1,17 @@
 """Subset BIZ UDPGothic (SIL OFL) for the Japanese language: kana, symbols, JIS level 1 kanji and every
-character the Japanese catalogs use. The OpenDyslexic faces reference the result as their fallback.
+character the Japanese catalogs use. build_language_fonts.py merges the result with OpenDyslexic.
 
 python Tools/build_japanese_font.py <folder with BIZUDPGothic-Regular.ttf, -Bold.ttf, OFL.txt>
 (https://github.com/google/fonts/tree/main/ofl/bizudpgothic)
 """
 import json, shutil, sys
 from pathlib import Path
+import build_language_fonts  # merges the result with OpenDyslexic
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
 PROJECT = Path(__file__).resolve().parents[1]
-UI = PROJECT / "Assets/AzureDreams/Resources/UI"
+UI = PROJECT / "Tools/fonts"
 LOCAL = PROJECT / "Assets/AzureDreams/Resources/Localization"
 
 
@@ -42,7 +43,8 @@ def main(source):
         out = UI / f"BIZUDPGothic-{face}.ttf"
         font.save(out)
         print(out.name, len(wanted), "characters", out.stat().st_size, "bytes; missing:", "".join(sorted(missing)))
-    shutil.copyfile(source / "OFL.txt", UI / "BIZUDPGothic-OFL.txt")
+    shutil.copyfile(source / "OFL.txt", PROJECT / "Assets/AzureDreams/Resources/Localization/Fonts/ja" / "BIZUDPGothic-OFL.txt")
+    build_language_fonts.main()
 
 
 if __name__ == "__main__":

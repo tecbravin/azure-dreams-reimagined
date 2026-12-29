@@ -59,6 +59,7 @@ namespace AzureDreamsReimagined.URP
                 Restore();
                 return;
             }
+            int relief = AdaptiveSupersampling.Update();
             if (s_asset != asset)
             {
                 Restore();
@@ -82,7 +83,7 @@ namespace AzureDreamsReimagined.URP
                 {
                     // Native mode: supersample against the window (up to 2x2, capped at 2160 lines);
                     // URP's final blit averages it back down to the screen.
-                    scale = AzureDreamsReimagined.MobileProfile.Active ? 1f : // phones: no 2x2 supersampling
+                    scale = AzureDreamsReimagined.MobileProfile.Active || relief > 0 ? 1f : // phones: no 2x2 supersampling
                         Mathf.Clamp(MaxRenderedHeight / camera.pixelHeight, 1f, MaxScale);
                     ditherPixel = scale;
                     break;
@@ -94,7 +95,7 @@ namespace AzureDreamsReimagined.URP
                     sourceHeight = Mathf.Max(sourceHeight, effects.pixelHeight);
                 // Supersampling factor from PsxLowResRender (4 by default); the feature box-filters
                 // it back down, so higher factors reduce shimmer rather than adding resolution.
-                float supersampling = Mathf.Clamp(lowRes.supersampling, 1, 8);
+                float supersampling = Mathf.Clamp(lowRes.supersampling >> relief, 1, 8);
                 float renderedHeight = Mathf.Min(sourceHeight * supersampling, MaxRenderedHeight);
                 scale = Mathf.Clamp(renderedHeight / camera.pixelHeight, MinScale, MaxScale);
                 // Integer-scaled grid (480p): only 1x or 2x, so low pixel -> intermediate -> window
@@ -102,10 +103,18 @@ namespace AzureDreamsReimagined.URP
                 if (lowRes.integerScale)
                     scale = 2f * camera.pixelHeight <= MaxIntegerHeight && sourceHeight * supersampling >= 2f * camera.pixelHeight
                         ? 2f : 1f;
+                // Slow computer: fewer samples per grid pixel, always a whole number and never below 2x2, so every
+                // grid pixel still covers exactly the same window pixels (1080p 4 -> 2, 1440p 3 -> 2, 4K 4 -> 2).
+                if (lowRes.integerScale && relief > 0)
+                {
+                    int factor = Mathf.Max(1, Mathf.RoundToInt((float)camera.pixelHeight / Mathf.Max(1, sourceHeight)));
+                    int samples = Mathf.RoundToInt(scale * factor);
+                    if (samples > 2) scale = Mathf.Max(2, (samples + relief) / (relief + 1)) / (float)factor;
+                }
                 // Phones: at most 2x the low-res grid and never above the screen (was up to 8x / 2160
                 // lines, ~10 M shaded pixels a frame on a 1080p phone). The grid itself is unchanged.
                 if (AzureDreamsReimagined.MobileProfile.Active)
-                    scale = Mathf.Clamp(Mathf.Min(sourceHeight * 2f, camera.pixelHeight) / camera.pixelHeight, MinScale, 1f);
+                    scale = Mathf.Clamp(Mathf.Min(sourceHeight * (2f - 0.5f * relief), camera.pixelHeight) / camera.pixelHeight, MinScale, 1f);
                 lowRes.ResolveTarget(camera.pixelWidth, camera.pixelHeight, out _, out int gridHeight);
                 ditherPixel = Mathf.Max(1f, scale * camera.pixelHeight / Mathf.Max(1, gridHeight));
                 break;

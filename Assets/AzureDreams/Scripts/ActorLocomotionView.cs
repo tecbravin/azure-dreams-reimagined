@@ -58,6 +58,9 @@ namespace AzureDreamsReimagined
         public bool IsMoving { get; private set; }
         /// <summary>Stands in for the actor's own hidden sprite while it is a frog.</summary>
         internal MonsterTurnSpriteView FrogSprite;
+        /// <summary>Stands in for Manoeva's own hidden sprite while transformed into another monster.</summary>
+        internal MonsterTurnSpriteView CopiedSprite;
+        internal KewneSpriteView CopiedKewne;
 
         // Keep the gait through short turn boundaries without extending the actual movement.
         private float _lastPartyStep = -1f;
@@ -71,6 +74,14 @@ namespace AzureDreamsReimagined
             {
                 if (!PartyWalking) _partyStrideStart = Time.time;
                 _lastPartyStep = Time.time;
+            }
+            if (direction.sqrMagnitude > 0.000001f)
+            {
+                if (FrogSprite) FrogSprite.FaceDirection(new Vector2(direction.x, direction.z));
+                else if (CopiedSprite) CopiedSprite.FaceDirection(new Vector2(direction.x, direction.z));
+                else if (CopiedKewne) CopiedKewne.PresentMovement(direction, moving);
+                else if (_kewneSprite) _kewneSprite.PresentMovement(direction, moving);
+                else if (_monsterSprite) _monsterSprite.FaceDirection(new Vector2(direction.x, direction.z));
             }
             Present(direction, progress, moving);
         }
@@ -167,6 +178,9 @@ namespace AzureDreamsReimagined
             IsRunningNow = moving && running;
             direction.y = 0f;
             if (FrogSprite) FrogSprite.PresentMovement(direction, cycle, moving, running);
+            else if (CopiedSprite) CopiedSprite.PresentMovement(direction, cycle, moving, running);
+            else if (CopiedKewne) CopiedKewne.PresentMovement(direction, moving);
+            else if (_kewneSprite) _kewneSprite.PresentMovement(direction, moving);
             if (_retailTownSprite)
             {
                 _retailTownSprite.Present(direction, moving, IsRunningNow, cycle);

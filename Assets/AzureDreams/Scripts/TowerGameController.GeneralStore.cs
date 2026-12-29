@@ -159,16 +159,19 @@ namespace AzureDreamsReimagined
             if (item.Id != "music_box" && item.Unique && owned > 0)
             {
                 _generalStoreFeedback = T("You already bought this item.", "Você já comprou este item.");
+                PlayTradeSound(false);
                 return;
             }
             if (item.Id == "booster" && GeneralStoreOwned("aura_bike") == 0)
             {
                 _generalStoreFeedback = T("You need the Aura Bike first.", "Você precisa comprar a Moto de aura primeiro.");
+                PlayTradeSound(false);
                 return;
             }
             if (_gold < item.Price)
             {
                 _generalStoreFeedback = T("You haven't got enough money.", "Você não tem dinheiro suficiente.");
+                PlayTradeSound(false);
                 return;
             }
             if (GiftSubtype(item.Id) > 0)
@@ -176,6 +179,7 @@ namespace AzureDreamsReimagined
                 if (!_townInventory.HasSpace())
                 {
                     _generalStoreFeedback = T("There is no room in your inventory.", "Não há espaço no inventário.");
+                    PlayTradeSound(false);
                     return;
                 }
                 _townInventory.AddDungeonItem(new AzureDreams.Core.DungeonItemEntry((byte)GiftSubtype(item.Id), 12, 0, 0));
@@ -185,6 +189,7 @@ namespace AzureDreamsReimagined
                 if (!_townInventory.HasSpace())
                 {
                     _generalStoreFeedback = T("There is no room in your inventory.", "Não há espaço no inventário.");
+                    PlayTradeSound(false);
                     return;
                 }
                 _townInventory.AddDungeonItem(new AzureDreams.Core.DungeonItemEntry(4, 13, 0, 0));
@@ -204,7 +209,7 @@ namespace AzureDreamsReimagined
             else if (item.Id is "vest" or "jacket" or "trousers" or "shoes" or "aura_bike" or "booster")
                 // Original: these goods are only recorded as owned; nothing is set up in the house.
                 _generalStoreFeedback = T("Thank you very much!", "Muito obrigada!");
-            PlayRetailSound(RetailSfx.Confirm);
+            PlayTradeSound(true);
             TownEventBus.Publish(TownEventBus.EventId.ShopPurchased, item.Id);
             if (item.Id == "music_box" && owned == 0 && FindStoryActor("fur") is { } fur && fur)
             {

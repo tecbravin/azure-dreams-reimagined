@@ -457,7 +457,7 @@ namespace AzureDreamsReimagined
             if (en == null || label.text != en && label.text != pt) return;
             label.text = text(en, pt);
             // The built-in font has no Japanese, Chinese or Russian in the browser.
-            if (GameLanguage.IsJapanese || GameLanguage.IsChinese || GameLanguage.IsRussian) label.font = AssetMode.Load<Font>(WindowDesignSystem.FontResource);
+            if (GameLanguage.IsJapanese || GameLanguage.IsChinese || GameLanguage.IsRussian) label.font = GameLanguage.LoadFace("Regular");
         }
 
         public void SetWaitBikeVisible(bool visible)

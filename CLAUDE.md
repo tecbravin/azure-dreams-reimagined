@@ -6352,7 +6352,7 @@ Kewne.json frameTints e KewneSpriteView(.Reimagined).cs multiplicam a cor de sta
 
 ## 2026-12-24 — Japonês como sexto idioma, com o texto oficial do disco (Claude, pedido do dono)
 - Configurações → Idioma → 日本語 (`GameLanguage.Japanese.cs`). `JapaneseRetail.json` = texto oficial de *Other Life Azure Dreams* (SLPM-86047), prevalece; `JapaneseMenu.json` = tradução do agente para o que só existe no remake (menus, avisos, monstros do DS, seeds, falas novas). Chave = texto em inglês, como nos outros idiomas.
-- **Refazer:** `python Tools/extract_japanese_localization.py --install` (~75 s; lê o disco e casa as falas pelas instruções do roteiro, não pela ordem). Correções à mão ficam em `Tools/japanese_retail_tables.py`. Depois `python Tools/build_japanese_font.py <pasta da fonte>`: a fonte (BIZ UDPGothic, licença OFL, reserva da OpenDyslexic) só tem os caracteres usados e o JIS nível 1.
+- **Refazer:** `python Tools/extract_japanese_localization.py --install` (~75 s; lê o disco e casa as falas pelas instruções do roteiro, não pela ordem). Correções à mão ficam em `Tools/japanese_retail_tables.py`. Depois `python Tools/build_japanese_font.py <pasta da fonte>` (BIZ UDPGothic, licença OFL): só tem os caracteres usados e o JIS nível 1, e é fundida com a OpenDyslexic (ver "Escolha de idioma", 25/12).
 - **Texto novo no jogo:** acrescentar `en`/`ja` em `JapaneseMenu.json`; sem isso aparece em inglês. Nome próprio dentro de `{0}` é traduzido sozinho.
 - Texto japonês não tem espaços: quebra de linha em `GameLanguage.LineBreak` (log) e corte de página em `SplitDialogue`.
 - O nome padrão "Koh" aparece como コウ; um nome digitado fica como está, a não ser que seja igual a uma palavra do catálogo (ex.: "Red").
@@ -6364,9 +6364,9 @@ Kewne.json frameTints e KewneSpriteView(.Reimagined).cs multiplicam a cor de sta
 ## 2026-12-25 — Chinês simplificado como sétimo idioma (Claude, pedido do dono)
 - Configurações → Idioma → 简体中文 (`zh-CN`, `GameLanguage.Chinese.cs`). Não existe versão chinesa oficial: os 5.282 textos de `Localization/Chinese.json` são tradução do agente, sem revisão de falante nativo. O arquivo é a fonte: editar nele. "Koh" aparece como 柯.
 - **Texto novo no jogo:** acrescentar `en`/`zh` em `Chinese.json` (e `en`/`ja` em `JapaneseMenu.json`); sem isso aparece em inglês.
-- **Fonte:** `UI/AzureSansSC-*` (recorte do Noto Sans SC, OFL, família renomeada; 1,1 MB por peso). Depois de acrescentar texto: `python Validation/Chinese/glyphs.py`; se faltar caractere, `python Tools/build_chinese_font.py <pasta com NotoSansSC.ttf e OFL.txt>`.
-- Japonês e chinês desenham os mesmos caracteres de forma diferente: a ordem de `Font.fontNames` decide qual fonte responde (`OrderFallbackFonts`). Caractere já desenhado fica como está até reabrir o jogo: quem passa pelo japonês no seletor (vem logo antes) vê alguns da tela de Configurações na forma japonesa. Correção completa, se pedida: cópias próprias das OpenDyslexic para o chinês (~0,8 MB).
-- `KanjiCatalog` (`GameLanguage.Japanese.cs`) serve aos dois idiomas. `Validation/Chinese`: `Check.cs`, `Unit.cs`, `FontOrder.cs`; `TextFit` com `zh-CN`. Não visto em partida nem no navegador.
+- **Fonte:** ver "Escolha de idioma" (25/12). Depois de acrescentar texto: `python Validation/Chinese/glyphs.py`; se faltar caractere, `python Tools/build_chinese_font.py <pasta com NotoSansSC.ttf e OFL.txt>`.
+- (Superado em 25/12: cada idioma tem a sua fonte completa; não há mais ordem de fontes de reserva.)
+- `KanjiCatalog` (`GameLanguage.Japanese.cs`) serve aos dois idiomas. `Validation/Chinese`: `Check.cs`, `Unit.cs`; `TextFit` com `zh-CN`. Não visto em partida nem no navegador.
 
 ## 2026-12-25 — Curl Up, Bloodsucking refletida, Mandara chefe e Block de vento (Claude, regras do dono)
 - **Curl Up** (Madillon e King Madillon): enrolado recebe 1/4 do dano por 3 turnos e age normalmente. Só o Meturtle fica parado no casco (`IsWithdrawn`).
@@ -6403,3 +6403,1118 @@ Kewne.json frameTints e KewneSpriteView(.Reimagined).cs multiplicam a cor de sta
 - Pulunpa nível 34 (era 13), Golem 38 (era 23), Garuda 40 (era 33): `Level` em `SecondTowerBosses`; sem ele vale andar + 3. HP x3 e MP x1,5 dos chefes continuam por cima. `Validation/BossMonsters`.
 - Fantasma de Beldo (40º): vida 120 → 270, ATQ 34 → 72, DEF 21 → 75, agilidade 19 → 40 (valores escolhidos pelo agente, entre o 30º e o 50º). Substitui o ajuste de 16/12.
 - **Varinha do Arquimago** pode ser temperada até +99, no Barry e com areia vermelha, como a Varinha de treino (`CanTemperEquipment`), e é vendida pelo mesmo preço dela: 5.000 G, +10% por nível (antes 1 G). `Validation/ArchmageWand/Temper.cs`.
+
+## 2026-12-25 — Folhas de tiles da torre soltas a cada troca e busca de traduções mais rápida (Claude)
+- **Tiles:** `_retailTileMaterials` nunca era limpo: cada grupo de andares deixava a folha HD dele (~17 MB) presa até fechar o jogo (293 MB depois de 15 conjuntos; são 26). A nota antiga "um por vez" estava errada. `ReleaseRetailSurfaceTextures` (`TowerSurfacesHD.cs`) mantém só o conjunto do andar montado e solta tudo ao sair da torre. No PC, ler o `.bytes` dos tiles carregava junto o PNG clássico de mesmo nome (4 MB por conjunto); agora é solto. Subida medida: estável em ~20 MB. Material novo guardado nesse dicionário com chave `tiles_`/`water_tiles_` é destruído na troca.
+- **Traduções:** cada texto novo (número de PV, linha do log) testava centenas de regex. Agora os trechos fixos do modelo são comparados antes e o regex só é criado se eles baterem: primeiro uso 0,2–0,65 → 0,03–0,13 ms (alemão ~0,01), carga do idioma 12–50 → 7–15 ms (Editor). Português e inglês não usavam essa busca.
+- **Idiomas no download (só medido):** catálogos + fontes japonesa e chinesa = ~3,9 MB comprimidos dos ~180 MB iniciais, baixados por todos.
+- `Validation/Review25`: `Tiles.cs`, `Lang.cs`, `Snapshot.cs` (12.767 textos x 9 idiomas, idênticos a antes; apagar `Before.txt` depois de mudar um catálogo). Não visto em partida nem medido em celular.
+
+## 2026-12-25 — Moradores e monstros da cidade não aparecem mais no sprite clássico enquanto a folha HD carrega (Claude)
+- **Causa (navegador/celular; deduzida do código, não reproduzida no navegador):** quando a memória aperta, a ida à torre solta as folhas dos moradores. Na volta, mesmo as do pacote base (Wreath) são decodificadas de novo, uma por vez e no máximo 5 por segundo com o Koh andando. O clássico ficava no lugar, e a tela preta da porta só esperava paredes e móveis.
+- **`StreamedArtWait.cs`:** quem ainda não tem a folha fica **oculto**; o clássico só entra depois de 4 s na tela ou se a carga falhar. Vale para moradores (`RetailTownResidentSpriteView`) e, só na cidade, monstros e Kewne (`HideUntilRedesigned`, em `SpawnActor`). **Nunca usar para inimigos na torre**; o Guy chefe também fica fora.
+- Portas (entrar, sair, voltar da torre) esperam também essas folhas: até 2 s, 3 s em salas, e mais 1 s pelo visitante da manhã, que agora só anda ou fala depois que a tela abre (`_wakeUpBeforeReveal`). Moradores e monstros vêm antes das paredes na fila, sem o limite de 5 por segundo.
+- Fachadas e móveis continuam com o clássico enquanto carregam.
+- `Validation/Review25/Residents.cs` (20, modo assíncrono simulado). Não visto no navegador nem em celular. `FluencyReview2/StreamingIntegration.cs` está desatualizado; `MobilePerformance/StreamingRegression.cs` cobre o mesmo.
+
+## 2026-12-25 — Tiles da torre como PNG no pacote web, Go up/Go down menos frequentes e Erva do Pará (Claude, pedidos do dono)
+- **Pacote `tower`: 98,4 → 68,1 MB** (gerado de verdade em pasta de teste). As 52 folhas `tiles_*` (HD e Clássico) vão no pacote como os bytes do `.png` e são abertas por `WebDeferredResources.OpenPng` ao montar o andar: 36 ms em média no PC (pior 49), atrás do fade. Pixels idênticos aos atuais. No PC/Editor nada muda; as cópias `.bytes` só existem durante o build (`WebDeferredResourcePacks.WritePngBytes`).
+- Textura vinda de `AssetMode.Load` que precise ser solta: usar `WebDeferredResources.Unload`, não `Resources.UnloadAsset` (que não aceita textura criada em jogo). Trocar o estilo dentro da torre agora solta a folha do estilo anterior.
+- **Go up e Go down:** 15% das que seriam sorteadas viram outra armadilha, inclusive em salas de armadilhas; o total por andar não muda (`ThinFloorChangeTraps`, `TowerItemTrapManager.cs`). Não vale em jogos com seed, para os códigos já compartilhados darem os mesmos andares.
+- **Paralyze Herb** em português: "Erva do Pará".
+- `Validation/Review25`: `BuildPack.cs`, `PngPack.cs` (215), `Traps.cs`. Não visto em partida nem no navegador. `TrapRooms/Validate.cs` está desatualizado (construtor antigo).
+
+## 2026-12-25 — Escolha de idioma na primeira abertura, lista nas Configurações e download só do idioma escolhido (Claude, pedidos do dono)
+- **Primeira abertura:** lista dos 9 idiomas antes de Redesigned/Clássico, começando no idioma do sistema. Quem já escolheu o estilo antes não a vê (`NeedsLanguageChoice`). Configurações → Idioma abre a mesma lista (`TowerGameController.Language.cs`); `GameLanguage.Cycle` não existe mais.
+- **No navegador cada idioma é um arquivo** (`lang_es`, `lang_de_fr`, `lang_it`, `lang_ru`, `lang_ja`, `lang_zh`; 0,16 a 2,1 MB), baixado ao ser escolhido ou, nas visitas seguintes, ao abrir. Inglês e português vão com o jogo. Até o arquivo chegar o jogo continua no idioma anterior (inglês na abertura); se falhar, avisa e dá para tentar de novo. PC e Editor não mudam.
+- **Catálogo ou fonte de idioma novo:** acrescentar em `LanguagePacks` (`WebDeferredResourcePacks.cs`) e em `GameLanguage.PackOf`; sem isso o build para com erro. Pacotes: usar `AllPacks`, não listas à mão.
+- **O texto da interface no navegador ignora fontes de reserva** (`fallbackFontReferences`): japonês e chinês saíam como quadradinhos, e o Editor escondia isso porque o Windows completa as letras. Agora há uma fonte completa por idioma (`AzureJapanese-*`, `AzureChinese-*`: OpenDyslexic + ideogramas, `Tools/build_language_fonts.py`, entrada em `Tools/fonts`). **Caractere fora da fonte do idioma só se prova com `glyphs.py` ou no navegador.** Carregar a fonte sempre por `GameLanguage.LoadFace("Regular")`; `RefreshLanguageFonts` troca a dos estilos já criados.
+- `Validation/Languages26`: `Check.cs`, `Packs.cs`, `Web.cs` (build em `Builds/WebGL/LanguageTest`) e, em Chrome isolado, `browser.sh <build>` (escolha, recarga, troca pela lista), `browser2.sh` (falha e nova tentativa) e `browser3.sh` (os outros idiomas e a torre aberta). `TextFit` inclui as duas telas.
+
+## 2026-12-25 — IA dos familiares, Barong cospe na frente e Metalbee de metal (Claude, pedidos do dono; não existem no original)
+- `TowerGameController.FamiliarAiRules.cs`. **Comando direto sempre vem antes** de todas estas regras.
+- **Começo em Mix Magic:** familiar com magia que se mistura, inclusive o Kewne (substitui "Kewne começa em Prefere magia"), enquanto o jogador não escolher outra ordem. Consequência: ele não ataca sozinho, só junto com o golpe do Koh. Quem só tem magia sem mistura (Salal) ou nenhuma continua em Atacar direto. Magia aprendida depois também vale.
+- A ordem escolhida agora fica com o familiar entre uma ida à torre e outra: gravada como `~N` depois dos bytes do ator no registro (os campos depois de `@` são da lista da bolsa, não usar). Ordem mudada pelo jogador: `SetFamiliarAi`; por efeito de monstro: `ApplyFamiliarAi`.
+- **Seguir e Mix Magic não encostam em inimigo visível:** dão a volta se isso aproximar do Koh, senão ficam parados. Exceção: a 5 casas ou mais do Koh, fora da sala dele, voltam a seguir, para não se perderem.
+- **Prefere magia** com magia de cura: cura a si mesmo abaixo de 30% dos PV (o Koh em perigo ainda vem antes).
+- **Salal** é usada no Koh com efeito negativo em todas as ordens, menos esperar (até 4 casas, com linha livre).
+- **Barong** cospe na casa para onde o sprite olha, depois nas vizinhas girando a partir dela; tudo ocupado, na dele ou na livre mais perto, como antes (`BarongSpitCell`).
+- **Metalbee** de metal polido nos dois estilos (`Tools/taos_chrome.py`, opção `chrome` em `build_taos_sprites.py`); asas como antes. As imagens do livro e da ficha não mudaram.
+- `Validation/FamiliarAiRules` (`Check.cs`, `Barong.cs`, `Suite.cs`), `Guests/RenderMetalbee`. Não visto em partida.
+
+
+## 2026-12-26 — Deferimento de pacotes base no WebGL e entrada comum de 10 G da piscina (Antigravity)
+- **Redução do `.data` inicial (Tarefa 1):**
+  - `Assets/Editor/WebDeferredResourcePacks.cs`: adicionados `BaseGameData`, `BaseGameMedia`, `Town` e `Reimagined/Town` em `IncludedResourceRoots` (substituindo subcaminhos duplicados `Town/Home`, `Town/Retail/Bath`, `Town/Racetrack`). Em `IsBaseGameAsset`, mantidos apenas `BaseGameMedia/Title/WreathResting` e `BaseGameMedia/Title/Newborn` (fallback da tela de título offline); removida proteção ampla de `BaseGameData/`, `BaseGameMedia/`, `Town/Residents/`, `Town/Vegetation/`, `Town/Critters/`, `page_12_clut_3238`, `page_44_clut_3239` e `Reimagined/Tower/Entrance/`. Atualizada chave de cache em `DependencyKey()`.
+  - `Assets/AzureDreams/Scripts/StreamedTextures.cs`: `_localRequest` alterado de `ResourceRequest` para `AsyncOperation` com helper `LocalRequestAsset`; `ReadBaseGameBlob` e `StartDownload` agora tentam `WebDeferredResources.Load`/`LoadAsync` antes de `Resources.Load`/`LoadAsync`.
+  - `Assets/AzureDreams/Scripts/TowerGameController.StreamedMedia.cs`: `ReadBaseGamePngBytes` agora tenta `WebDeferredResources.Load<TextAsset>` antes de `Resources.Load<TextAsset>`. `StreamMediaTexture` (`AssetMode.Load`) e `AuraBikeSpriteView.cs` (`AssetMode.LoadLocal`) já passam por `WebDeferredResources.Load`.
+- **Entrada comum de 10 G da piscina (Tarefa 3):**
+  - `Assets/AzureDreams/Scripts/TowerGameController.WottaPool.cs`: em `EnterPoolFromTown`, adicionado fluxo de cobrança de `RegularPoolPrice = 10` (`TOWN.BIN 0x53333E–0x53358E`) quando a piscina está aberta (`PoolOpenFlag`), o medalhão não foi vendido (`!WaterMedalSold`) e o jogador não possui o passe vitalício (`!PoolQuestCompleteFlag`). Com `< 10 G`, Wotta deixa entrar de graça (`0x5334A3`); recusando, despede-se (`0x53358E`) e sai da sala.
+  - `Documentation/QuestFlagAudit.md`: situação atualizada para refletir que todos os pontos da auditoria estão implementados.
+- **Folhas HD de 8 monstros (Tarefa 2):** não alteradas nesta sessão (requerem arte nova/redesenho dos quadros em `Griffon`, `Barong`, `Mandara`, `Viper`, `Glacier`, `TrollSword`, `Baloon` e `Pulunpa`, com aprovação visual).
+- **Não testado:** compilação Unity (`unity recompile` retornou `EDITOR_NOT_RUNNING`), build WebGL, medição do novo tamanho de `.data` e teste em partida da piscina.
+
+## 2026-12-26 — Itens e elevador nunca na mesma célula (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerItemTrapManager.cs`: adicionado helper `IsElevatorCell(cell)` cobrindo `StairsDownCell`, `StairsUpCell` e `SecondTowerElevatorCell` (no andar 2). Aplicado em `PlacementCandidates`, `PopulateRetailFloorItems` (ao iterar `_floor.Retail.RoomItems`), `SpawnTraps` e `TryPlaceItem` (que cobre todos os spawns manuais/seed/loot/tutorial).
+- `Assets/AzureDreams/Scripts/TowerFloorManager.cs`: `PickRetailStairs` agora evita células presentes em `retail.RoomItems` ao escolher tanto a saída (`exit`) quanto a entrada (`entrance`), com fallback se a sala não tiver célula livre.
+- `Assets/AzureDreams/Scripts/TowerGameController.ItemCommands.cs`: `CanPlaceInventoryItem` também bloqueia `SecondTowerElevatorCell` no andar 2 (além de `_stairCell`).
+- **Não testado:** compilação no Unity Editor (fechado) e partida.
+
+## 2026-12-26 — Botão de reordenar no armazém (Antigravity)
+- `Assets/AzureDreams/Scripts/Inventory.cs`: adicionado `SortDungeonItems(Comparison<DungeonItemEntry>)`.
+- `Assets/AzureDreams/Scripts/TowerGameController.HomeStorage.cs`: adicionado botão **Reordenar** / **Sort** na barra inferior do armazém (agora dividida em 3 botões: `Guardar/Retirar`, `Reordenar`, `Voltar`), habilitado quando há mais de 1 `DungeonItem` no lado selecionado (sacola ou depósito). Ordena por `Kind`, nome localizado (`StorageLabel`), `Subtype` e `Param` decrescente, reseta o cursor, atualiza a lista, exibe feedback e salva (`PersistTownProgress`).
+- **Não testado:** compilação no Unity Editor (fechado) e partida.
+
+## 2026-12-26 — Killer, Dragon e Tyrant usam só ataque comum contra outros monstros (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.MonsterSpecials.cs`: `PrepareWildStrike` recebeu `bool basicOnly = false`; quando `true`, retorna `(1, 1, 256, 0)` sem ativar Killer psyched up / Atroz (16 MP) nem golpe furioso do Tyrant (8 MP).
+- `Assets/AzureDreams/Scripts/TowerGameController.Movement.cs`: definido `saveMpOnMonster` quando `prey >= 0` e a espécie é `KILLER`, `DRAGON` ou `TYRANT`; pula `TryEnemySpeciesAction`, `TryWildSpeciesAbility`, `TryHiddenSupportSpell`, `PrepareMonsterSpell` e passa `basicOnly: saveMpOnMonster` para `PrepareWildStrike`.
+- **Não testado:** compilação no Unity Editor (fechado) e partida.
+
+## 2026-12-26 — Magias de alvo único e Cutter do Metalbee exigem linha reta (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.GuySpells.cs`:
+  - `TryGuySpell`: magias `spell.Single` (`Whoosh` e `Salaban`) agora filtram alvos por `IsAligned(guy.Cell, foe.Cell) && FamiliarHasSight(guy.Cell, foe.Cell, clearShot: true)`; sem alvo em linha reta, não ativam.
+  - `CastCutter`: quando `caster.Species == (byte)MonsterSpecies.METALBEE` (selvagem ou familiar), filtra/exige alvos em linha reta (`IsAligned(from, foe.Cell) && FamiliarHasSight(from, foe.Cell, clearShot: true)`); sem alvo em linha reta, não ativa.
+- Confirmado que `PrepareMonsterSpell` (`TowerGameController.Movement.cs:908`, `WildSpellKind[spell] == 1`) e `TryFamiliarAiSpell` (`TowerGameController.FamiliarOrders.cs:919`) já exigem `IsAligned` e linha livre para magias ofensivas/status de alvo único.
+- **Nota:** o ferrão paralisante do Metalbee (`ResolveSting`) é um efeito passivo disparado em golpes físicos de perto.
+- **Não testado:** compilação no Unity Editor (fechado) e partida.
+
+## 2026-12-26 — Fruta Leva dada na cidade pelo comando Dar marca `[Leva]` no status (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.ItemEffects.cs`: em `ApplyFruit` (`case 4`), adicionada checagem `_bagFamiliars.Exists(familiar => familiar.Actor == actor)` junto de `_familiarActor` e `_blueCollarAlly?.Actor`, para que familiares na bolsa também recebam `actor.Flags14 |= LevaFusionProtection`.
+- `Assets/AzureDreams/Scripts/TowerGameController.HomeStorage.cs`: adicionado `PersistTownProgress()` ao concluir `GiveHomeStorageItem`.
+- **Não testado:** compilação no Unity Editor (fechado) e partida.
+
+## 2026-12-26 — Koh pode acertar familiares com ataque básico e arremessos (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.Actions.cs`: adicionado `TryStrikeFamiliar(targetCell)` em `TryTowerAttack`, permitindo que o ataque básico do Koh acerte `_familiar` (colar vermelho), `_blueCollarAlly` (colar azul) e aliados de ovo (`_thrownEggs`), respeitando `CanStrike` e efeitos de arma (`WithItemCombatEffects`).
+- `Assets/AzureDreams/Scripts/TowerGameController.Lift.cs`: `ReleaseCarriedObject` agora também inclui `_blueCollarAlly` na detecção de impacto de arremessos de itens e monstros (`hitBlue`).
+- **Não testado:** compilação no Unity Editor (fechado) e partida.
+
+## 2026-12-26 — Janela de status na Monster Hut ampliada para traits e magias (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.KohHome.cs` (`DrawHutFamiliarStatus`):
+  - Painel ampliado de `288×400` (`176, 40`) para `420×452` (`110, 14`), aproveitando melhor a tela virtual `640×480`.
+  - Removida a caixa fixa de 56 px separada para talentos; passado `showTraits: true` direto para `DrawActorStatus` com altura `panel.height - 46f` (`406f`), reutilizando o cálculo automático de altura e o modo compacto de magias em 2 colunas.
+  - Botões **Retirar**, **Fundir** e **Dar item** distribuídos proporcionalmente na largura do painel (`panel.width - 36f`, altura `28f`).
+- **Não testado:** compilação no Unity Editor (fechado) e prévia visual.
+
+## 2026-12-26 — Menu de fusão da Monster Hut lado a lado com hover em magias e talentos (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.EffectHelp.cs`: adicionado `TalentEffect(int talentId)` cobrindo os 31 talentos de `unit_progression.json` em inglês e português.
+- `Assets/AzureDreams/Scripts/TowerGameController.KohHome.cs` (`DrawHutFusion`):
+  - Layout alterado para 2 colunas lado a lado (painel até `620×456`): lista de familiares guardados à esquerda (`36%` da largura) e resultado da fusão à direita (`64%`).
+  - Seções **Magias** e **Talentos** exibidas em linhas individuais com ícone elemental nas magias, destacando e mostrando a descrição ao passar o mouse (`EffectHovered`, `_hoverEffect` e `DrawEffectDialogue` ao final do painel).
+- **Não testado:** compilação no Unity Editor (fechado) e prévia visual.
+
+## 2026-12-26 — Tempestade Dourada do Heelan como magia nativa (Antigravity)
+- `Assets/AzureDreams/Resources/Town/Retail/unit_progression.json`: `nativeSpellId` do `Heelan` (unitId `72`) alterado de `39` para `51` (`GoldStormSpell`).
+- `Assets/AzureDreams/Scripts/TowerGameController.SpellPresentation.cs`: `NativeSpellCost` retorna `GoldStormMp * 256` para `GoldStormSpell`.
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarSpellCommands.cs`: `CommandSpellName` retorna `"Gold Storm"` para `GoldStormSpell`.
+- `Assets/AzureDreams/Scripts/TowerGameController.EffectHelp.cs`: adicionada descrição de `GoldStormFamily` em `SpellEffect` (cura aliados feridos a até 4 casas em 1/4 do PV máximo).
+- `Assets/AzureDreams/Scripts/TowerGameController.SpeciesActions.cs`: removido `MonsterSpecies.HEELAN` de `HasSpeciesCommand` e `SpeciesCommandLabel`.
+- `Assets/AzureDreams/Scripts/TowerGameController.SpeciesAbilities.cs`: removido `case MonsterSpecies.HEELAN:` de `TryFamiliarSpeciesAbility` (mantido `TryWildGoldStorm` na IA selvagem).
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarOrders.cs`: `TryFamiliarAiSpell` suporta `GoldStormFamily` na cura (`Purpose == FamiliarMagic.Heal`) usando `HurtAlliesAround`, `QueueGoldStormCues` e `HealByGoldStorm`.
+- **Não testado:** partida (compilação verificada via `unity recompile`).
+
+## 2026-12-26 — Trait Vôo baixo (Low Flight) para Hootkun e Howhoot (Antigravity)
+- `Assets/AzureDreams/Resources/Town/Retail/unit_progression.json`: adicionado talento `Low Flight` / `Vôo baixo` (`talentId: -2147483648`, bit 31) e atribuído a `Howhoot` (`59`) e `Hootkun` (`78`).
+- `Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs`: constantes `LowFlightTalent = unchecked((int)0x80000000)` e `LowFlightSteps = 3`, adicionado a `AddGuestTraits` para `HOWHOOT` e `HOOTKUN`.
+- `Assets/AzureDreams/Scripts/TowerGameController.EffectHelp.cs`: descrição do talento em inglês e português em `TalentEffect`.
+- `Assets/AzureDreams/Scripts/TowerGameController.Movement.cs`: adicionado `ActorClimbLimit(actor)` (usando `HasSharedTalent(actor, LowFlightTalent)` para valer tanto no próprio monstro quanto no Koh quando ativo como familiar); `CanClimbTowerHeight` e `CanTowerStep` agora aceitam `ActorRecord actor = null`.
+- `Assets/AzureDreams/Scripts/TowerGameController.ActorAI.cs` e `TowerGameController.FamiliarOrders.cs`: `EnemyStepOpen` e `FamiliarStepOpen` passam `_enemyStepActor` e `_familiarStepActor` para `CanTowerStep`.
+- **Não testado:** partida na torre (subida de até 3 blocos de altura).
+
+## 2026-12-26 — Mais salas em andares maiores da segunda torre (Antigravity)
+- `Assets/AzureDreams/Scripts/RetailTowerFloor.cs` (`GenerateLayout`): quando `_f.SideLength > Size` (`largerFloor`, mapas `128×128`), `_cols` e `_rows` agora usam grade `5` ou `6` (até `36` salas, usando todo o `_rooms = new Room[36]`) em vez de ficar preso em `4×4` (`16`). `flags` e `connections` dimensionados por `n = rows * cols`.
+- **Não testado:** geração em partida na segunda torre.
+
+## 2026-12-26 — Biomas Vulcânico e Caverna Gelada de Cristal na segunda torre (Antigravity)
+- `Documentation/TowerBiomeCreationGuide.md`: guia completo documentando `geometry_29` vs `geometry_2b`, `.bytes` obrigatório, bordas *seamless*, relevo, vedação de quinas/z-fighting e dano ambiental.
+- **Bioma Vulcânico (`tiles_volcanic`, `floor % 4 == 0` na segunda torre):**
+  - `Tools/build_volcanic_tileset.py`, `tiles_volcanic.png` (Classic + Reimagined), `tiles_volcanic.bytes` e `volcanic_lava.png`.
+  - `TowerGameController.VolcanicBiome.cs`, `RetailTowerFloor.ApplyVolcanicPoolsAndHeight`: bacias rebaixadas de lava caminhável com quedas verticais vedadas, ondulação de volume e dano por turno = metade do nível do andar exibido.
+- **Bioma Caverna Gelada de Cristal (`tiles_crystal`, `floor % 4 == 2` na segunda torre):**
+  - `Tools/build_crystal_tileset.py`, `tiles_crystal.png` (Classic + Reimagined, tons azul-gelo claro e roxo ametista claro *seamless*), `tiles_crystal.bytes` e `crystal_sapphire_ice.png` (`1024×1024`, safira facetada *seamless*).
+  - `RetailTowerFloor.cs`: grade `3×2`/`2×3` (`5×4`/`4×5` em `largerFloor`) com esticamento retangular de salas (`stretchX`) e `ApplyCrystalIceTiles` gerando faixas e pistas de blocos congelados safira nas salas.
+  - `TowerGameController.CrystalBiome.cs`: `BuildCrystalSapphireVisuals` + `ApplySapphireIceSlideToPlayer` (deslize contínuo na direção do passo em um único turno usando `AnimateIceBoulderPush` sem dano de impacto até sair do gelo ou bater em parede/unidade).
+  - `TowerItemTrapManager.cs`: itens e armadilhas bloqueados de spawnar em `VolcanicLavaCells` e `CrystalIceCells`.
+- **Não testado:** deslize no gelo safira em partida.
+
+## 2026-12-26 — U-Boat: Explorar igual ao original, Koh desloca U-Boat mergulhado e U-Boat perdido mergulha até achar Koh (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.InventoryMenu.cs` (`ManualOrder.Scout`) e `TowerGameController.SpeciesActions.cs` (`TryScoutTowerFloor`):
+  - Se o U-Boat estiver mergulhado ao receber **Explorar (16 MP)**, ele emerge (`Surface`) em vez de abortar em silêncio.
+  - `TryScoutTowerFloor` agora chama `RevealStarGlassesTargets(revealMap: true)`, `DiscoverMinimapItems()` e `UpdateMinimap()` — revelando todo o terreno do minimapa do andar além de itens, armadilhas, monstros, invisíveis e elevador (como no PS1).
+- `Assets/AzureDreams/Scripts/TowerGameController.Movement.cs` (`CommitTowerTurnPhase`):
+  - Quando Koh tenta andar para um tile ocupado por um U-Boat mergulhado (inimigo ou familiar, incluindo colar vermelho, colar azul ou ovo aliado), Koh força o U-Boat mergulhado a se deslocar para uma casa adjacente livre (`FindFamiliarYieldStep`) e ocupa o tile.
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarOrders.cs` (`PlanFamiliarAfterKoh`):
+  - Quando um familiar U-Boat está perdido (`isLost`), ele usa `Dive` para entrar no chão (se ainda não estiver mergulhado e tiver MP) e anda procurando o Koh (`ApproachStep` / `FamiliarFollowStep`) em vez de tentar atacar inimigos.
+- **Não testado:** partida na torre.
+
+## 2026-12-26 — Golden Picket na segunda torre (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.Floor.cs` (`TryRollGoldenPicketFloorSpawn`, `BuildManagedTowerFloor`, `TrySpawnGoldenPicketLegacy`):
+  - Removida a restrição `!InSecondTower`, permitindo a rolagem de `1/120` por andar elegível também na segunda torre (excluindo `1F`, `2F`, `BeldoFloor` 40F e `GuyFloor` 100F da segunda torre).
+  - Nível do Golden Picket usa `levelOverride: EffectiveTowerFloor` (nível `1..99` relativo ao andar da torre atual em vez do índice interno `41..140`).
+- `Assets/AzureDreams/Scripts/TowerGameController.SecondTowerMonsters.cs` (`CanBeHunted`) e `TowerGameController.Movement.cs`:
+  - `!prey.GoldenPicket` evita que caçadores da segunda torre (`Killer`, `Dragon`, `Maximum`) matem o Golden Picket fora de vista antes do jogador encontrá-lo.
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** encontro em partida na segunda torre.
+
+## 2026-12-26 — Preço de revenda de armas e escudos com bônus (+100 G por +1) (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.BarryShop.cs` (`BarryResalePrice`):
+  - Para equipamentos com bônus positivo (`modifier >= 0`, aplicado a espadas, varinhas e escudos com `basePrice > 0`), o preço de revenda agora é `basePrice + modifier * 100` (ex.: base `500 G` em `+3` = `800 G`), em vez de `+10%` por nível.
+  - Bônus negativos mantêm a depreciação de `-10%` por nível (`basePrice * Mathf.Max(0, 10 + modifier) / 10`), evitando queda para `<= 0` e fallback indevido para `NativeResalePrice`.
+  - Mantidos o bônus de item amaldiçoado (`+1000 G`) e os valores fixos especiais de `Dark Sword` amaldiçoada (`50000 G`) e `Dark Shield` (`10000 G` / `50000 G` amaldiçoado).
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** venda em partida na loja.
+
+## 2026-12-26 — Sem log ao transformar Manoeva inimigo (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.SpeciesActions.cs` (`TryManoevaDisguise`):
+  - Quando `CreatureIndexOf(actor) >= 0` (Manoeva inimigo), não exibe mais as mensagens de log `"copiou ...!"` nem `"se disfarcou do item!"`, mantendo o aviso apenas para familiares/aliados.
+  - A mensagem de retorno à forma verdadeira em `RevertManoevaDisguise` permanece inalterada ao revelar em combate.
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** encontro em partida na torre.
+
+## 2026-12-26 — Derrota na torre preserva itens equipados e de quest (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.Run.cs` (`KeepOnTowerDefeat`, `FinishManagedTowerRun`):
+  - Quando `!survived`, transfere para `_townInventory` antes de `_towerRun.ReturnToTown(false)` (e antes de limpar `BlueFamiliarEquipped`):
+    - Equipamentos com `Inventory.WornMask` (`PlayerEquipped`, `FamiliarEquipped` e `BlueFamiliarEquipped`, limpando apenas o bit `BlueFamiliarEquipped` pois o aliado azul deixa o grupo ao voltar à cidade).
+    - Itens de quest da torre: `BlueCapeId` (Capa Azul), `GurusOilPotId` (Pote de Óleo do Guru), `WaterMedalId` (Medalha da Água) e `TowerItemTrapManager.IsCherrlHealingHerb` (Erva da Cherrl).
+  - `_carriedItem` também é preservado se for um desses itens.
+  - `TowerRunManager.ReturnToTown(false)` permanece inalterado, mantendo `TowerRunManagerTests.ReturnToTown_Defeat_LosesCarriedItemsButKeepsFamiliar` válido.
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** derrota em partida na torre.
+
+## 2026-12-26 — Tile padrão sob plantas cortadas em todos os biomas `geometry_29` (Antigravity)
+- `geometry_2b` (`tiles_t1`/`tiles_t2`, `kind == 115`) já possui face de terra (`face.Soil`, `page=0x99, clut=0x7140`) sob a planta.
+- `geometry_29` (`tiles_v00..v23`, `tiles_volcanic`, `tiles_crystal`, `kind` `99..103`) possui apenas as 6 cartas de folha (`page=0x99, clut=0x7080`); ao cortar a planta, todas eram puladas e o topo ficava vazio.
+- `Assets/AzureDreams/Scripts/TowerGameController.RetailFloorMesh.cs` (`BuildRetailFloorMeshes`, `AppendCutPlantNeighborFloor`, `TryFindCutPlantFloorFace`):
+  - Quando `kind is >= 99 and <= 103 && retail.IsPlantBed(index) && !retail.HasPlant(index)`, emite no buffer `solid` (com colisão e `RetailFaceEdgeMask`/`DilateRetailFace`) a face superior plana `64×64` de um tile vizinho na altura `retail.PlantBaseValue(index) * RetailUnit`.
+  - Prioriza vizinhos cardinais (depois diagonais), evitando outras plantas, portais (`79..98`), lava vulcânica e gelo safira quando houver alternativa, e escolhe a altura mais próxima.
+  - Não altera `tiles_t1`/`tiles_t2` (mantêm o tile de terra).
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** cortar plantas em partida nos diferentes biomas (`tiles_v*`, vulcânico e cristal).
+
+## 2026-12-26 — Segurar botão ou touch para aquecer ovo continuamente (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.Eggs.cs` (`BeginEggWarming`, `StopEggWarming`, `HandleEggWarming`):
+  - `_interact` (teclado, controle e botão touch `confirm` ligado via `MobileControlsOverlay` → `<AzureMobileControls>/confirm`) agora repete automaticamente o turno de aquecimento enquanto estiver pressionado, após `WarmingHoldDelay = 0.25f`.
+  - `_warmingNeedsRelease` evita consumir um turno acidental caso o botão ainda esteja segurado desde a escolha de **Aquecer** no menu.
+  - Soltar o botão, cancelar ou chocar o ovo (`StopEggWarming`) encerra o estado de repetição imediatamente; como `HandleTowerInteractInput` só reage a `WasPressedThisFrame()`, continuar segurando após chocar não dispara ataque/interação extra.
+  - Mantida compatibilidade com `EggWarming_OnlyHeatsOnRequestedTurn_AndRemainsActive` e com ovos no chão (`_warmingGroundEgg`).
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** aquecimento contínuo em partida (PC e touch).
+
+## 2026-12-26 — Familiares sem magia: comandos ocultos e opções de IA desabilitadas (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarSpellCommands.cs` (`CommandHasMagic`, `BaseCommandCount`, `CommandOrderAt`):
+  - Quando `_commandSpells.Count == 0`, as linhas `Magic` e `Mix Magic` não são mais exibidas na lista de comandos do familiar (a lista compacta corretamente mantendo `Attack`, `Move`, `Wait`, comando de espécie, `Scout` e habilidade aprendida quando aplicável).
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarAiRules.cs` (`FamiliarHasAnySpell`, `FamiliarAiOptionEnabled`, `FirstSelectableAi`, `MoveFamiliarAiCursor`):
+  - `FamiliarHasAnySpell` verifica slots aprendidos e `SpeciesSpell(actor.Species)` (mesma regra de `FillFamiliarSpellList`).
+  - `FamiliarAiOptionEnabled` desabilita `MixMagic` e `Support` (**Preferir magia**) para familiares sem magia.
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarOrders.cs` e `TowerGameController.InventoryMenu.cs`:
+  - No menu **Mudar IA**, `Mix Magic` e **Preferir magia** aparecem esmaecidas (`alpha 0.48`), com `GUI.enabled = false`, bloqueadas para clique, confirmação e atalho numérico.
+  - Navegar com cima/baixo (ou esquerda/direita) usa `MoveFamiliarAiCursor` e pula automaticamente as opções desabilitadas.
+  - Ao abrir o menu de IA com comportamento salvo desabilitado, o cursor cai em `Direct` (`FirstSelectableAi`).
+  - `SetFamiliarAi` rejeita seleção de opções desabilitadas.
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** menu de comandos e IA em partida com familiar sem magia (ex.: Picket/Troll/U-Boat sem magia).
+
+## 2026-12-27 — Descrições de hover e seleção nos comandos de espécie e habilidades aprendidas (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.EffectHelp.cs` (`SpeciesCommandEffect`, `LearnedSkillEffect`, `CommandDescription`):
+  - Adicionadas descrições (EN/PT-BR) para todos os comandos de espécie (`SpeciesCommandLabel`), incluindo **Olhar maluco** (`Hootkun` / `Crazy Glance`), **Mau-olhado** (`Howhoot`), **Investida flamejante**, **Enrolar**, **Entrar no casco**, **Mega Flash**, **Tumna**, **Vácuo da morte**, **Capturar**, **Autodestruição**, **Dança do Gingado**, **Sugar sangue**, **Gosma**, **Latir**, **Girar alvo**, **Selar magia**, **Curar apetite**, **Golpe forte**, **Jogar carne**, **Voar**, **Forma Original / Copiar**, **Soco à distância**, **Fúria**, **Golpe poderoso**, **Sumir/Aparecer**, **Mergulhar/Emergir**, **Criar pedra**, **Bloco de gelo** e **Lavagem cerebral**.
+  - Adicionadas descrições para todas as habilidades aprendidas no nível 40 (`LearnedSkillLabel`), incluindo **Inferno de tinta** (`Kraken` / `Inky Hell`), **Azaração** (`Dreamin`), **Esporos venenosos** (`Blume`), **Presas venenosas** (`Weadog`) e **Cobrir** (`Missure`).
+  - Adicionada descrição para **Explorar (16 PM)** (`ManualOrder.Scout`).
+- `Assets/AzureDreams/Scripts/TowerGameController.InventoryMenu.cs` (`DrawInventoryRoot`):
+  - `InventoryMenu.Commands` agora chama `CommandDescription` para qualquer comando (não apenas `CommandSpellAt(row) > 0`).
+  - A descrição aparece tanto no **hover do mouse** quanto na **opção selecionada** (`row == _inventoryMenuRow`), com prioridade para o hover quando o mouse estiver sobre outra linha.
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** exibição visual em partida no menu de comandos da torre.
+
+## 2026-12-27 — Renomeação de frutas e ervas (Antigravity)
+- `Assets/AzureDreams/Resources/Town/Retail/inventory_text.json`:
+  - `Leva Fruit` / `Fruta Leva` → `Continuum Fruit` / `Fruta Continuum`
+  - `Laev Fruit` / `Fruta Laev` → `Pepper Fruit` / `Fruta Pepper`
+  - `Horrey Herb` / `Erva Horrey` → `Nettle Herb` / `Erva Nettle`
+  - `Harash Herb` / `Erva Harash` → `Ragworth` / `Ragworth`
+  - `Fruta Limit` (`ptBr`) → `Guaraná`, e `Limit Fruit` (`en`) → `Guarana Fruit` (italiano: `Frutto Guarana`; espanhol: `Fruta Guaraná`)
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarEquipment.cs` e `TowerGameController.Inventory.cs`:
+  - Atualizados os textos de recusa (`The familiar refuses another Continuum Fruit.` / `O familiar recusa outra Fruta Continuum.`), a marca `[Continuum]` e o rótulo de item segurado (`Continuum Fruit` / `Fruta Continuum`).
+- `Assets/AzureDreams/Resources/Localization/{Chinese,EuropeanMenu,Italian,JapaneseMenu,JapaneseRetail,Russian,Spanish}.json`:
+  - Atualizadas as chaves `"en"` correspondentes (e valores em `EuropeanMenu`, `Italian` e `Spanish`); textos em chinês/japonês/russo preservados.
+- **Validação:** 9 JSONs válidos e `unity recompile` sem erros ou avisos.
+- **Não testado:** visualização em partida nos menus.
+
+## 2026-12-27 — Habilidade Seize para Garuda familiar (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.SpeciesActions.cs` (`HasSpeciesCommand`, `SpeciesCommandLabel`):
+  - Adicionado comando **Seize** (`MonsterSpecies.GARUDA`) ao menu da coleira.
+- `Assets/AzureDreams/Scripts/TowerGameController.SpeciesAbilities.cs` (`IsDirectionalSpecies`, `CanAimSpecies`, `TryFamiliarSpeciesAbility`, `GarudaSeizeTarget`, `QueueGarudaSeize`):
+  - `Seize` é um comando direcional que custa `1 PM` (`GarudaSeizeMp = 1`).
+  - Seleciona o alvo imediatamente à frente (ignorando chefes, obstáculos, unidades submersas, capturadas ou com talento `AbductProofTalents`) e o teleporta para uma casa livre aleatória (`GarudaLandingOpen`), priorizando outra sala e reservando o destino em `_abductionReservedCells`.
+  - Mantém o `TryGarudaAbduct` / `QueueGarudaAbduction` da Garuda selvagem inalterado.
+- `Assets/AzureDreams/Scripts/TowerGameController.EffectHelp.cs` (`SpeciesCommandEffect`):
+  - Adicionada descrição de hover/seleção: `"Teleports the target ahead to a random location (1 MP)."` / `"Teleporta o alvo à frente para um local aleatório (1 PM)."`.
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** uso de Seize em partida na torre.
+
+## 2026-12-27 — Familiar Manoeva: Copiar (4 PM) e Forma Original (0 PM) (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.ManoevaForm.cs`:
+  - Adicionado `_manoevaCopied` (separado de `_manoevaDisguised` do Manoeva selvagem para que atacar, conjurar ou sofrer dano não desfaça a transformação do familiar).
+  - `QueueManoevaCopy` (`ManoevaCopyMp = 4`): copia um monstro válido a 1 bloco de distância (não outro Manoeva, não submerso/obstáculo), mantém todos os atributos da Manoeva, troca a aparência (`ShowManoevaAsMonster`) e registra `Species`, `HasLearnedSkill` e `Spells` do alvo.
+  - `RevertManoevaCopy` (sem custo de PM): remove a forma copiada, limpa `_pendingFamiliarSpells` e restaura o visual original; também acionado por `DropManoevaFormOfFrogs` e limpo em `ResetSpeciesActions`.
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarSpellCommands.cs` e `TowerGameController.InventoryMenu.cs`:
+  - Adicionado `ManualOrder.RevertForm` (**Forma Original**, sem direção) e `_commandBaseOrders` montado dinamicamente em `OpenManualOrderList` / `RebuildCommandBaseOrders`.
+  - Na forma normal, a Manoeva familiar exibe apenas **Copiar** (4 PM, direcional) — sem **Forma Original**.
+  - Enquanto transformada, exibe as habilidades/magias do monstro copiado (incluindo `Scout` se for U-Boat e habilidade de nível 40 se o alvo tinha) mais **Forma Original** (0 PM).
+  - `FamiliarSpellLevel` consulta `copied.Spells` para o nível das magias copiadas.
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarSpellLearning.cs` e `TowerGameController.FamiliarAiRules.cs`:
+  - `FillFamiliarSpellList` acrescenta as magias copiadas (sem duplicar famílias já conhecidas); `FamiliarHasAnySpell` passa a considerá-las.
+- `Assets/AzureDreams/Scripts/TowerGameController.SpeciesActions.cs`, `TowerGameController.SpeciesAbilities.cs`, `TowerGameController.LearnedSkills.cs` e `TowerGameController.EffectHelp.cs`:
+  - `HasSpeciesCommand`, `SpeciesCommandLabel`, `IsDirectionalSpecies`, `CanAimSpecies`, `TryFamiliarSpeciesAbility`, `HasLearnedSkill`, `LearnedSkillLabel`, `CanUseLearnedSkill`, `UseLearnedSkill`, `SpeciesCommandEffect` e `LearnedSkillEffect` usam `EffectiveSpecies(actor)`.
+  - Adicionadas descrições de hover/seleção para **Copiar (4 PM)** e **Forma Original (0 PM)**.
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarOrders.cs`:
+  - Removida a chamada automática gratuita `TryManoevaDisguise` da IA do familiar Manoeva.
+- **Compilação:** `unity recompile` (`up_to_date`, 0 erros, 0 avisos).
+- **Não testado:** copiar monstro, usar habilidades/magias copiadas e voltar à forma original em partida.
+
+## 2026-12-27 — Correção da habilidade Cobrir (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.LearnedSkills.cs`:
+  - `CoverTurns` aumentado de `4` para `5` turnos (o comentário e `EffectHelp.cs` acompanham automaticamente).
+  - `CoveringFamiliar()` deixou de exigir adjacência (`TileDistance == 1`), valendo enquanto o familiar estiver vivo, ativo, não imobilizado/sapo e com status **Cobrindo** em `_coveringActors`.
+- `Assets/AzureDreams/Scripts/TowerGameController.EquipmentSets.cs` e `TowerGameController.Movement.cs`:
+  - Redirecionamento de dano centralizado em `ResolveSetDamageRedirect()` (após `RiskManagement` e antes de `Corruption`), cobrindo **qualquer** `_pendingPlayerDamage` (ataques físicos, magias, golpes de chefes, habilidades à distância e contra-ataques) pela metade do dano (`Mathf.Max(1, _pendingPlayerDamage / 2)`), em vez de apenas ataques corpo a corpo.
+  - Removido o redirecionamento antecipado duplicado de `Movement.cs`.
+- `Assets/AzureDreams/Scripts/TowerGameController.PartyVitalsHud.cs` (`PartyPortraitStatus`):
+  - Exibe o marcador **`1`** no retrato do familiar enquanto `_coveringActors.ContainsKey(actor)`.
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** uso de Cobrir em partida na torre (dano redirecionado e duração de 5 turnos).
+
+## 2026-12-27 — Hover da Continuum Fruit e bônus de Rage/Hardback no status (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.GroupBoosts.cs`:
+  - Adicionado `HardbackBonus(ActorRecord actor)` ao lado de `RageBonus(ActorRecord actor)`.
+- `Assets/AzureDreams/Scripts/TowerGameController.Inventory.cs` (`DrawActorStatus`):
+  - **ATQ / DEF:** exibe `x+bonus/y` quando há bônus ativo de **Rage** (ATQ) ou **Hardback** (DEF).
+  - **Continuum Fruit:** passar o mouse sobre a linha do item segurado (`heldRect`) ou sobre o nome com marca `[Continuum]` (`nameRect`, quando `heldFruit`) exibe `ItemDescription` no balão de hover (`_hoverEffect`).
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** exibição visual no status em partida (torre e Monster Hut).
+
+## 2026-12-27 — Capran: Super-Sticky Goo e Bloodsucking separadas (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs`:
+  - `GooRange` ajustado de `4` para `3` tiles (aplica `slow` sem causar dano, `10 PM`).
+- `Assets/AzureDreams/Scripts/TowerGameController.SpeciesActions.cs` e `TowerGameController.SpeciesAbilities.cs`:
+  - `SpeciesCommandLabel` renomeado de `"Gosma / Sugar sangue"` para **`"Super-Sticky Goo"` / `"Gosma supergrudenta"`**.
+  - No comando manual (`TryFamiliarSpeciesAbility`), `CAPRAN` sempre dispara `QueueGoo` (não troca mais para `Bloodsucking` por proximidade); o `CAPRAN` selvagem mantém o comportamento por distância.
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarSpellCommands.cs`, `TowerGameController.InventoryMenu.cs` e `TowerGameController.EffectHelp.cs`:
+  - Adicionado `ManualOrder.SecondarySpecies` exibindo **`"Bloodsucking"` / `"Sugar sangue"`** como segunda opção separada no menu de comandos do Capran (e da Manoeva quando copiar um Capran), direcional, com validação e descrição próprias.
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** menu de comandos e uso em partida com familiar Capran.
+
+## 2026-12-27 — Tyrant aprende Tail Whip no nível 40 (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs`:
+  - Extraído `QueueTailWhip` de `TryTailWhip` (mantendo o chefe Pulunpa idêntico): `6 PM`, `120%` do ataque, arremessa o alvo adjacente `2` casas para trás.
+- `Assets/AzureDreams/Scripts/TowerGameController.LearnedSkills.cs`:
+  - `MonsterSpecies.TYRANT` adicionado a `LearnsSkill`, `LearnedSkillLabel` (**`Tail Whip` / `Chicotada de cauda`**), `CanUseLearnedSkill` e `UseLearnedSkill` (chama `QueueTailWhip` no alvo adjacente).
+  - Tyrants selvagens nível 40+ também usam via `TryWildLearnedSkill`, respeitando `!saveMpOnMonster` quando estão caçando outros monstros na segunda torre.
+- `Assets/AzureDreams/Scripts/TowerGameController.EffectHelp.cs`:
+  - Adicionada descrição de hover/seleção para **Tail Whip** (`120%` de ataque, empurra `2` casas, `6 PM`).
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** uso de Tail Whip com Tyrant nível 40+ em partida.
+
+## 2026-12-27 — Custo de MP ao lado de magias/habilidades e hover nos talentos do status (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.FamiliarSpellCommands.cs`:
+  - Adicionados `FormatMpCost`, `MpCostTag` (considera `ConservedMpCost`, `_doubleMpCost` e custos fracionários de Mix Magic como `0.5 PM` / `0.75 PM`), `SpeciesCommandMp` e `LearnedSkillMp`.
+  - `SpellCommandLabel` agora exibe `(X MP)` / `(X PM)` ao lado de todas as magias e opções de Mix Magic.
+- `Assets/AzureDreams/Scripts/TowerGameController.InventoryMenu.cs` (`ManualOrderLabel`):
+  - Exibe custo de MP/PM ao lado de comandos de espécie, `Sugar sangue` (Capran), `Explorar`, habilidades aprendidas no nível 40 e `Forma Original` (`0 PM`).
+- `Assets/AzureDreams/Scripts/TowerGameController.Inventory.cs` e `TowerGameController.KohHome.cs`:
+  - `compactSpells`, `DrawFamiliarSpells` e a prévia de fusão na Monster Hut exibem `(X PM)` ao lado do nome de cada magia.
+  - Adicionado `DrawHoverableTalents` substituindo o texto estático de talentos em `DrawActorStatus`, no painel de descrição do familiar no inventário e na prévia de fusão da torre (`TowerGameController.FamiliarOrders.cs`), permitindo hover individual em cada talento (todos os 32 bits em `unit_progression.json` confirmados em `TalentEffect`).
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** conferir layout/quebra de linha e hover em partida (torre e Monster Hut).
+
+## 2026-12-27 — Maço de Ervas da segunda torre (150 PV, +1 PV máx. quando cheio) (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.BarryShop.cs`:
+  - Adicionado `TowerBundledHerbsSubtype = 17` (fora de `BarryStock`, sem venda em lojas); revenda em `NativeResalePrice` retorna `50 G` (mesmo valor de `id 16`).
+- `Assets/AzureDreams/Scripts/TowerGameController.ItemEffects.cs`:
+  - Liberado uso (`<= TowerBundledHerbsSubtype`).
+  - `ApplyHerb` aplica `ApplyMedicinalHerb(actor, BundledHerbsRecovery, raisesMaxHp: true)` (cura `150 PV` e aumenta o `PV` máximo em `1` quando cheio), mantendo `id 16` da loja com `raisesMaxHp: false`.
+- `Assets/AzureDreams/Scripts/SecondTowerItems.cs`:
+  - Adicionado `(1, 17, 64, true)` em `Loot` (spawna apenas na segunda torre; primeira torre inalterada).
+- `Assets/AzureDreams/Scripts/TowerGameController.RetailArt.cs`, `TowerGameController.SeedGame.cs` e `Assets/AzureDreams/Resources/Town/Retail/inventory_text.json`:
+  - Ícone compartilhado com a erva medicinal (`subtype = 1`), `Param = 100` em `CreateSeedItem`, e texto/descrição de `kind 1, id 17` (`Bundled Herbs` / `Maço de Ervas`).
+- **Compilação:** JSON válido e `unity recompile` sem erros ou avisos.
+- **Não testado:** encontro e uso em partida na segunda torre.
+
+## 2026-12-27 — Moedas: opção "Guardar" na bolsa; Tumna livre até 4 tiles (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.GroundItems.cs`:
+  - No prompt de item no chão, para `ItemKind.Coin`, o botão `GroundItemAction.Use` agora exibe **`Guardar` / `Store`** (em vez de `Usar` / `Use`).
+  - Ao escolher **Guardar** (na torre via `StoreGroundCoinInBag` ou na cidade em `ExecuteTownGroundAction`), a moeda vai diretamente para a bolsa (`_runInventory` / `_townInventory`) sem ser convertida em ouro imediatamente; **Recolher ouro** (`PutIntoBag`) continua creditando ouro direto.
+- `Assets/AzureDreams/Scripts/TowerGameController.FlashAndTumna.cs`, `TowerGameController.SpeciesAbilities.cs` e `TowerGameController.EffectHelp.cs`:
+  - `TumnaRange` alterado de `3` para `4` tiles.
+  - `CanAimSpecies` permite mirar **Tumna** em qualquer direção mesmo sem alvo.
+  - `TryFamiliarSpeciesAbility` usa `FirstActorAlong(actor, from, direction, TumnaRange)`, acertando a primeira unidade em linha reta até 4 casas; `QueueTumna` dispara o projétil mesmo se não houver alvo (`endCell` avança até 4 tiles ou obstáculo).
+  - Descrição atualizada para refletir a primeira unidade em linha reta até 4 casas.
+- **Compilação:** `unity recompile` sem erros ou avisos.
+- **Não testado:** guardar moeda na bolsa e disparar Tumna sem alvo em partida.
+
+## 2026-12-27 — Picket HD e cliques Debug e Save
+Picket.dxt5z e Picket_VariantMask.dxt5z em StreamingAssets/HdArt/Monsters/HD, Picket.json e Picket_Pack.txt em Resources/Reimagined/Monsters/HD reempacotados juntos no Unity, com tamanho por pose e pivôs de apoio normalizados. 75 poses e 5 reservas, dimensões, PPU, sequências e tempos mantidos. Escalas visuais inferidas por área da silhueta e direção. Sem ajuste de escala no código do jogo. Validation/PicketSize (Before, Pack.cs, check.png). ValidateHdLayout PASS.
+TowerGameController.HudForm, .DebugItems, .DebugQuests, .SaveSummary e .cs. PickerRow associa pressão e soltura à lista e ao índice mesmo com alteração na ordem IMGUI. SaveSlots tem prioridade no mouse sobre HUD. Validation/SaveClick/PickerRows.cs sem joystick, sem gravar saves. 42/42 normais antes e depois, instabilidade induzida por botão extra antes da soltura 0/42 -> 42/42, 3 escalas. Causa exata exclusiva do lado esquerdo em partida não confirmada. Unity recompilou e Console sem erros ou avisos. Sem Play ou WebGL.
+
+## 2026-12-27 — Barong HD
+ImageGen com referências 008,010,1003,806,809 da FullSheet-v1. Validation/BarongFix/Pack.cs aplica source.png e as regras de máscara do install_barong_hd.py aos blocos do Barong e Barong_VariantMask em StreamingAssets/HdArt/Monsters/HD. Perfil com boca aberta em ataque/magia 56–57 e 69–70, sono com rosto vermelho e respiração 81–86. Poses adaptadas por referência visual. Idle já tem boca entreaberta e foi preservado. Reaplicar após regenerar atlas antigo. Validate.cs no Unity confirmou layout e dez quadros alterados em cada textura, outros 90 idênticos no nível principal. Prévia check.png. Console 0/0. Sem Play ou WebGL.
+
+## 2026-12-27 — Koh aquecendo ovo HD
+Reimagined/Tower/KohActionsHD/warming.png. Pose gerada com ImageGen a partir de warming-r00-c13 e r01-c01, animação de respiração e inclinação da cabeça adaptada em Validation/KohWarm/Pack.cs. Sit 13, warm 0–11 e stand 0–1 com apoio e roupa constantes, demais 33 células intactas. Validate.cs PASS 3072x576 no Unity, apoio idêntico, 5 alturas de respiração e transições iguais. check.png é recorte. Tempos e Classic intactos. Sem Play ou WebGL.
+
+## 2026-12-27 — Koh na moto com cabelo da caminhada
+KohActionsHD/rider.png recebeu cabeças da coluna 1 (base zero) de KohLocomotion.png, linhas 2,1,0,1,2,3,4,3, respeitando espelhamento do piloto. Encaixe visual em Validation/RiderHair/Pack.cs, before.png e check.png. Guia ImageGen descartado. Editor confirmou 2304x576, apoio inferior intacto e topo igual nos pares. O par 6/7 já tinha diferenças no corpo, mantidas. Sem Play ou WebGL.
+
+## 2026-12-27 — Navegação circular do inventário (Codex)
+TowerGameController.Inventory.cs, StepInventoryPage. Direita percorre páginas de itens, depois familiares e volta à bolsa. Esquerda percorre o inverso. Bolsa vazia conserva uma página, familiares ausentes são pulados. Chão continua acessível pelo comando próprio. Unity compilou, Console 0/0, 1642 transições isoladas no Editor passaram, sem Play ou teste físico de controle.
+
+## 2026-12-27 — Soco à distância do Golem e Mix Magic da Gold Storm (Antigravity)
+- **Soco à distância do Golem (`Assets/AzureDreams/Scripts/TowerGameController.MonsterSpecials.cs`):**
+  - `ResolveGolemPunch` era chamado em `ResolveSpeciesEffects()` (`TowerGameController.Movement.cs:1476`), **depois** de `ResolveTowerTurnEffects()` já ter aplicado/zerado `_pendingPlayerDamage`, `_pendingFamiliarDamage`, `_pendingBlueCollarDamage`, `_creatureDamage` e consumido `_turnDamageMessages` — por isso a mensagem `"disparou um soco à distância"` aparecia, mas o dano sumia (ou vazava como estado residual). Além disso, contra inimigos, `QueueCreatureDamage` e `RecordTowerHit` eram ambos chamados (mensagem duplicada).
+  - Agora `QueueGolemPunch` resolve o alvo na linha de tiro até `GolemPunchRange`, registra a mensagem e enfileira o dano imediatamente via `QueueAbilityDamage(caster, victim, damage, UnitElement(caster))` (mesmo padrão de `QueueBloodsucking`, `QueueSelfDestruct`, `QueueTailWhip`, `QueuePoisonFangs`, etc.), deixando apenas o som de impacto (`0x80B`) no callback de conclusão. Método `ResolveGolemPunch` removido.
+- **Mix Magic da Gold Storm (`Assets/AzureDreams/Scripts/TowerGameController.SpellPresentation.cs`):**
+  - Quando o `nativeSpellId` do `Heelan` (`unitId 72`) mudou de `39` (`LoSleep`, família `12`) para `51` (`GoldStormSpell`, `GoldStormFamily = 19`), `MixtureFor(spell)` caiu em `(Mixture.None, 0)`, desativando o Mix Magic do Heelan/Gold Storm em todo o jogo (`FamiliarMixSpell`, `KnowsMixableSpell`, `RandomFamiliarMixSpell`, `InventoryMenu`, `MixEffect` e `TryCastSelectedMixMagic`).
+  - `GoldStormFamily` adicionado ao caso `Mixture.Area` em `MixtureFor` (`1024` = `4 MP`: `Aqua Wheel` / `Earth Shaker` / `Mt. Burn`, igual ao antigo `nativeSpellId 39` do Heelan).
+  - `_mixtureSpell` em `TryCastSelectedMixMagic` usa `SpellForElement(39, element)` para `GoldStormSpell` para reaproveitar os sons existentes em `cues.txt` (`89/90/91`: `Sound83/84/85`), pois `52 + 51 = 103` não existe.
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`).
+- **Não testado:** execução em partida (dano do Golem familiar e selvagem, Mix Magic da Gold Storm e som).
+
+## 2026-12-27 — Baloon familiar sobe um andar (original) e Comando desabilitado sem familiar (Antigravity)
+- **Habilidade do Baloon familiar (`TowerGameController.SpeciesAbilities.cs`, `FamiliarSpellCommands.cs`, `SpeciesActions.cs`, `EffectHelp.cs`):**
+  - Baseada no decomp `src/dungeon/monster/baloon/update_actor_approach_descent_return.c`: o Baloon **familiar** agora usa `QueueBaloonLift` (`BaloonLiftMp = 32`, `0x2000`, som `RetailSfx.ReturnBeam` / `0x603`), enquanto o Baloon selvagem mantém a fuga `QueueBaloonFlight` (`relocate_entity_after_animation.c`, `16 MP`, distância Manhattan >= 33).
+  - Ao resolver: verifica se há andar acima (`CanAscendFromFloor`, impedindo 40F da 1ª torre e 100F da 2ª), selo de chefe (`BossLocksElevator`, adaptação do remake), imobilização/captura e nível (`caster.Level >= EffectiveTowerFloor`, offset `0x11` em `entity.h:165`). Cumprindo as regras, ativa `_trapGoUp = true` com `_trapAnimationSpeed = TowerAnimationSpeed * 0.7f`.
+  - Comando renomeado para **`Float Up` / `Subir andar`** com descrição e custo `32 PM` atualizados.
+- **Desabilitar `Comandar` sem familiar (`TowerGameController.FamiliarMenuLayout.cs`, `TowerGameController.InventoryMenu.cs`):**
+  - Adicionados `IsMainMenuRowEnabled`, `FirstEnabledMainMenuRow` e `NextMainMenuRow` (unificando também o pulo de `Fundir` quando indisponível).
+  - Quando `FirstCommandCollar == 0`, a opção **Comandar** / **Command** fica desabilitada, não clicável, ignorada em `SelectInventoryMenuRow`, pulada ao navegar para cima/baixo no menu principal (Koh e familiares) e ignorada como posição inicial ao abrir/voltar ou trocar personagem.
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`) e `CODE_INDEX.md` atualizado.
+- **Não testado:** execução em partida (Baloon familiar subindo/recusando andar, animação `PlayGoUpTransition` e navegação sem familiar).
+
+## 2026-12-27 — Animação de andar do Golem no Clássico (Antigravity)
+- **Causa encontrada (`Tools/build_retail_monster_actions.py:84` e `Assets/AzureDreams/Resources/Monsters/RetailActions/monster_2c.png`):**
+  - Em `44_Golem.json` (`DUNGEON.BIN 0x10A8710`), o grupo `0..4` (16 quadros por vista) é o **passo/andar** e o grupo `5..9` (4 quadros, `[0, 1, 2, 1]`) é o **parado/respirar**. `build_retail_monster_actions.py` estava invertido (`ActionSet("Golem", 0, 5, ...)`), colocando o grupo parado nas colunas `2..6` (`walk`) e o grupo andando nas colunas `0..1` (`idle`).
+- **Correção:**
+  - `Tools/build_retail_monster_actions.py:84`: corrigido para `ActionSet("Golem", 5, 0, (15,), 50, 15, magic_body=30)`.
+  - `Assets/AzureDreams/Resources/Monsters/RetailActions/monster_2c.png`: apenas colunas `0..6` substituídas com `idle=5` e `walk=0` reextraídos de `DUNGEON.BIN` (colunas `7..19` mantidas byte a byte idênticas).
+  - `Assets/AzureDreams/Scripts/MonsterTurnSpriteView.Idle.cs:11`: removido `44` de `UsesNativeFidgetIdle` para o Golem Clássico não marchar no lugar nas colunas `2..6` quando parado.
+- **HD (`Reimagined`) verificado offline:** `Golem.dxt5z` (`3840x1392`), `Golem_VariantMask.dxt5z` (`1920x696`), `Golem.json`, `Golem_Pack.txt` (`0` rects inválidos) e `hd_streamed.txt` estão íntegros e com quadros de andar distintos (`[6, 9, 7, 5]` na frente, `[36, 39, 37, 35]` lado, `[66, 69, 67, 65]` costas) decodificados diretamente do `.dxt5z`.
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`).
+- **Não testado:** execução em partida (Clássico e HD).
+
+## 2026-12-27 — Idle do Battnel HD: fim do salto de escala (+22%) e pés alinhados (Antigravity)
+- **Causa encontrada (`ArtExperiments/BattnelHD/FullSheet-v1/source-map.json`, `Battnel.json`, `Battnel.dxt5z`):**
+  - Na geração original, as colunas `0..4` saíram do `batch-0` e as colunas `5..9` saíram do `batch-1` com área de silhueta **+20% a +24% maior** (~10% mais largo/encorpado) em todas as 5 vistas; o `idle` `[0..5]` inflava no quadro `5` (e o `walk` `[6]` também).
+  - O quadro `22` (vista 1, coluna 2) estava **-7% menor** em área (`112×202` vs `120×204`).
+  - Os `pivotY` de `v3` (`60..64`) saltavam até **13,4 px** verticalmente (`-0.058` a `+0.010`), e `v4` (`80..84`) saltavam **3,7 px**.
+- **Correção (`ArtExperiments/BattnelHD/IdleFixV1/pack.py`):**
+  - `idle` passa a usar `[b+0, b+1, b+2, b+3, b+4, b+1]` (ticks originais `[6, 4, 6, 6, 4, 6]`), removendo o salto de +22% da coluna `5`.
+  - `walk` passa a usar `[b+0]` (mesma escala do `idle`).
+  - Quadro `22` reescalado uniformemente em `1.045×` (arte e `VariantMask` juntos) para acompanhar `20..24` (`117×211`).
+  - `pivotY` de `c0..c4` alinhado numa linha de apoio fixa por vista (`v0..v2: 0.0`, `v3: 8.5`, `v4: 8.8`).
+  - Reempacotado com `Tools/pack_monster_atlases.py Battnel --install` (`2176×2192`, máscara `1088×1096`, `0` rects inválidos, `dxt5z` validado byte a byte em todos os mips). Backups em `ArtExperiments/BattnelHD/IdleFixV1/Before/` e prévia em `ArtExperiments/BattnelHD/IdleFixV1/preview.png`.
+- **Não testado:** execução em partida (verificação visual offline em `preview.png`).
+
+## 2026-12-27 — Caminhos sem lava em andares vulcânicos de uma sala (Antigravity)
+- **O quê e por quê:** em `RetailTowerFloor.ApplyVolcanicPoolsAndHeight`, um andar de sala única (`singleRoom || Rooms.Count == 1`) alagava 65% de `width-4 × height-4` com lava.
+- **Correção (`Assets/AzureDreams/Scripts/RetailTowerFloor.cs`):**
+  - Andares `singleRoom || Rooms.Count == 1` agora criam 2–4 piscinas menores limitadas a `24%` do interior, preservando perímetro seco de 2 casas e uma passarela em cruz central larga (`|x - midX| <= 1 || |y - midY| <= 1`).
+  - Todos os andares vulcânicos (sala única ou multi-sala) mantêm secos os `RoomItems` e uma margem `3×3` ao redor de cada `Markers` (spawn, escada e elevador).
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`).
+- **Não testado:** execução em partida na segunda torre.
+
+## 2026-12-27 — Nova spritesheet HD do Hikewne (estilo pintado) (Antigravity)
+- **Causa:** a folha anterior (`ArtExperiments/HikewneHD/FullSheet-v1/Hikewne-HD-complete.png`) usava contornos pretos grossos e sombreamento chapado, destoando da qualidade pintada dos outros monstros HD (`Zu`, `Grineut`, `Metal`).
+- **Correção:**
+  - Geradas 3 novas folhas `5×5` (`idle`, `walk`, `actions`) via `image-generator` em fundo `#00E5FF`, usando `Hikewne-original-reference.png` para anatomia/cores e `ArtExperiments/ZuHD/PosesV2/preview.png` como referência de acabamento pintado.
+  - `Tools/rebuild_hikewne_hd.py`: flood-fill + despill do fundo ciano, backup em `ArtExperiments/HikewneHD/RepaintV2/Before/`.
+  - `Tools/install_hikewne_hd.py`: `ratio = 1.0` (escala uniforme por vista), corrigindo o bug onde `head_width()` encolhia poses com asas abertas ou braços erguidos.
+  - Codificado com `build_streamed_hd_art.bleed` + `encode_chain` e empacotado via `Tools/pack_monster_atlases.py Hikewne --install` (`3840×3072 → 3712×1424`, GPU `16 → 7 MB`, download `1,4 → 1,0 MB`, `hd_streamed.txt` atualizado). Prévia inspecionada em `ArtExperiments/HikewneHD/FullSheet-v1/Hikewne-HD-complete.png`.
+- **Não testado:** execução em partida.
+
+## 2026-12-27 — Correção dos pivôs da spritesheet HD do Zu (Antigravity)
+- **Diagnóstico (`Zu.json` e `ArtExperiments/ZuHD/PosesV2/preview.png`):**
+  - `idle`/`walk` `d4` (frontal): `f2..f4` tinham `pivotY = -0.015..-0.016` (`-3,14 px`) contra `+2,0 px` em `f0..f1` (salto vertical de `5,1 px`).
+  - `attack` (`f25..f39`), `magic` (`f42..f49`) e `hit` (`f65..f74`) estavam em `+4,0 px` enquanto `idle` está em `+2,0 px` (`2,0 px` de queda em cada ação).
+- **Correção:** backup em `ArtExperiments/ZuHD/PivotFixV1/Before/Zu.json`; alinhados 36 quadros para a linha base uniforme de `+2,0 px` (`py_span ≤ 0,2 px` em `idle`/`walk`/`attack`/`magic`/`hit`). `sleep` (`f50..f64`) mantido mais baixo intencionalmente. Sem recompressão do `.dxt5z`.
+- **Não testado:** execução em partida.
+
+## 2026-12-27 — Correção da caminhada e pivôs do Metal HD (Antigravity)
+- **Diagnóstico (`Metal.json`, `ArtExperiments/MetalHD/FullSheet-v1/Metal-HD-complete.png` e `monster_13.png`):**
+  - `attack` (`f25..f39`) usa `pivotY` negativo de propósito para reproduzir o salto/chute voador original (preservado).
+  - Na caminhada (`walk`), **10 quadros** (`f1..f4`, `f8..f9`, `f11..f12`, `f16..f17`) tinham `pivotY` negativo (`-0.008` a `-0.045`), causando saltos verticais de até `11,0 px` (`d3`), `7,9 px` (`d2`), `6,8 px` (`d1`) e `3,1 px` (`d4`).
+  - `walk d4` (vista frontal) estava com ticks assimétricos `[2, 4, 6, 4, 2, 6, 6, 6]` em vez de `[2, 4, 6, 4, 2, 4, 6, 4]` como `d0..d3`.
+- **Correção:** backup em `ArtExperiments/MetalHD/WalkPivotFixV1/Before/Metal.json`; alinhados os 10 quadros de `walk` na linha base `+1,9 px` (`py_span ≤ 0,1 px` em todas as direções) e corrigidos os ticks de `walk d4` para `[2, 4, 6, 4, 2, 4, 6, 4]`. Sem recompressão do `.dxt5z`.
+- **Não testado:** execução em partida.
+
+## 2026-12-27 — Renomeação em português de Wakesage e Eyegrass (Antigravity)
+- Em `Assets/AzureDreams/Resources/Town/Retail/inventory_text.json`, alterado `ptBr` de `Wakesage` (`kind 1, id 4`) para `Café` e de `Eyegrass` (`kind 1, id 14`) para `Calêndula` (inglês e demais idiomas mantidos). JSON validado.
+
+## 2026-12-27 — Alinhamento vertical e pivôs do Grineut HD (Antigravity)
+- **Diagnóstico (`Grineut.json` e `ArtExperiments/GrineutHD/CelFixV1/preview.png`):**
+  - Alturas de corpo de `idle`/`walk`/`attack`/`magic`/`hit` consistentes por vista (as variações de `sleep` `155→177→190 px` correspondem ao agachamento intencional).
+  - **17 quadros** (`f8`, `f11..f13`, `f20..f24`, `f37`, `f48..f49`, `f62..f64`, `f73..f74`) estavam com `pivotY` negativo (`-0.010` a `-0.016`, ~`-2,55 px`), provocando saltos verticais de até `4,6 px` em `d2` `idle`/`walk`, `4,2 px` em `d0` `attack` e queda ao virar de costas (`d0`).
+- **Correção:** backup em `ArtExperiments/GrineutHD/ScalePivotFixV1/Before/Grineut.json`; os 17 quadros foram alinhados para a linha base uniforme de `+2,0 px` (`pivotY = 2.0 / height`), zerando `py_span` em todas as ações e direções sem perda por recompressão do `.dxt5z`.
+- **Não testado:** execução em partida.
+
+## 2026-12-27 — Orientação, caminhada e ataque do Manoeva transformado (Antigravity)
+- **Causa encontrada:** `WearManoevaForm` anexava `form` como filho de `view`, mantendo o `MonsterTurnSpriteView` oculto do Manoeva como primeiro na hierarquia e deixando o `ActorLocomotionView` da própria cópia ativo/inativo em separado. Por isso, girar, andar, atacar e lançar magias só atualizavam o sprite invisível do Manoeva.
+- **Correção (mesmo padrão de `FrogSprite`):**
+  - `ActorLocomotionView.cs`: adicionados `CopiedSprite` e `CopiedKewne` encaminhando `PresentMovement` (ou `Face` para `KewneSpriteView`) em `Present(...)`.
+  - `TowerGameController.ManoevaForm.cs`: `_manoevaSprites` registra o sprite ativo da cópia; `ShowManoevaAsMonster` desabilita o `ActorLocomotionView` da cópia, herda `PlaybackSpeed`/`Facing`, vincula `sprite.BindLocomotion(viewLocomotion)`, e `WearManoevaForm` fixa `localPosition = zero` e `localRotation = identity`. `RemoveManoevaForm` limpa as referências.
+  - `TowerGameController.Movement.cs`: `QueueMonsterSpriteAction` dirige `copied.Sprite` / `copied.Kewne` quando presente.
+  - `TowerGameController.SpeciesActions.cs`: limpa `_manoevaSprites` junto com `_manoevaForms`.
+- **Compilação:** `unity recompile` + `console get` (`compilationFailed: false`, `consoleErrors: 0`, `consoleWarnings: 0`).
+- **Não testado:** execução em partida.
+
+## 2026-12-27 — Performance mobile (cidade/fonte) e revisão de UI (Antigravity)
+- **Performance mobile (`TownSurfaceCulling` perto da fonte):**
+  - Reexecutado `Validation/SceneDraws/CullingClassic.cs` no Editor (Edit Mode, sem Play): `TownSurfaceCulling` reduz desenhos de **124** para **45 méd. / 62 máx.** com **0** vistas invisíveis.
+  - Em `(64, 0, 72)`, o controle (mesmo modo capturado duas vezes) já varia até **147.412 px** devido à animação das ondas da água (`AzureWaterRipple` em `_Time.y`). Inspeção visual de `diff1.png` e `diff2.png` confirmou geometria, texturas, árvores, flores, blocos e ordem de desenho idênticos ao renderizador único. Documentado em `Documentation/PerformanceReview20261217.md`.
+- **Interface (fonte mínima 16, escolhas em 20, máx. 3 linhas por diálogo):**
+  - `TowerGameController.Tutorial.cs:244`: `_kewneNameInputStyle` corrigido de `fontSize = 15` para `MinTextSize` (`16`), único tamanho fixo abaixo de `16` encontrado na varredura.
+  - Confirmado que `DrawDialogueChoices` (`TowerGameController.cs:2175`) e `StoryChoiceRowHeight` (`TowerGameController.TownStories.cs:455`) já usam `fontSize = 20`.
+  - `TowerGameController.cs:1964`: altura do texto de diálogo limitada a `threeLineMax` (3 linhas visíveis por vez); textos maiores rolam automaticamente via `DrawScrollingParagraph` sem cortar palavras.
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`).
+- **Não testado:** medição em celular real e execução visual em partida.
+
+## 2026-12-27 — Correção da água da Floresta Profunda (Antigravity)
+- **Causas encontradas em `TowerGameController.DeepForestBiome.cs`:**
+  1. A malha `Deep Forest Water Surface` não chamava `mesh.SetColors(...)`, fazendo `RetailTowerTranslucent.shader` multiplicar a textura por `i.color.rgb = (0, 0, 0)` (água preta).
+  2. `water_tiles_t1_7100.png` é uma faixa azul-claro borrada, enquanto `water_tiles_t2_73c0.png` tem as cáusticas turquesa animadas da água.
+- **Correção:** adicionado `colors` (`Color.white`) via `mesh.SetColors(colors)` em todos os vértices (topo e quedas laterais) e trocado para `RetailWaterMaterial("tiles_t2", 0x73c0) ?? RetailWaterMaterial("tiles_t1", 0x7100)`.
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`).
+- **Não testado:** execução em partida na segunda torre.
+
+## 2026-12-27 — Restauração das animações do Ashra HD (Antigravity)
+- **Causa encontrada:** alteração não comitada na working tree havia substituído `idle` em `Assets/AzureDreams/Resources/Reimagined/Monsters/HD/Ashra.json` e `Tools/install_ashra_hd.py` por um quadro fixo (`[0]*8`), deslocado o antigo `idle` para `walk` e colocado a espécie `11` em `PresentHdIdleBreathing` (`MonsterTurnSpriteView.Idle.cs`).
+- **Correção:** restaurados `idle` (`[0,1,2,1,0,3,4,3]`) e `walk` (`[5,6,5,0,7,8,7,0]`) de `HEAD` (banco ROM `0x1437000`) em `Ashra.json` e `Tools/install_ashra_hd.py`, e removida a espécie `11` de `needsBreath` em `MonsterTurnSpriteView.Idle.cs`.
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`).
+- **Não testado:** execução em partida.
+
+## 2026-12-27 — Guy levanta a espada na animação de magia (Antigravity)
+- **O quê e por quê:** em `TowerGameController.GuyBoss.cs`, `PresentGuyAction(..., casting: true)` agora usa a coluna `0` de `Tower/GuyAttack` (espada Serafim erguida) durante `32/60 s` no modo `Reimagined`, mantendo o fallback `action_04` no Clássico.
+- **Arquivos:** `TowerGameController.GuyBoss.cs` (`PresentGuySwordPose` ganha `bool hold = false` para separar pose travada de `TryChargeSoulStrike` da pose temporária das magias) e `TowerGameController.SoulStrike.cs` (passa `hold: true`).
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`).
+- **Não testado:** execução em partida no 100º andar da segunda torre.
+
+## 2026-12-27 — Bioma Floresta Profunda (`tiles_deep_forest`) na segunda torre (Antigravity)
+- **O quê e por quê:** criado o bioma aleatório de floresta profunda para a segunda torre, baseado visualmente no 20º andar da primeira torre (`tiles_v21`), porém em paleta esmeralda/jade e cedro mais escura e *seamless*, com vários tiles de planta cortáveis (espada de Koh ou Troll) e piscinas com a água do 1º andar.
+- **Assets e ferramenta:**
+  - `Tools/build_deep_forest_tileset.py`: gera `Assets/AzureDreams/Resources/Tower/Retail/tiles_deep_forest.png` (`1024×1024`), `Assets/AzureDreams/Resources/Reimagined/Tower/Retail/tiles_deep_forest.png` (`2048×2048`) a partir de `tiles_v21.png` com `make_tiles_seamless`, e copia `tiles_v00.bytes` → `tiles_deep_forest.bytes` (66 bytes, layout `geometry_29`).
+- **Código:**
+  - `TowerGameController.DeepForestBiome.cs`: `DeepForestTextureSet`, `InDeepForestFloor`, `IsDeepForestWaterTile` e `BuildDeepForestWaterVisuals` reaproveitando `RetailWaterMaterial("tiles_t1", 0x7100)` (`RetailTowerTranslucent`, `_IsWater = 1`, `_retailWaterMaterials` para animação idêntica ao 1º andar) e quedas laterais deslocadas `0.015f` para evitar *z-fighting*/frestas.
+  - `RetailTowerFloor.cs`: `ForestWaterCells`, seleção aleatória em `CreateRandom` (`20%` dos andares da segunda torre fora vulcânico/cristal/evento) e `ApplyDeepForestPlantsAndWater` (mantém perímetro seco e portas livres; preenche o interior com `Kind 99..103` cortáveis e piscinas com `Flags |= 0x0400`).
+  - `TowerGameController.RetailFloorMesh.cs`: chama `BuildDeepForestWaterVisuals(retail)` e ignora `ForestWaterCells` ao preencher piso sob plantas cortadas (`TryFindCutPlantFloorFace`).
+  - `TowerItemTrapManager.cs`: bloqueia spawn de itens/armadilhas em `ForestWaterCells`.
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`) e `CODE_INDEX.md` atualizado.
+- **Não testado:** execução em partida na segunda torre.
+
+## 2026-12-27 — Frequência dos biomas de gelo e fogo reduzida pela metade (Antigravity)
+- **O quê e por quê:** em `Assets/AzureDreams/Scripts/RetailTowerFloor.cs` (`CreateRandom`), `volcanic` passou de `floor % 4 == 0` (25%) para `floor % 8 == 0` (12,5%), e `crystal` passou de `floor % 4 == 2` (25%) para `floor % 8 == 4` (12,5%). Espaçados igualmente a cada 4 andares (12 andares vulcânicos e 12 de cristal na segunda torre, excetuando a arena do Guy no andar 140 interno).
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`).
+- **Não testado:** execução em partida.
+
+## 2026-12-27 — Guy boss ajoelhado sem MP e direção das faíscas de ataque (Antigravity)
+- **O quê e por quê:**
+  1. Quando Guy boss fica sem MP (`CurrentMp <= 0 || MpRaw <= 0`), deve permanecer na pose de joelhos (`gy_kneel`).
+  2. A faísca de impacto (`HitJuice` / `CriticalJuice`) usava o `shape` padrão do Unity (`Cone`, raio `1.0`, apontando sempre para `+Z`), fazendo as faíscas saírem para trás (`+Z`) independentemente da direção do ataque.
+- **Arquivos:**
+  - `TowerGameController.GuyBoss.cs` e `TowerGameController.Movement.cs`: adicionado `_guyKneeling` e `UpdateGuyKneelPose` (chamado em `TryGuyTurn` e em `ResolveTowerTurnEffects`), trocando entre `gy_kneel` e `gy` via `RetailResidentBanks.ApplyBank`, preservando a paleta espectral e só atualizando `_guyKneeling` se `ApplyBank` retornar `true`.
+  - `TowerGameController.SpellVfx.cs`, `TowerGameController.CombatOutcomes.cs` e `TowerGameController.Movement.cs`: `ReplayCombatBurst` aceita `Quaternion? rotation`; `HitJuice` e `CriticalJuice` recebem `attackDirection` (`target - source`), configuram `shape` como `Cone` justo (`angle` `28°`/`35°` e `radius` `0.08` no golpe normal/pesado; `45°` e `0.10` no crítico) e rotacionam o emissor na direção do ataque.
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`) e `CODE_INDEX.md` atualizado.
+- **Não testado:** execução em partida (regra do projeto impede Play mode).
+
+## 2026-12-27 — Correção da importação de `Tower/GuyAttack.png` (`nPOTScale: 0`) (Antigravity)
+- **Causa encontrada:** `Assets/AzureDreams/Resources/Reimagined/Tower/GuyAttack.png.meta` estava com `nPOTScale: 1` (padrão do Unity para `textureType: 0`), reescalando silenciosamente `972×1620` para `1024×2048` na importação. Com isso, `RetailTownResidentSpriteView.PlayExternalAttack` rejeitava a folha (`sheet.width != 3 * _bank.cellSize`) em 100% dos ataques e voltava para o clipe antigo `attack` do `gy`. Além disso, enquanto o `gy` HD (`cellSize: 324`) ainda carrega, o `gy` Clássico usa `cellSize: 96`, que também falhava na comparação fixa.
+- **Correção:**
+  - `GuyAttack.png.meta`: `nPOTScale: 0` e `wrapU/V/W: 1` (Clamp), igual a `KohActionsHD/attack.png.meta`.
+  - `RetailTownResidentSpriteView.cs`: `PlayExternalAttack` fatia por `sheet.width / 3` × `sheet.height / 5` (múltiplos de 3 e 5) e escala `ppu` por `(float)cellW / _bank.cellSize` (mantendo `80.00` tanto em `gy` HD quanto no fallback temporário Clássico). `ConfigureArt` chama `ReleaseExternalFrames()` para não manter sprites com `ppu` antigo após troca Classic → HD.
+- **Verificação no Editor (sem Play mode):** `unity recompile` (`0 errors, 0 warnings`); `script eval` confirmou `asset=972x1620 DXT5 wrap=Clamp mips=1 | res=972x1620` e `PlayExternalAttack` retornando `ok=True`, `rect=324×324`, `ppu=80.00`, `tex=GuyAttack` em ambos `gy` HD (`324`) e Clássico (`96`).
+- **Não testado:** execução em partida no 100º andar da segunda torre.
+
+## 2026-12-27 — Chefes sem visão de Koh/familiar permanecem na sala (Antigravity)
+- **O quê e por quê:** pedido do dono — todos os chefes (`CreatureState.Boss`) que não estiverem vendo Koh ou um familiar devem permanecer na sala em que estão; se estiverem em um corredor, andam até encontrar uma sala e ficam lá. Vendo Koh ou familiar, agem e atacam normalmente.
+- **Arquivos:**
+  - `TowerGameController.ActorAI.cs`:
+    - `BossSeesParty(CreatureState boss, Vector2Int kohCell)`: retorna `false` se cego; checa Koh e familiares visíveis (colar vermelho, colar azul, ovos aliados — fora de casa sagrada, submerso, invisível ou disfarce de Manoeva). Considera em visão se compartilhar sala (`ActorRoomAt >= 0`), estiver a `< AwarenessGainDistance` com contato/linha de visão (`FamiliarHasSight`), ou se já estava em combate (`previouslyAware`) a `< AwarenessLossDistance` com linha de visão.
+    - `BossIdleStep(ActorRecord actor, Vector2Int from, Func<Vector2Int, bool> open)`: dentro de uma sala (`ActorRoomAt(from) >= 0`), retorna `Vector2Int.zero`; em corredor, usa BFS (`_bossRoomOpen`) respeitando `CanTowerStep`, escada e casas sagradas para dar o primeiro passo até a sala mais próxima (aguarda se a casa estiver temporariamente ocupada).
+    - `EnemyMoveStep`: chama `BossIdleStep` quando `creature.Boss && !hasTarget && !aware` (inclusive se cego), cobrindo automaticamente o 2º passo do Nyuel (`PlanNyuelSecondStep`).
+  - `TowerGameController.Movement.cs`: para `cs.Boss && !soloOpponent`, calcula `bossSeesParty`; quando falso, limpa `MindOf(cs.Actor).Aware`/`RouteExit`, zera `aware`/`hasTarget` e também impede `TryBossRoar`/`TryTailWhip` (Pulunpa) e `TryManoevaSwap` (Manoeva) fora de visão.
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`) e `CODE_INDEX.md` atualizado.
+- **Não testado:** execução em partida (regra do projeto impede Play mode).
+
+## 2026-12-27 — Ataque básico, SoulStrike e dash do Guy com `Tower/GuyAttack.png` (Antigravity)
+- **O quê e por quê:** ligados os três ataques físicos do Guy (ataque básico, SoulStrike e dash `GuyLineStrike`/`GuyDash`) à spritesheet HD `Assets/AzureDreams/Resources/Reimagined/Tower/GuyAttack.png` no modo `Reimagined`, mantendo o fallback Clássico (`attack`) e `action_04` para magias.
+- **Arquivos:**
+  - `RetailTownResidentSpriteView.cs`: `PlayExternalAttack(Texture2D sheet, int[] ticks, int fixedColumn = -1)` permite travar uma coluna específica (`_externalFixedColumn`) em `PresentFrame`, limpa em `PlayClip`, `ResumeLocomotion` e `ReleaseExternalFrames`.
+  - `TowerGameController.GuyBoss.cs`: `PrepareGuyBoss` pré-carrega `Tower/GuyAttack` via `AssetMode.LoadForOwner` no modo `Reimagined`; `PresentGuySwordPose` centraliza a animação (com `_guyActionToken` cancelando coroutines `EndGuyAction` antigas); `GuyDash` reaciona `PresentGuyAction(view, dashStep, casting: false)` para o golpe acompanhar o `SlideGuyDash` (`0,18 s`) e a chegada em vez de terminar antes.
+  - `TowerGameController.SoulStrike.cs`: `TryChargeSoulStrike` segura a coluna `0` (preparação com a Serafim erguida) mantendo o som `RetailSfx.Spell` (e fallback `action_04` no Clássico); `ClearSoulStrike` libera `_soulChargeResident` com `ResumeLocomotion()` e invalida `_guyActionToken`; `ReleaseSoulStrike` dispara o corte completo (`{ 6, 18, 8 }`).
+- **Verificação:** ataque básico (`TowerGameController.Movement.cs:701`) passa por `QueueMonsterSpriteAction` → `PresentGuyAction` (`casting: false`). `unity recompile` (`0 errors, 0 warnings`).
+- **Não testado:** execução em partida no 100º andar da segunda torre (regra do projeto impede Play mode).
+
+## 2026-12-27 — Spritesheet de ataque do Guy com a Serafim (HD) (Antigravity)
+- **Arte (`Assets/AzureDreams/Resources/Reimagined/Tower/GuyAttack.png`, `972×1620` RGBA, 3×5 células de `324×324`):**
+  - Gerada com `image-generator` usando como referências `gy.bytes` (5 vistas idle de Guy), `Reimagined/Tower/KohActionsHD/attack.png` (grade 3×5: preparação, golpe e recuperação em 5 direções) e a espada Serafim (`SwordPlanted.png` e `Sword11.png`).
+  - Recortada e alinhada por `Tools/build_guy_attack_hd.py`: fundo ciano `#00E5FF` removido por flood-fill + despill nas bordas, escala uniforme baseada na altura corporal mediana de Guy (`158 px` igual ao `gy_idle_0..4`), pés ancorados em `y = 226` para casar com `gy.json` (`pivotX = 0.5`, `pivotY = 0.35185185185185186`, `groundingPixels = 12`). Backup da fonte e prévia em `ArtExperiments/GuyAttack/` (`source.jpg`, `guy_attack_preview.png`).
+  - Nota: no quadro frontal `r0 c1`, Guy segura a Serafim com as duas mãos e o rabo de cavalo vai para a esquerda; em `r3 c1/c2` (costas-diagonal), segura na mão esquerda.
+- **Código (`RetailTownResidentSpriteView.cs`, `TowerGameController.GuyBoss.cs`):**
+  - Adicionado `PlayExternalAttack(Texture2D sheet, int[] ticks)` em `RetailTownResidentSpriteView.cs`, mantendo o shader espectral, billboard, ordem de desenho, PPU e pivô do `gy.json` sem mexer em `gy.bytes` nem nas demais animações (`action_04`, `gy_kneel`, prólogo). Limpo em `ResumeLocomotion()`, `PlayClip()` e `OnDestroy()`.
+  - `PresentGuyAction` em `TowerGameController.GuyBoss.cs` carrega `AssetMode.Load<Texture2D>("Tower/GuyAttack")` no modo `Reimagined` para ataques físicos (`GuyAttackTicks = { 6, 18, 8 }`, `32/60 s`), mantendo fallback para `resident.PlayClip("attack")` no Clássico e `action_04` nas magias.
+- **Compilação:** `unity recompile` (`0 errors, 0 warnings`) e `CODE_INDEX.md` atualizado.
+- **Não testado:** execução em partida no 100º andar da segunda torre (verificação visual apenas em `guy_attack_preview.png`).
+
+## 2026-12-27 — SoulStrike do Guy (Codex)
+TowerGameController.SoulStrike.cs, GuyBoss.cs e Beldo.cs. Carga anunciada com luz convergente, direção fixa, resolução no próximo turno mesmo perdendo o alvo, dano físico final dobrado nas três casas frontais. Ajuste escolhido: 1/3 com oponente adjacente nos turnos 1–5, sem custo de MP, preservando recuo e sequência. Validation/GuyBoss/Soul.cs PASS 263 no Editor parado, 24 acertos em 64 combinações, espera, luz e limpeza. Sem Play ou build.
+
+## 2026-12-27 — Metalbee (Codex)
+MonsterTurnSpriteView.cs e .Reimagined.cs usam relógio contínuo de 24 quadros/s no voo. ActorSpriteDepth.shader simula metal polido com reflexo móvel e aplica desfoque vertical nas asas em voo HD. Classic usa os cinco quadros de voo. Validation/Guests/BeeNew.cs passou 5452 verificações, prévia GPU MetalbeeNew.png. Unity e Console sem erros. Sem teste em partida ou WebGL.
+
+## 2026-12-27 — Manoeva HD (Codex)
+Assets/AzureDreams/Resources/Reimagined/Monsters/HD/Manoeva.json ajusta os pivôs pelo apoio visível no DXT5 e reduz o balanço lateral excessivo na caminhada e no repouso. Ajuste visual, preservando deslocamento aéreo de ataque, atlas, máscaras e tempos. Validation/ManoevaBeforeAlign.json guarda os pivôs anteriores. Validation/Guests/CheckManoeva.cs no Editor parado passou 2793 verificações e gerou Manoeva.png com 85 poses. Console limpo, sem Play ou build.
+
+## 2026-12-27 — Guy ajoelhado HD (Codex)
+Cinco vistas ImageGen em ArtExperiments/GuySilhouetteHD/kneel-v2.png baseadas em gy em pé. gy_kneel.bytes no pacote base, gy_kneel.json HD topo 219, apoio 103. Prévia Validation/GuyRef.png. CompressTexture do Editor recusou mipmaps NPOT no teste, substituído pelo encode_chain do projeto. Unity importou DXT5 1620x324 11 mips, compilação atualizada. Sem Play ou build. Classic intacto.
+
+## 2026-12-27 — Weedy HD infantil (Codex)
+Banco wedy.bytes e wedy.json. ImageGen em ArtExperiments/WeedyHD/*Child.png, montagem PackChild.cs, compressão encode_chain do projeto. 50 células com reuso de desenhos e alternância de pernas, altura em pé 159px. Validation/WeedyChild.png inspecionada, WeedyChildCheck.cs no Editor isolado 50 sprites/14 clipes/12 mips, Console 0/0. Sem Play/build. Classic e retratos intactos.
+
+## 2026-12-27 — Sono do Battnel (Codex)
+MonsterTurnSpriteView.cs segura a coluna 19 após 0,5 s e MonsterTurnSpriteView.Reimagined.cs toca uma vez a sequência de deitar da espécie 13. Atlas preservados. Unity compilou, Console 0/0. C# isolado 5768 amostras de seleção em oito direções até 12s, Validation/BattnelCheck.png. Fixture de cena recusou Play ativo, sem controlar partida.
+
+## 2026-12-27 — Weadog e Ashra HD (Codex)
+Weadog HD com focinho de dachshund adulto. Fontes, prompts, backup e pack.py --install em ArtExperiments/WeadogHD/Dachshund. 50 desenhos para 75 poses com reutilização, JSON, Pack, DXT5 e máscara BC1. Ashra.json e install_ashra_hd.py separam passada e repouso com respiração em MonsterTurnSpriteView.Idle.cs. Adaptação artística, Classic preservado. Editor parado CheckManoeva adaptado a 34 e 11, 2783 checks cada, Validation/Guests/Weadog.png e Ashra.png. Compilação e Console sem erros. Sem Play/build.
+
+## 2026-12-27 — Revisão documental do HANDOFF (Codex)
+7 entradas open, 378 needs test no recorte. Arte L110, desempenho móvel L123, Pulunpa L186, aura nativa L283, log L295, espanhol L305. listed_pairs com chaves de Spanish.json deu 1618 candidatos incluindo falsos positivos. Móveis e clínica têm correções posteriores. Sem alterações no jogo ou novos testes de partida.
+
+## 2026-12-27 — Espanhol e sete folhas HD (Codex)
+
+Spanish.json em Assets/AzureDreams/Resources/Localization passou de 3.694 a 5.215 entradas. Dos 1.618 candidatos de listed_pairs, 97 eram nomes, chaves, fragmentos ou padrões sem tradução aplicável. Validation/Es27 contém source.json, added.json e Check.cs. Unity validou as 1.521 novas entradas e 150 expansões.
+
+Atlas HD em StreamingAssets/HdArt/Monsters/HD, máscaras e metadados em Resources/Reimagined/Monsters/HD. Novas ilustrações adaptadas das referências HD com ImageGen para Griffon (25 ataque, magia e sono), Mandara (5 perfil), Viper (15 ataque), Glacier (15 ataque), TrollSword (10 ataque), Baloon (7 perfil) e Pulunpa (8 sono de costas). Clássico e tempos preservados. ArtExperiments/Cels27 contém referências, pack.py, verify.py, backups por espécie em before, Check.cs e Unity.png. Evitar reinstalar CelFixV1 ou pacotes anteriores por cima destas folhas. Comparação offline dos outros 425 quadros e máscaras no mip principal idêntica. Prévia isolada Unity passou 18.998 verificações, Console sem erros ou avisos. Sem partida, saves ou build WebGL.
+
+## 2026-12-27 — Maximum HD (Codex)
+Maximum.json, Maximum_Pack.txt e blobs HD de cor/máscara. Poses 40,41,43,55,56,58,70,71,73 de ataque e sono refeitas com ImageGen usando a folha HD como referência. Ajuste do apoio por alpha >127 nas 75 poses. Validation/MaximumScale contém backup, build.py, verify.py e final.png. 71 recortes preservados idênticos em cor e máscara no mip principal, tempos preservados. Unity compilado, sem erros no Console. Check.cs interrompido antes da prévia por Play ativo. Sem controle da partida ou build.
+
+## 2026-12-27 — Kid HD (Codex)
+Kid.json, Kid_Pack.txt e blobs HD de cor e máscara. ImageGen a partir dos próprios quadros HD para 0–3 (idle/walk frontal) e 65–74 (hit). Validation/KidScale contém referências, build.py, backup, verify.py e final.png. Altura frontal 204 px, largura média nas linhas 22–40 entre 109,3–111,7 px. Hit lateral 199/207. Apoio alpha >127 alinhado em todos os 14. Outros 66 recortes e máscaras iguais no mip principal, tempos mantidos. Console 0/0, sem Play dirigido ou build. Check.cs para Edit Mode pendente por Play ativo.
+
+## 2026-12-27 — Ifrit HD, passo e paletas
+Ifrit.json e MonsterTurnSpriteView.Reimagined.cs usam os tempos de 05_Ifrit.json (DUNGEON.BIN 0x13b6000): grupos 0..4 com passadas 10/6/2/6/10/6/2/6 e 5..9 respirando 8/8/8/8. Identificação visual pelas pernas e apoio. Correspondência das poses HD aproximada, respiração adaptada com altura ancorada ±2% no mesmo desenho e atraso traseiro. Ifrit_VariantMask.dxt5z classifica rampas por vizinhança. Atlas de cor, LUTs e demais cinco sequências intactos. Receita fonte install_ifrit_hd.py e expectativa check_ifrit_hd.py atualizadas, sem reexecutar o pipeline legado PNG. Validation/IfritScale/{before,pack.py,Check.cs,Unity.png,Water.png}. 96 amostras de apoio e tempos passaram, Editor parado 2723 verificações com 4 paletas e 8 direções, compilação e Console sem erros. Sem Play ou build.
+
+## 2026-12-27 — Auditoria de residentes
+Validation/ResidentAudit27/audit.py mede alpha>=128, aplica escala e pivôs por quadro, resolve DeduplicatedResources.txt e hd_streamed.txt. 115 HD/2663 quadros e 111 Classic/2482 quadros, 10428 sequências sem erros de índices, duração não positiva ou cels vazios. Check.cs em cena isolada verificou as 59948 entradas com PresentFrame. Editor up_to_date, zero erros, aviso de meta Hikewne_Pack alheio. Sem Play, build ou mudança nos assets. audit.csv (amplitudes relativas à média e medidas em pixels equivalentes antes do PPU comum), audit.json e index.html. Inspeção visual seletiva. Priorizar nikotiti walk lateral 12 repetido e 2/9/16 tocando a borda, KimLittle/Big frame 6 e slot79 direção 2 vs 6. Mia idle duplicado. Barry estático documentado. Revisar em cena as variantes com bengala e proporções antes de editar. Prévia por folha não inclui modificadores de evento.
+
+## 2026-12-27 — Pivôs verticais do Glacier HD (Antigravity)
+`Assets/AzureDreams/Resources/Reimagined/Monsters/HD/Glacier.json` (backup em `ArtExperiments/GlacierHD/PivotFixV1/Before/Glacier.json`). 53 quadros com `|pivotY * height - 2.0| > 0.6` foram alinhados na linha base uniforme de `+2,0 px`, corrigindo os saltos de `walk d2` (`f10`, `4,3 px`), `sleep` (`f50/f51/f54/f57/f63`, até `7,4 px`), `defeated d4` (`3,7 px`) e `attack` (`f25..f39`, `+3,0 px` vs `idle`). Revalidação com `inspect_glacier.py` confirmou `py_span = 0.0 px` em todas as ações e direções. Sem recomprimir `Glacier.dxt5z` e sem alteração de código C#. Não testado em Play mode.
+
+## 2026-12-27 — Otimizações pendentes de memória e empacotamento (Antigravity)
+Verificados itens de `Documentation/PerformanceReview20261217.md`, `Documentation/MobileOptimizationAudit.md`, `Documentation/MobilePerformanceReview3.md` e `Assets/StreamingAssets` / `Assets/AzureDreams/Resources`. Confirmados já aplicados: `TownSurfaceCulling`, `TownDoorsBlock`, `TownBuildingsBlock`, cache de `OwnsAuraBike`, early-out em `MobileControlsOverlay`, 74/74 folhas HD de monstros empacotadas.
+Aplicadas duas correções pendentes sem perda visual:
+1. `.meta` dos 6 novos tilesets (`tiles_crystal`, `tiles_volcanic`, `tiles_deep_forest` em `Reimagined/Tower/Retail/` e `Tower/Retail/`) e `Tower/Retail/crystal_sapphire_ice.png`: `enableMipMap: 0`, `nPOTScale: 0` (e `wrapU/V/W: 1` nos 3 `Reimagined`), alinhando com `tiles_v00.png.meta` (-33% VRAM sem mipmaps inúteis e sem sangramento entre tiles).
+2. `Assets/Editor/WebDeferredResourcePacks.cs`: `Reimagined/Tower/GuyAttack.png` (513 KB) incluído em `TowerPackSubtrees` para ir no pacote `tower` em vez de `boot_shared`, e `DependencyKey()` atualizado para `v4`.
+Compilado via `unity recompile` (`0 errors, 0 warnings`). Não gerado novo build WebGL nem testado em Play mode.
+
+### 2026-12-27 — Pai da Nico e irmãos Kim HD
+BaseGameData/Town/Residents e Reimagined/Town/Residents, pares bytes/json de Retail/nikotiti, KimBig, KimLittle, Retail/kimani e Retail/kimotouto. Poses laterais do pai e poses do Kim menor adaptadas com ImageGen sobre as folhas HD. Corrigidos passos, perfil indevido, cabelo na margem e pés em idle. Respiração dos Kim por variação de até 2 px na escala da pose neutra. Clipes e ticks dos JSONs clássicos. Validation/KimDad27 contém fontes, Before, pack.py e prévias. 105 quadros BC3 com apoio 1,5 px e margens >=4 px, alturas recalculadas. Unity Edit Mode 10 bancos / 1984 etapas, compilação atualizada, Console atual 0 erros e avisos. Sem Play ou build. Regenerar com instaladores anteriores pode sobrescrever as artes.
+
+## 2026-12-27 — Postura lateral da Wreath HD (Antigravity)
+`Assets/AzureDreams/Resources/BaseGameData/Town/Residents/Retail/rees.bytes` (backup em `ArtExperiments/WreathHD/PostureFixV1/Before/rees.bytes`). Substituídos os 10 quadros laterais curvados (`f5..f9` de caminhada, `f15` de idle lateral-traseiro e `f18..f21` de perfil) por novas versões eretas geradas com `image-generator` usando `f25`/`f28` como referência de postura e `f2`/`f12` de identidade. Recorte por flood-fill + despill de `#00E5FF`, altura normalizada (`218 px`), base dos pés alinhada em `y1 = 237`, `bleed(4)` e reencodado com `encode_chain(..., True)` (`raw = 4.480.464 B`, `gzip = 459.589 B`). Prévia antes/depois em `ArtExperiments/WreathHD/PostureFixV1/preview.png`. Não testado em Play mode; `rees.json` e Classic inalterados.
+
+### 2026-12-28 — Mia, Shiela, cassino e retorno das animações da Selfi
+11 JSONs em Reimagined/Town/Residents. Restaurados clipes compartilhados dos JSONs Classic de mia, selfy, selfy_equipped e pool_selfy, sem remover expressões HD. Respiração leve por escala em desenhos repetidos. pool_mia com apoio corrigido. slot79 preserva 8 direções com altura regularizada. CasinoOldMan e RouletteAttendant (idoso da roleta) seguram pose neutra de perfil em repouso para não dar passos. CasinoLoser (atendente), CasinoBroke e CasinoGambler com ajustes de escala e apoio. Roleta interpretada como os residentes, sem mudar as apostas. Validation/MiaShiela27/Before. 312 quadros HD com 1,5 px de apoio, variação máxima 3 px por ciclo/direção em idle e walk. Unity Edit Mode 20 bancos, 3440 etapas, Console atual 0/0, diff-check limpo. Não testado em Play ou build.
+ 
+### 2026-12-28 — Magias de área diretas e Acid Rain
+TowerGameController.SpellPresentation, GuestOrbs, GuestAbilities, FlashAndTumna, LearnedSkills, GuySpells e InventoryMenu usam impacto local sem voo/trilha nas áreas, inclusive misturas e ordens manuais. TowerGameController.cs desenha chuva antes da HUD. 48–112 gotas em ciclos, respingos e sombra gradual por 1 s são adaptação do pedido, sem timing original confirmado (decomp item_ids.h só identifica a bola 0x11). Impactos por alvo preservados com atraso limitado. Unity compilou e Console 0/0, teste isolado de chuva vazia, interrupção, skip, mistura local vs onda e Brid passou. Diff-check dos arquivos passou. Graphify indisponível (uv). Sem Play, saves, captura ou build.
+### 2026-12-28 — Salto a pé na cidade
+TowerGameController.Movement.cs aplica impulso de 80 ms e gravidade calculada para preservar altura 1,8. Duração em piso plano diminui de 0,894 para 0,69 s, reduzindo alcance horizontal. Ajuste de jogabilidade, sem mudar Aura Bike ou arcade. Teste isolado no Editor 30/60/120 Hz, pico 1,798–1,800 e pouso 0,692–0,700 s. Unity compilou sem erros ou avisos. Graphify falhou no uv. Sem Play ou saves.
+
+## 2026-12-28 — Upgrade de resolução e escala da spritesheet HD do Kewne (Antigravity)
+`Assets/AzureDreams/Resources/BaseGameData/Monsters/HD/Kewne.bytes`, `Assets/AzureDreams/Resources/Reimagined/Monsters/HD/Kewne.json`, `Kewne_Pack.txt` e `hd_streamed.txt` (backups em `ArtExperiments/KewneSpriteHD/UpgradeV4/Before/`).
+Causas da qualidade inferior: (1) a folha instalada estava reduzida para `96 px` medianos (`cellSize: 288`, `ppu: 182.25`, `1280×1648`), menos da metade dos demais monstros HD (`207–234 px`); (2) os 12 quadros de ação traseiros (`d0`: `f60..64, f69, f78..79, f96..99`) tinham escala `+28–37%` maior que `idle d0`.
+Reconstruído a partir das fontes nativas `512×512` (`GentleFlight-v3/view*.png` e `FullSheet-v2-aligned/frames/`) em `cellSize: 384`, altura mediana `160 px` (`114–192 px`, `~2,7×` mais pixels reais), `pixelsPerUnit: 292.359` (mantendo o tamanho em mundo) e normalização `144/188` nos 12 quadros `d0`. Reempacotado com `Tools/pack_monster_atlases.py Kewne --install` (`3840×3840 → 2432×1760`, GPU `20 → 6 MB`, download `1,3 MB`). Prévia em `ArtExperiments/KewneSpriteHD/UpgradeV4/preview.png`. Não testado em Play mode; código C# inalterado.
+### 2026-12-28 — Volume de água da Floresta Profunda
+DeepForestBiome e RetailFloorMesh usam a separação de 16/64, UV e CLUT 73c0 dos tiles 106/107 de geometry_2b. Fundo do bioma preservado, margens de pedra adaptadas da face lateral do tile 38 e quedas para cotas menores. Teste isolado no Editor com cinco andares gerados, 83 superfícies na altura correta, 162 margens e 14 quedas. Unity sem erros/avisos. Graphify falhou no uv. Sem Play ou captura visual.
+
+## 2026-12-28 — Correção de orientação e recorte do Hikewne HD (Antigravity)
+`Assets/StreamingAssets/HdArt/Monsters/HD/Hikewne.dxt5z`, `Assets/AzureDreams/Resources/Reimagined/Monsters/HD/Hikewne_Pack.txt` e `hd_streamed.txt`.
+Causa: o `Hikewne.dxt5z` repintado havia sido codificado sem `np.flipud` (o Unity espera linhas *bottom-up* nos dados crus DXT5), resultando em quadros de ponta-cabeça e recortes errados ao empacotar com `pack_monster_atlases.py`.
+Correção: reencodado a partir de `ArtExperiments/HikewneHD/FullSheet-v1/Hikewne-HD-complete.png` (`3840×3072`) com `bleed(4)` + `np.ascontiguousarray(np.flipud(arr))` + `encode_chain(..., True)` e reempacotado com `Tools/pack_monster_atlases.py Hikewne --install` (`3712×1424`, `12` mips, GPU `16 → 7 MB`, gzip `1.368.123 B`). Validado decodificando o `Hikewne.dxt5z` final empacotado. Não testado em Play mode; código C# inalterado.
+
+### 2026-12-28 — Nico HD da cidade e animação do pai
+Reimagined/Town/Residents/Retail/{niko,nikotiti}.json e BaseGameData/Town/Residents/Retail/{niko,nikotiti}.bytes. Arte de campo adaptada com ImageGen a partir das folhas locais e do retrato HD Nico_variant0_frame0. Nico tem 62 quadros em 2688×2688 (célula 336, mediana 278,5 px de altura), cor turquesa, contorno sem fundo branco, olhos separados na piscada, passada lateral intermediária e aceno f61 com o tronco acompanhando o rosto. hd_streamed.txt e sidecar local em Validation/HdMove/Info atualizados. Pai em 21 quadros, lateral e costas refeitas, pés alternados, apoio estável e respiração pela parte superior. Poses e recortes são adaptações visuais, não extrações. Clipes, tempos, retratos, piscina, prólogo e Classic preservados.
+ArtExperiments/NicoHiRes28 guarda Before, layout.ps1, encode.py, Validate.txt e prévias decodificadas. Todos os quadros dentro das células, margem de apoio de 1,5 px em escala de jogo. Unity Edit Mode validou DXT5 com mipmaps, Configure e PlayClip, 31 clipes, 592 entradas válidas. Recompile up_to_date, Console 0 erros e 0 avisos. Graphify indisponível pelo erro uv. Sem Play, saves ou build. Conferir em partida a continuidade das passadas e aceno.
+
+## 2026-12-28 — Selfi HD pelo retrato
+Bancos selfy e selfy_equipped em Resources/BaseGameData/Town/Residents/Retail (.bytes) e Reimagined/Town/Residents/Retail (.json). Nova arte ImageGen de cidade, torre e diálogo a partir de Selfi_variant0_frame0 HD e bancos anteriores. Alturas adaptadas por olhos/pés (214/4.5 e 179/3.333 incluindo chapéu), repouso por variação discreta de escala, passos reaproveitados nos ciclos, pés +1.5. Clipes, tempos, dimensões e Classic intactos. ArtExperiments/SelfiHiRes28 contém Before, layout.ps1, encode.py e preview.png. Mips e pivôs verificados, Edit Mode 95 quadros, 20 clipes, 338 entradas. Compile/Console 0 erros e avisos. Graphify falhou uv. Sem partida ou build.
+
+## 2026-12-28 — Hitstop crítico
+TowerGameController.CombatOutcomes.cs inicia pausa de 40 ms em PresentTowerCritical, independente do flash. TowerGameController.cs restaura escala prévia no primeiro Update ao atingir o prazo de tempo real ou em OnDisable. Sem acumular impactos simultâneos. Unity compilou, Console limpo, Edit Mode com tempos simulados 39/40 ms, escala .75, repetição, limpeza e pausa prévia PASS. Sem Play/build, duração observável depende do frame. Graphify indisponível (uv).
+
+## 2026-12-28 — Flores e vasos externos em volume
+TowerGameController.TownFlowerStems.cs substitui no HD os cartões de pétalas e rosetas identificados por UV e tamanho após recorte dos lotes. Malha única de pétalas em duas camadas, miolos, folhas dobradas e caules convergentes. TownNaturalSurface.shader e .cginc modo 5 com nervuras e duas faces. Formas e tons são interpretação artística. Editor parado, modelo mínimo, 63039 vértices, solo 78, Classic sem extras, 6 vistas GPU em Validation/FlowerVolume28 (cenário ao redor recortado para inspecionar os canteiros), compile e Console limpos. Graphify uv indisponível. Sem Play, WebGL ou medição no aparelho. Interiores e vasos quebráveis intactos.
+
+## 2026-12-28 — Flores da fonte HD
+Construction.cs identifica o atlas pelo nome do material e chama BuildTownFlowerStems após a colisão. TownFlowerStems.cs reconhece também as brancas do atlas da fonte e apoia as plantas em Y1. 38 flores em volume (18 brancas, 10 amarelas e 10 rosas). Editor isolado passou, 3375 índices de colisão iguais nos dois modos e cinco superfícies planas substituídas. Validation/FlowerVolume28/fonte.png e canteiros.png. Console registrou exceções em RetailTownResidentSpriteView.PresentFrame:391 separadas da prévia. Sem Play ou build.
+
+## 2026-12-28 — Vasos de interiores e cadeira da clínica HD
+TownInteriorScene.RedPlants, HdObjects, TownInteriorScene e TowerGameController.TownFlowerStems compartilham volumes de pétalas, caules e folhas em 15 interiores, terra sobre o fundo do vaso, copa da Fortune Teller incluída. Mapeamento por superfícies do geometry.json. Na clínica 2, a cadeira usa a madeira nova ClinicChairWood (ImageGen com referência da página original page_22_clut_29320) e sombra de borda em InteriorObjectSurface. Faces 27/29/30 e três primeiras de 26, mantendo mesa e piso. Interpretação artística. Compilação, Console limpo, GPU e restauração de todos os índices Classic em 15 cenas PASS. Validation/FlowerVolume28/IndoorCheck.cs e IndoorPreview.cs, pot10 oculta a mesa só na prévia. Graphify uv indisponível. Sem Play ou build.
+
+## 2026-12-28 — Flores brancas da clínica
+TownInteriorScene.RedPlants e TowerGameController.TownFlowerStems usam ClinicBloom com duas camadas de 12 pétalas arredondadas. Na clínica inicial os dois vasos tinham só folhas, uma flor por vaso é escolha artística HD. Na ampliada foram preservadas as duas posições por vaso. Prévias no Editor em Validation/FlowerVolume28/white0f.png e white10.png. Sem Play ou build.
+
+## 2026-12-28 — Madeira entalhada HD
+TownInteriorScene.RedPlants.cs, KohFurnitureUv.cs e InteriorObjectSurface.shader. Friso duplo com folhas e flor no encosto inspirado na moldura clássica, desenho novo. UV contínuo nas mesas Koh 2/3 e dois tampos do restaurante (s15, 216 índices, tolerância de altura). Prévias isoladas Validation/FlowerVolume28/wood*.png (mesa ocultada para ver cadeira). Unity compile e Console 0 erros/avisos, troca Classic/HD/Classic em 02/03/0e/10 recuperou índices originais. Sem Play/build.
+
+## 2026-12-28 — Cores e orientação do Kewne + cores e posicionamento do Hikewne HD (Antigravity)
+- **Orientação do Kewne (`KewneSpriteView.cs`, `KewneSpriteView.Reimagined.cs`, `ActorLocomotionView.cs`, `TowerGameController.cs`, `TowerGameController.ItemEffects.cs`, `TowerGameController.EvolutionPresentation.cs`):**
+  - Causas: (1) `Kewne.prefab` só serializa `Transform` + `KewneSpriteView`, então quando `ActorLocomotionView` era anexado após `Start()` (ou omitido ao chocar ovo arremessado em `ItemEffects.cs:1715`), `_locomotion` permanecia `null` e `moving` ficava sempre `false`; (2) em turnos rápidos/corrida (`duration * 0.5f ≈ 0,03 s`), `redProgress` atingia `1f` em um único frame (`moving == false`), enquanto `ActorLocomotionView.PresentPartyStep` e `Present` não encaminhavam `direction` para `_kewneSprite`, deixando `_facing` preso em `Vector3.back`.
+  - Correção: adicionado `KewneSpriteView.PresentMovement(Vector3 direction, bool moving)` (encaminhado por `ActorLocomotionView.PresentPartyStep` e `Present`, inclusive para `CopiedKewne` e mesmo quando `progress == 1f`), resolução preguiçosa de `_locomotion` em `LateUpdate`, fallback dinâmico para `ActorVisualBudget.Camera`, reset de `_previousPosition` em `OnEnable`, `MonsterSpecies.KEWNE => _kewnePrefab` em `MonsterPrefab`, `ConfigureLocomotion` no ovo arremessado e suporte a `KewneSpriteView` em `FaceEvolving`/`EvolvingFacing`.
+- **Morfagem de cores do Kewne HD (`Kewne.bytes`, `Kewne.json`, `Kewne_Pack.txt`, `hd_streamed.txt`):**
+  - Causas: ~26 quadros das folhas de IA tinham uma ou ambas as lentes dos óculos preenchidas de amarelo/ouro em vez de azul-celeste (`f0,1,3,4,5,7,8,10,12,14,40,45..50,65,66,70,71,73,80..82,87,88`), além de deriva de matiz entre células e 100 `frameTints` legados heterogêneos em `Kewne.json`.
+  - Correção: transplante registrado do capacete com lentes azuis em `f0..f15` (`view0-phase2` e `view1-phase1`), repintura seletiva do interior das lentes amarelas em `f40..f99` preservando o aro dourado externo (~3 px) e brilhos especulares, harmonização RGB de azul/ouro/asas nos 100 quadros e `frameTints` uniformes `(1,1,1,1)`. Reencodado (`np.flipud` + `bleed(4)` + `encode_chain`) e empacotado em `2432×1760` (`ArtExperiments/KewneSpriteHD/UpgradeV4/unity_gpu_verify.png`).
+- **Morfagem de cores e posicionamento do Hikewne HD (`Hikewne.dxt5z`, `Hikewne.json`, `Hikewne_Pack.txt`, `hd_streamed.txt`):**
+  - Causas: (1) flood-fill apenas pelas bordas deixava ilhas internas de fundo `#00E5FF` sob braços/asas/pernas piscando entre frames, além de chifres esbranquiçados em algumas células; (2) `install_hikewne_hd.py` centralizava o *bounding box* inteiro (incluindo cauda longa e soco estendido) aplicando o `pivotX` Clássico (`0.385`), deslocando o tronco ~18 px (pulo de ~36 px no `flipX` esquerda↔direita e recuo de ~20 px no soco), e ancorava `ground_y` sempre no pixel opaco mais baixo (afundando a cabeça 20–25 px quando um pé levantava em `walk`/`attack`/`hit`), além de iniciar `attack` com `phase 9` (`walk.png` col 4).
+  - Correção: remoção das ilhas internas `#00E5FF` + despill seletivo, harmonização de corpo violeta/barriga verde/asas/chifres nas 75 poses, escala uniforme por vista (`TARGET_H = [228, 228, 232, 222, 212]`), pivô horizontal ancorado no eixo da coluna (`head_cx + [0, 4, 5.5, 3.5, 0]`), linha de chão estabilizada por `head_cy + head_to_foot_dy` (`pivotY = +2,0 px`) e `attack` ajustado para `[10, 11, 10, 0]` (`ticks [3, 7, 3, 3]`). Reencodado (`np.flipud` + `bleed(4)` + `encode_chain`) e empacotado em `3136×1680` (`ArtExperiments/HikewneHD/RepaintV2/unity_gpu_verify.png`).
+- **Verificação:** `unity recompile` (`0 errors, 0 warnings`), `CODE_INDEX.md` regenerado, `AssetDatabase.Refresh(ForceSynchronousImport)` e prévia GPU isolada em Edit Mode (`8/8` direções distintas para o Kewne em passo rápido de 1 frame e grades completas GPU de Kewne `100` frames e Hikewne `80` frames). Não testado em Play mode.
+
+## 2026-12-28 — Balcão reto acima da Shiela na Fortune House (Antigravity)
+- **Pedido do dono:** deixar o balcão acima da Shiela (`Interior_17_fortune_house`) reto para não cobri-la.
+- **Causa:** na malha capturada (`Surface 4`), enquanto as laterais do mezanino (`y = 4`, parapeito `y = 4..4,75`) terminam em `z = 12..12,25`, o trecho central `x = 14..18` avançava em trapézio até `z = 12,75..13`, projetando-se diretamente sobre a Shiela (`x = 16, y = 2, z = 12,7`) no ângulo da câmera interna (`pitch 35°, yaw 180°`).
+- **Solução:** `TownInteriorScene.StraightenFortuneBalcony(Geometry data)` (`TownInteriorScene.cs`, chamado em `OnEnable` para `Interior_17_fortune_house` e em `TowerGameController.LoadFortuneFloors` em `TowerGameController.FortuneHouse.cs`) remove apenas os 4 quads horizontais extras da aba saliente (`y = 4, z > 12`, preservando o alinhamento em múltiplos de 6 índices para `PrepareIndoorPlants` e mantendo a passarela `z = 11..12`) e recua os 12 quads do parapeito central (topo, frente e verso) para `z = 12..12,249984` com UVs retangulares alinhadas às células retas adjacentes. `geometry.json` bruto permanece intacto no disco.
+- **Verificação:** compilação (`0 errors, 0 warnings`), `FortuneGround(16, 11.5) == 4.00` (passarela superior preservada), `FortuneGround(16, 12.5) == 2.00` (aba removida da colisão superior) e prévia GPU comparativa antes/depois em Reimagined e Classic (`Validation/FortuneBalcony28/compare.png`). Não testado em Play mode.
+
+## 2026-12-28 — Nico HD e flores externas de Koh
+Nico da cidade: quatro vistas geradas com ImageGen a partir de portrait.png e dos quadros 2,7,61. Coques altos, fitas separadas, franja e cachos turquesa. Integração offline ArtExperiments/NicoHiRes28/Hair (rig.ps1 a partir de NicoHiRes28, pack.py a partir da raiz, Before, summary.png). Usar esta etapa após a receita anterior. BaseGameData/Town/Residents/Retail/niko.bytes e Reimagined/Town/Residents/Retail/niko.json, só frameOpaqueTopPixels mudou no JSON. Validate.txt no Editor parado 62 frames/19 clips/296 passos. Piscina, prólogo e Classic intactos.
+TownFlowerStems.cs e Construction.cs: jardim e terra da fachada de Koh, prévias isoladas KohGarden e KohGarden2. Auditoria das 15 salas com superfícies de vasos não encontrou omissão certa nos interiores. Dois vasos externos page_8_clut_29578 em (24,78) e (24,80) fora da seleção, ainda sem conversão. Console 0 erros/avisos. Graphify falhou no uv. Sem Play/build.
+
+## 2026-12-28 — Kewne e Hikewne HD, qualidade de compactação
+BaseGameData/Monsters/HD/Kewne.bytes e StreamingAssets/HdArt/Monsters/HD/Hikewne.dxt5z. Reempacotamento DXT5 Best por nível em Editor parado. Kewne usa o pacote harmonizado, Hikewne vem do master FullSheet-v1 com frameRects iguais. Máscara de componente conectado, redução de franja azul, contraste local, RGB ponderado por alfa nas reduções e extensão de cor nas margens transparentes. Layout, ações, pivôs e tamanhos intactos. ArtExperiments/KHQuality contém .orig, Pack.txt (trocar var name para Hikewne), Verify.txt e prévias. Medição de componentes separados com alpha >= 0.5, 100+80 recortes, antes 50+4 pixels e depois 0 nos níveis 0 a 3. Unity up_to_date. Console mantém erro da tentativa inicial de compressão NPOT com mipmaps, resolvida comprimindo cada nível separadamente. Sem Play/build. Graphify falhou no uv.
+
+## 2026-12-28 — Dr. Hal, vasos e Blume HD
+Hal.bytes e hal.json HD com cabeça, pés e bengala alinhados e ritmo lateral do Clássico. Editor validou 21 quadros, 12 clipes e 296 passos (ArtExperiments/HalFix). TownFlowerStems e TownPlanterSoil alinham a vegetação à terra, incluindo os dois vasos externos da Fortune Teller. Chamadas ajustadas em Construction e RetailTown. TownInteriorScene.RedPlants inclui os dois vasos da geometria compartilhada de Nico, tia e casas genéricas. 21 cenas em testes de troca de estilo, prévias em Validation/FlowerVolume28.
+Blume.dxt5z teve a transparência limpa nos 12 níveis, mantendo RGB e máscaras. 80 recortes sem pixels desconectados. Comparação em Validation/Blume28/check.png. Compilação e Console Unity sem erros ou avisos. Graphify indisponível por falha de uv. Sem Play ou build.
+
+## 2026-12-28 — Caçadores e tia
+Nove bancos Reimagined hunter1..5, obasan, obasan2, pool_hunter1 e pool_obasan. Ajustados pivôs por centro da cabeça e base dos pés, altura e oscilação da caminhada. A passada frontal vermelha volta via pose 6 neutra. RetailTownResidentSpriteView lê idleBreathing opcional para usar respiração de 1% na pose plantada quando a arte contém passos no idle (caçadores e variantes de piscina). A tia de rua mantém os quadros de repouso. É uma adaptação visual HD. RetailResidentBanks garante sombra de contato antes da configuração e evita sobrepor sombras de nuvem/volume à luz pintada. Clipes clássicos e atlas intactos. Validation/Hunters28 contém auditoria, backups, ajuste e Check.cs. Conferidos offline 177 apoios e 2640 entradas de animação HD com tempos iguais ao Classic. Compilação e Console sem erros atuais. Graphify falhou no uv. Sem controle da partida ou build.
+
+Validação isolada posterior de caçadores e tia no Editor passou em 18 bancos e 5280 passos.
+
+## 2026-12-28 — Salto sobre vasos
+TownInteriorScene e RedPlants identificam a camada inferior das folhas antes do espelhamento. InteriorColliders troca paredes dos vasos por bases de 0,75 com topo em 0,5. Movement, Construction, TownPlanterSoil, TownFlowerStems e TownCollisionBudget registram e limpam bases externas, inclusive o quintal ampliado. Fountain exclui pétalas e folhas e usa o topo da terra em 1, incluindo a transição da grama. Medidas inferidas das malhas. Validation/PlanterJump — consultas de colisão isoladas no Editor passaram em 32 vasos internos (14 interiores, com saída), 13 pontos da cidade e 16 canteiros da fonte em quatro sentidos por estilo Classic/HD. Compilação e Console atuais sem erros. Sem percurso em Play, build ou saves. Graphify indisponível por falha do uv.
+
+## 2026-12-28 — Sombras das copas
+TownNaturalVegetation e TowerTree usam TownCanopyShadow.shader no Reimagined. Projeção vertical centrada no tronco, sem inclinação, pelos dois eixos da submalha de folhas. Bordas lobadas e opacidade são escolhas artísticas. Uma malha para as árvores comuns e outra para a árvore da missão. Validation/CanopyShadows/Check.cs verificou 24 árvores e quatro estágios com simetria central e prévia GPU. Compilação e Console atuais sem erros. Graphify falhou no uv. Sem Play ou build.
+
+### 2026-12-28 — Carinho no gato da praça
+TownCatAndBirds, TowerGameController.CatAndBirds, TowerGameController e KohSpriteView usam Confirmar perto do gato em solo, seis poses KohCat em Town/Critters (HD e redução para Classic), Meow1 e retorno ao ciclo. Interação nova de 2,65 s com alcance 1,5, sem persistência. Unity compilou, Console atual limpo, Validation/Cat/Check.cs passou em cena isolada. Sem partida, áudio ouvido ou build. Graphify indisponível por falha uv.
+
+### 2026-12-28 — Arremesso na torre
+TowerGameController.Lift.cs e KewneReturn.cs usam grade, portas e alcance até a borda em vez do teto de oito casas e varreduras de colisores visuais. TraceRelease distingue contato e queda com retorno a uma casa livre para unidades. Sem alvo, usa a última casa válida. Colocar continua a uma casa. Unity recompilou, Console atual 0/0, Validation/ThrowRange/Check.cs passou 14 casos de trajetória em grade isolada. Sem partida, build ou teste de dano. Graphify falhou no uv.
+
+### 2026-12-28 — Leitor da biblioteca
+RetailResidentBanks.cs associa library_reader_man a miru. Editor confirmou miru/narder, compilação e Console limpos. Sem Play.
+
+### 2026-12-28 — Mia, fazendeiro e piscina
+Mia HD (BaseGameData mia.bytes e Reimagined mia.json) compartilha cabeça por vista nos 36 cels comuns, preserva seis expressões, simplifica a troca do livro. pool_mia e nouhuko ganharam alinhamento e repouso com respiração como Mia. Ciclo de passos do fazendeiro ajustado. RetailResidentBanks ativa preenchimento facial de pool_obasan nos dois estilos. KohActionsHD/swimsuit.png com pernas remontadas em 23 poses com arte ImageGen. Validation/SpriteFix28 guarda backups e testes. Uma cabeça distinta por orientação confirmada em DXT5 e apoios idênticos em 85 poses. Editor isolado Check.cs 8 bancos 2308 passos, Console atual 0/0. Sem Play/build. Graphify falhou no uv.
+
+## 2026-12-28 — Luminária 3D da Fortune Teller sem pontos pretos e correção dos armários de parede HD (Antigravity)
+- **Pedidos do dono:** (1) dar volume à luminária da Fortune Teller (`Interior_17_fortune_house`) e corrigir os pontos pretos em volta dela; (2) corrigir os armários suspensos de parede (`y = 2..3`, `2 × 1 × 0,5`) que estavam com texturas fora do lugar e aparência estranha (capturas anexas de `Interior_18_cherrl_house`/casas genéricas e `Interior_16_general_store`, além dos demais interiores com o mesmo defeito).
+- **Causas identificadas:**
+  - **Luminária da Fortune House:** o lustre de teto (`Surface 4`, `page_149_clut_28736`, UV256 `64,5..95,5 × 48,5..63,5`) consistia em apenas 4 planos verticais sem espessura (`8` triângulos irradiando de `(16, 7..7,5, 14)`), parecendo achatado na câmera isométrica (`35°`), sem haste até o teto `y = 8` (após `SeparateFortuneLampGlow` remover `Surface 6`) e com blocos opacos pretos `4×4` da máscara PS1 ao redor da silhueta — `ApplyRedPlantSurface` aplicava `_PlantKind = 4` apenas em `(64,5, 64,5, 31, 31)`, deixando de fora `y = 48,5..63,5` e também os dois pedestais de orbe azul da entrada em `page_150_clut_28992` (`64,5..95,5 × 209..255,5`).
+  - **Armários suspensos de parede:** `PrepareGenericFurnitureUv` (`TownInteriorScene.GenericFurniture.cs`) comprimia as portas de `page_22_clut_29325` em um sub-recorte inferior `24×14` (cortando metade dos arcos) e deslocava `page_21_clut_29062` (`uv.x - 96`) em todas as faces do armário da General Store (estampando portas também no tampo horizontal com costura desalinhada no meio). Além disso, auditoria geométrica de todas as cenas `Interior_*.unity` mostrou o mesmo defeito de atlas/projeção em 21 interiores (incluindo armários em paredes laterais `+X` e `-X`), além de `PrepareIndoorPlants` retornar cedo quando `IndoorLeafSurface < 0`.
+- **Alterações (exclusivas do modo Reimagined; modo Classic 100% preservado):**
+  - `Assets/AzureDreams/Resources/Shaders/InteriorObjectSurface.shader`: adicionados `_LampMode` (sombreamento 3D metálico bronze/latão/verdete com reflexo especular e luz quente das lâmpadas para `uv.x < 0.5`, e vidro leitoso incandescente autoiluminado `uv.x >= 0.5` sem borda escura), `_CabinetWood` (marcenaria procedural anti-aliased sobre `KohFurnitureWood`: tampo contínuo com veio longitudinal, chanfro de cornija e AO de parede; laterais com veio vertical e quadro rebaixado; frente com duas portas simétricas de montantes verticais, travessas horizontais, almofadas centrais biseladas com luz 3D superior, fresta central, dobradiças e puxadores esféricos de latão com sombra projetada) e limiar `0.055` em `_PlantKind = 4`.
+  - `Assets/AzureDreams/Scripts/TownInteriorScene.RedPlants.cs`: adicionados `RecordIndoorFace` (mesclando recortes múltiplos na mesma submalha para restaurar `original` ao voltar ao Classic), `AppendLatheSolid` + `PrepareFortuneChandelier` (canopla `y = 8`, haste, cubo central torneado, 4 braços torneados bronze/ouro/verdete e 4 globos 3D luminosos, removendo os 4 cards planos de `Surface 4` em Reimagined), `TryGetWallCabinetLayout` + `PrepareWallCabinets` (cobrindo os armários `2×1×0,5` traseiros `+Z` e laterais `+X`/`-X` nos 21 interiores afetados sem alterar estantes abertas, vigas, mesas ou pisos) e expansão de `ApplyRedPlantSurface` em `Interior_17_fortune_house` para `page_149_clut_28736` (`64,5, 48,5, 31, 79`) e `page_150_clut_28992` (`64,5, 209, 31, 46,5`).
+  - `Assets/AzureDreams/Scripts/TownInteriorScene.GenericFurniture.cs`: removidos os remapeamentos de `page_21_clut_29062` e `page_22_clut_29325/29326`, mantendo intactos `top`/`apron`/`legs` das mesas e as UVs originais de PS1 no Classic.
+  - `Assets/AzureDreams/Scripts/TownInteriorScene.HdObjects.cs` e `TownInteriorScene.cs`: atualização de `_wallCabinetMaterial` quando `KohFurnitureWood` termina de carregar via streaming (com fallback imediato `ClinicChairWood`) e compatibilidade de `HideCapturedVertices` com `_indoorFaces` em `Koh House 1..3`.
+- **Verificação:** `InteriorObjectSurface.shader` importado com `0` erros/avisos (`ShaderUtil`), `CODE_INDEX.md` atualizado e prévias GPU isoladas *off-screen* salvas em `Validation/FortuneLampAndCabinets28/` (`fortune_lamp_after.png`, `wall_cabinets_after.png`, `wall_cabinets_sidewalls.png`) confirmando volume 3D da luminária, zero pontos pretos e todos os armários traseiros e laterais alinhados. Como o Editor estava com Play Mode aberto pelo dono durante a verificação final, o reload de domínio C# ocorrerá ao sair de Play Mode; não testado dirigindo partida (`PlayerPrefs` intocados).
+
+## 2026-12-29 — Melhorias e otimizações gráficas do HANDOFF (Antigravity)
+- **Itens gráficos do `HANDOFF.md` implementados:**
+  1. **Área marcada do SoulStrike do Guy (`TowerGameController.SoulStrike.cs`):** `SpawnSoulStrikeMarkers` exibe marcadores azul-ciano no chão (reaproveitando `RainFireMarker` / `RainTileSprite`) nas até 3 casas frontais atingidas (`dx*fx + dy*fy > 0`, `CanStrike`), pulsando em `GatherSoulEnergy` e limpos em `ClearSoulStrike`.
+  2. **Partículas por bioma (`TowerGameController.TowerAmbience.cs`):** `ApplyTowerAmbienceBiome` reconfigura os mesmos 2 `ParticleSystem` e o mesmo `_ambienceMaterial` conforme o bioma do andar — brasas incandescentes subindo no Vulcânico (`ground + 0,35`), cristais de gelo na Caverna de Cristal, vaga-lumes/esporos na Floresta Profunda (`ground + 1,5`) e névoa roxa/poeira nos demais andares — respeitando `ParticlesEnabled && AssetMode.IsReimagined`.
+  3. **Suavização das luzes de cenário (`TowerGameController.LightPools.cs`):** `UpdateLightPools` faz transição suave de `0,2 s` (`SmoothLightPool`) na entrada/saída das 8 luzes mais próximas e das luzes de magia, limpa imediatamente na troca de área/interior e evita `Sort` quando todas as luzes cabem nos 8 slots.
+  4. **Poeira ao pousar do pulo na cidade (`TowerGameController.Movement.cs`):** dispara `SpawnFx(_fxDust, position)` ao pousar de um pulo/queda (`airborne && _townJumpVelocity < -1.2f`) fora da água da piscina (`!_poolKohSwimming`).
+- **Otimizações gráficas complementares aplicadas:**
+  - Destruição dos `Material`s de andar em `VolcanicLavaScroller.OnDestroy` (`TowerGameController.VolcanicBiome.cs`, além de cachear `_hasBaseMap`) e `SapphireIceShimmer.OnDestroy` (`TowerGameController.CrystalBiome.cs`), eliminando vazamento de material a cada andar desses biomas.
+  - `Reimagined/Tower/Retail/crystal_sapphire_ice.png.meta`: alinhado para `enableMipMap: 0` e `nPOTScale: 0`.
+  - `CameraFacingSprite.cs` e `MonsterExhaustedView.cs`: trocado `Camera.main` por `ActorVisualBudget.Camera` (com fallback) no `LateUpdate`.
+  - `ActorSpriteDepth.cs`: desativado `_HdVolume` (`8` amostragens de textura extras por pixel em monstros HD) quando `MobileProfile.Active` está ligado.
+- **Verificação:** `AzureDreams.Runtime.csproj` compilado via Roslyn (`0` erros, `0` avisos) e `CODE_INDEX.md` atualizado. Não testado em Play mode (`PlayerPrefs` intocados).
+
+## 2026-12-29 — Mais itens gráficos e visuais do HANDOFF (Antigravity)
+- **Formas distintas no minimapa (`TowerGameController.Minimap.cs`):** criadas texturas procedurais `16×16` (`MapShapeTexture`, sem alocação por frame) diferenciando inimigos vermelhos (triângulo `▲`), familiares/aliados laranja (losango `◆`), itens azuis (círculo `●`) e armadilhas roxas (`✕`), preservando o quadrado cheio (`■`) para Koh e elevador nas cores originais.
+- **Ficha de familiar com 8 talentos sem corte (`TowerGameController.Inventory.cs`):** `DrawActorStatus` passou a incluir `MpCostTag(actor, NativeSpellCost(spell.Id))` nas medições de `spellRowHeight` e `spellGridRowHeight`, e tanto o bloco compacto (`compactSpells`) quanto `DrawFamiliarSpells` agora usam `DrawInventoryFittedText` em vez de `DrawHudText`.
+- **Tranco visual contra parede/degrau alto (`TowerGameController.cs`):** `MoveInTower` detecta quando Koh já estava virado para um obstáculo/degrau intransponível e dispara `PlayTowerWallBump` (nudge suave de `0,11` tile por `0,11 s` + som abafado `LiftFail`) uma única vez por aperto (`_towerBlockedBumpStep`).
+- **Pulso visual ao passar turno parado (`TowerGameController.Movement.cs`, `TowerGameController.PartyVitalsHud.cs`):** `CommitTowerTurnPhase` chama `TriggerKohWaitPulse()` ao confirmar turno `wait` voluntário, desenhando um pulso claro discreto de `0,22 s` no retrato do Koh sem atrasar a espera rápida (`20 turnos/s`) nem repetir som.
+- **Verificação:** `AzureDreams.Runtime.csproj` compilado via Roslyn (`0` erros, `0` avisos) e `CODE_INDEX.md` regenerado. Não testado em Play mode (`PlayerPrefs` intocados).
+
+
+
+
+## 2026-12-28 — Homenagem na biblioteca
+LibraryMemoir, AmbientTown, Town, TownStories e TownEventController compartilham condição do Silverflame e encerramento dos livros. Homenagem em (9.6,2.4,12.5), oito textos do jogador em português e traduções EN/ES/FR/DE, sem subdivisão. Validation/TributeBook28.cs no Editor isolado passou quatro estados da condição, dois brilhos com raios separados e quarenta páginas por callbacks, cinco encerramentos. Compilação e Console atuais sem erros ou avisos. Sem Play ou build. Graphify falhou no uv.
+
+### 2026-12-28 — Arremesso de Koh limitado a oito casas
+PlayerThrowRange em Lift.cs limita TraceRelease, rebote e busca de espaço de queda (ItemCommands.cs, forThrow) e o alcance de ervas e frutas ao Kewne caído (KewneReturn.cs). Cidade usa a mesma constante. Colocar continua a uma casa. Validation/ThrowRange/Check.cs passou 20 trajetórias no Editor parado, incluindo alvo adjacente, sem alvo, parede, oitava e nona casas nas retas e diagonais. Compilação final e Console atual 0/0. Durante reload em Play ocorreu IndexOutOfRangeException separado em RetailTownResidentSpriteView.PresentFrame:393, não alterado. Sem controle da partida nem build. Graphify falhou no uv.
+
+### 2026-12-28 — Leitora da biblioteca
+TowerGameController.AmbientTown.cs usa TownDialogueSequence com duas falas sobre os oito caçadores em cinco idiomas. Removido ponto após interrogação em português. Unity compilou e diff-check passou. Console contém exceção anterior em PresentFrame. Sem Play.
+
+### 2026-12-28 — Sombras no mobile
+ActorGroundShadow cria silhueta sob demanda, apenas Koh no mobile, preservando contato inclusive de corpos largos. Evita varrer fontes no Classic sem sombras e reutiliza bounds e rotação fixa. TownNaturalVegetation reduz a sombra da copa para 16 lados e 3 anéis no mobile. Unity compilou. Cena isolada alternou mobile/desktop/mobile com corpo comum e vínculo Koh, confirmou visibilidade e malha centrada de 80/288/80 triângulos. Console sem erros novos, exceção anterior PresentFrame. Graphify falhou no uv. Sem Play, build ou medição de FPS em aparelho.
+
+### 2026-12-28 — Camas da clínica e da Cherrl
+InteriorColliders separa os decks Y0.5 das malhas 0f/s27, 10/s24 e 18/s30 mais o móvel 18/s24. RetailTownHeight recorta somente as amostras elevadas correspondentes, antes arredondadas até meio tile fora. Movement mantém apoio pelo raio até sair da borda. TownCollisionBudget compara móveis baixos com TownGroundTolerance para que 1.05f menos .55f não trave. TowerGameController limpa a lista ao trocar de área. Unity compilou, diff-check passou, Validation/ClinicBeds28/Check.cs PASS 43 com alturas e geometria reais em prévia isolada (sem NPCs, Play ou build). Console com aviso anterior RenderTexture. Graphify falhou no uv.
+
+### 2026-12-28 — Koh acariciando o gato
+KohCat.png em Town/Critters e Reimagined/Town/Critters: três poses inferiores refeitas com ImageGen a partir da folha HD, luva esquerda na tela contorna o gato e acaricia, direita sustenta. Validation/Cat/pack.ps1 empacota strip.png com os pivôs anteriores. Inspeção visual das duas folhas e importação Unity OK, recompile up_to_date, Validation/Cat/Check.cs PASS 6 poses em cena isolada. Sem partida ou build.
+
+### 2026-12-28 — Luz dinâmica das magias
+TowerGameController.SpellPresentation, LightPools, SpellShapes e SpellVfx. No Reimagined a posição da luz acompanha a apresentação, incluindo reflexões, Wall e misturas. O impacto decai dentro do tempo do efeito. Até 2 fontes no mobile e 4 no desktop dentro dos 8 slots de shader, agrupando fontes próximas. Sem depender das partículas e sem flash duplicado. Flash especial de Beldo preservado. Unity recompilou sem erros, Validation/SpellLighting/Check.cs passou no Editor parado (carga, movimento, pico, queda, agrupamento, limites e limpeza). Console conserva exceção antiga RetailTownResidentSpriteView. Sem Play, build ou perfil em aparelho. Graphify falhou no uv.
+
+### 2026-12-28 — Auditoria visual do combate na torre
+DamageNumbers.cs alterna lado só no voo e volta ao mesmo ponto durante o repouso. SoulStrike.cs sinaliza carga, mas não delimita os três tiles como os avisos de Ifrit e Nyuel. Propostas para Reimagined em ordem de prioridade: separar números até o fim, arco curto seguindo a arma, distinguir impactos por material mesmo sem partículas, marcar alcance de SoulStrike e suavizar a substituição de luzes de cenário em LightPools.cs. Revisão estática, sem alterar runtime ou executar partida. Graphify falhou no uv.
+
+## 2026-12-29 — Levantamento de melhorias gráficas, sonoras, de UI e de clareza das ações (Claude)
+- Só análise do código: nada do jogo mudou. Lista com prioridades no topo de "Open / blocked" do `HANDOFF.md`.
+- Achados principais: compra recusada toca o som de confirmação (`TradeWithBarry`, `BuySelectedEgg`); lava tira vida só com uma linha no log; mapa sob cegueira não responde; ícones `ai-attack` e `ai-wait` quase iguais, e a moeda não muda se a IA já é "Ficar parado"; `Restore` (0x702) também toca na cura de chefes.
+- Não visto em partida. Vida de chefe, aviso de interação e lista de missões: só não localizados, falta confirmar.
+
+## 2026-12-29 — Clareza das ações, lava e otimizações (Claude)
+- **Lojas:** compra recusada toca a negativa (`LiftFail`); compra e venda feitas tocam moeda (`PlayTradeSound`).
+- **Lava (segunda torre):** cobrava em cada fase do turno (até 4x); agora uma vez, na fase final, com número e clarão. Em cima dela o Koh fica vermelho e sai fumaça dos pés (`TowerGameController.LavaFeet.cs`; a fumaça segue a opção Partículas, desligada por padrão no celular).
+- **Mapa cego** explica por que não abre. **Moeda de IA / tecla J:** familiar em "Ficar parado" passa para "Seguir".
+- **Diferença ao equipar:** "ATQ 5 → 8 (+3)" na bolsa, no chão e no Barry (`EquipmentChange.cs`); item não identificado não mostra.
+- **Barra de vida de chefe:** o dono não quer.
+- **Memória:** a torre descarrega o que os andares anteriores deixaram a cada 5 andares, 3 no celular (`UnloadPreviousFloorsAssets`). Som tocado com `PlayOneShot` precisa ficar guardado num campo, senão esse descarregamento pode cortá-lo. A porta da entrada (11 MB) sai no 3º andar (`ReleaseTowerEntranceArt`). Read/Write desligado em 7 folhas.
+- **60 fps:** `URP/AdaptiveSupersampling.cs` reduz as amostras por pixel quando o jogo fica lento, sem mudar a grade de pixels, e desfaz se não ajudar. Celular: padrão 60 (antes 30).
+- **Atlas menores, sem perda:** `GroundItemIcons` tem 3 linhas (vagas 0–47) e `RetailHudFrames`, 4 faixas (a 5 original é a 3 agora). Quem gerar esses arquivos de novo deve manter esse formato.
+- **Estado:** compilado na Unity sem erros; `Validation/Perf29`, `Clarity29` e `SessionLeaks` passaram. A pausa do descarregamento e o ganho em fps não foram medidos no jogo; nada visto em partida.
+
+### 2026-12-29 — Apresentação de combate na torre
+KohSpriteView usa ponta lateral medida nas 11 espadas HD. CombatFeedback e SpellShapes compartilham desenho aditivo, com malha única para contatos, resíduos e sinais de status (12 grupos simultâneos mobile, 32 demais). Movimento, ItemEffects, SpeciesAbilities, Bosses, StatusResistance e SpellRules registram afinidade no cálculo, imunidades e resistências. DamageNumbers separa faixas e desenha setas. Crítico letal dourado segue a opção de flashes. SpellPresentation sinaliza a reflexão no retorno. Som de ataque ±3% com RNG de áudio, vento sintetizado LaunchWind.wav 310 ms por origem de projétil inclusive Whoosh sem ID, preservando o som de chegada. Estética e durações são escolhas novas. Unity Edit Mode, Validation/TowerFeedback29/Check.cs passou 80 amostras de geometria, expiração, veneno/cura/imunidade, afinidade, quatro faixas, 500 variações e filtro projétil/área. Console atual 0 erros/avisos. Graphify indisponível (uv), índice regenerado. Sem Play, saves ou build. Conferir visual, volume e sincronismo em partida e WebGL.
+
+## 2026-12-29 — HUD dos familiares. PartyVitalsHud e FamiliarConditions substituem o selo textual por ícones simultâneos no canto inferior esquerdo em ambos os estilos. Atlas UI/Hud/FamiliarConditions 256×128, 28 desenhos próprios. Editor isolado verificou atlas, 19 variantes de status, combinação, limpeza, 8 temporizadores e exaustão. Console atual 0 erros e 0 avisos. Sem Play ou build. Contadores de turnos não incluídos.
+
+## 2026-12-29 — Memória da torre e da cidade (Claude)
+- **Folhas de pisos (`tiles_*.png`) agora são reempacotadas:** eram páginas inteiras do PS1 (16 MB cada na memória) e os pisos usam ~1 MB. `Tools/pack_tower_tiles.py` guarda só o usado e grava `Tower/Retail/tile_pack.txt`; `TowerGameController.TilePack.cs` acha cada pedaço. As folhas em grade ficam em `../extracted_assets/tower_tiles_grid`.
+- **Para editar ou criar folha de piso:** `--unpack`, rodar a ferramenta de arte, `--adopt`, `--install`. Conjunto novo precisa entrar em `Tools/tower_tile_rects.txt` (copiar a linha de `tiles_v00` se usar a `geometry_29` com a mesma tabela `.bytes`). A folha em grade também funciona no jogo, só pesa mais.
+- **Cidade:** uma malha só (`BuildNaturalTownVegetation` deixava uma cópia de 102 mil vértices para trás); o modelo importado é solto depois de montar (`ReleaseTownSourceMeshes`; a Unity o recarrega na próxima montagem); folhas de flores planas só carregam se sobrar flor plana. Ao criar reparo no mapa, editar a malha visível se `IsTownMeshCopy`.
+- **Beldo e Sapo:** folhas em `Resources/Monsters/Authored`, carregadas por `_atlasPath` do prefab. Prefab de monstro não deve referenciar folha grande: a cena segura os prefabs o jogo inteiro.
+- `Validation/Perf29`: `TownHash.cs` (geometria da cidade idêntica nos dois estilos), `TileDump.cs` + `compare_tiles.py`, `Top.cs` (o que mais pesa em cada área). Nada visto em partida nem no navegador.
+
+## 2026-12-29 — Sinais de ações no Redesigned (Codex)
+SettingsGearVisual resolve ai-attack e ai-wait com duas moedas novas ai-blade e ai-pause no HUD e touch. Classic conserva as originais. ActionHints, Camera, Inventory, ItemCommands, AuraBike e TowerGameController mostram zoom com extremos dourados, contorno temporário em Ordenar e sinal sobre Koh ao interagir sem alvo, chamar moto indisponível ou desmontar no ar. Durações e formas próprias. Mantido o uso da poção legada. Unity recompilou, Console atual limpo e teste isolado verificou sprites 128, três zooms, temporizadores, ordenação repetida e ausência de turno no aviso. Sem Play, WebGL ou teste visual em aparelho.
+
+## 2026-12-29 — Lote de clareza de ações e áudio do HANDOFF (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Interagir sem alvo e remoção do atalho `_potionItem`** (`Assets/AzureDreams/Scripts/TowerGameController.cs`, `Interact()`): removido o bloco legado que bebia `_potionItem` e gastava turno ao confirmar sem alvo na torre; agora cidade e torre caem em `SignalUnavailableAction()` + `PlayRetailSound(RetailSfx.LiftFail, gain: 0.32f, at: ...)` sem gastar turno.
+  2. **Rótulos de chão e bolsa sem ambiguidade** (`Assets/AzureDreams/Scripts/TowerGameController.GroundItems.cs`, `DrawGroundItemPrompt`; `Assets/AzureDreams/Scripts/TowerGameController.ItemCommands.cs`, `CommandText`):
+     - Moeda no chão agora mostra `"Guardar moeda (ocupa 1 espaço)"` / `"Store coin (takes 1 slot)"` e `"Recolher +N G"` / `"Collect +N G"` usando `BlessedCoinValue(CoinPickupValue(item))`.
+     - Verbo de pegar nas mãos unificado para `"Segurar"` / `"Hold"` (chão e bolsa).
+     - `ItemCommand.Drop` trocado de `"Descartar"` / `"Discard"` para `"Colocar no chão"` / `"Place on floor"`.
+  3. **Áudio de cura de chefes sem jingle de vitória** (`Assets/AzureDreams/Scripts/TowerGameController.GuyBoss.cs`, `EatGuyFruit`; `Assets/AzureDreams/Scripts/TowerGameController.ChaosBoss.cs`, `TryRegeneration`): substituído `RetailSfx.Restore` (`0x702`) por `RetailSfx.Eat` (`0x509`) na fruta do Guy e `RetailSfx.AttributeIncrease` (`0x616`) na Regeneração Demoníaca do Dogura Chaos.
+  4. **Brilho sonoro em itens raros** (`Assets/AzureDreams/Scripts/TowerGameController.GroundItems.cs`, `PutGroundItemInBag`): no modo Reimagined, itens com `HasGroundItemHalo(item)` ou `IsBlueCollar(item)` tocam `RetailSfx.SandSparkle` (`0x600`, `gain: 0.45f`) junto ao `Pickup`.
+- **Verificação:** Compilação C# offline completa de `AzureDreams.Runtime.csproj` via Roslyn (`536` arquivos, `EXIT: 0`, 0 erros/avisos) e presença confirmada de `Assets/AzureDreams/Resources/Sfx/Retail/600.wav`.
+- **Não testado:** Play Mode / áudio ao vivo no Editor ou WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — Acabamento da torre Redesigned (Codex)
+RetailArt diferencia o halo de ovos, missão, fruta rara, equipamento raro e colar azul. Bosses, SecondTowerElevator e SealRelease animam o glifo existente por 0,55 s ao romper o selo sem atrasar o elevador. PartyVitalsHud e PartyGaugeAnimation adicionam filete de luz às barras e realce de recuperação limitado ao ganho de HP/MP por 0,42 s. Cores e duração próprias. Editor isolado passou animação e restauração dos dois selos, cinco cores, ganho e perda de HP/MP. Sem Play, captura em partida ou build. Graphify falhou no uv, índice atualizado.
+
+### 2026-12-29 — Contato com a água (Codex)
+Movement, StreamWading, AuraBike, AuraBikeDust, AuraBikePots e TownPots usam a superfície molhada para impedir poeira na cidade em ambos os estilos. Pontes e pedras continuam secas. Camera, WaterRipples e FloorMesh agrupam ondas e respingos de passo e pouso com as ondas da piscina em uma malha dinâmica limitada a oito contatos no Redesigned com partículas. Dimensões e tempos dos respingos são escolhas visuais. Unity compilou, prévia isolada com triângulo molhado e célula seca, passo 16 vértices, salto 40, limite 320, expiração e troca de área 0, nado 4. Sem Play ou build, falta ver o percurso real de moto e a pé.
+
+### 2026-12-29 — Esteiras na água (Codex)
+TowerGameController.WaterRipples e StreamWading. Redesigned com partículas usa deslocamento real para desenhar duas cristas curvas que se abrem, respingos laterais na moto e ondas lentas ao boiar. Usa a altura já consultada, a malha compartilhada e oito contatos. Forma e cadência são escolhas visuais. Unity compilou e Console atual 0/0. Prévia isolada de geometria: moto parada 0, ida e ré 40 vértices e centros em lados opostos, troca de ambiente 0, piscina 4 parada e 28 com esteira, expiração e salto de posição 0. Sem Play/build, falta avaliar aparência em movimento.
+
+## 2026-12-29 — Lote de UI, opções de conforto, traduções dos 3 "esperar" e histórico de mensagens (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Três "esperar" diferenciados nos 9 idiomas** (`TowerGameController.InventoryMenu.cs`, `TowerGameController.FamiliarOrders.cs`, `TowerGameController.FamiliarCollarButtons.cs`, `Assets/AzureDreams/Resources/Localization/{Spanish,EuropeanMenu,Italian,Russian,JapaneseMenu,Chinese}.json`):
+     - Comando manual de 1 turno: `"Esperar 1 turno"` / `"Wait 1 turn"`.
+     - Botão/moeda de espera no local: `"Familiares: Ficar aqui."` / `"{name}: Ficar aqui."`.
+     - Opção de IA: `"IA: Ficar parado"` / `"AI: Stay still"` (e resumo `"{name}: IA ficar parado."`).
+     - Todas as novas strings (incluindo opções de conforto e página Mensagens) adicionadas aos 6 catálogos JSON (`es`, `de`, `fr`, `it`, `ru`, `ja`, `zh`), completando os 9 idiomas.
+  2. **Dica do botão de pulo por modo + correção em `Documentation/InputMapping.md`** (`Documentation/InputMapping.md`, `TowerGameController.Arcade.cs`, `TowerGameController.FloorLog.cs`, `TowerGameController.ActionHints.cs`):
+     - `InputMapping.md` corrigido para mover `salto na corrida` de `Atacar` para `Inventário` (`I` / Y / Triangle).
+     - `DrawArcade` agora exibe a linha de controles com o atalho atual de pulo (`_liftAction`) quando fora do modo toque puro.
+     - `DrawTownJumpHint` mostra um aviso discreto por 4,5 s (`[Cancelar] Pular`) ao começar na cidade externa (a corrida já exibia `[jump] pular` em `DrawRaceHud`).
+  3. **Opções de conforto** (`TowerGameController.Settings.cs`, `TowerGameController.cs`, `TowerGameController.Town.cs`, `TowerGameController.EventFloor.cs`, `TowerGameController.HomeBath.cs`, `TowerGameController.SpellVfx.cs`, `TowerGameController.Elevator.cs`):
+     - `Velocidade do texto` (`ad_settings_text_speed`): `Normal` (42/s), `Rápido` (84/s), `Instantâneo`.
+     - `Tremor de câmera` (`ad_settings_camera_shake`): `Normal` (1,0×), `Reduzido` (0,4×), `Desligado` (0×), aplicado em `ImpactShake()` e `TowerQuakeShake()`.
+  4. **Página opcional "Mensagens" no inventário da torre** (`Assets/AzureDreams/Scripts/TowerGameController.FloorLog.cs`, `TowerGameController.InventoryMenu.cs`, `TowerGameController.cs`):
+     - Novo partial file `TowerGameController.FloorLog.cs` guarda até 50 linhas do andar atual (`RecordFloorMessage`, limpo ao trocar de andar) e desenha a página `"Mensagens"` (`InventoryMenu.Messages`) com rolagem via `BeginHudForm`/`EndHudForm`, mantendo a tela principal limpa sem o log antigo.
+- **Verificação:** Compilação C# offline completa de `AzureDreams.Runtime.csproj` + `TowerGameController.FloorLog.cs` via Roslyn (`538` arquivos, `EXIT: 0`, 0 erros/avisos) e catálogos JSON validados.
+- **Não testado:** Play Mode / navegação ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+### 2026-12-29 — Ataques físicos e halos de itens no Redesigned (Codex)
+MonsterTurnSpriteView: ataques adjacentes com avanço configurado preparam o corpo, atingem 1,48× o avanço na conclusão da fase e terminam os últimos 34% dos quadros em 85 ms de recuperação visual interrompível. Curva artística, sem mudança nos turnos. Kewne, Guy, Beldo, sapo, Cyclone, especial do Killer, magia e alcance longo preservam rotinas próprias. GroundItems, Rendering/GlowHalo e RareGlow.shader: reflexos laterais, centro mais discreto e pulso de coleta aos 170 ms. Unity compilou. Editor isolado mediu preparo -0,254, pico 1,48, volta a 1 no progresso, interrupção por passo e magia inalterada; halo visível 1, pico 1,45, fim zero, oculto zero, shader sem erro. Graphify indisponível por uv. Sem Play/build, falta avaliar em partida a 30/60 FPS.
+
+## 2026-12-29 — Piso da torre e jardim da cidade em blocos (Claude)
+- **Piso da torre (`RetailFloorMesh.cs`):** era uma malha só, desenhada inteira; nos andares de 128x128 da segunda torre, ~135 mil vértices por quadro. Agora é um bloco por 16x16 casas sob `_managedFloorMesh` (que virou só o pai: não tem `MeshFilter`), e a câmera pega ~11 mil em média (~4 desenhos). Em jogo os blocos soltam a cópia da malha na RAM; o colisor continua funcionando.
+- **Cortar planta** (Floresta Profunda, plantas dos demais andares e Clássico) e **Crack/Upheaval** refaziam o andar inteiro no meio do jogo (30–35 ms nos grandes, Editor). `TryRefreshRetailFloor` refaz só os blocos vizinhos (~1 ms). Perto de água, lava, gelo, braseiro ou planta HD, a mudança de altura ainda refaz tudo.
+- Face nova no piso: sólida entra em `EmitRetailCell`; se depender de casas além das 8 vizinhas, aumentar a margem em `TryRefreshRetailFloor`.
+- `UpdateKohWallFade` trata os blocos como uma superfície só (vale a primeira face no raio), como antes. Depois de refazer o andar, a varredura das paredes roda na hora (antes podia levar até 600 quadros).
+- **Jardim HD da cidade:** 59 mil vértices sempre desenhados viraram blocos de 16 unidades (~3,4 mil em média).
+- **Aquecimento de shaders no título:** +17 que só compilavam no primeiro uso (quedas de monstros, sinos, paredes elementais, lava/gelo, vapor...). Shader novo criado por código precisa entrar nas listas de `FramePacing.cs`.
+- **Gelo safira:** um arquivo só para os dois estilos (o duplicado foi para `../Old Files`) e com mipmaps: visto muito menor que seus 1024 px, cintilava e custava mais à placa.
+- Medido e sem o que ganhar: turno em andar 128x128 com 24 monstros (~0,3 ms), componentes por quadro.
+- `Validation/Perf30`: `TriHash.cs` (13 andares x 2 estilos, triângulos idênticos aos de antes), `Patch.cs` (84 atualizações parciais iguais ao andar refeito), `View.cs`, `Turns.cs`. Não visto em partida nem medido em navegador/celular.
+
+### 2026-12-29 — Poeira de ataque pesado
+Movement, MonsterTurnSpriteView e FramePacing usam a regra de levantar, piso seco e pool a 52% no impacto físico HD. Unity compilou, prévia isolada Golem/Pulunpa/seco/lava passou. Sem Play.
+
+## 2026-12-29 — Lote de som do HANDOFF: ambientes de biomas/interiores, ducking de música e passos por piso (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Ambientes próprios de biomas e salas** (`Tools/build_ambience.py`, `Assets/AzureDreams/Scripts/TowerGameController.AmbientSound.cs`, `Assets/AzureDreams/Resources/Reimagined/Sfx/Ambience/{Lava,Crystal,Forest,Bar,Smithy,Restaurant}.bytes` + `.meta`):
+     - Gerados 6 loops PCM mono contínuos (sem costura, compatíveis com `SetData` único no WebGL): `Lava` (8 s, -23 dB), `Crystal` (9 s, -25 dB), `Forest` (10 s, -24 dB), `Bar` (8 s, -27 dB), `Smithy` (8 s, -26 dB) e `Restaurant` (8 s, -27 dB).
+     - Integrados em `UpdateAmbientSound`, `PrepareAmbientSound` e `ReleaseAmbientSound` para `InVolcanicFloor`, `InCrystalFloor`, `InDeepForestFloor`, `Interior_20_bar`, `Interior_15_blacksmith` e `Interior_0e_restaurant`.
+  2. **Ducking suave da música (~30%)** (`TowerGameController.Music.cs`, `TowerGameController.Camera.cs`, `TowerGameController.Beldo.cs`, `TowerGameController.EventFloor.cs`, `TowerGameController.SpellVfx.cs`):
+     - `UpdateMusicDucking()` reduz suavemente o volume da BGM para `0,70×` durante diálogos (`IsDialogueWindowActive`, `_beldoAwaiting`, `_tutorialDialogue`) e via `TriggerMusicDuck(...)` em golpes pesados e derrotas de chefe, voltando suavemente ao normal sem interferir no `FadeOutAreaMusic`. (Obs.: no Safari iOS, `HTMLMediaElement.volume` segue restrição do sistema.)
+  3. **Passos discretos por superfície + opção para desligar** (`Assets/AzureDreams/Scripts/TowerGameController.Footsteps.cs`, `TowerGameController.Camera.cs`, `TowerGameController.Settings.cs`, `Assets/AzureDreams/Resources/Localization/*.json`):
+     - Novo partial file `TowerGameController.Footsteps.cs` sintetiza uma única vez (com `SetData` completo, 0 KB de download) 3 clipes curtos (`Stone`, `Wood`, `Grass`) com volume baixo (`0,14–0,16`) e variação de pitch (`0,90–1,10`) no modo Reimagined, sem sobrepor o `WaterStep` de `StreamWading.cs`.
+     - Adicionada opção `"Passos"` / `"Footsteps"` (`ad_settings_footsteps`) em Configurações com tradução nos 9 idiomas.
+- **Verificação:** `python Tools/build_ambience.py Lava Crystal Forest Bar Smithy Restaurant` gerou os 6 `.bytes` + `.meta` com costura mínima (`0,2×–2,1×`); compilação C# offline completa via Roslyn (`539` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** audição e balanço de volumes ao vivo no Editor/WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+### 2026-12-29 — Torre HD 4x (Codex)
+29 atlas Reimagined/Tower/Retail/tiles_* em largura 1024, preservando desenho, transparência e motivos dos tiles com relevo e materiais de ImageGen (Tools/TowerHD). Bake.ps1 usa PowerShell 7.7 Windows sobre saída 512, integrado ao pack_tower_tiles.py --install, --adopt protegido. TilePack distingue grade clássica por altura múltipla de 256. DXT5 no Editor (~60 MB somados). Validation/TowerHD29 guarda Before, After, preview e faces. Comparação com Perf29/tiles-after.txt passou em 136600 faces, transparência 29/29, Unity compilou e console atual limpo. Sem Play, build ou medição no WebGL. Graphify indisponível por falha do uv.
+
+
+## 2026-12-29 — Shaders do cenário mais baratos, imagem idêntica (Claude)
+- **Luzes de cenário (`AzureLightPools.hlsl`):** o cálculo passava por 8 vagas de luz em todo pixel, mesmo sem luz nenhuma; agora só pelas que existem. **Pedras da rua (`TownGroundDetail.cginc`):** o tom de cada pedra é sorteado uma vez por pixel, não 9.
+- Custo de GPU do cenário neste PC, em 4K, velho e novo revezando: torre 0,86x; cidade vista de longe 0,82x (com 2 luzes acesas; sem luz por perto, a cidade quase não muda); rua de perto 0,96x; casas igual. 0 pixels diferentes em 7 imagens. Não medido no navegador nem em celular.
+- **Testado e descartado (ganho dentro do ruído):** parar o ruído das nuvens mais cedo, evitar a segunda amostra da textura, desvios no relevo dos tiles e no chão.
+- **Conferido, sem o que ganhar:** interiores montam em 6 ms em média (pista de corrida 36 ms), atrás da tela preta; nenhuma folha HD em DXT5 é totalmente opaca, então não há mais conversão para DXT1 sem perda.
+- Ao mexer nesses shaders: `python Validation/Perf30/shader_edit.py` guarda o "velho" (a partir de `~/edits/orig/Perf30`) e `GpuAB.cs` compara imagem e custo; `Gles.cs` compila as versões do navegador. Medir velho e novo na mesma execução: entre execuções o relógio da placa muda o tempo em até 2x.
+
+### 2026-12-29 — Objetos HD da torre
+TowerNaturalFoliageMesh, RetailFoliage, RetailFloorMesh, RetailBraziers, shader TowerNaturalFoliage e PropMaterials. Conjunto t2 e 13 temas com malha combinada, cuba e brasas após os índices cortáveis, canteiros em PlantBaseValue. Formas interpretadas dos cartões geometry_29 99..103 e geometry_2b 111/115. Clássico preservado. Unity compilou e prévia isolada de 10 exemplos com teste de corte do segundo objeto sem alterar os demais, shader sem erro. Validation/Props29/preview.png. Sem Play e WebGL. Graphify local falhou no uv.
+
+## 2026-12-29 — Lote extra de 6 melhorias sonoras (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Volume, fades e ducking da BGM no iPhone / iOS Safari** (`Assets/Plugins/WebGL/AzureBgm.jslib`): quando `hasNativeVolume()` é falso (Safari iOS), `attachGain` conecta o `<audio>` a `AudioContext.createMediaElementSource` → `GainNode` → `destination` (com `crossOrigin = 'anonymous'`, `ctx.resume()` no toque e desconexão limpa em `release`), permitindo controle de volume, fades e ducking no iOS.
+  2. **Som de impacto da AuraBike** (`TowerGameController.AuraBike.cs`, `BumpAuraBike`): toca `RetailSfx.LiftFail` espacializado com ganho proporcional à força do impacto (`0,28–0,58`) quando `_auraBikeBumpStrength > 0.12f`.
+  3. **Pouso do pulo na cidade + estéreo no `WaterStep`** (`TowerGameController.Movement.cs`, `TowerGameController.Footsteps.cs`, `TowerGameController.StreamWading.cs`): `PlayTownLandingFootstep(position)` toca um passo mais firme (`1,45×`) ao aterrissar fora da água; `StreamWading` agora passa `_player.transform.position` em `PlayPlacedClip`.
+  4. **Slider de SFX em tempo real em todas as fontes** (`TowerGameController.Settings.cs`, `ApplyAudioSettings`): atualiza também `_beldoVoice`, `_beldoSealAudio`, `_homecomingRain`, `_auraBikeAudio` e para vozes ativas de `_spatialVoices` quando `_sfxVolume <= 0f`.
+  5. **Acústica por bioma + som de deslize no gelo safira** (`TowerGameController.SpatialSound.cs`, `TowerGameController.CrystalBiome.cs`, `TowerGameController.Footsteps.cs`): `PlayRoomEcho` escala o eco para `0,25×` na Floresta Profunda e `1,15×` na Caverna de Cristal; `ApplySapphireIceSlideToPlayer` dispara `PlayIceSlideSound` (clipe procedural curto de deslize cristalino).
+  6. **Limpeza de memória dos clipes procedurais** (`TowerGameController.Footsteps.cs`, `TowerGameController.AmbientSound.cs`): `ReleaseFootstepClips()` destrói `_stoneStepClip`, `_woodStepClip`, `_grassStepClip` e `_iceSlideClip` em `ReleaseAmbientSound()`.
+- **Verificação:** Compilação C# offline completa via Roslyn (`539` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode no Editor e navegador/iOS Safari WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+### 2026-12-29 — Auditoria visual da torre
+Sem alteração no jogo. TowerNaturalFoliageMesh.Supports exclui v06..19 com geometry_29 tipo 99 em Validation/TowerHD29/faces.txt. Rever bases de terra e fragmentos por material em RetailFloorMesh/RetailFoliage, luz dinâmica em TowerNaturalFoliage e reuso de malha/material em TowerBrazierFire. Editor isolado, Floresta Profunda com 1/111/112 plantas = 648/71928/72576 triângulos, UInt32 a partir de 112. Caso sintético, sem perfil de partida. Compilação atualizada.
+
+## 2026-12-29 — Mais 4 melhorias sonoras de gameplay e pré-carregamento (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Chiado de lava ao receber dano** (`TowerGameController.VolcanicBiome.cs`, `ApplyLavaHazardToPlayer`; `TowerGameController.Footsteps.cs`, `PlayLavaSizzleSound`): toca chiado procedural curto de vapor/magma espacializado na posição do Koh no modo Redesenhado.
+  2. **Corte vegetal de plantas** (`TowerGameController.RetailFoliage.cs`, `ResolvePlantCut`; `TowerGameController.Footsteps.cs`, `PlayPlantCutSound`): toca som crocante de corte de folhagem na posição da planta cortada por Koh ou Troll no modo Redesenhado.
+  3. **Porta de madeira em entradas/saídas de interiores** (`TowerGameController.Interiors.cs`, `LoadInterior`/`LeaveInterior`; `TowerGameController.Footsteps.cs`, `PlayInteriorDoorSound`): toca trinco/madeira discreto com variação sutil de tom entre entrar (`1,04`) e sair (`0,94`) no modo Redesenhado.
+  4. **Pré-carregamento ampliado de SFX comuns** (`TowerGameController.SoundEffects.cs`, `PreloadCommonSounds`): incluídos `Critical`, `DodgeHop`, `Lift`, `Throw`, `PutDown`, `SandSparkle`, `Rumble` e `FeedFamiliar` para evitar micro-stutter na primeira reprodução; novos clipes procedurais também são liberados em `ReleaseFootstepClips()`.
+- **Verificação:** Compilação C# offline completa via Roslyn (`539` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / audição ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+### 2026-12-29 — Acabamento de objetos da torre HD
+TowerNaturalFoliageMesh v06..19 com volumes inspirados em Validation/Props29/cards.png, variação por posição, sombra removível e chão por material. TowerNaturalFoliage.shader/cginc, WallFade, RetailFoliage, Footsteps e TowerBrazierFire integram luzes, reflexos estilizados, recorte de primeiro plano, vento, brasas e quebra com fragmentos e 4 sons além do corte vegetal. Unity compilou, zero erros no Console. Aviso de timestamp do include sincronizado por reimportação, ShaderUtil sem mensagens. Validation/Props29/ValidateProps.cs e new.png, 28 grupos e stride PASS. Quatro clipes com sinal confirmado. Sem partida, audição ou WebGL. Graphify falhou no uv. Desempenho reservado no HANDOFF.
+
+## 2026-12-29 — Mais 3 melhorias sonoras: pergaminho no mapa, nado na piscina e pulso único de vida baixa (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Pergaminho ao abrir/fechar o mapa** (`TowerGameController.Minimap.cs`, `TowerGameController.Footsteps.cs`, `PlayMapPaperSound`): toca um leve farfalhar de papel (`pitch 1,06` ao abrir, `0,90` ao fechar) no modo Redesenhado ao alternar entre `MapView.Sidebar` e `Preview`/`Full`.
+  2. **Braçadas suaves ao nadar na piscina restaurada** (`TowerGameController.Footsteps.cs`, `UpdateFootsteps`): enquanto `_poolKohSwimming` e Koh se move, toca braçadas leves (`WaterStep` em `0,26×`, pitch `0,78–0,88`, espacializado na posição do Koh) a cada `0,85` de ciclo.
+  3. **Pulso grave único ao entrar em vida crítica (< 25% PV)** (`TowerGameController.Footsteps.cs`, `UpdateLowHealthAudioAlert`): quando Koh cruza para `KohLowOnHealth` na torre (respeitando `_lowHealthBorderEnabled`), toca uma única vez um batimento duplo grave e discreto (`_lowHealthPulseClip`, sem loop); só repete se Koh se curar acima de 25% e cair de novo. Novos clipes procedurais liberados em `ReleaseFootstepClips()`.
+- **Verificação:** Compilação C# offline completa via Roslyn (`539` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / audição ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+### 2026-12-29 — Revisão gráfica adicional da torre HD
+Somente auditoria. Traps.cs 243/274 inverte a opacidade de ativo/inativo entre pulso e atualização. IfritBoss e SoulStrike usam a mesma textura RainFireMarker. Lift.TraceRelease calcula impacto e destino ao soltar, candidato a prévia sem revelar inimigos ocultos. RetailTowerTranslucent/AzureWater não usam AzureLightPools. RetailFoliage.ScatterPropChips usa os mesmos UVs de folha para todos os materiais. Variações de base e fragmentos por bioma e estabilização do recorte de primeiro plano merecem avaliação visual. Sem Play. Graphify falhou no uv.
+
+
+## 2026-12-29 — Vegetação da torre em blocos, piras compartilhadas, pacote da torre menor e falha de arte em "Novo jogo" (Claude)
+- **Plantas e objetos HD da torre (`TowerPlantSector.cs`):** eram uma malha só por andar, desenhada inteira. Agora um bloco por 8x8 casas; só os visíveis são desenhados. Floresta Profunda com 156 plantas: 92 mil → 2,6 mil triângulos por quadro em média (pior posição 30 mil). Geometria idêntica. Cortar planta: `TowerPlantSector.Cut`.
+- **Celular:** bloco a mais de 14 casas da câmera usa uma cópia com ~40% menos triângulos (sem diferença visível em `Validation/Perf30/sectors.png`); pira distante fica sem a segunda folha de fogo e sem fagulhas.
+- **Piras (`TowerBrazierFire.cs`):** um material e uma malha de chama para todas (estáticos; não destruir).
+- **Folhas de piso HD:** a arte nova de 29/12 levou o pacote `tower` de 102 para 177 MB, porque os PNG saíram mal comprimidos do bake. `python Tools/optimize_png_lossless.py` regravou todas sem mudar um pixel (116 → 73 MB). **Rodar de novo sempre que refizer os pisos.**
+- **Corrigido (defeito desde 26/12, só no navegador):** clicar em "Novo jogo" antes de o `boot_shared` chegar mostrava "Falha ao carregar algumas artes HD" (Koh e Nico crianças, Wreath, Guy ajoelhado). Pedido de arte embutida agora espera o pacote (`EmbeddedReady`, `StreamedTextures.cs`).
+- **Medido no Quick build de 29/12 11:36 (antes destas mudanças), Chrome, 1920x1080:** cidade e 1º andar ~1,3 ms de CPU por quadro, nenhum quadro acima de 33 ms; com CPU 6x mais lenta, ~18 ms, com 14 a 29% dos quadros acima de 33 ms. Memória do jogo no navegador: 753 MB; os dois pacotes somam 372 MB e parecem ficar inteiros nela (deduzido: subiu 280 MB quando o `tower` chegou). É o maior risco em celular.
+- Roteiros: `Validation/Web30/run.sh <build> measure.txt`. Entrar na torre por `SendMessage` antes de o pacote `tower` chegar mostra um andar sem piso; não é defeito do jogo.
+
+## 2026-12-29 — Decodificação dos textos originais de combate (`DUNGEON.BIN`) + auditoria dos itens 3, 4 e 5 do HANDOFF (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Item 6 — Textos originais de combate decodificados do disco NTSC-U (`DUNGEON.BIN`)** (`TowerGameController.CombatOutcomes.cs`, `TowerGameController.Movement.cs`, `Assets/AzureDreams/Resources/Localization/*.json`):
+     - Localizada a tabela de 2 bytes Shift-JIS usada por `expand_text_control_codes` (`src/dungeon/item/message/expand_text_control_codes.c`) em `DUNGEON.BIN` offset `0xFAC8C` (`file_offset = vram - 0x7FFE5760`), decodificando `D_800E0D51..D_800E0DF5` (`src/dungeon/effect/screen/change.c`):
+       - `D_800E0D51` (`0xFB5F1`): `"Power of the shield gave\n"` · `D_800E0D6D` (`0xFB60D`): `" damage to "`
+       - `D_800E0D7B` (`0xFB61B`): `" trap is discovered!"`
+       - `D_800E0D92` (`0xFB632`): `"'s attack"` · `D_800E0D9E` (`0xFB63E`): `" seems to be in battle."`
+       - `D_800E0DB8` (`0xFB658`): `" deflected an attack."`
+       - `D_800E0DD0` (`0xFB670`): `" received "` · `D_800E0DDD` (`0xFB67D`): `" suffered "` · `D_800E0DEA` (`0xFB68A`): `" damage."`
+       - `D_800E0DF5` (`0xFB695`): `" recovered\nfrom confusion."`
+     - Aplicadas as redações originais para evasão (`"{source}'s attack: {name} deflected an attack."`), golpe normal (`"{source}'s attack: {name} received {amount} damage."`) e golpe crítico (`"{source}'s attack: {name} suffered {amount} damage."`), com tradução nos 9 idiomas.
+  2. **Itens 3, 4 e 5 auditados e promovidos para `[needs test]` no `HANDOFF.md`:**
+     - **Item 3 (Torre HD desempenho):** já implementado em `TowerPlantSector.cs` (setores `8×8` + `Simplify` no mobile), `TowerGameController.RetailFoliage.cs` e `TowerBrazierFire.cs` (material/malha compartilhados + `ShowDistant`).
+     - **Item 4 (Mesas/cadeiras das 3 casas do Koh):** já implementado em `TownInteriorScene.KohFurnitureUv.cs` (casas 2 e 3 com `KohFurnitureWood`; casa 1 não possui mesa/cadeira capturada).
+     - **Item 5 (Aura Monster Hut Classic):** já implementado em `StoredFamiliarAura.cs` (`BuildClassicRing`) + `Resources/Town/MonsterHut/AuraClassic.mat`.
+- **Verificação:** Compilação C# offline completa via Roslyn (`540` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / conferência visual e medição WebGL no aparelho (marcados `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — Otimizações de memória e CPU do sistema de áudio (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Liberação automática de loops de ambiente inativos** (`TowerGameController.AmbientSound.cs`, `TickBed` / `AmbientBedIdleReleaseSeconds = 12f`): os 11 loops PCM em `Reimagined/Sfx/Ambience/*.bytes` somam ~4,5 MB em int16 (~9 MB decodificados em float32). Antes, após parar, o `AudioClip` permanecia em RAM até trocar de área ou fechar o jogo; agora cada bed inativo há 12 s libera automaticamente o `AudioClip` e o `GameObject`, mantendo em memória apenas os 1–2 ambientes ativos do local atual.
+  2. **Cache espacial em `NearestTownWater`** (`TowerGameController.AmbientSound.cs`): cacheia a última célula `(cx, cz)` + `_townWaterScanCount`, eliminando os 289 lookups (`17×17`) em `_townWaterSurface` a cada `0,2 s` enquanto Koh permanece no mesmo tile.
+  3. **Cache dos 5 cantos de pássaro** (`TowerGameController.AmbientSound.cs`, `_birdClips` em `TickBirdCalls`): evita chamadas repetidas a `AssetMode.Load<AudioClip>` a cada poucos segundos na cidade aberta (limpo em `ReleaseAmbientSound()`).
+  4. **Descarregamento dos ecos da torre ao sair** (`TowerGameController.SpatialSound.cs`, `ReleaseRoomEchoes`; `TowerGameController.AmbientSound.cs`, `PrepareAmbientSound` / `ReleaseAmbientSound`): libera via `Resources.UnloadAsset` os ecos `Sfx/TowerRoom/*` acumulados em `_roomEchoes` sempre que o jogador volta para a cidade ou encerra.
+- **Verificação:** Compilação C# offline completa via Roslyn (`540` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** medição de RAM/áudio ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+
+## 2026-12-29 — Decisões do dono
+- **Carregamento:** é melhor o jogo demorar mais para abrir do que mostrar gráficos ainda não carregados. Vale também no celular. Não tirar arte dos pacotes iniciais (`boot_shared`, `tower`) para poupar memória ou download.
+- **Não quer:** música própria para os chefes da segunda torre, aviso "[E] Falar/Abrir", lista de missões, barra de vida de chefe.
+
+## 2026-12-29 — Mais 3 feedbacks sonoros sutis: folhear Livro/Manual, reativar armadilha e depósito em casa (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Folhear o Livro da Weedy e o Manual** (`TowerGameController.HomeResidents.cs`, `OpenWeedyBook`/`TurnWeedyPage`; `TowerGameController.Title.cs`, `ChangeManualPage`): no modo Redesenhado, reutiliza `PlayMapPaperSound` ao abrir o livro e virar páginas (mantendo `RetailSfx.Cursor` no Clássico).
+  2. **Reativar armadilha na torre** (`TowerGameController.Traps.cs`, `ConfirmTrapRearm`; `TowerGameController.Footsteps.cs`, `PlayTrapRearmSound`): antes silencioso; agora toca um clique mecânico metálico curto (`_trapRearmClip`, espacializado na célula da armadilha) no Redesenhado e `Confirm` suave no Clássico.
+  3. **Abrir/fechar o depósito na casa do Koh** (`TowerGameController.HomeStorage.cs`, `OpenHomeStorage`/`CloseHomeStorage`): quando acessado pelo baú/depósito (`!fromWreath`), toca `PlayInteriorDoorSound` suave ao abrir e fechar no modo Redesenhado. `_trapRearmClip` também é liberado em `ReleaseFootstepClips()`.
+- **Verificação:** Compilação C# offline completa via Roslyn (`540` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / audição ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — Mais 3 melhorias sonoras: desarmar armadilha, aquecer ovo e pinos do boliche (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Desarmar armadilha** (`TowerGameController.Traps.cs`, `ConfirmTrapDisarm`; `TowerGameController.Footsteps.cs`, `PlayTrapRearmSound(..., disarm: true)`): agora toca desengate mecânico mais grave (`pitch 0,78–0,86`) espacializado na célula da armadilha.
+  2. **Aquecer ovo com tom progressivo** (`TowerGameController.Eggs.cs`, `HatchWarmedEgg`; `TowerGameController.Footsteps.cs`, `PlayEggWarmSound(heat)`): a cada turno aquecendo um ovo (`heat < 100`), toca um pulso morno suave (`_eggWarmClip`) cujo tom sobe de `0,85` a `1,20` conforme o calor se aproxima da eclosão (liberado em `ReleaseFootstepClips()`).
+  3. **Estalos de madeira nos pinos do boliche** (`TowerGameController.Bowling.cs`, `KnockBowlingPin`; `TowerGameController.Footsteps.cs`, `PlayBowlingPinClatter`): os pinos derrubados após o primeiro agora tocam estalos de madeira espacializados com variação de pitch e throttle de `45 ms`.
+- **Verificação:** Compilação C# offline completa via Roslyn (`540` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / audição ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — Músicas de Tao's Adventure (DS) extraídas e golpe do Pulunpa conferido (Claude)
+- `python Tools/taos_music/export.py` → `../extracted_assets/taos_adventure/music`: 63 músicas e 3 vinhetas em OGG, com pontos de loop e onde cada uma toca em `music.json`. Só extração, nada no jogo. `render.cjs` toca as sequências do DS; `check.cjs` confere loop e afinação. Não comparado com o console real.
+- Roubo de colar do Pulunpa (andares 21 e 22): tudo já está extraído; só não foi implementado (`Documentation/PulunpaTrigger.md`).
+
+## 2026-12-29 — Ajustes de sinais de ação (Claude, pedidos do dono)
+- Andar contra parede ou degrau alto na torre não toca mais som; o pequeno tranco visual continua (`PlayTowerWallBump`).
+- Indicador de zoom removido; o zoom em si não mudou (`ActionHints.cs`). Não recriar nenhum dos dois.
+- Dica ao começar na cidade: "E para interagir" no lugar de "[Q] Pular", com a tecla ou o botão do controle configurado em Interagir (`DrawTownInteractHint`, 9 idiomas). Não visto em partida.
+
+## 2026-12-29 — Pulunpa ladrão de colar, como no original (Claude)
+- Pulunpa inimigo de nível 10+ ao lado do Koh e de um familiar: o familiar volta para a bolsa e o Pulunpa toma o colar e luta pelo Koh. Regras, fontes e adaptações em `Documentation/PulunpaTrigger.md`.
+- Ele tem um verde mais escuro nos dois estilos (`MonsterPalettes.PulunpaJack`, `Pulunpa_Lut_jack.png`).
+- **Corrigido:** nos andares 21 e 22 o Pulunpa de nível 16 nunca aparecia (`CreateTowerEnemy` usava sempre a primeira entrada). O sorteio não consome o gerador do andar: as seeds já compartilhadas dão os mesmos andares.
+- Arte HD do salto em aberto: `ArtExperiments/PulunpaHD/CollarJack/README.md`.
+
+## 2026-12-29 — Vozes dos diálogos da versão japonesa mapeadas (Claude, só pesquisa)
+- O disco japonês diz, em cada fala, qual gravação tocar. Lista fala → falante → arquivo em `../extracted_assets/japan_rom/voices.csv`; formato e resumo por arquivo em `Documentation/JapaneseVoices.md`. Nada no jogo.
+- **Chefe do 10º da segunda torre (pedido do dono):** também rouba o colar, mas continua inimigo; segura um colar por vez, até ser derrotado.
+
+## 2026-12-29 — Mais 3 melhorias sonoras: quebra de vasos, corrida de Nyuel e desequipar (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Quebra de vasos de cerâmica na cidade** (`TowerGameController.TownPots.cs`, `TowerGameController.AuraBikePots.cs`, `TowerGameController.Footsteps.cs`): `PlayPotBreakSound` toca estalo/estilhaços de cerâmica espacializados quando um vaso arremessado quebra ou é atropelado pela AuraBike no modo Redesenhado (`_potBreakClip`, liberado em `ReleaseFootstepClips()`).
+  2. **Pulo, pouso e cascos na corrida de Nyuel** (`TowerGameController.Racetrack.cs`, `TickNyuelRace`): toca `RetailSfx.Jump` ao saltar, pouso firme ao aterrissar e ritmo de cascos proporcional à velocidade do Nyuel (respeitando `_footstepsEnabled` e modo Redesenhado).
+  3. **Som de desequipar equipamento** (`TowerGameController.ItemCommands.cs`): ao desequipar (`wearer == 0`), toca `RetailSfx.PutDown` suave (`0,45×`) em complemento ao `RetailSfx.Equip` ao equipar.
+- **Verificação:** Compilação C# offline completa via Roslyn (`542` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / audição ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — Steering do Nyuel na corrida melhorado (Antigravity)
+
+- **O que mudou e por quê:**
+  - `TowerGameController.Racetrack.cs` (`TickNyuelRace`): trocado o limiar digital `|steer| > 0.5f` por eixo analógico contínuo (`deadzone 0,15`, curva suave `pow(..., 1,35)`), permitindo correções finas no analógico/joystick virtual e resposta imediata no teclado.
+  - `NyuelRaceSimulation.cs` (`Pad.Steer` / `Pad.UseImprovedSteering`, `Horse.SteerVelocity`, `TickPiloted`):
+    - Adicionada rampa suave ao iniciar curva (toques curtos fazem ajustes finos sem tranco) com parada instantânea ao soltar ou inverter o lado (sem *overshoot*).
+    - Velocidade máxima de curva aumentada de `0x20` (`~84°/s`) para `0x30` (`~126°/s`) para vencer curvas fechadas em galope sem bater na parede externa.
+    - Câmera de perseguição mais responsiva (`maxLag 0x110`, acompanhamento `delta >> 2`), mantendo a próxima curva em vista.
+    - Compatibilidade preservada para chamadas que não definem `UseImprovedSteering`.
+- **Verificação:** Compilação C# offline completa via Roslyn (`542` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** corrida ao vivo no Editor/controle/toque (marcado `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — Mais 3 melhorias sonoras: eclosão de ovo e navegação de fichas do inventário (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Eclosão de ovo (`HatchWarmedEgg`)** (`TowerGameController.Eggs.cs`, `TowerGameController.Footsteps.cs`): `PlayEggHatchSound` toca estalo duplo de casca + breve brilho alegre (`_eggHatchClip` + `SandSparkle` no Redesenhado, `Summon` no Clássico) quando o ovo nasce (antes silencioso no colar vermelho e na bolsa; `_eggHatchClip` liberado em `ReleaseFootstepClips()`).
+  2. **Alternar para lista de familiares no inventário** (`TowerGameController.Inventory.cs`, `ToggleInventoryFamiliars`): toca `RetailSfx.Cursor` ao entrar na lista de familiares (antes só tocava ao voltar para Itens).
+  3. **Trocar personagem nas fichas do inventário** (`TowerGameController.FamiliarOrders.cs`, `CycleInventoryActor`): toca `RetailSfx.Cursor` quando o slot ativo muda (`next != current`).
+- **Verificação:** Compilação C# offline completa via Roslyn (`542` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / audição ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — Narração com as vozes em japonês (Claude, pedido do dono)
+- Configurações → **Narração** (Ligado/Desligado; ligada por padrão, `ad_settings_narration`). Por enquanto toca a voz japonesa em qualquer idioma. 1.818 falas do remake têm voz (1.466 gravações, 95 min).
+- **Como liga:** toda janela de fala passa por `DrawDialogueText`, que chama `NoteNarration`; `GameLanguage.Text` avisa qual frase em inglês virou o texto da tela (`Narration.cs`). **Fala nova deve passar por `T(en, pt)` e `DrawDialogueText`**; se mudar o texto em inglês de uma fala, ela perde a voz até rodar a ferramenta de novo.
+- A gravação começa com a fala, continua enquanto as falas que ela cobre estão na tela e para quando a janela fecha. Frases curtas do dia a dia ("Obrigado.") só tocam se quem está falando é quem gravou.
+- **Refazer:** `python Tools/build_japanese_narration.py --install` (~2,5 min): áudio em `StreamingAssets/Media/Voice` (59 MB, baixado só quando a fala aparece) e índice em `Resources/Narration/JapaneseVoices.json`.
+- Falas criadas para o remake ou reescritas não têm voz. **O disco americano não tem voz em inglês:** as 79 gravações do final do Beldo (`Q_GUY_M.STR`) são efeitos sonoros (conferido por espectrograma e reconhecimento de voz) e tocam junto com a narração.
+- `Validation/Narration` (`Check.cs`, `audio.py`). Não ouvido em partida nem no navegador.
+
+## 2026-12-29 — Mais 3 melhorias sonoras: banho em casa, cache de bichinhos e colares (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Banho em casa com água morna** (`TowerGameController.HomeBath.cs`, `BeginHomeBath`; `TowerGameController.AmbientSound.cs`, `UpdateAmbientSound`): toca mergulho suave (`WaterStep`, `0,35×`, `pitch 0,74`) ao iniciar o banho e ativa o ambiente `_fountainBed` baixinho (`0,22`) enquanto `_homeBathRank >= 0` no modo Redesenhado.
+  2. **Cache de áudio dos bichinhos da cidade** (`TowerGameController.CatAndBirds.cs`, `PlayCritterSound`; `TowerGameController.AmbientSound.cs`, `ReleaseAmbientSound`): cacheia os clipes de `Sfx/Critters/*` em `_critterClips`, evitando chamadas repetidas a `AssetMode.Load<AudioClip>` (limpo em `ReleaseAmbientSound()`).
+  3. **Som distinto ao colocar/tirar colares** (`TowerGameController.ItemCommands.cs`, `ExecuteItemCommand`): `ItemCommand.EntryRed` e `EntryBlue` agora tocam `RetailSfx.Equip` em vez de `Confirm` genérico.
+- **Verificação:** Compilação C# offline completa via Roslyn (`544` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / audição ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — "Resistiu" ao tentar levantar (Claude, pedido do dono)
+- Monstro que não deixa ser levantado (pesado demais ou que resistiu) mostra "Resistiu" em cima dele, no Redesigned (`ResistTowerLift`); no Clássico continua só a mensagem do log. `Validation/LiftResist`.
+
+## 2026-12-29 — Lote de 5 melhorias visuais (auditoria gráfica) (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Atmosfera e Color Grading próprios por bioma da segunda torre** (`TowerGameController.Atmosphere.cs`): adicionadas zonas `TowerVolcanic` (névoa magma âmbar + leve `flicker = 0.015f`), `TowerCrystal` (névoa azul-safira/ametista) e `TowerDeepForest` (névoa verde-esmeralda úmida), com transição suave de `0,5 s` e zero custo extra de GPU.
+  2. **Luzes dinâmicas nos blocos de Lava e Gelo Safira** (`TowerGameController.LightPools.cs`, `WriteBiomeHazardLightPool`): quando há slot livre nos 8 `LightPools`, o bloco de lava ou gelo safira mais próximo num raio de 2 casas de Koh projeta luz pulsante (alaranjada na lava, azul-ciano no gelo) nas paredes e em Koh.
+  3. **Partículas no deslize do gelo safira** (`TowerGameController.CrystalBiome.cs`, `ApplySapphireIceSlideToPlayer`): dispara `SpawnFx(_fxDust, ...)` na saída e na freada do deslize no modo Redesenhado (`ParticlesEnabled`).
+  4. **Brasas na Ferraria do Barry + limpeza das malhas dos raios de luz** (`TowerGameController.DustMotes.cs`): na `Interior_15_blacksmith`, `_dustMotes` assume tom de brasas alaranjadas subindo; `ReleaseInteriorLightShaftMeshes()` destrói as 3 malhas `Interior light shaft` ao sair do interior (corrigindo retenção de malhas órfãs).
+  5. **Brilho ao aquecer/chocar ovo + poeira no pouso da corrida** (`TowerGameController.Eggs.cs`, `TowerGameController.Racetrack.cs`): `BenefitFlash(_playerActor)` ao aquecer ovo e `SpawnFx(_fxDust, hatchPos)` + `BenefitFlash` ao chocar; poeira nas patas do Nyuel ao pousar de um salto na corrida.
+- **Verificação:** Compilação C# offline completa via Roslyn (`544` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / inspeção visual ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — Mais 4 melhorias visuais (segunda auditoria gráfica) (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Névoa da cidade acompanhando a hora do dia** (`TowerGameController.Atmosphere.cs`, `TownTimeOfDayFog`): interpola cor e densidade da névoa da cidade de manhã azulada (`0.84, 0.90, 0.96`) → meio-dia → entardecer dourado-alaranjado (`0.95, 0.68, 0.44`) em sincronia com `TownTimeOfDay`.
+  2. **Poeira e raios de luz temáticos nos interiores especiais** (`TowerGameController.DustMotes.cs`, `CurrentInteriorDustTheme`): Fortune House (`Interior_17_fortune_house`) em violeta místico, Monster Hut (`Interior_29_monster_hut_8x8` / `2d_monster_hut_9x9`) em azul-celeste suave e Ferraria (`Interior_15_blacksmith`) em âmbar quente com brasas subindo.
+  3. **Feedback visual ao desarmar armadilhas e coletar itens raros** (`TowerGameController.Traps.cs`, `TowerGameController.GroundItems.cs`): `SpawnFx(_fxDust, CellPosition(cell))` ao desarmar armadilha com sucesso; `BenefitFlash(_playerActor)` ao coletar item raro com halo/Colar Azul.
+  4. **Poeira na colisão da AuraBike** (`TowerGameController.AuraBike.cs`, `BumpAuraBike`): dispara `SpawnFx(_fxDust, _auraBike.transform.position)` fora da água em impactos com `_auraBikeBumpStrength > 0.25f`.
+- **Verificação:** Compilação C# offline completa via Roslyn (`544` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / inspeção visual ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — Lote QoL/UI/Memória: depósito em casa, moedas de IA desktop e limpeza de materiais (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Depósito em casa (`TowerGameController.HomeStorage.cs`)**: adicionados sons de navegação (`Cursor`), transferência (`Pickup`/`PutDown`), recusa (`LiftFail` quando cheio ou tentando guardar familiar), atalho de teclado/controle (`_liftAction`) para `SortHomeStorage()` e confirmação sonora ao reordenar.
+  2. **Hover e dica nas moedas de IA no desktop (`TowerGameController.PartyVitalsHud.cs`, `DrawPartyQuickAi`)**: ao passar o mouse sobre a moeda de IA do familiar, desenha um aro dourado suave e exibe tooltip compacto (`Clique: Ficar/Seguir · Botão direito: Comandos`).
+  3. **Limpeza de materiais de runtime (`TowerGameController.DustMotes.cs`, `TowerGameController.FloorMesh.cs`, `TowerGameController.cs`)**: adicionados `ReleaseDustMotesResources()` (`_dustMaterial`, `_shaftMaterial`, `_ownedShaftMeshes`) e `ReleaseWallVisibilityMaterials()` (`_wallVisibilityMaterials`), chamados em `OnDisable()`.
+- **Verificação:** Compilação C# offline completa via Roslyn (`544` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / inspeção ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — Download da web menor, sem perda, e limite de 90 s dos pacotes (Claude)
+- **Arte em streaming (`HdArt`): 336 → 297 MB** no build **Release** (Brotli no nível máximo; `AZURE_WEB_HD_QUALITY=11` em `Tools/repack_webgl_hd_textures.cjs`). O Quick continua no nível 5. A primeira vez leva ~7 min; depois fica em `Validation/WebHdCache` (não apagar) e só refaz as folhas que mudarem.
+- **Folhas embutidas (`BaseGameData/*.bytes`): 88,5 → 73,4 MB** e folhas repetidas de moradores vão uma vez só: pacote `boot_shared` 195 → 177 MB, também na memória do navegador. Feito só na montagem do pacote (`Tools/pack_web_textures.cjs`, `ShareIdenticalSheets` em `WebDeferredResourcePacks.cs`); o projeto continua com gzip. Abrir custa ~2 ms a mais por folha, no worker.
+- Todas as texturas foram abertas e comparadas: nenhum pixel diferente (`Validation/Perf32`).
+- **Corrigido:** cada pacote tinha 90 s para baixar inteiro e falhava em internet abaixo de ~16 Mbps; agora 30 min (`WebDeferredResources.LoadPack`).
+- **Medido e sem o que ganhar:** PNGs soltos de StreamingAssets, gzip por cima dos pacotes (só 6%), métodos por quadro do controlador.
+- Não testado em build completo nem no navegador.
+
+## 2026-12-29 — Mais 3 melhorias visuais: luz/poeira do elevador e nuvens ao entardecer (Antigravity)
+
+- **O que mudou e por quê:**
+  1. **Luz dinâmica do elevador da torre** (`TowerGameController.LightPools.cs`, `WriteElevatorLightPool`): projeta um *light pool* azul-celeste pulsante (`raio 3,2` a até 5 tiles, subindo para `raio 4,2` e maior intensidade durante `_elevatorAscending`) no piso, paredes e personagens.
+  2. **Poeira ao acionar o elevador** (`TowerGameController.Elevator.cs`, `BeginElevatorAscent`): dispara `SpawnFx(_fxDust, _elevatorStart)` no descolamento normal da plataforma (`!fromQuake`, `Reimagined && ParticlesEnabled`).
+  3. **Sombras de nuvens suavizadas ao entardecer** (`TowerGameController.LightPools.cs`): reduz gradualmente `_cloudShadow` de `1,0` para `0,55` no fim de tarde na cidade aberta (desktop).
+- **Verificação:** Compilação C# offline completa via Roslyn (`544` arquivos, `EXIT: 0`, 0 erros/avisos).
+- **Não testado:** Play Mode / inspeção visual ao vivo no Editor e WebGL (marcado `[needs test]` no `HANDOFF.md`).
+
+
+## 2026-12-29 — Acabamento visual: Level Up dourado + light pool do elevador da segunda torre (Antigravity)
+
+- **Brilho dourado e partículas ao subir de nível** (`Assets/AzureDreams/Scripts/TowerGameController.Experience.cs`): ao subir de nível na torre (`level > oldLevel && _area == Area.Tower`), mantém o `ShowLevelUpPopup(view)` existente e adiciona no modo `Reimagined` um flash dourado na unidade (`ActorSpriteDepth.Flash(view, new Color(1f, 0.86f, 0.28f, 1f))`) e partículas mágicas (`SpawnFx(_fxMagic, view.transform.position)` quando `ParticlesEnabled`).
+- **Light pool distinto no elevador da segunda torre** (`Assets/AzureDreams/Scripts/TowerGameController.LightPools.cs`): adicionado `WriteSecondTowerElevatorLightPool` em `UpdateLightPools` com brilho suave violeta-magenta (`new Color(0.86f, 0.42f, 1f)`, raio `3.4f`) ao redor de `_secondTowerElevator` no 2º andar (`HasSecondTowerElevator && AssetMode.IsReimagined`), diferenciando-o visualmente do elevador principal.
+- **Descartado por decisão do dono:** halo no chão para o Maço de Ervas (`HerbBundle`).
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`544` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).

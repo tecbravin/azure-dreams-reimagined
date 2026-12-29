@@ -151,6 +151,36 @@ namespace AzureDreamsReimagined
             DrawHudText(new Rect(rect.x - 14f, rect.y, 14f, rect.height), "›", HudFormLabelStyle, dialogue: true);
 
         /// <summary>HUD-style button (same art as the inventory buttons), dimmed when GUI.enabled is false.</summary>
+        private enum PickerList { None, Save, Load, Monster, Trap, Item, Quest }
+        private PickerList _pressedList;
+        private int _pressedRow;
+
+        // IMGUI button IDs can change between down and up when a preceding HUD
+        // control disappears. Match the logical row, including its entire label.
+        private bool PickerRow(Rect rect, PickerList list, int row, string label = null)
+        {
+            var e = Event.current;
+            if (e.button == 0 && GUI.enabled && rect.Contains(e.mousePosition))
+            {
+                if (e.type == EventType.MouseDown && GUIUtility.hotControl == 0)
+                {
+                    _pressedList = list;
+                    _pressedRow = row;
+                    e.Use();
+                    return false;
+                }
+                if (e.type == EventType.MouseUp && _pressedList != PickerList.None)
+                {
+                    bool accept = _pressedList == list && _pressedRow == row && !ListDragSuppressesClick;
+                    _pressedList = PickerList.None;
+                    _mobileTapConsumedFrame = Time.frameCount;
+                    e.Use();
+                    return accept;
+                }
+            }
+            return label == null ? CrispButton(rect, GUIContent.none, GUIStyle.none) : CrispButton(rect, label);
+        }
+
         private bool HudFormButton(Rect rect, string text, bool selected = false, bool confirmSound = true)
         {
             Color previous = GUI.color;

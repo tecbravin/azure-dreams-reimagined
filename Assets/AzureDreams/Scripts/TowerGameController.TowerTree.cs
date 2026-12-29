@@ -39,6 +39,8 @@ namespace AzureDreamsReimagined
             tree.transform.position = at;
             tree.AddComponent<MeshFilter>().sharedMesh = mesh;
             tree.AddComponent<MeshRenderer>().sharedMaterials = materials;
+            if (!native)
+                BuildCanopyShadows(tree.transform, new() { (Vector3.zero, mesh.GetSubMesh(1).bounds.extents) });
             _generated.Add(tree);
             return tree;
         }

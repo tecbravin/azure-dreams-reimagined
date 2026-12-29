@@ -89,11 +89,11 @@ namespace AzureDreamsReimagined
 
         // Wild attack: one-time species unlock, Tyrant 1/32 (8 MP), Killer 1/64 (16 MP), otherwise 1 MP.
         // A Stealth that strikes is revealed. Returns the damage ratio, MP and sound for this strike.
-        private (int Num, int Den, int Mp, int Sound) PrepareWildStrike(CreatureState creature, bool aware, bool confused)
+        private (int Num, int Den, int Mp, int Sound) PrepareWildStrike(CreatureState creature, bool aware, bool confused, bool basicOnly = false)
         {
             var actor = creature.Actor;
             string name = TowerCombatName(actor);
-            if (!confused && actor.MpRaw > 0)
+            if (!basicOnly && !confused && actor.MpRaw > 0)
             {
                 switch ((MonsterSpecies)actor.Species)
                 {
@@ -128,38 +128,34 @@ namespace AzureDreamsReimagined
         {
             direction = new Vector2Int(Math.Sign(direction.x), Math.Sign(direction.y));
             if (direction == Vector2Int.zero || !HasTowerPassage(from, direction)) return false;
-            if (!QueueSpeciesAbility(caster, view, direction, GolemPunchMp, 0x808, true,
-                () => ResolveGolemPunch(caster, direction))) return false;
-            BeginGolemPresentation(view, from, direction);
-            return true;
-        }
-
-        private void ResolveGolemPunch(ActorRecord caster, Vector2Int direction)
-        {
-            if (!TryActorCell(caster, out var cell)) return;
             bool wild = CreatureIndexOf(caster) >= 0;
-            string name = TowerCombatName(caster);
-            AddSpeciesMessage(T($"{name} fired a rocket punch.", $"{name} disparou um soco à distância."));
-            for (int i = 0; i < GolemPunchRange && HasTowerPassage(cell, direction); i++)
+            ActorRecord victim = null;
+            Vector2Int hitCell = from;
+            for (int i = 0; i < GolemPunchRange && HasTowerPassage(hitCell, direction); i++)
             {
-                cell += direction;
-                if (!TryActorAt(cell, caster, out var victim)) continue;
-                if ((CreatureIndexOf(victim) < 0) == wild && !IsSubmerged(victim) && !(wild && IsSacredTile(cell)))
-                {
-                    PlayRetailSound((RetailSfx)0x80B, at: CellPosition(cell));
-                    // golem/advance_multi_stage_actor_effect.c: normal physical attack resolution.
-                    // The thrown fist counts as weapon power 8 (AD_Maths 2.21), 4 more than Golem's ordinary punch.
-                    int damage = WithItemCombatEffects(caster, caster.CurrentAttack + 4,
-                        victim, cell - direction, cell);
-                    int enemy = CreatureIndexOf(victim);
-                    if (enemy >= 0) QueueCreatureDamage(caster, enemy, damage);
-                    else if (victim == _playerActor) _pendingPlayerDamage += damage;
-                    else if (victim == _familiarActor) _pendingFamiliarDamage += damage;
-                    else if (victim == _blueCollarAlly?.Actor) _pendingBlueCollarDamage += damage;
-                    RecordTowerHit(caster, victim, damage, needsActiveFamiliar: victim == _familiarActor);
-                }
+                hitCell += direction;
+                if (!TryActorAt(hitCell, caster, out var candidate)) continue;
+                if ((CreatureIndexOf(candidate) < 0) == wild && !IsSubmerged(candidate) && !(wild && IsSacredTile(hitCell)))
+                    victim = candidate;
                 break;
             }
+            if (!QueueSpeciesAbility(caster, view, direction, GolemPunchMp, 0x808, true, () =>
+                {
+                    if (victim != null && !IsSubmerged(victim))
+                        PlayRetailSound((RetailSfx)0x80B, at: CellPosition(hitCell));
+                })) return false;
+            string name = TowerCombatName(caster);
+            AddSpeciesMessage(T($"{name} fired a rocket punch.", $"{name} disparou um soco à distância."));
+            if (victim != null)
+            {
+                // golem/advance_multi_stage_actor_effect.c: normal physical attack resolution.
+                // The thrown fist counts as weapon power 8 (AD_Maths 2.21), 4 more than Golem's ordinary punch.
+                int damage = WithItemCombatEffects(caster, caster.CurrentAttack + 4,
+                    victim, hitCell - direction, hitCell);
+                QueueAbilityDamage(caster, victim, damage, UnitElement(caster));
+            }
+            BeginGolemPresentation(view, from, direction);
+            return true;
         }
     }
 }

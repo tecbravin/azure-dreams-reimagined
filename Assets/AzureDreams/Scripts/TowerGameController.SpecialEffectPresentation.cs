@@ -14,6 +14,7 @@ namespace AzureDreamsReimagined
 
         private void PresentSpecialEffects(float progress)
         {
+            SampleCollarJack(progress);
             for (int i = 0; i < _flameRushes.Count; i++) _flameRushes[i].Sample(this, progress);
             for (int i = 0; i < _golemPresentations.Count; i++)
                 if (_golemPresentations[i]) _golemPresentations[i].Sample(progress);
@@ -32,6 +33,7 @@ namespace AzureDreamsReimagined
             if (cancel)
                 for (int i = 0; i < _flameRushes.Count; i++) _flameRushes[i].Cancel();
             _flameRushes.Clear();
+            ClearCollarJackPresentations();
             _garudaPresentations.Clear();
             _abductionReservedCells.Clear();
             for (int i = 0; i < _killerPresentations.Count; i++)

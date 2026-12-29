@@ -24,6 +24,26 @@ namespace AzureDreamsReimagined
         private bool _levelUpMusicActive;
         private string _playingMusicCue;
         private bool _playingMusicLoop = true;
+        private float _musicDuck = 1f;
+        private float _musicDuckUntil;
+        private bool _musicFadingOut;
+
+        private void TriggerMusicDuck(float seconds = 1.25f) =>
+            _musicDuckUntil = Mathf.Max(_musicDuckUntil, Time.unscaledTime + seconds);
+
+        private bool ShouldDuckAreaMusic =>
+            Time.unscaledTime < _musicDuckUntil || IsDialogueWindowActive || _beldoAwaiting || _tutorialDialogue > 0;
+
+        private void UpdateMusicDucking()
+        {
+            if (_musicFadingOut || _playingMusicCue == null) return;
+            float target = ShouldDuckAreaMusic ? 0.70f : 1f;
+            float speed = target < _musicDuck ? 2.4f : 0.7f;
+            float next = Mathf.MoveTowards(_musicDuck, target, Time.unscaledDeltaTime * speed);
+            if (Mathf.Approximately(next, _musicDuck)) return;
+            _musicDuck = next;
+            ApplyAreaMusicVolume(DefaultMusicVolume * _bgmVolume);
+        }
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern void AzureBgmPlay(string url, float volume, int loop);
@@ -72,10 +92,11 @@ namespace AzureDreamsReimagined
             StopLevelUpMusic(resumeBackground: false);
             _playingMusicCue = cue;
             _playingMusicLoop = loop;
+            _musicFadingOut = false;
             string file = MusicFileName(cue);
             string url = StreamedMediaUrl(file);
 #if UNITY_WEBGL && !UNITY_EDITOR
-            AzureBgmPlay(url, DefaultMusicVolume * _bgmVolume, loop ? 1 : 0);
+            AzureBgmPlay(url, DefaultMusicVolume * _bgmVolume * _musicDuck, loop ? 1 : 0);
 #else
             CancelMusicLoad();
             FadeOutOldMusic();
@@ -209,17 +230,19 @@ namespace AzureDreamsReimagined
 
         private void ApplyAreaMusicVolume(float volume)
         {
+            float effective = volume * _musicDuck;
 #if UNITY_WEBGL && !UNITY_EDITOR
-            AzureBgmSetVolume(volume);
+            AzureBgmSetVolume(effective);
 #else
-            _areaMusicVolume = volume;
-            if (_backgroundMusic) _backgroundMusic.volume = volume * _areaMusicGain;
+            _areaMusicVolume = effective;
+            if (_backgroundMusic) _backgroundMusic.volume = effective * _areaMusicGain;
 #endif
         }
 
         /// <summary>Scripted fade before a cue change. The next PlayAreaMusic restores the volume.</summary>
         private System.Collections.IEnumerator FadeOutAreaMusic(float seconds)
         {
+            _musicFadingOut = true;
             float volume = DefaultMusicVolume * _bgmVolume;
             for (float elapsed = 0f; elapsed < seconds; elapsed += Time.unscaledDeltaTime)
             {
@@ -227,6 +250,7 @@ namespace AzureDreamsReimagined
                 yield return null;
             }
             ApplyAreaMusicVolume(0f);
+            _musicFadingOut = false;
         }
 
         private void ReleaseAreaMusic()

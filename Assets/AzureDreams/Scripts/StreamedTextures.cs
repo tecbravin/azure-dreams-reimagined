@@ -327,7 +327,7 @@ namespace AzureDreamsReimagined
         private static string _backgroundPending;
         // One admitted local load at a time. Copying TextAsset.bytes gets its own frame,
         // just like copying a completed HTTP handler, and never shares a frame with upload.
-        private static ResourceRequest _localRequest;
+        private static AsyncOperation _localRequest;
         private static string _localPath;
         private static bool _localBackground;
         private static int _localStartedFrame = -1, _localCopiedFrame = -1;
@@ -427,6 +427,9 @@ namespace AzureDreamsReimagined
 
         private static bool MovementActive => _moving && Time.unscaledTime - _focusUpdated < 2f;
 
+        // Someone the player can see (or is about to) is still waiting for the redesigned art.
+        private static bool ActorArtUrgent => StreamedArtWait.Pending(_focus, _hasFocus ? 24f : 1000f);
+
         private static bool ShouldDeferSpeculation =>
             MovementActive && IsSlowStreamingFrame(Time.unscaledDeltaTime, Application.targetFrameRate);
         private static int _generation;
@@ -442,7 +445,7 @@ namespace AzureDreamsReimagined
         public static event Action<string> Ready;
 
         // Paths whose consumers re-read their art through AssetMode.ArtChanged once a blob has arrived (async mode only).
-        private const string ResidentPrefix = "Town/Residents/";
+        private const string ResidentPrefix = "Town/Residents/", MonsterPrefix = "Monsters/HD/";
         private static readonly string[] ArtRefreshPrefixes =
             { ResidentPrefix, "Town/Minigames/", "Town/AuraBike/", "Town/Restaurant/", "Town/InteriorProps/" };
         public static bool IsArtRefreshPath(string path)
@@ -491,8 +494,11 @@ namespace AzureDreamsReimagined
         public static bool Async => MobileProfile.Active || Application.platform == RuntimePlatform.WebGLPlayer ||
                                      PlayerPrefs.GetInt("ad_stream_async", 0) == 1;
 
-        private static long Budget => MobileProfile.Active ? 256L << 20 :
-            Application.platform == RuntimePlatform.WebGLPlayer ? 320L << 20 : 3072L << 20;
+        // In the tower the browser keeps less of the town's art: it stayed in memory for the whole climb. Whatever is on
+        // screen is owned and never evicted. Computers with the installed game keep everything (no reload on return).
+        internal static bool InTower { get; set; }
+        private static long Budget => MobileProfile.Active ? (InTower ? 160L : 256L) << 20 :
+            Application.platform == RuntimePlatform.WebGLPlayer ? (InTower ? 160L : 320L) << 20 : 3072L << 20;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetState()
@@ -620,6 +626,9 @@ namespace AzureDreamsReimagined
             bool located = Locations.TryGetValue(key, out var bounds);
             float rank = StreamingRank(wanted, _hasFocus, located, bounds.SqrDistance(_focus));
             if (PriorityRoomKeys.Contains(key)) rank -= wanted ? 100000000f : 10000000f;
+            // People and monsters are noticed before furniture and walls: first inside a room, and at half the distance outside.
+            if (wanted && (key.StartsWith(ResidentPrefix, StringComparison.Ordinal) || key.StartsWith(MonsterPrefix, StringComparison.Ordinal)))
+                rank = _hasFocus ? rank * .25f : rank - 150000000f;
             return rank;
         }
 
@@ -1264,7 +1273,7 @@ namespace AzureDreamsReimagined
             }
             if (_localPath == null && _localStartedFrame != Time.frameCount && _backgroundPending != null &&
                 !ShouldDeferSpeculation && Pending.Count == 0 && Decoding.Count == 0 && Inflight.Count == 0 &&
-                BaseGameBlobKeys.Contains(_backgroundPending) && CanReserveWork(_backgroundPending))
+                BaseGameBlobKeys.Contains(_backgroundPending) && EmbeddedReady && CanReserveWork(_backgroundPending))
             {
                 string key = _backgroundPending;
                 _backgroundPending = null;
@@ -1333,7 +1342,7 @@ namespace AzureDreamsReimagined
             {
                 string key = Pending[i];
                 bool local = BaseGameBlobKeys.Contains(key);
-                if (localOnly && !local || remoteOnly && local) continue;
+                if (localOnly && !local || remoteOnly && local || local && !EmbeddedReady) continue;
                 if (!CanReserveWork(key)) continue;
                 float rank = RequestRank(key);
                 if (rank >= best) continue;
@@ -1342,19 +1351,29 @@ namespace AzureDreamsReimagined
             return selected;
         }
 
+        // On the web the embedded art travels in the boot_shared pack. A request made before the pack arrives (the prologue
+        // is asked for as soon as New game is pressed) waits for it: looking right away would count as a failed download.
+        private static bool EmbeddedReady => WebDeferredResources.Ready(WebDeferredResources.Shared);
+
         private static byte[] ReadBaseGameBlob(string key)
         {
             if (!BaseGameBlobKeys.Contains(key)) return null;
-            var asset = Resources.Load<TextAsset>("BaseGameData/" + key);
+            string resourcePath = "BaseGameData/" + key;
+            var asset = WebDeferredResources.Load<TextAsset>(resourcePath) ?? Resources.Load<TextAsset>(resourcePath);
             if (!asset) return null;
             byte[] bytes = asset.bytes;
             Resources.UnloadAsset(asset);
             return bytes;
         }
 
+        private static UnityEngine.Object LocalRequestAsset(AsyncOperation operation) =>
+            operation is ResourceRequest resource ? resource.asset :
+            operation is AssetBundleRequest bundle ? bundle.asset : null;
+
         private static void RetiredLocalCompleted(AsyncOperation operation)
         {
-            if (operation is ResourceRequest request && request.asset) Resources.UnloadAsset(request.asset);
+            var asset = LocalRequestAsset(operation);
+            if (asset) Resources.UnloadAsset(asset);
         }
 
         private static void RetireLocalRequest()
@@ -1372,7 +1391,7 @@ namespace AzureDreamsReimagined
             if (_localPath == null || _localRequest == null || !_localRequest.isDone ||
                 _localStartedFrame == Time.frameCount) return false;
             string path = _localPath;
-            var asset = _localRequest.asset as TextAsset;
+            var asset = LocalRequestAsset(_localRequest) as TextAsset;
             bool wanted = Wanted.ContainsKey(path), background = _localBackground;
             _localRequest = null; _localPath = null; _localBackground = false;
             _localCopiedFrame = _imageWorkFrame = Time.frameCount;
@@ -1402,7 +1421,7 @@ namespace AzureDreamsReimagined
 
         private static void StartDownload(string key, bool background = false)
         {
-            if (BaseGameBlobKeys.Contains(key) && (_localPath != null || _localStartedFrame == Time.frameCount))
+            if (BaseGameBlobKeys.Contains(key) && (!EmbeddedReady || _localPath != null || _localStartedFrame == Time.frameCount))
             {
                 if (!background && !Pending.Contains(key)) Pending.Add(key);
                 else if (background) _backgroundPending = key;
@@ -1416,7 +1435,11 @@ namespace AzureDreamsReimagined
             if (BaseGameBlobKeys.Contains(key))
             {
                 using (LocalLoadMarker.Auto())
-                    _localRequest = Resources.LoadAsync<TextAsset>("BaseGameData/" + key);
+                {
+                    string resourcePath = "BaseGameData/" + key;
+                    _localRequest = WebDeferredResources.LoadAsync<TextAsset>(resourcePath) ??
+                        (AsyncOperation)Resources.LoadAsync<TextAsset>(resourcePath);
+                }
                 _localRequest.priority = !background && LoadingWorkBudget.Covered ? 0 : -1;
                 _localPath = key; _localBackground = background;
                 _localStartedFrame = _imageWorkFrame = Time.frameCount;
@@ -1449,7 +1472,7 @@ namespace AzureDreamsReimagined
             bool covered = LoadingWorkBudget.Covered;
             if (covered && LoadingWorkBudget.RemainingMilliseconds < .5d) return;
             if (!covered && Time.unscaledTime < _nextUploadAt) return;
-            if (!covered && MovementActive && IsSlowStreamingFrame(Time.unscaledDeltaTime, Application.targetFrameRate))
+            if (!covered && MovementActive && IsSlowStreamingFrame(Time.unscaledDeltaTime, Application.targetFrameRate) && !ActorArtUrgent)
             {
                 if (_uploadDeferredAt < 0f) _uploadDeferredAt = Time.unscaledTime;
                 if (Time.unscaledTime - _uploadDeferredAt < .5f) return;
@@ -1479,7 +1502,7 @@ namespace AzureDreamsReimagined
                     DecodeFailed(finished, "HD texture worker failed or timed out");
                 }
                 if (_softJobPath != finished) FinishDecode(finished, texture);
-                _nextUploadAt = Time.unscaledTime + (covered ? 0f : MovementActive ? .2f : .016f);
+                _nextUploadAt = Time.unscaledTime + (covered ? 0f : MovementActive && !ActorArtUrgent ? .2f : .016f);
                 return;
             }
 #endif
@@ -1499,7 +1522,7 @@ namespace AzureDreamsReimagined
 #else
             var decoded = DecodeTexture(path, blob, isRaw: false, sliced: true);
             if (_softJobPath != path) FinishDecode(path, decoded);
-            _nextUploadAt = Time.unscaledTime + (covered ? 0f : MovementActive ? .2f : .016f);
+            _nextUploadAt = Time.unscaledTime + (covered ? 0f : MovementActive && !ActorArtUrgent ? .2f : .016f);
 #endif
         }
 

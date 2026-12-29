@@ -14,7 +14,9 @@ namespace AzureDreamsReimagined
         {
             public readonly Rect Floor;
             public readonly Rect[] Furniture;
-            public InteriorSolids(Rect floor, Rect[] furniture) { Floor = floor; Furniture = furniture; }
+            public readonly Rect[] BedDecks;
+            public InteriorSolids(Rect floor, Rect[] furniture, Rect[] bedDecks = null)
+            { Floor = floor; Furniture = furniture; BedDecks = bedDecks; }
         }
 
         // Same captured layout: generic buildings, Nico's, the aunt's and Silver's house.
@@ -152,20 +154,24 @@ namespace AzureDreamsReimagined
                 // Captured geometry.json: beds (surface27), planter19 and stools26.
                 // Do not include the empty tiles beside/at the foot of the beds.
                 Rect.MinMaxRect(10f, 10f, 11f, 11f),
-                Rect.MinMaxRect(9f, 13f, 11f, 16f),
                 Rect.MinMaxRect(11.125f, 12.125f, 11.875f, 12.875f),
+            }, bedDecks: new[]
+            {
+                Rect.MinMaxRect(9f, 13f, 11f, 16f),
                 Rect.MinMaxRect(16f, 12f, 18f, 15f),
             }),
             ["Interior_10_hospital_2"] = new(Rect.MinMaxRect(9f, 9f, 30f, 20f), new[]
             {
-                // Eight bed decks are separate components of captured surface24.
-                // Central table surface33 is x18..21/z12..14; its chair is separate.
+                // Central table surface33 and its chair.
+                Rect.MinMaxRect(18f, 12f, 21f, 14f),
+                Rect.MinMaxRect(19f, 11f, 20f, 12f),
+            }, bedDecks: new[]
+            {
+                // Eight separate decks on captured surface24.
                 Rect.MinMaxRect(9f, 11f, 11f, 14f),
                 Rect.MinMaxRect(9f, 15f, 11f, 18f),
                 Rect.MinMaxRect(13f, 12f, 15f, 14f),
                 Rect.MinMaxRect(13f, 15f, 15f, 17f),
-                Rect.MinMaxRect(18f, 12f, 21f, 14f),
-                Rect.MinMaxRect(19f, 11f, 20f, 12f),
                 Rect.MinMaxRect(24f, 12f, 26f, 14f),
                 Rect.MinMaxRect(24f, 15f, 26f, 17f),
                 Rect.MinMaxRect(28f, 11f, 30f, 14f),
@@ -173,7 +179,6 @@ namespace AzureDreamsReimagined
             }),
             ["Interior_18_cherrl_house"] = new(Rect.MinMaxRect(9f, 9f, 21f, 18.5f), new[]
             {
-                Rect.MinMaxRect(9.5f, 12f, 11f, 15.5f),
                 // Interior_18 geometry.json: tabletop surfaces33/34, cabinet24/25;
                 // planter bases38/39. Keep the blocked footprint on the actual mesh.
                 Rect.MinMaxRect(14f, 11f, 16f, 12f),
@@ -181,6 +186,11 @@ namespace AzureDreamsReimagined
                 Rect.MinMaxRect(18.140608f, 13.140608f, 18.859392f, 13.859392f),
                 Rect.MinMaxRect(9.140608f, 16.140608f, 9.859392f, 16.859392f),
                 Rect.MinMaxRect(12f, 17f, 13.5f, 18.5f),
+            }, bedDecks: new[]
+            {
+                // Mattress (surface 30) and lower bedside cabinet (24) share a .5 top.
+                Rect.MinMaxRect(9f, 13f, 11f, 15f),
+                Rect.MinMaxRect(10f, 12f, 11f, 13f),
             }),
             ["Interior_20_bar"] = new(Rect.MinMaxRect(9f, 9f, 26f, 20f), new[]
             {
@@ -198,7 +208,8 @@ namespace AzureDreamsReimagined
             }),
             ["Interior_0c_alley"] = new(Rect.MinMaxRect(9f, 9f, 31f, 22f), new[]
             {
-                Rect.MinMaxRect(11f, 13f, 12.5f, 19f),
+                Rect.MinMaxRect(11f, 14f, 12f, 18f),
+                Rect.MinMaxRect(12f, 13f, 12.5f, 19f),
                 Rect.MinMaxRect(28f, 15f, 30.5f, 17.5f),
             }),
             ["Interior_19_generic_building"] = new(Rect.MinMaxRect(9f, 9f, 22f, 17f), FamilyHouseFurniture),
@@ -235,6 +246,23 @@ namespace AzureDreamsReimagined
 
         private void AddInteriorColliders(TownInteriorScene room)
         {
+            AddRoomSolids(room);
+            if (!room || room.PlanterTiles.Count == 0) return;
+            // Replace overlapping authored walls with the solid pot body only.
+            _townBuildings.RemoveAll(piece => room.IsPlanterPiece(room.MapLayoutFootprint(piece)));
+            _townBuildingIndexDirty = true;
+            foreach (var tile in room.PlanterTiles)
+            {
+                var center = room.MapLayoutFootprint(tile).center;
+                _townPlanters.Add(new Rect(center.x - .375f, center.y - .375f, .75f, .75f));
+            }
+        }
+
+        private Rect[] _townBedDecks;
+        private const float BedDeckHeight = .5f;
+
+        private void AddRoomSolids(TownInteriorScene room)
+        {
             if (room && InteriorExtraSolids.TryGetValue(room.interiorId, out var extra)) AddTownBuildings(extra);
             if (!room || !InteriorColliderRooms.TryGetValue(room.interiorId, out var solids)) return;
             const float depth = 6f;
@@ -244,10 +272,15 @@ namespace AzureDreamsReimagined
             AddTownBuilding(Rect.MinMaxRect(floor.xMin - depth, floor.yMin, floor.xMin, floor.yMax));
             AddTownBuilding(Rect.MinMaxRect(floor.xMax, floor.yMin, floor.xMax + depth, floor.yMax));
             AddTownBuildings(solids.Furniture);
+            _townBedDecks = solids.BedDecks;
+            if (_townBedDecks != null)
+            {
+                AddTownBuildings(_townBedDecks);
+                foreach (var deck in _townBedDecks) _townLowColliders[deck] = BedDeckHeight;
+            }
             // The bar counter is waist high: Koh can jump over it (the other bar solids stay full height).
             if (room.interiorId == BarRoom) _townLowColliders[BarCounterCollider] = 1f;
-            // Clinic beds (deck .5) and the doctor's desk (.75) are low: Koh can hop onto them instead of
-            // meeting an invisible wall above the furniture. Walking into them still stops him.
+            // Sample the remaining clinic furniture separately from the beds.
             if (room.interiorId is "Interior_0f_hospital" or "Interior_10_hospital_2")
                 foreach (var piece in solids.Furniture)
                 {

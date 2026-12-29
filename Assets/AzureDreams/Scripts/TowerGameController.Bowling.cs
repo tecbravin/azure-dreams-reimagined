@@ -453,6 +453,7 @@ namespace AzureDreamsReimagined
         private void KnockBowlingPin(BowlingPin pin, Vector2 velocity)
         {
             if (_bowlingKnocked++ == 0) PlayRetailSound(RetailSfx.Hit);
+            else PlayBowlingPinClatter(pin.View ? pin.View.transform.position : (Vector3?)null);
             pin.Down = true;
             pin.Velocity = velocity;
             pin.SpriteView?.Play("hit");

@@ -22,6 +22,7 @@ namespace AzureDreamsReimagined
         private Vector3 _elevatorStart, _elevatorRiderStart;
         private float _elevatorElapsed;
         private bool _elevatorAscending;
+        private AudioClip _elevatorSound;
         private readonly System.Collections.Generic.List<string> _ascentArt = new();
         private int _nextAscentArt;
         private double _ascentArtDeadline;
@@ -63,9 +64,11 @@ namespace AzureDreamsReimagined
 
         private Vector3 TowerQuakeShake()
         {
+            float scale = CameraShakeScale;
+            if (scale <= 0f) return Vector3.zero;
             float elapsed = _quakeAscending ? _elevatorElapsed : (Time.time - _towerShakeStartedAt) * TowerAnimationSpeed;
             if (elapsed >= ElevatorAscentDuration) return ImpactShake();
-            float amplitude = (_quakeAscending ? 0.24f : 0.12f) * (1f - elapsed / ElevatorAscentDuration);
+            float amplitude = (_quakeAscending ? 0.24f : 0.12f) * (1f - elapsed / ElevatorAscentDuration) * scale;
             return _gameCamera.transform.right * (Mathf.Sin(elapsed * 83f) * amplitude) +
                 _gameCamera.transform.up * (Mathf.Sin(elapsed * 111f) * amplitude * 0.55f) + ImpactShake();
         }
@@ -130,6 +133,10 @@ namespace AzureDreamsReimagined
             RefreshElevatorSides(_secondTowerElevator);
             AnimateTowerElevator();
             AnimateSecondTowerElevator();
+            // Nothing draws the 8 MB fallback any more.
+            if (!_elevatorSheet) yield break;
+            WebDeferredResources.Unload(_elevatorSheet);
+            _elevatorSheet = null;
         }
 
         private void BuildElevatorSprites(Texture2D sheet)
@@ -189,14 +196,18 @@ namespace AzureDreamsReimagined
             if (_elevatorPlatform) _elevatorStart = _elevatorPlatform.position;
             _playerLocomotion?.Present(Vector3.zero, 0f, false);
             Animate(_playerAnimation, false);
+            UnloadPreviousFloorsAssets(_floor + 1);
             if (fromQuake) return;
+            if (AssetMode.IsReimagined && ParticlesEnabled && _elevatorPlatform)
+                SpawnFx(_fxDust, _elevatorStart);
             // Native slot order: the two familiars start on opposite sides of Koh.
             AddElevatorFamiliar(_familiar, 0, _familiarActor);
             AddElevatorFamiliar(_blueCollarAlly?.View, 1, _blueCollarAlly?.Actor);
             PresentElevatorFamiliars(0f);
             if (_elevatorFamiliars.Count > 0) PlayRetailSound(RetailSfx.ReturnMagic);
-            var sound = AssetMode.Load<AudioClip>("Tower/ElevatorAscent");
-            if (!sound) return;
+            // Kept in a field: a one-shot does not hold its clip, and the unload above would cut it.
+            if (!_elevatorSound) _elevatorSound = AssetMode.Load<AudioClip>("Tower/ElevatorAscent");
+            if (!_elevatorSound) return;
             if (!_elevatorAudio)
             {
                 _elevatorAudio = gameObject.AddComponent<AudioSource>();
@@ -204,7 +215,7 @@ namespace AzureDreamsReimagined
                 _elevatorAudio.spatialBlend = 0f;
                 _elevatorAudio.volume = _sfxVolume;
             }
-            _elevatorAudio.PlayOneShot(sound, 0.65f);
+            _elevatorAudio.PlayOneShot(_elevatorSound, 0.65f);
         }
 
         private void TickElevatorAscent(float deltaTime)

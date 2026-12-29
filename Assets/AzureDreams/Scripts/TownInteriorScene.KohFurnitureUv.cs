@@ -88,6 +88,9 @@ namespace AzureDreamsReimagined
                 if (!_kohFurnitureSurfaces[i] || !_runtimeMaterials[i]) continue;
                 var material = _runtimeMaterials[i];
                 material.shader = _interiorObjectHdShader;
+                // Only the two continuous tabletops use the carved perimeter.
+                material.SetFloat("_ChairWood", interiorId == "Interior_02_koh_house_2" && i == 32 ? 2.5f :
+                    interiorId == "Interior_03_koh_house_3" && i == 49 ? 1.5f : 0f);
                 if (material.HasProperty("_MainTex"))
                 {
                     material.SetTexture("_MainTex", texture);

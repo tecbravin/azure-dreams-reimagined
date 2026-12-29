@@ -11,9 +11,9 @@ float _AzureLightCount;
 float3 AzureLightPools(float3 world)
 {
     float3 light = 0;
-    [unroll] for (int i = 0; i < 8; i++)
+    int count = min((int)_AzureLightCount, 8);
+    [loop] for (int i = 0; i < count; i++) // only the lights that exist, usually none in the open town
     {
-        if (i >= (int)_AzureLightCount) break;
         float3 d = world - _AzureLightPos[i].xyz;
         float radius = max(_AzureLightPos[i].w, 0.01);
         float falloff = saturate(1.0 - dot(d, d) / (radius * radius));

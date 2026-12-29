@@ -132,7 +132,7 @@ namespace AzureDreamsReimagined
                 string label = index < 0 ? T("Automatic progress", "Progresso automático") :
                     T($"Slot {index + 1}", $"Espaço {index + 1}");
                 DrawSaveSlotCard(rect, label, data, selection == index);
-                if ((!loading || data != null) && CrispButton(rect, GUIContent.none, GUIStyle.none)) clicked = index;
+                if ((!loading || data != null) && PickerRow(rect, loading ? PickerList.Load : PickerList.Save, index)) clicked = index;
             }
             _saveListScroll.y = EndHudForm(out _, SaveSlotPitch);
 

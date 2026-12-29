@@ -70,7 +70,8 @@ namespace AzureDreamsReimagined
             _sleeping.flipX = _standing.flipX;
             float elapsed = Time.unscaledTime - _collapsedAt;
             float fall = Mathf.SmoothStep(0f, 1f, elapsed / 0.16f);
-            var camera = Camera.main;
+            var camera = Rendering.ActorVisualBudget.Camera;
+            if (!camera) camera = Camera.main;
             var orientation = camera ? Rendering.CameraFacingSprite.Billboard(camera) : _standing.transform.rotation;
             _sleeping.transform.SetPositionAndRotation(
                 Vector3.Lerp(_standing.transform.position, transform.position + Vector3.down * 0.37f, fall),

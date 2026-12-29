@@ -74,6 +74,16 @@ namespace AzureDreamsReimagined
             0xC8404C, 0x962232, 0x641422, 0x3C0A14, 0x20060C, 0x8C8C98, 0x62626E, 0x2E2E36
         };
 
+        /// <summary>The darker green of the Pulunpa that jacks collars (original: CLUT row 1 of its bank, level 10 and up).
+        /// The common poses use indices 1-15 and the leap 16-31, so the row is listed twice.</summary>
+        internal static readonly int[] PulunpaJack =
+        {
+            0, 0xE7E7EF, 0xCECECE, 0x948C8C, 0x524A4A, 0x312929, 0xCEFFCE, 0x8CFFB5,
+            0x52E794, 0x39CE7B, 0x31A563, 0x217B4A, 0x185242, 0x103921, 0xF71021, 0x081008,
+            0, 0xE7E7EF, 0xCECECE, 0x948C8C, 0x524A4A, 0x312929, 0xCEFFCE, 0x8CFFB5,
+            0x52E794, 0x39CE7B, 0x31A563, 0x217B4A, 0x185242, 0x103921, 0xF71021, 0x081008
+        };
+
         /// <summary>Boss Mandara in the blue of the Oleem Fruit; gold trim and staff stay (Redesigned: Tools/build_mandara_oleem_palette.py).</summary>
         internal static readonly int[] MandaraOleem =
         {
@@ -118,7 +128,9 @@ namespace AzureDreamsReimagined
                 var colors = entry.Colors(variants[row]);
                 for (int index = 0; index < 64; index++)
                 {
-                    int color = colors != null && index < colors.Length ? colors[index] : -1;
+                    // Pulunpa's leap is drawn with 16-31; a genus or the boss keeps its usual colours (same ramp as 0-15).
+                    int from = species == 21 && row > 0 && index is > 15 and < 32 ? index - 16 : index;
+                    int color = colors != null && from < colors.Length ? colors[from] : -1;
                     if (color < 0 && entry.enemy != null && index < entry.enemy.Length) color = entry.enemy[index];
                     pixels[row * 64 + index] = color >= 0 ? PalettePixel(color, 255) : new Color32(0, 0, 0, 0);
                 }

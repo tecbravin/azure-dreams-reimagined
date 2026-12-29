@@ -21,7 +21,7 @@ for a in layout['actions']:
  for d in a['directions']:
   assert len(d['frames'])==len(d['ticks']) and all(t>0 for t in d['ticks'])
   assert all(0<=f<75 for f in d['frames']);entries+=len(d['frames'])
-for name,offset in [('idle',0),('walk',5),('magic',45),('sleep',10)]:
+for name,offset in [('idle',5),('walk',0),('magic',45),('sleep',10)]:
  for d,seq in enumerate(source['actions'][name]):assert [e['ticks']for e in seq]==[e['ticks']for e in native['animations'][offset+d]if e.get('frame')is not None]
 mask=np.asarray(Image.open(O/'Ifrit_VariantMask.png'));assert np.array_equal(mask[:,:,3],np.asarray(atlas)[:,:,3])
 assert np.all(np.count_nonzero(mask[:,:,:3],axis=2)<=1)

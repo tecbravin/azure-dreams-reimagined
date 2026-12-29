@@ -17,19 +17,25 @@ namespace AzureDreamsReimagined
             cue.Shape = null;
         }
 
+        private bool EnsureSpellMaterial()
+        {
+            if (!_spellShapeMaterial)
+            {
+                var shader = AssetMode.Load<Shader>("Shaders/DustMote");
+                if (!shader || !shader.isSupported) return false;
+                _spellShapeMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
+                _spellShapeMaterial.SetFloat("_Boost", 1.65f);
+            }
+            return true;
+        }
+
         private bool PresentSpellShape(SpellCue cue, Vector3 position, float travel, float phase, float charge)
         {
             if (cue.Mix || cue.FallingDrop || cue.Family is not (0 or 2 or 3 or 4 or >= 6 and <= 14))
                 return false;
             if (cue.Shape == null)
             {
-                if (!_spellShapeMaterial)
-                {
-                    var shader = AssetMode.Load<Shader>("Shaders/DustMote");
-                    if (!shader || !shader.isSupported) return false;
-                    _spellShapeMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
-                    _spellShapeMaterial.SetFloat("_Boost", 1.65f);
-                }
+                if (!EnsureSpellMaterial()) return false;
                 foreach (var slot in _spellShapes)
                     if (!slot.View) { cue.Shape = slot; break; }
                 if (cue.Shape == null) _spellShapes.Add(cue.Shape = new SpellShape());
@@ -58,7 +64,6 @@ namespace AzureDreamsReimagined
                 cue.HitShown = true;
                 if (AssetMode.IsReimagined && ParticlesEnabled && Application.isPlaying)
                 {
-                    StartCoroutine(SpellLightFlash(cue.To + Vector3.up * .5f, cue.Color, 3f));
                     if (cue.Family is 0 or 2 or 3 or 14) ShakeCamera(.06f, .22f);
                 }
             }
@@ -68,7 +73,7 @@ namespace AzureDreamsReimagined
         // One additive batch per concurrent cast. Reuse geometry across turns.
         // Motion references: dungeon/effect spawn_ring_sparks.c, update_expanding_spiral_motion.c
         // and update_triple_flash_effect.c. Shapes and family assignments are adaptations.
-        private sealed class SpellShape
+        private sealed partial class SpellShape
         {
             public GameObject View;
             public readonly Mesh Geometry = new() { name = "Spell light geometry" };
@@ -130,6 +135,11 @@ namespace AzureDreamsReimagined
                 opacity = landed ? SmoothStep(0,1,(1-h)*3) : .3f+.7f*charge;
                 if (!landed) Missile(cue.Family, axis, t, charge);
                 else Impact(cue.Family, cue.Variant, axis, h);
+                Upload();
+            }
+
+            private void Upload()
+            {
                 Geometry.Clear();
                 Geometry.SetVertices(vertices);
                 Geometry.SetColors(colors);

@@ -35,6 +35,10 @@ namespace AzureDreamsReimagined
         private static readonly string[] HdActionNames = { "idle", "walk", "attack", "magic", "sleep", "hit", "defeated" };
         private static readonly int UBoatPropellerTimeId = Shader.PropertyToID("_UBoatPropellerTime");
         private static readonly int UBoatPropellerId = Shader.PropertyToID("_UBoatPropeller");
+        private static readonly int MetalbeeRectId = Shader.PropertyToID("_MetalbeeRect");
+        private const int MetalbeeSpecies = (int)AzureDreams.Core.MonsterSpecies.METALBEE;
+        private const float MetalbeeFlightFps = 24f;
+        private int _metalbeeFrame = -1;
         private static readonly int HdSpriteId = Shader.PropertyToID("_HdSprite");
         private static readonly int HdBodyHueId = Shader.PropertyToID("_HdBodyHueShift");
         private static readonly int HdVariantRecolorId = Shader.PropertyToID("_HdVariantRecolor");
@@ -99,6 +103,7 @@ namespace AzureDreamsReimagined
         {
             EndKillerSpecial();
             ReleaseKillerNativeFrames();
+            ReleaseCollarJackFrames();
             AssetMode.Changed -= OnMonsterArtStyleChanged;
             StreamedTextures.Ready -= OnStreamedTextureReady;
             HideFlameFire();
@@ -127,6 +132,22 @@ namespace AzureDreamsReimagined
                 (_beldoSprites != null && path == "Tower/Retail/Beldo/BossHD"))
                 RefreshReimaginedPresentation();
         }
+
+        /// <summary>In town (never in the Tower): not drawn until the redesigned sheet is ready.</summary>
+        internal void HideUntilRedesigned()
+        {
+            if (_requestedHdAtlasPath != null)
+            {
+                var bounds = new Bounds(transform.position, Vector3.one * 4f);
+                StreamedTextures.RegisterLocation(_requestedHdAtlasPath, bounds);
+                StreamedTextures.RegisterLocation(_requestedHdMaskPath, bounds);
+            }
+            StreamedArtWait.Begin(this, _renderer, RedesignedArtMissing);
+        }
+
+        private bool RedesignedArtMissing() => _hdFrames == null && !_holdCurrentStreamedArt &&
+            StreamedTextures.Handles(_requestedHdAtlasPath) && !StreamedTextures.HasTerminalFailure(_requestedHdAtlasPath) &&
+            !(StreamedTextures.Handles(_requestedHdMaskPath) && StreamedTextures.HasTerminalFailure(_requestedHdMaskPath));
 
         // RGB story actors such as Beldo have no genus palette entry. Initialize
         // only the overlay here; an inactive prefab may not have run Awake yet.
@@ -497,6 +518,7 @@ namespace AzureDreamsReimagined
                 MonsterPaletteVariant.Wind => -85f / 360f,
                 _ => 0f
             };
+            if (_collarJackPainted && hue != 0f) hue -= 60f / 360f; // that sheet is painted in the darker, bluer green
             string variant = _hdVariantOverride ?? _paletteVariant switch
             {
                 MonsterPaletteVariant.Fire => "fire",
@@ -505,7 +527,7 @@ namespace AzureDreamsReimagined
                 _ => "enemy"
             };
             string speciesName = _hdAssetName;
-            var mask = !active ? null : _showingFlameSleep ? _flameSleepMask :
+            var mask = !active ? null : _showingFlameSleep ? _flameSleepMask : _collarJackPainted ? null :
                 HdVariantTexture("Monsters/HD/" + speciesName + "_VariantMask");
             var lut = active ? HdVariantTexture("Monsters/HD/" + speciesName + "_Lut_" + variant) : null;
             bool recolor = mask && lut;
@@ -516,6 +538,11 @@ namespace AzureDreamsReimagined
             }
             _hdProperties.SetFloat(HdVariantRecolorId, recolor ? 1f : 0f);
             _hdProperties.SetFloat(HdBodyHueId, recolor ? 0f : hue);
+            if (_metalbeeFrame >= 0 && (!active || _hdSpecies != MetalbeeSpecies))
+            {
+                _hdProperties.SetVector(MetalbeeRectId, Vector4.zero);
+                _metalbeeFrame = -1;
+            }
             AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, _hdProperties);
             if (!active) ApplyPaletteProperties(_paletteRowOverride); // back to the Classic sheet: restore its palette lookup
         }
@@ -549,7 +576,8 @@ namespace AzureDreamsReimagined
             // Pulunpa's original groups25..29 lower the body; group30..34
             // holds the last lying pose. Do not repeat the fall while asleep.
             // Noise (23) has the same 25/30/35 structure: settle into the eyes-closed flute pose and hold it.
-            bool loop = action is 0 or 4 && !(action == 4 && _hdSpecies is 21 or 23);
+            // Battnel's three sleep frames end with its head resting on its gloves.
+            bool loop = action is 0 or 4 && !(action == 4 && _hdSpecies is 13 or 21 or 23);
             // The turn controls walk/attack/hit duration. Preserve source tick
             // weights within that duration; idle/sleep retain the old 8-cel/s pace.
             float progress = action switch
@@ -565,14 +593,27 @@ namespace AzureDreamsReimagined
             // Human Beldo: play the complete idle/walk cycle using the sheet's own tick clock.
             // A fast turn must not squeeze a whole walking cycle into a single short tile step.
             // Univern and Kid keep beating their wings at the original pace, standing or moving.
-            if ((_hdSpecies == 56 || BeatsWings(_hdSpecies)) && action is 0 or 1)
+            if ((_hdSpecies is 5 or 56 || BeatsWings(_hdSpecies)) && action is 0 or 1)
             {
                 loop = true;
                 progress = AnimationTime * _hdLayout.ticksPerSecond / Mathf.Max(1, sequence.totalTicks);
             }
+            if (_hdSpecies == MetalbeeSpecies && action is 0 or 1)
+            {
+                loop = true;
+                progress = AnimationTime * MetalbeeFlightFps / sequence.frames.Length;
+            }
             if (curled) progress = 1f; // the ball
             int frame = HdFrameAt(sequence, progress, loop);
             if (resting) PresentHdIdleHeight(GolemRestHeight(RestTicks));
+            // Ifrit, DUNGEON.BIN 0x13B6000 groups 5..9: one pixel up/down
+            // over a ~50px body, with the rear view one beat behind. Keep feet planted.
+            else if (_hdSpecies == 5 && action == 0)
+            {
+                int beat = Mathf.FloorToInt(Mathf.Repeat(progress, 1f) * 4f);
+                if ((octant & 7) == 0) beat = (beat + 3) & 3;
+                PresentHdIdleHeight(beat == 0 ? 1.02f : beat == 2 ? .98f : 1f);
+            }
             else PresentHdIdleBreathing(action == 0, AnimationTime);
             // Keep the standing helmet until the fire has faded, then rest on the ground.
             bool lying = _flameSleepFrames != null && (FallenFlame || action == 4 && sleepTime >= FlameFireDimSeconds);
@@ -587,6 +628,17 @@ namespace AzureDreamsReimagined
             if (lying) HideFlameFire();
             else PresentFlameFire(frame);
             PresentUBoatPropeller(frame);
+            if (_hdSpecies == MetalbeeSpecies && _metalbeeFrame != frame)
+            {
+                _metalbeeFrame = frame;
+                var rect = _hdLayout.frameRects[frame];
+                _hdProperties ??= new MaterialPropertyBlock();
+                _renderer.GetPropertyBlock(_hdProperties);
+                // Signed width keeps the chrome active on stationary poses without wing blur.
+                _hdProperties.SetVector(MetalbeeRectId, new Vector4(rect.x, rect.y,
+                    action is 0 or 1 ? rect.width : -rect.width, rect.height));
+                AzureDreamsReimagined.Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, _hdProperties);
+            }
             return true;
         }
 

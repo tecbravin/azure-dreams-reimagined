@@ -63,7 +63,17 @@ namespace AzureDreamsReimagined
             RetailSfx.Punch or RetailSfx.MonsterDefeat or RetailSfx.MonsterDefeatAlt or RetailSfx.CycloneDash or RetailSfx.Jump or
             RetailSfx.Throw or RetailSfx.PutDown or RetailSfx.Lift or RetailSfx.KrakenShock;
 
-        /// <summary>Within 4% (about two thirds of a semitone) either way.</summary>
+        private readonly Dictionary<RetailSfx, float> _attackPitch = new();
+
+        // Keep consecutive swings distinguishable without touching the tower RNG.
+        private float AttackPitch(RetailSfx sound)
+        {
+            float pitch = .97f + .06f * (float)_soundRandom.NextDouble();
+            if (_attackPitch.TryGetValue(sound, out var previous) && Mathf.Abs(pitch - previous) < .012f)
+                pitch += pitch < 1f ? .025f : -.025f;
+            return _attackPitch[sound] = pitch;
+        }
+
         private float RepeatedSoundPitch() => AssetMode.IsReimagined ? 0.96f + 0.08f * (float)_soundRandom.NextDouble() : 1f;
     }
 }

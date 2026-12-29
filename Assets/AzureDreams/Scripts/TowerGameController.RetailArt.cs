@@ -13,7 +13,7 @@ namespace AzureDreamsReimagined
         private const float WorldItemHeight = 0.18f * WorldItemScale;
         private Dictionary<string, Sprite> _itemSpritesByName;
         private const int GroundIconColumns = 16;
-        private const int GroundIconRows = 8;
+        private const int GroundIconRows = 3; // slots 0-47; the sheet had five empty rows below (Tools/extract_tower_item_sprites.py)
         private const int RedCollarIconSlot = 16;
         private const int BlueCollarIconSlot = 17;
         private static byte[] _groundIconSlots;
@@ -54,7 +54,7 @@ namespace AzureDreamsReimagined
                     _musicBoxInventorySprite = CreateInventoryIconSprite(box, "Tower/MusicBox");
                 if (_musicBoxInventorySprite) return _musicBoxInventorySprite;
             }
-            if (kind == Items.Kind.Herb && subtype is ShopMedicinalHerbSubtype or BundledHerbsSubtype) subtype = 1;
+            if (kind == Items.Kind.Herb && subtype is ShopMedicinalHerbSubtype or BundledHerbsSubtype or TowerBundledHerbsSubtype) subtype = 1;
             int slot = GroundIconSlot(kind, subtype);
             string name = ItemIconName(kind, subtype, slot);
             var supplied = name == null ? null : allowRedesigned ? SuppliedItemSprite(name) : OriginalSuppliedItemSprite(name);
@@ -153,13 +153,22 @@ namespace AzureDreamsReimagined
             (item.Kind == Items.Kind.Wand && item.Subtype is 2 or ArchmageWandSubtype) ||
             (item.Kind == Items.Kind.Fruit && item.Subtype == 7);
 
+        private static Color GroundHaloColor(CoreItem item)
+        {
+            if (IsBlueCollar(item)) return new Color(.25f, .65f, 1f, .68f);
+            if (item.Kind == MonsterEgg.Kind) return new Color(1f, .93f, .62f, .60f);
+            if (item.Kind == QuestItemKind) return new Color(.30f, 1f, .88f, .64f);
+            if (item.Kind == Items.Kind.Fruit) return new Color(.97f, .46f, .84f, .60f);
+            return new Color(1f, .65f, .18f, .62f);
+        }
+
         private GameObject CreateGroundItemView(Vector2Int cell, CoreItem item)
         {
             var view = CreateGroundItemViewCore(cell, item);
-            if (view && AssetMode.IsReimagined && HasGroundItemHalo(item))
+            if (view && AssetMode.IsReimagined && (HasGroundItemHalo(item) || IsBlueCollar(item)))
             {
                 bool egg = item.Kind == MonsterEgg.Kind;
-                GlowHalo.Attach(view.transform, egg ? new Color(1f, .93f, .62f, .6f) : new Color(1f, .8f, .35f, .6f), egg ? 1.1f : .9f,
+                GlowHalo.Attach(view.transform, GroundHaloColor(item), egg ? 1.1f : .9f,
                     bright: true);
             }
             return view;
@@ -169,7 +178,7 @@ namespace AzureDreamsReimagined
         {
             const float groundEggScale = 1.5f;
             float sizeMultiplier = item.Kind == MonsterEgg.Kind ? groundEggScale : 1f;
-            int subtype = item.Kind == Items.Kind.Herb && item.Subtype is ShopMedicinalHerbSubtype or BundledHerbsSubtype ? 1 : item.Subtype;
+            int subtype = item.Kind == Items.Kind.Herb && item.Subtype is ShopMedicinalHerbSubtype or BundledHerbsSubtype or TowerBundledHerbsSubtype ? 1 : item.Subtype;
             string iconName = ItemIconName(item.Kind, subtype, GroundIconSlot(item.Kind, subtype));
             if (item.Kind == MonsterEgg.Kind)
             {
@@ -209,16 +218,16 @@ namespace AzureDreamsReimagined
             get
             {
                 if (!_retailHudFrames) _retailHudFrames = AssetMode.Load<Texture2D>("Tower/RetailHudFrames");
-                // The six original 128-square bands share the same UVs in the restored atlas.
+                // Four of the six original 128-square bands: 0, 1, 2 and 5 (stored as 3). Nothing drew 3 and 4.
                 return _retailHudFrames && _retailHudFrames.width >= 128 &&
-                    _retailHudFrames.height == _retailHudFrames.width * 6;
+                    _retailHudFrames.height == _retailHudFrames.width * 4;
             }
         }
 
         private static void DrawFramePart(Rect destination, int band, float x, float y, float width,
             float height, bool flipX = false)
         {
-            const float atlasWidth = 128f, atlasHeight = 768f;
+            const float atlasWidth = 128f, atlasHeight = 512f;
             // Stay inside the slice when using bilinear filtering on neighboring pieces.
             float insetX = Mathf.Min(width * 0.25f, atlasWidth / (2f * _retailHudFrames.width));
             float insetY = Mathf.Min(height * 0.25f, atlasHeight / (2f * _retailHudFrames.height));
@@ -239,9 +248,9 @@ namespace AzureDreamsReimagined
             DrawHudFill(new Rect(rect.x + 3f, rect.y + 3f, rect.width - 6f, rect.height - 6f),
                 new Color(0.015f, 0.045f, 0.15f, 0.96f));
             const float cap = 12f;
-            DrawFramePart(new Rect(rect.x, rect.y, cap, rect.height), 5, 34, 32, 8, 16);
-            DrawFramePart(new Rect(rect.x + cap, rect.y, rect.width - cap * 2f, rect.height), 5, 44, 32, 48, 16);
-            DrawFramePart(new Rect(rect.xMax - cap, rect.y, cap, rect.height), 5, 34, 32, 8, 16, flipX: true);
+            DrawFramePart(new Rect(rect.x, rect.y, cap, rect.height), 3, 34, 32, 8, 16);
+            DrawFramePart(new Rect(rect.x + cap, rect.y, rect.width - cap * 2f, rect.height), 3, 44, 32, 48, 16);
+            DrawFramePart(new Rect(rect.xMax - cap, rect.y, cap, rect.height), 3, 34, 32, 8, 16, flipX: true);
         }
 
         private GUIStyle _compactGoldStyle;

@@ -52,6 +52,14 @@ namespace AzureDreamsReimagined.Rendering
             return halo;
         }
 
+        private float _pickupPulse;
+        internal void SetPickupLight(float intensity, float pulse)
+        {
+            _flicker = intensity;
+            _pickupPulse = pulse;
+            if (_core) _core._flicker = intensity;
+        }
+
         private bool _twinkle;
         private float _speed = 2.1f;
 
@@ -102,13 +110,13 @@ namespace AzureDreamsReimagined.Rendering
                 float radius = halo._size * ScreenRadiusScale * (1f + .08f * wave) / (2f * view.z * tangent);
                 float radiusX = radius / Mathf.Max(.01f, camera.aspect);
                 if (view.x < -radiusX || view.x > 1f + radiusX || view.y < -radius || view.y > 1f + radius) continue;
-                float strength = halo._color.a / .6f * (.88f + .12f * wave);
+                float strength = halo._color.a / .6f * (.88f + .12f * wave) * halo._flicker;
                 float cycle = Mathf.Repeat(time * .45f + halo._phase, 1f);
                 float sparkle = .25f + .5f * Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(cycle - .5f) * 7f);
                 shapes[count] = new Vector4(view.x, view.y, radius, view.z);
                 // A slightly deeper colour than the sprite's: screen blending washes it out a little.
                 colors[count] = new Vector4(Mathf.Pow(halo._color.r, 1.25f) * strength,
-                    Mathf.Pow(halo._color.g, 1.25f) * strength, Mathf.Pow(halo._color.b, 1.25f) * strength, sparkle);
+                    Mathf.Pow(halo._color.g, 1.25f) * strength, Mathf.Pow(halo._color.b, 1.25f) * strength, Mathf.Max(sparkle, halo._pickupPulse) * Mathf.Min(1f, halo._flicker));
                 halo._screenFrame = Time.frameCount;
                 if (halo._core) halo._core._screenFrame = Time.frameCount;
                 count++;

@@ -3,85 +3,221 @@ using UnityEngine;
 
 namespace AzureDreamsReimagined
 {
-    /// <summary>
-    /// Reimagined: rings spreading on the pool surface while Koh swims (one every 0.3 s while he moves,
-    /// a slower one while he floats). Flat quads with the DustMote shader in ring mode, pooled.
-    /// Not part of the original game.
-    /// </summary>
     public sealed partial class TowerGameController
     {
-        private const float RippleLife = 1.3f;
-        private readonly List<(Transform View, MeshRenderer Renderer, float Born)> _ripples = new();
+        // One dynamic mesh for all contacts. A landing needs two rings and eight drops.
+        private enum RippleKind { Swim, Step, Landing, Bike }
+        private const int MaxRipples = 8;
+        private readonly List<(Vector3 At, float Born, RippleKind Kind, Vector3 Direction, float Speed)> _ripples = new(MaxRipples);
+        private readonly List<Vector3> _rippleVertices = new(MaxRipples * 40);
+        private readonly List<Vector2> _rippleUvs = new(MaxRipples * 40);
+        private readonly List<Color32> _rippleColors = new(MaxRipples * 40);
+        private readonly List<int> _rippleIndices = new(MaxRipples * 84);
         private Material _rippleMaterial;
-        private Vector3 _rippleLastPosition;
-        private float _rippleNext;
+        private Mesh _rippleMesh;
+        private MeshRenderer _rippleRenderer;
+        private float _bikeWakeSurface = float.NaN;
+        private Vector3 _wakePrevious;
+        private float _wakeDistance, _nextSwimRing;
+        private RippleKind? _wakeSource;
+
+        private void SpawnRipple(Vector3 at, RippleKind kind, Vector3 direction = default, float speed = 0f)
+        {
+            if (_ripples.Count == MaxRipples) _ripples.RemoveAt(0);
+            _ripples.Add((at, Time.time, kind, direction, speed));
+        }
+
+        // Measure actual travel so a blocked bike cannot throw spray, and reversing flips the wake.
+        private void TrackWaterWake(Vector3 at, RippleKind kind, float now, float dt)
+        {
+            bool swim = kind == RippleKind.Swim;
+            Vector3 delta = at - _wakePrevious;
+            _wakePrevious = at;
+            delta.y = 0f;
+            float distance = delta.magnitude;
+            if (_wakeSource != kind || distance > 2f)
+            {
+                _wakeSource = kind;
+                _wakeDistance = 0f;
+                _nextSwimRing = now;
+                distance = 0f;
+            }
+            if (distance <= .0001f || dt <= 0f)
+            {
+                if (swim && now >= _nextSwimRing)
+                {
+                    SpawnRipple(at, kind);
+                    _nextSwimRing = now + .9f;
+                }
+                return;
+            }
+            _wakeDistance += distance;
+            float speed = Mathf.Clamp01(distance / dt / (swim ? 4f : 22f));
+            float spacing = swim ? .38f : Mathf.Lerp(.34f, .8f, speed);
+            if (_wakeDistance < spacing) return;
+            _wakeDistance %= spacing;
+            SpawnRipple(at, kind, delta / distance, speed);
+            _nextSwimRing = now + .6f;
+        }
 
         private void UpdateWaterRipples()
         {
-            bool active = ParticlesEnabled && AssetMode.IsReimagined && _poolKohSwimming && _player && InRestoredPool &&
-                _interior.TryGetPoolWaterHeight(_player.transform.position, out _);
+            if (!_player || _area != Area.Town || !ParticlesEnabled || !AssetMode.IsReimagined)
+            {
+                _wakeSource = null;
+                _ripples.Clear();
+                if (_rippleRenderer) _rippleRenderer.enabled = false;
+                return;
+            }
             float now = Time.time;
-            if (active && now >= _rippleNext && _interior.TryGetPoolWaterHeight(_player.transform.position, out float water))
+            var at = _player.transform.position;
+            float water = _kohSprite ? _kohSprite.SwimWaterline : float.NaN;
+            if (_poolKohSwimming && _interior && InRestoredPool && !float.IsNaN(water))
             {
-                var position = _player.transform.position;
-                var moved = position - _rippleLastPosition; moved.y = 0f;
-                bool moving = moved.sqrMagnitude > 0.0004f;
-                _rippleLastPosition = position;
-                SpawnRipple(new Vector3(position.x, water + 0.012f, position.z));
-                _rippleNext = now + (moving ? 0.3f : 0.9f);
+                at.y = water + .012f;
+                TrackWaterWake(at, RippleKind.Swim, now, Time.deltaTime);
             }
-            foreach (var (view, renderer, born) in _ripples)
+            else if (!_interior && _ridingAuraBike && !float.IsNaN(_bikeWakeSurface))
             {
-                if (!view || !view.gameObject.activeSelf) continue;
-                float age = (now - born) / RippleLife;
-                if (age >= 1f || !active && age > 0.6f) { view.gameObject.SetActive(false); continue; }
-                float size = Mathf.Lerp(0.35f, 1.6f, age);
-                view.localScale = new Vector3(size, size, 1f);
-                SetRippleAlpha(view, (1f - age) * 0.55f);
+                at.y = _bikeWakeSurface + .015f;
+                TrackWaterWake(at, RippleKind.Bike, now, Time.deltaTime);
             }
+            else _wakeSource = null;
+            if (_ripples.Count > 0) RenderWaterRipples(now, _interior && InRestoredPool);
         }
 
-        private static void SetRippleAlpha(Transform view, float alpha)
+        private void RenderWaterRipples(float now, bool pool)
         {
-            // Every ripple owns its quad mesh, so its vertex alpha fades independently.
-            var mesh = view.GetComponent<MeshFilter>().sharedMesh;
-            var c = new Color(0.85f, 0.95f, 1f, alpha);
-            mesh.colors = new[] { c, c, c, c };
-        }
-
-        private void SpawnRipple(Vector3 position)
-        {
-            if (!_rippleMaterial)
+            _rippleVertices.Clear();
+            _rippleUvs.Clear();
+            _rippleColors.Clear();
+            _rippleIndices.Clear();
+            var right = _gameCamera ? _gameCamera.transform.right : Vector3.right;
+            for (int i = _ripples.Count - 1; i >= 0; i--)
             {
-                var shader = Resources.Load<Shader>("Shaders/DustMote");
+                var (at, born, kind, direction, speed) = _ripples[i];
+                bool swimming = kind == RippleKind.Swim, landing = kind == RippleKind.Landing;
+                float elapsed = now - born;
+                bool wake = direction.sqrMagnitude > .5f;
+                float age = elapsed / (wake ? (swimming ? .85f : .48f) : swimming ? 1.3f : landing ? .95f : .6f);
+                if (age >= 1f || swimming != pool || (_interior && !pool))
+                {
+                    _ripples.RemoveAt(i);
+                    continue;
+                }
+                if (wake)
+                {
+                    AddWaterWake(at, direction, right, speed, age, swimming);
+                    continue;
+                }
+                float radius = Mathf.Lerp(swimming ? .175f : .1f, swimming ? .8f : landing ? .72f : .42f, age);
+                AddWaterQuad(at, Vector3.right * radius, Vector3.forward * radius, .55f * (1f - age), true);
+                if (swimming) continue;
+                if (landing && age > .16f)
+                {
+                    float inner = radius - .14f;
+                    AddWaterQuad(at, Vector3.right * inner, Vector3.forward * inner, .32f * (1f - age), true);
+                }
+                int count = landing ? 8 : 3;
+                for (int j = 0; j < count; j++)
+                {
+                    float t = elapsed / ((landing ? .34f : .2f) + .035f * (j % 3));
+                    if (t >= 1f) continue;
+                    float angle = j * (2f * Mathf.PI / count) + born % 6f;
+                    var outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                    var p = at + outward * (.08f + t * (landing ? .39f : .18f));
+                    p.y += 4f * t * (1f - t) * (landing ? .29f : .13f) * (1f + .18f * (j % 3));
+                    var side = right * (landing ? .014f : .01f);
+                    var up = Vector3.up * (landing ? .028f : .018f);
+                    AddWaterQuad(p, up + side, up - side, .85f * (1f - t * t), false);
+                }
+            }
+            if (_rippleVertices.Count == 0)
+            {
+                if (_rippleRenderer) _rippleRenderer.enabled = false;
+                return;
+            }
+            if (!_rippleRenderer)
+            {
+                var shader = AssetMode.Load<Shader>("Shaders/DustMote");
                 if (!shader) return;
-                _rippleMaterial = new Material(shader) { name = "Pool ripples (runtime)" };
+                _rippleMaterial = new Material(shader) { name = "Water ripples", renderQueue = 3100 };
                 _rippleMaterial.SetFloat("_Ring", 1f);
-                _rippleMaterial.renderQueue = 3100; // over the water surface (same transparent queue otherwise)
+                _rippleMesh = new Mesh { name = "Water contacts" };
+                _rippleMesh.MarkDynamic();
+                var go = new GameObject("Water ripples");
+                go.transform.SetParent(transform, true);
+                go.AddComponent<MeshFilter>().sharedMesh = _rippleMesh;
+                _rippleRenderer = go.AddComponent<MeshRenderer>();
+                _rippleRenderer.sharedMaterial = _rippleMaterial;
+                _rippleRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                _rippleRenderer.receiveShadows = false;
             }
-            Transform view = null;
-            foreach (var ripple in _ripples)
-                if (ripple.View && !ripple.View.gameObject.activeSelf) { view = ripple.View; _ripples.Remove(ripple); break; }
-            MeshRenderer renderer;
-            if (!view)
+            _rippleMesh.Clear();
+            _rippleMesh.SetVertices(_rippleVertices);
+            _rippleMesh.SetUVs(0, _rippleUvs);
+            _rippleMesh.SetColors(_rippleColors);
+            _rippleMesh.SetTriangles(_rippleIndices, 0);
+            _rippleRenderer.enabled = true;
+        }
+
+        private void AddWaterWake(Vector3 at, Vector3 forward, Vector3 right, float speed, float age, bool swim)
+        {
+            float fade = (1f - age) * (.35f + speed * .4f);
+            float length = swim ? .54f : .48f + speed * .68f;
+            float spread = swim ? .25f : .18f + speed * .23f;
+            for (int side = -1; side <= 1; side += 2)
             {
-                var go = new GameObject("Pool ripple");
-                go.transform.SetParent(transform, false);
-                go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-                var mesh = new Mesh { name = "Pool ripple" };
-                mesh.vertices = new[] { new Vector3(-.5f, -.5f, 0), new Vector3(.5f, -.5f, 0), new Vector3(.5f, .5f, 0), new Vector3(-.5f, .5f, 0) };
-                mesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
-                mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                renderer = go.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = _rippleMaterial;
-                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                view = go.transform;
+                Vector3 outward = Vector3.Cross(Vector3.up, forward) * side;
+                // A curved, tapered crest on either side of the path. UVs span the bright ring.
+                for (int j = 0; j <= 5; j++)
+                {
+                    float u = j * .2f;
+                    float taper = 4f * u * (1f - u);
+                    var center = at - forward * (length * u + age * .14f)
+                        + outward * (.12f + spread * (age + u * (1.6f - .6f * u)));
+                    var width = outward * ((swim ? .048f : .065f) * taper);
+                    int n = _rippleVertices.Count;
+                    _rippleVertices.Add(center - width);
+                    _rippleVertices.Add(center + width);
+                    _rippleUvs.Add(new Vector2(.84f, .5f));
+                    _rippleUvs.Add(new Vector2(.98f, .5f));
+                    Color32 color = new Color(.67f, .93f, 1f, fade * taper);
+                    _rippleColors.Add(color);
+                    _rippleColors.Add(color);
+                    if (j == 0) continue;
+                    _rippleIndices.Add(n - 2); _rippleIndices.Add(n - 1); _rippleIndices.Add(n);
+                    _rippleIndices.Add(n); _rippleIndices.Add(n - 1); _rippleIndices.Add(n + 1);
+                }
+                if (swim || speed < .2f || age >= .65f) continue;
+                for (int j = 0; j < 2; j++)
+                {
+                    float t = age / (.5f + j * .15f);
+                    if (t >= 1f) continue;
+                    var drop = at + outward * (.14f + t * spread) - forward * (.1f + .21f * j);
+                    drop.y += 4f * t * (1f - t) * (.08f + speed * (.21f - j * .08f));
+                    var up = Vector3.up * .023f;
+                    AddWaterQuad(drop, up + right * .012f, up - right * .012f, fade, false);
+                }
             }
-            else renderer = view.GetComponent<MeshRenderer>();
-            view.position = position;
-            view.gameObject.SetActive(true);
-            _ripples.Add((view, renderer, Time.time));
+        }
+
+        private void AddWaterQuad(Vector3 p, Vector3 x, Vector3 y, float alpha, bool ring)
+        {
+            int n = _rippleVertices.Count;
+            _rippleVertices.Add(p - x - y);
+            _rippleVertices.Add(p + x - y);
+            _rippleVertices.Add(p + x + y);
+            _rippleVertices.Add(p - x + y);
+            Color32 tint = new Color(.76f, .94f, 1f, alpha);
+            // Sample the bright crest of the ring shader across the entire diamond for a drop.
+            for (int i = 0; i < 4; i++)
+            {
+                _rippleColors.Add(tint);
+                _rippleUvs.Add(ring ? new Vector2(i == 1 || i == 2 ? 1 : 0, i >= 2 ? 1 : 0) : new Vector2(.91f, .5f));
+            }
+            _rippleIndices.Add(n); _rippleIndices.Add(n + 2); _rippleIndices.Add(n + 1);
+            _rippleIndices.Add(n); _rippleIndices.Add(n + 3); _rippleIndices.Add(n + 2);
         }
     }
 }

@@ -54,9 +54,14 @@ namespace AzureDreamsReimagined
         {
             if (_holdInteriorFallback || !AssetMode.IsReimagined || _runtimeMaterials == null || _interiorObjectBaseTextures == null ||
                 string.IsNullOrEmpty(interiorId)) return;
-            if (path == KohFurnitureWoodPath && _kohFurnitureSurfaces != null)
+            if (path == KohFurnitureWoodPath && (_kohFurnitureSurfaces != null || _wallCabinetMaterial))
             {
-                ApplyKohFurnitureWood();
+                if (_kohFurnitureSurfaces != null) ApplyKohFurnitureWood();
+                if (_wallCabinetMaterial)
+                {
+                    var wood = AssetMode.LoadForOwner<Texture2D>(KohFurnitureWoodPath, this);
+                    if (wood) _wallCabinetMaterial.SetTexture("_MainTex", wood);
+                }
                 InteriorObjectStyleRefreshed?.Invoke();
                 return;
             }
@@ -108,6 +113,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < _runtimeMaterials.Length; i++)
                 ApplyInteriorObjectSurface(i);
             ApplyKohFurnitureWood();
+            RefreshIndoorDetails();
 
             if (!AssetMode.IsReimagined) StreamedTextures.ReleaseOwner(this);
 

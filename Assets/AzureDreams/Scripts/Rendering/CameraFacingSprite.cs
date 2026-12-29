@@ -27,7 +27,8 @@ namespace AzureDreamsReimagined.Rendering
 
         private void LateUpdate()
         {
-            var camera = Camera.main;
+            var camera = ActorVisualBudget.Camera;
+            if (!camera) camera = Camera.main;
             if (!camera) return;
             transform.rotation = Billboard(camera);
             if (_monsterDirection == Vector3.zero) return;

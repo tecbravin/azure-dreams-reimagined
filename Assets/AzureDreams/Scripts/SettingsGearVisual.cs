@@ -25,7 +25,13 @@ namespace AzureDreamsReimagined
             // Keyed per art style: some icons exist only in the Redesigned layer (AI coins).
             var key = (name, AssetMode.IsReimagined);
             if (Sprites.TryGetValue(key, out var sprite) && sprite) return sprite;
-            var texture = name == "gear" ? Icon : AssetMode.Load<Texture2D>("UI/Hud/" + name);
+            string art = AssetMode.IsReimagined ? name switch
+            {
+                "ai-attack" => "ai-blade",
+                "ai-wait" => "ai-pause",
+                _ => name
+            } : name;
+            var texture = art == "gear" ? Icon : AssetMode.Load<Texture2D>("UI/Hud/" + art);
             // The AI coins exist once, in the Redesigned layer, and serve both styles.
             if (!texture && name.StartsWith("ai-", System.StringComparison.Ordinal))
                 texture = Resources.Load<Texture2D>("Reimagined/UI/Hud/" + name);

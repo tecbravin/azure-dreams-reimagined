@@ -81,7 +81,7 @@ ADDITIONAL_ACTIONS = {
     41: ActionSet("Garuda", 0, 5, (15,), 55, 35, magic_body=45),
     42: ActionSet("Glacier", 0, 5, (15,), 20, 35),
     43: ActionSet("Tyrant", 0, 5, (15,), 45, 25, magic_body=20),
-    44: ActionSet("Golem", 0, 5, (15,), 50, 15, magic_body=30),
+    44: ActionSet("Golem", 5, 0, (15,), 50, 15, magic_body=30),
     45: ActionSet("Maximum", 0, 5, (15,), 45, 10, magic_body=20),
     46: ActionSet("Frog", 0, 5, (), None, None, retail_colors=True),
 }

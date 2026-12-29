@@ -219,7 +219,8 @@ namespace AzureDreamsReimagined
         private static byte[] ReadBaseGamePngBytes(string path)
         {
             if (!BaseGamePngPaths.Contains(path)) return null;
-            var asset = Resources.Load<TextAsset>("BaseGameMedia/" + path);
+            string resourcePath = "BaseGameMedia/" + path;
+            var asset = WebDeferredResources.Load<TextAsset>(resourcePath) ?? Resources.Load<TextAsset>(resourcePath);
             if (!asset) return null;
             byte[] bytes = asset.bytes;
             Resources.UnloadAsset(asset);

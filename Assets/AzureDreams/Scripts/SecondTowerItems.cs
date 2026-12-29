@@ -171,7 +171,7 @@ namespace AzureDreamsReimagined
         {
             (1,2,128,false),(1,3,128,false),(1,4,128,false),(1,5,32,false),(1,6,128,false),(1,7,128,true),
             (1,9,128,true),(1,10,128,true),(1,11,128,true),(1,12,128,true),(1,13,128,true),(1,14,128,false),
-            (1,15,128,false),(2,1,128,true),(2,2,1,true),(2,3,85,false),
+            (1,15,128,false),(1,17,64,true),(2,1,128,true),(2,2,1,true),(2,3,85,false),
             (2,4,32,false), // Leva Fruit: reduced from 85 to the uncommon tier in both towers.
             (2,5,32,false),
             (2,6,85,false),(2,7,1,false),(2,8,85,false),(2,10,85,true),(3,1,32,false),(3,2,32,false),

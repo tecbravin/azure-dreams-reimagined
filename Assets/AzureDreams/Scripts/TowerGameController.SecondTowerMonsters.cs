@@ -24,7 +24,7 @@ namespace AzureDreamsReimagined
             !_manoevaDisguised.ContainsKey(prey.Actor) &&
             // Second tower: hunters leave their own kind alone (owner, 2026-12-18).
             !(InSecondTower && prey.Actor.Species == hunter.Species) &&
-            !prey.Boss; // bosses are never prey (owner, 2026-12-18)
+            !prey.Boss && !prey.GoldenPicket; // bosses and Golden Pickets are never prey
 
         // Fights elsewhere on the floor are resolved without sounds, log lines or a pause in Koh's walk.
         private bool SeesMonsterFight(Vector2Int cell)

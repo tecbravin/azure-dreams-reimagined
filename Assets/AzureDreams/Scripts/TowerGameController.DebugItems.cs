@@ -82,7 +82,7 @@ namespace AzureDreamsReimagined
             {
                 if (!HudFormRow(DebugItemRowHeight, out var row, gap: 0f)) continue;
                 row.height -= 2f;
-                if (CrispButton(row, (i == _debugMonsterSelection ? "> " : "") + _debugMonsters[i].label))
+                if (PickerRow(row, PickerList.Monster, i, (i == _debugMonsterSelection ? "> " : "") + _debugMonsters[i].label))
                     _debugMonsterSelection = i;
             }
             _debugMonsterScroll.y = EndHudForm(out _, DebugItemRowHeight);
@@ -205,7 +205,7 @@ namespace AzureDreamsReimagined
             {
                 if (!HudFormRow(DebugItemRowHeight, out var row, gap: 0f)) continue;
                 row.height -= 2f;
-                if (CrispButton(row, (i == _debugTrapSelection ? "> " : "") + TrapDisplayName(DebugTrapEffects[i]))) clicked = i;
+                if (PickerRow(row, PickerList.Trap, i, (i == _debugTrapSelection ? "> " : "") + TrapDisplayName(DebugTrapEffects[i]))) clicked = i;
             }
             _debugTrapScroll.y = EndHudForm(out _, DebugItemRowHeight);
             CrispLabel(new Rect(panel.x + 12f, viewport.yMax + 4f, panel.width - 24f, 26f),
@@ -232,6 +232,7 @@ namespace AzureDreamsReimagined
             }
             if (_trapMarkers.TryGetValue(cell, out var marker))
             {
+                _trapVisuals.Remove(cell);
                 _trapMarkers.Remove(cell);
                 if (marker) RemoveGenerated(marker);
             }
@@ -328,7 +329,7 @@ namespace AzureDreamsReimagined
                 row.height -= 2f;
                 var item = _debugItems[i];
                 string prefix = i == _debugItemSelection ? "> " : "";
-                if (CrispButton(row, $"{prefix}{item.label}  [{item.kind:X2}:{item.id:X2}]")) clicked = i;
+                if (PickerRow(row, PickerList.Item, i, $"{prefix}{item.label}  [{item.kind:X2}:{item.id:X2}]")) clicked = i;
             }
             HudFormSkip((_debugItems.Count - last) * DebugItemRowHeight);
             _debugItemScroll.y = EndHudForm(out _, DebugItemRowHeight);

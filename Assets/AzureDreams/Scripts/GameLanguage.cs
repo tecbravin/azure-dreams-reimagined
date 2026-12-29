@@ -6,7 +6,7 @@ namespace AzureDreamsReimagined
 {
     internal static partial class GameLanguage
     {
-        private const string Preference = "ad_language";
+        internal const string Preference = "ad_language";
         private const string English = "en";
         private const string BrazilianPortuguese = "pt-BR";
         private const string Spanish = "es";
@@ -47,8 +47,8 @@ namespace AzureDreamsReimagined
             ChineseTexts.Reset();
             ItalianTexts.Reset();
             RussianTexts.Reset();
-            _chineseFirst = false;
             _selectedCode = null;
+            PendingCode = null;
             _catalogLoaded = false;
             _catalog = null;
             _germanTemplates = _frenchTemplates = null; EuropeanResolved.Clear();
@@ -75,7 +75,82 @@ namespace AzureDreamsReimagined
             return 0;
         }
 
-        internal static string CurrentCode => _selectedCode ??= Normalize(PlayerPrefs.GetString(Preference, English));
+        internal static string CurrentCode => _selectedCode ??= StartingCode();
+
+        /// <summary>The saved language, when its file still has to be downloaded; the game speaks English until then.</summary>
+        internal static string PendingCode { get; private set; }
+
+        private static string StartingCode()
+        {
+            string saved = Normalize(PlayerPrefs.GetString(Preference, English));
+            if (Ready(saved)) return saved;
+            PendingCode = saved;
+            return English;
+        }
+
+        /// <summary>Browser build: the file with the texts (and fonts) of a language. English and Portuguese come with the game.</summary>
+        internal static string PackOf(string code) => code switch
+        {
+            Spanish => "lang_es",
+            German or French => "lang_de_fr",
+            Italian => "lang_it",
+            Russian => "lang_ru",
+            Japanese => "lang_ja",
+            Chinese => "lang_zh",
+            _ => null
+        };
+
+        internal static bool Ready(string code) => PackOf(code) is not { } pack || WebDeferredResources.Ready(pack);
+
+        /// <summary>
+        /// "Regular", "Bold", "Italic" or "BoldItalic" of the game's font. Japanese and Chinese have a complete font each
+        /// (OpenDyslexic with their characters, Tools/build_language_fonts.py), without italics: the interface text of the
+        /// browser player ignores fallback fonts.
+        /// </summary>
+        internal static Font LoadFace(string face)
+        {
+            if (!IsJapanese && !IsChinese) return AssetMode.Load<Font>("UI/OpenDyslexic-" + face);
+            string weight = face.StartsWith("Bold", StringComparison.Ordinal) ? "Bold" : "Regular";
+            return AssetMode.Load<Font>((IsJapanese ? "Localization/Fonts/ja/AzureJapanese-" : "Localization/Fonts/zh/AzureChinese-") + weight);
+        }
+
+        /// <summary>Which of those faces a font is, whatever its language; null for any other font.</summary>
+        internal static string FaceOf(Font font)
+        {
+            string name = font ? font.name : string.Empty;
+            foreach (string family in FaceFamilies)
+                if (name.StartsWith(family, StringComparison.Ordinal)) return name.Substring(family.Length);
+            return null;
+        }
+
+        private static readonly string[] FaceFamilies = { "OpenDyslexic-", "AzureJapanese-", "AzureChinese-" };
+
+        /// <summary>The two names of the list that OpenDyslexic cannot write have a tiny font each; null for the others.</summary>
+        internal static Font NameFont(int index) => Codes[index] switch
+        {
+            Japanese => AssetMode.Load<Font>("UI/AzureNames-ja"),
+            Chinese => AssetMode.Load<Font>("UI/AzureNames-zh"),
+            _ => null
+        };
+
+        internal static int Count => Codes.Length;
+        internal static string CodeAt(int index) => Codes[index];
+        internal static string NameAt(int index) => Names[index];
+
+        /// <summary>Row to start on when the player has never chosen.</summary>
+        internal static int IndexOfSystem(SystemLanguage language) => IndexOf(language switch
+        {
+            SystemLanguage.Portuguese => BrazilianPortuguese,
+            SystemLanguage.Spanish => Spanish,
+            SystemLanguage.German => German,
+            SystemLanguage.French => French,
+            SystemLanguage.Italian => Italian,
+            SystemLanguage.Russian => Russian,
+            SystemLanguage.Japanese => Japanese,
+            SystemLanguage.Chinese or SystemLanguage.ChineseSimplified or SystemLanguage.ChineseTraditional => Chinese,
+            _ => English
+        });
+
         internal static int CurrentIndex => IndexOf(CurrentCode);
         internal static string DisplayName => Names[CurrentIndex];
 
@@ -88,13 +163,19 @@ namespace AzureDreamsReimagined
             SyncBrowserLanguage(code);
             if (code == Spanish) EnsureSpanishLoaded();
             WholeCatalog(code)?.Load();
-            OrderFallbackFonts();
             if (code == German || code == French) EnsureCatalogLoaded();
         }
 
         // Existing call sites provide English and Brazilian Portuguese strings. German and French
         // use the English text as a stable catalog key and fall back to it when not translated.
         internal static string Text(string en, string ptBr)
+        {
+            string shown = Translated(en, ptBr);
+            if (Narration.Listening) Narration.Heard(en, shown); // finds the voice of a line in any language
+            return shown;
+        }
+
+        private static string Translated(string en, string ptBr)
         {
             string code = CurrentCode;
             if (code == Spanish) return SpanishText(en);
@@ -109,9 +190,9 @@ namespace AzureDreamsReimagined
         internal static void Select(string code, bool save = true)
         {
             _selectedCode = Normalize(code);
+            PendingCode = null;
             if (_selectedCode == Spanish) EnsureSpanishLoaded();
             WholeCatalog(_selectedCode)?.Load();
-            OrderFallbackFonts();
             if (_selectedCode == German || _selectedCode == French) EnsureCatalogLoaded();
             if (!save) return;
             PlayerPrefs.SetString(Preference, _selectedCode);
@@ -128,14 +209,6 @@ namespace AzureDreamsReimagined
 #if UNITY_WEBGL && !UNITY_EDITOR
             Azure_SetGameLanguage(code);
 #endif
-        }
-
-        internal static void Cycle(int direction, bool save = true)
-        {
-            if (direction == 0) return;
-            int next = (CurrentIndex + direction) % Codes.Length;
-            if (next < 0) next += Codes.Length;
-            Select(Codes[next], save);
         }
 
         private static bool TryGetTranslation(string key, string code, out string translated)

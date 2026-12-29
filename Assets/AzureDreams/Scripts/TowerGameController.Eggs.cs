@@ -42,6 +42,9 @@ namespace AzureDreamsReimagined
         private int _warmingEggIndex = -1;
         private Vector2Int? _warmingGroundEgg;
         private bool _warmingStepPending;
+        private bool _warmingNeedsRelease;
+        private float _warmingHoldStarted = -1f;
+        private const float WarmingHoldDelay = 0.25f;
         private GameObject _warmingEggView;
         private bool IsWarmingEgg => _warmingEggIndex >= 0 || _warmingGroundEgg.HasValue;
 
@@ -50,6 +53,8 @@ namespace AzureDreamsReimagined
             _warmingEggIndex = index;
             _warmingGroundEgg = ground;
             _warmingStepPending = false;
+            _warmingNeedsRelease = _interact?.IsPressed() == true;
+            _warmingHoldStarted = -1f;
             _inventoryOpen = false;
             _groundItemPrompt = null;
             if (!ground.HasValue && _runInventory != null && index >= 0 && index < _runInventory.DungeonItems.Count)
@@ -74,6 +79,8 @@ namespace AzureDreamsReimagined
             _warmingEggIndex = -1;
             _warmingGroundEgg = null;
             _warmingStepPending = false;
+            _warmingNeedsRelease = false;
+            _warmingHoldStarted = -1f;
             if (_warmingEggView) RemoveGenerated(_warmingEggView);
             _warmingEggView = null;
             _kohSprite?.PresentWarming(false);
@@ -83,8 +90,29 @@ namespace AzureDreamsReimagined
         {
             if (!IsWarmingEgg) return false;
             if (_area != Area.Tower) { StopEggWarming(); return false; }
-            if (_cancel?.WasPressedThisFrame() == true) StopEggWarming();
-            else if (_interact?.WasPressedThisFrame() == true)
+            if (_cancel?.WasPressedThisFrame() == true) { StopEggWarming(); return true; }
+            if (_interact == null) return true;
+            bool pressed = _interact.WasPressedThisFrame();
+            bool held = _interact.IsPressed();
+            if (!held)
+            {
+                _warmingNeedsRelease = false;
+                _warmingHoldStarted = -1f;
+                return true;
+            }
+            if (_warmingNeedsRelease)
+            {
+                if (!pressed) return true;
+                _warmingNeedsRelease = false;
+            }
+            if (pressed)
+            {
+                _warmingHoldStarted = Time.unscaledTime;
+                ScheduleInventoryAction(() => _warmingStepPending = true);
+                return true;
+            }
+            if (_warmingHoldStarted < 0f) _warmingHoldStarted = Time.unscaledTime;
+            if (Time.unscaledTime - _warmingHoldStarted >= WarmingHoldDelay)
                 ScheduleInventoryAction(() => _warmingStepPending = true);
             return true;
         }
@@ -276,11 +304,16 @@ namespace AzureDreamsReimagined
         {
             int heat = MonsterEgg.HeatOf(egg);
             _message = DescribeEgg(egg);
-            if (heat < 100) return;
+            if (heat < 100)
+            {
+                PlayEggWarmSound(heat);
+                BenefitFlash(_playerActor);
+                return;
+            }
             if (FindEggSpecies(egg.Subtype) == null)
             { _message = T("This egg's species cannot hatch here.", "O ovo desta espécie não pode chocar aqui."); return; }
-            bool redAvailable = !_familiar;
-            bool blueAvailable = !redAvailable && HasBlueCollar && !_blueCollarAlly?.View;
+            bool redAvailable = !_familiar && !CollarTaken(false);
+            bool blueAvailable = !redAvailable && HasBlueCollar && !_blueCollarAlly?.View && !CollarTaken(true);
             Vector2Int cell = default;
             if ((redAvailable || blueAvailable) && !TryFindHatchCell(out cell))
             { _message = T("The egg is ready. Warm it again with an empty tile beside Koh.", "O ovo está pronto. Aqueça-o de novo com um espaço livre ao lado de Koh."); return; }
@@ -309,6 +342,10 @@ namespace AzureDreamsReimagined
                 Animate(_familiarAnimation, false);
             }
             else if (blueAvailable) SpawnBlueCollarFamiliar(hatchling, cell, animateSummon: true);
+            var hatchPos = CellPosition(redAvailable || blueAvailable ? cell : _playerCell);
+            PlayEggHatchSound(hatchPos);
+            if (AssetMode.IsReimagined && ParticlesEnabled) SpawnFx(_fxDust, hatchPos);
+            BenefitFlash(_playerActor);
             _message = T($"{definition.DisplayName} hatched at level {_floor}!", $"{definition.DisplayName} nasceu no nível {_floor}!");
         }
 

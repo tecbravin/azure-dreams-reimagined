@@ -22,7 +22,7 @@ def main():
   old=classic.crop((0,d*128,128,(d+1)*128)).getbbox();neutral=grids[0][d,0]
   sx=(old[2]-old[0])*6*1.02/neutral.width;sy=(old[3]-old[1])*6/neutral.height;head=head_width(neutral)
   for phase in range(15):
-   p=d*15+phase;im=grids[phase//5][d,phase%5];ratio=head/head_width(im)
+   p=d*15+phase;im=grids[phase//5][d,phase%5];ratio=1.0
    w=round(im.width*sx*ratio);h=round(im.height*sy*ratio);fit=min(1,460/w,430/h)
    im=im.resize((round(w*fit),round(h*fit)),Image.Resampling.LANCZOS)
    frame=Image.new('RGBA',(512,512));frame.alpha_composite(im,(256-im.width//2,440-im.height));frames[p]=frame;frame.save(R/'frames'/f'Hikewne_pose{p:03d}.png')

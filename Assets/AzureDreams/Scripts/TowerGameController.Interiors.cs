@@ -232,6 +232,7 @@ namespace AzureDreamsReimagined
             }
             // Decided before the screen state is reset below: a scene that is already black keeps its timing.
             bool doorFade = !returnedFromTower.HasValue && id != RaceCourse && UsesDoorFade();
+            if (doorFade) PlayInteriorDoorSound(entering: true);
             uint transitionGeneration = BeginInteriorTransition(towerReturn);
             AsyncOperation load = null;
             InteriorLoadLease loadLease = null;
@@ -309,8 +310,10 @@ namespace AzureDreamsReimagined
                 if (room && (doorFade || towerReturn) && StreamedTextures.Async && AssetMode.IsReimagined)
                 {
                     double deadline = Time.realtimeSinceStartupAsDouble + StreamedRevealGraceSeconds;
+                    if (ResidentArtPending()) deadline += ResidentRevealGraceSeconds;
                     while (room && room == _interior && AssetMode.IsReimagined &&
-                           Time.realtimeSinceStartupAsDouble < deadline && room.HasPendingInteriorSurfaces)
+                           Time.realtimeSinceStartupAsDouble < deadline &&
+                           (room.HasPendingInteriorSurfaces || ResidentArtPending()))
                     {
                         yield return null;
                         if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
@@ -735,6 +738,7 @@ namespace AzureDreamsReimagined
             {
                 if (doorFade)
                 {
+                    PlayInteriorDoorSound(entering: false);
                     BeginDoorFadeOut();
                     while (DoorStillDarkening) yield return null;
                     if (!IsCurrentInteriorTransition(transitionGeneration)) yield break;
@@ -755,6 +759,10 @@ namespace AzureDreamsReimagined
                 yield return SceneManager.UnloadSceneAsync(scene);
                 if (doorFade && IsCurrentInteriorTransition(transitionGeneration) && AssetUnloadDue(afterTower: false))
                     yield return UnloadUnusedAssets();
+                double deadline = Time.realtimeSinceStartupAsDouble + StreamedRevealGraceSeconds;
+                while (doorFade && IsCurrentInteriorTransition(transitionGeneration) &&
+                       Time.realtimeSinceStartupAsDouble < deadline && ResidentArtPending())
+                    yield return null;
             }
             finally
             {

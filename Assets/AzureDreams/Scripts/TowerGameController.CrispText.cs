@@ -340,7 +340,7 @@ namespace AzureDreamsReimagined
         // OpenDyslexic ships real Bold / Italic / Bold Italic files (Resources/UI). Without them
         // the text engine synthesizes bold by thickening the regular outlines, which smears the
         // counters (e, a, o) at HUD sizes. Crisp text swaps in the real face.
-        private static Font _faceBold, _faceItalic, _faceBoldItalic;
+        private static Font _faceRegular, _faceBold, _faceItalic, _faceBoldItalic;
         private static bool _facesLoaded;
         private const string RegularFaceName = "OpenDyslexic-Regular";
 
@@ -348,14 +348,17 @@ namespace AzureDreamsReimagined
         {
             if (fontStyle == FontStyle.Normal) return (font, fontStyle);
             var regular = font ? font : GUI.skin.font;
-            if (!regular || regular.name != RegularFaceName) return (font, fontStyle);
+            if (!regular) return (font, fontStyle);
             if (!_facesLoaded)
             {
                 _facesLoaded = true;
-                _faceBold = Resources.Load<Font>("UI/OpenDyslexic-Bold");
-                _faceItalic = Resources.Load<Font>("UI/OpenDyslexic-Italic");
-                _faceBoldItalic = Resources.Load<Font>("UI/OpenDyslexic-BoldItalic");
+                _faceRegular = GameLanguage.LoadFace("Regular");
+                _faceBold = GameLanguage.LoadFace("Bold");
+                _faceItalic = GameLanguage.LoadFace("Italic");
+                _faceBoldItalic = GameLanguage.LoadFace("BoldItalic");
             }
+            // The scene refers to its own copy of OpenDyslexic-Regular: same name, another object.
+            if (regular != _faceRegular && regular.name != RegularFaceName) return (font, fontStyle);
             var face = fontStyle switch
             {
                 FontStyle.Bold => _faceBold,

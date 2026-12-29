@@ -89,8 +89,13 @@ namespace AzureDreamsReimagined
             if (_renderer) _renderer.sprite = null;
             foreach (var frame in _frames) if (frame) ReleaseFieldObject(frame);
             _frames = null; _atlas = null;
+            StreamedArtWait.End(this);
             StreamedTextures.ReleaseOwner(this);
         }
+
+        private bool RedesignedArtMissing() => _frames != null && !_residentArtSuspended && _residentArtPath != null &&
+            StreamedTextures.Handles(_residentArtPath) && !StreamedTextures.IsLoaded(_residentArtPath) &&
+            !StreamedTextures.HasTerminalFailure(_residentArtPath);
 
         private void ResumeResidentArt()
         {

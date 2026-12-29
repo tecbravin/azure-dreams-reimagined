@@ -7,12 +7,13 @@ python Tools/build_chinese_font.py <folder with NotoSansSC.ttf (the variable fon
 """
 import json, shutil, sys
 from pathlib import Path
+import build_language_fonts  # merges the result with OpenDyslexic
 from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 PROJECT = Path(__file__).resolve().parents[1]
-UI = PROJECT / "Assets/AzureDreams/Resources/UI"
+UI = PROJECT / "Tools/fonts"
 CATALOG = PROJECT / "Assets/AzureDreams/Resources/Localization/Chinese.json"
 FAMILY = "Azure Sans SC"
 
@@ -50,7 +51,8 @@ def main(source):
         out = UI / f"AzureSansSC-{face}.ttf"
         font.save(out)
         print(out.name, len(wanted), "characters", out.stat().st_size, "bytes; missing:", "".join(sorted(missing)))
-    shutil.copyfile(source / "OFL.txt", UI / "AzureSansSC-OFL.txt")
+    shutil.copyfile(source / "OFL.txt", PROJECT / "Assets/AzureDreams/Resources/Localization/Fonts/zh" / "AzureSansSC-OFL.txt")
+    build_language_fonts.main()
 
 
 if __name__ == "__main__":

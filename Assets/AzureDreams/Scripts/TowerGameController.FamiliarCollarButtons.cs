@@ -86,12 +86,12 @@ namespace AzureDreamsReimagined
             var actor = ActiveCollarFamiliar(collar);
             if (actor == null) return;
             var orders = OrdersFor(actor);
-            int mode = orders.MovementOverride == 2 ? 0 : 2;
-            orders.MovementOverride = mode;
+            int mode = StaysPut(actor) ? 0 : 2;
+            ResumeOrStay(actor, mode);
             _pendingFamiliarCommands.Remove(actor);
             if (collar == 1) _familiarWaiting = false;
             string name = TowerCombatName(actor);
-            _message = mode == 2 ? T($"{name} will wait here.", $"{name} vai esperar aqui.") :
+            _message = mode == 2 ? T($"{name}: Stay here.", $"{name}: Ficar aqui.") :
                 FamiliarAiResumeMessage(name, orders.Ai);
             PlayRetailSound(RetailSfx.Confirm);
             RefreshMobileFamiliarCollars();

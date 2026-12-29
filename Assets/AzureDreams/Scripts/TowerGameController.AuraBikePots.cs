@@ -19,7 +19,8 @@ namespace AzureDreamsReimagined
                 var at = pot.transform.position;
                 if (new Vector2(at.x - position.x, at.z - position.z).sqrMagnitude > AuraBikePotReach * AuraBikePotReach) continue;
                 if (at.y > feet + 1.2f || at.y < feet - 1.2f) continue;
-                SpawnFx(_fxDust, at);
+                if (!TownContactInWater(at + Vector3.up * TownActorFootOffset)) SpawnFx(_fxDust, at);
+                PlayPotBreakSound(at);
                 if (pot.ShardFrames != null)
                     StartCoroutine(PlayPotShards(pot.ShardFrames, new Vector3(at.x, TownTerrainHeight(at), at.z)));
                 _townPots.RemoveAt(i);

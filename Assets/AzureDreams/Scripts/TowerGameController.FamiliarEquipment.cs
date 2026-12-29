@@ -47,7 +47,7 @@ namespace AzureDreamsReimagined
             if (_area == Area.Town && item != null && actor != null && !(IsTrollWeapon(item) && IsTroll(actor)) &&
                 RefusesFood(actor, item)) { ReportRefusedFood(actor, item); return true; }
             if (item?.Kind != ItemKind.Fruit || item.Subtype != 4 || !HasLevaFruit(actor)) return false;
-            _message = T("The familiar refuses another Leva Fruit.", "O familiar recusa outra Fruta Leva.");
+            _message = T("The familiar refuses another Continuum Fruit.", "O familiar recusa outra Fruta Continuum.");
             return true;
         }
 

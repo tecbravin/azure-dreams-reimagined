@@ -79,7 +79,7 @@ namespace AzureDreamsReimagined
             var texture = AssetMode.Load<Texture2D>("Tower/Retail/" + set);
             var shader = RetailShader(translucent ? "RetailTowerTranslucent" : "RetailTowerTile");
             if (!texture || !shader) return null;
-            texture.filterMode = texture.width > 1024 ? FilterMode.Bilinear : FilterMode.Point;
+            texture.filterMode = IsHdTileSheet(texture) ? FilterMode.Bilinear : FilterMode.Point;
             texture.wrapMode = TextureWrapMode.Clamp;
             material = new Material(shader) { name = "Retail tower " + key, mainTexture = texture };
             _retailTileMaterials[key] = material;
@@ -97,6 +97,12 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < count && 6 + i * 4 + 4 <= data.Length; i++)
                 combos[i] = (BitConverter.ToUInt16(data, 6 + i * 4), BitConverter.ToUInt16(data, 8 + i * 4));
             _retailAtlasCombos[set] = combos;
+            // Reading the .bytes by path makes Unity load the original .png of the same name too (4 MB each).
+            var original = AssetMode.IsReimagined ? Resources.Load<Texture2D>("Tower/Retail/" + set) : null;
+            bool shown = false;
+            foreach (var entry in _retailTileMaterials.Values)
+                shown |= entry && entry.HasProperty("_MainTex") && entry.mainTexture == original;
+            if (original && !shown) Resources.UnloadAsset(original);
             return combos;
         }
 
@@ -144,6 +150,7 @@ namespace AzureDreamsReimagined
             {
                 _retailFaces.Clear();
                 _retailFacesGeometry = geometry;
+                _retailFacesPack = RetailTilePackOf(set);
                 _retailFacesSet = set;
             }
             if (_retailFaces.TryGetValue(kind, out var known)) return known;
@@ -177,8 +184,9 @@ namespace AzureDreamsReimagined
                     X3 = vertices[d * 3], Y3 = vertices[d * 3 + 1], Z3 = vertices[d * 3 + 2],
                     Nx = geometry.Normals[normal * 3], Ny = geometry.Normals[normal * 3 + 1], Nz = geometry.Normals[normal * 3 + 2],
                     Clut = clut, Semi = ((info >> 24) & 1) != 0,
-                    // Tile 115's five leaf cards and the soil under them (Redesigned foliage replaces them).
-                    Leaf = kind == 115 && page == 0x99 && clut == 0x70C0,
+                    // Tile 115 (geometry_2b) or tiles 99..103 (geometry_29) leaf cards.
+                    Leaf = (kind == 115 && page == 0x99 && clut == 0x70C0) ||
+                           (kind is >= 99 and <= 103 && page == 0x99 && clut == 0x7080),
                     Soil = kind == 115 && page == 0x99 && clut == 0x7140,
                 };
                 int row = cell / atlasColumns, column = cell % atlasColumns;
@@ -193,19 +201,31 @@ namespace AzureDreamsReimagined
                 face.Animated = scrollWater && (page & 0x1F) == 0x19 && minU >= 96 && maxV < 64;
                 bool exclusiveU = maxU > minU && (maxU - minU) % 8 == 0;
                 bool exclusiveV = maxV > minV && (maxV - minV) % 8 == 0;
+                int originX = column * 256, originY = row * 256;
+                if (_retailFacesPack != null)
+                {
+                    atlasWidth = _retailFacesPack.Width; atlasHeight = _retailFacesPack.Height;
+                    int right = exclusiveU ? maxU - 1 : maxU, bottom = exclusiveV ? maxV - 1 : maxV;
+                    // Scrolling water has its own strip and is not in the packed sheet.
+                    if (!_retailFacesPack.TryPlace(ref originX, ref originY, minU, minV, right, bottom) && !face.Animated)
+                    {
+                        Debug.LogWarning($"Tower tile sheet '{set}' has no texels for tile {kind}: run Tools/pack_tower_tiles.py.");
+                        continue;
+                    }
+                }
                 Vector2 Uv(int corner)
                 {
                     float fu = u[corner] + (exclusiveU && u[corner] == maxU ? -0.5f : 0.5f);
                     float fv = v[corner] + (exclusiveV && v[corner] == maxV ? -0.5f : 0.5f);
-                    return new Vector2((column * 256 + fu) / atlasWidth, 1f - (row * 256 + fv) / atlasHeight);
+                    return new Vector2((originX + fu) / atlasWidth, 1f - (originY + fv) / atlasHeight);
                 }
                 Vector2 Water(int corner) => new((u[corner] - 96 + 0.5f) / 32f, -(v[corner] + 0.5f) / 32f);
                 face.Uv0 = Uv(0); face.Uv1 = Uv(1); face.Uv2 = Uv(2); face.Uv3 = Uv(3);
                 face.Water0 = Water(0); face.Water1 = Water(1); face.Water2 = Water(2); face.Water3 = Water(3);
-                float rectU0 = (column * 256 + minU + 0.5f) / atlasWidth;
-                float rectU1 = (column * 256 + maxU + (exclusiveU ? -0.5f : 0.5f)) / atlasWidth;
-                float rectV0 = 1f - (row * 256 + minV + 0.5f) / atlasHeight;
-                float rectV1 = 1f - (row * 256 + maxV + (exclusiveV ? -0.5f : 0.5f)) / atlasHeight;
+                float rectU0 = (originX + minU + 0.5f) / atlasWidth;
+                float rectU1 = (originX + maxU + (exclusiveU ? -0.5f : 0.5f)) / atlasWidth;
+                float rectV0 = 1f - (originY + minV + 0.5f) / atlasHeight;
+                float rectV1 = 1f - (originY + maxV + (exclusiveV ? -0.5f : 0.5f)) / atlasHeight;
                 face.Rect = new Vector4(Mathf.Min(rectU0, rectU1), Mathf.Min(rectV0, rectV1), Mathf.Max(rectU0, rectU1), Mathf.Max(rectV0, rectV1));
                 face.Normal = new Vector3(face.Nx, -face.Nz, face.Ny) / 4096f;
                 face.UnitNormal = face.Normal.normalized;
@@ -227,20 +247,22 @@ namespace AzureDreamsReimagined
             foreach (var surface in _retailSurfaces)
             {
                 if (!surface) continue;
-                var filter = surface.GetComponent<MeshFilter>();
-                if (filter && filter.sharedMesh)
+                foreach (var filter in surface.GetComponentsInChildren<MeshFilter>(true))
                 {
+                    if (!filter.sharedMesh) continue;
                     _ownedManagedFloorMeshes.Remove(filter.sharedMesh);
-                    if (Application.isPlaying) Destroy(filter.sharedMesh);
-                    else DestroyImmediate(filter.sharedMesh);
+                    DestroyGenerated(filter.sharedMesh);
                 }
                 surface.SetActive(false);
                 RemoveGenerated(surface);
             }
             _retailSurfaces.Clear();
+            _managedFloorMesh = _managedWallMesh = null;
+            _wallOccluderRescan = 0; // same number of objects as before: the see-through scan would not notice them
             var retail = _towerFloorLayout.Retail;
             var geometry = retail.Geometry;
             string set = retail.TextureSet;
+            ReleaseRetailSurfaceTextures(set);
             var naturalFoliage = RetailNaturalFoliageMaterial(set);
             var opaque = RetailTileMaterial(set, false);
             var translucent = RetailTileMaterial(set, true);
@@ -250,55 +272,17 @@ namespace AzureDreamsReimagined
                 return;
             }
             var combos = RetailAtlasCombos(set);
-            RetailMeshBuffer solid = _retailSolid, glass = _retailGlass, plantSoil = _retailSoil;
-            solid.Clear(); glass.Clear(); plantSoil.Clear();
+            RetailMeshBuffer glass = _retailGlass, plantSoil = _retailSoil;
+            glass.Clear(); plantSoil.Clear();
             var water = _retailWater;
             foreach (var buffer in water.Values) buffer.Clear();
-            var points = _retailPoints;
-            var uvs = _retailUvs;
-            var z = _retailFaceZ;
-
-            for (int y = 0; y < retail.SideLength; y++)
-            for (int x = 0; x < retail.SideLength; x++)
-            {
-                int index = retail.Index(x, y);
-                int kind = retail.Kind[index];
-                if (kind == 0 || kind >= geometry.Count) continue;
-                int offset = retail.Value[index];
-                var faces = RetailFacesOf(geometry, set, kind, combos);
-                for (int f = 0; f < faces.Length; f++)
-                {
-                    ref var face = ref faces[f];
-                    // Only the leaf cards go: the floor face and gameplay cell remain retail.
-                    if (face.Leaf && (naturalFoliage || (retail.IsPlantBed(index) && !retail.HasPlant(index)))) continue;
-                    z[0] = face.Z0 - offset; z[1] = face.Z1 - offset; z[2] = face.Z2 - offset; z[3] = face.Z3 - offset;
-                    if (RetailFaceHiddenByNeighbor(retail, x, y, face.Nx, face.Ny, face.Nz, z)) continue;
-                    points[0] = new Vector3(x - 0.5f + face.X0 * RetailUnit, -z[0] * RetailUnit, y - 0.5f + face.Y0 * RetailUnit);
-                    points[1] = new Vector3(x - 0.5f + face.X1 * RetailUnit, -z[1] * RetailUnit, y - 0.5f + face.Y1 * RetailUnit);
-                    points[2] = new Vector3(x - 0.5f + face.X2 * RetailUnit, -z[2] * RetailUnit, y - 0.5f + face.Y2 * RetailUnit);
-                    points[3] = new Vector3(x - 0.5f + face.X3 * RetailUnit, -z[3] * RetailUnit, y - 0.5f + face.Y3 * RetailUnit);
-                    if (naturalFoliage && face.Soil)
-                    {
-                        for (int c = 0; c < 4; c++)
-                            uvs[c] = new Vector2(points[c].x - x - 2.5f, points[c].z - y + .5f);
-                        AppendRetailQuad(plantSoil, points, uvs, new Color32(255,255,255,255), face.Normal);
-                        continue;
-                    }
-                    if (face.Animated)
-                    {
-                        if (!water.TryGetValue(face.Clut, out var pool)) water[face.Clut] = pool = new RetailMeshBuffer();
-                        uvs[0] = face.Water0; uvs[1] = face.Water1; uvs[2] = face.Water2; uvs[3] = face.Water3;
-                        AppendRetailQuad(pool, points, uvs, face.Color, face.Normal);
-                        continue;
-                    }
-                    uvs[0] = face.Uv0; uvs[1] = face.Uv1; uvs[2] = face.Uv2; uvs[3] = face.Uv3;
-                    int edges = RetailFaceEdgeMask(retail, points, face.UnitNormal);
-                    DilateRetailFace(points);
-                    AppendRetailQuad(face.Semi && translucent ? glass : solid, points, uvs, face.Color, face.Normal, face.Rect, edges);
-                }
-            }
-
-            _managedFloorMesh = CreateRetailMeshObject("Retail Tower Floor", solid, opaque, collider: true);
+            BuildRetailFloorChunks(retail, set, combos, opaque, translucent, naturalFoliage);
+            // Translucent faces keep their map order: it decides how they blend over each other.
+            if (_retailOtherFaces)
+                for (int y = 0; y < retail.SideLength; y++)
+                    for (int x = 0; x < retail.SideLength; x++)
+                        EmitRetailCell(retail, set, combos, x, y, null, translucent, naturalFoliage);
+            BuildDeepForestWaterVisuals(retail, combos);
             if (plantSoil.Vertices.Count > 0)
                 CreateRetailMeshObject("Redesigned plant soil and roots", plantSoil, naturalFoliage, collider: true);
             if (glass.Vertices.Count > 0)
@@ -307,7 +291,7 @@ namespace AzureDreamsReimagined
             foreach (var pair in water)
             {
                 if (pair.Value.Vertices.Count == 0) continue; // buffer of an earlier floor
-                var material = RetailWaterMaterial(set, pair.Key) ?? translucent;
+                var material = RetailWaterMaterial(set == DeepForestTextureSet ? "tiles_t2" : set, pair.Key) ?? translucent;
                 if (!material) continue;
                 CreateRetailMeshObject("Retail Tower Water", pair.Value, material, collider: false);
                 _retailWaterMaterials.Add(material);
@@ -317,10 +301,255 @@ namespace AzureDreamsReimagined
             _towerCutawayFaces.Clear();
             BuildRetailBraziers(retail);
             BuildRetailNaturalFoliage(retail, naturalFoliage);
+            BuildVolcanicLavaVisuals(retail);
+            BuildCrystalSapphireVisuals(retail);
             if (includeBackdrop) BuildRetailBackdrop(retail);
         }
 
+        // The solid floor is one mesh per block of 16 x 16 cells under a common parent. Only the blocks in view are drawn
+        // (a 128 x 128 floor of the second tower has 135,000 vertices), and a cut plant or a Crack/Upheaval trap
+        // rebuilds the blocks it touches instead of the whole floor.
+        private const int RetailChunkCells = 16;
+        private GameObject[] _retailChunks = Array.Empty<GameObject>();
+        private int _retailChunkColumns;
+        private bool _retailOtherFaces;
+        private readonly HashSet<int> _dirtyRetailChunks = new();
+
+        private void BuildRetailFloorChunks(RetailTowerFloor retail, string set, (ushort Page, ushort Clut)[] combos,
+            Material opaque, Material translucent, Material naturalFoliage)
+        {
+            _managedFloorMesh = new GameObject("Retail Tower Floor");
+            _managedFloorMesh.transform.SetParent(transform, true);
+            _generated.Add(_managedFloorMesh);
+            _retailSurfaces.Add(_managedFloorMesh);
+            _retailChunkColumns = (retail.SideLength + RetailChunkCells - 1) / RetailChunkCells;
+            _retailChunks = new GameObject[_retailChunkColumns * _retailChunkColumns];
+            _retailOtherFaces = false;
+            for (int i = 0; i < _retailChunks.Length; i++)
+                BuildRetailFloorChunk(i, retail, set, combos, opaque, translucent, naturalFoliage);
+        }
+
+        private void BuildRetailFloorChunk(int chunk, RetailTowerFloor retail, string set, (ushort Page, ushort Clut)[] combos,
+            Material opaque, Material translucent, Material naturalFoliage)
+        {
+            int left = chunk % _retailChunkColumns * RetailChunkCells, bottom = chunk / _retailChunkColumns * RetailChunkCells;
+            int right = Mathf.Min(left + RetailChunkCells, retail.SideLength), top = Mathf.Min(bottom + RetailChunkCells, retail.SideLength);
+            bool pools = set == DeepForestTextureSet;
+            var solid = _retailSolid;
+            solid.Clear();
+            for (int y = bottom; y < top; y++)
+                for (int x = left; x < right; x++)
+                {
+                    EmitRetailCell(retail, set, combos, x, y, solid, translucent, naturalFoliage);
+                    var cell = new Vector2Int(x, y);
+                    if (pools && retail.ForestWaterCells.Contains(cell)) AppendDeepForestPool(retail, combos, cell, null, solid);
+                }
+            var instance = _retailChunks[chunk];
+            var filter = instance ? instance.GetComponent<MeshFilter>() : null;
+            if (filter && filter.sharedMesh)
+            {
+                _ownedManagedFloorMeshes.Remove(filter.sharedMesh);
+                DestroyGenerated(filter.sharedMesh);
+            }
+            if (solid.Vertices.Count == 0)
+            {
+                if (instance) instance.SetActive(false);
+                return;
+            }
+            var mesh = RetailMeshFrom("Retail Tower Floor", solid);
+            if (!instance)
+            {
+                _retailChunks[chunk] = instance = new GameObject("Retail Tower Floor block");
+                instance.transform.SetParent(_managedFloorMesh.transform, false);
+                filter = instance.AddComponent<MeshFilter>();
+                var renderer = instance.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = opaque;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                instance.AddComponent<MeshCollider>();
+            }
+            instance.SetActive(true);
+            filter.sharedMesh = mesh;
+            instance.GetComponent<MeshCollider>().sharedMesh = mesh;
+            // The collider has its own copy by now (Validation/Perf30/Collider.cs): free the one in RAM.
+            if (Application.isPlaying && instance.activeInHierarchy) mesh.UploadMeshData(true);
+        }
+
+        /// <summary>
+        /// Rebuilds only the floor blocks around changed cells. False when something besides the solid floor depends on
+        /// them (water, lava, ice, translucent faces, braziers, HD plants): the caller then rebuilds the whole floor.
+        /// </summary>
+        private bool TryRefreshRetailFloor(List<Vector2Int> changed, bool heights)
+        {
+            var retail = _towerFloorLayout?.Retail;
+            if (retail == null || !_managedFloorMesh || _retailChunks.Length == 0 || _retailFacesSet != retail.TextureSet) return false;
+            string set = retail.TextureSet;
+            var opaque = RetailTileMaterial(set, false);
+            if (!opaque) return false;
+            var translucent = RetailTileMaterial(set, true);
+            var naturalFoliage = RetailNaturalFoliageMaterial(set);
+            var combos = RetailAtlasCombos(set);
+            _dirtyRetailChunks.Clear();
+            foreach (var cell in changed)
+                // Hidden sides and edge shading look at the eight neighbours.
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int x = cell.x + dx, y = cell.y + dy;
+                        if (x < 0 || y < 0 || x >= retail.SideLength || y >= retail.SideLength) continue;
+                        int index = retail.Index(x, y), kind = retail.Kind[index];
+                        var here = new Vector2Int(x, y);
+                        if (heights && (retail.VolcanicLavaCells.Contains(here) || retail.CrystalIceCells.Contains(here) ||
+                            retail.ForestWaterCells.Contains(here) || (kind == 111 && set == "tiles_t2") ||
+                            (naturalFoliage && retail.HasPlant(index)))) return false;
+                        if (_retailOtherFaces && (heights || (dx == 0 && dy == 0)) && kind != 0 && kind < retail.Geometry.Count)
+                            foreach (var face in RetailFacesOf(retail.Geometry, set, kind, combos))
+                                if ((face.Animated || (naturalFoliage && face.Soil) || (face.Semi && translucent)) &&
+                                    (heights || face.Leaf)) return false;
+                        _dirtyRetailChunks.Add(x / RetailChunkCells + y / RetailChunkCells * _retailChunkColumns);
+                    }
+            foreach (int chunk in _dirtyRetailChunks)
+                BuildRetailFloorChunk(chunk, retail, set, combos, opaque, translucent, naturalFoliage);
+            _wallOccluderRescan = 0;
+            return true;
+        }
+
+        /// <summary>Adds a cell's solid faces to a buffer; with no buffer, its water, translucent and soil faces to theirs.</summary>
+        private void EmitRetailCell(RetailTowerFloor retail, string set, (ushort Page, ushort Clut)[] combos, int x, int y,
+            RetailMeshBuffer solid, Material translucent, Material naturalFoliage)
+        {
+            var geometry = retail.Geometry;
+            int index = retail.Index(x, y);
+            int kind = retail.Kind[index];
+            if (kind == 0 || kind >= geometry.Count) return;
+            int offset = retail.Value[index];
+            var points = _retailPoints;
+            var uvs = _retailUvs;
+            var z = _retailFaceZ;
+            var faces = RetailFacesOf(geometry, set, kind, combos);
+            for (int f = 0; f < faces.Length; f++)
+            {
+                ref var face = ref faces[f];
+                // Keep the pedestal and replace only the floating horizontal layers of the fire bowl.
+                if (naturalFoliage && set == "tiles_t2" && kind == 111 && face.Z0 < 0) continue;
+                // The lowest card on geometry_29 doubles as the ground under the HD obstacle.
+                bool bed = naturalFoliage && face.Leaf && kind is >= 99 and <= 103 &&
+                    retail.IsPlantBed(index) && face.Z0 == -96;
+                if (face.Leaf && !bed && (naturalFoliage || (retail.IsPlantBed(index) && !retail.HasPlant(index)))) continue;
+                bool soil = bed || (naturalFoliage && face.Soil);
+                bool other = soil || face.Animated || (face.Semi && translucent);
+                if (other && solid != null) { _retailOtherFaces = true; continue; }
+                if (!other && solid == null) continue;
+                z[0] = face.Z0 - offset; z[1] = face.Z1 - offset; z[2] = face.Z2 - offset; z[3] = face.Z3 - offset;
+                if (RetailFaceHiddenByNeighbor(retail, x, y, face.Nx, face.Ny, face.Nz, z)) continue;
+                points[0] = new Vector3(x - 0.5f + face.X0 * RetailUnit, -z[0] * RetailUnit, y - 0.5f + face.Y0 * RetailUnit);
+                points[1] = new Vector3(x - 0.5f + face.X1 * RetailUnit, -z[1] * RetailUnit, y - 0.5f + face.Y1 * RetailUnit);
+                points[2] = new Vector3(x - 0.5f + face.X2 * RetailUnit, -z[2] * RetailUnit, y - 0.5f + face.Y2 * RetailUnit);
+                points[3] = new Vector3(x - 0.5f + face.X3 * RetailUnit, -z[3] * RetailUnit, y - 0.5f + face.Y3 * RetailUnit);
+                if (soil)
+                {
+                    for (int c = 0; c < 4; c++)
+                        uvs[c] = new Vector2(points[c].x - x - 2.5f, points[c].z - y + .5f);
+                    AppendRetailQuad(_retailSoil, points, uvs, new Color32(255,255,255,255), face.Normal);
+                    continue;
+                }
+                if (face.Animated)
+                {
+                    if (!_retailWater.TryGetValue(face.Clut, out var pool)) _retailWater[face.Clut] = pool = new RetailMeshBuffer();
+                    uvs[0] = face.Water0; uvs[1] = face.Water1; uvs[2] = face.Water2; uvs[3] = face.Water3;
+                    AppendRetailQuad(pool, points, uvs, face.Color, face.Normal);
+                    continue;
+                }
+                uvs[0] = face.Uv0; uvs[1] = face.Uv1; uvs[2] = face.Uv2; uvs[3] = face.Uv3;
+                int edges = RetailFaceEdgeMask(retail, points, face.UnitNormal);
+                DilateRetailFace(points);
+                AppendRetailQuad(solid ?? _retailGlass, points, uvs, face.Color, face.Normal, face.Rect, edges);
+            }
+            if (!naturalFoliage && solid != null && kind is >= 99 and <= 103 && retail.IsPlantBed(index) && !retail.HasPlant(index))
+                AppendCutPlantNeighborFloor(retail, geometry, set, combos, x, y, index, solid);
+        }
+
         private readonly int[] _retailFaceZ = new int[4];
+
+        private static readonly Vector2Int[] CutPlantCardinalOffsets = { new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
+        private static readonly Vector2Int[] CutPlantDiagonalOffsets = { new(1, 1), new(1, -1), new(-1, 1), new(-1, -1) };
+
+        // geometry_29 plant beds (kinds 99..103) only have leaf cards on top and no soil quad.
+        // When cut, cap the cell with the flat top face of the best matching neighbouring floor tile.
+        private void AppendCutPlantNeighborFloor(RetailTowerFloor retail, RetailTowerGeometry geometry, string set,
+            (ushort Page, ushort Clut)[] combos, int x, int y, int index, RetailMeshBuffer solid)
+        {
+            int baseValue = retail.PlantBaseValue(index);
+            if (!TryFindCutPlantFloorFace(retail, geometry, set, combos, x, y, baseValue, CutPlantCardinalOffsets, false, out var floorFace) &&
+                !TryFindCutPlantFloorFace(retail, geometry, set, combos, x, y, baseValue, CutPlantDiagonalOffsets, false, out floorFace) &&
+                !TryFindCutPlantFloorFace(retail, geometry, set, combos, x, y, baseValue, CutPlantCardinalOffsets, true, out floorFace) &&
+                !TryFindCutPlantFloorFace(retail, geometry, set, combos, x, y, baseValue, CutPlantDiagonalOffsets, true, out floorFace))
+                return;
+
+            float topY = baseValue * RetailUnit;
+            var points = _retailPoints;
+            var uvs = _retailUvs;
+            points[0] = new Vector3(x - 0.5f + floorFace.X0 * RetailUnit, topY, y - 0.5f + floorFace.Y0 * RetailUnit);
+            points[1] = new Vector3(x - 0.5f + floorFace.X1 * RetailUnit, topY, y - 0.5f + floorFace.Y1 * RetailUnit);
+            points[2] = new Vector3(x - 0.5f + floorFace.X2 * RetailUnit, topY, y - 0.5f + floorFace.Y2 * RetailUnit);
+            points[3] = new Vector3(x - 0.5f + floorFace.X3 * RetailUnit, topY, y - 0.5f + floorFace.Y3 * RetailUnit);
+            uvs[0] = floorFace.Uv0; uvs[1] = floorFace.Uv1; uvs[2] = floorFace.Uv2; uvs[3] = floorFace.Uv3;
+            int edges = RetailFaceEdgeMask(retail, points, floorFace.UnitNormal);
+            DilateRetailFace(points);
+            AppendRetailQuad(solid, points, uvs, floorFace.Color, floorFace.Normal, floorFace.Rect, edges);
+        }
+
+        private bool TryFindCutPlantFloorFace(RetailTowerFloor retail, RetailTowerGeometry geometry, string set,
+            (ushort Page, ushort Clut)[] combos, int x, int y, int baseValue, Vector2Int[] offsets,
+            bool allowHazardNeighbor, out RetailFace bestFace)
+        {
+            bestFace = default;
+            bool found = false;
+            int bestDiff = int.MaxValue;
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                int nx = x + offsets[i].x, ny = y + offsets[i].y;
+                if (nx < 0 || ny < 0 || nx >= retail.SideLength || ny >= retail.SideLength) continue;
+                int ni = retail.Index(nx, ny);
+                int nKind = retail.Kind[ni];
+                if (nKind == 0 || nKind >= geometry.Count || nKind is >= 79 and <= 98 || retail.IsPlantBed(ni)) continue;
+                if (!allowHazardNeighbor)
+                {
+                    var nc = new Vector2Int(nx, ny);
+                    if (retail.VolcanicLavaCells.Contains(nc) || retail.CrystalIceCells.Contains(nc) ||
+                        retail.ForestWaterCells.Contains(nc)) continue;
+                }
+                int diff = Mathf.Abs(retail.GroundHeight(nx, ny) - baseValue);
+                if (found && diff >= bestDiff) continue;
+                var faces = RetailFacesOf(geometry, set, nKind, combos);
+                int bestFaceDiff = int.MaxValue;
+                bool pickedFace = false;
+                RetailFace candidate = default;
+                int nOffset = retail.Value[ni];
+                for (int f = 0; f < faces.Length; f++)
+                {
+                    ref var face = ref faces[f];
+                    if (face.Animated || face.Leaf || face.Soil || face.Semi || face.UnitNormal.y <= 0.9f) continue;
+                    if (face.Z0 != face.Z1 || face.Z1 != face.Z2 || face.Z2 != face.Z3) continue;
+                    if (face.Rect.z <= face.Rect.x || face.Rect.w <= face.Rect.y) continue;
+                    int minX = Mathf.Min(Mathf.Min(face.X0, face.X1), Mathf.Min(face.X2, face.X3));
+                    int maxX = Mathf.Max(Mathf.Max(face.X0, face.X1), Mathf.Max(face.X2, face.X3));
+                    int minY = Mathf.Min(Mathf.Min(face.Y0, face.Y1), Mathf.Min(face.Y2, face.Y3));
+                    int maxY = Mathf.Max(Mathf.Max(face.Y0, face.Y1), Mathf.Max(face.Y2, face.Y3));
+                    if (minX != 0 || maxX != 64 || minY != 0 || maxY != 64) continue;
+                    int faceDiff = Mathf.Abs((nOffset - face.Z0) - baseValue);
+                    if (pickedFace && faceDiff >= bestFaceDiff) continue;
+                    bestFaceDiff = faceDiff;
+                    candidate = face;
+                    pickedFace = true;
+                }
+                if (!pickedFace) continue;
+                bestFace = candidate;
+                bestDiff = diff;
+                found = true;
+                if (diff == 0) return true;
+            }
+            return found;
+        }
 
         // render_map_cell_mesh: axis-aligned side faces completely below the neighbouring cell's surface are skipped.
         private static bool RetailFaceHiddenByNeighbor(RetailTowerFloor retail, int x, int y, int nx, int ny, int nz, int[] z)
@@ -447,9 +676,10 @@ namespace AzureDreamsReimagined
             buffer.Locals.Add(new Vector4(local.x, local.y, edges, 0f));
         }
 
-        private GameObject CreateRetailMeshObject(string objectName, RetailMeshBuffer buffer, Material material, bool collider)
+        private Mesh RetailMeshFrom(string objectName, RetailMeshBuffer buffer)
         {
-            var mesh = new Mesh { name = objectName, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            var mesh = new Mesh { name = objectName, indexFormat = buffer.Vertices.Count > 65535
+                ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             mesh.SetVertices(buffer.Vertices);
             mesh.SetUVs(0, buffer.Uvs);
             if (buffer.Rects.Count == buffer.Vertices.Count)
@@ -462,6 +692,12 @@ namespace AzureDreamsReimagined
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             _ownedManagedFloorMeshes.Add(mesh);
+            return mesh;
+        }
+
+        private GameObject CreateRetailMeshObject(string objectName, RetailMeshBuffer buffer, Material material, bool collider)
+        {
+            var mesh = RetailMeshFrom(objectName, buffer);
             var instance = new GameObject(objectName);
             instance.transform.SetParent(transform, true);
             instance.AddComponent<MeshFilter>().sharedMesh = mesh;

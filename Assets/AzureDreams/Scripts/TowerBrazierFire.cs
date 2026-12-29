@@ -10,8 +10,12 @@ namespace AzureDreamsReimagined
         private const int SparkParticleLimit = 12;
         private ParticleSystem _sparks;
         private Light _light;
-        private Material _particleMaterial;
-        private Mesh _flameMesh;
+        // One material and one flame mesh for every brazier: they never differed, and the renderer can batch them.
+        private static Material _particleMaterial;
+        private static Mesh _flameMesh;
+        private Renderer _sideSheet;
+        private float _nextDistanceCheck;
+        private bool _distant;
         private float _lightBaseIntensity;
         private float _flickerPhase;
         private bool _initialized;
@@ -39,14 +43,15 @@ namespace AzureDreamsReimagined
                 return;
             }
 
-            _particleMaterial = new Material(shader) { name = "Tower brazier particles (runtime)" };
+            if (!_particleMaterial)
+                _particleMaterial = new Material(shader) { name = "Tower brazier particles (runtime)", hideFlags = HideFlags.DontSave };
             int seed = MakeSeed(transform.position);
             _flickerPhase = (seed & 0xFFFF) * (Mathf.PI * 2f / 65536f);
             // Use crossed, animated flame sheets for a defined 3D silhouette. Embers stay particles.
             bool lowEnd = PostProcessingController.LowEndPlatform;
             CreateFlameSheets();
-            _sparks = CreateParticleSystem("Brazier sparks", seed ^ 0x5F3759DF, lowEnd ? SparkParticleLimit / 2 : SparkParticleLimit, lowEnd ? .9f : 1.4f,
-                new Vector2(.24f, .58f), new Vector2(1.25f, 1.85f), new Vector2(.025f, .052f),
+            _sparks = CreateParticleSystem("Brazier sparks", seed ^ 0x5F3759DF, lowEnd ? SparkParticleLimit / 2 : SparkParticleLimit, lowEnd ? 1.6f : 3.2f,
+                new Vector2(.36f, .81f), new Vector2(1.25f, 1.85f), new Vector2(.025f, .052f),
                 new Color(1f, .35f, .045f, 1f), new Color(1f, .82f, .28f, .78f), sparks: true);
 
             var lightObject = new GameObject("Brazier flame light");
@@ -71,12 +76,12 @@ namespace AzureDreamsReimagined
             root.transform.SetParent(transform, false);
             root.transform.localPosition = new Vector3(0f, .13f, 0f);
 
-            _flameMesh = CreateFlameMesh();
+            if (!_flameMesh) _flameMesh = CreateFlameMesh();
             CreateFlameSheet(root.transform, "Brazier flame front", 0f);
-            CreateFlameSheet(root.transform, "Brazier flame side", 90f);
+            _sideSheet = CreateFlameSheet(root.transform, "Brazier flame side", 90f);
         }
 
-        private void CreateFlameSheet(Transform parent, string objectName, float rotationY)
+        private static Renderer CreateFlameSheet(Transform parent, string objectName, float rotationY)
         {
             var sheet = new GameObject(objectName);
             sheet.transform.SetParent(parent, false);
@@ -88,6 +93,7 @@ namespace AzureDreamsReimagined
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+            return renderer;
         }
 
         private static Mesh CreateFlameMesh()
@@ -122,7 +128,7 @@ namespace AzureDreamsReimagined
                 triangles[triangle + 5] = left + 3;
             }
 
-            var mesh = new Mesh { name = "Procedural crossed brazier flame" };
+            var mesh = new Mesh { name = "Procedural crossed brazier flame", hideFlags = HideFlags.DontSave };
             mesh.vertices = vertices;
             mesh.uv = uvs;
             mesh.colors = colors;
@@ -162,7 +168,7 @@ namespace AzureDreamsReimagined
             shape.shapeType = ParticleSystemShapeType.Cone;
             shape.rotation = new Vector3(-90f, 0f, 0f);
             shape.angle = sparks ? 10f : 5f;
-            shape.radius = sparks ? .07f : .10f;
+            shape.radius = sparks ? .19f : .10f;
             shape.radiusThickness = .45f;
 
             var velocity = system.velocityOverLifetime;
@@ -173,7 +179,7 @@ namespace AzureDreamsReimagined
             velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
             var noise = system.noise;
             noise.enabled = true;
-            noise.strength = sparks ? .16f : .10f;
+            noise.strength = sparks ? .27f : .10f;
             noise.frequency = sparks ? .7f : 1.4f;
             noise.scrollSpeed = .2f;
 
@@ -214,29 +220,34 @@ namespace AzureDreamsReimagined
         private void Update()
         {
             if (!_light) return;
+            if (MobileProfile.Active && Time.unscaledTime >= _nextDistanceCheck)
+            {
+                _nextDistanceCheck = Time.unscaledTime + .2f;
+                var camera = AzureDreamsReimagined.Rendering.ActorVisualBudget.Camera;
+                if (camera) ShowDistant((camera.transform.position - transform.position).sqrMagnitude >
+                    (_distant ? 169f : 196f)); // 13 and 14 tiles
+            }
             float time = Time.time;
             float flicker = .88f + .065f * Mathf.Sin(time * 9.7f + _flickerPhase)
                 + .04f * Mathf.Sin(time * 15.3f + _flickerPhase * 1.73f)
                 + .015f * Mathf.Sin(time * 26.1f + _flickerPhase * .37f);
+            float flare = Mathf.Pow(Mathf.Max(0, Mathf.Sin(time * 3.4f + _flickerPhase)), 6);
+            flicker += flare * .12f;
+            _light.color = new Color(1f, .39f + .13f * flare, .09f + .045f * flare);
             _light.intensity = _lightBaseIntensity * flicker;
             if (_halo) _halo.SetFlicker(flicker);
         }
         private AzureDreamsReimagined.Rendering.GlowHalo _halo;
 
-        private void OnDestroy()
+        // Phones: a distant brazier keeps its flame, light and glow, without the second sheet and the embers.
+        internal void ShowDistant(bool distant)
         {
-            if (_particleMaterial)
-            {
-                if (Application.isPlaying) Destroy(_particleMaterial);
-                else DestroyImmediate(_particleMaterial);
-                _particleMaterial = null;
-            }
-            if (_flameMesh)
-            {
-                if (Application.isPlaying) Destroy(_flameMesh);
-                else DestroyImmediate(_flameMesh);
-                _flameMesh = null;
-            }
+            if (distant == _distant) return;
+            _distant = distant;
+            if (_sideSheet) _sideSheet.enabled = !distant;
+            if (!_sparks) return;
+            _sparks.GetComponent<ParticleSystemRenderer>().enabled = !distant;
+            if (distant) _sparks.Pause(); else _sparks.Play();
         }
 
         private static int MakeSeed(Vector3 position)

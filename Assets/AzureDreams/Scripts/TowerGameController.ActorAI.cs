@@ -181,6 +181,7 @@ namespace AzureDreamsReimagined
 
         private const int StalledRouteTurns = 24;
         private readonly Queue<Vector2Int> _pathOpen = new();
+        private readonly Queue<(Vector2Int Cell, Vector2Int FirstStep)> _bossRoomOpen = new();
         private readonly HashSet<Vector2Int> _pathSeen = new();
 
         /// <summary>First heading of the shortest walk from a tile of the room to its doorway, or -1.</summary>
@@ -363,6 +364,70 @@ namespace AzureDreamsReimagined
             return best != null;
         }
 
+        private bool BossSeesParty(CreatureState boss, Vector2Int kohCell)
+        {
+            if (Combat.HasStatus(boss.Actor, StatusId.BLIND)) return false;
+            int room = ActorRoomAt(boss.Cell);
+            bool previouslyAware = MindOf(boss.Actor).Aware;
+            bool CanSee(Vector2Int target)
+            {
+                if (IsSacredTile(target)) return false;
+                bool sharesRoom = room >= 0 && room == ActorRoomAt(target);
+                if (sharesRoom) return true;
+                int distance = TileDistance(boss.Cell, target);
+                if (distance < AwarenessGainDistance && (CanStrike(boss.Cell, target) || FamiliarHasSight(boss.Cell, target)))
+                    return true;
+                return previouslyAware && distance < AwarenessLossDistance && FamiliarHasSight(boss.Cell, target);
+            }
+            if (CanSee(kohCell)) return true;
+            if (_familiar && _familiarActor != null && _familiarHealth > 0 && _familiarActor.Hp > 0 &&
+                !IsSubmerged(_familiarActor) && !IsInvisible(_familiarActor) &&
+                !_manoevaDisguised.ContainsKey(_familiarActor) && CanSee(_familiarCell)) return true;
+            var blue = _blueCollarAlly;
+            if (blue != null && blue.View && blue.Actor != null && blue.Actor.Hp > 0 &&
+                !IsSubmerged(blue.Actor) && !IsInvisible(blue.Actor) &&
+                !_manoevaDisguised.ContainsKey(blue.Actor) && CanSee(blue.Cell)) return true;
+            for (int i = 0; i < _thrownEggs.Count; i++)
+            {
+                var ally = _thrownEggs[i];
+                if (ally.View && ally.Turns > 0 && ally.Actor != null && ally.Actor.Hp > 0 &&
+                    !IsSubmerged(ally.Actor) && !IsInvisible(ally.Actor) && CanSee(ally.Cell)) return true;
+            }
+            return false;
+        }
+
+        // Bosses without sight of Koh or a familiar hold inside their room; if caught in a corridor, walk to the nearest room and stay there.
+        private Vector2Int BossIdleStep(ActorRecord actor, Vector2Int from, Func<Vector2Int, bool> open)
+        {
+            if (!UsesManagedTowerLayout || ActorRoomAt(from) >= 0) return Vector2Int.zero;
+            _bossRoomOpen.Clear();
+            _pathSeen.Clear();
+            _pathSeen.Add(from);
+            for (int heading = 0; heading < 8; heading++)
+            {
+                var step = HeadingStep(heading);
+                var next = from + step;
+                if (!CanTowerStep(from, step, actor) || next == _stairCell || IsSacredTile(next) || next == _enemyStepKoh)
+                    continue;
+                if (ActorRoomAt(next) >= 0) return open(step) ? step : Vector2Int.zero;
+                if (_pathSeen.Add(next)) _bossRoomOpen.Enqueue((next, step));
+            }
+            while (_bossRoomOpen.Count > 0)
+            {
+                var (cell, firstStep) = _bossRoomOpen.Dequeue();
+                for (int heading = 0; heading < 8; heading++)
+                {
+                    var step = HeadingStep(heading);
+                    var next = cell + step;
+                    if (!CanTowerStep(cell, step, actor) || next == _stairCell || IsSacredTile(next) || !_pathSeen.Add(next))
+                        continue;
+                    if (ActorRoomAt(next) >= 0) return open(firstStep) ? firstStep : Vector2Int.zero;
+                    _bossRoomOpen.Enqueue((next, firstStep));
+                }
+            }
+            return Vector2Int.zero;
+        }
+
         private Vector2Int EnemyMoveStep(CreatureState creature, bool hasTarget, Vector2Int targetCell, bool aware,
             Vector2Int kohCell, Vector2Int? summonCell, Vector2Int? reserved, bool confused, bool blind)
         {
@@ -378,6 +443,7 @@ namespace AzureDreamsReimagined
                 }
                 return TurnedStep(actor, RollActorRange(8), Open);
             }
+            if (creature.Boss && !hasTarget && !aware) return BossIdleStep(actor, from, Open);
             if (blind)
             {
                 int heading = CurrentHeading(actor);
@@ -411,7 +477,7 @@ namespace AzureDreamsReimagined
         {
             var from = _enemyStepFrom;
             var next = from + step;
-            return CanTowerStep(from, step) && next != _stairCell && !IsSacredTile(next) && next != _enemyStepKoh &&
+            return CanTowerStep(from, step, _enemyStepActor) && next != _stairCell && !IsSacredTile(next) && next != _enemyStepKoh &&
                 next != _enemyStepSummon && next != _enemyStepReserved && !CellClaimed(next, _enemyStepActor);
         }
 

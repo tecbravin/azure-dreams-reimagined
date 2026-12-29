@@ -21,7 +21,7 @@ def main():
     for batch in source['batches']:
         grid=split(ROOT/'raw'/batch['file'])[0]
         cells.update({p:grid[i//5,i%5]for i,p in enumerate(batch['poses'])})
-    classic=Image.open(PROJECT/'Assets/AzureDreams/Sprites/Monsters/Community/FrogActions.png').convert('RGBA')
+    classic=Image.open(PROJECT/'Assets/AzureDreams/Resources/Monsters/Authored/FrogActions.png').convert('RGBA')
     native=Image.open(PROJECT.parent/'extracted_assets/rom_monster_sprites/46_Frog.png').convert('RGBA')
     def box(p):return native.crop((p%16*96,p//16*96,(p%16+1)*96,(p//16+1)*96)).getchannel('A').getbbox()
     (ROOT/'frames').mkdir(exist_ok=True);frames={};atlas=Image.new('RGBA',(1920,1920));rects=[]

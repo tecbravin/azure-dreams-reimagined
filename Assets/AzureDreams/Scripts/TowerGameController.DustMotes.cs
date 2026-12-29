@@ -9,8 +9,34 @@ namespace AzureDreamsReimagined
     /// </summary>
     public sealed partial class TowerGameController
     {
+        private enum InteriorDustTheme { Default, Blacksmith, Fortune, MonsterHut }
+
         private ParticleSystem _dustMotes;
         private Material _dustMaterial;
+        private InteriorDustTheme _dustTheme;
+        private readonly System.Collections.Generic.List<Mesh> _ownedShaftMeshes = new();
+
+        private InteriorDustTheme CurrentInteriorDustTheme() => _interior?.interiorId switch
+        {
+            BlacksmithInterior => InteriorDustTheme.Blacksmith,
+            "Interior_17_fortune_house" => InteriorDustTheme.Fortune,
+            "Interior_29_monster_hut_8x8" or "Interior_2d_monster_hut_9x9" => InteriorDustTheme.MonsterHut,
+            _ => InteriorDustTheme.Default
+        };
+
+        private void ReleaseInteriorLightShaftMeshes()
+        {
+            for (int i = 0; i < _ownedShaftMeshes.Count; i++)
+                if (_ownedShaftMeshes[i]) Destroy(_ownedShaftMeshes[i]);
+            _ownedShaftMeshes.Clear();
+        }
+
+        private void ReleaseDustMotesResources()
+        {
+            ReleaseInteriorLightShaftMeshes();
+            if (_dustMaterial) { Destroy(_dustMaterial); _dustMaterial = null; }
+            if (_shaftMaterial) { Destroy(_shaftMaterial); _shaftMaterial = null; }
+        }
 
         private void UpdateDustMotes()
         {
@@ -19,10 +45,28 @@ namespace AzureDreamsReimagined
             if (!wanted)
             {
                 if (_dustMotes && _dustMotes.gameObject.activeSelf) _dustMotes.gameObject.SetActive(false);
-                _shaftInterior = null;
+                if (_shaftInterior != null) { _shaftInterior = null; ReleaseInteriorLightShaftMeshes(); }
                 return;
             }
             if (!_dustMotes && !CreateDustMotes()) return;
+            var theme = CurrentInteriorDustTheme();
+            if (theme != _dustTheme)
+            {
+                _dustTheme = theme;
+                var main = _dustMotes.main;
+                main.startColor = theme switch
+                {
+                    InteriorDustTheme.Blacksmith => new Color(1f, 0.45f, 0.12f, 1f),
+                    InteriorDustTheme.Fortune => new Color(0.76f, 0.56f, 1f, 1f),
+                    InteriorDustTheme.MonsterHut => new Color(0.60f, 0.88f, 1f, 1f),
+                    _ => new Color(1f, 0.88f, 0.66f, 1f)
+                };
+                main.gravityModifier = theme == InteriorDustTheme.Blacksmith ? -0.025f : -0.002f;
+                main.startSize = theme == InteriorDustTheme.Blacksmith
+                    ? new ParticleSystem.MinMaxCurve(0.025f, 0.055f)
+                    : new ParticleSystem.MinMaxCurve(0.03f, 0.065f);
+                _dustMotes.Clear();
+            }
             if (!_dustMotes.gameObject.activeSelf)
             {
                 _dustMotes.gameObject.SetActive(true);
@@ -43,6 +87,7 @@ namespace AzureDreamsReimagined
         /// </summary>
         private void BuildInteriorLightShafts()
         {
+            ReleaseInteriorLightShaftMeshes();
             _shaftInterior = _interior;
             if (_interior.transform.Find("Interior light shaft")) return;
             var renderer = _interior.GetComponent<MeshRenderer>();
@@ -67,10 +112,17 @@ namespace AzureDreamsReimagined
                     new Vector3(x + width * .35f, top, z0), new Vector3(x - width * .35f, top, z0),
                 };
                 mesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
-                var c = new Color(1f, .86f, .6f, .11f);
+                var c = CurrentInteriorDustTheme() switch
+                {
+                    InteriorDustTheme.Blacksmith => new Color(1f, .58f, .28f, .12f),
+                    InteriorDustTheme.Fortune => new Color(.70f, .48f, 1f, .13f),
+                    InteriorDustTheme.MonsterHut => new Color(.55f, .86f, 1f, .12f),
+                    _ => new Color(1f, .86f, .6f, .11f)
+                };
                 mesh.colors = new[] { c, c, c, c };
                 mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
                 mesh.RecalculateBounds();
+                _ownedShaftMeshes.Add(mesh);
                 var shaft = new GameObject("Interior light shaft");
                 shaft.transform.SetParent(_interior.transform, true);
                 shaft.AddComponent<MeshFilter>().sharedMesh = mesh;

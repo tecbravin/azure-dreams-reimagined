@@ -26,6 +26,8 @@ namespace AzureDreamsReimagined
         private const int CommunityFramesPerSecond = 8;
         private ActorLocomotionView _locomotion;
         [SerializeField] private Texture2D _atlas;
+        // Sheet loaded by path when needed: a reference here keeps it in memory for the whole game (the scene holds the prefabs).
+        [SerializeField] private string _atlasPath;
         [SerializeField] private int _indexedSpecies;
         [SerializeField, Min(0f)] private float _attackLunge;
         private Texture2D _frameAtlas;
@@ -95,6 +97,7 @@ namespace AzureDreamsReimagined
 
         private void Awake()
         {
+            if (!_atlas && !string.IsNullOrEmpty(_atlasPath)) _atlas = AssetMode.Load<Texture2D>(_atlasPath);
             _frogAtlas = _atlas && string.Equals(_atlas.name, "FrogActions", StringComparison.Ordinal);
             int communitySpecies = _frogAtlas ? 0 : _indexedSpecies != 0 ? _indexedSpecies : SpeciesFromName(transform.root.name);
             if (communitySpecies == 22 && AssetMode.Load<Texture2D>("Tower/TrollUnarmedActions") is { } unarmed)
@@ -485,6 +488,7 @@ namespace AzureDreamsReimagined
 
         internal void PresentMovement(Vector3 direction, float progress, bool walking, bool running = false)
         {
+            if (walking && _recoveringStrike) UpdateStrikeRecovery(Time.time, true);
             _walking = walking;
             _running = walking && running;
             _walkProgress = progress;
@@ -503,13 +507,59 @@ namespace AzureDreamsReimagined
         internal void BeginAction(Vector2Int direction, bool casting)
         {
             EndKillerSpecial();
+            EndCollarJack();
             if (_defeated) return;
             _direction = direction;
             _casting = casting;
+            _recoveringStrike = false;
+            _weightedStrike = !casting && _attackLunge > 0f && AssetMode.IsReimagined &&
+                !IsCyclone && !_frogAtlas && _beldoSprites == null &&
+                direction.sqrMagnitude is 1 or 2;
             _progress = 0f;
         }
 
-        internal void PresentAction(float progress) => _progress = progress;
+        // Damage is presented at phase completion. Play the remaining cels during
+        // recovery without keeping the turn busy or moving the logical actor.
+        private const float StrikeContact = .66f;
+        private const float StrikeRecoverySeconds = .085f;
+        private bool _weightedStrike, _recoveringStrike;
+        private float _strikeContactTime;
+
+        internal void PresentAction(float progress)
+        {
+            if (!_weightedStrike || _killerSpecialActive)
+            {
+                _weightedStrike = false;
+                _progress = progress;
+                return;
+            }
+            if (_recoveringStrike) return;
+            _progress = StrikeContact * Mathf.Clamp01(progress);
+            if (progress < 1f) return;
+            _recoveringStrike = true;
+            _strikeContactTime = Time.time;
+        }
+
+        private void UpdateStrikeRecovery(float now, bool interrupted)
+        {
+            if (!_recoveringStrike) return;
+            float t = interrupted ? 1f : Mathf.Clamp01((now - _strikeContactTime) / StrikeRecoverySeconds);
+            _progress = Mathf.Lerp(StrikeContact, 1f, t);
+            if (t >= 1f) _recoveringStrike = _weightedStrike = false;
+        }
+
+        private static float StrikeReach(float progress)
+        {
+            if (progress >= StrikeContact)
+                return Mathf.SmoothStep(1.48f, 0f, (progress - StrikeContact) / (1f - StrikeContact));
+            float t = progress / StrikeContact;
+            return t < .22f ? Mathf.SmoothStep(0f, -.26f, t / .22f)
+                : Mathf.SmoothStep(-.26f, 1.48f, (t - .22f) / .78f);
+        }
+
+        internal bool StrikeVisible => isActiveAndEnabled && _renderer && _renderer.enabled &&
+            !_renderer.forceRenderingOff && !_sleeping && !_defeated && _renderer.color.a > 0f &&
+            Rendering.ActorVisualBudget.IsVisible(_renderer, transform.position);
 
         internal Vector2 Facing => _direction;
         internal MonsterPaletteVariant PaletteVariant => _paletteVariant;
@@ -565,6 +615,9 @@ namespace AzureDreamsReimagined
         private void LateUpdate()
         {
             if (!_renderer || (_frames == null && _communityFrames.Count == 0 && _beldoSprites == null)) return;
+            if (_recoveringStrike)
+                UpdateStrikeRecovery(Time.time, _defeated || _sleeping || _progress >= 1f ||
+                    (_locomotion && _locomotion.HitProgress < 1f));
             if (!Rendering.ActorVisualBudget.IsVisible(_renderer, transform.position)) return;
             var camera = Rendering.ActorVisualBudget.Camera;
             float angle = Mathf.Atan2(_direction.x, _direction.y) * Mathf.Rad2Deg;
@@ -636,12 +689,16 @@ namespace AzureDreamsReimagined
                     column = IndexedSleepStart - 1; // last cel of the skill: the ball
                 else if (hit && UsesRetailLayout && _columns > IndexedHitColumn)
                     column = IndexedHitColumn;
+                else if (_sleeping && _indexedSpecies == 13 && UsesRetailLayout)
+                    column = IndexedSleepStart + (sleepTime < 0.5f ? 0 : 1); // Battnel settles once.
                 else if (_sleeping || resting)
                     column = SleepColumn + (Mathf.FloorToInt(sleepTime * 2f) & 1);
                 else if (!hit && _progress < 1f)
                     column = _casting && _columns > CastStart
                         ? CastColumn()
                         : AttackStart + Mathf.Clamp((int)(_progress * 5f), 0, 4);
+                else if (!hit && _indexedSpecies == MetalbeeSpecies && _columns >= WalkStart + 5)
+                    column = WalkStart + Mathf.FloorToInt(AnimationTime * MetalbeeFlightFps) % 5;
                 else if (!hit && BeatsWings(_indexedSpecies))
                     column = WingFallbackColumn();
                 else if (!hit && _walking)
@@ -675,7 +732,8 @@ namespace AzureDreamsReimagined
 
             if (_attackLunge > 0f || UsesRetailLayout || IsCyclone)
             {
-                float distance = hit || _sleeping || _casting || _progress >= 1f ? 0f : _attackLunge * Mathf.Sin(_progress * Mathf.PI);
+                float distance = hit || _sleeping || _casting || _progress >= 1f ? 0f : _attackLunge *
+                    (_weightedStrike ? StrikeReach(_progress) : Mathf.Sin(_progress * Mathf.PI));
                 if (CycloneAttacking) distance = CycloneDashOffset(_progress);
                 Vector3 worldOffset = new Vector3(_direction.x, 0f, _direction.y).normalized * distance;
                 // Some retail directions hold one pose. Keep the body alive during those holds.
@@ -694,6 +752,8 @@ namespace AzureDreamsReimagined
             }
             if (!hit) PresentKillerSpecial(_progress);
             else EndKillerSpecial();
+            if (!hit) PresentCollarJack(_progress, row, octant);
+            else EndCollarJack();
         }
 
         internal bool CycloneView => IsCyclone;

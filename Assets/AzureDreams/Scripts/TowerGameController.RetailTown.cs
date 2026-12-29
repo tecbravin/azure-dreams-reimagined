@@ -165,9 +165,8 @@ namespace AzureDreamsReimagined
             ApplyTownConstruction(town);
             RepairCherrlWindowFacade(town);
             ApplyTownGroundDetail(town);
-            ApplyTownFlowers(town);
-            BuildTownPlanterSoil(town);
             BuildTownFlowerStems(town);
+            ApplyTownFlowers(town); // after the 3D flowers: only for flat cards that are left, if any
             BuildNaturalTownVegetation(town);
             BuildTowerTree();
             BuildTownWindmillBlades();
@@ -182,7 +181,18 @@ namespace AzureDreamsReimagined
                 town.transform.parent ? town.transform.parent.Find("Cherrl window facade repair") : null);
             _townCulling = town.AddComponent<TownSurfaceCulling>(); // last: it measures the finished mesh
             _townCulling.Configure(_gameCamera);
+            ReleaseTownSourceMeshes(town);
             _gateCell = new Vector2Int(64, 25);
+        }
+
+        // The imported model is only the mould of the visible town, which is an edited copy: 102,000 vertices that stayed
+        // in memory for the whole game. Unity reads it again from the build when the next town is assembled.
+        private void ReleaseTownSourceMeshes(GameObject town)
+        {
+            var inUse = new HashSet<Mesh>();
+            foreach (var filter in town.GetComponentsInChildren<MeshFilter>(true)) inUse.Add(filter.sharedMesh);
+            foreach (var filter in _retailTownModel.GetComponentsInChildren<MeshFilter>(true))
+                if (filter.sharedMesh && !inUse.Contains(filter.sharedMesh)) Resources.UnloadAsset(filter.sharedMesh);
         }
 
         // Imported material -> game material, matched by name once (it compared 123 x 123 name strings per rebuild).
@@ -258,20 +268,22 @@ namespace AzureDreamsReimagined
         private void ApplyTownFlowers(GameObject town)
         {
             if (!AssetMode.IsReimagined) return;
-            var atlas = RedesignedTownFlowers();
-            if (!atlas) return;
             var properties = new MaterialPropertyBlock();
             foreach (var renderer in town.GetComponentsInChildren<MeshRenderer>())
             {
                 var materials = renderer.sharedMaterials;
+                var mesh = renderer.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
                 for (int i = 0; i < materials.Length; i++)
                 {
                     var material = materials[i];
                     if (!material || !material.mainTexture || !material.HasProperty(TownFlowerVariantId)) continue;
+                    if (mesh && (i >= mesh.subMeshCount || mesh.GetIndexCount(i) == 0)) continue;
                     int variant = TownFlowerVariant(material.mainTexture.name);
                     int plantVariant = TownPlantVariant(material.mainTexture.name);
                     if (variant == 0 && plantVariant == 0) continue;
                     if (variant == 3 && !RedesignedTownWhiteFlowers()) continue;
+                    var atlas = RedesignedTownFlowers();
+                    if (!atlas) return;
                     properties.Clear();
                     renderer.GetPropertyBlock(properties, i);
                     properties.SetTexture(TownFlowerAtlasId, atlas);
@@ -646,7 +658,21 @@ namespace AzureDreamsReimagined
             int index = (z * RetailTownSize + x) * 2;
             // Between areas (tower, title, scene loads) the height map can be unloaded.
             if (_townHeights == null || index + 1 >= _townHeights.Length) return -128f;
-            return unchecked((short)(_townHeights[index] | _townHeights[index + 1] << 8)) / 256f;
+            float height = unchecked((short)(_townHeights[index] | _townHeights[index + 1] << 8)) / 256f;
+            // The grid includes BOTH endpoints. Rounding expands each bed by half a tile,
+            // closing one-tile aisles. Keep unrelated samples, including walls, intact.
+            if (_townBedDecks != null && height == BedDeckHeight)
+            {
+                bool bedSample = false;
+                foreach (var deck in _townBedDecks)
+                {
+                    if (x < deck.xMin || x > deck.xMax || z < deck.yMin || z > deck.yMax) continue;
+                    if (deck.Contains(new Vector2(position.x, position.z))) return BedDeckHeight;
+                    bedSample = true;
+                }
+                if (bedSample) return 0f;
+            }
+            return height;
         }
 
         private Vector3 RetailTownActorPosition(Vector3 position, float offset)

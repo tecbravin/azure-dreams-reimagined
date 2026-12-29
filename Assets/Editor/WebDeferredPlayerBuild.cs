@@ -92,6 +92,7 @@ namespace AzureDreamsReimagined.Editor
             bool oldHashedNames = PlayerSettings.WebGL.nameFilesAsHashes;
             var oldExceptions = PlayerSettings.WebGL.exceptionSupport;
             var oldSymbols = PlayerSettings.WebGL.debugSymbolMode;
+            WebStreamedTextureDeduplication.SmallestDownload = relativeFolder != QuickBuildFolder;
             try
             {
                 UnityEditor.WebGL.UserBuildSettings.codeOptimization = optimization;
@@ -122,6 +123,7 @@ namespace AzureDreamsReimagined.Editor
             }
             finally
             {
+                WebStreamedTextureDeduplication.SmallestDownload = false;
                 UnityEditor.WebGL.UserBuildSettings.codeOptimization = oldOptimization;
                 PlayerSettings.WebGL.compressionFormat = oldCompression;
                 PlayerSettings.WebGL.decompressionFallback = oldFallback;
@@ -851,8 +853,7 @@ namespace AzureDreamsReimagined.Editor
 
         private static string BundleProducts(string root)
         {
-            var files = new[] { "AssetBundles.manifest", "deferred-resource-packs.json",
-                WebDeferredResourcePacks.BootSharedPack, WebDeferredResourcePacks.TowerPack };
+            var files = new[] { "AssetBundles.manifest", "deferred-resource-packs.json" }.Concat(WebDeferredResourcePacks.AllPacks);
             var products = files.Select(name => new FileInfo(Path.Combine(root, name))).ToArray();
             return products.All(file => file.Exists && file.Length > 0) ? FilesKey(products) : "missing";
         }
@@ -1124,11 +1125,7 @@ namespace AzureDreamsReimagined.Editor
         {
             string targetRoot = Path.Combine(Path.GetFullPath(playerDestination), "StreamingAssets", "WebPacks");
             Directory.CreateDirectory(targetRoot);
-            foreach (string pack in new[]
-                     {
-                         WebDeferredResourcePacks.BootSharedPack,
-                         WebDeferredResourcePacks.TowerPack
-                     })
+            foreach (string pack in WebDeferredResourcePacks.AllPacks)
             {
                 string source = Path.Combine(bundleOutput, pack);
                 if (!File.Exists(source)) throw new FileNotFoundException("Built deferred pack is missing.", source);

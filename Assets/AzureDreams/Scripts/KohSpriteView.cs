@@ -819,14 +819,16 @@ namespace AzureDreamsReimagined
             }
             _renderer.sprite = _frames[0];
         }
-        internal void PresentStatusTint(bool paralyzed, bool greenFlash)
+        internal void PresentStatusTint(bool paralyzed, bool greenFlash, bool burning = false)
         {
             if (!_renderer) return;
-            if (paralyzed || greenFlash)
+            if (paralyzed || greenFlash || burning)
             {
                 Color normal = _colorBeforeStatusTint ??= _renderer.color;
                 float phase = Mathf.Repeat(Time.unscaledTime * 4f, 1f);
-                _renderer.color = paralyzed ? normal * TowerStatusColors.Paralysis :
+                _renderer.color = burning ? normal * Color.Lerp(new Color(1f, .30f, .24f), new Color(1f, .48f, .36f),
+                        .5f + .5f * Mathf.Sin(Time.unscaledTime * 7f)) :
+                    paralyzed ? normal * TowerStatusColors.Paralysis :
                     phase < 0.5f ? normal * new Color(0.45f, 1f, 0.42f, 1f) : normal;
             }
             else if (_colorBeforeStatusTint is { } original)
@@ -1004,6 +1006,90 @@ namespace AzureDreamsReimagined
             hand.sortingOrder = _renderer.sortingOrder + (row >= 3 && !followThrough ? -1 : 1);
         }
 
+        // A small, curved afterimage that follows the actual blade tip through the
+        // attack pose. The TrailRenderer and its material are created on first use;
+        // subsequent frames only update the cached tip transform and renderer state.
+        private TrailRenderer _swordSwingTrail;
+        private Transform _swordSwingTrailTip;
+        private Material _swordSwingTrailMaterial;
+        private Sprite _swordSwingTrailSprite;
+        private Vector3 _swordSwingTrailLocalTip;
+
+        private void PresentSwordSwingTrail(SpriteRenderer hand, bool active)
+        {
+            if (!active || !hand || !hand.enabled || !hand.sprite)
+            {
+                if (_swordSwingTrail) _swordSwingTrail.emitting = false;
+                return;
+            }
+
+            if (!_swordSwingTrail && !CreateSwordSwingTrail(hand)) return;
+            if (_swordSwingTrailSprite != hand.sprite)
+            {
+                _swordSwingTrailSprite = hand.sprite;
+                CacheSwordSwingTrailTip(hand.sprite);
+            }
+
+            // SpriteRenderer.flipX affects the sprite but not child transforms.
+            // Mirror the cached blade endpoint so the trail stays on the real tip.
+            var tip = _swordSwingTrailLocalTip;
+            if (hand.flipX) tip.x = -tip.x;
+            _swordSwingTrailTip.localPosition = tip;
+            _swordSwingTrail.sortingLayerID = hand.sortingLayerID;
+            _swordSwingTrail.sortingOrder = hand.sortingOrder + 1;
+            _swordSwingTrail.emitting = true;
+        }
+
+        private bool CreateSwordSwingTrail(SpriteRenderer hand)
+        {
+            var shader = Shader.Find("Sprites/Default");
+            if (!shader && hand.sharedMaterial) shader = hand.sharedMaterial.shader;
+            if (!shader) return false;
+
+            var tipObject = new GameObject("Koh sword swing trail tip");
+            _swordSwingTrailTip = tipObject.transform;
+            _swordSwingTrailTip.SetParent(hand.transform, false);
+            _swordSwingTrail = tipObject.AddComponent<TrailRenderer>();
+            _swordSwingTrailMaterial = new Material(shader) { name = "Koh sword swing trail (runtime)" };
+            _swordSwingTrail.material = _swordSwingTrailMaterial;
+            _swordSwingTrail.time = 0.14f;
+            _swordSwingTrail.minVertexDistance = 0.025f;
+            _swordSwingTrail.widthMultiplier = 0.12f;
+            _swordSwingTrail.numCornerVertices = 3;
+            _swordSwingTrail.numCapVertices = 2;
+            _swordSwingTrail.alignment = LineAlignment.View;
+            _swordSwingTrail.textureMode = LineTextureMode.Stretch;
+            _swordSwingTrail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _swordSwingTrail.receiveShadows = false;
+            _swordSwingTrail.autodestruct = false;
+
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(1f, 0.96f, 0.72f), 0f),
+                    new GradientColorKey(new Color(1f, 0.73f, 0.24f), 1f)
+                },
+                new[]
+                {
+                    new GradientAlphaKey(0.48f, 0f),
+                    new GradientAlphaKey(0.2f, 0.55f),
+                    new GradientAlphaKey(0f, 1f)
+                });
+            _swordSwingTrail.colorGradient = gradient;
+            _swordSwingTrail.emitting = false;
+            CacheSwordSwingTrailTip(hand.sprite);
+            return true;
+        }
+
+        private void CacheSwordSwingTrailTip(Sprite sprite)
+        {
+            if (!sprite) return;
+            // Side row (2) of Sword01..11: opaque tips at x=62, y=146..152 from the top.
+            var point = new Vector2(62f, HdStaticWeaponCellSize - 149f);
+            _swordSwingTrailLocalTip = point / HdKohWeaponPixelsPerUnit - sprite.pivot / sprite.pixelsPerUnit;
+        }
+
 
         private void PresentEquipment(Vector3 facing, int octant, bool walking, bool running, Camera camera)
         {
@@ -1027,6 +1113,8 @@ namespace AzureDreamsReimagined
             PresentArchmageGemTint();
             PositionHand(_rightWeapon, false, weaponFrame, 0.255f, 0.20f, 0.43f,
                 handsFree && !(TowerWandEquipped && LiftPoseActive) && !(walking && running), swing);
+            PresentSwordSwingTrail(_rightWeapon,
+                AssetMode.IsReimagined && !_inTown && striking && _equippedWeaponIsSword && IsHdKohWeaponSprite(weaponFrame));
             PositionHand(_leftShield, true, shieldFrame, 0.195f, 0.22f, 0.39f, handsFree && !LiftPoseActive && !(walking && running), 0f);
             PresentStrikeSword(octant);
             PresentSandEquipment();
@@ -1117,6 +1205,7 @@ namespace AzureDreamsReimagined
             AssetMode.Changed -= LoadReimaginedLocomotion;
             AssetMode.Changed -= ResetHdKohEquipmentCache;
             StreamedTextures.Ready -= OnHdKohEquipmentStreamReady;
+            if (_swordSwingTrail) { _swordSwingTrail.emitting = false; _swordSwingTrail.Clear(); }
             PresentStatusTint(false, false);
         }
 
@@ -1225,9 +1314,18 @@ namespace AzureDreamsReimagined
             PresentEquipment(facing.normalized, octant, walking, running, camera);
         }
 
+        internal Sprite CatPose { get; set; }
+        internal bool CatFacingRight { get; set; }
+
         private void PresentBody(int octant, bool walking, bool running)
         {
             _shownAttack = -1;
+            if (CatPose)
+            {
+                _renderer.sprite = CatPose;
+                _renderer.flipX = CatFacingRight;
+                return;
+            }
             _returnPoseOctant=octant;
             if(PresentReturnPoseFrame(octant)) return;
             if (PresentSandFrame()) return;
@@ -1386,6 +1484,8 @@ namespace AzureDreamsReimagined
 
         private void OnDestroy()
         {
+            if (_swordSwingTrail) { _swordSwingTrail.emitting = false; _swordSwingTrail.Clear(); }
+            if (_swordSwingTrailMaterial) Destroy(_swordSwingTrailMaterial);
             ReleaseHdActionFrames();
             ReleaseReturnPoseFrames();
             ReleaseStrikeFrames();

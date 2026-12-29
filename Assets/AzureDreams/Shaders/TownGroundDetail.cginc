@@ -22,7 +22,8 @@ float3 TownGroundStone(float2 p, float grain, float pixelWidth)
     // Jittered cobbles: keep the road footprint, but give each stone its own shape, tone and bevel.
     float2 grid = p * 1.8;
     float2 baseCell = floor(grid), uv = frac(grid);
-    float nearest = 10.0, second = 10.0, identity = 0.0;
+    float nearest = 10.0, second = 10.0;
+    float2 nearestCell = baseCell;
     float2 centerOffset = 0;
     [unroll] for (int y = -1; y <= 1; y++)
     [unroll] for (int x = -1; x <= 1; x++)
@@ -37,10 +38,11 @@ float3 TownGroundStone(float2 p, float grain, float pixelWidth)
             second = nearest;
             nearest = distanceSquared;
             centerOffset = offset;
-            identity = TownGroundHash(cell + 19.3);
+            nearestCell = cell;
         }
         else second = min(second, distanceSquared);
     }
+    float identity = TownGroundHash(nearestCell + 19.3); // once, not for each of the nine candidates
     float edge = sqrt(second) - sqrt(nearest);
     float aa = max(.008, pixelWidth * 1.8);
     float face = smoothstep(.025 - aa, .055 + aa, edge);

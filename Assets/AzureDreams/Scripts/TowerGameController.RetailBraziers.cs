@@ -5,7 +5,7 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         // Resource 0x2B, tile 0x6F: five bowl layers, the uppermost at native Z=-80.
-        // Keep the retail pedestal in both styles; only the flame presentation changes.
+        // Keep the retail pedestal. HD adds its bowl in the combined foliage mesh.
         private void BuildRetailBraziers(RetailTowerFloor retail)
         {
             if (retail.TextureSet != "tiles_t2") return;

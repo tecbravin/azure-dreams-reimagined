@@ -46,13 +46,16 @@ Shader "Hidden/AzureDreams/URP/RareGlow"
                     float visible = smoothstep(shape.w - 0.62, shape.w - 0.48, sceneDepth);
                     float fade = (1 - r2) * (1 - r2);
                     // Dimmer over the item itself, so it stays readable.
-                    float body = 0.28 + 0.72 * smoothstep(0.0, 0.5, sqrt(r2));
+                    float body = 0.16 + 0.84 * smoothstep(0.0, 0.5, sqrt(r2));
                     float glow = fade * (0.50 * exp(-r2 * 6.0) + 1.08 * exp(-r2 * 2.5)) * body;
-                    float2 q = abs(d);
+                    // Twin four-point glints outside the icon, inside the existing depth mask.
+                    float2 q = abs(d - float2(.38, .34)) * 3.2;
+                    float2 other = abs(d + float2(.44, .22)) * 4.7;
+                    q = dot(q,q) < dot(other,other) ? q : other;
                     float up = saturate(1 - q.y), side = saturate(1 - q.x);
-                    float star = exp(-q.x * q.x * 700.0) * up * up + exp(-q.y * q.y * 700.0) * side * side;
+                    float star = exp(-q.x * q.x * 85.0) * up * up + exp(-q.y * q.y * 85.0) * side * side;
                     float4 tint = _AzureGlowColor[k];
-                    float3 light = saturate(tint.rgb * glow + float3(1.0, 0.97, 0.88) * (star * tint.a * body)) * visible;
+                    float3 light = saturate(tint.rgb * glow + float3(1.0, 0.97, 0.88) * (star * saturate((tint.a - .22) * 1.6))) * visible;
                     through *= 1 - light;
                 }
                 float3 c = 1 - through;

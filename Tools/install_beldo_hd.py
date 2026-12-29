@@ -7,7 +7,7 @@ P=Path(__file__).resolve().parents[1];R=P/'ArtExperiments/BeldoHD/FullSheet-v1';
 VIEWS=[4,3,2,1,0,1,2,3];FLIPS=[False,True,True,True,False,False,False,False]
 
 def main():
- original=P/'Assets/AzureDreams/Sprites/Monsters/Community/BeldoActions.png';classic=Image.open(original).convert('RGBA')
+ original=P/'Assets/AzureDreams/Resources/Monsters/Authored/BeldoActions.png';classic=Image.open(original).convert('RGBA')
  native=json.loads((R/'56_Beldo.json').read_text());split=runpy.run_path(str(P/'ArtExperiments/TrollHD/FullSheet-v1/pack.py'))['split']
  grids=[split(R/'raw'/f'{n}.png')[0]for n in ['idle','walk','actions']]
  def hairwidth(im):

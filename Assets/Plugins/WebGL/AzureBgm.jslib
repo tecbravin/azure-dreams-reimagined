@@ -10,6 +10,10 @@ mergeInto(LibraryManager.library, {
     ramp: 0,
     old: null,
     canFade: null,
+    nativeVolume: null,
+    ctx: null,
+    gainNode: null,
+    sourceNode: null,
     // Music stops while the tab/app is hidden (phones keep playing otherwise) and continues
     // when it comes back, unless the game itself paused it meanwhile.
     watchVisibility: function () {
@@ -22,39 +26,82 @@ mergeInto(LibraryManager.library, {
         else AzureBgm.resume();
       });
     },
-    // iOS ignores volume changes from the page: there the tracks switch at once, as before.
-    fades: function () {
-      if (this.canFade === null) {
+    hasNativeVolume: function () {
+      if (this.nativeVolume === null) {
         var probe = new Audio();
         probe.volume = 0.5;
-        this.canFade = Math.abs(probe.volume - 0.5) < 0.01;
+        this.nativeVolume = Math.abs(probe.volume - 0.5) < 0.01;
+      }
+      return this.nativeVolume;
+    },
+    ensureWebAudio: function () {
+      if (this.ctx) return this.ctx;
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      try { this.ctx = new Ctx(); } catch (e) { this.ctx = null; }
+      return this.ctx;
+    },
+    attachGain: function (audio) {
+      if (this.hasNativeVolume()) return null;
+      var ctx = this.ensureWebAudio();
+      if (!ctx) return null;
+      try {
+        var src = ctx.createMediaElementSource(audio);
+        var gn = ctx.createGain();
+        gn.gain.value = this.volume * this.gain;
+        src.connect(gn);
+        gn.connect(ctx.destination);
+        return { source: src, gain: gn };
+      } catch (e) {
+        return null;
+      }
+    },
+    // iOS ignores audio.volume, so route through Web Audio GainNode when available.
+    fades: function () {
+      if (this.canFade === null) {
+        this.canFade = this.hasNativeVolume() || !!(window.AudioContext || window.webkitAudioContext);
       }
       return this.canFade;
     },
-    apply: function () { if (this.audio) this.audio.volume = this.volume * this.gain; },
-    release: function (audio) {
+    apply: function () {
+      var v = Math.min(1, Math.max(0, this.volume * this.gain));
+      if (this.gainNode) this.gainNode.gain.value = v;
+      else if (this.audio) this.audio.volume = v;
+    },
+    release: function (audio, nodes) {
       audio.pause();
       audio.removeAttribute('src');
       audio.load();
+      if (nodes) {
+        try { nodes.source.disconnect(); } catch (e) {}
+        try { nodes.gain.disconnect(); } catch (e) {}
+      }
     },
     dropOld: function () {
       if (!this.old) return;
       clearInterval(this.old.timer);
-      this.release(this.old.audio);
+      this.release(this.old.audio, this.old.nodes);
       this.old = null;
     },
     fadeOld: function () {
       var audio = this.audio;
       if (!audio) return;
-      if (!this.fades() || audio.paused || this.hidden || audio.volume < 0.002) { this.stop(); return; }
+      var currentVol = this.gainNode ? this.gainNode.gain.value : audio.volume;
+      if (!this.fades() || audio.paused || this.hidden || currentVol < 0.002) { this.stop(); return; }
       this.clearRetry();
       clearInterval(this.ramp);
+      var nodes = this.gainNode ? { source: this.sourceNode, gain: this.gainNode } : null;
       this.audio = null;
+      this.gainNode = null;
+      this.sourceNode = null;
       this.dropOld();
-      var from = audio.volume, begun = performance.now(), old = { audio: audio };
+      var from = currentVol, begun = performance.now(), old = { audio: audio, nodes: nodes };
       old.timer = setInterval(function () {
         var left = 1 - (performance.now() - begun) / 600;
-        if (left > 0) audio.volume = from * left;
+        if (left > 0) {
+          if (old.nodes) old.nodes.gain.gain.value = from * left;
+          else audio.volume = from * left;
+        }
         else if (AzureBgm.old === old) AzureBgm.dropOld();
       }, 30);
       this.old = old;
@@ -87,6 +134,7 @@ mergeInto(LibraryManager.library, {
       var audio = this.audio;
       if (!audio || this.paused || this.hidden) return;
       this.clearRetry();
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(function () {});
       audio.play().catch(function (error) {
         if (AzureBgm.audio !== audio || AzureBgm.paused) return;
         if (error.name !== 'NotAllowedError') {
@@ -105,8 +153,11 @@ mergeInto(LibraryManager.library, {
       this.dropOld();
       if (!this.audio) return;
       var audio = this.audio;
+      var nodes = this.gainNode ? { source: this.sourceNode, gain: this.gainNode } : null;
       this.audio = null;
-      this.release(audio);
+      this.gainNode = null;
+      this.sourceNode = null;
+      this.release(audio, nodes);
     }
   },
   AzureBgmPlay__deps: ['$AzureBgm'],
@@ -114,11 +165,15 @@ mergeInto(LibraryManager.library, {
     AzureBgm.fadeOld();
     AzureBgm.watchVisibility();
     var audio = new Audio();
+    audio.crossOrigin = 'anonymous';
     AzureBgm.audio = audio;
     AzureBgm.paused = false;
     audio.preload = 'none';
     audio.loop = !!loop;
     AzureBgm.volume = Math.min(1, Math.max(0, volume));
+    var nodes = AzureBgm.attachGain(audio);
+    AzureBgm.sourceNode = nodes ? nodes.source : null;
+    AzureBgm.gainNode = nodes ? nodes.gain : null;
     AzureBgm.fadeIn();
     audio.src = UTF8ToString(url);
     AzureBgm.resume();

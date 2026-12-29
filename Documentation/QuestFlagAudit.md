@@ -31,6 +31,6 @@ Falta:
 Já está no remake (eram falsos positivos da comparação): Cherrl em casa com a rota completa, mascotes e sonho da cor do céu;
 agradecimento do Jorda pelo templo; ideias do cassino e do boliche; agradecimento da Okami na reabertura.
 
-## Situação em 2026-12-15
+## Situação em 2026-12-26
 
-Os pontos desta auditoria foram implementados em `TowerGameController.RetailVisitors.cs`, `TowerGameController.WottaPool.cs` e `TowerGameController.BeldoHomecoming.cs`, exceto a entrada comum de 10 G da piscina. Correção: a cena de família é da tia (45), do tio (46) e do avô (47), não de Dai e Kicca.
+Todos os pontos desta auditoria foram implementados em `TowerGameController.RetailVisitors.cs`, `TowerGameController.WottaPool.cs` e `TowerGameController.BeldoHomecoming.cs`, incluindo a entrada comum de 10 G da piscina (`TOWN.BIN 0x53333E–0x53358E`, cobrada quando a piscina está aberta sem o passe vitalício `PoolQuestCompleteFlag` e sem o medalhão vendido). Correção: a cena de família é da tia (45), do tio (46) e do avô (47), não de Dai e Kicca.

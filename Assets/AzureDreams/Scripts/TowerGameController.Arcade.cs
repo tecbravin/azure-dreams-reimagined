@@ -502,15 +502,26 @@ namespace AzureDreamsReimagined
             var body = InventoryFitStyle(_bodyStyle, _bodyStyle.fontSize, true);
             var message = InventoryFitStyle(_messageStyle, _messageStyle.fontSize, true);
             string score = _arcadeScoreText;
+            bool showArcadeControls = !_mobileControls || _usingGamepad;
+            string controls = showArcadeControls
+                ? (ArcadeBatting
+                    ? T($"[{BindingLabel(_attackAction, "F")}] Swing · [{BindingLabel(_liftAction, "X")}] Jump",
+                        $"[{BindingLabel(_attackAction, "F")}] Rebater · [{BindingLabel(_liftAction, "X")}] Pular")
+                    : T($"[{BindingLabel(_liftAction, "X")}] Jump · [{BindingLabel(_interact, "E")}] Hit",
+                        $"[{BindingLabel(_liftAction, "X")}] Pular · [{BindingLabel(_interact, "E")}] Bater"))
+                : null;
             float hudWidth = Mathf.Min(480f, width - 24f);
             float titleHeight = Mathf.Max(36f, CachedTextHeight(body, title, hudWidth - 24f) + 8f);
             float scoreHeight = Mathf.Max(36f, CachedTextHeight(message, score, hudWidth - 24f) + 8f);
-            float hudHeight = titleHeight + scoreHeight + 32f;
+            float controlsHeight = string.IsNullOrEmpty(controls) ? 0f : Mathf.Max(26f, CachedTextHeight(message, controls, hudWidth - 24f) + 6f);
+            float hudHeight = titleHeight + scoreHeight + (controlsHeight > 0f ? controlsHeight + 6f : 0f) + 32f;
             var hud = new Rect(12, height - hudHeight - 12f, hudWidth, hudHeight);
             DrawDialogueFrame(hud);
             var content = WindowDesignSystem.Content(hud);
             DrawHudText(new Rect(content.x, content.y, content.width, titleHeight), title, body);
             DrawHudText(new Rect(content.x, content.y + titleHeight + 8f, content.width, scoreHeight), score, message);
+            if (controlsHeight > 0f)
+                DrawHudText(new Rect(content.x, content.y + titleHeight + 8f + scoreHeight + 4f, content.width, controlsHeight), controls, message);
             if (_arcadePhase == ArcadePhase.Countdown)
             {
                 string ready = T("Ready, set, ", "Preparar, ") + Mathf.Max(1, Mathf.CeilToInt(3 - _arcadeClock));

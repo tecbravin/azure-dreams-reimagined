@@ -566,6 +566,25 @@ namespace AzureDreamsReimagined
             ResetEntranceCamera();
         }
 
+        // 11 MB door sheet (plus stone and portal), held by these cached materials until the game closed.
+        // EntranceMaterial loads them again for the next visit.
+        private void ReleaseTowerEntranceArt()
+        {
+            ReleaseEntranceMaterial(ref _entranceDoorMaterial);
+            ReleaseEntranceMaterial(ref _entranceStoneMaterial);
+            ReleaseEntranceMaterial(ref _entrancePortalMaterial);
+        }
+
+        private static void ReleaseEntranceMaterial(ref Material material)
+        {
+            if (!material) return;
+            var texture = material.mainTexture as Texture2D;
+            if (Application.isPlaying) Destroy(material);
+            else DestroyImmediate(material);
+            material = null;
+            if (texture) WebDeferredResources.Unload(texture);
+        }
+
         private void DisposeTowerEntranceArt()
         {
             if (_entranceDoorMaterial) Destroy(_entranceDoorMaterial);

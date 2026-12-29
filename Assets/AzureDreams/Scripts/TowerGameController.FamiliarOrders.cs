@@ -24,6 +24,7 @@ namespace AzureDreamsReimagined
         private sealed class FamiliarOrders
         {
             internal FamiliarAi Ai = FamiliarAi.Direct;
+            internal FamiliarAi Starting = FamiliarAi.Direct; // what it had before any order of this run
             internal int MovementOverride; // 0 = AI, 1 = follow, 2 = wait; never persisted as AI.
             internal Vector2Int Offset;
         }
@@ -119,15 +120,19 @@ namespace AzureDreamsReimagined
 
         private FamiliarOrders OrdersFor(ActorRecord actor)
         {
+            var starting = StartingAi(actor);
             if (_familiarOrders.TryGetValue(actor, out var orders))
             {
+                // Untouched so far: follows a spell learned meanwhile.
+                if (orders.Ai == orders.Starting) orders.Ai = orders.Starting = starting;
                 orders.Offset = CollarFormationOffset(actor);
                 return orders;
             }
             orders = new FamiliarOrders
             {
                 Offset = CollarFormationOffset(actor),
-                Ai = actor.Species == (int)MonsterSpecies.KEWNE ? FamiliarAi.Support : FamiliarAi.Direct
+                Ai = starting,
+                Starting = starting
             };
             _familiarOrders.Add(actor, orders);
             return orders;
@@ -141,6 +146,7 @@ namespace AzureDreamsReimagined
             return new SaveSystem.FamiliarOrder
             {
                 ai = (int)orders.Ai,
+                chosen = ChosenAis.TryGetValue(actor, out _),
                 offset = orders.Offset
             };
         }
@@ -150,6 +156,7 @@ namespace AzureDreamsReimagined
             if (saved.ai is < (int)FamiliarAi.Wait or > FamiliarAiCount) return;
             var orders = OrdersFor(actor);
             orders.Ai = (FamiliarAi)saved.ai;
+            if (saved.chosen) RememberChosenAi(actor, orders.Ai);
             if (saved.offset != Vector2Int.zero && saved.offset.x is >= -1 and <= 1 && saved.offset.y is >= -1 and <= 1)
                 orders.Offset = saved.offset;
         }
@@ -205,6 +212,7 @@ namespace AzureDreamsReimagined
                 ? ActiveInventoryActorIndex(_inventoryActorSlot) : 0;
             int next = (current + direction % count + count) % count;
             _inventoryActorSlot = InventoryActorSlotAtActiveIndex(next);
+            if (next != current) PlayRetailSound(RetailSfx.Cursor);
             ClampInventorySelection(_inventoryOffset);
         }
 
@@ -230,7 +238,7 @@ namespace AzureDreamsReimagined
 
         private static string FamiliarAiLabel(FamiliarAi ai) => ai switch
         {
-            FamiliarAi.Wait => T("Stay", "Ficar parado"),
+            FamiliarAi.Wait => T("AI: Stay still", "IA: Ficar parado"),
             FamiliarAi.Follow => T("Follow", "Seguir"),
             FamiliarAi.Support => T("Prefer magic", "Preferir magia"),
             FamiliarAi.Direct => T("Attack directly", "Atacar diretamente"),
@@ -257,7 +265,8 @@ namespace AzureDreamsReimagined
             }
             if (_familiarOrderChoice == 1)
             {
-                _familiarAiCursor = actor == _familiarActor && _familiarWaiting ? FamiliarAi.Wait : OrdersFor(actor).Ai;
+                var preferred = actor == _familiarActor && _familiarWaiting ? FamiliarAi.Wait : OrdersFor(actor).Ai;
+                _familiarAiCursor = FirstSelectableAi(actor, preferred);
                 _familiarOrderPicker = FamiliarOrderPicker.Ai;
                 return;
             }
@@ -265,8 +274,20 @@ namespace AzureDreamsReimagined
         }
 
         private bool FamiliarsWaitingOverride =>
-            (_familiar && _familiarActor != null && _familiarOrders.TryGetValue(_familiarActor, out var red) && red.MovementOverride == 2) ||
-            (_blueCollarAlly?.View && _familiarOrders.TryGetValue(_blueCollarAlly.Actor, out var blue) && blue.MovementOverride == 2);
+            (_familiar && _familiarActor != null && StaysPut(_familiarActor)) ||
+            (_blueCollarAlly?.View && StaysPut(_blueCollarAlly.Actor));
+
+        /// <summary>Standing still, by the button or by the "Stay" AI: the coin shows the same icon for both.</summary>
+        private bool StaysPut(ActorRecord actor) => _familiarOrders.TryGetValue(actor, out var orders) &&
+            (orders.MovementOverride == 2 || orders.Ai == FamiliarAi.Wait);
+
+        /// <summary>Owner (2026-12-29): the button takes a familiar out of the "Stay" AI into "Follow".</summary>
+        private void ResumeOrStay(ActorRecord actor, int mode)
+        {
+            var orders = OrdersFor(actor);
+            if (mode == 0 && orders.Ai == FamiliarAi.Wait) SetFamiliarAi(actor, FamiliarAi.Follow);
+            else orders.MovementOverride = mode;
+        }
 
         private void ToggleFamiliarMovementOverride()
         {
@@ -274,23 +295,23 @@ namespace AzureDreamsReimagined
             int mode = FamiliarsWaitingOverride ? 0 : 2;
             if (_familiar && _familiarActor != null && _familiarActor.Hp > 0)
             {
-                OrdersFor(_familiarActor).MovementOverride = mode;
+                ResumeOrStay(_familiarActor, mode);
                 _pendingFamiliarCommands.Remove(_familiarActor);
             }
             if (_blueCollarAlly?.View && _blueCollarAlly.Actor.Hp > 0)
             {
-                OrdersFor(_blueCollarAlly.Actor).MovementOverride = mode;
+                ResumeOrStay(_blueCollarAlly.Actor, mode);
                 _pendingFamiliarCommands.Remove(_blueCollarAlly.Actor);
             }
             _familiarWaiting = false;
-            _message = mode == 2 ? T("Familiars will wait here.", "Os familiares vão esperar aqui.") : ResumedAiMessage();
+            _message = mode == 2 ? T("Familiars: Stay here.", "Familiares: Ficar aqui.") : ResumedAiMessage();
             RefreshMobileFamiliarCollars();
         }
 
         /// <summary>What a familiar does when it leaves "wait": its own AI, not always "follow".</summary>
         private static string FamiliarAiResumeMessage(string name, FamiliarAi ai) => ai switch
         {
-            FamiliarAi.Wait => T($"{name} will stay put.", $"{name} vai ficar parado."),
+            FamiliarAi.Wait => T($"{name}: AI stays still.", $"{name}: IA ficar parado."),
             FamiliarAi.Follow => T($"{name} will follow you.", $"{name} vai acompanhar você."),
             FamiliarAi.Support => T($"{name} will prefer magic.", $"{name} vai preferir usar magia."),
             FamiliarAi.Direct => T($"{name} will attack directly.", $"{name} vai atacar diretamente."),
@@ -309,7 +330,15 @@ namespace AzureDreamsReimagined
             return red ?? blue ?? T("Familiars will follow you.", "Os familiares vão acompanhar você.");
         }
 
+        /// <summary>The player's own choice: kept with the familiar.</summary>
         private void SetFamiliarAi(ActorRecord actor, FamiliarAi ai)
+        {
+            if (!FamiliarAiOptionEnabled(actor, ai)) return;
+            RememberChosenAi(actor, ai);
+            ApplyFamiliarAi(actor, ai);
+        }
+
+        private void ApplyFamiliarAi(ActorRecord actor, FamiliarAi ai)
         {
             var orders = OrdersFor(actor);
             orders.MovementOverride = 0;
@@ -433,14 +462,20 @@ namespace AzureDreamsReimagined
                 case FamiliarOrderPicker.Ai:
                     if (ReadFamiliarAiNumber(UnityEngine.InputSystem.Keyboard.current) is int number && number != 0)
                     {
-                        SetFamiliarAi(actor, FamiliarAiMenuOrder[number - 1]);
+                        var chosen = FamiliarAiMenuOrder[number - 1];
+                        if (FamiliarAiOptionEnabled(actor, chosen)) SetFamiliarAi(actor, chosen);
                         break;
                     }
                     if (vertical != 0 || horizontal != 0)
-                        _familiarAiCursor = FamiliarAiMenuOrder[Mathf.Clamp(
-                            System.Array.IndexOf(FamiliarAiMenuOrder, _familiarAiCursor) +
-                            (vertical != 0 ? vertical : horizontal), 0, FamiliarAiCount - 1)];
-                    if (confirm) SetFamiliarAi(actor, _familiarAiCursor);
+                    {
+                        var nextAi = MoveFamiliarAiCursor(actor, _familiarAiCursor, vertical != 0 ? vertical : horizontal);
+                        if (nextAi != _familiarAiCursor)
+                        {
+                            _familiarAiCursor = nextAi;
+                            PlayRetailSound(RetailSfx.Cursor);
+                        }
+                    }
+                    if (confirm && FamiliarAiOptionEnabled(actor, _familiarAiCursor)) SetFamiliarAi(actor, _familiarAiCursor);
                     break;
                 case FamiliarOrderPicker.Fusion:
                     if (confirm) ConfirmFamiliarFusion();
@@ -478,8 +513,8 @@ namespace AzureDreamsReimagined
                     DrawFusionResultHeader(new Rect(stats.x + 10f, stats.y + 8f, stats.width - 20f, 44f), preview);
                     DrawFusionResultStatsChart(new Rect(stats.x + 10f, stats.y + 58f, stats.width - 20f, 100f), result);
                     DrawInventoryParagraph(new Rect(stats.x + 10f, stats.y + 163f, stats.width - 20f, 58f), DescribeFusionSpells(result), 2);
-                    DrawInventoryParagraph(new Rect(stats.x + 10f, stats.y + 224f, stats.width - 20f, Mathf.Max(0f, stats.height - 232f)),
-                        T($"Traits: {DescribeTalents(result)}", $"Talentos: {DescribeTalents(result)}"), 4);
+                    DrawHoverableTalents(new Rect(stats.x + 10f, stats.y + 224f, stats.width - 20f, Mathf.Max(0f, stats.height - 232f)),
+                        result, _messageStyle);
                     if (DrawInventoryFittedButton(new Rect(panel.x + 10f, panel.yMax - 69f, panel.width - 20f, 26f),
                         T("Confirm fusion", "Confirmar fusão")))
                         ConfirmFamiliarFusion();
@@ -506,9 +541,16 @@ namespace AzureDreamsReimagined
                 {
                     var ai = FamiliarAiMenuOrder[i - 1];
                     string label = $"{i}  {FamiliarAiLabel(ai)}";
-                    if (DrawInventoryButton(new Rect(panel.x + 10f, panel.y + 34f + (i - 1) * 29f, panel.width - 20f, 26f), label,
-                        ai == _familiarAiCursor))
-                        SetFamiliarAi(actor, ai);
+                    bool prevEnabled = GUI.enabled;
+                    var prevColor = GUI.color;
+                    bool optionEnabled = FamiliarAiOptionEnabled(actor, ai);
+                    GUI.enabled = prevEnabled && optionEnabled;
+                    if (!GUI.enabled) GUI.color = prevColor * new Color(1f, 1f, 1f, 0.48f);
+                    bool clicked = DrawInventoryButton(new Rect(panel.x + 10f, panel.y + 34f + (i - 1) * 29f, panel.width - 20f, 26f), label,
+                        optionEnabled && ai == _familiarAiCursor);
+                    GUI.enabled = prevEnabled;
+                    GUI.color = prevColor;
+                    if (clicked) SetFamiliarAi(actor, ai);
                 }
                 return;
             }
@@ -595,11 +637,13 @@ namespace AzureDreamsReimagined
                 int touching = IsFrog(actor) || Combat.HasStatus(actor, StatusId.CONFUSION) ? -1 : FindAdjacentFamiliarEnemy(from);
                 return touching >= 0 ? FamiliarStrike(actor, from, touching) : (Vector2Int.zero, -1);
             }
+            // Owner rule (2026-12-25): a spell that removes ailments is used on Koh under every order that is not "stay".
+            if (!staysStill && !isLost && TryCleanseKoh(actor, view, from)) return (Vector2Int.zero, -1);
             if (orders.MovementOverride == 1)
-                return (FamiliarFollowStep(actor, from, kohDestination, reserved, otherDestination, false), -1);
+                return (CautiousFollowStep(actor, from, kohDestination, reserved, otherDestination), -1);
             var behaviour = staysStill ? FamiliarAi.Wait : orders.Ai;
             if (!isLost && behaviour == FamiliarAi.MixMagic)
-                return (FamiliarFollowStep(actor, from, kohDestination, reserved, otherDestination, isLost), -1);
+                return (CautiousFollowStep(actor, from, kohDestination, reserved, otherDestination), -1);
             // Retail: with Koh asleep, paralyzed or a frog, every familiar in contact that is not
             // attacking aggressively attacks directly.
             if (!isLost && behaviour != FamiliarAi.Aggressive &&
@@ -618,6 +662,20 @@ namespace AzureDreamsReimagined
                 var ahead = from + HeadingStep(heading);
                 if (ahead == kohDestination || CellClaimed(ahead, actor)) return (Vector2Int.zero, -1);
                 return (TurnedStep(actor, heading, FamiliarStepTest(actor, from, kohDestination, reserved, otherDestination)), -1);
+            }
+
+            // Owner rule: a lost U-Boat familiar dives underground and travels to find Koh instead of fighting.
+            if (isLost && actor.Species == (byte)MonsterSpecies.U_BOAT && !IsFrog(actor))
+            {
+                if (!IsSubmerged(actor) && !MonsterExhausted(actor))
+                {
+                    Dive(actor, view, from);
+                    return (Vector2Int.zero, -1);
+                }
+                var seekOpen = FamiliarStepTest(actor, from, kohDestination, reserved, otherDestination);
+                var seekStep = ApproachStep(actor, from, kohDestination, seekOpen);
+                if (seekStep == Vector2Int.zero) seekStep = FamiliarFollowStep(actor, from, kohDestination, reserved, otherDestination, isLost: true);
+                return (seekStep, -1);
             }
 
             bool canUseMagic = !IsSubmerged(actor) && !IsFrog(actor) && CanCastMagic(actor);
@@ -650,14 +708,13 @@ namespace AzureDreamsReimagined
                         FamiliarStepTest(actor, from, kohDestination, reserved, otherDestination)), -1);
                 }
             }
-            var formationStep = FamiliarFollowStep(actor, from, kohDestination, reserved, otherDestination, isLost);
+            var formationStep = !isLost && behaviour == FamiliarAi.Follow
+                ? CautiousFollowStep(actor, from, kohDestination, reserved, otherDestination)
+                : FamiliarFollowStep(actor, from, kohDestination, reserved, otherDestination, isLost);
             if (formationStep != Vector2Int.zero) return (formationStep, -1);
             if (!isLost && canUseMagic && behaviour == FamiliarAi.Support &&
                 TryFamiliarAiMagic(actor, view, from, FamiliarMagic.Ward, kohKnown: true))
                 return (Vector2Int.zero, -1);
-            if (!isLost && actor.Species == (byte)MonsterSpecies.MANOEVA && ManoevaDisguiseTier(actor) > 0 &&
-                !_manoevaDisguised.ContainsKey(actor) && RollSpeciesAiOnce(actor, 16))
-                TryManoevaDisguise(actor, from);
             return (Vector2Int.zero, -1);
         }
 
@@ -705,7 +762,7 @@ namespace AzureDreamsReimagined
         private Vector2Int? _familiarStepReserved, _familiarStepOther;
         private System.Func<Vector2Int, bool> _familiarStepOpen;
 
-        private bool FamiliarStepOpen(Vector2Int step) => CanTowerStep(_familiarStepFrom, step) &&
+        private bool FamiliarStepOpen(Vector2Int step) => CanTowerStep(_familiarStepFrom, step, _familiarStepActor) &&
             FamiliarOrderCellOpen(_familiarStepActor, _familiarStepFrom + step, _familiarStepKoh,
                 _familiarStepReserved, _familiarStepOther);
 
@@ -877,10 +934,22 @@ namespace AzureDreamsReimagined
                         FamiliarHasSight(from, cell, true);
                 }
                 if (IsBoostSpell(spell)) return WantsGroupBoost(actor, from, spell) && Cast(actor, from);
+                if (family == GoldStormFamily)
+                {
+                    var hurt = HurtAlliesAround(actor, from, GoldStormHealRange);
+                    if (hurt.Count == 0 || !SpendMonsterMp(actor, cost)) return false;
+                    RevertManoevaDisguise(actor);
+                    QueueMonsterSpriteAction(view, HeadingStep(CurrentHeading(actor)), casting: true);
+                    AddSpeciesMessage(T($"{TowerCombatName(actor)} raised a Gold Storm!", $"{TowerCombatName(actor)} levantou uma tempestade dourada!"));
+                    QueueGoldStormCues(from, hurt);
+                    _spellImpactAction += () => HealByGoldStorm(actor, from);
+                    return true;
+                }
                 if (family is not (8 or 9)) return false;
                 if (kohKnown && NeedsHealing(_health, KohMaxHealth, _playerActor.Level) &&
                     TileDistance(from, _playerCell) <= 4 && FamiliarHasSight(from, _playerCell, true))
                     return Cast(_playerActor, _playerCell);
+                if (SavesItself(actor)) return Cast(actor, from);
                 if (actor != _familiarActor && _familiar && NeedsHealing(_familiarHealth, FamiliarMaxHealth, _familiarActor.Level) &&
                     TileDistance(from, _familiarCell) <= 4 && FamiliarHasSight(from, _familiarCell, true))
                     return Cast(_familiarActor, _familiarCell);

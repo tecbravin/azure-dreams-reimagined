@@ -20,6 +20,7 @@ namespace AzureDreamsReimagined
         internal struct FamiliarOrder
         {
             public int ai;
+            public bool chosen; // by the player
             public Vector2Int offset;
         }
 

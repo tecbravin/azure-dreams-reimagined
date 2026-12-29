@@ -302,13 +302,13 @@ namespace AzureDreamsReimagined
         private void BuySelectedEgg()
         {
             if (_monsterShopSelection < 0 || _monsterShopSelection >= _eggsForSale.Count) return;
-            PlayRetailSound(RetailSfx.Confirm);
             var egg = _eggsForSale[_monsterShopSelection];
             int cost = PurchasePrice(egg);
-            if (_gold < cost) { _shopPurchaseMessage = T("You don't have enough gold.", "Você não tem ouro suficiente."); return; }
-            if (!_townInventory.HasSpace()) { _shopPurchaseMessage = T("Your inventory is full.", "Seu inventário está cheio."); return; }
+            if (_gold < cost) { _shopPurchaseMessage = T("You don't have enough gold.", "Você não tem ouro suficiente."); PlayTradeSound(false); return; }
+            if (!_townInventory.HasSpace()) { _shopPurchaseMessage = T("Your inventory is full.", "Seu inventário está cheio."); PlayTradeSound(false); return; }
             _townInventory.AddDungeonItem(MonsterEgg.Create((byte)egg.id, true));
             _gold -= cost;
+            PlayTradeSound(true);
             PersistTownProgress();
             _shopPurchaseMessage = string.Format(T("Bought a {0} Egg for {1}G.", "Comprou um Ovo de {0} por {1}G."), T(egg.name, null), cost);
             _message = _shopPurchaseMessage;
@@ -318,14 +318,17 @@ namespace AzureDreamsReimagined
         private void SellSelectedEgg()
         {
             if (_monsterShopSelection < 0 || _monsterShopSelection >= _eggOffers.Count) return;
-            PlayRetailSound(RetailSfx.Confirm);
             var offer = _eggOffers[_monsterShopSelection];
             var items = _townInventory.DungeonItems;
             if (offer.Index >= items.Count || Equipped(items[offer.Index]) || items[offer.Index].Kind != offer.Kind ||
-                items[offer.Index].Subtype != offer.Subtype || _gold > int.MaxValue - offer.Sell)
+                items[offer.Index].Subtype != offer.Subtype || _gold > int.MaxValue - offer.Sell ||
+                !_townInventory.ConsumeDungeonItem(offer.Index, offer.Kind))
+            {
+                PlayTradeSound(false);
                 return;
-            if (!_townInventory.ConsumeDungeonItem(offer.Index, offer.Kind)) return;
+            }
             _gold += offer.Sell;
+            PlayTradeSound(true);
             if (offer.Kind != RetailEggKind) OnTownItemSold(offer.Kind, offer.Subtype);
             PersistTownProgress();
             ReadEggOffers();

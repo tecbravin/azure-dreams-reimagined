@@ -22,6 +22,7 @@ namespace AzureDreamsReimagined
         private Dictionary<ActorRecord, (int Amount, int Turns)> BoostsOf(int spell) => spell == RageSpell ? _rage : _hardback;
 
         private int RageBonus(ActorRecord actor) => actor != null && _rage.TryGetValue(actor, out var boost) ? boost.Amount : 0;
+        private int HardbackBonus(ActorRecord actor) => actor != null && _hardback.TryGetValue(actor, out var boost) ? boost.Amount : 0;
 
         /// <summary>Adds Hardback to the defense prepared for one blow or spell; the caller restores both fields.</summary>
         private void ApplyHardback(ActorRecord target)

@@ -85,7 +85,7 @@ namespace AzureDreamsReimagined
                         int before = _creatures[index].Health;
                         AdjustItemHealth(actor, RegenerationHp);
                         int healed = _creatures[index].Health - before;
-                        PlayRetailSound(RetailSfx.Restore, at: TowerActorPosition(actor));
+                        PlayRetailSound(RetailSfx.AttributeIncrease, at: TowerActorPosition(actor));
                         ShowItemRecovery(actor, healed, 0);
                         AddSpeciesMessage(T($"Demonic Regeneration! {name} recovered {healed} HP.", $"Regeneração demoníaca! {name} recuperou {healed} PV."));
                     })) return false;

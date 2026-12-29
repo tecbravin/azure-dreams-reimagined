@@ -51,6 +51,12 @@ namespace AzureDreamsReimagined
                 // Hidden spells are unavailable until fusion reveals a slot.
                 if (native > 0) spells.Add((SpellForElement(native, UnitElement(actor)), Mathf.Max(1, (int)actor.Level)));
             }
+            if (_manoevaCopied.TryGetValue(actor, out var copied))
+            {
+                foreach (var entry in copied.Spells)
+                    if (!spells.Exists(existing => SpellFamily(existing.Spell) == SpellFamily(entry.Spell)))
+                        spells.Add(entry);
+            }
         }
 
         /// <summary>Spell id adapted to the familiar's element, as fusion and seeds already do.</summary>

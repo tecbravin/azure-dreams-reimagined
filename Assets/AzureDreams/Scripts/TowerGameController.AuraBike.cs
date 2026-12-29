@@ -58,6 +58,12 @@ namespace AzureDreamsReimagined
             _auraBikeRecoil=-travel.normalized*Mathf.Min(impact*.35f,8f);
             _auraBikeBumpLength=Mathf.Lerp(.07f,AuraBikeBumpDuration,_auraBikeBumpStrength);
             _auraBikeBumpRemaining=_auraBikeBumpLength;
+            if (_auraBikeBumpStrength > 0.12f)
+                PlayRetailSound(RetailSfx.LiftFail, Mathf.Lerp(0.28f, 0.58f, _auraBikeBumpStrength),
+                    _auraBike ? _auraBike.transform.position : (Vector3?)null);
+            if (_auraBikeBumpStrength > 0.25f && AssetMode.IsReimagined && ParticlesEnabled && _auraBike &&
+                !TownContactInWater(_auraBike.transform.position + Vector3.up * TownActorFootOffset))
+                SpawnFx(_fxDust, _auraBike.transform.position);
         }
         private Vector2 _auraBikeHeading = Vector2.down;
 
@@ -166,7 +172,11 @@ namespace AzureDreamsReimagined
             if (!_auraBike || _interior) return false;
             if (_ridingAuraBike)
             {
-                if(_townJumpHeight>TownGroundTolerance || _townJumpVelocity!=0f) return true;
+                if (_townJumpHeight > TownGroundTolerance || _townJumpVelocity != 0f)
+                {
+                    SignalUnavailableAction();
+                    return true;
+                }
                 _ridingAuraBike = false;
                 if (_kohSprite) _kohSprite.PresentBike(false);
                 if (_auraBikeAudio) _auraBikeAudio.Stop();
@@ -315,8 +325,12 @@ namespace AzureDreamsReimagined
             float dustIntensity=accelerating && !recoiling && _townJumpHeight<=TownGroundTolerance &&
                 _townJumpVelocity==0f && distance>.001f && feet>=-.05f
                 ? Mathf.Lerp(1f,.3f,Mathf.Clamp01(Mathf.Abs(_auraBikeSpeed)/maximum)) : 0f;
-            if(_auraBikeDust) _auraBikeDust.Present(new Vector3(position.x,feet,position.z),
-                _auraBikeHeading*(_auraBikeSpeed<0f ? -1f : 1f),dustIntensity,dt);
+            var travel = _auraBikeHeading * (_auraBikeSpeed < 0f ? -1f : 1f);
+            var contact = new Vector3(position.x, feet + TownActorFootOffset, position.z);
+            if (dustIntensity > 0f && (TownContactInWater(contact) ||
+                TownContactInWater(contact - new Vector3(travel.x, 0f, travel.y).normalized * AuraBikeDust.WheelOffset)))
+                dustIntensity = 0f;
+            if (_auraBikeDust) _auraBikeDust.Present(new Vector3(position.x, feet, position.z), travel, dustIntensity, dt);
             return true;
         }
     }

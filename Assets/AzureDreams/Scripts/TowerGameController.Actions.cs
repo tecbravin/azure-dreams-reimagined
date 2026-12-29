@@ -107,10 +107,38 @@ namespace AzureDreamsReimagined
                 // Keep this hit attached to the explicitly selected snapshot target.
                 QueuePlayerWeaponHit(targetCreatureIndex, targetCell);
             }
+            else if (CanStrike(_playerCell, targetCell) && TryStrikeFamiliar(targetCell))
+            {
+                // Owner rule: Koh can hit his own familiars with a basic attack.
+            }
             else if (CanTowerReachRock(targetCell))
                 StrikeSpellRock(targetCell, _playerActor.CurrentAttack + PlayerWeaponDamage());
             _kohAttacking = true;
             if (_kohSprite) _kohSprite.PresentAttack(direction, 0f);
+            return true;
+        }
+
+        private bool TryStrikeFamiliar(Vector2Int targetCell)
+        {
+            bool red = _familiar && _familiarHealth > 0 && targetCell == _familiarCell && !IsSubmerged(_familiarActor);
+            bool blue = !red && _blueCollarAlly != null && _blueCollarAlly.View && _blueCollarAlly.Actor.Hp > 0 &&
+                targetCell == _blueCollarAlly.Cell && !IsSubmerged(_blueCollarAlly.Actor);
+            var ally = !red && !blue
+                ? _thrownEggs.Find(entry => entry.View && entry.Turns > 0 && entry.Actor.Hp > 0 && entry.Cell == targetCell && !IsSubmerged(entry.Actor))
+                : null;
+            if (!red && !blue && ally == null) return false;
+            var target = red ? _familiarActor : blue ? _blueCollarAlly.Actor : ally.Actor;
+            int raw = Mathf.Max(1, _playerActor.CurrentAttack + PlayerWeaponDamage());
+            int damage = WithItemCombatEffects(_playerActor, raw, target, _playerCell, targetCell);
+            if (red) _pendingFamiliarDamage += damage;
+            else if (blue) _pendingBlueCollarDamage += damage;
+            else
+            {
+                ally.Actor.Hp = StatByte(ally.Actor.Hp - damage);
+                if (ally.Actor.Hp <= 0) ally.Turns = 0;
+            }
+            RecordTowerHit(_playerActor, target, damage, needsActiveFamiliar: red);
+            PlayRetailSound(RetailSfx.Hit, at: CellPosition(targetCell));
             return true;
         }
     }

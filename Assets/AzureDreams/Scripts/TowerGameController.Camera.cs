@@ -41,7 +41,7 @@ namespace AzureDreamsReimagined
             {
                 float pinch = _mobileControls.Gestures.ConsumeZoomDelta();
                 if (Mathf.Abs(pinch) > .0001f)
-                    _cameraZoom = Mathf.Clamp(_cameraZoom * Mathf.Exp(-pinch), .55f, 1.8f);
+                    ApplyPlayerZoom(_cameraZoom * Mathf.Exp(-pinch));
             }
             bool scrollingMenu = _scrollPanelFrame == Time.frameCount - 1 &&
                 (GamepadZoomValue(_zoomInAction) > 0f || GamepadZoomValue(_zoomOutAction) > 0f);
@@ -49,7 +49,7 @@ namespace AzureDreamsReimagined
                 (_zoomInAction?.WasPressedThisFrame() == true ? 1f : 0f) -
                 (_zoomOutAction?.WasPressedThisFrame() == true ? 1f : 0f);
             if (Mathf.Abs(scroll) > 0.01f)
-                _cameraZoom = Mathf.Clamp(_cameraZoom * Mathf.Pow(0.88f, Mathf.Sign(scroll)), 0.55f, 1.8f);
+                ApplyPlayerZoom(_cameraZoom * Mathf.Pow(0.88f, Mathf.Sign(scroll)));
         }
 
         private void ReadCameraControls()
@@ -125,6 +125,7 @@ namespace AzureDreamsReimagined
         {
             TickDoorFade();
             HaltKohWalkDuringDialogue();
+            TickNarration();
             TickFxPool();
             TickSeedClock(Time.unscaledDeltaTime);
             UpdateTowerBackdropRotation();
@@ -137,18 +138,19 @@ namespace AzureDreamsReimagined
             UpdateKohWallFade(); // walls between the camera and Koh (TowerGameController.WallFade.cs)
             UpdateLightPools();  // scene lights as pools on the unlit scenery (TowerGameController.LightPools.cs)
             UpdateDustMotes();   // Reimagined interiors only (TowerGameController.DustMotes.cs)
-            UpdateWaterRipples(); // Reimagined pool (TowerGameController.WaterRipples.cs)
             UpdateTowerAmbience(); // Reimagined tower mist and dust (TowerGameController.TowerAmbience.cs)
             UpdateStreamWading();  // Koh knee-deep in the town stream (TowerGameController.StreamWading.cs)
+            UpdateWaterRipples(); // Swimming and outdoor steps after surface detection.
             UpdateTownWind();      // Reimagined town leaves and gusts (TowerGameController.TownWind.cs)
             UpdateAmbientSound();  // Reimagined wind, fire, water and birds (TowerGameController.AmbientSound.cs)
+            UpdateMusicDucking();  // Soft 30% duck during important dialogue and finishing blows (TowerGameController.Music.cs)
+            UpdateFootsteps();     // Subtle surface footsteps (TowerGameController.Footsteps.cs)
             // Water (AzureWater.hlsl): refraction in Reimagined, ripples and foam in both styles.
             // Phones: no refraction (it needs the opaque-colour copy every frame); ripples and foam stay.
             // Both need full-size copies of the frame, so only while water is in view (TowerGameController.WaterView.cs).
             PostProcessingController.WaterQuality = !WaterInView() ? 0 : AssetMode.IsReimagined && !MobileProfile.Active ? 2 : 1;
             UpdateMinimapTerrain();
             DiscoverMinimapItems();
-            OrientVisibleTrapMarkers();
             AnimateTrapMarkerEffects();
             UpdateTownKewne();
             PresentFamiliarEquipment();
@@ -168,7 +170,7 @@ namespace AzureDreamsReimagined
                 bool greenFlash = _area == Area.Tower &&
                     (KohIsConfused || Combat.HasStatus(_playerActor, StatusId.POISON));
                 bool paralyzed = _area == Area.Tower && KohIsParalyzed;
-                _kohSprite.PresentStatusTint(paralyzed, greenFlash);
+                _kohSprite.PresentStatusTint(paralyzed, greenFlash, UpdateLavaFeet());
                 _kohSprite.PresentParalysis(paralyzed);
                 _kohSprite.PresentReversal(_area == Area.Tower && _trapReversalUntil > _completedTowerTurns);
                 // Every billboard (Koh, monsters, familiars, items, flames) follows the reversed view.
