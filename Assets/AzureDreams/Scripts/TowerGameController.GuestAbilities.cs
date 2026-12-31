@@ -96,6 +96,14 @@ namespace AzureDreamsReimagined
             // Hard from this moment on; the turn being resolved also counts down, hence the extra one.
             _curledActors[actor] = CurlUpTurns + 1;
             SyncCurlPose(actor);
+            if (AssetMode.IsReimagined && view)
+            {
+                bool shelled = IsShelled(actor);
+                var curlColor = shelled ? new Color(1f, 0.88f, 0.46f) : new Color(0.82f, 0.62f, 0.42f);
+                AzureDreamsReimagined.Rendering.ActorSpriteDepth.Flash(view, curlColor);
+                AddDetail(view.transform.position + Vector3.up * 0.4f, shelled ? Detail.Immune : Detail.Stone, curlColor, 0.52f);
+                if (ParticlesEnabled) SpawnFx(_fxDust, view.transform.position + Vector3.up * 0.15f);
+            }
             if (IsShelled(actor))
                 AddSpeciesMessage(T($"{TowerCombatName(actor)} hid in its shell! Nothing can hurt it!",
                     $"{TowerCombatName(actor)} se escondeu no casco! Nada pode feri-lo!"));
@@ -104,8 +112,16 @@ namespace AzureDreamsReimagined
             return true;
         }
 
-        private int CurlGuard(ActorRecord target, int damage) =>
-            damage <= 0 || !IsCurled(target) ? damage : IsShelled(target) ? 0 : Mathf.Max(1, damage / CurlUpDivisor);
+        private int CurlGuard(ActorRecord target, int damage)
+        {
+            if (damage <= 0 || !IsCurled(target)) return damage;
+            if (IsShelled(target))
+            {
+                GuardFeedback(target, true);
+                return 0;
+            }
+            return Mathf.Max(1, damage / CurlUpDivisor);
+        }
 
         private void TickCurl(ActorRecord actor)
         {
@@ -150,6 +166,11 @@ namespace AzureDreamsReimagined
             if (damage > 0) QueueAbilityDamage(caster, victim, damage, 0);
             if (body && landing != target.Cell)
             {
+                if (AssetMode.IsReimagined && ParticlesEnabled)
+                {
+                    SpawnFx(_fxDust, CellPosition(target.Cell) + Vector3.up * 0.15f);
+                    SpawnFx(_fxDust, CellPosition(landing) + Vector3.up * 0.15f);
+                }
                 _flameRushes.Add(new FlameRushRun
                 {
                     Runner = body.transform, From = CellPosition(target.Cell), To = CellPosition(landing), Plain = true
@@ -158,6 +179,8 @@ namespace AzureDreamsReimagined
             }
             // Dark streams from the victim to the mouth.
             Vector3 mouth = CellPosition(from) + Vector3.up * 0.55f, prey = CellPosition(target.Cell) + Vector3.up * 0.3f;
+            if (AssetMode.IsReimagined && isActiveAndEnabled)
+                StartCoroutine(SpellLightFlash(mouth, new Color(0.55f, 0.22f, 0.92f), 1.8f));
             for (int i = 0; i < 3; i++)
                 _spellCues.Add(new SpellCue
                 {
@@ -239,6 +262,12 @@ namespace AzureDreamsReimagined
             if (_boingEvasion.ContainsKey(dancer) && (!withKoh || _boingEvasion.ContainsKey(_playerActor))) return false;
             return QueueSpeciesAbility(dancer, view, direction, DanceMp, 0x812, true, () =>
             {
+                if (AssetMode.IsReimagined)
+                {
+                    var dancePos = CellPosition(from) + Vector3.up * 0.45f;
+                    if (ParticlesEnabled) SpawnFx(_fxMagic, dancePos);
+                    if (isActiveAndEnabled) StartCoroutine(SpellLightFlash(dancePos, new Color(0.45f, 0.94f, 1f), 1.8f));
+                }
                 AddSpeciesMessage(T($"{TowerCombatName(dancer)} did the Boing-Boing Dance!",
                     $"{TowerCombatName(dancer)} fez a dança do Gingado!"));
                 RaiseEvasion(dancer);
@@ -251,6 +280,13 @@ namespace AzureDreamsReimagined
             if (actor.Hp == 0) return;
             _boingEvasion[actor] = BoingEvasionTurns + 1; // the turn being resolved also counts down
             BenefitFlash(actor);
+            if (AssetMode.IsReimagined && _area == Area.Tower && !IsSubmerged(actor) &&
+                TowerViewOf(actor) is { } boingView && boingView.activeInHierarchy)
+            {
+                var boingColor = new Color(0.45f, 0.94f, 1f);
+                AddDetail(boingView.transform.position + Vector3.up * 0.55f, Detail.Buff, boingColor, 0.68f);
+                ShowCombatPopup(boingView, T("EVD ↑", "EVA ↑"), boingColor, 0.9f);
+            }
             AddSpeciesMessage(T($"{TowerCombatName(actor)} dodges better for a while!", $"{TowerCombatName(actor)} vai desviar melhor por um tempo!"));
         }
 
@@ -281,6 +317,7 @@ namespace AzureDreamsReimagined
                     if (stolen <= 0) return;
                     int before = ItemTargetHealth(bat);
                     AdjustItemHealth(bat, stolen);
+                    BenefitFlash(bat);
                     ShowItemRecovery(bat, ItemTargetHealth(bat) - before, 0);
                     AddSpeciesMessage(T($"{TowerCombatName(bat)} sucked {stolen} HP from {victim}!",
                         $"{TowerCombatName(bat)} sugou {stolen} PV de {victim}!"));
@@ -288,6 +325,9 @@ namespace AzureDreamsReimagined
             int element = UnitElement(bat);
             if (reflected = ReflectMonsterSpell(target.Actor, element == 0 ? 7 : element))
             {
+                if (AssetMode.IsReimagined && !IsSubmerged(target.Actor) &&
+                    TowerViewOf(target.Actor) is { } targetView && targetView.activeInHierarchy)
+                    AddDetail(targetView.transform.position + Vector3.up * 0.5f, Detail.Mirror, new Color(0.86f, 0.94f, 1f), 0.6f);
                 var bite = CellPosition(from) + Vector3.up * 0.5f;
                 _spellCues.Add(new SpellCue
                 {
@@ -331,7 +371,11 @@ namespace AzureDreamsReimagined
                     if (luck <= 0 || RollSpawnRange(luck) < GooLimit) Status(victim, StatusId.SPEED, (sbyte)-GooTurns);
                     if (MovementSpeedTurns(victim) < 0)
                         AddSpeciesMessage(T($"Super-sticky goo slows {name} down!", $"A gosma supergrudenta deixou {name} lento!"));
-                    else if (!_statusShruggedOff) AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
+                    else if (!_statusShruggedOff)
+                    {
+                        GuardFeedback(victim, false);
+                        AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
+                    }
                 })) return false;
             _spellCues.Add(new SpellCue
             {
@@ -393,6 +437,10 @@ namespace AzureDreamsReimagined
                 AdjustItemHealth(ally.Actor, Mathf.Max(1, full / GoldStormHealPart));
                 int healed = ItemTargetHealth(ally.Actor) - before;
                 if (healed <= 0) continue;
+                BenefitFlash(ally.Actor);
+                if (AssetMode.IsReimagined && !IsSubmerged(ally.Actor) &&
+                    TowerViewOf(ally.Actor) is { } allyView && allyView.activeInHierarchy)
+                    AddDetail(allyView.transform.position + Vector3.up * 0.55f, Detail.Cure, new Color(1f, 0.85f, 0.25f), 0.68f);
                 ShowItemRecovery(ally.Actor, healed, 0);
                 AddSpeciesMessage(T($"The golden scales heal {healed} HP of {TowerCombatName(ally.Actor)}.",
                     $"As escamas douradas curam {healed} PV de {TowerCombatName(ally.Actor)}."));
@@ -428,6 +476,14 @@ namespace AzureDreamsReimagined
             if (!QueueSpeciesAbility(actor, view, foes[0].Cell - from, SelfDestructMp, (int)RetailSfx.MonsterAttack, true, () =>
                 {
                     PlayTrapSound("817", CellPosition(from));
+                    if (AssetMode.IsReimagined)
+                    {
+                        var blastPos = CellPosition(from) + Vector3.up * 0.5f;
+                        var blastColor = new Color(1f, 0.36f, 0.08f);
+                        SpellImpactVfx(blastPos, 0, Element.Fire, blastColor, mix: true);
+                        if (isActiveAndEnabled) StartCoroutine(SpellLightFlash(blastPos, blastColor, 2.8f));
+                        ShakeCamera(0.14f, 0.28f);
+                    }
                     var fire = AssetMode.Load<GameObject>("FX/FX_Fire");
                     for (int y = -1; y <= 1; y++)
                     for (int x = -1; x <= 1; x++)
@@ -495,6 +551,7 @@ namespace AzureDreamsReimagined
         {
             if (GuyResistsDebuff(actor)) return true;
             if (!HasSharedTalent(actor, EuphoriaTalent)) return false;
+            GuardFeedback(actor, true);
             AddSpeciesMessage(T($"Euphoria protects {TowerCombatName(actor)}!", $"A euforia protege {TowerCombatName(actor)}!"));
             return true;
         }
@@ -531,7 +588,15 @@ namespace AzureDreamsReimagined
             AddSpeciesMessage(T($"{TowerCombatName(actor)} used Tail Whip!", $"{TowerCombatName(actor)} usou a chicotada de cauda!"));
             int damage = WithItemCombatEffects(actor, actor.CurrentAttack * 6 / 5, target.Actor, from, target.Cell);
             QueueAbilityDamage(actor, target.Actor, damage, UnitElement(actor));
-            if (damage > 0) landing = StartShove(target, step, TailWhipTiles);
+            if (damage > 0)
+            {
+                landing = StartShove(target, step, TailWhipTiles);
+                if (AssetMode.IsReimagined && landing != target.Cell)
+                {
+                    if (ParticlesEnabled) SpawnFx(_fxDust, CellPosition(target.Cell) + Vector3.up * 0.15f);
+                    ShakeCamera(0.06f, 0.14f);
+                }
+            }
             return true;
         }
 

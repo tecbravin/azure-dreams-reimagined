@@ -159,12 +159,14 @@ namespace AzureDreamsReimagined
             const float duration = 0.35f;
             for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
             {
-                float progress = elapsed / duration;
-                _player.transform.position = Vector3.Lerp(bedPosition, standingPosition, progress) +
+                float progress = Mathf.Clamp01(elapsed / duration);
+                float horiz = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, progress) : progress;
+                _player.transform.position = Vector3.Lerp(bedPosition, standingPosition, horiz) +
                     Vector3.up * (Mathf.Sin(progress * Mathf.PI) * 0.18f);
                 yield return null;
             }
             _player.transform.position = standingPosition;
+            _kohSprite?.TriggerLandingSquash();
             _playerCell = exit;
             _wakeUpKohUp = true;
             if (visiting) yield break;

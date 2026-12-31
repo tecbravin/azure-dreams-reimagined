@@ -48,9 +48,9 @@ namespace AzureDreamsReimagined
         private void LoadFortuneFloors()
         {
             if (_fortuneFloors.Count > 0) return;
-            var source = Resources.Load<TextAsset>("Town/Interiors/" + FortuneHouseInterior + "/geometry");
+            var source = AssetMode.LoadLocal<TextAsset>("Town/Interiors/" + FortuneHouseInterior + "/geometry");
             if (!source) return;
-            var geometry = JsonUtility.FromJson<TownInteriorScene.Geometry>(source.text);
+            var geometry = TownInteriorScene.ReadGeometry(source);
             TownInteriorScene.StraightenFortuneBalcony(geometry);
             foreach (var surface in geometry.surfaces)
             for (int i = 0; i + 2 < surface.triangles.Length; i += 3)

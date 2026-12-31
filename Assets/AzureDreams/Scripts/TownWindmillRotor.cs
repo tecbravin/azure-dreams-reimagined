@@ -9,6 +9,7 @@ namespace AzureDreamsReimagined
         private int _questMask;
         private Quaternion _initialRotation;
         private bool _wasRotating;
+        private float _currentSpeed;
 
         internal void Initialize(int completionFlag)
         {
@@ -17,6 +18,7 @@ namespace AzureDreamsReimagined
             _questWordKey = "retail_flag_word_" + completionFlag / 32;
             _questMask = 1 << (completionFlag % 32);
             _initialRotation = transform.localRotation;
+            _currentSpeed = 0f;
         }
 
         private void Update()
@@ -26,12 +28,19 @@ namespace AzureDreamsReimagined
             {
                 if (_wasRotating) transform.localRotation = _initialRotation;
                 _wasRotating = false;
+                _currentSpeed = 0f;
                 return;
             }
             _wasRotating = true;
+            float targetSpeed = _degreesPerSecond;
+            if (AssetMode.IsReimagined)
+                targetSpeed *= 1f + 0.12f * Mathf.Sin(Time.time * 0.45f);
+            _currentSpeed = AssetMode.IsReimagined
+                ? Mathf.MoveTowards(_currentSpeed, targetSpeed, _degreesPerSecond * 0.65f * Time.deltaTime)
+                : _degreesPerSecond;
             // The front faces +Z: its top blade moves toward -X (screen-right
             // when viewed from that side), therefore clockwise.
-            transform.Rotate(0f, 0f, _degreesPerSecond * Time.deltaTime, Space.Self);
+            transform.Rotate(0f, 0f, _currentSpeed * Time.deltaTime, Space.Self);
         }
     }
 }

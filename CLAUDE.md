@@ -7518,3 +7518,942 @@ Somente auditoria. Traps.cs 243/274 inverte a opacidade de ativo/inativo entre p
 - **Light pool distinto no elevador da segunda torre** (`Assets/AzureDreams/Scripts/TowerGameController.LightPools.cs`): adicionado `WriteSecondTowerElevatorLightPool` em `UpdateLightPools` com brilho suave violeta-magenta (`new Color(0.86f, 0.42f, 1f)`, raio `3.4f`) ao redor de `_secondTowerElevator` no 2º andar (`HasSecondTowerElevator && AssetMode.IsReimagined`), diferenciando-o visualmente do elevador principal.
 - **Descartado por decisão do dono:** halo no chão para o Maço de Ervas (`HerbBundle`).
 - **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`544` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+
+## 2026-12-29 — 5 melhorias visuais de combate no modo Reimagined (Antigravity)
+
+- **Rastro de espada elemental do Koh** (`Assets/AzureDreams/Scripts/KohSpriteView.cs`, `Assets/AzureDreams/Scripts/TowerGameController.Camera.cs`): `SetEquipment` agora recebe `GearElement(weapon)`; `ApplySwordSwingTrailGradient` atualiza o gradiente do `TrailRenderer` apenas quando a arma/elemento muda (Fogo = laranja-vermelho, Água/Gelo = ciano-azul, Vento = esmeralda, Dark Sword = violeta, Holy Sword/Seraphim = branco-dourado, comum = dourado).
+- **Clímax visual no disparo do SoulStrike do Guy** (`Assets/AzureDreams/Scripts/TowerGameController.SoulStrike.cs`): adicionado `PresentSoulStrikeRelease` em `ReleaseSoulStrike` disparando rajadas de corte azul-ciano (`SpellImpactVfx` com `mix: true, sword: true`) nas até 3 casas frontais marcadas, `SpellLightFlash` azul-ciano e `ShakeCamera`.
+- **Pós-imagens no Dash do Guy** (`Assets/AzureDreams/Scripts/TowerGameController.GuyBoss.cs`): `SlideGuyDash` gera 3 pós-imagens translúcidas ao longo do trajeto reaproveitando o pool `DodgeAfterImage(..., Vector3.zero)`.
+- **Impacto visual em rochas/blocos de magia** (`Assets/AzureDreams/Scripts/TowerGameController.SpellRules.cs`): `StrikeSpellRock` agora dispara lascas `Detail.Stone`, poeira `_fxDust`, flash `ActorSpriteDepth.Flash` e tremor curto (`ShakeSpellRock`) a cada golpe antes da quebra.
+- **Quebra de barreira do Dogura Chaos e ativação de Espelho Mágico** (`Assets/AzureDreams/Scripts/TowerGameController.ChaosBoss.cs`, `Assets/AzureDreams/Scripts/TowerGameController.SpellRules.cs`): `ShowChaosBarrierBreak` exibe flash dourado (Espada Sagrada em `WeakenChaosBoss`) ou violeta (MP abaixo de 50% em `TryChaosTurn`), `Detail.Immune`, `_fxMagic`, `SpellLightFlash` e `ShakeCamera`; `ApplyMirror` adiciona o losango `Detail.Mirror` colorido pelo elemento refletido.
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`544` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+## 2026-12-29 — Pacotes do navegador sem peso morto e arquivos que o navegador não achava (Claude)
+- **Medido em pacotes gerados de verdade:** `boot_shared` 195 → 138 MB, `tower` 134 → 114 MB (somando a seção "Download da web menor"). 1.580 arquivos dos interiores iam duas vezes (cena + pacote); agora só na cena. 19 folhas de `Tower/FloorTiles` ficam fora: só serviam a andar sem mapa retail (0 em 12.880 gerados). Índice dos pacotes compacto (1,9 → 0,7 MB, lido ao abrir).
+- `Monsbaiya.unity` e `MonsterTower.unity` não vão mais no build (`PlayerScenes`); só o menu do Editor (numpad 5) as abre.
+- **Corrigido (defeito só no navegador):** `Resources.Load` não enxerga o que está nos pacotes. Falhavam presentes das garotas, preços de presentes, Koh Clássico na moto e no banho, rampa da roleta, pisos da casa da Vidente, pássaros nas árvores e outros. **Usar sempre `AssetMode.Load`, ou `AssetMode.LoadLocal` para o caminho exato sem a camada Reimagined.**
+- `Validation/Perf32/Complete.cs` confere que todo item do índice abre do pacote e que nada retirado se perdeu. Falta build completo e teste no navegador.
+
+
+## 2026-12-29 — Mais 5 melhorias de feedback de combate (Antigravity)
+
+- **Cobrir (`Cover`)** (`Assets/AzureDreams/Scripts/TowerGameController.LearnedSkills.cs`, `Assets/AzureDreams/Scripts/TowerGameController.EquipmentSets.cs`): ativar `Cobrir` aplica `BenefitFlash` + `Detail.Buff`; quando o familiar absorve o golpe destinado a Koh (`ResolveSetDamageRedirect`), exibe flash azul-ciano, `Detail.Resist` e popup `"Cobriu"` / `"Covered"`.
+- **Fúria do Tyrant (`Berserk`) e Stealth (`Vanish`/`Reveal`)** (`Assets/AzureDreams/Scripts/TowerGameController.MonsterSpecials.cs`): `BeginTyrantBerserk` dispara flash carmesim, `Detail.Fire` e tremor leve; `TryVanish` solta `FX/FX_Smoke`; `RevealActor` (agora também usado por `RevealAllInvisible`) aplica flash azul-claro + `_fxMagic`.
+- **Contra-ataque do `Live Shield` e brilho da `Money Wand`** (`Assets/AzureDreams/Scripts/TowerGameController.ItemEffects.cs`): `ApplyLiveShield` exibe flash verde-claro, `Detail.Resist`, popup `"Contra!"`/`"Counter!"` e mensagem no log; `DropMoneyWandCoins` solta `_fxMagic` + `RetailSfx.SandSparkle`.
+- **Impacto final do `Flame Rush` e feedback de `Jinx`** (`Assets/AzureDreams/Scripts/TowerGameController.FlameRush.cs`, `Assets/AzureDreams/Scripts/TowerGameController.LearnedSkills.cs`): `FlameRushRun.Sample` dispara `SpellImpactVfx` de fogo, `SpellLightFlash` laranja e `ShakeCamera` ao atingir `run >= 1f`; `QueueJinx` chama `GuardFeedback` ao resistir e `Detail.Debuff` roxo ao acertar.
+- **Popups de redução em `LaDown`/`LeDown`/`LoDown`** (`Assets/AzureDreams/Scripts/TowerGameController.SpellRules.cs`): adicionado `PresentDownEffect` exibindo `Detail.Debuff` + popups `"ATQ ↓"` / `"DEF ↓"` / `"NV ↓"` (`ATK ↓` / `DEF ↓` / `LV ↓`).
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`544` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+
+## 2026-12-29 — 5 melhorias para magias e habilidades no modo Reimagined (Antigravity)
+
+- **Feedback `GuardFeedback` unificado em habilidades** (`Assets/AzureDreams/Scripts/TowerGameController.SpeciesAbilities.cs`, `Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs`): adicionado `GuardFeedback` quando o alvo é imune ou resiste em `QueueZuRoar` (`RoarProofTalent`), `QueueBrainwash`, `InflictByLuck` e `QueueGoo`.
+- **Autodestruição (`Self-Destruct`) da Gecola** (`Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs`): adicionado `SpellImpactVfx` de fogo (`mix: true`), `SpellLightFlash` laranja forte e `ShakeCamera` ao detonar.
+- **`Gold Storm` e `Bloodsucking`** (`Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs`): `HealByGoldStorm` agora aplica `BenefitFlash` + `Detail.Cure` dourado em cada aliado curado; `QueueBloodsucking` aplica `BenefitFlash` ao drenar vida e exibe `Detail.Mirror` no defensor quando refletido.
+- **Projéteis visuais em `Brainwash` e `Magic Bind`** (`Assets/AzureDreams/Scripts/TowerGameController.SpeciesAbilities.cs`): adicionados `SpellCue` psíquico rosa-violeta em `QueueBrainwash` (com `BenefitFlash` ao recrutar) e `SpellCue` laranja-avermelhado em `QueueMagicBind`.
+- **`Boing` e `Garuda Seize`** (`Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs`, `Assets/AzureDreams/Scripts/TowerGameController.SpeciesAbilities.cs`): `Boing` agora exibe `Detail.Buff` ciano + popup `"EVA ↑"` / `"EVD ↑"`; `QueueGarudaSeize` dispara `SpellLightFlash` azul-ciano na origem/destino e toca o som de teleporte (`705`).
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`544` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+### 2026-12-29 — Armadilhas e biomas HD (Codex)
+Traps.cs, Camera.cs, DebugItems.cs e TowerGameController.cs: cache de renderer e início por célula, compressão, retorno e pulso de runas de 0,32 s, inativas dessaturadas. RetailFloorMesh.cs + RetailTowerTile.shader: projeção em coordenadas do mundo nos três conjuntos especiais opacos HD da URP, desgaste no chão, raízes/musgo, fissuras pulsantes, cristais e névoa abaixo do piso. Escolhas visuais próprias. Unity compilou, 404 amostras de escala e teste de opacidade passaram, shader sem mensagens e Console atual sem erros (25 avisos). Validation/biomes29.png usa fundo neutro na GPU, sem percurso em partida, saves ou build. Conferir nos atlas reais, zoom e celular. Graphify indisponível (uv).
+
+
+## 2026-12-29 — 5 melhorias visuais de status (Antigravity)
+
+- **Símbolos recorrentes de status no tabuleiro** (`Assets/AzureDreams/Scripts/TowerGameController.Vitals.cs`): `PulseRecurringActorStatus` dispara `StatusDetail` a cada `2,4 s` (alternando se houver múltiplos status ativos) para Koh, familiares, ovos aliados e inimigos visíveis com Sono, Paralisia, Confusão, Lavagem Cerebral, Veneno, Magia Selada ou Cegueira, reaproveitando o mesh em lote único `_impactBatch`.
+- **Aura contínua suave (`SoftGlow`) para buffs, proteções e fúria** (`Assets/AzureDreams/Scripts/Rendering/ActorSpriteDepth.cs`, `Assets/AzureDreams/Scripts/TowerGameController.Vitals.cs`): adicionado `ActorSpriteDepth.SoftGlow` (preserva flashes ativos mais fortes de dano/cura/level-up) e `PresentActiveStatusAura` para Berserk/Fúria (vermelho-alaranjado), Cobrir/Guarda de Dano (azul-ciano), Espelho Mágico (prateado), Fire/Water/Wind Wall (âmbar/azul-gelo/esmeralda) e Haste/Slow (ciano/azul-acinzentado).
+- **Ícones de status no retrato do Koh + tintura nos retratos** (`Assets/AzureDreams/Scripts/TowerGameController.PartyVitalsHud.cs`, `Assets/AzureDreams/Scripts/TowerGameController.FamiliarConditions.cs`): `DrawPartyVitalsUnit` agora chama `DrawFamiliarConditions` também para o retrato do Koh (incluindo `SpellMirrorTurns(actor) > 0` no ícone `Guard`) e adiciona tinturas sutis para Paralisia e Confusão/Lavagem Cerebral nos retratos dos familiares.
+- **Veneno vs Confusão no sprite do Koh** (`Assets/AzureDreams/Scripts/KohSpriteView.cs`, `Assets/AzureDreams/Scripts/TowerGameController.Camera.cs`): `PresentStatusTint` agora diferencia Veneno (pulso roxo-tóxico) e Confusão (pulso rosa-lilás) no modo `Reimagined`, preservando o comportamento clássico no modo `Classic`.
+- **Tooltip de status nos retratos (desktop)** (`Assets/AzureDreams/Scripts/TowerGameController.FamiliarConditions.cs`, `Assets/AzureDreams/Scripts/TowerGameController.PartyVitalsHud.cs`): passar o mouse sobre qualquer ícone de condição nos retratos exibe `DrawConditionTooltip` com nome traduzido e contagem de turnos restantes quando aplicável.
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`545` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+### 2026-12-29 — Efeitos de conjuração e impacto HD (Codex)
+TowerGameController.SpellFlourishes.cs, CombatFeedback.cs e SpellPresentation.cs. Com Partículas ligadas, selo rotativo com pontos convergentes e seis desenhos de impacto (fogo, água, vento, cura, maldição, defesa) no mesmo batch de contatos. Composição própria sobre animações existentes, inclusive misturas. Máximo de 3 floreios simultâneos em celular e 7 fora. Excluídos chuva por gota, fumaça e família 17 de habilidades avulsas. Sem alterações de turno ou regras. Índice regenerado, Graphify indisponível por falha do uv. Unity compilou, Console 0 erros e avisos, 434 amostras de geometria e 21 prévias de GPU em Validation/SpellFlourishes.png. Sem Play, gravação de saves ou teste em dispositivo. No celular Partículas vem desligada por padrão.
+
+
+## 2026-12-29 — Mais 5 melhorias de status (ficha, bloqueio de turno, veneno, cores e fim de status) (Antigravity)
+
+- **Status ativos na ficha de Status** (`Assets/AzureDreams/Scripts/TowerGameController.FamiliarConditions.cs`, `Assets/AzureDreams/Scripts/TowerGameController.Inventory.cs`): adicionado `FormatActiveConditions`; `DrawActorStatus` na torre agora exibe os ícones de condição no retrato da ficha e uma linha compacta `"Status: ..."` com os turnos restantes abaixo de EXP.
+- **Feedback ao perder turno por Sono/Paralisia** (`Assets/AzureDreams/Scripts/TowerGameController.Actions.cs`): adicionado `PresentKohSkipStatus` (cooldown `0,45 s`) disparando `StatusDetail` e popup `"Zzz"` / `"Paralisado!"` quando `KohSkipsAction` consome o turno.
+- **Efeito visual no dano de Veneno por turno** (`Assets/AzureDreams/Scripts/TowerGameController.ItemEffects.cs`): `ResolvePoisonDamage` agora dispara bolhas `StatusDetail(actor, StatusId.POISON, 1)` + flash roxo-tóxico (`ActorSpriteDepth.Flash`) nas unidades visíveis.
+- **Cores próprias em `StatusDetail` e pulso recorrente ampliado** (`Assets/AzureDreams/Scripts/TowerGameController.CombatFeedback.cs`, `Assets/AzureDreams/Scripts/TowerGameController.Vitals.cs`): diferenciadas as cores de Haste (ciano-elétrico), Slow (azul-chumbo), MP Drain (azul-violeta), Maldição (roxo escuro) e Anorexia (âmbar), incluindo Slow, Maldição, MP Drain e Anorexia em `PulseRecurringActorStatus`.
+- **Feedback ao encerrar status incapacitantes no grupo** (`Assets/AzureDreams/Scripts/TowerGameController.StatusResistance.cs`): `NoteStatusEnded` no grupo (Koh e familiares) agora dispara `BenefitFlash` + popup curto (`"Acordou!"`, `"Livre!"`, `"Lúcido!"`, `"Curado!"`).
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`545` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+### 2026-12-29 — Brid, Pillar e Sled (Codex)
+SpellFire.cs e Resources/Shaders/SpellFire.shader: malha única por cue HD e chamas procedurais orientadas ao percurso, inclusive reflexo. SpellShapes, SpellPresentation, SpellFlourishes, FloorMesh integrados. IDs 7 (bola com rastro e fumaça), 10 (Rise da Pillar Ball, coluna crescente), 4 (onda e explosão). Só variante fogo sem mix. ActorSpriteDepth.Scorch tinge brevemente o alvo da Brid atingido no tile final, sem status ou dano adicional. Partículas desativadas preservam o corpo do fogo. Unity compilou, 49 IDs + 366 amostras + 6 trajetos de reflexo, 15 frames de GPU em Validation/FireSpells.png. Não testado em Play ou WebGL com atores reais. Índice atualizado, graphify indisponível (uv).
+
+
+## 2026-12-29 — 5 melhorias de minimapa, armadilhas, áudio de menu e depósito em casa (Antigravity)
+
+- **Minimapa: 2º elevador e chefes** (`Assets/AzureDreams/Scripts/TowerGameController.Minimap.cs`): `SecondTowerElevatorCell` no 2º andar agora usa violeta-magenta (alinhado ao light pool); chefes (`enemy.Boss`) recebem triângulo `1,32×` maior em pulso carmesim-dourado (`DrawMapShape` com `sizeBoost`).
+- **Feedback em armadilhas (`Stench`, `Rust`, `Bump`, `Warp`)** (`Assets/AzureDreams/Scripts/TowerGameController.Traps.cs`): `Stench` chama `GuardFeedback` ao resistir e `PresentDownEffect` (`"ATQ/DEF -1"`) ao acertar; `Rust` aplica flash laranja + popup `"Ferrugem!"`/`"Rust!"`; `Bump` solta `_fxDust` + `ShakeCamera`; `WarpTrapActor` dispara `SpellLightFlash` azul-ciano na origem e destino.
+- **Descoberta de armadilha golpeando o ar** (`Assets/AzureDreams/Scripts/TowerGameController.Traps.cs`): `DiscoverTrapWithAttack` agora chama `RefreshTrapMarker(cell, animate: true)`, solta `_fxDust`, `SpellLightFlash` violeta e `RetailSfx.SandSparkle` no modo Reimagined.
+- **Áudio no seletor de alvo de itens** (`Assets/AzureDreams/Scripts/TowerGameController.Inventory.cs`): `HandleItemTargetPicker` e `DrawItemTargetPicker` agora tocam `RetailSfx.Cursor` ao mudar seleção e `RetailSfx.Cancel` ao cancelar.
+- **Comparação de equipamento no Depósito em Casa** (`Assets/AzureDreams/Scripts/TowerGameController.HomeStorage.cs`): `DrawHomeStorage` passa a exibir `EquipmentChange(selected)` na barra de ajuda ao selecionar espadas/escudos (completando o que já existe em `Inventory.cs` e `BarryShop.cs`).
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`546` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+## 2026-12-29 — Fachadas HD da cidade no navegador e anjo Clássico (Claude)
+- **Defeito só no navegador, desde que `Town` foi para os pacotes (26/12):** fachadas e árvores da cidade apareciam na textura original no Redesigned. `BuildingExteriorArtCatalog` reconhece a textura pela identidade, e o catálogo do pacote tem cópias próprias, diferentes das do mapa (que vem na cena). O build agora grava na cena a tabela textura → arte HD (`WriteExteriorCopies` em `WebDeferredSceneAssets.cs`; `SetPlayerCopies`). **Referência direta a uma textura em asset de pacote nunca é igual à da cena.** `Validation/Perf32/Pairs.cs` (109/109).
+- Anjo da abertura no Clássico tinha o fundo preto do vídeo: `Tools/clean_classic_angel.py`. Retrato `YoungKoh.png` restaurado (contorno perdido na compressão de 3/12).
+- **Conferido no Quick de 29/12 15:53 (Chrome):** abertura, casa, cidade, torre, casa da Vidente (Redesigned) e loja geral (Clássico), sem erros nem quadros acima de 33 ms. As fachadas precisam de build novo.
+- Roteiros: `bash Validation/Web30/run.sh <build> qf.txt` (anda até a Vidente) e `qg.txt` (loja, Clássico).
+- Casa, banho e moto no Clássico também conferidos (`qh.txt`, `qk.txt`), a partir de um save de teste importado (`Validation/Perf32/MakeSave.cs`).
+- **Não editar scripts com um build em andamento:** campo novo em classe serializada no meio do build faz ele falhar ("script class layout is incompatible"), como no Quick das 16:23. A pasta `Quick` fica com o build anterior.
+
+
+## 2026-12-29 — 5 efeitos visuais para magias no modo Reimagined (Antigravity)
+
+- **Partículas HDR de impacto nas magias de `SpellShape`** (`Assets/AzureDreams/Scripts/TowerGameController.SpellShapes.cs`, `Assets/AzureDreams/Scripts/TowerGameController.SpellVfx.cs`): `PresentSpellShape` agora chama `SpellImpactVfx` ao acertar (`shake` opcional ativado apenas em famílias ofensivas `0, 1, 2, 3, 14` ou `FireArt`), unindo a geometria procedural às partículas HDR com bloom.
+- **Forma geométrica para `Sled` (Família 1)** (`Assets/AzureDreams/Scripts/TowerGameController.SpellShapes.cs`): adicionado `case 1:` em `Missile` (esteira em "V" rente ao chão) e `Impact` (anel no piso + 5 cristas ascendentes com brilho).
+- **Forma geométrica para `Guard` (Família 15) e `Dark Wave`** (`Assets/AzureDreams/Scripts/TowerGameController.SpellShapes.cs`, `Assets/AzureDreams/Scripts/TowerGameController.SpellPresentation.cs`): adicionado `case 15:` (duplo anel octogonal expansivo + 8 estrelas radiais) e impacto violeta (`Detail.Finisher` + `SpellLightFlash` + `ShakeCamera`) em `Mixture.DarkWave`.
+- **Respingos ácidos para `Acid Rain` (Família 16)** (`Assets/AzureDreams/Scripts/TowerGameController.SpellPresentation.cs`): gotas de `Acid Rain` agora disparam `Detail.Splash` verde-ácido e partículas `SpellImpactVfx` (sem tremor por gota) ao atingir o chão.
+- **Arco de corte HD (`96×96`) + clarão elemental em Misturas com Espada** (`Assets/AzureDreams/Scripts/TowerGameController.SpellPresentation.cs`): adicionado `BuildSwordMixtureHdSprites` (`96×96`, `FilterMode.Bilinear`, núcleo incandescente e queda suave) para o modo `Reimagined` + `SpellLightFlash` no instante do corte (`strike >= 0.7f`), preservando o sprite `32×32` `Point` no modo `Classic`.
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`546` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+### 2026-12-29 — Romi HD, templo e teatro (Codex)
+Recalibrei os 21 quadros de Resources/Reimagined/Town/Residents/Retail/romi.json pela máscara BC3 do recurso base (alpha >100). Escolhas visuais em pixels HD antes do PPU: altura 158, largura superior 101/86/93 e centro 0/-18/0 para frente/perfil/costas. A bengala deslocava o centro aparente até 17 px entre passadas de perfil. Idle e action_05 agora mantêm a pose de apoio 9/2/9/16 com a respiração leve existente. Passadas e ticks preservados. RetailTownResidentSpriteView e .BankCache aceitam frameWidthScales opcional, restauram escala ao trocar de banco e incluem o vetor no orçamento. Nenhuma textura ou banco Classic alterado.
+Validation/RomiBefore.json e RomiBefore.png / RomiAfter.png. Unity parado, 3456 verificações de 12 clipes, quatro vistas, sentado e em pé. Medidas e diff-check OK. Quick Build concorrente das 16:23 falhou durante a edição com layout antigo de Bank no Editor e novo no player. Depois recompilação Editor OK, CompilePlayerScripts WebGL isolado (Validation/RomiWebScripts, 29 assemblies) OK, 14 campos na mesma ordem no Editor e player, nenhum novo erro no Console. Sem Play, saves ou novo Quick completo nesta tarefa.
+
+
+## 2026-12-29 — 5 melhorias visuais para habilidades de monstros e chefes (Antigravity)
+
+- **`Curl Up` / `Casco` (Madillon, King Madillon e Meturtle)** (`Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs`): `QueueCurlUp` agora dispara flash, `Detail.Stone`/`Detail.Immune` e `_fxDust`; `CurlGuard` chama `GuardFeedback(target, true)` quando o casco do Meturtle anula o golpe.
+- **Chefes: Investida do Nyuel, Rugido Feroz da Pulunpa e Divisão/Troca da Manoeva** (`Assets/AzureDreams/Scripts/TowerGameController.BossAbilities.cs`): `RunNyuelCharge` solta `_fxDust` pelas casas percorridas + `ShakeCamera`; `TryBossRoar` exibe onda sonora âmbar (`Detail.Finisher`) + `ShakeCamera` e `RoarAt` chama `GuardFeedback` ao resistir; `CopyBossManoeva` exibe `Detail.Splash` + `_fxMagic` em cada cópia nascida e `TryManoevaSwap` dispara `SpellLightFlash` violeta na origem e destino.
+- **`Death Vacuum` (Louie) e `Tail Whip` (Pulunpa/Tyrant)** (`Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs`): `QueueDeathVacuum` solta `_fxDust` no arraste + `SpellLightFlash` roxo-sombrio na boca; `QueueTailWhip` solta `_fxDust` + `ShakeCamera` ao arremessar o alvo.
+- **`Boing-Boing Dance` (Demoroid)** (`Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs`): `QueueDance` dispara `_fxMagic` + `SpellLightFlash` ciano no dançarino.
+- **Talentos `Euforia` e `Amigo Leal`** (`Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs`, `Assets/AzureDreams/Scripts/TowerGameController.Traps.cs`): `ResistsDebuff` (Euforia) e `WarpTrapActor` (Amigo Leal) agora chamam `GuardFeedback(actor, true)`.
+- **Validação:** compilação Roslyn offline (`check_csc.py`) reportou **0 erros e 0 avisos** nos 3 arquivos alterados (`GuestAbilities.cs`, `BossAbilities.cs`, `Traps.cs`); os únicos erros apontados foram edições concorrentes em andamento de outro agente (`_spellFieldMaterial`/`EnsureFieldMaterial`/`DrawTarget`/`UsesTargetArt`/`BreathStream` em `SpellFire.cs`, `SpellShapes.cs`, `SpellPresentation.cs` e `FloorMesh.cs`), que não foram tocados nesta tarefa. Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+
+## 2026-12-29 — 5 melhorias de UI para botões e menus (Antigravity)
+
+- **Botões de menu (`DrawInventoryButton`)** (`Assets/AzureDreams/Scripts/TowerGameController.Inventory.cs`): adicionado destaque azul-real no hover, estado pressionado (`+1 px` no texto via `Mouse.current`), borda nos 4 lados com brilho superior (bevel) e realce dourado quando focado/hover (sem alocações por frame).
+- **Faixa de foco em listas (`DrawInventoryFocusBand`) e barra de rolagem (`DrawHudScrollbar`)** (`Assets/AzureDreams/Scripts/TowerGameController.Inventory.cs`, `Assets/AzureDreams/Scripts/TowerGameController.HudForm.cs`): faixa de seleção agora pulsa suavemente com filete vertical dourado (`3px`) e linhas superior/inferior; barra de rolagem ganha borda fina na trilha e polegar iluminado (`HudGoldBright`) com brilho superior no hover/arraste.
+- **Checkboxes (`HudFormToggle`) e sliders (`HudFormSlider`)** (`Assets/AzureDreams/Scripts/TowerGameController.HudForm.cs`): destaque sutil na linha ao passar o mouse, borda brilhante no checkbox quando marcado/focado/hover, brilho superior no preenchimento interno, borda na trilha do slider e contorno + realce no knob durante hover/arraste.
+- **Botão de fechar (`DrawStatusCloseButton`)** (`Assets/AzureDreams/Scripts/TowerGameController.Inventory.cs`): agora possui fundo escuro, borda dourada e destaque vermelho-dourado ao passar o mouse.
+- **Botões de direção no comando manual (`DrawManualDirection`)** (`Assets/AzureDreams/Scripts/TowerGameController.InventoryMenu.cs`): casas clicáveis de mira do familiar ganharam borda dourada/ciano (`1.5px`), destaque no hover e ponto central luminoso na direção ativa/hover.
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`547` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+
+## 2026-12-29 — Mais 5 melhorias de UI e menus (HUD, Depósito, listas, scrollbar e Título) (Antigravity)
+
+- **HUD de grupo (`PartyVitalsHud.cs`)**: retratos clicáveis do Koh e familiares receberam moldura dourada que se destaca no hover no desktop; `DrawPartyVitalsBar` ganhou brilho superior proporcional e sombra inferior `1px` no modo `Reimagined`.
+- **Depósito em Casa unificado (`HomeStorage.cs`)**: cabeçalhos das colunas (`Sacola`/`Depósito`, com `selected: active`), ações (`Retirar`/`Guardar`, `Reordenar`, `Voltar`, `Dar`) e paginação (`Anterior`/`Próxima`) migrados de `CrispButton` para `DrawInventoryButton`, e a linha selecionada usa `DrawInventoryFocusBand`.
+- **Hover linha a linha nas listas (`Inventory.cs`, `HomeStorage.cs`)**: linhas não selecionadas da Bolsa, do Depósito em Casa e do Seletor de Alvo (`DrawItemTargetPicker`) exibem destaque azul suave ao passar o mouse.
+- **Indicadores de rolagem (`HudForm.cs`)**: `DrawHudScrollbar` exibe indicadores dourados no topo/base da trilha quando há mais conteúdo acima (`scroll > 2`) ou abaixo (`scroll < max - 2`).
+- **Hover no menu da tela de Título (`Title.cs`)**: `DrawTitleOption` agora exibe faixa suave com borda dourada e texto mais luminoso (`0.92`) ao passar o mouse sobre opções habilitadas (`NewGame` e `Options` já usavam `DrawInventoryButton`).
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`547` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+## 2026-12-29 — Koh Clássico na moto e aviso de código de seed (Claude)
+- A moto é HD nos dois estilos, mas só o piloto HD ficava preso a ela e por cima do assento; no Clássico ela cobria o Koh. Agora vale para os dois (`_seatedOnBike`, `KohSpriteView.cs`).
+- Código de seed inválido: o aviso fica embaixo dos botões; no teclado do controle, as teclas cedem espaço a ele, e digitar o apaga (`SeedNoticeHeight`, `SeedMenu.cs`). `Validation/Seeding/Preview.cs`. Não visto em partida.
+
+### 2026-12-29 — Sete magias da torre em HD (Codex)
+Em TowerGameController.SpellFields, SpellShapes, SpellPresentation, SpellFlourishes, SpellFire, FlashAndTumna, ItemEffects e FloorMesh e shaders SpellField/SpellFire, a apresentação Reimagined ganhou um jato contínuo com combustão no contato para Breath, coluna helicoidal e fissuras para Rise, caveira de vapor para Poison, relâmpago ramificado para Bind, esfera com órbitas dianteira e traseira para Blind e vórtice turbulento para Grave. Camada de contato de fogo, veneno e vento acompanha o piso. MegaFlash emite no conjurador um único pulso dourado com estrela e arco azul em alpha premultiplicado, sem clarão de tela, HDR, luz extra ou tremor próprio, qualquer que seja a quantidade de alvos. Direção visual adaptada, preservadas regras de combate. CODE_INDEX atualizado, Graphify CLI falhou no uv.
+Unity Editor isolado, recompile up_to_date, três shaders suportados. Console só com erros anteriores do Quick Build de layout de RetailTownResidentSpriteView.Bank. Rotas conferidas na primeira passagem. Na final 21 amostras em Validation/SevenSpells.png e 280 malhas em Validation/SpellReel0..3.png (pico 488 vértices, nenhuma invadiu bordas). Validation/MagiasHD.html incorpora as quatro tiras com pausa, velocidade e busca por quadro. Sem Play Mode, saves, build ou teste em aparelho. Falta observar o contraste sobre os biomas e o custo em WebGL real.
+
+
+## 2026-12-29 — Pacote de 12 melhorias de UI, ícone `equipped.png` e virada de página corrigida (Antigravity)
+
+- **Ícone `equipped.png` no lugar de `[E]` + realce de amaldiçoados** (`Assets/AzureDreams/Scripts/TowerGameController.Inventory.cs`): itens equipados agora exibem `SuppliedItemSprite("equipped")` (`Assets/AzureDreams/Resources/Reimagined/Items/equipped.png`) alinhado à direita da linha (com fallback `[E]` apenas se ausente), e equipamentos amaldiçoados identificados recebem filete lateral avermelhado.
+- **Ícone de virada de página corrigido e animado** (`Assets/AzureDreams/Scripts/TowerGameController.cs`, `Assets/AzureDreams/Scripts/TowerGameController.WindowDesign.cs`): corrigido `BuildPageCornerIcon` (`dy = y` em vez de `size - 1 - y`, que desenhava a dobra no canto superior direito por conta do eixo Y bottom-up do `Texture2D`) com vinco e sombra de página; `DrawWindowPageCorner` agora anima suavemente o levantamento da dobra ancorado no canto inferior direito, e `hasNext` passa a cobrir falas de NPCs e objetos da cidade.
+- **Unificação de botões para `DrawInventoryButton`**: migrados os botões restantes de `ShopText.cs` (`ShopButton`, `ShopArrowButton`, `ShopBackButton`), `FlexWindow.cs`, `MonsterShop.cs`, `GroundItems.cs`, `Bowling.cs`, `KohHome.cs` (`DrawStatusCloseButton`), `Prologue.cs`, `FloorLog.cs` e o botão de fechar de `Settings.cs`.
+- **Acabamento de menus e HUD**:
+  - `FloorLog.cs`: contador `(N/50)` no título e linhas zebradas sutis.
+  - `Inventory.cs`: hover na lista de familiares (`DrawInventoryFamiliarStrip`), destaque dourado + sublinhado nos talentos sob o mouse (`DrawHoverableTalents`) e coloração de alerta no contador de capacidade da bolsa (âmbar `≥ 18/20`, vermelho `20/20`).
+  - `CornerHud.cs`: aro dourado de hover + tooltip flutuante na engrenagem de Configurações no desktop.
+  - `HudForm.cs`: destaque de hover na linha inteira de `HudFormChoice`.
+  - `Settings.cs`: cabeçalhos/divisores dourados por seção (`DrawSettingsSectionHeader`: Áudio, Idioma e estilo, Controles, Combate e conforto, Sistema).
+- **Validação:** compilação Roslyn offline (`check_csc.py`) reportou **0 erros e 0 avisos** em todos os 14 arquivos de UI alterados (o único erro exibido foi `Enchantment` em `SpellPresentation.cs:67` de edição concorrente de outro agente, não tocado nesta tarefa). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+### 2026-12-29 — Sleep, Tumna e Confuse HD (Codex)
+TowerGameController.Enchantments e SpellEnchantment.shader com malha reaproveitada por conjuração. Sleep (37–39) cria névoa, lua, estrelas e Zs, Confuse usa espiral/interrogações nas variantes que realmente causam CONFUSION (31/32), Crazy Glance e giro da Mandara. LoBlind continua usando Eclipse. Tumna do Dynamon lança um sapo de energia em arco com bolhas e termina em respingo e folhas no piso, sem antecipar o resultado da rolagem. São adaptações do modo HD, com as regras e o Clássico preservados. Integração em SpellPresentation, SpellShapes, SpellFields, FlashAndTumna, GuestMonsters, SpeciesAbilities e FloorMesh.
+Unity Editor parado, sem Play ou saves. 61 verificações de seleção, 120 amostras por configuração de partículas (picos 132/36 vértices), 0 invasões de borda na tira HD. Console conserva histórico de erro inicial do identificador reservado line, corrigido antes da reimportação, ShaderUtil confirmou suporte e ausência de erros, compilação C# up_to_date. Validation/EncantamentosHD.html, MindReel0..3.png e SleepTumnaConfuse.png. CODE_INDEX atualizado, Graphify indisponível por falha no uv. Falta verificar sobreposição real de unidades e custo em WebGL/mobile.
+
+### 2026-12-29 — Pular turno (Codex)
+UI/Hud/rest.png convertido do PNG enviado para 128x128 RGBA32, 32932 bytes. MobileControlsOverlay waitTurn da torre confirmado. Importado e conferido sem Play. Console aponta include externo a esta alteração em RetailTowerTile.
+
+## 2026-12-29 — Desempenho dos efeitos novos de magia e dos biomas (Claude)
+- **Aquecimento no título:** `SpellFire`, `SpellField` e `SpellEnchantment` estavam fora da lista e só compilariam na primeira magia. **Shader novo criado por código: acrescentar em `WarmUpShaderResources` (`FramePacing.cs`).**
+- **Piso dos biomas:** o acabamento novo custa ~1,45x por quadro nos andares de lava, cristal e floresta (andares comuns: igual). No cristal caiu para 1,28x, com a mesma imagem (o ruído calculado não era usado). Pular ruído na lava/floresta não deu ganho medível.
+- `RuntimeDeviceProfile.IsMobile()` guarda a resposta no navegador; o HUD perguntava ao JavaScript várias vezes por quadro.
+- **Medido e sem o que ganhar:** magias novas (9 a 45 µs por efeito), 32 impactos ao mesmo tempo (0,4 ms, Editor), etapas por quadro, HUD, sons gerados, turnos em andar 128x128 (~0,3 ms).
+- `Validation/Perf33`: `Biome.cs` (GPU, três versões revezando), `Spells.cs`, `Gles.cs`. Não medido no navegador nem em celular.
+
+
+## 2026-12-29 — 12 ajustes de responsividade e uniformidade de UI (Antigravity)
+
+- **Configurações e Mapeamento** (`Assets/AzureDreams/Scripts/TowerGameController.Settings.cs`): `KeepSettingsRowVisible` agora contabiliza os 5 cabeçalhos de seção (`22f + HudRowGap` cada); `DrawReturnTitleConfirmation` usa largura responsiva `Mathf.Min(500f, width - 24f)` + `selectedIndex: _returnTitleChoice`; `DrawInputMappingRows` destaca a linha sob o mouse e pulsa borda dourada no slot capturando tecla (`_rebindingRow == i && slot == _rebindingSlot`).
+- **Janelas `FlexWindow` e Lojas** (`Assets/AzureDreams/Scripts/TowerGameController.FlexWindow.cs`, `Assets/AzureDreams/Scripts/TowerGameController.ShopText.cs`, `Assets/AzureDreams/Scripts/TowerGameController.MonsterShop.cs`): `FlexDrawButton`, `FlexPair`, `ShopButton` e `DrawShopOption` agora repassam `selected` para exibir a barra dourada de foco, e os botões do rodapé em `FlexShow` calculam larguras proporcionais a `inner`.
+- **Pickers, Save/Load, Idiomas e Depósito** (`Assets/AzureDreams/Scripts/TowerGameController.HudForm.cs`, `Assets/AzureDreams/Scripts/TowerGameController.SaveSummary.cs`, `Assets/AzureDreams/Scripts/TowerGameController.Language.cs`, `Assets/AzureDreams/Scripts/TowerGameController.HomeStorage.cs`): `PickerRow` com texto usa `DrawInventoryButton`; `DrawSaveSlotCard` ganhou hover azul suave + borda dourada no selecionado/hover; `DrawLanguageList` adapta `rowHeight` em telas baixas; `HomeStorage` exibe `(página/total)` no cabeçalho quando há mais de 1 página.
+- **Tooltips, Fusão e Histórico do Andar** (`Assets/AzureDreams/Scripts/TowerGameController.PartyVitalsHud.cs`, `Assets/AzureDreams/Scripts/TowerGameController.FamiliarConditions.cs`, `Assets/AzureDreams/Scripts/TowerGameController.FamiliarOrders.cs`, `Assets/AzureDreams/Scripts/TowerGameController.FloorLog.cs`): tooltips flutuantes padronizados com borda dourada `1px`; botão `"Voltar"` na prévia de Fusão toca `RetailSfx.Cancel`; `FloorLog` destaca `"Voltar"` (`selected: true`) e aceita Confirm para fechar.
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`549` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+## 2026-12-29 — Duplo clique na moeda de IA abre "Mudar IA" (Claude, pedido do dono)
+- Dois cliques ou toques na moeda de IA de um familiar em até 0,35 s abrem o menu Mudar IA dele (`TowerGameController.FamiliarAiQuickMenu.cs`). O primeiro clique age na hora, como antes; o segundo o desfaz (ordem, comando pendente e linha do log) e abre o menu. Escolher ou cancelar volta direto ao jogo. Familiar perdido: só alterna, como antes.
+- Clique direito / segurar continua abrindo os comandos. Dica da moeda nos 9 idiomas. `Validation/FamiliarCollarButtons/Double.cs`.
+2026-12-29 Auditoria estática da torre HD sem Play. Traps.cs usa esfera no Slam, Sand.cs e EvolutionPresentation.cs sem arte HD dedicada para brilhos. Sem alteração no jogo.
+2026-12-29 Redesigned Traps/Sand/EvolutionPresentation: Slam facetada com lascas, SandSparkle 896x64 e Retail/Evolution/Star 256x256 com rastros e luz. Compilação e dimensões Unity OK, diff-check OK, sem Play. Console anterior RetailTownResidentSpriteView:396.
+
+
+## 2026-12-29 — Mais 12 melhorias de UI em telas de cidade e minigames (Antigravity)
+
+- **Carpintaria (`Construction.cs`)**: `DrawCarpenter` agora repassa `selected` para obras, terrenos e confirmação (`Vou pagar`), exibe `(página/total)` no título, usa rodapé proporcional e toca `RetailSfx.Cancel` ao cancelar/voltar.
+- **Livro da Weedy (`HomeResidents.cs`)**: `DrawWeedyBook` desabilita `"Anterior"`/`"Próxima"` quando não há página vista naquela direção (`HasWeedyPageInDirection`), e `DrawWeedyIndexEntry` esmaece entradas ainda não descobertas (`"???"`).
+- **Corrida de Nyuel (`Racetrack.cs`)**: `DrawRaceTickets` desabilita `−`/`+` em `1`/`10` tocando `RetailSfx.Cursor`, toca `RetailSfx.Cancel` em `"Sair"` e destaca `"Comprar bilhetes"` (`selected: true`); `DrawRaceHud` substitui o texto solto de `_raceSkipHeld` por uma caixa com barra de progresso dourada; `DrawRaceResults` destaca novo recorde e bilhete vencedor em dourado e marca `"Voltar à bilheteria"` como `selected: true`.
+- **Arcade, Manual, Loja de Monstros e Aviso da Cidade** (`Arcade.cs`, `Title.cs`, `MonsterShop.cs`, `FloorLog.cs`): `Arcade` toca `RetailSfx.Cursor` na tela de resultados; `DrawManualPage` adiciona moldura dourada fina ao redor da página; `MonsterShop` destaca confirmações (`selected: true`), toca `RetailSfx.Cancel` ao cancelar, alinha botões de escolha/rodapé simetricamente e exibe `(página/total)` no título; `DrawTownInteractHint` ganhou borda dourada `1px`.
+- **Validação:** compilação Roslyn offline (`check_csc.py`) passou com `EXIT: 0` (`549` fontes, `0` erros/avisos). Não testado em Play Mode (evitado para não alterar `PlayerPrefs`/saves do dono).
+
+
+## 2026-12-29 — Padronização de menus e interações de UI (12 melhorias)
+- **O que mudou:**
+  1. `TowerGameController.FlexWindow.cs`: adicionados `leftEnabled`/`rightEnabled` em `FlexPair` (respeitando `GUI.enabled` por botão) e helper `FlexShowCentered(screenWidth, screenHeight, maxWidth)` para centralização horizontal/vertical responsiva.
+  2. `TowerGameController.ShopText.cs`: `DrawArrowIcon` e `DrawDoorIcon` agora reagem a hover (brilho dourado mais vivo) e ao estado `!GUI.enabled` (opacidade `0,42` e animação pausada).
+  3. `TowerGameController.UpgradeAmount.cs`: desabilita `-1` quando `Count <= 1` e `+1` quando `Count >= Max`, destaca o botão principal (`selectedIndex: 0`) e usa `FlexShowCentered`.
+  4. `TowerGameController.BarryShop.cs`, `TowerGameController.BarryTemper.cs`, `TowerGameController.GeneralStore.cs`, `TowerGameController.HutGift.cs`, `TowerGameController.OctopusDumplingStall.cs` e `TowerGameController.cs`: unificados em `FlexShowCentered(width, height)`, destaque dourado nas confirmações (`selectedIndex: 0`) e botões únicos (`Continue`/`Dumplings`), indicador `(página/total)` nos títulos paginados de Barry, Têmpera, Fur e `HutGift`, som `Cursor` ao paginar (`FlexPrevious`/`FlexNext`), `Cancel` ao cancelar bolinhos do Shin e `PlayTradeSound(false)` em recusas de compra na barraca.
+  5. `TowerGameController.MagicInfusion.cs`: setas `ShopArrowButton` desabilitadas nos extremos (`first > 0` / `first + ShopPageSize < count`) com `Cursor` ao paginar e `Cancel` em `MagicInfusionBack()`.
+  6. `TowerGameController.FamiliarInventory.cs`: `pageCorner: false` em `DrawFamiliarReplacement` e `DrawFamiliarInventoryPrompt`, destaque em `"Confirmar"` (`selected: true`) e `Cancel` ao clicar em `"Cancelar"`.
+  7. `TowerGameController.KohHome.cs`: `DrawHutFamiliarStatus` agora centralizado responsivamente com `pageCorner: false` e `Confirm` ao retirar familiar; `ShopBackButton` em `DrawHutFusion` toca `Cancel`.
+  8. `TowerGameController.Gallery.cs`: cliques nas abas, setas e `"Baixar"` agora tocam `Cursor`/`Confirm` (igual ao teclado/controle) e a imagem ganha fundo escuro e borda dourada `1px`.
+  9. `TowerGameController.Casino.cs`: `pageCorner: false` nos 3 quadros informativos da HUD do Cassino (`Prêmio`, aposta e dica inferior).
+  10. `TowerGameController.StyleChoice.cs`: cada opção de estilo (`Redesenhado`/`Clássico`) agora é envolvida em um card com preenchimento/borda dourada no selecionado ou hover e clique válido também na área da descrição.
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `549` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode (preservação de saves do dono).
+
+## 2026-12-29 — Avisos do Quick build (Claude)
+- 21 avisos "Streamed texture ... Interior_01_koh_house_1 could not be read": durante o build a prévia das salas (`TownInteriorScene`, ExecuteAlways) pedia arte HD cuja cópia embutida está guardada fora do projeto naquele momento. `StreamedTextures.GetInternal` não lê nada enquanto `BuildPipeline.isBuildingPlayer`. O jogo nunca foi afetado.
+- `SpellFire.shader`: `heat` começa em 0 (9 avisos). Mesma imagem.
+- Os 4 avisos "Method was given it's own cpp file" são só informativos do IL2CPP (3 são do TextMesh Pro); não mexer.
+- Quick das 17:37 conferido no Chrome (`qf.txt`, `qk.txt`): fachadas e árvores HD da cidade e Koh Clássico na moto corretos, sem erros. Os avisos só somem de fato no próximo build.
+
+
+## 2026-12-29 — Polimento de interações e clareza de UI (12 melhorias)
+- **O que mudou:**
+  1. `TowerGameController.Checkpoints.cs`: `DrawCheckpointMenu` agora usa `pageCorner: false` e calcula a altura dinamicamente a partir da pergunta e da quantidade de botões (2 ou 3).
+  2. `TowerGameController.HudForm.cs` e `TowerGameController.Traps.cs`: `BeginHudPanelMenu` passa `pageCorner: false`; `DrawTrapRearm` destaca `"Sim"` (`selected: true`) e toca `RetailSfx.Confirm` / `RetailSfx.Cancel`.
+  3. `TowerGameController.NameKeyboard.cs`: `DrawDialogueFrame(panel, pageCorner: false)` e `DrawNameKey` com pulso dourado/bevel na tecla focada + acentos laterais sutis em `Confirmar` (verde) e `Apagar`/`Cancelar` (carmesim).
+  4. `TowerGameController.Tutorial.cs`: `HandleKewneMeeting` toca `RetailSfx.Cursor` ao alternar opções; botão `"Confirmar"` do nome do Kewne recebe `selected: true`; `DrawDialogueSkipPrompt` ganha pílula translúcida com borda dourada, trilha circular de fundo sob o arco de progresso e texto `"Pular"` sem `[tecla]` em toque mobile.
+  5. `TowerGameController.SeedMenu.cs`: `SeedStepper` recebe destaque azul-real no hover da linha e caixa escura emoldurada no valor; `DrawSeedCode` realça a caixa do código após copiar e exibe borda/barra carmesim quando `_seedDeleteArmed` está ativo.
+  6. `TowerGameController.WeedyBookIndex.cs`: cabeçalhos de elemento no índice recebem linha fina temática (`WeedyGenusBorderColor`) e os 3 retratos de gênero ganham fundo escuro e moldura elemental `1px`.
+  7. `TowerGameController.CornerHud.cs`: `DrawTownMoneyHud` mede o texto formatado e expande a placa automaticamente para quantias altas mantendo o alinhamento à direita.
+  8. `TowerGameController.WebPacks.cs`: `DrawWebPackStatus` adiciona barra animada dourada (`PingPong` + `SmoothStep`) durante `_waitingForWebPack` e borda carmesim em `_webPackFailed`.
+  9. `TowerGameController.TownStories.cs`: `DrawStoryChoices` aumenta o espaçamento vertical entre botões de escolha de `2px` para `4px`.
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `549` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode (preservação de saves do dono).
+
+
+## 2026-12-29 — Padronização dos menus restantes de UI (11 melhorias)
+- **O que mudou:**
+  1. `TowerGameController.InventoryMenu.cs`: `pageCorner: false` em `panel` e `status` de `DrawInventoryRoot`, filete de `2px` na cor do colar (vermelho/azul) sob o cabeçalho do menu de Comandos e som `RetailSfx.Cursor` ao girar `_commandDirection` no modo de mira manual.
+  2. `TowerGameController.SaveSummary.cs`: `pageCorner: false` em `DrawSaveSlotList`, botão `"Voltar"` ampliado de `20px` para `30px` (viewport ajustado), `interactive: !loading || data != null` em `DrawSaveSlotCard` (sem hover e opacidade reduzida em slots vazios na tela de Carregar) e molduras `1px` nos 8 ícones de progresso (`DrawSaveProgressIcons`).
+  3. `TowerGameController.GiveFamiliar.cs`: `DrawGiveRecipientPicker` com `pageCorner: false`, largura/altura responsivas, botão `"Voltar"` de `30px` e som `RetailSfx.Cancel`.
+  4. `TowerGameController.SecondTowerExit.cs`: `DrawSecondTowerExitMenu` com `pageCorner: false`, largura responsiva (`Mathf.Min(380f, width - 24f)`), pergunta centralizada e botões de `34px`.
+  5. `TowerGameController.Title.cs`: `DrawTitleCollection` com separador dourado `1px` sob o cabeçalho e contador de páginas do Manual centralizado em caixa emoldurada.
+  6. `TowerGameController.SeedMenu.cs`: separador dourado `1px` sob o título em `DrawSeedMenu`.
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `549` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode (preservação de saves do dono).
+
+
+## 2026-12-29 — Otimizações GC e padronização final de UI (10 melhorias)
+- **O que mudou:**
+  1. `TowerGameController.CornerHud.cs`, `FamiliarConditions.cs`, `FloorLog.cs`, `PartyVitalsHud.cs`: `style.CalcSize(new GUIContent(...))` substituído por `CachedTextSize(style, ...)`, eliminando alocações por frame em tooltips e dicas.
+  2. `TowerGameController.MobileTextInput.cs` e `SaveSummary.cs`: reutilização de `MobileTextContent` estático e `CachedTextSize` em `CutToWidth`.
+  3. `TowerGameController.DamageNumbers.cs`: `DamageNumber` agora guarda `string Text` e reutiliza um único `DamageNumberContent` estático em `DrawDamageNumbers()`.
+  4. `TowerGameController.Inventory.cs`, `HomeStorage.cs`, `FloorLog.cs`, `GroundItems.cs`, `Fusion.cs`, `FusionPresentation.cs`, `KohHome.cs`, `Arcade.cs`, `Bowling.cs`, `Racetrack.cs`, `Gym.cs`, `InventoryMenu.cs`, `FamiliarOrders.cs`, `EffectHelp.cs`: `pageCorner: false` em todos os painéis/menus/HUDs que não são caixas de diálogo, deixando o ícone animado de virada de página exclusivo para diálogos reais.
+  5. `TowerGameController.StreamFailureNotice.cs`: `pageCorner: false`, borda carmesim suave de alerta (`1.5px`) e botão `"Tentar baixar novamente"` destacado (`selected: true`).
+  6. `TowerGameController.Gym.cs`: cache das strings formatadas de `RECORD`/`SCORE` por `(_gymRecord, _gymScore, GameLanguage.CurrentCode)` e `"FIM DE JOGO"` centralizado em negrito dourado.
+  7. `TowerGameController.Minimap.cs`: borda fina `1px` dourada-esmeralda ao redor do painel translúcido do minimapa.
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `549` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode (preservação de saves do dono).
+
+## 2026-12-29 — Menos memória de vídeo e pós-processamento mais barato (Claude)
+- **Medido no Quick das 17:37 (Chrome, 1920x1080):** memória de vídeo 368 MB na cidade e 455 MB no 1º andar. O processador está folgado (~1 ms por quadro).
+- **Profundidade da cena sem stencil** (`AzureDreams_Renderer.asset`, Depth 32): 63 → 32 MB. **Material novo que use Stencil não vai funcionar** sem voltar esse campo.
+- **Pós-processamento** (`AzurePostProcessFeature.cs`): a redução 4:1 é feita de uma vez (`Quad Down`) e a imagem pronta vai direto para o tamanho da janela, em vez de voltar aos 3840x2160. Com câmera sobreposta (brilho da fusão) segue o caminho antigo (`ownsFrame`).
+- Placa de vídeo, no Editor deste PC: 1080p/480p 5,7 → 5,0 ms; Nativa 7,8 → 7,2; 240p e 1440p iguais. Imagem igual (no máximo 1 nível em 255; até 9 no modo retrô). No brilho dos raros, 0,01% dos pixels muda.
+- **Pacote `boot_shared` 138 → 128 MB:** o catálogo de fachadas levava 251 texturas da cidade que nunca eram usadas de lá (`WritePackCatalog`). O projeto não muda; só a cópia do pacote.
+- Texturas de granulado da URP que o jogo não usa saem do build (`m_StripUnusedPostProcessingVariantsAndResources`).
+- Ícone de pular/carregar: 1254 → 256 px (aparece com 48 px virtuais). Original em `../Old Files/KewneDialogueSkip - 1254px`.
+- **Não é vazamento:** o vídeo da abertura (24 MB) sai da memória ao chegar no título.
+- **Não feito:** folha do piso 1F-2F (8 MB, só até o 2º andar), `CatBird` (sem compressão com perda), 1.209 páginas originais que ocupam ~39 MB do `.data`.
+- `Validation/Perf34`: `Post.cs`, `Glow.cs`, `Catalog.cs`. Medir de novo no próximo build: `bash Validation/Web30/run.sh <build> gm2.txt`. Nada conferido no navegador nem em partida.
+
+
+## 2026-12-29 — Otimizações de performance OnGUI e identidade visual Azure (20 melhorias)
+- **Diretriz do dono:** dourado deve ficar restrito a recordes, ouro/prêmios e ganhos de dinheiro; toda a identidade visual da UI segue o tema **Azure** (azul-safira / azul-celeste).
+- **O que mudou:**
+  1. `TowerGameController.ProloguePages.cs`: `SplitDialogue` reutiliza `SplitDialogueContent` estático e amostras `SplitDialogueSamples`, eliminando `new GUIContent`/`new string` por chamada.
+  2. `TowerGameController.LibraryMemoir.cs`: estilo `_libraryMemoirStyle` cacheado.
+  3. `TowerGameController.RetailArt.cs` e `CornerHud.cs`: `DrawRetailHudPlaque` e ícones de ouro pulam eventos fora de `Repaint`; `DrawRetailTowerHud` substitui `GUI.matrix.inverse.MultiplyPoint` por aritmética direta da escala (`m11`/`m13`) e usa largura adaptativa cacheada (`_compactGoldCachedText`) para a placa de ouro.
+  4. `TowerGameController.InventoryMenu.cs`: `DrawManualDirection` só executa `DrawHudFill`/`DrawHudBorder` em `EventType.Repaint`, com paleta Azure.
+  5. `TowerGameController.Fusion.cs`: `FusionPreview` cacheia título, nível e textos dos 4 atributos; `DescribeFusionSpells` reutiliza `StringBuilder` + cache por `(actor, lang)`; retrato do resultado ganha moldura Azure `1px` e gráfico de atributos usa `DrawPartyVitalsBar`.
+  6. `TowerGameController.FamiliarOrders.cs`: `DrawFormationDiagram` adiciona moldura pulsante Azure no retrato do familiar selecionado.
+  7. `TowerGameController.Arcade.cs`: cache das strings de controles, contagem regressiva (centralizada em Azure) e resultados; `"Novo recorde!"` em dourado; remoção do prefixo `"› "` duplicado; `RetailSfx.Cancel` ao clicar em `"Voltar"`.
+  8. `TowerGameController.Bowling.cs`: barra de spin em Azure com borda, marcador central e ponteiro destacado em `Repaint`; destaque nos botões ativos e remoção do prefixo `"› "` duplicado.
+  9. `TowerGameController.Racetrack.cs`: cache de `"Pular XX%"` (com barra Azure) e da contagem regressiva (centralizada em Azure); remoção de `DrawWindowPageCorner(panel)` redundante em `DrawRaceResults`.
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `549` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode (preservação de saves do dono).
+- **Conferido no Quick das 18:40 (Chrome):** memória de vídeo na cidade 368 → 305 MB, 1º andar 455 → 392 MB, título 190 → 147 MB; profundidade 31,6 MB. Cidade, fachadas e casa da Vidente corretas, sem erros. Restam só os 4 avisos informativos do IL2CPP. Tempo de processador não comparável (Brave e OBS abertos). Faltam ver no navegador: brilho dos raros, fusão e água de perto.
+
+
+## 2026-12-29 — Performance e polimento em Configurações e Título (itens 8 a 12)
+- **Decisão do dono:** manter o que já estava dourado sem alterar; aplicar somente as otimizações/polimentos dos itens 8 a 12 (usando Azure nos novos separadores).
+- **O que mudou:**
+  1. `TowerGameController.Settings.cs`: `_singleLanguageChoice` reutilizado em `DrawMainSettings` (remove alocação `new[] { GameLanguage.DisplayName }` por frame); adicionados separadores Azure `1px` abaixo do título de `DrawSettings` e acima do botão de porta em `Efeitos gráficos`.
+  2. `TowerGameController.Title.cs`: `pageCorner: false` no quadro do menu principal (`DrawTitleMenu`) e saída antecipada em `DrawTitleOption` quando `opacity <= 0.002f` (pula os 5 `CrispLabel` invisíveis durante fades).
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `549` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode (preservação de saves do dono).
+
+
+## 2026-12-29 — Otimizações de fluidez de animações (10 melhorias)
+- **O que mudou:**
+  1. `TowerGameController.Movement.cs`: rampa curta de inércia (`0,06 s` aceleração / `0,05 s` frenagem) em `_townMomentum` no modo Reimagined fora da piscina, e chamada de `_kohSprite?.TriggerLandingSquash()` ao aterrissar de pulos em terra firme.
+  2. `TowerGameController.Camera.cs`: acompanhamento de câmera na cidade e interiores migrado de `Vector3.Lerp` exponencial para `Vector3.SmoothDamp` criticamente amortecido (`0,075 s` caminhada / `0,055 s` corrida).
+  3. `MonsterTurnSpriteView.Idle.cs`: respiração idle dos monstros HD com fase individual por instância (`GetHashCode() & 255`), compensação de volume (`scale.x /= sqrt(height)`) e retorno suave ao sair de idle.
+  4. `KewneSpriteView.cs`: `_idleBobWeight` interpolado suavemente ao entrar/sair de repouso e curva de lunge rápida com retorno amortecido no modo Reimagined.
+  5. `ActorLocomotionView.cs`: retorno amortecido (`Exp(-20 * dt)`) de `_walkOffset` e `_visual.localRotation` em `LateUpdate`, e janela `PartyWalking` ampliada de `0,085 s` para `0,11 s`.
+  6. `MonsterTurnSpriteView.cs`: uso de `StrikeReach(_progress)` nos ataques físicos de monstros no modo Reimagined.
+  7. `KohSpriteView.cs`: `TriggerLandingSquash()` aplica micro-compressão elástica (`6,5%`, `0,12 s`, preservação de volume ancorada nos pés) no pouso do salto na cidade no modo Reimagined.
+  8. `TowerGameController.TownStories.cs`, `CherrlWalk.cs`, `VivianWalk.cs`, `Beldo.cs`: helper `EaseCutsceneWalk` (35% `SmoothStep`) nas caminhadas de cenas de história.
+  9. `RetailTownResidentSpriteView.cs`: cache de `sequence.totalTicks` (elimina `foreach` por frame em `PresentFrame`) e desfasamento inicial de `_ticks` para `idle` não explícito.
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `549` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode (preservação de saves do dono).
+
+
+## 2026-12-29 — Mais 7 otimizações de fluidez de animações
+- **O que mudou:**
+  1. `AuraBikeSpriteView.cs`: rampa suave de velocidade das rodas (`_wheelSpeed`), cache de `sequence.totalTicks` em `Reload()` e uso de `ActorVisualBudget.Camera`.
+  2. `TownGateDoor.cs`: `SetOpen` usa `Mathf.SmoothStep(0f, 90f, OpenAmount)` na abertura/fechamento das portas duplas.
+  3. `KohSpriteView.DodgeHop.cs`: `DodgeAt` aplica ease-out (`sin(u*pi/2)`) na ida e `SmoothStep` na volta no modo Reimagined.
+  4. `MonsterDefeatPresenter.cs`: `PresentSmoothStandardDefeat` substitui os degraus de 30 Hz por interpolação contínua a 60+ fps em Reimagined para `Fade`, `FlashFade`, `Hop` e `AnimateFade` (preservando Classic em 30 Hz), e `StepBaloon` usa `ActorVisualBudget.Camera ?? Camera.main`.
+  5. `MonsterTurnSpriteView.Wings.cs`: `WingTotal` trocado para constante direta (`38`/`36`) e adicionado desfasamento de fase por instância em `WingHeight`.
+  6. `TowerGameController.Tutorial.cs`: `PresentKewneMeeting` aplica `SmoothStep` na chegada voando do Kewne ao portão.
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `549` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode (preservação de saves do dono).
+
+
+## 2026-12-29 — Pacote de 20 otimizações de fluidez de animações
+- **O que mudou:**
+  1. `TowerGameController.SummoningJump.cs`: escala ease-out (`sin(t*pi/2)`) e leve `SmoothStep` horizontal no salto de invocação da bolsa (Reimagined).
+  2. `TowerGameController.EnemyTheft.cs`: suavização no reposicionamento pós-investida do Nyuel, `SmoothStep` horizontal nos saltos Snowman, curva Bézier quadrática na fuga em 2 casas e ease-out/SmoothStep no bote de furto (Reimagined).
+  3. `TowerGameController.SpeciesAbilities.cs`: desaceleração ease-out na última casa de `AnimateIceBoulderPush` e aceleração suave + giro visual contínuo em `RollIceBoulder` (Reimagined).
+  4. `TowerGameController.SpellPresentation.cs`: saída ágil pós-reflexão no Espelho, fade `SmoothStep` do orbe e curvas suaves na transferência (`link`) e corte (`strike`) da Mistura com Espada (Reimagined).
+  5. `TowerGameController.Entrance.cs`: `SmoothStep` na aproximação/travessia do portão, ease-out na caminhada do 1º andar, `SmoothStep` no fade/título do andar e remoção do duplo `SmoothStep` em `door.SetOpen`.
+  6. `TowerGameController.Elevator.cs`: curva cúbica suave `progress * progress * (1.2 - 0.2 * progress)` na subida do elevador (Reimagined).
+  7. `TowerGameController.WakeUp.cs`: `SmoothStep` horizontal ao pular da cama + `_kohSprite?.TriggerLandingSquash()` no pouso.
+  8. `TowerGameController.BeldoHomecoming.cs`, `SelfiUBoatChase.cs`, `Restaurant.cs`, `RestaurantBillScenes.cs`: `EaseCutsceneWalk` nas caminhadas de história.
+  9. `TowerGameController.CherrlWindow.cs` e `VivianPoolDate.cs`: `SmoothStep` horizontal mantendo a parábola vertical.
+  10. `TowerGameController.TownPots.cs`: assentamento elástico de `0,08 s` ao pousar vaso intacto (Reimagined).
+  11. `NicoSpriteView.cs`: tolerância `_movingUntil` (`0,08 s`) para não reiniciar a passada em micro-pausas entre segmentos.
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `550` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode (preservação de saves do dono).
+
+
+## 2026-12-29 — Mais 19 melhorias de interpolação e suavização de animações
+- **O que mudou:**
+  1. `TowerGameController.GuyBoss.cs`: `SlideGuyDash` com ease-out (`1 - (1-p)^2`) e `SquashGuy` com `SmoothStep` + preservação de volume (`1 / sqrt(y)`) em Reimagined.
+  2. `GarudaAbductionPresentation.cs`: ease-out em `Launch`, `SmoothStep` em `Arrival` e `Separation` (Reimagined).
+  3. `MonsterTurnSpriteView.cs` e `MonsterTurnSpriteView.DreaminWatch.cs`: `SmoothStep` em `UpdateStrikeRecovery` (Reimagined) e no fade/escala do relógio de hipnose.
+  4. `TowerGameController.FamiliarStoring.cs`, `FamiliarCrystal.cs`, `BellEffects.cs`: `SmoothStep` horizontal + contração `t²` ao guardar na bolsa, `SmoothStep` na cristalização do familiar e no brilho dos sinos (Reimagined).
+  5. `TowerGameController.FusionPresentation.cs` e `EvolutionPresentation.cs`: caminhadas de entrada e retorno da fusão contínuas a 60+ fps (`Time.deltaTime` + `SmoothStep`) e anel/feixes/espiral suavizados em Reimagined; véu de luz da evolução com `SmoothStep`.
+  6. `TowerGameController.cs`, `ItemCommands.cs`, `EventFloor.cs`, `BeldoKewneApproach.cs`, `Casino.cs`, `KewneSpriteView.cs`, `MonsterExhaustedView.cs`, `ArrivalWalk.cs`: `SmoothStep` em `FadeToBlackCoroutine`, `AnimateThrownTownItem` e pouso ocioso do Kewne; ease-out no último passo de `EventFloor` e `ArrivalWalk`; `EaseCutsceneWalk` em `BeldoKewneApproach`; puxão ágil + retorno elástico na alavanca do caça-níqueis (`Casino`); e preservação de volume na respiração de `MonsterExhaustedView` (`GroundItems.cs` já tinha `SmoothStep`).
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `550` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode (preservação de saves do dono).
+
+### 2026-12-29 — Correção das pernas no spritesheet de caminhada HD do Koh (Antigravity)
+- **Arquivo alterado:** `Assets/AzureDreams/Resources/Reimagined/Tower/KohLocomotion.png` (`3264×1536`, `RGBA`, SHA256 `c379f3eb6f47c9d2e1fb0718b3b0473c6a07d55db6a8bd317368d61171456d45`). Backup salvo em `Validation/KohWalkLegsFix/Before/KohLocomotion.png`.
+- **O que mudou:** Regeneradas as 5 vistas base de caminhada (linhas 0–4, colunas 1–8: Frente, Diagonal Frente-Esquerda, Lado Esquerdo, Diagonal Trás-Esquerda e Costas) via `image-generator` usando o Idle HD aprovado (coluna 0) como referência de estilo e os 8 quadros originais do PS1 (`Assets/AzureDreams/Sprites/Characters/Koh/koh-retail-locomotion.png`) como guia de poses. Eliminadas pernas finas/assimétricas/cruzadas na frente, joelhos estufados e frames repetidos no perfil lateral, faixa branca espúria na canela na diagonal traseira (col 3) e pernas sumindo/torcidas nas costas.
+- **Alinhamento e integridade:** Recorte com flood-fill em fundo ciano `#00FFFF` + despill de borda, escala uniforme por ciclo limitada à altura do Idle, alinhamento horizontal/vertical pela âncora do cabelo vermelho e `groundShift` comum ao ciclo (`max(bottom) = 159`, `final_tops` com variação ≤ 1 px em todas as 5 vistas). Linhas 5, 6 e 7 geradas por espelhamento horizontal exato das linhas 3, 2 e 1 nas colunas 1–8. Coluna 0 (8 Idles) e colunas 9–16 (64 quadros de corrida), `KohLocomotion.json`, `.meta` e Classic preservados byte-a-byte.
+- **Não testado:** Não aberto em Play Mode nem verificado in-game no Unity Editor (conferir ritmo e encaixe com equipamentos em partida).
+
+## 2026-12-29 — Folhas dos moradores e páginas das salas sem espaço vazio; gelo sem poeira, floresta sem grilos (Claude)
+- **Moradores HD (`Tools/pack_resident_atlases.py --install`):** 78% das folhas era vazio. 413 → 169 MB na memória se todas fossem carregadas (celular: 4x a folha). O JSON do banco não muda; `<banco>_Pack.txt` diz onde cada quadro ficou (`ResidentAtlasPack`). O banho também lê folhas compactadas (31/12); não há mais exceções.
+- **Depois de instalar arte de morador, rodar de novo com `--install`.** Ferramenta que LÊ a folha instalada precisa antes de `--unpack` (`require_grid` avisa). Folha inteira escrita por cima é aceita e reempacotada na próxima vez.
+- **Tamanho da célula de um morador:** o sprite agora só tem a parte desenhada. Quem precisa da célula inteira (sombra, profundidade, altura, faixa do rosto) usa `Rendering.SpriteCells`, não `sprite.bounds`/`sprite.rect`.
+- **Páginas HD dos interiores (`Tools/crop_interior_pages.py --install`):** cada sala usava ~6% de cada página. Só o retângulo usado fica no arquivo: 820 → 61 MB de texturas somando as salas, 347 → 35 MB de arquivos. No navegador, muitas dessas páginas eram reduzidas a 512 px no build; recortadas, ficam em resolução cheia.
+- As UVs continuam as da página inteira; `InteriorObjectSurface.shader` converte com `_PageCrop` (`Town/interior_crops.txt`, `TownInteriorScene.PageCrops.cs`). **No shader, ler a página sempre com `PAGE(uv)`.** Material próprio com esse shader fica com o valor padrão (página inteira).
+- **Se mudar UV de uma sala ou qual página uma superfície usa:** `--restore`, rodar `Tools/interior_pages/ScanRooms.cs.txt` no Editor parado e `--install`. Senão a superfície nova pode cair fora do recorte. Páginas inteiras guardadas em `../Old Files/Interior HD whole pages` (não apagar: são a fonte do `--restore`).
+- **Pedidos do dono:** deslizar no gelo safira não solta mais poeira; o som da Floresta Profunda é só folhagem, sem grilos. Não recriar.
+- Nenhum pixel recomprimido. `Validation/Perf34`: `Residents.cs` (2.621 quadros comparados com as folhas antigas), `Shots.cs` + `shotdiff.py` (294 vistas das salas, antes e depois). Não conferido no navegador nem em partida.
+
+### 2026-12-29 — Ajuste anti-rebolado na caminhada de costas (Row 4) do Koh (Antigravity)
+- **Arquivo alterado:** `Assets/AzureDreams/Resources/Reimagined/Tower/KohLocomotion.png` (SHA256 `fa6cb45acf490b0e9670ec5b7f19a403c28fd3ce048673efa0c1927259f471b5`).
+- **Causa e correção:** Na vista de costas (linha 4, colunas 1–8), o centro horizontal das pernas oscilava `6,5 px` (`93,2` em col 4 até `99,7` em col 8) enquanto a cabeça ficava fixa em `100,0`, produzindo efeito rebolante. Regenerada a vista de costas sem inclinação de quadril (`koh_walk_back_sheet_v2_1798584208293.jpg`) e aplicado micro-alinhamento horizontal suave (`SmoothStep` entre cintura `y=98` e botas `y=142`) travando cabeça (`100,3–100,5`), quadril (`96,8–97,4`) e pernas (`96,6–97,0`, oscilação de apenas `0,4 px`). Demais linhas, Idle (col 0) e Run (cols 9–16) preservados byte-a-byte.
+
+### 2026-12-29 — 12 melhorias gráficas nos biomas da 2ª torre (Antigravity)
+- **Shaders novos / editados:**
+  - `Assets/AzureDreams/Resources/Shaders/VolcanicLava.shader`: shader URP/Built-in leve com duas camadas de textura fluindo em direções cruzadas nas poças, fluxo descendente contínuo nas quedas laterais (`abs(worldNormal.y) < 0.5`), pulso nas fendas incandescentes e crosta sutil nas bordas via vertex color.
+  - `Assets/AzureDreams/Resources/Shaders/SapphireIce.shader`: shader URP/Built-in leve com brilho diagonal especular animado, fresnel frio e integração com `AzureLightPools.hlsl`.
+  - `Assets/AzureDreams/Shaders/TowerNaturalFoliage.cginc`: adicionado rim-light frio e cintilação facetada animada ao acabamento de cristal (`uv.x` 8..10).
+- **Scripts editados (todos Reimagined-only, Classic preservado):**
+  - `TowerGameController.VolcanicBiome.cs`, `TowerGameController.LavaFeet.cs`, `TowerNaturalFoliageMesh.cs`, `TowerGameController.RetailFoliage.cs`: uso de `VolcanicLava.shader` + vertex colors de crosta/queda; até 2 plumas de vapor quente (`_lavaPoolPlumes`, 1 no mobile) sobre células de lava próximas; anel/topo em brasa (`finish = 5`) nas estalagmites vulcânicas e fragmentos obsidiana/brasa em `ScatterPropChips`.
+  - `TowerGameController.CrystalBiome.cs`, `TowerGameController.SpeciesAbilities.cs`, `TowerGameController.TowerAmbience.cs`: uso de `SapphireIce.shader` + bordas gélidas; rastro cristalino (`_fxMagic`) durante o deslize no gelo safira + poeira e `SpellLightFlash` azul-gelo ao frear contra obstáculo; névoa safira-violeta e curva de cintilação (`sizeOverLifetime`) nos flocos de cristal.
+  - `TowerGameController.DeepForestBiome.cs`, `TowerGameController.LightPools.cs`: `WriteBiomeHazardLightPool` expandido para até 2 luzes espaçadas (≥ 3 casas, 1 no mobile); `WriteDeepForestLightPool` com 1–2 luzes verde-douradas em poças ou vaga-lume errante; margens esmeralda-musgo + nenúfares flutuantes (`BuildDeepForestLilyPads`); brotos luminosos verde-dourados nas moitas de `tiles_deep_forest` (topologia fixa por planta); e 2–3 feixes de luz de copa (`BuildDeepForestCanopyShafts`, reutilizando `_shaftMaterial`).
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `551` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode nem compilação de shader no Unity Editor (abrir o Unity gerará os `.meta` dos dois shaders novos e compilará os passes URP).
+
+### 2026-12-29 — Ajustes finais de padronização Azure em botões e menus (Antigravity)
+- **O que mudou (tema Azure, sem novos dourados):**
+  - `TowerGameController.Theater.cs`: placa translúcida com borda Azure (carmesim com `>= 2` pancadas) no contador `"Pancadas: X/3"` e barra de tempo padronizada (`6px`, trilha escura, borda Azure, preenchimento Azure → carmesim abaixo de 30%).
+  - `TowerGameController.FamiliarOrders.cs`: `"Confirmar fusão"` com `selected: true`, separador Azure `1px` nos cabeçalhos e botão `"Voltar"` clicável com `Cancel` nos submenus `Posição` e `Mudar IA`.
+  - `TowerGameController.HomeResidents.cs`: rodapé proporcional (`footW`) no Livro da Weedy, esmaecimento (`0,48×`) em `Anterior`/`Próxima` desabilitados, moldura Azure no retrato principal e separador Azure `1px` sob o título.
+  - `TowerGameController.Gallery.cs`: `DrawInventoryFittedButton` nas abas da galeria e caixa emoldurada Azure no contador `001/045`.
+  - `TowerGameController.HomeStorage.cs`: botões `Anterior`/`Próxima` mantidos em posição fixa quando há mais de 1 página, com desabilitação visual (`0,48×`) nas extremidades e som `Cursor`.
+  - `TowerGameController.VisitorArgument.cs`: toque mobile para pular a cena toca `Cancel` e usa área de toque alinhada à pílula de `DrawDialogueSkipPrompt` (`Prologue.cs` e `GroundItems.cs` verificados e já padronizados).
+- **Validação:** compilação offline via Roslyn (`AzureDreams.Runtime.csproj`, `551` fontes) passou com `EXIT: 0` e 0 erros/avisos. Não testado em Play Mode.
+
+## 2026-12-29 — Fachadas HD da cidade recortadas (Claude, pedido do dono)
+- Mesmo método das salas, na mesma ferramenta (`Tools/crop_interior_pages.py --install` faz as duas). 160 de 178 páginas: 136 → 12 MB de texturas, 59 → 7 MB de arquivos, sem recomprimir. Página inteira continua só onde é água, não quadrada ou quase toda usada.
+- `TownCaptured.shader` converte as UVs com `_PageCrop`: **ler `_MainTex` sempre com `PAGE(uv)`**. A lista das salas e da cidade é `Town/page_crops.txt` (`HdPageCrops.cs`; substitui `interior_crops.txt` e `TownInteriorScene.PageCrops.cs` da seção anterior).
+- Superfície da cidade sem triângulos (flores planas trocadas pelas 3D) não carrega mais a página HD (`TownExteriorArtView.Configure`).
+- **Ao mudar UV, construção ou página usada na cidade:** `--restore`, rodar `Tools/interior_pages/ScanTown.cs.txt` (trocar MODE por scan) e o das salas, e `--install`. O levantamento monta a cidade sem obras, com parte e com todas, nos dois estilos, sem gravar save.
+- Conferido: 324 vistas da cidade antes e depois; só muda o que balança ao vento (`Validation/Perf34/stillpix.py`). Não conferido no navegador nem em partida.
+- **Medido no Quick das 20:34 (Chrome, 1920x1080), depois de moradores, salas e fachadas:** memória de vídeo na cidade 305 → 274 MB, 1º andar 392 → 361, prólogo 244 → 226; loja geral 246 MB, com 4 MB de `HdArt` baixados até entrar nela. Cidade, loja da Fur, casa do Koh, banho e Wreath/Weedy corretos, sem erros. Dos 274 MB, ~110 são da tela (3840x2160 de supersamplagem) e não de arte.
+- Poço da cidade (`page_137_clut_28736` e `28808`): a borda e a base nunca tiveram arte HD (são a original ampliada). Falta desenhar; não é efeito do recorte.
+
+### 2026-12-29 — Restauração dos ícones `ai-attack` e `ai-wait` do familiar (Antigravity)
+- **Arquivo alterado:** `Assets/AzureDreams/Scripts/SettingsGearVisual.cs`.
+- **O que mudou:** Removido o redirecionamento em `IconSprite` que substituía `"ai-attack"` por `"ai-blade"` e `"ai-wait"` por `"ai-pause"` no modo Reimagined, restaurando diretamente os ícones `Reimagined/UI/Hud/ai-attack.png` e `Reimagined/UI/Hud/ai-wait.png` no HUD e controles touch a pedido do dono.
+- **Validação:** compilação offline via Roslyn (`EXIT: 0`, `551` fontes).
+
+### 2026-12-29 — Últimos 3 micro-ajustes de UI (Antigravity)
+- **Arquivos alterados:** `Assets/AzureDreams/Scripts/TowerGameController.MobileInput.cs`, `Assets/AzureDreams/Scripts/TowerGameController.cs`.
+- **O que mudou:** `ShopTouchMenuOpen` passou a incluir `_weedyReading` e `_giveRecipientAction != null` para o joystick mobile não cobrir o Livro da Weedy nem o seletor de dar familiar (`SecondTowerExitMenu` já estava coberto por `_checkpointMenu != CheckpointMenu.Closed`); `ConsumeMobileGuiTap` passou a cachear o ponto invertido por `(frame, GUI.matrix)` evitando múltiplas inversões de matriz no frame do toque; e `DrawDialogueChoices` padronizou o espaçamento vertical entre opções para `4 px` (`rowHeight - 4f`).
+- **Validação:** compilação offline via Roslyn (`EXIT: 0`, `551` fontes).
+
+### 2026-12-29 — Mais 8 melhorias de animação e acabamento (Antigravity)
+- **O que mudou (Reimagined-only onde aplicável, Classic preservado):**
+  1. `TowerGameController.Lift.cs`: `SmoothStep` ao colocar no chão (`!throwing`) e arco de quique parabólico + desaceleração ease-out no ricochete pós-impacto (`PresentCarry`).
+  2. `TowerGameController.MiniMap.cs`: `SmoothStep` na curva de abertura/fechamento do minimapa (tamanho, centro, opacidade e zoom).
+  3. `TowerGameController.ReturnMagic.cs`: `SmoothStep` no `_fadeToBlack` final do Wind Crystal.
+  4. `TowerGameController.PoolEvents.cs`: `EaseCutsceneWalk` nas caminhadas `PoolOutfitWalkLeg` e `PlayMiaPoolWalkTogether`.
+  5. `TowerGameController.HomeRoof.cs`: `TriggerLandingSquash()` + poeira (`_fxDust`) no pouso do escorregador do telhado.
+  6. `MobileCoinFlip.cs`: pulso de escala elástico (`+14%`) durante o giro da moeda de IA, restaurado em `Finish()`.
+  7. `TowerGameController.BeldoArena.cs`: deslize suave (`SmoothStep`) de `_beldoCameraFocus` até o ponto médio do selo em `BeldoBreakSeal`.
+  8. `TowerGameController.Eggs.cs`: leve balanço/pulso quente em `_warmingEggView` enquanto Koh aquece o ovo.
+- **Validação:** compilação offline via Roslyn (`EXIT: 0`, `551` fontes).
+2026-12-29 TownStories, TownStoryServices e RestaurantBillScenes: Cancelar ignorado em cinco falas de lavar louça. Reset ao fechar/abrir. Unity compilado, campo confirmado, teste isolado HandleTownStory com entradas simuladas passou. Sem Play.
+2026-12-29 Guy HD gy.json: pivôs de caminhada ajustados, frente 6/10/9/7 evitando perfil, costas reordenadas, ciclos 48 ticks. Preview Validation/gwalk.png e pack_resident_atlases Retail/gy --install. Sem Play.
+2026-12-29 Movement e EventFloor: bloquear destino de Koh ocupado por visitante ativo e respeitar posição real na aproximação. Compilação e teste isolado com dois NPCs, deslocamento e ocultação passaram. Sem Play.
+
+### 2026-12-29 — Últimos 5 ajustes de animação (Antigravity)
+- **O que mudou (Reimagined-only onde aplicável, Classic preservado):**
+  1. `TowerGameController.Traps.cs`: `SmoothStep` nos fades de `PlayGoUpTransition` e `PlayGoDownTransition` + `ShakeCamera(0.06f, 0.16f)` no impacto da pedra em `PresentSlamTrap`.
+  2. `TownCatAndBirds.cs`: micro-agachamento com preservação de volume em `CatState.Crouch` e ease-out horizontal no bote `CatState.Pounce`.
+  3. `TowerGameController.WaterRipples.cs`: expansão ease-out (`1 - (1-age)²`) nos anéis de água + `SmoothStep` no fade.
+  4. `TownWindmillRotor.cs`: rampa de aceleração inicial + variação suave de vento (`±12%`) na rotação das pás.
+- **Validação:** compilação offline via Roslyn (`EXIT: 0`, `551` fontes).
+2026-12-29 TowerEventNpc requires ActorSpriteDepth. Ghosh monster prefab bypassed Spawn depth. Reverted visitor movement restriction. Unity compile OK, isolated Ghosh/Selfi each one depth. No Play or visual test.
+2026-12-29 Prologue.cs nascimento: Guy recuado 0,30 tile para deixar a cama à frente das botas. Ajuste inferido da captura, Unity compilou, sem Play.
+2026-12-29 Auditoria shaders: 59 .shader sem erro ShaderUtil. ActorSpriteDepth.shader avaliar desativar passe sem escrita exceto corpo Koh, alinhar amostra de alfa e descartar transparência antes do volume exceto Metalbee. AzurePostProcessFeature.cs AO evitar salto de resolução 720/721. Sem mudanças runtime ou medição GPU.
+
+## 2026-12-29 — GPU parada no título e nos vídeos; torre sem a arte da cidade (Claude)
+- **Título, vídeos e anjo:** a cena 3D vazia atrás deles era limpa, reduzida e "brilhada" em 4K a cada quadro. Agora, com `PsxLowResRender.SceneHidden`, ela sai minúscula e sem efeitos (`UpdateSceneHidden`, `MemoryTrim.cs`; só depois de 180 quadros, para os shaders compilarem no título). **Tela nova que cubra tudo com imagem opaca pode entrar nessa condição; tela com fundo transparente, não.** Galeria e manual abertos na cidade ficam de fora.
+- **Fundo da torre** é o último dos opacos (`renderQueue` 2500), não o primeiro: só os pixels sem piso são pintados. 16 vistas idênticas (`Validation/Perf34/Order.cs`). Material opaco novo da torre precisa gravar profundidade, senão o fundo o cobre.
+- **Entrada na torre:** com a tela preta, `PlayTowerArrival` descarrega o que só a cidade usava (moto 11 MB, gato 5 MB, portas, moradores). A soleira usa um recorte de 96 px (`Tower/Entrance/Threshold`), não a folha 1F-2F de 8 MB.
+- **Fim do prólogo:** `ReleasePrologueOnlyArt` solta retratos e folhas que só o prólogo usa (Guy, Nico criança, Wreath grávida/amuleto, Univern; ~25 MB na web; `Validation/Perf34/PrologueArt.cs`).
+- **As medidas de memória das seções acima (274/361 MB) foram feitas com o prólogo ainda ativo.** Referência a partir de um save, Quick das 20:34: cidade 237 MB, 1º andar 340 MB (`Validation/Web30/ri.txt`, que também lista os passes de cada quadro). Falta medir de novo com build novo; nada visto em partida.
+- Conferido, sem o que ganhar: quadro da cidade e da torre já enxuto (~80 e ~20 desenhos); os ~110 MB da tela 4K são a suavização 4x4.
+
+### 2026-12-29 — Ajustes na tela de savefile e Seed no topo do menu in-game (Antigravity)
+- **Arquivos alterados:** `Assets/AzureDreams/Scripts/TowerGameController.SaveSummary.cs`, `Assets/AzureDreams/Scripts/TowerGameController.Settings.cs`.
+- **O que mudou (pedido do dono):**
+  - Tela de savefile (`DrawSaveSlotList` / `DrawSaveSlotCard` / `DrawSaveProgressIcons`): `"Progresso automático"` → `"Auto"`, `"Salvamentos x"` → `"x"`, `"Ouro x G"` → `"xG"`, `"Andar mais alto: Torre 2, Torre 2: 4"` → `"Andar mais alto: Torre 2, 4F"` (e `"Torre {n}F"` na Torre 1), removidos os quadrados/molduras ao redor dos ícones das garotas e substituído o texto `"Seed: ..."` pelo ícone de semente (`DrawSaveSeedIcon`), liberando a largura inteira da linha de localização.
+  - Topo do menu dentro do jogo (`DrawSettingsPanel` em `Settings.cs`): quando `_titlePage == TitlePage.Closed` e a partida atual possui um código em `SeedRules.CodeKey`, exibe o ícone de semente + `"Seed: {código}"` no topo do painel acima da divisória Azure.
+- **Validação:** compilação offline via Roslyn (`EXIT: 0`, `551` fontes).
+2026-12-29 ActorSpriteDepth.shader/cs: HLSL comum para profundidade e cor, filtragem alinhada, SRPDefaultUnlit só corpo Koh a pé, clip antecipado exceto Metalbee, luz aproximada ao corpo. AzureSharpSample.hlsl zoom gradual, TowerTileRelief.hlsl atenua relevo subpixel, AzureLightPools.hlsl transição de luz e nuvem, AzurePostProcessFeature.cs AO limitado a 540 linhas. Validation/Shader29/Before. Unity compilou, 59 shaders sem erros, CompilePass 4/4, material e cálculo AO conferidos. Sem Play, WebGL ou medição GPU.
+2026-12-29 Segunda auditoria: TowerTileRelief 4 leituras mesmo com detail zero, ActorSpriteDepth volume 5/14 texels sem clamp por quadro, AzureLightPools pré-calcular inverso do raio ao quadrado, SpellField nuvem excluir r>=1, RecordBloom até 11 passes, AO 540p mais caro em 721-1079. 59 shaders sem erro, sem alterações runtime ou perfil.
+2026-12-29 Codex: TowerTileRelief skips distant taps, ActorSpriteDepth.cs/shader bounds HD alpha to frame, AzureLightPools/TowerGameController.LightPools upload inverse radius squared, SpellField skips transparent clouds, AzurePostProcessFeature mobile bloom 3/4 levels and continuous AO 360-540. Unity compile and four passes OK, 59 shaders clean. AO heights 1-4320 and light math checked. Old Destroy errors YoungKoh/Univern in Edit Mode. No Play, build or GPU timings. Validation/ShaderSix/Before.
+
+### 2026-12-29 — 8 melhorias de geração de partículas (Antigravity)
+- **O que mudou:**
+  - `TowerGameController.cs` e `TowerGameController.FramePacing.cs`: guarda centralizada `!ParticlesEnabled` em `SpawnFx`/`SpawnPooledFx`; limpeza imediata de `_activeFx` em `TickFxPool` quando Partículas é desativada; cache de `ParticleSystem[]` em `PooledFxItem` sem `GetComponentsInChildren` por spawn/devolução; teto de instâncias ativas (`12` mobile / `28` desktop) com reciclagem do mais antigo e reset de `localScale`; e inclusão de `Shaders/VolcanicLava` e `Shaders/SapphireIce` em `WarmUpShaderResources`.
+  - `ParticleFxLibrary.cs`: `Stench` migrado para pool reutilizável (até 4 emissores) respeitando `ParticlesEnabled`; `Dust.Grit` com `Size(Shrinking())`; e `Magic.Motes` com `Jitter(.22f)`.
+  - `TowerGameController.TowerAmbience.cs`, `AuraBikeDust.cs`, `TowerGameController.SpellVfx.cs`: escalamento automático para `MobileProfile.Active` (`0,6×` no ambiente de biomas, `128 max / 0,55×` na poeira da AuraBike e `0,55×` nos bursts de `SpellImpactVfx`), rotação inicial aleatória em `TowerAmbience`, limpeza imediata de `_combatBursts` quando `!ParticlesEnabled`, e `ReleaseTowerAmbienceResources()` destruindo `_ambienceMaterial` em `OnDisable`.
+- **Validação:** compilação offline via Roslyn (`EXIT: 0`, `551` fontes).
+
+### 2026-12-29 — 4 melhorias de materiais e mipmaps (Antigravity)
+- **O que mudou:**
+  1. `enableMipMap: 0` e `nPOTScale: 0` em 23 `.png.meta` de ícones de HUD/UI (`Resources/UI/Hud/` e `Resources/Reimagined/UI/Hud/`).
+  2. `isReadable: 0` em 22 `.png.meta` de texturas sem leitura CPU (`Town/Retail/RestaurantSign/pig_head.png.meta` e 21 arquivos em `Town/Home/Wallpaper/h1_wp*` e `h3_wp*`).
+  3. `TowerGameController.cs`: destruição de `_arcadeInkMaterial`, `_bellTint` e `_enchantmentMaterial` em `OnDisable()`.
+  4. `TowerGameController.VolcanicBiome.cs` e `TowerGameController.CrystalBiome.cs`: `anisoLevel = MobileProfile.Active ? 2 : 4` nas texturas de lava e gelo safira.
+- **Validação:** compilação offline via Roslyn (`EXIT: 0`, `551` fontes).
+2026-12-29 Codex: 14 melhorias de partículas. SpellVfx/SpellPresentation/Wall/controller: orbes e rastros por tipo, posição antes de Play, dissipação, densidade por distância e mobile, limite pré-criação 24 bursts e 24 trails, capacidade pela emissão, IsAlive e lista Acid Rain. FramePacing: cache e prioridade sobre poeira. ParticleFxLibrary: Stench preserva 4 ativos. TownWind: limiar e descarte. TowerBrazierFire: cache renderer. Backup Validation/Particle14. Editor compilado e teste isolado limite/retorno PASS, sem Play, perfil ou WebGL. Graphify uv indisponível.
+
+### 2026-12-29 — Redução de ~225 MB de VRAM com compressão GPU na arte HD (Antigravity)
+- **O que mudou (opção A aprovada pelo dono):**
+  1. Ativada `textureCompression: 1` (e `textureFormat: -1` quando havia override `4`/RGBA32) nos 107 `.png.meta` de arte HD pintada em `Assets/AzureDreams/Resources/Reimagined/` (`Town/Home`, `Tower/KohWeaponsHD`, `Tower/KohActionsHD`, `Town/Retail`, `Town/Flowers`, `Town/Vegetation`, `Tower/Obstacles`, `Tower/Entrance`, `Tower/KohLocomotion.png`, `Town/Critters`, `Monsters/Salamander`, `Title/RetailEffects`), reduzindo ~219 MB de VRAM sem remover nada dos pacotes iniciais e preservando a pixel-art Classic/Retail descomprimida.
+  2. `Assets/AzureDreams/Resources/Tower/elevatorSheet.png.meta`: `enableMipMap: 0` e `textureCompression: 1` (`8,0 → ~1,5 MB`).
+  3. `Assets/AzureDreams/Scripts/KohSpriteView.cs`: `LoadSwimmingFrames` passa `markNonReadable: true` direto em `LoadImage` e remove o `atlas.Apply(false, true)` redundante.
+- **Validação:** compilação offline via Roslyn (`EXIT: 0`, `551` fontes). Abrir o Unity Editor reimportará os 108 `.meta` em formato comprimido da plataforma alvo.
+
+## 2026-12-29 — Shaders: rua da cidade sem manchas quadriculadas, quedas de gelo e lava sem emenda (Claude)
+- **Chão da cidade (só Redesigned):** as juntas e o musgo do tile original de 32 px apareciam como manchas quadriculadas por cima das pedras HD, e as bordas grama/terra saíam em degraus. Agora grama, terra e pedra são decididas por uma leitura suave do tile (`SoftGround` em `TownCaptured.shader`; `TownGroundDetail.cginc`), e o musgo da rua é um tom leve que não se repete.
+- `_TownGroundDetail` = luz do chão (1 ou 0,72) + tipo da página: +2 só pedra, +4 só gramado, +8 pedra com margem de grama (`TownGroundLight`, `RetailTown.cs`). **Página de chão nova sem tipo usa a regra geral.** Conferido que as páginas marcadas só têm isso no mapa e nas 12 construções.
+- Custo do cenário na placa deste PC, em 4K: +5% a +7%. Clássico: 0 pixels diferentes.
+- **Quedas laterais do gelo safira e da lava:** nas faces sul e oeste a textura corria ao contrário e cada casa mostrava uma emenda (93 no gelo e 1 na lava, em 4 andares de cada; agora 0).
+- `ActorSpriteDepth` e `PoolResident` sem as variantes `PIXELSNAP_ON` e `ETC1_EXTERNAL_ALPHA`, que nada usa: 4 vezes menos versões de cada passada para compilar e carregar. Não recriar.
+- **Testado sem ganho e desfeito:** uma leitura a menos no shader dos móveis.
+- **`Validation/Perf30/shader_edit.py` está obsoleto:** ele regrava shaders antigos por cima dos atuais. Usar `Validation/Perf39`: `inline.py` (guarda a versão anterior), `Town.cs`, `Classic.cs`, `Same.cs`, `Biomes.cs`. Nada visto em partida nem no navegador.
+2026-12-29 Codex — SpellVfx, SpellPresentation, TrapEffects e TowerGameController: 2/24 vagas reservadas para críticos, listas ativas separadas, vínculo direto por Transform, reuso de buffers e orbes de impacto/bomba alternativa, 32 cues exclusivos de Acid Rain. Validation/ParticleSix/Before. Unity compilou e Console atual 0/0. Teste isolado de saturação, devolução, rastro, impacto interrompido e quatro cues reaproveitados passou. Sem Play, bomba visual, perfil ou WebGL. Graphify indisponível (uv).
+
+### 2026-12-29 — Otimização de áudio (SFX mono), modelos 3D (.obj) e exclusão de TextMesh Pro/Resources do build (Antigravity)
+- **O que mudou:**
+  1. `forceToMono: 1` aplicado nos SFX pontuais em `Assets/AzureDreams/Resources/Sfx/` (106 arquivos) e `Assets/AzureDreams/Resources/Reimagined/Sfx/` (exceto `Ambience`), reduzindo RAM e CPU de mixagem WebGL/mobile.
+  2. `Assets/AzureDreams/Models/**/*.obj.meta`: `meshCompression: 1` (Low) nos 18 modelos `.obj` e `isReadable: 0` nos 8 modelos de personagens/moradores (`Monsbaiya.obj` mantido com `isReadable: 1` por ser lido por `CarpenterFenceUv.cs`).
+  3. `Interior_37_racetrack_course/geometry.json` (`1,78 MB`): verificado que já estava minificado (sem perda).
+  4. `Assets/TextMesh Pro/Resources` (+ `Resources.meta`) renomeada para `Resources_Unused` após confirmar zero referências a `TMPro`/`LiberationSans` em scripts, cenas e prefabs, removendo `2,2 MB` de `LiberationSans SDF.asset` do build.
+2026-12-29 Codex — SpellPresentation, AcidRainOverlay.shader, FramePacing e controller. Malha dinâmica de chuva com fallback GUI, dispensa água extra HD acima de 3 alvos mobile ou 6 demais, cache de impacto por estilo. Máximo 16/32 FX genéricos inativos, pai estável e velocidade por instância. Validation/RainBatch/Before. Unity compilou e Console 0/0, teste isolado shader, 896 vértices, 1344 índices, cache, velocidades e 32 ociosos PASS. Sem Play, perfil ou teste visual WebGL. Graphify uv falhou.
+2026-12-29 — Pulunpa CollarJack HD. ImageGen com referências HD e clássica, Pack.cs alinha 35 poses à guia e ajusta verdes. Resources/Reimagined/Monsters/NativeEffects/PulunpaCollarJack.png e meta do kit. Validation/CollarJack Import 3584x2560, View 38 e Check 3300 PASS. Sem Play ou build.
+
+### 2026-12-29 — Otimizações de ProjectSettings (WebGL/Physics2D) e Camera.main (Antigravity)
+- **O que mudou:**
+  1. `ProjectSettings/Physics2DSettings.asset`: `m_SimulationMode: 0 → 2` (`Script`), desligando a simulação automática do Box2D (zero usos de `Rigidbody2D`/`Collider2D` no projeto).
+  2. `ProjectSettings/ProjectSettings.asset`: `webGLExceptionSupport: 3 → 1` (`ExplicitlyThrownExceptionsOnly`), `webGLDebugSymbols: 2 → 0` (Off) e `bakeCollisionMeshes: 0 → 1`.
+  3. `MonsterDefeatPresenter.cs`, `MonsterTurnSpriteView.Beldo.cs`, `TowerGameController.Prologue.cs`: uso de `Rendering.ActorVisualBudget.Camera` (cache por frame) no lugar de `Camera.main` direto.
+- **Validação:** compilação offline via Roslyn (`EXIT: 0`, `551` fontes).
+2026-12-29 Codex — AzureURPPostProcess.shader evita 8 taps de diálogo em foco (LOD 0 explícito no ramo), grade neutro, vinheta e grão inativos. PostProcessingController.Atmosphere.cs calcula oscilação na exposição com tempo não escalado e usa w como flag. AzureWater.hlsl ignora profundidade de refração descartada em água clara. Editor 13 passes sem erros, diff check OK. Sem Play/build/perfil.
+2026-12-29 — Auditoria URP no HANDOFF, seis propostas abertas para Depth Reduce, AO e DOF geral. Apenas documentação, sem perfil GPU.
+
+### 2026-12-29 — Ajustes de rótulos na tela de savefile (Antigravity)
+- **Arquivos alterados:** `Assets/AzureDreams/Scripts/TowerGameController.SaveSummary.cs`, `Assets/AzureDreams/Scripts/TowerGameController.SecondTower.cs`.
+- **O que mudou:** `"Espaço X"` / `"Slot X"` simplificado para `"X"`, e `SaveFloorLocation` simplificado de `"Torre xº andar → Retomar no x+1º"` para `"Torre {floor}º andar"` (`"Tower {floor}F"` em inglês).
+- **Validação:** compilação offline via Roslyn (`EXIT: 0`, `551` fontes).
+2026-12-29 — Cinco candidatos em SpellFire, SpellField, SapphireIce e VolcanicLava anotados no HANDOFF. Revisão estática, sem alteração de runtime ou medição.
+2026-12-29 — Revisão ActorSpriteDepth e ActorGroundShadow. Cinco hipóteses documentadas no HANDOFF, sem alterações no jogo ou medições. Console com dois erros de coleta em eval.cs, compilação sem falha.
+
+
+## 2026-12-29 — Otimizações de shaders do HANDOFF (14 itens aplicados)
+- **O quê e por quê:** Aplicadas as 14 otimizações matematicamente equivalentes dos 3 blocos de shader em `HANDOFF.md` (personagens, magias/cenário e pós-processamento URP) para reduzir leituras de textura, operações trigonométricas e largura de banda de render target em WebGL/mobile sem alterar o resultado visual.
+- **Arquivos alterados:**
+  - `Assets/AzureDreams/Resources/Shaders/ActorSpriteDepth.shader`: `clip` inicial estendido para `_MetalbeeRect.z <= 0` (inclui Metalbee sem blur de asa); `BeeFinish` reutiliza `source.a * foil * .20h` no tap central (`i == 0`) quando dentro do retângulo da célula (9 → 8 leituras); `AzHdVariantRecolor` retorna cedo se máscara RGB é zero e guarda cada canal com `SAMPLE_TEXTURE2D_LOD(..., 0)` preservando a mistura sequencial e o canal azul da Manoeva.
+  - `Assets/AzureDreams/Resources/Shaders/SpellFire.shader`: cristas (`kind < .59`) e fissuras (`kind < .7`) agora executam antes de `noise` (economizando 2 `fireNoise`) e rejeitam fragmentos transparentes via `dot(p,p)` (`r^2 <= 0.2304 || r^2 >= 1.0` e `r^2 >= 1.0816`) antes de qualquer ruído.
+  - `Assets/AzureDreams/Resources/Shaders/SpellField.shader`: fitas orbitais (Blind/Grave) retornam `half4(0,0,0,0)` antes de `cos`/`sin` quando `r <= 0.58 || r >= 1.0`.
+  - `Assets/AzureDreams/Resources/Shaders/SapphireIce.shader`: `lightDir` (`sin` + `normalize`) movida para o vertex shader (`TEXCOORD3`) nos SubShaders URP e Built-in.
+  - `Assets/AzureDreams/Resources/Shaders/VolcanicLava.shader`: cálculo de `uvA`/`uvB` separado por `if (isFall > 0.5)` nos SubShaders URP e Built-in para evitar o `sin` vertical nos pisos planos.
+  - `Assets/AzureDreams/Scripts/PostProcessingController.Parameters.cs`: `NeedsDepth` exige `ambientOcclusion && aoIntensity > 0f`, alinhado com `AzurePostProcessFeature.cs`.
+  - `Assets/AzureDreams/Scripts/URP/AzurePostProcessFeature.cs`: passa `(cellSamples, needsEyeDepth, needsFog, 0)` para `DepthReducePass` e usa `GraphicsFormat.R32_SFloat` (com fallback para `R32G32_SFloat`) quando `!needsFog`.
+  - `Assets/AzureDreams/Shaders/AzureURPPostProcess.shader`: `Depth Reduce` omite `nearest` e o 2º laço quando só névoa está ativa (4×4: 32 → 16 leituras), omite `FogAmount` quando `!needsFog`, e reutiliza as 4 profundidades lineares em `float4 z4` no caminho `n == 2` (8 → 4 leituras); `AO` usa 10 vetores de espiral pré-calculados rotacionados por um único `sincos`; DOF geral pula as 8 amostras quando `blur == 0` com `[branch]` e `SAMPLE_TEXTURE2D_X_LOD(..., 0)`.
+- **Mantidos em aberto (`[open]`):** cor-chave do Koh via metadado por textura (`ActorGroundShadow`/`ActorSpriteDepth`) e comparação `clip` vs `step` em `ActorGroundShadow` (exigem benchmark/validação de pipeline em GPU real).
+- **Não testado:** validação visual/GPU em Play Mode, WebGL e mobile (aguardando build/teste do dono).
+
+
+## 2026-12-29 — Faces que piscavam nas salas, na cidade e nas construções (Claude)
+- **Causa:** 20 de 35 salas, a cidade, a biblioteca e a pista têm faces de costas uma para a outra no mesmo plano (pontas de vigas, pés de mesa, balcões, bordas da piscina). O PS1 não desenhava as costas; aqui os dois lados são desenhados e brigavam pela mesma profundidade.
+- **`Shaders/CapturedFaces.hlsl`:** a face vista por trás perde o empate (só a profundidade recua, milímetros). Malha, colisão e luz iguais; nada some ao girar a câmera. Usado por `TownCaptured` e `InteriorObjectSurface`, nos dois estilos.
+- `_FaceSide` diz para que lado as normais apontam: +1 lado desenhado, −1 o oposto, 0 desligado. Salas e construções calculam pela malha (`TownInteriorScene.CapturedFaceSide`, pelos pisos); a cidade usa −1 gravado nos 121 materiais de `Materials/TownCaptured` (escala Z negativa). **Material novo da cidade nessa pasta precisa de `_FaceSide: -1`; malha própria com um clone desses materiais, de 0.** Sinal errado mostra a face de trás (linha preta na parede da Cherrl).
+- `Monsbaiya.obj` importado com normais por face (ângulo 0; +3% de vértices). A Monster Hut 9x9 fica desligada: cantos compartilhados e nenhuma face encostada.
+- **Conferido sem o que ganhar:** soldar vértices, triângulos sem área, andares da torre (o shader já não desenha as costas). Restam 3 faixas do penhasco com a mesma face duas vezes (`page_11_clut_29377/29378/29379`), abaixo do nível do chão; não vi se aparecem para a câmera do jogo.
+- `Validation/Geo40`: `Views.cs` + `flick.py` (salas em 8 direções), `Town.cs`, `more.py`. Não visto em partida.
+
+
+## 2026-12-29 — Otimizações gerais de configurações, física, URP, áudio, JSONs, fontes CJK e vídeos
+- **O quê e por quê:** Auditoria completa de todos os tipos de assets e configurações do projeto para reduzir tamanho do build WebGL, uso de VRAM/RAM, variantes de shaders e overhead de CPU sem perda visual ou funcional.
+- **Arquivos alterados:**
+  - `ProjectSettings/DynamicsManager.asset`: `m_GenerateOnTriggerStayEvents: 0`, `m_DefaultSolverIterations: 2`, e layer 2 (`Ignore Raycast`, usada pelos `MeshCollider` de parede do `WallFade`) isolada na `m_LayerCollisionMatrix`.
+  - `Assets/AzureDreams/Settings/URP/AzureDreams_URP.asset`: desligadas flags não usadas (`m_SupportsTerrainHoles`, `m_MixedLightingSupported`, `m_SupportsLightCookies`, `m_SupportDataDrivenLensFlare`, `m_SupportScreenSpaceLensFlare`, `m_ReflectionProbeAtlas`, `m_AnyShadowsSupported`).
+  - `ProjectSettings/GraphicsSettings.asset`: `m_LightmapStripping: 1` e `m_FogStripping: 1` com flags de lightmap/fog zeradas (mantido `m_VideoShadersIncludeMode: 2` por causa dos 8 vídeos `VideoPlayer`).
+  - `ProjectSettings/AudioManager.asset`: `m_VirtualVoiceCount: 512 → 128`.
+  - `ProjectSettings/ProjectSettings.asset` e `Assets/Settings/Build Profiles/Web.asset`: sincronizados `StripUnusedMeshComponents: 1`, `bakeCollisionMeshes: 1`, `webGLCompressionFormat: 1` (Brotli) e `webGLDecompressionFallback: 1`.
+  - Áudio: 80 SFX restantes (`Resources/Tower/**/*.ogg.meta` + `Bird1–5.ogg.meta`) passados para `forceToMono: 1`; `Assets/StreamingAssets/Media/Reimagined/Music/FortuneTeller.mp3` (`4,65 MB`) convertido para `FortuneTeller.ogg` (`4,14 MB`, `libvorbis -q:a 6`, `.meta`/GUID preservado, `Assets/AzureDreams/Resources/Reimagined/media_overlay.txt` atualizado, backup em `Validation/MediaBackup/Music/`).
+  - Dados JSON: 334 arquivos `.json` em `Resources/` minificados (`19,34 MB → 15,78 MB`, `-3,57 MB`).
+  - Fontes CJK: 4 arquivos em `Resources/Localization/Fonts/{zh,ja}/*.ttf` subsetados com `fontTools` mantendo todos os caracteres dos JSONs de tradução + ASCII + pontuação CJK + Hiragana/Katakana completos (`4,70 MB → 1,82 MB`, `-2,82 MB`, backup em `Validation/FontSubsetBackup/`).
+  - Texturas: 16 texturas de efeitos (`Resources/Tower/Retail/Obstacles/` e `Resources/Reimagined/Monsters/NativeEffects/`) passadas para `textureCompression: 1`; 11 texturas não lidas por CPU passadas para `isReadable: 0` (`atlas_index.png` mantida `isReadable: 1` para `PsxSpriteRenderer.cs`).
+  - Vídeos MP4: `TOP_WS.mp4` (`1,11 → 0,31 MB`) e `LOP2_WS.mp4` (`5,71 → 5,50 MB`) otimizados com H.264 CRF 22 + `-movflags +faststart` (`-1,01 MB`, backup em `Validation/MediaBackup/MP4/`); demais 6 MP4 já estavam mais compactos e foram mantidos intactos. Vozes em `StreamingAssets/Media/Voice/*.mp3` já estão em mono ~80–85 kbps e os `.bytes` já são PNG/gzip, então foram preservados.
+- **Não testado:** validação no Editor/build WebGL (música `FortuneTeller.ogg`, vídeos `TOP_WS`/`LOP2_WS`, fontes ZH/JA e build com Brotli + fallback).
+
+## 2026-12-29 — Partículas: o que ainda pesa (Claude, só medição)
+- **Processador:** névoa e poeira da torre custam ~0,03 ms por quadro. A turbulência (`noise`, sempre 3D) é metade disso; não vale mexer.
+- **Placa de vídeo:** a névoa da torre (~65 manchas de 1,6 a 2,8 casas, em 4K) custa ~0,47 ms por quadro com chão e blocos na frente (1,0 a 1,4 sem nada). É mistura de pixels: shader mais simples, descarte ou malha redonda não ajudam (0,85 a 0,91 ms contra 0,89). A poeira custa ~0.
+- **Feito:** a névoa da torre é desenhada na imagem já reduzida (`TowerMist.shader`, passada `AzureGridParticles` em `AzurePostProcessFeature.cs`): 0,62 → 0,31 ms por quadro em 1080p/480p; no máximo 0,02% dos valores mudam mais de 1 em 255. Na resolução Nativa continua a partícula comum. Visto no navegador (Quick das 22:52).
+- `Validation/Particles40`: `Cost.cs`, `Mist.cs`, `Low.cs` (protótipo).
+
+- **Ajustes finais (2026-12-29):** `FortuneTeller.ogg` reencodado a partir do backup original em Vorbis `q2` (`~96–112 kbps`, alinhado às demais faixas): `4,14 MB → 2,09 MB` (`-2,56 MB` vs `.mp3` original). `bath_atlas_0..2.bytes` recomprimidos sem perda com Pillow `optimize=True, compress_level=9` (`7,11 MB → 6,87 MB`, `-244 KB`); confirmado que `HomeBathRoom.cs` já usa `LoadImage(bytes, true)` e destrói as texturas em `Dispose()`. Confirmado que os 24 `m_RaycastTarget: 1` em `CityControls.prefab` (8) e `TowerControls.prefab` (16) são exclusivamente os botões/stick interativos (nenhum decorativo para desligar).
+
+
+## 2026-12-29 — Ajuste de altura do Koh no banho das casas 2 e 3
+- **O quê e por quê:** No banho das casas 2 (`rank == 1`, superfície da água em `y = 1.00`) e 3 (`rank == 2`, superfície da água em `y = 1.75`), o topo da cabeça do sprite do Koh (`anchor.y + 1.015`) ficava rente ou abaixo da água (`VerticalOffset` era `0` e `0.55f`). Ajustado para `0.42f` na Casa 2 e `1.17f` na Casa 3 (mesma folga relativa acima da água, com ombros na linha da água e cabeça fora dela), sem alterar a água, câmera ou ordenação.
+- **Arquivo alterado:** `Assets/AzureDreams/Scripts/TowerGameController.HomeBath.cs`.
+- **Não testado:** verificação visual em Play Mode nas casas 2 e 3.
+
+
+## 2026-12-29 — 34 otimizações de partículas (18) e shaders de cenário/água/efeitos (16)
+- **O quê e por quê:** Aplicadas todas as 18 otimizações de partículas e 16 otimizações de shaders levantadas no `HANDOFF.md` para reduzir overdraw, ALU de fragmento, alocações GC e overhead de CPU em WebGL e mobile mantendo paridade visual.
+- **Arquivos alterados:**
+  - Shaders de partículas: `ParticlePuff.shader`, `Steam.shader`, `TowerBrazierParticle.shader`, `DustMote.shader`, `AuraBikeDust.shader`.
+  - Scripts de partículas/FX: `SteamPlume.cs`, `TowerGameController.TowerAmbience.cs`, `TowerBrazierFire.cs`, `ParticleFxLibrary.cs`, `TowerGameController.TownWind.cs`, `TowerGameController.DustMotes.cs`, `TowerGameController.SpellVfx.cs`, `AuraBikeDust.cs`, `TowerGameController.LavaFeet.cs`, `TowerGameController.FramePacing.cs`.
+  - Includes HLSL/CGINC de cenário e água: `TownGroundDetail.cginc`, `AzureWater.hlsl`, `AzureLightPools.hlsl`, `TowerTileRelief.hlsl`, `KohWallFade.cginc` (+ `TowerGameController.WallFade.cs`), `TowerNaturalFoliage.cginc`.
+  - Shaders de efeitos e pós-processamento: `RareGlow.shader`, `TowerMist.shader`, `DeathVortex.shader`, `ElementalWall.shader`, `WaterCrystal.shader`, `ReturnMagic.shader`, `FusionGlow.shader`, `HolyBeam.shader`.
+- **Não testado:** validação visual/GPU em Play Mode, WebGL e mobile (34 itens marcados `[needs test]` no `HANDOFF.md`).
+
+## 2026-12-29 — Cidade desenhada de cima para baixo (Claude)
+- **Causa:** as superfícies da cidade eram desenhadas na ordem do arquivo, e perto das casas o chão e as paredes eram pintados e depois cobertos (cada pixel até 1,7 vez). `TownSurfaceCulling.cs` agora desenha da superfície mais alta para a mais baixa: 1,0 a 1,2 vez. A ordem vai pela distância fictícia em `worldBounds`; a água mantém a real.
+- Quadro inteiro em 4K no Editor (RTX 3060), Redesigned: casas 7,3 → 6,8 ms, bar 7,3 → 6,6, oeste 5,8 → 5,0; portão e sudeste não mudam além do ruído. Imagem idêntica nas vistas sem água animada.
+- **Medido e não feito:** a mesma ordem nas salas (1,22 → 1,10 vez, ganho pequeno); passada só de profundidade antes (não ganha da ordem nova).
+- Quick das 22:52 no Chrome, a partir de um save: memória de vídeo 231 MB na cidade e 293 MB no 1º andar (eram 237 e 340), sem erros. **Esse build é anterior à mudança de ordem**, que não foi vista no navegador nem em partida.
+- `Validation/Gpu41`: `Orders.cs`, `Real.cs`, `Final.cs`, `Rooms.cs`.
+
+
+## 2026-12-29 — Rodada 2: 22 otimizações de shaders + 22 de partículas/brilhos/FX
+- **O quê e por quê:** Segunda rodada abrangente de otimização nos shaders restantes de cenário/água/monstros HD/magias e nos sistemas de partículas, trilhas, braseiros, brilhos (`GlowHalo`) e impactos para reduzir ALU de fragmento, leituras de textura descartadas, `Pow`/`Sin` por frame e alocações de GC em WebGL e mobile.
+- **Arquivos alterados (26 arquivos):**
+  - Shaders (15): `TownNaturalSurface.shader`, `TownCaptured.shader`, `RetailTowerTile.shader`, `PoolBasin.shader`, `RetailTowerBackdrop.shader`, `TownNaturalSurface.cginc`, `TowerEntrancePortal.shader`, `InteriorObjectSurface.shader`, `FlameFireHD.shader`, `SpellEnchantment.shader`, `IfritAsh.shader`, `ScreenDissolve.shader`, `UBoatSubmerged.shader`, `SnowmanPuddle.shader`, `StoredFamiliarAura.shader`.
+  - Scripts C# (11): `TowerGameController.SpellVfx.cs`, `TowerBrazierFire.cs`, `TowerGameController.TowerAmbience.cs`, `GlowHalo.cs`, `TowerGameController.CombatFeedback.cs`, `TowerGameController.CombatOutcomes.cs`, `TowerGameController.BeldoFinalStrike.cs`, `TowerGameController.RoostBlume.cs`, `TowerGameController.FramePacing.cs`, `TowerGameController.DustMotes.cs`, `TowerFloorThemeApplier.cs`.
+- **Não testado:** validação visual e medição GPU em Play Mode, WebGL e mobile.
+
+
+---
+
+## 2026-12-30 — Rodada 3 de otimizações de shaders (22 itens) e partículas/malhas FX (21 itens)
+
+### O que mudou e por quê
+Aplicadas 43 otimizações adicionais de GPU (fragment/vertex) e CPU/GC de partículas e malhas procedurais, preservando paridade visual no modo Clássico e Redesenhado:
+
+- **Shaders (12 arquivos):**
+  - `Assets/AzureDreams/Shaders/AzureSharpSample.hlsl`: criado `AzureSharpSampleRectKnown` para `AzureSharpColor` evitar a segunda leitura de `_MainTex` quando não há ampliação (`blend <= 0`); cálculo de `lo`/`hi`/`clampTaps` movido para depois dos early-outs.
+  - `Assets/AzureDreams/Resources/Shaders/InteriorObjectSurface.shader`: reuso da luminância de `original` em vez de `Lum(uv)`; bloco de relevo/cavidade/especular (8 leituras) protegido por `if (_Relief > .001)` com luz constante pré-normalizada e `pow(24)` via multiplicações; puxadores do armário guardados por `dot(kd,kd) < .0032` com `pow(22)` via multiplicações; `g2` restrito aos painéis de madeira; solo do vaso com hash polinomial e teste de normal sem `sqrt`; `localY` interpolado do vertex shader no lugar de `TransformWorldToObject(i.world).y`.
+  - `Assets/AzureDreams/Shaders/FractalBackdropFlow.hlsl` e `Assets/AzureDreams/Resources/Shaders/FractalBake.shader`: `AzureFractalLivePrepared` recebe `origin`, `zoom`, `c` e `trapPoint` pré-calculados no vertex shader (poupando 7 `sin`/`cos` por pixel); laço de 110 iterações dividido em `if (cubic) ... else ...`; `if (m2 > 1024.0) break;` antes do cálculo de `trap`; `log(1 + smoothCount)` trocado por `log2(...) * 0.69314718`.
+  - `Assets/AzureDreams/Shaders/TownWater.shader`: leitura de `Tap(input.uv)`/`tex2D` movida para dentro do retorno antecipado fora da faixa de água; `AzureWaterRipple` pulado na bacia da fonte (`0.9 < _Crystal < 1.5`); `dot(out2, out2) > 0.0025` antes de `sqrt` no vertex.
+  - `Assets/AzureDreams/Resources/Shaders/TowerObstacleSurface.shader`: ramos `_Heat > 0.001` e `_Ice > 0.001`, luz pré-normalizada e `pow(3)`/`pow(24)` por multiplicações.
+  - `Assets/AzureDreams/Shaders/TownFlowerDetail.cginc`: diferenças progressivas (3 chamadas a `TownWhitePetalHeight` em vez de 4), luz pré-normalizada e multiplicação por `1/15` e `1/31`.
+  - `Assets/AzureDreams/Shaders/UBoatPropeller.hlsl`: `dot(projected, projected) > 1.1664` antes de `sqrt` e cálculo da calota guardado por `distanceFromHub < 0.29`.
+  - `Assets/AzureDreams/Shaders/AzureHdBodyHue.hlsl`: early-out por `mask <= .001` em `AzureHdBodyHue` e por faixa `localY` antes de HSV em `AzureResidentCostume`.
+  - `Assets/AzureDreams/Resources/Shaders/MonsterVariantRecolor.shader`: retorno antecipado em `color.a <= .001h`, guard de `_VariantAmount` e canais `r`/`g`/`b` com `SAMPLE_TEXTURE2D_LOD(..., 0)`.
+  - `Assets/AzureDreams/Shaders/AzureURPColorQuantization.shader`: `Bayer4x4` pré-normalizado `[-0.46875..+0.46875]` e `abs(ddy(rowCoord))` em vez de `fwidth`.
+  - `Assets/AzureDreams/Resources/Shaders/TownLeaf.shader` e `Assets/AzureDreams/Resources/Shaders/NyuelTongue.shader`: early-outs geométricos antes de `pow`/nervuras (`abs(p.x) > 0.55`, `alpha <= 0.001`) e sombreamento da língua (`d >= .035`).
+
+- **Partículas e malhas FX (12 scripts):**
+  - `Assets/AzureDreams/Scripts/TowerGameController.SpellShapes.cs`: pool de `SpellShape.View`/`MeshRenderer` sem destruir/recriar `GameObject` a cada magia; `Upload()` com `Clear(keepVertexLayout: true)`, `FastMeshUpdate` e `FixedSpellBounds`; `Loop()` usando rotação incremental 2D; `ReleaseSpellShapeResources()` chamado em `ReleaseTowerAmbienceResources()`.
+  - `Assets/AzureDreams/Scripts/TowerGameController.CombatFeedback.cs`: `MobileProfile.Active`, skip de loop de offset nulo, `Finisher` com 12 lados e 4 contatos no mobile, reuso do raio em `Detail.Wind`.
+  - `Assets/AzureDreams/Scripts/TowerGameController.SpellFlourishes.cs`: `pow(1-t, 4)` via multiplicações e vetores `right`/`fwd`/`up` pré-calculados fora dos laços.
+  - `Assets/AzureDreams/Scripts/TowerGameController.SpellFire.cs` e `TowerGameController.SpellFields.cs`: redução mobile de partículas/bolas (`Sled` 6, `BreathStream` 4/10/4, faíscas 10), `stepDir` fora do laço em `family == 3` e cache de `Sin(PI * f)`.
+  - `Assets/AzureDreams/Scripts/TowerGameController.CombatOutcomes.cs`: `CriticalJuice` com `maxParticles`/burst `11` no mobile (`18` no desktop) usando `SetSingleBurst`; pool de `DodgeAfterImage` limitado a `6` no mobile, contador `_activeDodgeAfterImages` para saída O(1) em `TickDodgeAfterImages` e curva quadrática sem `Sin`.
+  - `Assets/AzureDreams/Scripts/TowerGameController.BeldoFinalStrike.cs`: redução mobile pela metade nas faíscas do Seraphim/Beldo e reuso de `ParticleSystem.EmitParams`.
+  - `Assets/AzureDreams/Scripts/TowerGameController.BeldoHomecoming.cs`: chuva IMGUI restrita a `EventType.Repaint` com `65` gotas no mobile.
+  - `Assets/AzureDreams/Scripts/TowerGameController.SpellPresentation.cs`: `PresentFireWall` reutiliza `ImpactPrefab("FX_Fire")` e usa 2 colunas no mobile.
+  - `Assets/AzureDreams/Scripts/TowerGameController.SpellVfx.cs`: cap mobile de `24` em `_idleOrbs`, `sqrMagnitude` em `AttachSpellTrail` e arrays estáticos `OneBurst`/`TwoBursts`.
+  - `Assets/AzureDreams/Scripts/TowerGameController.TowerAmbience.cs`, `TowerGameController.TownWind.cs` e `TowerGameController.DustMotes.cs`: guard `(t.position - target).sqrMagnitude > 1e-4f` evitando sujar transforms de `ParticleSystem` com Koh parado.
+
+### Validação / Não testado
+- Compilação C# validada offline via Roslyn (`check_csc.py`: `EXIT: 0`, 551 fontes, 0 erros/avisos).
+- Não testado em Play Mode ou build WebGL (pendente de conferência visual de shaders e efeitos no Editor/WebGL).
+
+
+---
+
+## 2026-12-30 — Rodada 4 de otimizações de shaders (20 itens) e partículas/malhas FX (20 itens)
+
+### O que mudou e por quê
+Aplicadas 40 otimizações adicionais de GPU (pós-processamento URP, iluminação, água, relevo, folhagem, sprites HD e magias) e CPU/GPU/GC de partículas e malhas procedurais, mantendo fidelidade visual:
+
+- **Shaders (14 arquivos):**
+  - `Assets/AzureDreams/Shaders/AzureURPPostProcess.shader`: `SampleSource` e passes de Bloom com `SAMPLE_TEXTURE2D_X_LOD(..., 0)`; tabelas `DofRing`/`DialogDofRing` no DOF (poupando 16 `cos`/`sin` por pixel); `GradientNoise` no film grain em vez de `sin`; `exp2` em `Shoulder`; removida a leitura duplicada `SampleSource(uv).a` no Pass 0 (`Composite`).
+  - `Assets/AzureDreams/Shaders/AzureLightPools.hlsl`: guard `if (falloff > 0.0)` no loop das 8 luzes para pular a curva cúbica fora de alcance.
+  - `Assets/AzureDreams/Shaders/AzureWater.hlsl`: separação limpa de `if (clear)` evitando cálculo duplo de `refractedUv` e evitando `waterTone`/`poolBase`/glints comuns descartados quando `crystal >= 0.9`; guard `dot < maxR²` antes de `sqrt` nos respingos.
+  - `Assets/AzureDreams/Shaders/TowerTileRelief.hlsl`: retorno antecipado em `_AzureTileRelief <= 0` antes de `lo`/`hi` e teste de bit antes dos `smoothstep` de cada borda.
+  - `Assets/AzureDreams/Resources/Shaders/ActorSpriteDepth.shader`: `limits` calculado 1× em `AzHdVolume` + luz constante pré-normalizada; early-out `y <= .65 || y >= .91` em `AzFaceFill`; `TransformObjectToWorld(position)` calculado 1× no `vert`.
+  - `Assets/AzureDreams/Shaders/TowerNaturalFoliage.cginc` e `Assets/AzureDreams/Resources/Shaders/TowerNaturalFoliage.shader`: `SoilHash` polinomial; `lumps` só no solo natural; `sincos` no carvão; skip de `flecks` quando `color.a <= 0.001`; luz pré-normalizada; guard `r2 < .6241` no fade; `length` só quando `contact` é verdadeiro; `pow(20)` via multiplicações e `specLight` vindo do vertex shader.
+  - `Assets/AzureDreams/Resources/Shaders/SpellField.shader` e `SpellFire.shader`: `r` sob demanda, early-rejects por `dot(p,p)` nos ramos circulares, `pow(4)` por multiplicações, `sincos` e early-out em `i.data.a <= 0.001`.
+  - `Assets/AzureDreams/Resources/Shaders/RetailTowerTranslucent.shader` e `KohForegroundWall.shader`: `ClipKohWall` antes de `SAMPLE_TEXTURE2D`/água e skip de divisão afim quando `_PSXAffineWarpStrength <= 0.001`.
+  - `Assets/AzureDreams/Resources/Shaders/BellTint.shader`, `OpeningAngelAura.shader`, `HomeBath.shader`, `PoolResident.shader`, `Assets/AzureDreams/Shaders/CapturedFaces.hlsl` e `AzureMonsterPalette.hlsl`: `pow(2.2)` e subtração `_PoolWaterHeight` no vertex; early-out em `OpeningAngelAura`; linha Z única `UNITY_MATRIX_VP[2]` em `AzureYieldBack`; `texel.a <= 0` primeiro e inversos em `AzureMonsterPalette`.
+
+- **Partículas e malhas FX (15 scripts):**
+  - `Assets/AzureDreams/Scripts/SteamPlume.cs`: 2 materiais estáticos compartilhados (`overTop` false/true) + cache do shader + `_renderer.enabled` desligado quando `Strength <= 0.001f` + `ReleaseSharedResources()`.
+  - `Assets/AzureDreams/Scripts/ParticleFxLibrary.cs`: `cullingMode = Pause` em `Layer()`, `FadingWhiteGradient`/`SoftWhiteGradient` estáticos e `StenchPool` limitado a 2 no mobile com `SetActive(false)` ao desativar.
+  - `Assets/AzureDreams/Scripts/TowerBrazierFire.cs` e `AuraBikeDust.cs`: `segments = 5` no mobile em `CreateFlameMesh()`; material/curva/gradiente estáticos e reuso de `EmitParams` em `AuraBikeDust`; ambos com `ReleaseSharedResources()`.
+  - `Assets/AzureDreams/Scripts/TowerGameController.TowerAmbience.cs`, `TownWind.cs`, `DustMotes.cs`, `FramePacing.cs` e `LavaFeet.cs`: `cullingMode = Pause` em `TowerAmbience`, `TownWind` e prefabs legados de `FramePacing`; 3 gradientes estáticos e histerese `0.025f` em `TownWind`; 3 raios de luz combinados em 1 única `Mesh`/draw call em `DustMotes`; early-out O(1) via `_lavaPoolActiveCount` e 6 puffs no mobile em `LavaFeet`; limpeza de recursos compartilhados em `ReleaseTowerAmbienceResources()`.
+  - `Assets/AzureDreams/Scripts/TowerGameController.SpellPresentation.cs`, `SpellFields.cs`, `Enchantments.cs`, `SpellShapes.cs`, `FlameRush.cs` e `RoostBlume.cs`: orçamento mobile em `DrawAcidRain` (`32..64` + `Clear(true)`/`MeshUpdateFlags` + `ReleaseAcidRainResources`), `QueueAcidRainCues` (cap 10 gotas 3D), `AnimateImpactBurst` (3 orbs + rotação incremental), `PoisonCloud`/`Eclipse`/`BindBolt`/`GraveFunnel`, `MoonlitSleep`/`DizzySpiral`/`LilyLeap`, `Impact()` (`Breath`/`Sled`/`Brid`/`Rise`/`Rock`/`Forth`/`Blind`/`Bind`/`Grave`), `FlameRush` (`ImpactPrefab("FX_Fire")` + 4 chamas) e `RoostBlume` (`SetSingleBurst` 14/22).
+
+### Validação / Não testado
+- Compilação C# validada offline via Roslyn (`check_csc.py`: `EXIT: 0`, 551 fontes, 0 erros/avisos).
+- Não testado em Play Mode ou build WebGL (pendente de conferência visual no Editor/WebGL).
+
+## 2026-12-29 — Primeira abertura: narração e lembrete no menu de estilo (Claude, pedido do dono)
+- Depois da lista de idiomas, a tela do estilo também liga/desliga a narração, tem botão Continuar e o lembrete de que tudo pode ser mudado no menu (9 idiomas). Escolher o estilo não avança mais sozinho: só o Continuar (`TowerGameController.StyleChoice.cs`).
+- Feita com `FlexWindow`, que ganhou `FlexColumns` (dois textos lado a lado) e `chosenIndex` em `FlexPair` (opção ligada, em azul).
+- `Validation/Gpu41/Fit.cs`: nada cortado em 9 idiomas, PC e celular, 16:9 e 4:3. Não vista no navegador nem usada com controle.
+- **VRAM, medido e não feito:** folhas clássicas presas pela cena (~10 MB, reserva do HD) e folha do elevador (8 MB; recortar pouparia ~3,5). Dos 231 MB da cidade, 95 são da imagem em 4K da suavização.
+
+## 2026-12-30 — Otimizações de GPU (URP, RenderTargets, SRP Batcher, Geometria) e CPU/GC (Antigravity)
+- **GPU (URP, Shaders SRP Batcher, RenderTargets, Malhas e Câmera):**
+  - `Assets/AzureDreams/Scripts/URP/AzurePostProcessFeature.cs`, `Assets/AzureDreams/Resources/Shaders/RareGlow.shader` e `Assets/AzureDreams/Scripts/Rendering/GlowHalo.cs`: `RecordGlows` lê `finalDepth` via `_AzureSceneDepth` (eliminando `SceneCopyPass`/`CopyDepth` na Torre quando sem MSAA), early-out AABB `_AzureGlowBounds` em `RareGlow.shader`, `B10G11R11_UFloatPack32` nos 11 passes de Bloom, `R8G8B8A8_UNorm` nas saídas pós-Composite/Retro, skip do blit 1:1 quando `stepWidth == lowWidth && stepHeight == lowHeight`, AO limitado a `360p` em `LowEndPlatform` e remoção de `TryGetComponent` redundante.
+  - `Assets/AzureDreams/Settings/URP/AzureDreams_URP.asset`, `AzureDreams_Renderer.asset` e `ProjectSettings/QualitySettings.asset`: `m_EnableLODCrossFade: 0`, `m_StoreActionsOptimization: 1` (Discard), `m_UseFastSRGBLinearConversion: 1`, `m_VolumeFrameworkUpdateMode: 1`, `m_DepthAttachmentFormat: 92` (`D24_UNorm_S8_UInt`, 32-bit vs 64-bit), `m_ShadowTransparentReceive: 0`; `QualitySettings` com `anisotropicTextures: 1`, `antiAliasing: 0`, `softParticles: 0`, `realtimeReflectionProbes: 0`, `enableLODCrossFade: 0`, `skinWeights: 2`.
+  - SRP Batcher (`CBUFFER_START(UnityPerMaterial)`): `DustMote.shader`, `SapphireIce.shader`, `VolcanicLava.shader`, `TowerNaturalFoliage.cginc`, `DeathVortex.shader`, `SnowmanPuddle.shader`, `IfritAsh.shader` e `NyuelTongue.shader`.
+  - Malhas, biomas e câmera: `FloorMesh.cs` (`ConfigureStaticMeshRenderer`), `CrystalBiome.cs` + `VolcanicBiome.cs` + `DeepForestBiome.cs` (`UploadMeshData(true)`, `FilterMode.Bilinear`, cache de shader e reutilização de material liberado em `TowerAmbience.cs`), `TowerPlantSector.cs` + `RetailFoliage.cs` (LOD distante também em WebGL + buffers zerados estáticos em `Collapse`), `Camera.cs` (`farClipPlane` limitado a `120f` na Torre e restaurado ao sair).
+- **CPU e GC:**
+  - `TowerGameController.WallFade.cs`: cache `(feet, eye, _floor)` pulando 3 `Physics.RaycastNonAlloc` por frame parado, `ray.magnitude` único e rescan `1800`.
+  - `TowerGameController.LightPools.cs`: cache de `_biomeLightCells` por `(_playerCell, _floor)` (poupa 162 lookups/frame parado), pool `Stack<SmoothLightPool>` e rescan `1200`.
+  - `ActorVisualBudget.cs`, `WaterView.cs`, `TownSurfaceCulling.cs`, `Minimap.cs`: frustum planes compartilhados via `ActorVisualBudget.GetFrustumPlanes`; `TownSurfaceCulling` pré-calcula `SortDistance = Pow(80, Order)` e usa `ActorVisualBudget.Camera`; `Minimap.DiscoverMinimapItems` testa `Bounds` direto sem `GetComponentInChildren<Renderer>()`.
+  - `ActorSpriteDepth.cs`: cache estático `Lookup` em `FindFor` eliminando `GetComponentInParent`/`InChildren` por frame em `SoftGlow`/`SetWaterClip`.
+  - `RacetrackResidentSpriteView.cs` (`ActorVisualBudget.Camera`), `StreamWading.cs` (shader por referência + `GetSharedMaterials` + `TownMeshScratch`), `TowerGameController.cs` (`BuildTowerLogLines` com `ScratchWrapContent`, `Split(' ')` e busca binária O(log N), guard `EventType.Repaint` em `DrawDamageNumbers`/`_fadeToBlack`/`DrawDoorFade`, `WaitSeconds` cacheado usado em `Movement.cs` e `GuyBoss.cs`), `FamiliarInventory.cs` (guard em `RestoreTownFamiliarVitals`), e remoção de `System.Linq` em `Construction.cs` e `HutGift.cs`.
+
+### Validação / Não testado
+- Compilação C# validada offline via Roslyn (`check_csc.py`: `EXIT: 0`, 551 fontes, 0 erros/avisos).
+- Não testado em Play Mode ou build WebGL (pendente de conferência visual no Editor/WebGL).
+
+## 2026-12-29 — Mensagens repetidas no log, final do Beldo e sombra de texto colorido (Claude)
+- **`_message = x` acrescenta uma linha ao log, não substitui.** "Você recebeu a Seraphim e o Ovo Supremo" aparecia na chuva e duas vezes no fim da festa; agora só uma, no fim (`Beldo.cs`, `BeldoHomecoming.cs`). No setter, mensagem que só estende a anterior (menos de 1 s) a substitui: vale para item usado, nível e evolução.
+- Sombra de texto com `<color>` saía colorida e parecia negrito (`WithoutColors`, `CrispText.cs`).
+- Tela de estilo da primeira abertura: clique fora dos botões não faz nada (`MouseConfirm.cs`). Teclado e mouse conferidos no navegador (Quick das 23:37, anterior a estas correções).
+- Não visto em partida.
+
+## 2026-12-30 — Rodada 2 de otimizações de CPU e GC (12 itens) (Antigravity)
+- `Assets/AzureDreams/Scripts/TowerGameController.CrispText.cs`: cache `RegularFaceCache` em `CrispFace` (elimina alocação de `Font.name` por label Bold/Italic), busca binária em `CrispFittedStyle` e remoção da chamada duplicada a `CrispStyle`.
+- `Assets/AzureDreams/Scripts/GameLanguage.cs` e `GameLanguage.Spanish.cs`: cache `FaceCache` em `FaceOf(Font)` e fast-path imediato em `Localize` para `en`/`pt-BR` quando `!Narration.Listening`.
+- `Assets/AzureDreams/Scripts/Rendering/CameraFacingSprite.cs`: `Billboard(Camera)` cacheado 1× por frame, skip de escrita em `transform.rotation`/`localScale`/`flipX` quando inalterados e normalização de `_monsterDirection` uma única vez em `FaceMonster`.
+- `Assets/AzureDreams/Scripts/Rendering/ActorSpriteDepth.cs` e `ActorGroundShadow.cs`: `s_actorDepthShader` estático, `s_viewerAheadFlat` calculado 1× por frame, fast-path `source.shader == s_actorDepthShader && !_layeredActor`, `HierarchyRecoveryInterval = 10f` e `VisibleFrame` compartilhado com `ActorGroundShadow`.
+- `Assets/AzureDreams/Scripts/TownCatAndBirds.cs`: culling de `Update` fora do frustum quando `!Petting` e `sqrMagnitude` em `NoticeKoh`.
+- `Assets/AzureDreams/Scripts/MobileControlsOverlay.cs`, `TowerGameController.AmbientSound.cs`, `SpatialSound.cs` e `Bowling.cs`: `Mathf.Sqrt(sq)` único + `_releasePointer` reutilizável; leitura única de `fire.transform.position` em `NearestBrazier`; skip de escrita redundante em `spatialBlend`/`panStereo`; remoção de `System.Linq` em `Bowling.cs`.
+
+### Validação / Não testado
+- Compilação C# validada offline via Roslyn (`check_csc.py`: `EXIT: 0`, 551 fontes, 0 erros/avisos).
+- Não testado em Play Mode ou build WebGL.
+2026-12-30 — Auditoria RareGlow, GlowHalo e RecordGlows. Quatro hipóteses no HANDOFF. Apenas documentação, sem perfil GPU ou Play. Graphify indisponível (uv).
+2026-12-30 — Auditoria SapphireIce, VolcanicLava e materiais dos biomas. Cinco propostas no HANDOFF. Apenas documentação, sem Play ou medição GPU. Graphify falhou no uv.
+2026-12-30 — Auditoria de partículas em SpellVfx, FramePacing e ParticleFxLibrary. Cinco propostas no HANDOFF sobre expiração, liberação e trabalho redundante. Sem Play ou perfil. Graphify falhou no uv.
+2026-12-30 — Auditoria de DustMotes, TowerAmbience e TownWind. Cinco hipóteses no HANDOFF com testes de primeira entrada e reativação. Apenas documentação, sem Play ou perfil. Graphify falhou no uv.
+2026-12-30 — CPU de turnos. ActorAI, Movement, ItemEffects e TurnQueries revistos. Cinco propostas no HANDOFF para ocupação, saídas, salas e fuga do Holy Bell. Graphify falhou no uv. Apenas documentação, sem Play ou perfil.
+
+
+### 2026-12-30 — Otimizações da torre (Codex, 24 itens em cinco blocos).
+2026-12-30 — Otimizações da torre (Codex, 24 itens em cinco blocos). Unity recompilou, Console 0 erros e 0 avisos. Em Edit Mode, Validation/TurnFx30/TurnChecks.csx comparou 17.956 células de quatro sementes e 270 consultas de ocupação contra busca linear, incluindo segunda intenção, remoção, reinserção e deslocamento. GlowChecks.csx verificou 70.653 amostras cobertas em quatro proporções e compilou o passe 0 de SapphireIce, VolcanicLava e RareGlow. Sem Play, saves, build ou perfil em aparelho. Graphify indisponível por falha do uv.
+- CPU — ActorAI, Movement, TowerGameController, MinimapBudget e ItemEffects. Índice de salas por dungeon, saídas copiadas antes de filtrar, invalidação por topologia, pré-teste de sobreposição, contadores por destino atualizados na primeira intenção e invalidados pela coleção ao mover/adicionar/remover, busca direta fora do planejamento e buffers do Holy Bell reutilizados.
+- Ambiente — DustMotes, TowerAmbience e TownWind. Primeira emissão após posicionar, malhas de feixes reutilizadas na sala e liberadas na troca, bioma configurado por emissor, cache de incompatibilidade da névoa e menos escritas de vento.
+- Combate — SpellVfx, ParticleFxLibrary e FramePacing. Reciclagem por prazo de simulação dos rastros e da fumaça mesmo fora de vista, limite antecipado, limpeza ao desligar e destruição definitiva no Release.
+- Gelo e lava — CrystalBiome e VolcanicBiome selecionam material e textura uma vez por rota, sem controlador CPU no material animado. VolcanicLava interpola três escalares. SapphireIce usa quadraturas para x^18 e pula a faixa senoidal se o especular é zero. Sem aproximação no Fresnel.
+- Brilho — AzurePostProcessFeature e RareGlow. Triângulo sem textura de cor fonte, scissor conservador em Y apenas com viewport padrão, raio recíproco enviado à GPU e máscaras 4×4 a partir de seis halos. Limiar heurístico. Falta medir custo real da ramificação e das quadraturas no compilador do dispositivo.
+
+Próximo teste em WebGL móvel — comparar RNG e posições em turnos lotados com Holy Bell e paredes abertas, alternar partículas e interiores, esgotar rastros/fumaças fora da câmera, conferir névoa, emendas de lava, gelo e halos nas bordas com zoom e escala variável. Medir GC, CPU e GPU mediana/P95 antes e depois.
+
+2026-12-30 — Auditoria adicional de partículas. Seis propostas no HANDOFF para prazos de rajadas, aquecimento, buffers, criação inativa, lava mobile e rastros. SpellVfx, FramePacing, ParticleFxLibrary, RoostBlume, CombatOutcomes e LavaFeet. Graphify falhou no uv. Apenas documentação, sem Play, build ou perfil.
+
+2026-12-30 — Auditoria de shaders, seis propostas no HANDOFF. AzureURPPostProcess e AzurePostProcessFeature (redução 3×, névoa monocanal, DOF e bloom), TownWater e AzureWater (leituras da piscina e ondas de refração). Teste matemático 1D do bloom em larguras 4–129, sinal (37*i % 101)/101. Graphify falhou no uv. Apenas documentação, sem alterações de runtime, Play ou medição GPU.
+
+## 2026-12-30 — Placa de vídeo: ruído do cenário em textura, piso com uma leitura e pós-processamento (Claude)
+- **Ruído do cenário (`Shaders/AzureNoise.hlsl`, `Rendering/AzureNoiseTable.cs`):** nuvens, grama, terra e o acabamento dos biomas calculavam 4 sorteios por amostra; agora é uma leitura de uma textura de 256x256 criada ao abrir. **Ruído novo de cenário: usar `AzureNoiseTap`.** Cenário da cidade em 4K: 4,9 → 3,9 ms (rua) e 3,2 → 2,3 (casas), imagem praticamente igual. Biomas: os veios e o musgo mudaram de lugar, com o mesmo aspecto.
+- **Piso HD da torre:** a nitidez misturava 4 leituras à mão; as folhas HD são bilineares, então uma leitura dá o mesmo resultado (`_SmoothSheet` no material, ligado onde se define `filterMode`). Bordas e recortes continuam com 4. Somando com o ruído, o piso custa de 5% (andar comum) a 19% (lava) menos; máx. 1/255 de diferença nos andares sem veios.
+- **Pós-processamento:** profundidade lida uma vez por pixel nas reduções 3:1 e 4:1, névoa sozinha em um canal, bloom com uma leitura. Ganho pequeno: quadro da cidade 5,65 → 5,50 ms (a medida anterior desenhava a cidade duas vezes).
+- **Cores-chave do Koh Clássico** lidas no vértice. Impactos de magia liberam a vaga em ~0,9 s, não em 2,2 s (medido com `Simulate`, não em partida).
+- **Correções nos caches de 30/12:** luzes de lava/gelo e fumaça da lava guardavam casas pelo número do andar, que é gerado de novo a cada visita; agora pela planta. `ActorSpriteDepth.Lookup` nunca soltava atores destruídos.
+- **Medido e sem o que ganhar:** pedras da rua, solo suave, luzes, paredes transparentes, bordas do relevo (cada um até ~10% do cenário, e é o visual). O relevo dos tiles é ~30% do piso: só cai mudando o desenho. Interiores já são baratos (~1 ms em 4K; relevo dos móveis 32 a 39% disso; `Rooms.cs`).
+- **Testes de GPU: lotes pequenos com sincronização.** Um teste meu com centenas de cidades em 4K na fila esgotou o D3D12 e derrubou o Editor (nada perdido).
+- `Validation/Gpu42`: `TownAB.cs`, `TowerAB.cs`, `PostPaths.cs`, `Vartown.cs`/`Vartower.cs` (quanto custa cada parte), `Bursts.cs`, `Final.cs` (compila para o navegador). Não visto em partida nem no navegador.
+
+## 2026-12-30 — Rodada 3 de otimizações de CPU e GPU (Antigravity)
+- **IMGUI e pools:** `TowerGameController.CrispText.cs` (guard `EventType.Repaint` antes de `GameLanguage.Localize` em `CrispLabel`/`CrispShadowLabel` + `ColorTagRegex` compilado), `PartyVitalsHud.cs` (bloco visual de HP/nome/barras guardado por `Repaint`), `CornerHud.cs` (`_hudGearIcon` guardado por `Repaint`), `RetailArt.cs` (`DrawFloorHudText` e rodapé de ouro guardados por `Repaint`), `FloorLog.cs` (`_floorLogRowHeights` eliminando duplo `CachedTextHeight` + guard `Repaint` em `DrawTownInteractHint`) e `DamageNumbers.cs` (pool `Stack<DamageNumber>` + cache de `camUp`/`camRight` fora do loop).
+- **Atores, billboards e cena:** `ActorVisualBudget.cs` (`ViewerForwardFlat`/`ViewerRight` calculados 1× por frame), `RetailTownResidentSpriteView.cs` (`ViewerForwardFlat`/`ViewerRight`, `Billboard`, guard `!=` em `rotation`/`localPosition`, `_isWeedyArt` cacheado), `RacetrackResidentSpriteView.cs` (`ViewerForwardFlat`/`ViewerRight`), `MonsterTurnSpriteView.cs` (guard `!=` em `flipX`/`color`/`sprite`/`localPosition`), `KohSpriteView.cs` (`facingNorm` só quando `_pushEffort > 0`, sem `Quaternion.Euler(0,0,0)` e guard `!=` em `localScale`/`rotation`/`localPosition`), `TownTreeBirds.cs` (`sqrMagnitude` + `for` indexado), `TownHumanoidView.cs` e `UBoatPuddleView.cs` (`ActorVisualBudget.IsVisible`), `RetailBrazierFlame.cs` (frustum culling + `ActorVisualBudget.Camera` + guard `!=` em `rotation`), `KohHomeGoodsView.cs` (`ShowFrame` só na troca de frame + guard `!=` em `position` + `ViewerForwardFlat`) e `BeldoSealView.cs` (skip de upload `_mesh.colors` quando `whole == _lastSymbolWhole`).
+- **Malhas e GPU:** `ConfigureStaticMeshRenderer` aplicado em `RetailFloorMesh.cs` (4 renderers + `_retailFilterScratch`), `TownNaturalVegetation.cs`, `TownFlowerStems.cs`, `TownPlanterSoil.cs` (+ `UploadMeshData(true)`), `TownPropDetails.cs` (+ `UploadMeshData(true)`), `SpellShapes.cs` e `CombatFeedback.cs`.
+
+### Validação / Não testado
+- Compilação C# validada offline via Roslyn (`check_csc.py`: `EXIT: 0`, 552 fontes, 0 erros/avisos).
+- Não testado em Play Mode ou build WebGL.
+
+## 2026-12-30 — Magias, fumaça, piscina e madeira com o ruído em textura (Claude)
+- `SpellFire`, `SpellField`, `ParticlePuff`, `Steam`, `ScreenDissolve`, `PoolBasin`, `TownNaturalSurface`, `TowerNaturalFoliage` e o jato da fonte ainda calculavam o ruído por pixel; agora usam `AzureNoiseTap` (seção anterior). Custo de uma camada em tela cheia 4K: fogo, sopro e fissuras ~2,5x menor; ciclone, veneno, madeira e terra ~2 a 3x; fumaça 1,7x; fundo da piscina 2,9 → 1,7 ms; solo das plantas da torre quase igual. Em jogo a economia depende de quanto da tela o efeito cobre.
+- Mesmo aspecto (`Validation/Gpu42/fx.png`, antes à esquerda); em fogo, vapor e veneno muda só o sorteio da forma.
+- **Areal fora da muralha** desenhado depois da cidade (`sortingOrder` 1): até 12% do quadro na vista oeste, nada nas outras.
+- **Teste em Edit Mode com `TownSurfaceCulling`: chamar `Silence(true)`**, porque `OnEnable` não roda e a cidade é desenhada duas vezes.
+- **Medido e sem o que ganhar:** árvores e flores, sombras das copas, portas, plantas da torre, lava e gelo (todos dentro do ruído). Do quadro da cidade (~5 ms), ~1,1 é do pós-processamento, ~0,45 das nuvens, ~0,35 do bloom.
+- `Validation/Gpu42`: `Fx.cs`, `Pool.cs`, `Groups.cs`, `Sand.cs`. Não visto em partida nem no navegador.
+
+## 2026-12-30 — CPU, iluminação e água (Codex)
+
+2026-12-30 — CPU e água (Codex). Índice de criaturas por ator, descarte de marcadores fora da janela antes de testar visibilidade, atualização das luzes por criação de fontes e troca de cena, sons de água em ordem de distância e reutilização da ondulação do rio. Unity compilou, 0 erros, avisos anteriores de RenderTexture. Validation/TurnFx30/{TurnChecks,Cpu31}.csx passaram 18.226 + 4.033 verificações e passe 0 de TownWater. Próximo passo em WebGL móvel: conferir tochas, teatro, magia, troca de andar, margens e piscina, medir CPU/GC e P95. Sem Play ou build. Decisões anteriores de descarte em shaders e partículas mantidas.
+
+ActorAI/TurnQueries e oito buscas por identidade em EnemyTheft, Experience, ItemEffects, SelfiUBoatChase, StoryActors e Traps. CreatureRoster invalida o índice em alterações estruturais ou troca de ator, conserva o primeiro duplicado e usa busca direta para null ou até quatro entradas (limiar heurístico). MiniMap usa o mesmo teste inclusivo da projeção, sem limitar descoberta. AmbientSound preserva desempate Z/X e liberação de fontes. LightPools usa revisão de TowerBrazierFire, invalidação em Theater/TheaterStage e limpeza de objetos gerados, registro direto de SpellVfx já existente e recuperação periódica de 1200 quadros. Novos criadores de luz devem registrar ou invalidar o cache. Não envia arrays com contagem zero. TownWater/AzureWater reutilizam o vetor do rio e preservam o tempo separado da fonte. Graphify falhou no uv. Sem ganho de FPS medido.
+
+## 2026-12-30 — Revisão GPU URP (Codex)
+Cinco candidatos no HANDOFF, sem mudança de runtime. Unity up_to_date. Console com 588 erros na consulta, último em ResetConstructionView 1418 via ClearGenerated em eval.cs Edit Mode. Graphify indisponível (uv). Sem Play, build ou perfil.
+
+## 2026-12-30 — GPU URP aplicada (Codex)
+- [needs test] 2026-12-30 — Cinco melhorias URP aplicadas em AzurePostProcessFeature.cs e AzureURPPostProcess.shader. Retro sem efeitos na mesma grade Point reutiliza pixels. Bloom mistura no destino com suporte a Blend e viewport completo, mantendo passe antigo como fallback. Névoa isolada R16F quando suportado. WriteAll nos blits integrais sem mistura. Gather compartilha RGBA com FXAA. Unity confirmou compilação, 12 passes sem erro, teste branco/preto ARGBHalf 31x17 retornou 0,699707 em ambos os passes de bloom. Próximo teste em WebGL móvel com HDR, gradientes, CRT, pilha de câmeras, halos e P95. Sem Play ou build. Erros antigos de Destroy em Edit Mode continuam separados.
+
+Graphify falhou no uv. Sem medição de FPS.
+
+## 2026-12-30 — Inventário GPU
+Documentation/GPUCoverage30.csv cobre 771 fontes por triagem de padrões, análise manual dos candidatos no HANDOFF. Graphify falhou no uv, Unity up_to_date, erros anteriores de Destroy em Edit Mode. Sem execução de partida, build, perfil ou mudança no runtime.
+
+## 2026-12-30 — CPU: todos os scripts revisados; remontagem da cidade, água e nascimento de monstros (Claude)
+- `Validation/Cpu43/scan` (Roslyn) lê os 578 scripts do jogo e do Core, segue as chamadas a partir de quadro, HUD, turno e corrotinas e lista o que aloca ou é caro (`ledger.txt` tem uma linha por arquivo). As listas de apontamentos (4.162) foram percorridas; só os trechos suspeitos foram abertos e medidos.
+- **Remontar a cidade ao sair de um prédio:** ~50 → ~30 ms (Clássico 30 → 26), no Editor deste PC, atrás do fade; não muda o FPS andando. Jardim e vegetação combinada ficam guardados entre montagens (`TowerGameController.KeptTownMeshes.cs`; a chave leva tudo de que a malha depende; soltos na torre). **Malha gerada nova que saia igual a cada montagem: usar `KeptTownMesh`/`KeepTownMesh`, nunca pôr em `_constructionGeometry`.**
+- Janela da Cherrl e poço pulam as superfícies que não chegam ao lugar (`TownMeshScratch.Reaches`); a janela edita a cópia existente em vez de copiar a malha inteira.
+- **Água da cidade:** qualquer objeto que entrava ou saía da cena relia os triângulos do rio (duas varreduras, ~1,2 ms e ~3.000 alocações); agora só quando a água muda (0,2 a 0,3 ms).
+- **Monstro nascendo:** a escolha da casa criava dois objetos por casa das salas (até 3.900 alocações num andar grande; agora 14). Lambda que captura variável do laço aloca a cada volta, mesmo sem ser usada: usar `ThrownEggOn`/`ThrownEggBlocking`.
+- `StreamedTextures.Async` lê o PlayerPrefs uma vez por execução; flags de história usam uma instância só; o ícone próprio da Varinha do Arquimago (não existe) não é mais procurado a cada desenho.
+- **Medido e sem o que ganhar:** etapas por quadro (~5 µs na torre), componentes, HUD (0,17 ms por evento), turnos (mediana 0,24 ms com 24 monstros), efeitos de golpe e magia (< 0,1 ms). Achado sem efeito no desempenho: `Town/RoostPortrait` não existe (o Roost usa outro retrato nas falas).
+- `Validation/Cpu43`: `Hash.cs` (cidade idêntica em 3 estados de obras x 2 estilos, sem os cinco prédios de lote móvel, em jogo novo e remontando 6 vezes no mesmo jogo, inclusive malhas só na placa), `Rebuild.cs`, `Water.cs` (9), `Pick.cs`. Não visto em partida nem no navegador.
+
+### GPU — cobertura de Assets (Codex, 2026-12-30)
+- [needs test] Sete melhorias de Documentation/GPUCoverage30.csv implementadas. MonsterPalettes blit regional, TowerObstacleArtView malhas por correção exata e materiais por variante, TitleEffects atlas GPU com fallback, TownOctopusStallView/TownSouvenirStallView uma submalha por barraca com Stall.shader selecionando textura por UV.z (preserva DXT5/RGBA e mipmaps sem atlas extra), ReturnMagic/WaterCrystal índices estáveis, PoolAttireView/TownPotView/ArcadeOriginalSpriteView recursos compartilhados e PartyVitalsHud LostPortrait.shader para fontes sem leitura CPU. FloorMesh libera caches. Unity compilou. Validation/GpuAssets30 passou no Editor parado (recortes R8/RGBA, 128 pixels cinza, dez flares, 9 estados de hastes, barracas 28/46 triângulos, compartilhamento de malhas, roupa e água com OnDestroy explícito em Edit Mode). Console mantém erros anteriores de Destroy em Edit Mode. Graphify falhou no uv. Próximo passo em WebGL móvel: comparar Classic/HD, recarga, Nyuel, gelo, piscina, vasos, arcade, retratos e barracas, medir lotes, memória e P95. Sem Play, saves, build ou medição de FPS.
+
+
+### Auditoria de shaders (Codex, 2026-12-30)
+Cobertura em Documentation/ShaderCoverage30.csv. Triagem estática das 113 fontes locais de Assets e Packages, com inspeção manual seletiva. As últimas seis colunas indicam linhas com padrões, sem custo medido. 33 sem citação histórica na triagem anterior, 9 fora dela (Stall, LostPortrait e 7 SimpleLit de Samples~ iguais salvo nome). 85 shaders/gráficos de Assets, 120/120 passes ativos compilados com material padrão em Edit Mode, 21 includes rastreados até consumidores, inclusive SDFFunctions via GUID. Sem compilação exaustiva de variantes, build ou perfil móvel.
+- [open] Primeiro investigar os avisos de possível uso sem inicialização em RetailTowerTile.shader:49 e AzureSharpSample.hlsl:38, registrados para GLES3x e D3D12. Testar saídas únicas com resultado inicializado nos dois helpers isoladamente, comparar três biomas, faces verticais, recortes, zoom e alpha. Não há defeito visual confirmado.
+- [open] WaterCrystal.shader:49–60 (também Oleem). Minimizar distância ao quadrado dos cinco segmentos e aplicar uma raiz no fim, reutilizar quadrado no halo. Antecipar fwidth antes da saída radial. Comparar os 31 passos e bordas.
+- [open] ActorSpriteDepth.shader:286–295. Na rota clássica sem chave, antecipar rejeição por alpha após normalizar opacidade e antes de traje/rosto, mantendo multiplicação pela tinta. Preservar exceção das asas HD.
+- [open] Stall.shader:49–73. Medir no GLES se o compilador executa as seis amostras em ramos distintos. Se caro, separar variante local da barraca de três texturas. Testar mipmaps, nitidez e custo de variantes.
+- [open] FlameFireHD.shader:76–79. Evitar as duas Ember por Plume quando _FlameMotion.w é exatamente 1. Preservar transições. AuraBikeDust.shader:23–26 pode usar máscara pequena pré-calculada se atan2/sin/cos pesarem mais que uma leitura. Medir primeiro.
+Sem mudança de runtime. TMP sem referência direta por GUID encontrada em materiais, cenas, assets e prefabs externos à pasta TMP de Assets, sem excluir uso indireto. Graphify indisponível por falha uv. Console com erros anteriores de Destroy em Edit Mode.
+
+### Shaders implementados (Codex, 2026-12-30)
+- [needs test] 2026-12-30 — RetailTowerTile e AzureSharpSample com saída única, WaterCrystal/Oleem com distâncias quadráticas e derivadas antecipadas, ActorSpriteDepth com descarte antecipado na rota clássica, Stall com variante STALL_THREE em TownSouvenirStallView, FlameFireHD pula Ember ao dormir, AuraBikeDust nos dois pipelines com identidades polinomiais. Editor alvo WebGL recompilou, 120 passes, duas variantes das barracas e reimport do piso sem mensagens de shader. Comparação matemática em precisão dupla nas 31 etapas do cristal e grade de poeira 512² com erro máximo inferior a 4e-15. Próximo teste em WebGL móvel: conferir recortes/zoom nos três biomas, fades, mipmaps e efeitos, medir GPU/P95. CSV anterior aos ajustes.
+Graphify uv falhou. Console com erros antigos Destroy em Edit Mode. Sem Play/build ou medição em GLES.
+
+## 2026-12-30 — Cobertura incremental de desempenho (Codex)
+Documentation/PerformanceLedger.csv e check_performance_ledger.py consolidam 812 caminhos por escopo. Verificação limpa e simulação em memória de novo, removido e alterado passou. PerformanceReview30.md e probe_web30.cjs documentam dez arquivos web, cinco propostas e duas reproduções Node. Partículas com Claude. Graphify falhou no uv. Unity sem falha de compilação, Console com Destroy anterior em Edit Mode. Sem alterações no jogo, Play, build ou perfil móvel.
+
+## 2026-12-30 — Partículas revisadas; explosão da armadilha de bomba (Claude)
+- **Armadilha de bomba (Redesigned):** a explosão cobre 33 casas, mas o limite de efeitos (28; 12 no celular) apagava no mesmo quadro os primeiros, justamente o centro e parte de um braço. Agora ela corre do centro para fora, no ritmo das outras armadilhas do remake (0,7x do original; ~0,4 s até as pontas), e tem espaço próprio no limite (`ReserveBlastFx`). O dano continua imediato. A criação dos efeitos (11,5 ms num quadro só na primeira vez, Editor) fica espalhada, até 4 casas por passo; o ganho em jogo não foi medido.
+- **Com Partículas desligada (padrão no celular) a explosão não aparecia;** agora usa as bolas de fogo do Clássico. `SpawnFx` não desenha nada com a opção desligada: efeito que informa algo ao jogador precisa de uma alternativa.
+- Um efeito não é mais apagado no quadro em que nasceu, exceto poeira, que cede lugar aos demais (`SpawnPooledFx`).
+- **Piras:** as fagulhas simulavam, ao voltar à tela, todo o tempo em que ficaram fora (0,8 ms por pira depois de 30 s, 3 ms depois de 2 min, medido com `Simulate`). Agora só pausam.
+- Nada mais a ganhar no que foi lido; `Validation/Part44/ledger.txt` diz, por arquivo, se foi lido inteiro ou só a parte dos efeitos. `Validation/Part44/Blast.cs` (25). Não visto em partida nem no navegador.
+
+## 2026-12-30 — Web30 aplicado (Codex)
+AzureHdBrotli libera callbacks e saída. AzureGallery evita cópia para memória comum. MobileDevice limita a 30 s as tentativas após recusa por gesto. ServiceWorker entrega antes da gravação, com waitUntil e URLs constantes. index.html e mobile-startup.js antecipam loader e encerram contagem em sucesso ou erro. Node Documentation/probe_web30.cjs passou incluindo offline, quota, cancelamento e memória compartilhada. PerformanceLedger atualizado em seis linhas, 812 iguais. Unity sem falha de compilação C#, erros anteriores Destroy em Edit Mode. Graphify indisponível por uv. Sem Play, build ou medição em aparelho.
+
+## 2026-12-30 — Resources (Codex)
+Documentation/ResourceReview30.csv, PerformanceReview30.md e check_performance_ledger.py registram 402 JSONs sem duplicatas, 35 geometrias e 8 catálogos simulados. Limites redundantes em TownInteriorScene.OnEnable. Graphify falhou no uv. Sem alteração de runtime, Play, build ou perfil móvel.
+
+## 2026-12-30 — Resources30 implementado (Codex)
+WebDeferredPlayerBuild usa Geometry~ dentro da pasta única de staging com restauração em finally, mesmos GUIDs e TextAsset .bytes temporário. TownInteriorScene.ReadGeometry lê AZG1 ou JSON nas sete chamadas. AZG1 usa três inteiros no cabeçalho (magic, vértices, superfícies), UVs em igual quantidade e índices de 32 bits acima de 65536 vértices. SetTriangles sem recalcular a cada superfície. WebDeferredResourcePacks compacta os catálogos apenas nas cópias dos bundles. Fontes JSON intactas. A descoberta no Editor confirmou 8 catálogos e zero geometrias nos pacotes adiados.
+Validation/ResourceProbe30/Geometry.csx no Editor comparou 35 cópias, GUID, geometria reserializada, limites e restauração. Geometria bruta 9996909 para 3432318 bytes. CompactCatalog + comparação Python das 28946 entradas preservou todos os campos exceto source e provenance de documentação, 3560451 para 3229147 bytes. Unity scriptCompilationFailed=false após corrigir encoding, Console retém CS1529 da tentativa anterior. Graphify indisponível no uv. Sem Play, build integral ou perfil de aparelho. Aplicável ao fluxo WebGL com pacotes adiados. Outras plataformas preservam JSON.
+
+## 2026-12-30 — Community e diagnóstico da cidade (Codex)
+Documentation/CommunityReview30.csv registra 321 PNGs referenciados, manifesto e três arquivos town_vram_variant_0*. O JSON de metadados também consta em ResourceReview30. Verificador incremental atualizado. Graphify falhou no uv. Sem alterações no jogo, build ou medição em aparelho.
+
+Ver quatro oportunidades em Documentation/PerformanceReview30.md.
+
+## 2026-12-30 — Shaders que faltavam analisar: nada a mudar (Claude)
+- Lidos os que ninguém tinha analisado (`TownInteriorUnlit`, `KohColorKey`, `ArcadeCreature`, `TitleLens`, `AzureURP`, `Stall`, `LostPortrait`) e relidos os Psx*, fractal, flores, paletas, sombra dos atores, água e fundo da torre. Nenhum código mudou.
+- **Medido e descartado:** sair antes das 110 repetições do fractal quando o ponto estabiliza pouparia 4% (`Validation/Part44/julia.py`); os 87 shaders do Quick de 30/12 somam 840 KB, então tirar os SubShaders Built-in ou o `MonsterVariantRecolor` (sem uso) não compensa.
+- `PSX Indexed CLUT` tem duas passadas, mas não é desenhado no jogo: os 23 quads dos prefabs de monstros são desligados em `SpawnActor`. As texturas deles prendem 1,5 MB.
+- Não vão para o build: TextMesh Pro, exemplos do Input System (`Samples~`), `PsxVertexSnapAffine`.
+
+## 2026-12-30 — Community30 (Codex)
+Community30 implementado. WebDeferredResourcePacks exclui três diagnósticos town_vram_variant_0 do pacote (1.577.671 bytes brutos). Tools/dedupe_webgl_media.cjs compacta só a saída. Em Validation/Community30, 647.978 → 31.350 bytes, 328 ações equivalentes, 234 PNGs distintos após aliases. MonsterTurnSpriteView compartilha índice, tarefas e atlas, protege usuários por referência e descarta ociosos por ordem de último uso acima de 24 MiB estimados em RGBA sem mips. Unity compilou, Console conserva CS1529 antigos. Editor parado confirmou três Unused, índice de 44 espécies e download único de monster_01_idle.png com dois consumidores, liberação do primeiro durante a carga e descarte sob pressão após liberar o segundo. Graphify falhou no uv. Sem Play ou build. Próximo teste no WebGL móvel com cache frio, troca de andar e estilo, falha de rede, cidade e medição de memória.
+
+## 2026-12-30 — Fundo da torre: a parede gira, no lugar do fractal (Claude, escolha do dono)
+- **Redesigned:** o cilindro do original (mesmo raio, altura e escurecimento) com as 26 imagens HD de 512 (`Reimagined/Tower/Retail/backdrop_NN`), uma por conjunto de andar como no disco. Gira a cada quadro na velocidade original (5,3 graus/s; 10,5 na arena do Beldo). Na segunda torre a parede desce em vez de girar, como no original. A boca da torre embaixo fica preta. Clássico não muda.
+- As imagens não fecham nas bordas: repetição **espelhada** e mipmaps na importação. Imagem nova: manter esses ajustes no `.meta`. A malha nunca é refeita (`BuildReimaginedBackdropMesh`); a descida da segunda torre é `mainTextureOffset`.
+- **Medido (RTX 3060, 4K, atrás do piso):** ~17 -> ~3 ms de placa por segundo a 60 fps (~0,25 ms por quadro) e ~16 -> 0,2 MB. No celular o tempo é igual; só a memória cai. O pacote `tower` cresce até ~4,5 MB.
+- Fractal (`FractalBake.shader`, `FractalBackdropFlow.hlsl`) em `../Old Files/Tower fractal backdrop 2026-12-30`; código anterior em `~/edits/orig/Backdrop45`. As notas antigas sobre fractal não valem mais.
+- `Validation/Backdrop45/Check.cs` (74); os vídeos da mesma pasta comparam as opções. Não visto em partida nem no navegador.
+
+## 2026-12-30 — Andar perto de monstros na torre sem parar a cada casa (Claude, pedido do dono)
+- **Antes:** depois do passo do Koh, os monstros andavam numa fase própria e ele esperava (309 ms por casa, parado 37% do tempo; Picket 407). **Agora 148 ms, sem paradas**; sem monstros por perto continua 128 (Editor, `Validation/PartyWalking/Pace.cs`).
+- **Todos andam no mesmo passo** (`TowerGameController.WalkTogether.cs`). A ordem das decisões não mudou (Koh, familiares, monstros): os monstros decidem assim que o passo do Koh é confirmado, já com a casa de chegada (`PlanMonstersWithKohsStep`), e são desenhados andando com ele. Ação à distância só aparece e soa depois que ele chega.
+- **Som ou efeito novo tocado na hora em que um monstro decide agir:** usar `PlayRetailSound`, `SpawnFx` ou `QueueMonsterSpriteAction`, que esperam a chegada (`_deferredShows`); outra função precisa do mesmo teste de `_planningEarly`.
+- Decidem só na chegada, como antes: monstro acordado colado no grupo, chefes, Beldo, duelo do Ghosh, U-Boat da Selfi, aliado de ovo em campo, gelo safira e armadilha sob o Koh ou familiar. Nesses turnos, se os monstros só andam, o sprite pode ficar uma casa atrás: para saber onde um monstro está ou o que pisou, usar `Cell`/`CreatureEntered`, nunca a posição do objeto.
+- Perto de monstros o passo dura 0,8 do turno (`NearStepFactor`), sem alongar em degraus, e emenda no próximo. Segurando a direção, o Koh faz uma pausa de 0,25 s quando um monstro ainda não visto aparece a até 5 casas (uma vez por monstro no andar) ou quando leva um golpe (no máximo a cada 2 s).
+- Os 148 ms valem quando os monstros só andam. Golpe e tentativa de roubo do Picket (0,45 s) continuam segurando o Koh: numa perseguição com golpes, ~170 ms por casa.
+- `Validation/Pace46/Check.cs` (armadilha real; monstro na casa certa quando o Koh chega, 948 de 948), `Ranged.cs` (magias à distância em andar gerado); 400 turnos com semente idênticos aos de antes (`TurnCost/Trace.cs`). Não visto em partida nem no navegador. Pesquisa em `Documentation/TowerPace.md`.
+- **Covil de monstros corrigido:** não disparava ao pisar no gatilho desde os turnos em fases (05/12; reproduzido em `Validation/Den46/Check.cs`). Código que roda na última fase do turno e precisa saber de onde o Koh veio: usar `_towerTurnPlayerFrom`, não `_playerFrom`.
+- Sem o "um passo atrás" (monstros segurando o turno de novo), medido: 261 ms por casa e 38% parado; Picket 358 e 55% (`Validation/Pace46/PaceNoTrail.cs`).
+
+## Auditoria WebGL 2026-12-30 (Codex)
+Editor sem perfil ativo, OptimizeSpeed/Minimal/Gzip, Web.asset com OptimizeSize/High, WebOptimizer força Brotli uma vez. WebDeferredPlayerBuild fixa Gzip, Quick BuildTimes e Release RuntimeSpeed. Avaliar unificar configurações e registrar valores efetivos nas chaves, DetailedBuildReport opcional e Brotli HD 5 em Release cotidiana mantendo 11 opcional. Comparar duração, bytes e P95 móvel. Graphify falhou no uv. Sem build ou alteração de configuração.
+## 2026-12-30 Dragon HD (Codex)
+Dragon HD em Dragon.json e Tools/even_monster_hd_frames.py. Magia usa poses de pescoço inclinado, mandíbula aberta e fechamento em 8/21/7 ticks. Preserva 36 ticks, espelho e ataque. Editor HdFrameAt validou 24 amostras nas oito direções. Validation/dragonposes.png registra poses disponíveis. Clássico intacto. Graphify falhou no uv. Sem Play.
+## 2026-12-30 Gelo safira (Codex)
+Gelo safira. CrystalBiome, Movement e SpeciesAbilities mantêm o turno ocupado até terminar o deslizamento. PlaceActorAt e efeitos da chegada só no fim. CancelTurn limpa a continuação. Editor compilou e 672 posições em oito direções a 30/60/120 Hz sem retrocesso ou salto. Graphify falhou no uv. Sem Play ou saves.
+- Conferido (Claude): `Validation/Pace46/Ice.cs`, 372 deslizes entre 4 monstros acordados, nenhum na casa final nem se mexendo durante o deslize. Retirada de novo a poeira na parada do deslize (proibida pelo dono).
+## 2026-12-30 Lascas de gelo (Codex)
+SpeciesAbilities e CombatFeedback: lascas baixas com duas faces no gelo safira HD, sem magia nem flash. Editor isolado 672 posições e 28 triângulos em duas emissões. Compilou, erros antigos turn cost. Sem Play. Graphify falhou no uv.
+## 2026-12-30 Breath do dragão (Codex)
+Dragon HD: Movement mantém a pose até SpellPresentation soltar o Breath e fechar a boca após o voo de ida. MonsterTurnSpriteView.Reimagined usa pivôs e espelho de Dragon.json, pontos estimados em Validation/dragonposes.png. SpellShapes, SpellFire, SpellFields removem elevação extra no jato do dragão. Editor compilou e conferiu as oito origens com retângulos reais em sprites de teste. Console com erros anteriores turn cost. Graphify falhou uv. Sem Play.
+## 2026-12-30 Koh HD (Codex)
+KohLocomotion.png HD diagonais -4% e laterais -9%. KohActionsHD/swimsuit.png com tons da referência ImageGen na faixa, altura de cabelo estabilizada, solas até y158, KohSpriteView dispensa compensação Classic no HD. Validation/KohDeck30/Bake.cs e originais. Variante adicional de ajuste X bloqueada por arquivo ocupado e não instalada. Unity importou as duas folhas, 85 quadros com amplitude vertical 7-8 pixels, compilação OK, Console NPC mesh must be readable. Sem Play. Graphify uv falhou.
+## 2026-12-30 Alças piscina (Codex)
+swimsuit.png: mochila central de costas, duas alças e costas sem camisa, referência gerada back.png e montagem Validation/KohDeck30/Straps.ps1. Inspeção dos 85 torsos. Console NPC mesh antigo, Play ativo impediu reimport isolado. Graphify uv falhou.
+## 2026-12-30 Nico piscina (Codex)
+Nico piscina HD pool_niko.bytes, JSON, Pack e manifesto reinstalados. ImageGen com Nico_variant6_frame0 e folha anterior, quatro vistas aplicadas aos 16 quadros, clipes intactos. Validation/NicoPool30/final.png. Graphify uv falhou. Unity em Play, sem falha de compilação, erros de leitura de malha NPC no Console. Sem teste em partida.
+## 2026-12-30 Vovó piscina (Codex)
+Vovó piscina HD pool_baba bytes/Pack/json. Aceno nos quadros 15–23 usa pose inteira até abaixo do queixo, 0/2/4 px. Validation/Baba30/final.png conferida, 24 recortes, clipes e pivôs preservados. Unity refresh sem falha de compilação, Console ainda registra NPC mesh must be readable. Sem Play. Graphify falhou uv.
+
+## 2026-12-30 — Folhas do Koh sem espaço vazio, elevador numa cópia só e registro do que já foi otimizado (Claude)
+- **Folhas HD do Koh e do salto do Pulunpa:** mais de 80% de cada uma era vazio. `python Tools/pack_sheets.py --install` junta os desenhos: 33 → 10 MB na placa (no celular, 4x isso). Quadros idênticos (`Validation/Assets48/Frames.cs`, 644). O JSON continua em células; `<folha>_Pack.txt` diz onde cada quadro ficou.
+- **Depois de instalar arte do Koh, rodar de novo com `--install`.** Folha gravada em grade continua funcionando, só pesa mais. Ferramenta que LÊ a folha instalada precisa antes de `--unpack`. `bath` e a moto ficam em grade.
+- **Pivô ou célula de um quadro do corpo do Koh:** usar `Rendering.SpriteCells.Pivot/Texels/Of`, nunca `sprite.pivot`/`rect`/`bounds`.
+- **Elevador:** a mesma arte existia embutida e em `StreamingAssets/torre`, baixada por cima. Ficou só `Tower/elevatorSheet`, recortada (1208x720): 6,3 → 0,9 MB. Salamandra igual: 6,3 → 1,3. **Textura com lado que não é múltiplo de 4 não é comprimida pela Unity, sem aviso.** Nas duas a compressão pedida em 29/12 só passou a valer agora, com perda pequena (elevador ~32 dB, salamandra ~40).
+- Folhas clássicas de armas do Koh (6,3 MB) só são carregadas no Redesigned se faltar o desenho HD.
+- **Corrigido ("NPC mesh must be readable"):** os 8 modelos usados por `TownHumanoidView` precisam de Read/Write ligado (`isReadable`); foi desligado em 29/12. Não desligar.
+- Som, efeito e ação de monstro não criam mais um objeto a cada chamada (`Defer*`, `WalkTogether.cs`; regressão do passo contínuo de hoje).
+- **O que já foi otimizado:** código em `python Documentation/check_performance_ledger.py`; texturas, blobs HD e sons em `python Documentation/asset_ledger.py` (`AssetLedger.csv`: otimizado, conferido, pendente, externo; `--update` mede de novo o que mudou). Rodar antes de procurar otimizações. Maior pendência: folhas clássicas de monstros (`RetailActions`, ~1,5 MB vazios cada).
+- Originais em `../Old Files/Sheets with empty cells 2026-12-30`. Não visto em partida nem no navegador.
+## 2026-12-30 Koh piscina (Codex)
+Koh traje piscina HD no deck. KohActionsHD/swimsuit.png e Pack novos, ImageGen sobre referência koh-swimsuit.bytes do Classic e rig articulado por direção com passadas aproximadas. Validation/KohSuitNew30/Rig.cs, test.py, sample.png. 85 quadros roundtrip OK, apoio y157, Unity import 1776x592 sem falha de compilação, Console PartyWalk isolated test rig inativo. Sem Play, swimming separado intacto. Graphify uv falhou.
+## 2026-12-30 Koh piscina revisão (Codex)
+KohActionsHD/swimsuit.png e swimsuit_Pack.txt instalados. Olhos pequenos e cabelo da cidade, corpo e passos do clássico ampliados, mochila redonda, três braços retocados. Validation/KohSuitFinal30/Rig.cs, sample.png e test.py. 85 silhuetas conectadas, apoio Y157 na caminhada, roundtrip sem perda visível. Editor importou 1632x716, compilação OK, Console mantém erros anteriores do PartyWalk inativo. Corpo mais suave que cabelo. Sem Play ou build.
+## 2026-12-30 Koh piscina nitidez (Codex)
+KohActionsHD/swimsuit.png e swimsuit_Pack.txt substituídos em disco. Corpo redesenhado com articulações e pés da referência HD, cabeça da cidade, mochila arredondada verde com duas alças simétricas. Poses adaptadas. Validation/KohSuitInk30/Rig.cs, idle.png, sample.png e test.py. 85 silhuetas conectadas, apoio Y157, compactação reversível 2000x572, hashes conferidos. Unity em Play ainda com 1632x716, sem falha de compilação, Console com PartyWalk inativo prévio. Sem controlar partida ou build.
+
+## 2026-12-30 — Muro da cidade cortado por obras e rosto do Koh andando e na moto (Claude)
+- **Muro leste:** a biblioteca e qualquer prédio no lote à direita do bar terminam em x 119, exatamente a face interna do muro, e o recorte do lote a apagava: aparecia só o verso da face de fora, "fora do lugar", com um buraco no chão. `CutBuiltLots` (`Construction.cs`) para antes dela (`EastWallFace`). O gatilho foi a compressão da malha ligada em 29/12: ela levou a face de 119 para 118,999992. **`Monsbaiya.obj` fica com `meshCompression: 0`:** o código usa as coordenadas exatas dele. Hospital e pista trazem o próprio pedaço de muro; conferidos os 29 encaixes possíveis (`Validation/KohHeads30/lots.py`).
+- **Koh andando (Redesigned):** cada passo tinha outro desenho de rosto, em outra posição em relação ao cabelo. Agora todos os passos usam a cabeça da pose parada da mesma direção; corpo e pernas iguais. **Na moto, nas 5 direções:** a cabeça era um recorte com o queixo faltando; usa a mesma cabeça inteira (`build2.py`). **Correndo de lado:** a cabeça subia fora do ritmo da gola e cortava ou esticava o queixo; agora fica sempre à mesma distância dela. De frente na moto, rosto no centro do corpo (`build3.py`).
+- Refazer depois de mudar a caminhada: `python Validation/KohHeads30/build.py --install` (precisa de scipy), `build2.py`, `build3.py` e `build4.py --install`, nessa ordem (4 = moto de lado: a cabeça leva junto a gola em que o queixo se apoia), e `python Tools/pack_sheets.py KohLocomotion rider --install`. Folhas anteriores em `~/edits/orig/KohHeads30`. Não visto em partida.
+## 2026-12-30 Koh piscina ImageGen (Codex)
+Validation/KohPoolPoses30/preview.html e Layout.cs. ImageGen com cinco poses aprovadas e silhuetas clássicas, alternativas diagonais, recorte e alinhamento, inversão abaixo do queixo no segundo passo frontal. Reimagined/Tower/KohActionsHD/swimsuit.png + swimsuit_Pack.txt instalados. test.py 85 quadros roundtrip e pés OK. Unity 1728x556 sem falha de compilação, erros anteriores PartyWalk isolado. Sem Play. Graphify falhou uv.
+## 2026-12-30 Koh piscina eixo vertical
+Validation/KohPoolPoses30/Layout.cs e preview.html, swimsuit.png e swimsuit_Pack.txt. Registro do eixo da cabeça na corrida frente 4,41→1,42 px, costas 8,94→1,35 px. Caminhada realinhada, outras 3 direções idênticas. 85 quadros passaram test.py. Unity 1744x556 sem falha de compilação, Console PartyWalk anterior. Sem Play. Graphify falhou uv.
+- **Sem som de passos na cidade nem dentro dos prédios (pedido do dono; não recriar).** Continuam: passos na torre, água, braçadas da piscina e cascos da corrida (`Footsteps.cs`).
+- **Retratos `Cherrl_variant5_frame0/1`:** os arquivos HD não tinham mipmaps, embora o índice dissesse que sim, e eram recusados (aviso "expected 1398128 bytes"). Reduções acrescentadas. `python Validation/KohHeads30/blobs.py` confere todos os arquivos de `hd_streamed.txt`; rodar depois de instalar arte à mão.
+
+## 2026-12-30 — Tia redesenhada com peças de outras folhas; tia e vovó da piscina sem sombra pintada (Claude, pedido do dono)
+- **Tia (`obasan`, Redesigned):** braços soltos ao lado do corpo, sapatos retos no chão e sem as laterais escuras. Montada sem arte nova: cabeça e saia dela, braços e pernas da Ran, corpo de lado da Okami, nas cores dela. Parada, só respira (`idleBreathing`), sem mexer os pés.
+- **Tia e vovó da piscina (`pool_obasan`, `pool_baba`):** mesmo desenho, com a pele e a roupa clareadas; a vovó também deixou de receber sombra de nuvem e volume (`IgnoreCloudShadow`).
+- Refazer: `python Validation/Aunt30/build.py`, `pool.py`, `install.py` (scipy) e `python Tools/pack_resident_atlases.py obasan pool_obasan pool_baba --install`. Instaladores antigos dessas folhas desfazem isto. Anteriores em `~/edits/orig/Aunt30`. Não visto em partida.
+- **Chero (`serohiki`, Redesigned):** cada quadro tinha tamanho e posição próprios, e ele flutuava (até 20 px da folha, de costas). Agora todos têm o mesmo tamanho, o chapéu no mesmo eixo e os pés no chão; parado, só respira. Só o JSON mudou: `python Validation/Chero30/fix.py --install` (scipy). Não visto em partida.
+
+## 2026-12-30 — Cliques e molduras do HUD (Claude, pedidos do dono)
+- **Botão direito no ícone de IA** abre os comandos daquele familiar. `GUI.Button` responde a qualquer botão do mouse: quem trata o direito precisa fazê-lo antes do botão. Nos botões na tela vale igual (`_rightMouseFrame`).
+- Ícone de IA e engrenagem só com o aro redondo (`RoundIconButton`); minimapa sem moldura.
+- **X do status vazava para o minimapa:** a Unity entrega os cliques do GUI antes do `Update`. Código do `Update` que lê o mouse direto deve ignorar o clique que um botão já usou (`_guiMouseUsedFrame[0] == Time.frameCount`).
+- Aviso do menu Chão vazio com altura medida pelo texto. `PlayerScenes` (build web) compila com qualquer plataforma ativa.
+- `Validation/FamiliarCollarButtons`: `Right.cs`, `Close.cs`. Não visto em partida.
+
+## 2026-12-30 — Folhas clássicas dos monstros sem espaço vazio (Claude)
+- As 70 folhas indexadas (`Monsters/RetailActions`, `Monsters/Community`, `Town/Racetrack/NyuelIndexed`) foram juntadas por `python Tools/pack_sheets.py --install`: 112 → 25 MB se todas fossem carregadas (~1,3 MB por espécie, também no Redesigned, onde ficam de reserva). Quadros idênticos (`Validation/Sheets50/Classic.cs`, 9.100).
+- **Ferramentas que LEEM essas folhas** (`install_*_hd.py`, `check_*_hd.py`, `build_monster_hd_variants.py`...) esperam a grade: antes `python Tools/pack_sheets.py monster_XX --unpack`, depois `--install`. Folha gravada em grade continua funcionando no jogo.
+- Formato da folha (célula, colunas): `MonsterTurnSpriteView.Sheet.cs`; nunca deduzir de `atlas.width/height`.
+- O pivô medido no chão era guardado pela textura num campo estático e prendia a folha na memória; agora é pelo nome.
+- Kewne no Redesigned não carrega mais a folha clássica de ações (3,7 MB). Não visto em partida nem no navegador.
+## 2026-12-30 Tia e Aura Bike (Codex)
+Tia HD obasan e pool_obasan com frente e perfil anime ImageGen, cabeça menor centrada no pescoço, costas reduzidas, 36 quadros reempacotados e decodificados, frameOpaqueTopPixels atualizado. Validation/AuntFace30 contém Layout.cs, pack.py, amostra e backups. Não reinstalar Aunt30 por cima. TowerGameController.AuraBike.cs usa Sfx/Town/BikeBump.wav com volume 0.12 a 0.95 e pitch 0.74 a 1 pela velocidade absoluta. Testes de curva e importação no Editor passaram, compilationFailed false, Console contém erros anteriores de PlayerScenes. Sem Play ou build.
+## 2026-12-30 Orbes (Codex)
+FamiliarSpellLearning, ItemCommands, Inventory e SpellPresentation permitem o Orbe Dourado (4/18) e ensino de Gold Storm com 10+ cargas, inclusive HutGift. BarryShop.CurrentItemResalePrice paga 800 G pelo Orbe de Vento Poderoso (4/15), sem alterar compra. Editor isolado confirmou 9/10/10/20 cargas Invalid/Learned/AlreadyKnown/Improved, slot anterior mantido, magia 51 nível 2, bloqueio 17 e 19 a 21, venda 800 com 1/10/30. Compilou, Console retém erros anteriores de PlayerScenes. Graphify falhou no uv. Sem Play/build.
+## 2026-12-30 Armazém (Codex)
+TowerGameController.HomeStorage.cs usa cinco itens por página nas duas colunas, descrição do inventário no rodapé e avisos no cabeçalho. Unity confirmou constante 5 e compilação sem falha. Console mantém erros anteriores de PlayerScenes. Sem Play ou build.
+## 2026-12-30 Janela da Cherrl (Codex)
+CherrlFacade e RetailTown usam a janela da montagem atual mesmo com a anterior aguardando Destroy. StoryActors fecha a folha antes de posicionar moradores. Unity compilou, teste isolado com fachada sintética e janela antiga passou criação, abertura e fechamento. Sem Play. Console conserva erro anterior PlayerScenes.
+## 2026-12-30 Sombra de Koh (Codex)
+ActorGroundShadow prioriza corpo visível de Koh sobre equipamentos e retoma após transformação. Unity compilou e teste isolado de seleção passou em 8 ângulos com equipamento maior, ocultação e retorno. Sem Play, causa visual inferida. Console com erro antigo PlayerScenes.
+## 2026-12-30 Selva Profunda (Codex)
+TowerGameController.Footsteps.cs silencia passos de Koh em toda a Selva Profunda. Ambiente e demais biomas preservados. Unity compilou, Console mantém erro antigo PlayerScenes. Sem teste auditivo em partida.
+
+## 2026-12-30 — Build publicado no Unity Play: problemas que só existem lá (Claude)
+- **Medido no site** (este PC, internet rápida): jogo rodando ~9 s depois do Play, `boot_shared` pronto em ~21–24 s. O que muda lá: endereços assinados a cada visita, cada arquivo passa por um redirecionamento (~0,5 s mesmo com 20 KB) e a página troca o `AudioContext` do navegador.
+- **Nada ficava guardado entre visitas** (endereço novo = arquivo novo; 167 MB até a tela de título, ~280 com a torre). O carregador agora guarda `game.data`, `wasm` e tudo de StreamingAssets que o jogo baixa, com o nome do conteúdo do build (`Tools/webgl/keep_between_visits.js`, posto por `KeepBetweenVisits`/`StampPlayer` em `WebDeferredPlayerBuild.cs`). Testado no site: segunda visita 8,7 → 2,3 s e 0,1 MB; com outro carimbo baixa tudo de novo e apaga o antigo. Só age no Unity Play e **só em builds feitos pelo menu `Azure Dreams > WebGL > Unity Play`**. Se a Unity mudar o carregador, o build avisa.
+- **iPhone: efeitos sonoros falhavam quando a música começava** (dois `AudioContext`). `AzureBgm.jslib` usa sempre o da Unity (`WEBAudio.audioContext`). **Nunca criar outro `AudioContext`.** Reproduzido e corrigido no site com o volume do iPhone simulado; não testado num iPhone.
+- **Botão de mudo do site** não calava música nem vídeos: o jogo agora ouve as mensagens `mute.enable`/`mute.disable` (conferido no site).
+- **Fila de downloads:** 6 ao mesmo tempo (3 no celular) em vez de 2; pré-carga até 4; ícones de chão vários de uma vez. O pacote `tower` (110 MB) esperava a fila esvaziar e, 40 s depois, nem tinha sido pedido; agora começa logo depois do elenco do prólogo ou ao entrar na cidade. Medido no Release publicado em 31/12: 6 arquivos por vez, ícones de chão juntos em ~0,7 s; ao continuar um save, a torre é pedida na hora e chega em 11 s; segunda visita 9,1 → 2,4 s. Os saves continuam depois de publicar de novo (mesma pasta no navegador). Fps não medido: o Chrome sem janela não serviu (2 fps já na página sem o jogo).
+- `Validation/Play51/Play.cjs <roteiro.txt> <perfil>` abre a página publicada em Chrome isolado; `PATCH="loader.js=meu.js"` troca um arquivo só ali, para testar uma correção no site antes de publicar. `PATCH` + `IPHONE=1` = volume de iPhone.
+## 2026-12-31 Elevador (Codex)
+TowerGameController.Checkpoints e SecondTowerExit ampliados para evitar corte dos rótulos do elevador. Unity compilou, Console conserva erros anteriores PlayerScenes. WindowFont 20 mediu 251,31 x 22,33 para Go up without saving [Enter], linhas de 46. Sem Play ou build.
+## 2026-12-31 Passos (Codex)
+Footsteps.cs sem disparo por célula em ambas as torres. PlayFootstep só chamado na corrida. Settings.cs dica EN/PT ajustada. Unity compilou, Console mantém erros antigos PlayerScenes. Sem Play.
+## 2026-12-31 Go Down (Codex)
+TowerItemTrapManager bloqueia Go Down na torre 2 final 1 na geração comum, personalizada e filtro retail preventivo. Unity Edit Mode validou 19 índices em 100 andares, 10 bloqueados. Sem Play.
+## 2026-12-31 Go Down (Codex)
+TowerItemTrapManager: Go Down na torre 2 conserva 49% dos candidatos comuns antes 70%, com seed descarta 30% por célula sem consumir RNG. Editor isolado 34858 e 24444 de 50000 nas torres 1 e 2, seed descartou 1187/4096. Sem Play.
+## 2026-12-31 Elevadores (Codex)
+TowerFloorManager evita gelo/lava em entrada e saída. ItemEffects e IfritBoss protegem contra iceberg e lava persistente de Rain Fire. Unity validou método compilado e 50+50 layouts sem conflito. Console conserva CS0103 intermediário já resolvido. Sem Play.
+## 2026-12-31 Nico (Codex)
+Nico HD quadros 48,49,60,61: correções locais de ombros e luvas com ImageGen. ArtExperiments/NicoHiRes28/Hair/new31.png e bg31.png. Atlas niko.bytes reinstalado, import Unity 1146949 bytes, sem Play.
+## 2026-12-31 Auditoria (Codex)
+8733 arquivos. BaseGameData 25 copias (8259639 bytes) ja tratadas por ShareIdenticalSheets quando elegiveis no mesmo pacote. Reusar buffer do candidato na comparacao, avaliar cache de textura por endereco com metadados e leases compativeis. ReleaseExclusive ContainsValue apenas prologo. Graphify uv indisponivel. Sem build ou perfil.
+## 2026-12-31 Atlas e spawn (Codex)
+Auditoria estatica sem alterar jogo. KewneSpriteView 104-149 adiar ate 85 sprites Classic com HD pronto. TowerGameController SpawnActor 1419-1440 definir GroundedIdle antes do atlas dinamico (Nyuel e corrida), reutilizar MonsterTurnSpriteView e listas de renderers/animators. HdAtlasPack 18/54 evitar Split via leitura direta de inteiros sem alterar validacao. Graphify falhou uv. Sem perfil ou build.
+## 2026-12-31 Menus e saves (Codex)
+Revisao estatica de menus (GPU30+CPU43). SaveSummary.cs 134-225 separar desenho Repaint de PickerRow, calcular resumo uma vez por checkpoint e invalidar na troca/importacao/idioma. SaveSystem.cs 52 indexar town durante resumo preservando primeiro valor valido por tipo. BarryShop.cs 350-372 eliminar array services e segunda StockOffer por linha (ate 5). Graphify uv falhou. Sem alteracao runtime ou medicao.
+## 2026-12-31 Andares (Codex)
+TowerFloorManager.BuildFromRetail 192-218. Usar entrance/exit diretamente, montar _openCells em ordem y/x na montagem incluindo escadas e porta 2F. Evita 2 varreduras completas. RetailTowerFloor.InRoom 610 varre salas por tile, avaliar mascara reutilizavel apos layout final. SetRoomCount 222 evitar reflexao por andar com API do Core ou setter cacheado. HasReachableExit sem consumidor no runtime pesquisado. Revisao estatica sem build ou perfil, Graphify falhou uv.
+
+## 2026-12-31 — Folhas do Kewne e do banho (Claude)
+- **Kewne na torre (navegador):** se nascia antes de a folha HD chegar, carregava a folha clássica de ações e uma cópia recolorida, que ficavam até o fim da subida (7 MB). Agora, enquanto a HD está a caminho, usa só as folhas básicas; a de ações entra no Clássico ou se o download falhar (`HdFramesComing`, `KewneSpriteView.Reimagined.cs`).
+- **`kiku` e `narder` compactadas** (~6,4 → ~2 MB na placa): o banho da casa agora lê folhas compactadas (`UseBank`, `HomeBathRoom.cs`).
+- Medido no Release de 31/12 (antes disto), a partir de um save: 214 MB na cidade e 255 no 1º andar; ~103 são da imagem em 4K da suavização. O anjo aparece duas vezes na memória durante a cena dele e sai ao fim.
+- `Validation/Mem52`: `Kewne.cs`, `Bath.cs` (82 amostras iguais), `Residents.cs`. Não visto em partida nem no navegador.

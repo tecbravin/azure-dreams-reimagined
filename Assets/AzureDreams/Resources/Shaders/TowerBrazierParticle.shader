@@ -51,22 +51,23 @@ Shader "AzureDreams/TowerBrazierParticle"
             half4 frag(Varyings input) : SV_Target
             {
                 float2 p = input.uv * 2.0 - 1.0;
+                float ax = abs(p.x);
+                if (ax > 0.96) return half4(0, 0, 0, 0);
                 float t = saturate(input.uv.y);
                 // Fire should bloom at the bowl and taper upward, not form an hourglass.
                 float body = (1.0 - smoothstep(0.78, 1.0, t));
-                float baseLobe = 0.88 * pow(1.0 - t, 0.72);
+                float baseLobe = 0.88 * pow(saturate(1.0 - t), 0.72);
                 float width = 0.035 + baseLobe;
                 width += (sin(_Time.y * 5.0 + t * 4.2) * 0.035
                     + sin(_Time.y * 8.3 + t * 7.4 + 1.2) * 0.018) * body;
-                float edge = width - abs(p.x);
+                float edge = width - ax;
                 float alpha = smoothstep(0.0, 0.16, edge);
                 alpha *= smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(0.82, 1.0, p.y));
 
-                float core = 1.0 - smoothstep(0.0, width * 0.72, abs(p.x));
+                float core = 1.0 - smoothstep(0.0, width * 0.72, ax);
                 half3 color = lerp(input.color.rgb, half3(1.0, 0.92, 0.62), core * 0.42);
                 color *= 0.78 + 0.22 * saturate(t * 2.2);
                 alpha *= input.color.a;
-                clip(alpha - 0.008);
                 return half4(color, alpha);
             }
             ENDHLSL
@@ -120,7 +121,7 @@ Shader "AzureDreams/TowerBrazierParticle"
                 float t = saturate(input.uv.y);
                 // Fire should bloom at the bowl and taper upward, not form an hourglass.
                 float body = (1.0 - smoothstep(0.78, 1.0, t));
-                float baseLobe = 0.88 * pow(1.0 - t, 0.72);
+                float baseLobe = 0.88 * pow(saturate(1.0 - t), 0.72);
                 float width = 0.035 + baseLobe;
                 width += (sin(_Time.y * 5.0 + t * 4.2) * 0.035
                     + sin(_Time.y * 8.3 + t * 7.4 + 1.2) * 0.018) * body;

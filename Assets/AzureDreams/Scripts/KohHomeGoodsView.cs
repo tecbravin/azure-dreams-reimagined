@@ -109,6 +109,7 @@ namespace AzureDreamsReimagined
             float ticks = Time.deltaTime * 60f;
             _tick += ticks;
             _elapsed += ticks;
+            int prevFrame = _frame;
             while (_tick >= clip.ticks[_frame])
             {
                 if (_frame + 1 < clip.frames.Length) { _tick -= clip.ticks[_frame]; _frame++; }
@@ -116,11 +117,12 @@ namespace AzureDreamsReimagined
                 else if (clip.loop) { _tick -= clip.ticks[_frame]; _frame = 0; }
                 else { _tick = clip.ticks[_frame]; break; }
             }
-            ShowFrame();
+            if (_frame != prevFrame) ShowFrame();
             float hover = _elapsed - clip.bobStart;
             float lift = clip.bobStart > 0 && hover >= 0f && hover < BobTicks
                 ? -BobHeight * Mathf.Cos(hover / BobPeriod * Mathf.PI * 2f) : 0f;
-            transform.position = _base + Vector3.up * lift;
+            var targetPos = _base + Vector3.up * lift;
+            if (transform.position != targetPos) transform.position = targetPos;
         }
 
         private void LateUpdate()
@@ -129,11 +131,9 @@ namespace AzureDreamsReimagined
             if (!camera || !_depth) return;
             // Furniture art reaches under its anchor. Put the upright depth plane at the object's near
             // edge, far enough that the floor does not cut those rows off.
-            var forward = camera.transform.forward;
-            float down = Mathf.Max(0.35f, -forward.y);
-            forward.y = 0f;
+            float down = Mathf.Max(0.35f, -camera.transform.forward.y);
             float reach = Mathf.Min(3f, _below / down) + 0.05f;
-            _depth.SetSeated(true, _base - transform.position - forward.normalized * reach);
+            _depth.SetSeated(true, _base - transform.position - Rendering.ActorVisualBudget.ViewerForwardFlat * reach);
         }
 
         private void OnDestroy()

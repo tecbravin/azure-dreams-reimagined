@@ -156,14 +156,18 @@ namespace AzureDreamsReimagined
             if (!_player) return;
             float now = Time.time;
             var koh = _player.position;
-            foreach (var perch in _perches)
+            float activeSq = ActiveDistance * ActiveDistance;
+            float startleSq = StartleDistance * StartleDistance;
+            float returnSq = (StartleDistance * 2f) * (StartleDistance * 2f);
+            for (int i = 0; i < _perches.Count; i++)
             {
-                float distance = Flat(koh - perch.seat).magnitude;
+                var perch = _perches[i];
+                float distSq = Flat(koh - perch.seat).sqrMagnitude;
                 switch (perch.state)
                 {
                     case BirdState.Perched:
-                        if (distance > ActiveDistance) break; // far away: nothing to animate
-                        if (distance < StartleDistance)
+                        if (distSq > activeSq) break; // far away: nothing to animate
+                        if (distSq < startleSq)
                         {
                             var away = Flat(perch.seat - koh);
                             if (away.sqrMagnitude < .01f) away = new Vector3(Random.value - .5f, 0f, Random.value - .5f);
@@ -194,7 +198,7 @@ namespace AzureDreamsReimagined
                         break;
                     case BirdState.Away:
                         // Comes back once the time has passed and Koh is not standing under the tree.
-                        if (now >= perch.until && distance > StartleDistance * 2f)
+                        if (now >= perch.until && distSq > returnSq)
                         {
                             perch.state = BirdState.Perched;
                             perch.root.position = perch.seat;

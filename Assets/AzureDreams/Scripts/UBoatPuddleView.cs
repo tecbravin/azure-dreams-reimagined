@@ -180,6 +180,7 @@ namespace AzureDreamsReimagined
 
         private void Update()
         {
+            if (!Rendering.ActorVisualBudget.IsVisible(new Bounds(transform.position, Vector3.one * 5f))) return;
             float t = Time.time + _phase;
             if (_hd) _periscope.localPosition = Vector3.up * (.013f * Mathf.Sin(t * 2.7f));
             if (_periscope)

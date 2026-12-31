@@ -26,8 +26,8 @@ namespace AzureDreamsReimagined
             var canvasTexture = AssetMode.Load<Texture2D>("Town/Details/WindmillCanvas");
             if (timberTexture) ApplyWindmillSurface(timber, timberTexture);
             if (canvasTexture) ApplyWindmillSurface(canvas, canvasTexture);
-            var mesh = CreateTownWindmillRotorMesh();
-            _constructionGeometry.Add(mesh);
+            if (!s_windmillSails) s_windmillSails = CreateTownWindmillRotorMesh(); // always the same: never destroyed
+            var mesh = s_windmillSails;
             // Centers of the eight captured farm windmills (page_8_clut_29704/5).
             foreach (float x in new[] {44.5f,51.5f,78.5f,85.5f})
             foreach (float z in new[] {90.5f,96.5f})
@@ -38,7 +38,9 @@ namespace AzureDreamsReimagined
                 rotor.transform.localScale = Vector3.one*.85f;
                 rotor.transform.localRotation = Quaternion.Euler(0f,0f,(x+z)*7f);
                 rotor.AddComponent<MeshFilter>().sharedMesh = mesh;
-                rotor.AddComponent<MeshRenderer>().sharedMaterials = new[] {timber,canvas};
+                var renderer = rotor.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials = new[] {timber,canvas};
+                ConfigureStaticMeshRenderer(renderer);
                 rotor.AddComponent<TownWindmillRotor>().Initialize(WindmillQuestCompleteFlag);
                 _generated.Add(rotor);
             }
@@ -51,6 +53,8 @@ namespace AzureDreamsReimagined
             material.SetVector("_AtlasCell", new Vector4(1f, 1f, 0f, 0f));
             material.SetFloat("_UsePaintedTexture", 1f);
         }
+
+        private static Mesh s_windmillSails;
 
         private static Mesh CreateTownWindmillRotorMesh()
         {
@@ -90,6 +94,7 @@ namespace AzureDreamsReimagined
             var mesh=new Mesh {name="Four framed wooden windmill sails",subMeshCount=2};
             mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetTriangles(frame,0);mesh.SetTriangles(cloth,1);
             mesh.RecalculateNormals();mesh.RecalculateBounds();
+            mesh.UploadMeshData(true);
             return mesh;
         }
     }

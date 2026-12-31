@@ -109,7 +109,7 @@ namespace AzureDreamsReimagined
         private ParticleSystem SeraphimSparks()
         {
             if (!SpellParticleMaterial()) return null; // "Particles" off
-            var system = NewSpellParticles("Seraphim strike energy", null, _player.transform.position, 400);
+            var system = NewSpellParticles("Seraphim strike energy", null, _player.transform.position, MobileProfile.Active ? 220 : 400);
             var main = system.main;
             main.loop = true;
             var emission = system.emission;
@@ -129,33 +129,42 @@ namespace AzureDreamsReimagined
             const float unit = 1f / 64f, rise = 1.5f * unit * RetailFrameRate;
             static float Side(float units) => Random.Range(-units, units) * unit;
 
+            var emitParams = new ParticleSystem.EmitParams { startColor = new Color(1f, .97f, .85f) };
             // Energy drawn in from up to a tile away (create_timed_offset_motion_effect, every fourth tick).
             if (tick is >= 7 and < 60 && (tick & 3) == 3)
             {
                 var away = new Vector3(Side(64f), Side(64f), Side(64f));
                 float life = Random.Range(.35f, .7f);
-                Emit(feet + Vector3.up * .5f + away, -away / life, life, Random.Range(.14f, .22f));
+                emitParams.position = feet + Vector3.up * .5f + away;
+                emitParams.velocity = -away / life;
+                emitParams.startLifetime = life;
+                emitParams.startSize = Random.Range(.14f, .22f);
+                system.Emit(emitParams, 1);
             }
             int rising = tick < 10 ? 0 : tick < 20 ? 1 : tick < 30 ? 2 : tick < 40 ? 3 : tick < 50 ? 4 : tick < 60 ? 5 :
                 tick < 74 ? 5 : 0;
+            bool lite = MobileProfile.Active;
+            if (lite && rising > 1) rising = (rising + 1) / 2;
             for (int i = 0; i < rising; i++)
-                Emit(feet + new Vector3(Side(32f), Random.Range(16f, 79f) * unit, Side(32f)), Vector3.up * rise,
-                    Random.Range(.25f, .45f), Random.Range(.05f, .1f));
+            {
+                emitParams.position = feet + new Vector3(Side(32f), Random.Range(16f, 79f) * unit, Side(32f));
+                emitParams.velocity = Vector3.up * rise;
+                emitParams.startLifetime = Random.Range(.25f, .45f);
+                emitParams.startSize = Random.Range(.05f, .1f);
+                system.Emit(emitParams, 1);
+            }
             if (tick is < 74 or > 82) return;
-            for (int i = 0; i < 8; i++)
+            int burstCount = lite ? 4 : 8;
+            for (int i = 0; i < burstCount; i++)
             {
                 // 24 units per tick, losing a fifth of the speed each tick: 120 units in all.
                 float life = Random.Range(.3f, .5f);
-                Emit(feet + new Vector3(Side(32f), Random.Range(24f, 55f) * unit, Side(32f)),
-                    direction * (120f * unit / life) + Vector3.up * rise, life, Random.Range(.08f, .15f));
+                emitParams.position = feet + new Vector3(Side(32f), Random.Range(24f, 55f) * unit, Side(32f));
+                emitParams.velocity = direction * (120f * unit / life) + Vector3.up * rise;
+                emitParams.startLifetime = life;
+                emitParams.startSize = Random.Range(.08f, .15f);
+                system.Emit(emitParams, 1);
             }
-
-            void Emit(Vector3 position, Vector3 velocity, float lifetime, float size) =>
-                system.Emit(new ParticleSystem.EmitParams
-                {
-                    position = position, velocity = velocity, startLifetime = lifetime, startSize = size,
-                    startColor = new Color(1f, .97f, .85f)
-                }, 1);
         }
 
         /// <summary>
@@ -171,20 +180,26 @@ namespace AzureDreamsReimagined
             Vector3 scale = body.localScale, position = body.position;
             var sparks = SeraphimSparks();
             int emitted = 0;
+            int sparksPerTick = MobileProfile.Active ? 3 : 6;
+            var emitParams = new ParticleSystem.EmitParams
+            {
+                startLifetime = 14f / RetailFrameRate,
+                startColor = Color.white
+            };
             for (float tick = 0f; tick < 120f; tick += Time.unscaledDeltaTime * RetailFrameRate)
             {
                 if (generation != _beldoGeneration || !body || _beldoSkipping || BeldoCreatureIndex() != enemy) break;
                 float size = BeldoDwindleScale(tick);
                 body.localScale = scale * size;
                 body.position = position + Vector3.down * (.55f * (1f - size)); // keep his feet on the floor
+                emitParams.position = position + Vector3.up * (size * .5f - .55f);
                 for (; sparks && emitted < (int)tick; emitted++)
-                for (int i = 0; i < 6; i++)
-                    sparks.Emit(new ParticleSystem.EmitParams
-                    {
-                        position = position + Vector3.up * (size * .5f - .55f),
-                        velocity = Random.insideUnitSphere * 1.3f,
-                        startLifetime = 14f / RetailFrameRate, startSize = Random.Range(.04f, .08f), startColor = Color.white
-                    }, 1);
+                for (int i = 0; i < sparksPerTick; i++)
+                {
+                    emitParams.velocity = Random.insideUnitSphere * 1.3f;
+                    emitParams.startSize = Random.Range(.04f, .08f);
+                    sparks.Emit(emitParams, 1);
+                }
                 yield return null;
             }
             if (!sparks) yield break;

@@ -30,6 +30,7 @@ namespace AzureDreamsReimagined
         private SpriteRenderer _headRenderer;
         private ActorLocomotionView _locomotion;
         private float _animationClock;
+        private float _movingUntil;
         private int _lastFrame = -1;
         private NicoFacing _facing = NicoFacing.Front;
 
@@ -92,7 +93,8 @@ namespace AzureDreamsReimagined
         {
             if (_bodyRenderer == null || _bodyFrames == null || _bodyFrames.Length == 0) return;
             bool moving = _locomotion && _locomotion.IsMoving;
-            if (!moving)
+            if (moving) _movingUntil = Time.time + 0.08f;
+            if (!moving && Time.time >= _movingUntil)
             {
                 _animationClock = 0f;
                 SetFrame(0);

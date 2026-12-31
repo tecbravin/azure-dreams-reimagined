@@ -62,7 +62,8 @@ namespace AzureDreamsReimagined
 
         private void TryStartMonsterDen()
         {
-            if (_monsterDenTrigger != _playerCell || !EnteredTowerCell(_playerFrom, _playerCell)) return;
+            // Runs in the last phase of the turn, where _playerFrom is already the tile Koh arrived on.
+            if (_monsterDenTrigger != _playerCell || !EnteredTowerCell(_towerTurnPlayerFrom, _playerCell)) return;
             _monsterDenTrigger = null;
 
             StartMonsterDen(_monsterDenRoom, _monsterDenAttempts);

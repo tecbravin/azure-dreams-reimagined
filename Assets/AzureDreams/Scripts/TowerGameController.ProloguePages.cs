@@ -48,16 +48,22 @@ namespace AzureDreamsReimagined
             return true;
         }
 
+        private static readonly GUIContent SplitDialogueContent = new();
+        private static readonly string[] SplitDialogueSamples = { "A", "A\nA", "A\nA\nA", "A\nA\nA\nA", "A\nA\nA\nA\nA" };
+
         /// <summary>Cuts at paragraphs, then at the end of a sentence, then at a comma, and only then between words.</summary>
         private static List<string> SplitDialogue(string text, GUIStyle style, float width, int maxLines)
         {
             var pages = new List<string>();
-            float limit = style.CalcHeight(new GUIContent("A" + new string('\n', maxLines - 1).Replace("\n", "\nA")), width) + .5f;
-            var content = new GUIContent();
+            int sampleIndex = Mathf.Clamp(maxLines - 1, 0, SplitDialogueSamples.Length - 1);
+            SplitDialogueContent.text = maxLines <= SplitDialogueSamples.Length
+                ? SplitDialogueSamples[sampleIndex]
+                : "A" + new string('\n', maxLines - 1).Replace("\n", "\nA");
+            float limit = style.CalcHeight(SplitDialogueContent, width) + .5f;
             bool Fits(string part)
             {
-                content.text = part;
-                return style.CalcHeight(content, width) <= limit;
+                SplitDialogueContent.text = part;
+                return style.CalcHeight(SplitDialogueContent, width) <= limit;
             }
             foreach (string paragraph in text.Split("\n\n"))
             {

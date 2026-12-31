@@ -14,15 +14,16 @@ namespace AzureDreamsReimagined
         //     FlexText(question);
         //     FlexPair(0, yes, 1, no);
         //     switch (FlexShow(85f, 470f)) { case 0: ...; case 1: ...; }
-        private enum FlexKind { Text, Button, Pair, Footer }
+        private enum FlexKind { Text, Button, Pair, Footer, Columns }
 
         private struct FlexItem
         {
             internal FlexKind Kind;
             internal string Text, Second;
             internal GUIStyle Style;
-            internal int Id, SecondId, BackId;
-            internal bool Selected;
+            internal int Id, SecondId, BackId, PairSelected;
+            internal int PairChosen; // 1 = first, 2 = second, 0 = this pair is not a setting
+            internal bool Selected, LeftEnabled, RightEnabled;
             internal Texture2D Icon;
             internal DungeonItemEntry Cursed;
             internal float Height;
@@ -51,8 +52,18 @@ namespace AzureDreamsReimagined
         private void FlexButton(int id, string label, bool selected = false, Texture2D icon = null, DungeonItemEntry cursed = null) =>
             _flex.Add(new FlexItem { Kind = FlexKind.Button, Id = id, Text = label, Selected = selected, Icon = icon, Cursed = cursed });
 
-        private void FlexPair(int id, string label, int secondId, string second) =>
-            _flex.Add(new FlexItem { Kind = FlexKind.Pair, Id = id, Text = label, SecondId = secondId, Second = second });
+        private void FlexPair(int id, string label, int secondId, string second, int selectedIndex = -1,
+            bool leftEnabled = true, bool rightEnabled = true, int chosenIndex = -1) =>
+            _flex.Add(new FlexItem
+            {
+                Kind = FlexKind.Pair, Id = id, Text = label, SecondId = secondId, Second = second,
+                PairSelected = selectedIndex, PairChosen = chosenIndex + 1, LeftEnabled = leftEnabled, RightEnabled = rightEnabled
+            });
+
+        /// <summary>Two texts side by side, under the buttons of a FlexPair.</summary>
+        private void FlexColumns(string left, string right, GUIStyle style = null) =>
+            _flex.Add(new FlexItem { Kind = FlexKind.Columns, Text = left, Second = right,
+                Style = InventoryFitStyle(style ?? _messageStyle, MinimumFontOf(style ?? _messageStyle), true) });
 
         /// <summary>Page arrows and the way out (the animated door).</summary>
         private void FlexFooter(bool previous, bool next, bool back = true) =>
@@ -66,6 +77,13 @@ namespace AzureDreamsReimagined
             var one = CachedTextSize(InventoryFitStyle(ShopButtonSource(), 16, false), label);
             float needed = one.x <= width ? one.y : CachedTextHeight(InventoryFitStyle(ShopButtonSource(), 16, true), label, width);
             return Mathf.Max(30f, needed + 4f);
+        }
+
+        /// <summary>Lays the queued content out and draws it centred for the current virtual HUD size.</summary>
+        private int FlexShowCentered(float screenWidth, float screenHeight, float maxWidth = ShopWindowWidth)
+        {
+            float w = Mathf.Min(maxWidth, screenWidth - 24f);
+            return FlexShow((screenWidth - w) * 0.5f, w, screenHeight);
         }
 
         /// <summary>Lays the queued content out and draws it. Returns the id of the button clicked now, or -1.</summary>
@@ -83,6 +101,8 @@ namespace AzureDreamsReimagined
                         CachedTextHeight(item.Style, GameLanguage.Localize(item.Text), FlexTextWidth(item, inner)) + 2f),
                     FlexKind.Button => FlexButtonHeight(item.Text, FlexTextWidth(item, inner)),
                     FlexKind.Pair => Mathf.Max(FlexButtonHeight(item.Text, (inner - 4f) * .5f), FlexButtonHeight(item.Second, (inner - 4f) * .5f)),
+                    FlexKind.Columns => Mathf.Max(CachedTextHeight(item.Style, GameLanguage.Localize(item.Text), FlexColumnWidth(inner)),
+                        CachedTextHeight(item.Style, GameLanguage.Localize(item.Second), FlexColumnWidth(inner))) + 2f,
                     _ => 28f
                 };
                 if (item.Kind == FlexKind.Text) texts += item.Height;
@@ -122,28 +142,47 @@ namespace AzureDreamsReimagined
                         break;
                     case FlexKind.Button:
                         if (item.Cursed != null) row = DrawEquipmentCurseIcon(row, item.Cursed);
-                        if (FlexDrawButton(row, item.Selected ? "› " + item.Text : item.Text)) clicked = item.Id;
+                        if (FlexDrawButton(row, item.Text, item.Selected)) clicked = item.Id;
                         if (item.Icon && Event.current.type == EventType.Repaint)
                             GUI.DrawTexture(new Rect(row.x + 6f, row.center.y - 10f, 20f, 20f), item.Icon, ScaleMode.ScaleToFit);
                         break;
                     case FlexKind.Pair:
                         float half = (inner - 4f) * .5f;
-                        if (FlexDrawButton(new Rect(row.x, row.y, half, row.height), item.Text)) clicked = item.Id;
+                        bool prevEnabled = GUI.enabled;
+                        GUI.enabled = prevEnabled && item.LeftEnabled;
+                        if (FlexDrawButton(new Rect(row.x, row.y, half, row.height), item.Text, item.PairSelected == 0)) clicked = item.Id;
+                        GUI.enabled = prevEnabled && item.RightEnabled;
                         if (item.SecondId == FlexBack && string.IsNullOrEmpty(item.Second))
                         {
                             if (ShopBackButton(new Rect(row.x + half + 4f, row.y, half, row.height))) clicked = FlexBack;
                         }
-                        else if (FlexDrawButton(new Rect(row.x + half + 4f, row.y, half, row.height), item.Second)) clicked = item.SecondId;
+                        else if (FlexDrawButton(new Rect(row.x + half + 4f, row.y, half, row.height), item.Second, item.PairSelected == 1)) clicked = item.SecondId;
+                        GUI.enabled = prevEnabled;
+                        if (item.PairChosen > 0 && Event.current.type == EventType.Repaint)
+                        {
+                            var chosen = new Rect(row.x + (item.PairChosen - 1) * (half + 4f), row.y, half, row.height);
+                            DrawHudFill(chosen, new Color(0.25f, 0.55f, 1f, 0.22f));
+                            DrawHudBorder(chosen, new Color(0.45f, 0.78f, 1f, 1f), 2f);
+                        }
+                        break;
+                    case FlexKind.Columns:
+                        float column = FlexColumnWidth(inner);
+                        ShopDialogue(new Rect(row.x + 4f, row.y, column, row.height), GameLanguage.Localize(item.Text), item.Style);
+                        ShopDialogue(new Rect(row.xMax - 4f - column, row.y, column, row.height), GameLanguage.Localize(item.Second), item.Style);
                         break;
                     default:
-                        if (item.Id >= 0 && ShopArrowButton(new Rect(row.x, row.y, 110f, row.height), true)) clicked = item.Id;
-                        if (item.SecondId >= 0 && ShopArrowButton(new Rect(row.x + 115f, row.y, 110f, row.height), false)) clicked = item.SecondId;
-                        if (item.BackId >= 0 && ShopBackButton(new Rect(row.xMax - 119f, row.y, 119f, row.height))) clicked = item.BackId;
+                        float footW = Mathf.Min(110f, (inner - 10f) / 3f);
+                        float backW = Mathf.Min(119f, (inner - 10f) / 3f);
+                        if (item.Id >= 0 && ShopArrowButton(new Rect(row.x, row.y, footW, row.height), true)) clicked = item.Id;
+                        if (item.SecondId >= 0 && ShopArrowButton(new Rect(row.x + footW + 5f, row.y, footW, row.height), false)) clicked = item.SecondId;
+                        if (item.BackId >= 0 && ShopBackButton(new Rect(row.xMax - backW, row.y, backW, row.height))) clicked = item.BackId;
                         break;
                 }
             }
             return clicked;
         }
+
+        private static float FlexColumnWidth(float inner) => (inner - 4f) * .5f - 8f;
 
         private static float FlexTextWidth(in FlexItem item, float inner) =>
             inner - (item.Icon && item.Kind == FlexKind.Text ? FlexIcon + 10f : item.Icon ? 30f : 0f) - (item.Cursed != null ? 19f : 0f);
@@ -151,7 +190,8 @@ namespace AzureDreamsReimagined
         private float FlexSpacing(int index) =>
             index > 0 && _flex[index].Kind == FlexKind.Button && _flex[index - 1].Kind == FlexKind.Button ? FlexRowGap : FlexGap;
 
-        private bool FlexDrawButton(Rect rect, string label) => CrispButton(rect, label, FlexButtonStyle(rect, label));
+        private bool FlexDrawButton(Rect rect, string label, bool selected = false) =>
+            DrawInventoryButton(rect, label, selected, FlexButtonStyle(rect, label), fitText: false);
 
         private GUIStyle _flexWrapped, _flexWrappedSource;
 

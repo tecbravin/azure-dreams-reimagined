@@ -482,10 +482,52 @@ namespace AzureDreamsReimagined
                 Apply();
                 return;
             }
+            if (AssetMode.IsReimagined && _style is Style.Fade or Style.FlashFade or Style.Hop or Style.AnimateFade)
+            {
+                PresentSmoothStandardDefeat(_elapsed);
+                Apply();
+                return;
+            }
             int ticksBefore = Mathf.FloorToInt(previous / Tick);
             int ticks = Mathf.FloorToInt(_elapsed / Tick);
             for (int t = ticksBefore; t < ticks; t++) Step(t);
             Apply();
+        }
+
+        private void PresentSmoothStandardDefeat(float elapsed)
+        {
+            switch (_style)
+            {
+                case Style.Fade:
+                    SetAdditive();
+                    _brightness = Mathf.Lerp(1f, 0.25f, Mathf.Clamp01(elapsed / (16f * Tick)));
+                    break;
+                case Style.FlashFade:
+                    SetAdditive();
+                    _brightness = 1f - Mathf.Clamp01((elapsed - _flashTicks * Tick) / (8f * Tick));
+                    break;
+                case Style.Hop:
+                {
+                    float t = Mathf.Min(elapsed / Tick, 14f);
+                    float height = (12f * t - 0.875f * t * t) / 64f;
+                    _offset = _forward * (t / 64f) + Vector3.up * Mathf.Max(0f, height);
+                    if (elapsed >= _animation)
+                    {
+                        float f = Mathf.Clamp01((elapsed - _animation) / (5f * Tick));
+                        SetAdditive();
+                        _brightness = Mathf.Max(0f, 1f - f * 0.9375f);
+                        if (_species == 4) _offset += Vector3.down * (0.15f * f);
+                    }
+                    break;
+                }
+                case Style.AnimateFade:
+                    if (elapsed >= _animation)
+                    {
+                        SetAdditive();
+                        _brightness = Mathf.Lerp(1f, 0.25f, Mathf.Clamp01((elapsed - _animation) / (16f * Tick)));
+                    }
+                    break;
+            }
         }
 
         private void PresentSmoothStretch(float step)
@@ -590,7 +632,7 @@ namespace AzureDreamsReimagined
                 if (tick > 21) speed = 0x50 * Mathf.Max(0f, 1f - (tick - 21) / 24f) + 0x10;
                 _baloonAngle = Mathf.Repeat(_baloonAngle + spin, 0x1000);
                 float radians = (_baloonAngle - 0x400) / 0x1000 * Mathf.PI * 2f;
-                var camera = Camera.main;
+                var camera = Rendering.ActorVisualBudget.Camera ?? Camera.main;
                 Vector3 across = camera ? Vector3.ProjectOnPlane(camera.transform.right, Vector3.up).normalized : Vector3.right;
                 // speed is in retail units per tick; 64 units per square.
                 _offset += (across * Mathf.Cos(radians) + Vector3.up * -Mathf.Sin(radians)) * (speed / 64f) * 0.5f;
@@ -644,7 +686,8 @@ namespace AzureDreamsReimagined
             transform.localPosition += _offset - _applied;
             _applied = _offset;
             if (!_facingLooked) { _facing = GetComponent<Rendering.CameraFacingSprite>(); _facingLooked = true; }
-            var view = Camera.main;
+            var view = Rendering.ActorVisualBudget.Camera;
+            if (!view) view = Camera.main;
             Vector3 axis = view ? view.transform.forward : Vector3.forward;
             if (_facing)
             {

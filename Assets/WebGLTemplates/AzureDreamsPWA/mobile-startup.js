@@ -16,7 +16,13 @@
     if (output) output.textContent = Math.round(percent * 100) + '% · ' +
       (bytes / 1048576).toFixed(1) + (it ? ' MB caricati' : ru ? ' МБ загружено' : zh ? ' MB 已载入' : ja ? ' MB 読み込み済み' : es ? ' MB cargados' : pt ? ' MB carregados' : ' MB loaded');
   }
+  var detach;
+  function finish() {
+    if (detach) detach();
+    detach = null;
+  }
   function install(config) {
+    finish();
     output = document.getElementById('azure-download');
     var rotate = document.getElementById('azure-rotate');
     if (es && rotate) rotate.textContent = 'Gira el dispositivo';
@@ -33,7 +39,9 @@
     }
     var fetchOriginal = global.fetch;
     var urls = [config.dataUrl, config.codeUrl, config.frameworkUrl].filter(Boolean).map(function (u) { return new URL(u, document.baseURI).href; });
-    if (fetchOriginal && global.ReadableStream && global.Response) global.fetch = function (input, options) {
+    var active = true;
+    function countedFetch(input, options) {
+      if (!active) return fetchOriginal.call(this, input, options);
       var url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, document.baseURI).href;
       if (urls.indexOf(url) < 0) return fetchOriginal.call(this, input, options);
       return fetchOriginal.call(this, input, options).then(function (response) {
@@ -54,7 +62,14 @@
         Object.defineProperty(counted, 'redirected', { value: response.redirected });
         return counted;
       });
-    };
+    }
+    if (fetchOriginal && global.ReadableStream && global.Response) {
+      global.fetch = countedFetch;
+      detach = function () {
+        active = false;
+        if (global.fetch === countedFetch) global.fetch = fetchOriginal;
+      };
+    }
     paint(true);
     if (!ios || navigator.standalone || global.matchMedia('(display-mode: standalone)').matches) return;
     try { if (localStorage.getItem('azure-ios-home-tip')) return; } catch (_) {}
@@ -98,5 +113,5 @@
     document.addEventListener('visibilitychange', show);
     button.addEventListener('click', function () { global.location.reload(); });
   }
-  global.AzureMobileStartup = { isMobile: mobile, install: install, watchGraphics: watchGraphics, progress: function (p) { percent = p; paint(true); } };
+  global.AzureMobileStartup = { isMobile: mobile, install: install, finish: finish, watchGraphics: watchGraphics, progress: function (p) { percent = p; paint(true); } };
 })(window);

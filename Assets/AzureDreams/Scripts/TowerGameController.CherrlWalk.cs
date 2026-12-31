@@ -68,7 +68,7 @@ namespace AzureDreamsReimagined
             for (float t=0;t<duration;t+=Time.unscaledDeltaTime)
             {
                 if (version != _cherrlWalkVersion || !_player || !actor) yield break;
-                float progress = Mathf.Clamp01(t/duration);
+                float progress = EaseCutsceneWalk(t / duration);
                 _player.transform.position = Vector3.Lerp(from,koh,progress);
                 actor.transform.position = Vector3.Lerp(girlFrom,girl,progress);
                 _playerLocomotion?.Present(koh-from,t*4,true);
@@ -160,7 +160,7 @@ namespace AzureDreamsReimagined
             for(float t=0;t<1.1f;t+=Time.unscaledDeltaTime)
             {
                 if(version!=_cherrlWalkVersion || !_player || !cherrl)yield break;
-                _player.transform.position=Vector3.Lerp(from,destination,Mathf.Clamp01(t/1.1f));
+                _player.transform.position=Vector3.Lerp(from,destination,EaseCutsceneWalk(t/1.1f));
                 _playerLocomotion?.Present(destination-from,t*4f,true);
                 UpdateCherrlWalkCarry();
                 yield return null;

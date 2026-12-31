@@ -303,7 +303,7 @@ namespace AzureDreamsReimagined
             int minimumXp = ExperienceThresholds[level - 1];
             int maximumXp = level == HighestActorLevel ? int.MaxValue : ExperienceThresholds[level] - 1;
             actor.Experience = Mathf.Clamp(actor.Experience, minimumXp, maximumXp);
-            int creatureIndex = _creatures.FindIndex(creature => creature.Actor == actor);
+            int creatureIndex = CreatureIndexOf(actor);
             int health = actor == _playerActor ? _health : actor == _familiarActor ? _familiarHealth :
                 creatureIndex >= 0 ? _creatures[creatureIndex].Health :
                 actor == _carriedMonster.Actor ? _carriedMonster.Health : actor.Hp;

@@ -16,7 +16,9 @@ Shader "AzureDreams/NyuelTongue"
             #pragma vertex vert
             #pragma fragment frag
             #include "Assets/AzureDreams/Shaders/AzureURP.hlsl"
+            CBUFFER_START(UnityPerMaterial)
             float _Opacity, _Mirror;
+            CBUFFER_END
             struct Pixel { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
             Pixel vert(float4 vertex : POSITION, float2 uv : TEXCOORD0)
             {
@@ -33,6 +35,7 @@ Shader "AzureDreams/NyuelTongue"
                 float v = dot(p,float2(-.6,.8)) + .19*(1-u*u);
                 float2 q = float2(u - clamp(u,-.88,.72),v);
                 float d = length(q) - (.235 + .07*u);
+                if (d >= .035) return half4(0, 0, 0, 0);
                 float coverage = 1-smoothstep(-.035,.035,d);
                 float ridge = 1-smoothstep(.0,.055,abs(v));
                 half3 flesh = lerp(half3(.57,.08,.20),half3(1,.47,.60),saturate(.58+v*2+.28*u));

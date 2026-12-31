@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -812,7 +811,9 @@ namespace AzureDreamsReimagined
                     ("I have a dream.\nI’m still a long long way from\nreaching the level of the Boss.", "Eu tenho um sonho.\nAinda estou muito, muito longe\ndo nível do Chefe."),
                     ("But when it comes to detail,\nI’m very confident in my\nskills.", "Mas, quando o assunto é detalhe,\nconfio muito nas minhas\nhabilidades."),
                     ("I’d like to take advantage of\nthis by building an amusement\ncenter someday filled with\nitems that take advantage of\nthese skills.", "Quero aproveitar isso e um dia\nconstruir um centro de diversão\ncheio de coisas que mostrem\nessas habilidades."));
-            int price = BuildingProjects.FirstOrDefault(project => project.Id == "arcade")?.Price ?? 3000;
+            int price = 3000;
+            for (int i = 0; i < BuildingProjects.Length; i++)
+                if (BuildingProjects[i].Id == "arcade") { price = BuildingProjects[i].Price; break; }
             void TooGood() => StoryTalk(npc, "I thought so.  It was too good\nto be true.", "Foi o que pensei. Era bom demais\npara ser verdade.");
             return TownDialogueSequence(npc, null, () => StoryAsk(npc, "", "", null,
                     (T("Do you want me to pay for it?", "Quer que eu pague?"), () => StoryAsk(npc, $"But it’ll cost {price}G.",
@@ -1331,10 +1332,17 @@ namespace AzureDreamsReimagined
         private void DrawCarpenter()
         {
             if (!_constructionOpen || !InCarpenterShop) return;
-            DrawHudPanel(new Rect(85, 62, 470, 362));
-            ShopTitle(new Rect(103, 77, 432, 32), T("Carpenter · Tonka", "Carpintaria · Tonka"));
-            const float promptX = 103f;
-            const float promptWidth = 432f;
+            float panelW = 470f, panelX = 85f, panelY = 62f, panelH = 362f;
+            float innerX = panelX + 18f, innerW = panelW - 36f;
+            DrawHudPanel(new Rect(panelX, panelY, panelW, panelH));
+            string carpenterTitle = T("Carpenter · Tonka", "Carpintaria · Tonka");
+            if (!_constructionConfirm && !_constructionChoosingLot && _availableConstructionProjects.Count > ConstructionRows)
+            {
+                int page = _constructionRow / ConstructionRows + 1;
+                int totalPages = (_availableConstructionProjects.Count + ConstructionRows - 1) / ConstructionRows;
+                carpenterTitle += $" ({page}/{totalPages})";
+            }
+            ShopTitle(new Rect(innerX, panelY + 15f, innerW, 32f), carpenterTitle);
             var promptStyle = InventoryFitStyle(_messageStyle,
                 Mathf.Max(MinTextSize, _messageStyle.fontSize), true);
             if (_constructionConfirm)
@@ -1342,47 +1350,62 @@ namespace AzureDreamsReimagined
                 var project = _availableConstructionProjects[_constructionRow];
                 string message = _constructionMessage ??
                     T($"For that, you’d be looking at about {project.Price}G.", $"Para isso, ficaria em cerca de {project.Price}G.");
-                float messageHeight = Mathf.Max(68f, CachedTextHeight(promptStyle, message, promptWidth) + 12f);
-                DrawInventoryText(new Rect(promptX, 123, promptWidth, messageHeight), message, promptStyle);
+                float messageHeight = Mathf.Max(68f, CachedTextHeight(promptStyle, message, innerW) + 12f);
+                DrawInventoryText(new Rect(innerX, 123f, innerW, messageHeight), message, promptStyle);
                 float buttonY = 123f + messageHeight + 12f;
                 const float buttonHeight = 40f;
-                if (DrawInventoryButton(new Rect(103, buttonY, 215, buttonHeight), T("I’m buying.", "Vou pagar."))) ConfirmConstruction();
-                if (DrawInventoryButton(new Rect(320, buttonY, 215, buttonHeight), T("Naw, forget it.", "Não, esqueça."))) BackFromCarpenter();
+                float halfW = (innerW - 4f) * 0.5f;
+                if (DrawInventoryButton(new Rect(innerX, buttonY, halfW, buttonHeight), T("I’m buying.", "Vou pagar."), selected: true)) ConfirmConstruction();
+                if (DrawInventoryButton(new Rect(innerX + halfW + 4f, buttonY, halfW, buttonHeight), T("Naw, forget it.", "Não, esqueça.")))
+                {
+                    PlayRetailSound(RetailSfx.Cancel);
+                    BackFromCarpenter();
+                }
                 return;
             }
             if (_constructionChoosingLot)
             {
                 string lotPrompt = _constructionMessage ??
                     T("Where in the city do you want it built?", "Onde na cidade você quer que eu construa?");
-                float lotPromptHeight = Mathf.Max(52f, CachedTextHeight(promptStyle, lotPrompt, promptWidth) + 16f);
-                DrawInventoryText(new Rect(promptX, 123, promptWidth, lotPromptHeight), lotPrompt, promptStyle);
+                float lotPromptHeight = Mathf.Max(52f, CachedTextHeight(promptStyle, lotPrompt, innerW) + 16f);
+                DrawInventoryText(new Rect(innerX, 123f, innerW, lotPromptHeight), lotPrompt, promptStyle);
                 for (int i = 0; i < _availableConstructionLots.Count; i++)
                 {
                     var lot = _availableConstructionLots[i];
-                    if (DrawInventoryButton(new Rect(103, 123 + lotPromptHeight + 10 + i * 34, 432, 30),
-                        (i == _constructionLotRow ? "› " : "") + lot.Name))
+                    if (DrawInventoryButton(new Rect(innerX, 123f + lotPromptHeight + 10f + i * 34f, innerW, 30f),
+                        lot.Name, selected: i == _constructionLotRow))
                     { SelectConstructionLot(i); break; }
                 }
-                if (ShopBackButton(new Rect(416, 386, 119, 28))) BackFromCarpenter();
+                if (ShopBackButton(new Rect(innerX + innerW - 119f, 386f, 119f, 28f)))
+                {
+                    PlayRetailSound(RetailSfx.Cancel);
+                    BackFromCarpenter();
+                }
                 return;
             }
             string prompt = _availableConstructionProjects.Count > 0 ? T("So what do you want me to build?", "Então, o que você quer que eu construa?") :
                 T("No projects are available.", "Nenhuma obra disponível.");
             string promptText = _constructionMessage ?? prompt;
-            float promptHeight = Mathf.Max(50f, CachedTextHeight(promptStyle, promptText, promptWidth) + 16f);
-            DrawInventoryText(new Rect(promptX, 123, promptWidth, promptHeight), promptText, promptStyle);
+            float promptHeight = Mathf.Max(50f, CachedTextHeight(promptStyle, promptText, innerW) + 16f);
+            DrawInventoryText(new Rect(innerX, 123f, innerW, promptHeight), promptText, promptStyle);
             int first = _constructionRow / ConstructionRows * ConstructionRows;
             for (int i = first; i < Mathf.Min(first + ConstructionRows, _availableConstructionProjects.Count); i++)
             {
                 var project = _availableConstructionProjects[i];
-                if (DrawInventoryButton(new Rect(103, 123 + promptHeight + 10 + (i - first) * 34, 432, 30),
-                    (i == _constructionRow ? "› " : "") + project.Name + $"   {project.Price} G"))
+                if (DrawInventoryButton(new Rect(innerX, 123f + promptHeight + 10f + (i - first) * 34f, innerW, 30f),
+                    project.Name + $"   {project.Price} G", selected: i == _constructionRow))
                 { ChooseConstruction(i); break; }
             }
-            if (first > 0 && ShopArrowButton(new Rect(103, 386, 110, 28), true)) _constructionRow = first - ConstructionRows;
+            float footW = Mathf.Min(110f, (innerW - 10f) / 3f);
+            float backW = Mathf.Min(119f, (innerW - 10f) / 3f);
+            if (first > 0 && ShopArrowButton(new Rect(innerX, 386f, footW, 28f), true)) _constructionRow = first - ConstructionRows;
             if (first + ConstructionRows < _availableConstructionProjects.Count &&
-                ShopArrowButton(new Rect(218, 386, 110, 28), false)) _constructionRow = first + ConstructionRows;
-            if (ShopBackButton(new Rect(416, 386, 119, 28))) BackFromCarpenter();
+                ShopArrowButton(new Rect(innerX + footW + 5f, 386f, footW, 28f), false)) _constructionRow = first + ConstructionRows;
+            if (ShopBackButton(new Rect(innerX + innerW - backW, 386f, backW, 28f)))
+            {
+                PlayRetailSound(RetailSfx.Cancel);
+                BackFromCarpenter();
+            }
         }
 
         private void ResetConstructionView()
@@ -1510,12 +1533,20 @@ namespace AzureDreamsReimagined
             view.AddComponent<MeshRenderer>().sharedMaterial = grass;
         }
 
+        private const float EastWallFace = 119f;
+
         /// <summary>Removes the captured scenery standing on the lots that now hold a building.</summary>
         private void CutBuiltLots(GameObject town)
         {
             if (_builtTownLots.Count == 0) return;
             var lots = new Rect[_builtTownLots.Count];
-            for (int i = 0; i < lots.Length; i++) lots[i] = _builtTownLots[i].ReplaceBounds;
+            for (int i = 0; i < lots.Length; i++)
+            {
+                lots[i] = _builtTownLots[i].ReplaceBounds;
+                // The library's lot and the one right of the bar end exactly on the inner face of the east city wall (x 119).
+                // No building brings that face back, so it stays with the town.
+                lots[i].xMax = Mathf.Min(lots[i].xMax, EastWallFace - .01f);
+            }
 
             foreach (var filter in town.GetComponentsInChildren<MeshFilter>())
             {
@@ -1641,6 +1672,9 @@ namespace AzureDreamsReimagined
             mesh.subMeshCount = sections;
             for (int i = 0; i < sections; i++) mesh.SetTriangles(triangles[i], i, false);
             mesh.RecalculateBounds();
+            mesh.RecalculateNormals();
+            float faceSide = TownInteriorScene.CapturedFaceSide(mesh);
+            foreach (var material in materials) material.SetFloat(TownInteriorScene.FaceSideId, faceSide);
             Bounds bounds = mesh.bounds;
             TownRetailOriginalObjectLayout.ValidateVisualBounds(project.Id,
                 Rect.MinMaxRect(bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z));

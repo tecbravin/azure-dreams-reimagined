@@ -11,6 +11,7 @@ namespace AzureDreamsReimagined
             internal Renderer renderer;
             internal int index;
             internal bool sharedHd;
+            internal bool cropped; // its shader can show part of a page
             internal int authoredAtlasSize;
             internal string resource;
             internal MaterialPropertyBlock original, active;
@@ -43,6 +44,7 @@ namespace AzureDreamsReimagined
                 {
                     var material = materials[i];
                     if (!material || !material.HasProperty(MainTex)) continue;
+                    if (mesh && i < mesh.subMeshCount && mesh.GetIndexCount(i) == 0) continue; // e.g. flat flowers replaced by the 3D garden
                     var original = new MaterialPropertyBlock();
                     renderer.GetPropertyBlock(original, i);
                     // A per-material block takes precedence over the renderer-wide door-leaf block.
@@ -55,7 +57,7 @@ namespace AzureDreamsReimagined
                     else renderer.GetPropertyBlock(active, i);
                     var bounds = SurfaceBounds(renderer, mesh, i);
                     _bindings.Add(new Binding { renderer = renderer, index = i, resource = resource, bounds = bounds,
-                        authoredAtlasSize = native.width, original = original, active = active,
+                        cropped = material.HasProperty(HdPageCrops.Id), authoredAtlasSize = native.width, original = original, active = active,
                         sharedHd = sharedHdRoot && renderer.transform.IsChildOf(sharedHdRoot) });
                     StreamedTextures.RegisterLocation(resource, bounds);
                 }
@@ -156,10 +158,12 @@ namespace AzureDreamsReimagined
             if (StreamedTextures.Async && !binding.applied && !StreamedTextures.NearFocus(binding.bounds, 28f)) return;
             var texture = binding.sharedHd ? StreamedTextures.GetForOwner(binding.resource, this) :
                 AssetMode.LoadForOwner<Texture2D>(binding.resource, this);
-            if (!texture) { Restore(binding); return; }
+            if (!texture || !HdPageCrops.TryGet(binding.resource, texture, out var crop) ||
+                !binding.cropped && crop != HdPageCrops.Whole) { Restore(binding); return; }
             if (binding.applied == texture) return;
             binding.applied = texture;
             binding.active.SetTexture(MainTex, texture);
+            if (binding.cropped) binding.active.SetVector(HdPageCrops.Id, crop);
             binding.active.SetVector(TexelSize, new Vector4(1f / texture.width, 1f / texture.height,
                 texture.width, texture.height));
             binding.active.SetFloat(AuthoredAtlasSize, binding.authoredAtlasSize);

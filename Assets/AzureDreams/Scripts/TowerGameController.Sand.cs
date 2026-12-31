@@ -117,7 +117,9 @@ namespace AzureDreamsReimagined
             internal SandSpiral(Vector3 anchor, Color color)
             {
                 _origin = anchor + Vector3.down * (0x20 * Unit);
-                _color = color;
+                _color = AssetMode.IsReimagined
+                    ? (color.b > color.r ? new Color(.68f, .94f, 1.45f) : new Color(1.22f, .79f, .58f))
+                    : color;
                 var shader = AssetMode.Load<Shader>("Shaders/NativeAdditiveSprite");
                 var texture = AssetMode.Load<Texture2D>("Tower/SandSparkle");
                 if (!shader || !texture) return;

@@ -60,18 +60,25 @@ namespace AzureDreamsReimagined
         {
             if (!actor) return;
             var view = actor.GetComponentInChildren<MonsterTurnSpriteView>(true);
-            var sheet = view ? Resources.Load<Texture2D>(GhoshFallbackSheetPath) : null;
+            var sheet = view ? AssetMode.LoadLocal<Texture2D>(GhoshFallbackSheetPath) : null;
             if (sheet) view.UseAuthoredAtlas(sheet);
         }
 
         // Kewne's status-sheet portrait is drawn only on his familiar status page.
+        // The title and the films are opaque pictures over the whole window. The first frames still render normally, so
+        // the effect shaders compile there and not when the town first appears. The gallery and the manual opened in
+        // the town have a real scene behind them.
+        private void UpdateSceneHidden() => Rendering.PsxLowResRender.SceneHidden = Time.frameCount > 180 &&
+            (_titlePage != TitlePage.Closed && !_townCollectionOpen || IsAngelPhase(_prologue) ||
+             _prologue is Prologue.BirthFilm or Prologue.StormFilm or Prologue.TowerFilm or Prologue.TimeSkipFilm);
+
         private const string KewneStatusSheetPath = "Tower/KewneStatusSheet";
         private Texture2D _kewneStatusSheetLoaded;
 
         private Texture2D KewneStatusSheet()
         {
             if (_kewneStatusSheet) return _kewneStatusSheet; // older scenes still serialize it
-            if (!_kewneStatusSheetLoaded) _kewneStatusSheetLoaded = Resources.Load<Texture2D>(KewneStatusSheetPath);
+            if (!_kewneStatusSheetLoaded) _kewneStatusSheetLoaded = AssetMode.LoadLocal<Texture2D>(KewneStatusSheetPath);
             return _kewneStatusSheetLoaded;
         }
 

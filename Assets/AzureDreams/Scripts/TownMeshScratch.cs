@@ -23,6 +23,20 @@ namespace AzureDreamsReimagined
         internal static List<Vector2> Uv(Mesh mesh) { mesh.GetUVs(0, s_uv); return s_uv; }
         internal static List<int> Triangles(Mesh mesh, int submesh) { mesh.GetTriangles(s_triangles, submesh); return s_triangles; }
 
+        /// <summary>False when no triangle of the submesh can reach the world box (true when its bounds are unknown).</summary>
+        internal static bool Reaches(Mesh mesh, int submesh, Matrix4x4 toWorld, Vector3 min, Vector3 max)
+        {
+            var bounds = mesh.GetSubMesh(submesh).bounds;
+            if (bounds.size.sqrMagnitude < 1e-8f) return true;
+            Vector3 center = toWorld.MultiplyPoint3x4(bounds.center), e = bounds.extents;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                float reach = Mathf.Abs(toWorld[axis, 0]) * e.x + Mathf.Abs(toWorld[axis, 1]) * e.y + Mathf.Abs(toWorld[axis, 2]) * e.z + .01f;
+                if (center[axis] + reach < min[axis] || center[axis] - reach > max[axis]) return false;
+            }
+            return true;
+        }
+
         /// <summary>The triangles of a submesh that stay, starting with the first <paramref name="count"/> indices.</summary>
         internal static List<int> Kept(List<int> triangles, int count)
         {

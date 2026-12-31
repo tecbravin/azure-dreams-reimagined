@@ -101,8 +101,9 @@ namespace AzureDreamsReimagined
             for (float elapsed = 0f; elapsed < duration && !_beldoSkipping; elapsed += Time.unscaledDeltaTime)
             {
                 if (generation != _beldoGeneration) yield break;
-                float t = elapsed / duration;
-                if (_beldoKewne) _beldoKewne.transform.position = Vector3.Lerp(from, to, t);
+                float t = Mathf.Clamp01(elapsed / duration);
+                float eased = AssetMode.IsReimagined ? EaseCutsceneWalk(t) : t;
+                if (_beldoKewne) _beldoKewne.transform.position = Vector3.Lerp(from, to, eased);
                 if (view) view.PresentAttack(Vector2.right, t);
                 if (!effects && elapsed >= 3f / RetailFrameRate)
                 {

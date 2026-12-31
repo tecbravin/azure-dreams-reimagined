@@ -10,11 +10,12 @@ TEXTURE2D(_MonsterPaletteLut); SAMPLER(sampler_MonsterPaletteLut);
 
 half4 AzMonsterPaletteTexel(half4 texel, float row)
 {
+    if (texel.a <= 0.0) return half4(0, 0, 0, 0);
     float index = floor(texel.r * 255.0 + 0.5);
     if (index < 0.5) return half4(0, 0, 0, 0);
-    if (texel.a <= 0.0 || index >= 64.0) return texel;
+    if (index >= 64.0) return texel;
     half4 colour = SAMPLE_TEXTURE2D_LOD(_MonsterPaletteLut, sampler_MonsterPaletteLut,
-        float2((index + 0.5) / 64.0, (row + 0.5) / 4.0), 0);
+        float2((index + 0.5) * (1.0 / 64.0), (row + 0.5) * 0.25), 0);
     return colour.a > 0.5 ? half4(colour.rgb, texel.a) : texel;
 }
 #endif

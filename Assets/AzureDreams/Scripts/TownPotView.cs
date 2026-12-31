@@ -18,6 +18,7 @@ namespace AzureDreamsReimagined
         };
         private Mesh _mesh;
         private Material _material;
+        private Shader _materialShader;
         private BoxCollider _obstacle;
         internal bool IsSolid => _obstacle && _obstacle.enabled;
         // Town pots stay upright. Read the live transform so lift, drop, and
@@ -63,7 +64,8 @@ namespace AzureDreamsReimagined
             visual.transform.SetParent(transform, false);
             _mesh = BuildBody(left[_variant]);
             visual.AddComponent<MeshFilter>().sharedMesh = _mesh;
-            _material = new Material(Shader.Find("AzureDreams/TownCaptured")) { mainTexture = _sheet };
+            _materialShader = Shader.Find("AzureDreams/TownCaptured");
+            _material = GpuAssetSharing.Acquire(_materialShader, _sheet, 0, "Shared town pot", null);
             visual.AddComponent<MeshRenderer>().sharedMaterial = _material;
             _obstacle = gameObject.AddComponent<BoxCollider>();
             float width = 26f / PixelsPerUnit;
@@ -127,7 +129,7 @@ namespace AzureDreamsReimagined
         private void OnDestroy()
         {
             if (_mesh) Destroy(_mesh);
-            if (_material) Destroy(_material);
+            if (_material) GpuAssetSharing.Release(_materialShader, _sheet, 0);
         }
     }
 }

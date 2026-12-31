@@ -1,15 +1,11 @@
 #ifndef AZURE_TOWN_NATURAL_SURFACE_INCLUDED
 #define AZURE_TOWN_NATURAL_SURFACE_INCLUDED
- float NaturalHash(float2 p) { return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453); }
- float NaturalNoise(float2 p)
- {
-  float2 cell=floor(p), f=frac(p);f=f*f*(3-2*f);
-  return lerp(lerp(NaturalHash(cell),NaturalHash(cell+float2(1,0)),f.x),
-   lerp(NaturalHash(cell+float2(0,1)),NaturalHash(cell+1),f.x),f.y);
- }
+#include "Assets/AzureDreams/Shaders/AzureNoise.hlsl"
+ float NaturalHash(float2 cell) { return AZURE_NOISE_TAP((cell + .5) / 256.0).g; } // whole numbers only
+ float NaturalNoise(float2 p) { return AzureNoiseTap(p).g; }
  float3 NaturalSurface(float3 color, float3 normal, float3 world, float2 uv, float kind, float3 painted)
  {
-  float light = .72 + .38*saturate(dot(normalize(normal),normalize(float3(-.5,1,-.35))));
+  float light = .72 + .38*saturate(dot(normalize(normal), float3(-0.4271788, 0.8543577, -0.2990252)));
   if (kind > 4.5)
   {
    float along = uv.y, across = abs(uv.x * 2 - 1);
@@ -31,7 +27,8 @@
    float root=1-smoothstep(.012,.027,d);
    float groove=1-smoothstep(.029,.055,d);
    color*=1-.28*groove;
-   color=lerp(color,float3(.43,.29,.14)*( .8+.2*NaturalNoise(p*65)),root*.8);
+   if (root > .01)
+    color=lerp(color,float3(.43,.29,.14)*( .8+.2*NaturalNoise(p*65)),root*.8);
   }
   else if (kind > 2.5)
   {

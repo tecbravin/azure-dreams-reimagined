@@ -33,24 +33,28 @@ self.addEventListener("activate", event => {
     })());
 });
 
-async function shellResponse(request, key) {
-    try {
-        const response = await fetch(request, { cache: "no-cache" });
-        if (response.ok && response.type === "basic") {
-            try {
-                const cache = await caches.open(cacheName);
-                await cache.put(key, response.clone());
-            } catch (error) { /* Keep serving on quota or storage errors. */ }
-        }
-        return response;
-    } catch (error) {
+const freshPaths = new Set([
+    "StreamingAssets/HdArt/aliases.txt", "StreamingAssets/HdArt/brotli-worker.js",
+    "StreamingAssets/Media/image-aliases.txt"
+].map(path => new URL(path, scope).href));
+
+function serveShell(event, key) {
+    const request = event.request;
+    const network = fetch(request, { cache: "no-cache" });
+    // Register synchronously and clone before the browser consumes the response.
+    event.waitUntil(network.then(response => {
+        if (!response.ok || response.type !== "basic") return;
+        const copy = response.clone();
+        return caches.open(cacheName).then(cache => cache.put(key, copy));
+    }).catch(() => {})); // Storage quota must not prevent startup.
+    event.respondWith(network.catch(async error => {
         const cache = await caches.open(cacheName);
         const fallback = request.mode === "navigate" ? await cache.match(new URL("index.html", scope).href) ||
             await cache.match(scope) : null;
         const cached = await cache.match(key) || fallback;
         if (cached) return cached;
         throw error;
-    }
+    }));
 }
 
 self.addEventListener("fetch", event => {
@@ -59,13 +63,11 @@ self.addEventListener("fetch", event => {
     const url = new URL(request.url);
     url.search = "";
     if (shellPaths.has(url.href)) {
-        event.respondWith(shellResponse(request, url.href));
+        serveShell(event, url.href);
         return;
     }
 
     // Tables and the decoder must match the files in the current export.
-    if (url.href === new URL("StreamingAssets/HdArt/aliases.txt", scope).href ||
-        url.href === new URL("StreamingAssets/HdArt/brotli-worker.js", scope).href ||
-        url.href === new URL("StreamingAssets/Media/image-aliases.txt", scope).href)
+    if (freshPaths.has(url.href))
         event.respondWith(fetch(request, { cache: "no-cache" }));
 });

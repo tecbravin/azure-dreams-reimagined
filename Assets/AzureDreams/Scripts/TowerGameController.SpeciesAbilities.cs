@@ -313,6 +313,7 @@ namespace AzureDreamsReimagined
                 AddSpeciesMessage(T($"{name} barked loudly.", $"{name} latiu alto."));
                 if (IsTraitProtected(target, RoarProofTalent))
                 {
+                    GuardFeedback(target, true);
                     // Retail D_800E18F5.
                     AddSpeciesMessage(T($"{victim} was not affected by the barking.",
                         $"{victim} não foi afetado pelo latido."));
@@ -364,16 +365,23 @@ namespace AzureDreamsReimagined
                     InflictByLuck(target.Actor, StatusId.CONFUSION, 40, SpeciesStatusTurns,
                         "became confused", "ficou confuso");
                 })) return false;
-            QueueSpellCue(0, UnitElement(caster), from, target.Cell); // 0 = giro sem magia
+            QueueSpellCue(0, UnitElement(caster), from, target.Cell, confuse: true); // Mandara's spin
             return true;
         }
 
         private bool QueueMagicBind(ActorRecord caster, GameObject view, Vector2Int direction, ActorRecord target)
         {
             int level = caster.Level;
-            return QueueSpeciesAbility(caster, view, direction, 4, 0x80D, true, () =>
+            if (!QueueSpeciesAbility(caster, view, direction, 4, 0x80D, true, () =>
                 InflictByLuck(target, StatusId.MAGIC_BIND, level * 4, level / 4 + 16,
-                    "had its magic sealed", "teve a magia selada"));
+                    "had its magic sealed", "teve a magia selada"))) return false;
+            if (AssetMode.IsReimagined && TryActorCell(caster, out var from) && TryActorCell(target, out var to))
+                _spellCues.Add(new SpellCue
+                {
+                    From = CellPosition(from) + Vector3.up * 0.6f, To = CellPosition(to) + Vector3.up * 0.5f,
+                    Family = 17, Color = new Color(1f, 0.4f, 0.22f), Travel = 0.28f
+                });
+            return true;
         }
 
         private bool QueueAnorexia(ActorRecord caster, GameObject view, Vector2Int direction, ActorRecord target)
@@ -414,7 +422,7 @@ namespace AzureDreamsReimagined
         private bool QueueBrainwash(ActorRecord caster, GameObject view, Vector2Int direction, ActorRecord target, bool recruit = false)
         {
             int bonus = caster.Level / 4;
-            return QueueSpeciesAbility(caster, view, direction, 16, (int)RetailSfx.Spell, true, () =>
+            if (!QueueSpeciesAbility(caster, view, direction, 16, (int)RetailSfx.Spell, true, () =>
             {
                 if (target.Hp == 0) return;
                 int index = recruit ? CreatureIndexOf(target) : -1;
@@ -422,7 +430,10 @@ namespace AzureDreamsReimagined
                 int luck = TargetLuck(recruit ? caster : target);
                 if ((luck > 0 ? RollSpawnRange(luck) : 0) + bonus < 48 ||
                     !InflictSpeciesStatus(target, recruit ? StatusId.PLAYER_SIDE : StatusId.BRAINWASH, SpeciesStatusTurns))
+                {
+                    GuardFeedback(target, false);
                     AddSpeciesMessage(T($"{TowerCombatName(target)} resisted.", $"{TowerCombatName(target)} resistiu."));
+                }
                 else if (recruit)
                 {
                     // Species callbacks run after indexed damage and deaths, before enemy planning.
@@ -433,12 +444,20 @@ namespace AzureDreamsReimagined
                         Actor = target, Cell = creature.Cell, View = creature.View,
                         OriginalEnemy = creature, Turns = int.MaxValue
                     });
+                    BenefitFlash(target);
                     AddSpeciesMessage(T($"{TowerCombatName(target)} joined your side!", $"{TowerCombatName(target)} passou para o seu lado!"));
                 }
                 else
                     AddSpeciesMessage(T($"{TowerCombatName(target)} was brainwashed!",
                         $"{TowerCombatName(target)} sofreu lavagem cerebral!"));
-            });
+            })) return false;
+            if (AssetMode.IsReimagined && TryActorCell(caster, out var from) && TryActorCell(target, out var to))
+                _spellCues.Add(new SpellCue
+                {
+                    From = CellPosition(from) + Vector3.up * 0.6f, To = CellPosition(to) + Vector3.up * 0.5f,
+                    Family = 17, Color = new Color(0.95f, 0.42f, 0.92f), Travel = 0.32f
+                });
+            return true;
         }
 
         // rand % sorte < limite.
@@ -451,7 +470,11 @@ namespace AzureDreamsReimagined
             _statusShruggedOff = false;
             if ((luck <= 0 || RollSpawnRange(luck) < limit) && InflictSpeciesStatus(target, status, turns))
                 AddSpeciesMessage(T($"{name} {english}!", $"{name} {portuguese}!"));
-            else if (!_statusShruggedOff) AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
+            else if (!_statusShruggedOff)
+            {
+                GuardFeedback(target, false);
+                AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
+            }
         }
 
         private int TargetLuck(ActorRecord target) => GoodBoyLuck(target, target == _playerActor && _area == Area.Tower
@@ -502,6 +525,13 @@ namespace AzureDreamsReimagined
                     SpawnFx(_fxMagic, CellPosition(victimFrom), TrapAnimationSpeed);
                     PlaceActorAt(victim, destination, snapPlayerCamera: false);
                     SpawnFx(_fxMagic, CellPosition(destination), TrapAnimationSpeed);
+                    PlayTrapSound("705", CellPosition(destination));
+                    if (AssetMode.IsReimagined && isActiveAndEnabled)
+                    {
+                        var windGlow = new Color(0.45f, 0.92f, 1f);
+                        StartCoroutine(SpellLightFlash(CellPosition(victimFrom) + Vector3.up * 0.45f, windGlow, 1.8f));
+                        StartCoroutine(SpellLightFlash(CellPosition(destination) + Vector3.up * 0.45f, windGlow, 1.8f));
+                    }
                     AddSpeciesMessage(T($"{TowerCombatName(caster)} seized {TowerCombatName(victim)} and teleported it away!",
                         $"{TowerCombatName(caster)} usou Seize e teleportou {TowerCombatName(victim)} para longe!"));
                 })) return false;
@@ -939,22 +969,37 @@ namespace AzureDreamsReimagined
         }
 
         private IEnumerator AnimateIceBoulderPush(GameObject view, bool followsCamera, Vector2Int from,
-            Vector2Int to, Vector2Int direction)
+            Vector2Int to, Vector2Int direction, bool sapphireSlide = false)
         {
             const float secondsPerTile = IcePushSecondsPerTile;
             var cell = from;
+            float elapsed = sapphireSlide ? _sapphireDelta : 0f;
             while (view && cell != to)
             {
                 var start = CellPosition(cell);
+                if (sapphireSlide && AssetMode.IsReimagined && ParticlesEnabled)
+                {
+                    SprayIceChips(start, direction, false);
+                }
                 cell += direction;
                 var end = CellPosition(cell);
-                for (float elapsed = 0f; view && elapsed < secondsPerTile; elapsed += Time.deltaTime)
+                bool lastTile = cell == to;
+                while (view && elapsed < secondsPerTile)
                 {
-                    view.transform.position = Vector3.Lerp(start, end, elapsed / secondsPerTile);
+                    float u = Mathf.Clamp01(elapsed / secondsPerTile);
+                    float step = lastTile && AssetMode.IsReimagined ? Mathf.Sin(u * Mathf.PI * 0.5f) : u;
+                    view.transform.position = Vector3.Lerp(start, end, step);
                     if (followsCamera) UpdateCameraFollow(snap: false);
                     yield return null;
+                    elapsed += sapphireSlide ? _sapphireDelta : Time.deltaTime;
                 }
+                elapsed = sapphireSlide ? elapsed - secondsPerTile : 0f;
                 if (view) view.transform.position = end;
+            }
+            if (sapphireSlide && view && AssetMode.IsReimagined && ParticlesEnabled)
+            {
+                if (!CanTowerStep(to, direction, _playerActor))
+                    SprayIceChips(CellPosition(to), direction, true);
             }
             if (view && followsCamera) UpdateCameraFollow(snap: false);
         }
@@ -1014,7 +1059,10 @@ namespace AzureDreamsReimagined
             float duration = 0.08f * Mathf.Max(1, TileDistance(from, to));
             for (float elapsed = 0f; view && elapsed < duration; elapsed += Time.deltaTime)
             {
-                view.transform.position = Vector3.Lerp(start, end, elapsed / duration);
+                float u = Mathf.Clamp01(elapsed / duration);
+                float rollT = AssetMode.IsReimagined ? Mathf.Lerp(u, u * u, 0.30f) : u;
+                view.transform.position = Vector3.Lerp(start, end, rollT);
+                if (AssetMode.IsReimagined) view.transform.Rotate(Vector3.forward, -540f * Time.deltaTime, Space.Self);
                 yield return null;
             }
             if (!view) yield break;

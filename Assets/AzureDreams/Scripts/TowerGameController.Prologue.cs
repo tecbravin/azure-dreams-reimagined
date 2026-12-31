@@ -513,7 +513,8 @@ namespace AzureDreamsReimagined
                 Vector3 bed = CellPosition(HomeLayoutCell(HouseIndex, WakeUpBeds[HouseIndex]));
                 _player.transform.position = bed;
                 // Stand at the upper outer corner, facing down towards Wreath.
-                var birthGuy = PlacePrologueActor("guy", bed + Vector3.left * 1.05f + Vector3.back * 0.85f);
+                // Keep the upright sprite behind the far edge of the mattress, including its depth lead.
+                var birthGuy = PlacePrologueActor("guy", bed + Vector3.left * 1.05f + Vector3.back * 1.15f);
                 PresentPrologueActor(birthGuy, Vector3.forward, 0f, false);
                 Vector3 mattress = bed + Vector3.up * MattressHeight;
                 PlaceBirthSprite("WreathResting", mattress + Vector3.forward * 0.18f);
@@ -594,10 +595,12 @@ namespace AzureDreamsReimagined
             if (id == "guy")
             {
                 RetailResidentBanks.Apply(actor, id);
+                var cam = _gameCamera ? _gameCamera : Rendering.ActorVisualBudget.Camera;
+                var right = cam ? cam.transform.right : Vector3.right;
                 var retail = actor.GetComponent<RetailTownResidentSpriteView>();
-                retail?.Present(Camera.main ? Camera.main.transform.right : Vector3.right, false);
+                retail?.Present(right, false);
                 var facing = actor.GetComponentInChildren<Rendering.CameraFacingSprite>(true);
-                if (facing) facing.FaceMonster(Camera.main ? Camera.main.transform.right : Vector3.right);
+                if (facing) facing.FaceMonster(right);
             }
             if (id is "youngkoh" or "youngnico")
             {
@@ -893,6 +896,30 @@ namespace AzureDreamsReimagined
             PersistTownProgress();
             _message = showedPitaReceipt ? string.Empty : T("Pita Fruit obtained.", "Fruta Pita obtida.");
             SetPrologue(Prologue.Off);
+            ReleasePrologueOnlyArt();
+        }
+
+        // Paintings and the monster that only the prologue shows (~25 MB). They stayed until something else needed
+        // the room; the faces used every day at home and in the town (Wreath, Weedy, Nico, Jorda, the aunt) are kept.
+        private static readonly string[] PrologueOnlyArt =
+        {
+            "Media/Reimagined/Portraits/Dialogue/Guy_", "Media/Reimagined/Portraits/Dialogue/Nico_variant7_",
+            "Media/Reimagined/Portraits/Dialogue/Wreath_variant1_", "Media/Reimagined/Portraits/Dialogue/Wreath_variant2_"
+        };
+
+        private void ReleasePrologueOnlyArt()
+        {
+            var paths = new System.Collections.Generic.List<string>();
+            foreach (string prefix in PrologueOnlyArt) StreamedTextures.CollectPaths(prefix, paths);
+            foreach (string path in paths)
+            {
+                if (_portraitLeaseOwner) StreamedTextures.ReleaseOwnerPath(path, _portraitLeaseOwner);
+                _hdPortraitUsed.Remove(path);
+                StreamedTextures.ReleaseExclusive(path, pinnedToo: true);
+            }
+            foreach (string path in new[] { PrologueGuyArt, "Town/Residents/Retail/gy_kneel", "Town/Residents/Prologue/YoungNico",
+                "Town/Residents/Prologue/YoungKoh", "Monsters/HD/Univern", "Monsters/HD/Univern_VariantMask" })
+                StreamedTextures.ReleaseExclusive(path, pinnedToo: true);
         }
 
         private void ReleaseEarlyPrologueAssets()
@@ -1020,7 +1047,7 @@ namespace AzureDreamsReimagined
                     GUI.FocusControl(HeroNameControl);
                     _focusPrologueName = false;
                 }
-                if (CrispButton(confirm, _prologueConfirmContent, _prologueNameConfirmStyle))
+                if (DrawInventoryButton(confirm, _prologueConfirmContent.text, true, _prologueNameConfirmStyle))
                     AdvancePrologue();
             }
             if (!editingName && choices.First != null)

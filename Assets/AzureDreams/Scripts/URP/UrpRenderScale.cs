@@ -59,7 +59,8 @@ namespace AzureDreamsReimagined.URP
                 Restore();
                 return;
             }
-            int relief = AdaptiveSupersampling.Update();
+            bool hidden = PsxLowResRender.SceneHidden;
+            int relief = AdaptiveSupersampling.Update(hidden);
             if (s_asset != asset)
             {
                 Restore();
@@ -78,6 +79,7 @@ namespace AzureDreamsReimagined.URP
             foreach (var camera in cameras)
             {
                 if (!camera || camera.cameraType != CameraType.Game || camera.pixelHeight <= 0) continue;
+                if (hidden) { scale = MinScale; break; }
                 if (!camera.TryGetComponent(out PsxLowResRender lowRes) || !lowRes.isActiveAndEnabled) continue;
                 if (lowRes.nativeResolution)
                 {

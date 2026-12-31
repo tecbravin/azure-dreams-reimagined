@@ -22,12 +22,18 @@ namespace AzureDreamsReimagined
                 _frames[i] = Sprite.Create(sheet, new Rect(i * 16, 0, 16, sheet.height), new Vector2(.5f, 0f), 24f);
             _renderer = gameObject.AddComponent<SpriteRenderer>();
             _renderer.sprite = _frames[0];
-            _camera = Camera.main;
+            _camera = Rendering.ActorVisualBudget.Camera ?? Camera.main;
         }
 
         private void LateUpdate()
         {
-            if (_camera) transform.rotation = Rendering.CameraFacingSprite.Billboard(_camera);
+            if (!Rendering.ActorVisualBudget.IsVisible(_renderer, transform.position)) return;
+            var cam = Rendering.ActorVisualBudget.Camera ?? _camera;
+            if (cam)
+            {
+                var billboard = Rendering.CameraFacingSprite.Billboard(cam);
+                if (transform.rotation != billboard) transform.rotation = billboard;
+            }
             if (_frames == null || _frames.Length == 0) return;
             _clock += Time.deltaTime;
             int frame = (int)(_clock * 15f) % _frames.Length;

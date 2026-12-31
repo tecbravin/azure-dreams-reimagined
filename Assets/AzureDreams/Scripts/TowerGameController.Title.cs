@@ -543,7 +543,7 @@ namespace AzureDreamsReimagined
                 CrispLabel(new Rect(0f, screen.height * 0.30f, screen.width, rowHeight * 2f),
                     "Azure Dreams", _titleOptionStyle);
 
-            DrawDialogueFrame(new Rect(left - 10f, top - 7f, rowWidth + 20f, TitleMainOptionCount * rowHeight + 14f));
+            DrawDialogueFrame(new Rect(left - 10f, top - 7f, rowWidth + 20f, TitleMainOptionCount * rowHeight + 14f), pageCorner: false);
             DrawTitleOption(new Rect(left, top, rowWidth, rowHeight), 0, T("New Game", "Novo jogo"), arrival: arrival);
             DrawTitleOption(new Rect(left, top + rowHeight, rowWidth, rowHeight), 1, T("Continue", "Continuar"), _titleHasSave, arrival);
             DrawTitleOption(new Rect(left, top + 2f * rowHeight, rowWidth, rowHeight), 2, T("Options", "Options"), arrival: arrival);
@@ -560,6 +560,7 @@ namespace AzureDreamsReimagined
             if (Event.current.type != EventType.Repaint) return;
 
             bool selected = enabled && _titleSelection == option;
+            bool hovered = enabled && !selected && row.Contains(Event.current.mousePosition);
             if (selected)
             {
                 float bandWidth = row.height * 5.8f;
@@ -568,11 +569,19 @@ namespace AzureDreamsReimagined
 
                 DrawRetailTitleCrystals(row, band);
             }
+            else if (hovered)
+            {
+                float bandWidth = row.height * 5.4f;
+                var band = new Rect(row.center.x - bandWidth * 0.5f, row.y + 3f, bandWidth, row.height - 6f);
+                DrawHudFill(band, new Color(0.12f, 0.22f, 0.42f, 0.38f));
+                DrawHudBorder(band, new Color(0.76f, 0.61f, 0.32f, 0.45f), 1f);
+            }
 
             float pulse = selected ? 0.92f + 0.08f * Mathf.Sin(Time.unscaledTime * 4f) : 1f;
             float flightTicks = _titleConfirmRow >= 0 ? (Time.unscaledTime - _titleConfirmStarted) * 60f : 0f;
             float departing = _titleConfirmRow < 0 ? 1f : selected ? (((int)flightTicks >> 3 & 1) == 0 ? 1f : .15f) : Mathf.Clamp01(1f-flightTicks/18f);
-            float opacity = (selected ? 1f : enabled ? 0.70f : 0.38f) * arrival * pulse * departing;
+            float opacity = (selected ? 1f : hovered ? 0.92f : enabled ? 0.70f : 0.38f) * arrival * pulse * departing;
+            if (opacity <= 0.002f) return;
             Color previousColor = GUI.contentColor;
             GUI.contentColor = new Color(0f, 0f, 0f, opacity);
             // Outline from the four diagonal copies (was all eight neighbours: 9 label draws per
@@ -620,7 +629,9 @@ namespace AzureDreamsReimagined
                 BackFromTitlePage();
                 return;
             }
-            float top = header.yMax + 6f;
+            if (Event.current.type == EventType.Repaint)
+                DrawHudFill(new Rect(content.x, header.yMax + 2f, content.width, 1f), new Color(HudGold.r, HudGold.g, HudGold.b, 0.55f));
+            float top = header.yMax + 8f;
             if (manual)
             {
                 var controls = new Rect(content.x, top, content.width, SettingsRowHeight);
@@ -628,7 +639,14 @@ namespace AzureDreamsReimagined
                 GUI.enabled = previousEnabled && _manualPage > 1;
                 if (HudFormButton(new Rect(controls.x, controls.y, 40f, controls.height), "‹", confirmSound: false)) ChangeManualPage(-1);
                 GUI.enabled = previousEnabled;
-                HudFormLabel(new Rect(controls.x + 48f, controls.y, 84f, controls.height), $"{_manualPage} / {ManualPageCount}");
+                var counterBox = new Rect(controls.x + 46f, controls.y + 2f, 84f, controls.height - 4f);
+                if (Event.current.type == EventType.Repaint)
+                {
+                    DrawHudFill(counterBox, HudFillDark);
+                    DrawHudBorder(counterBox, new Color(HudGold.r, HudGold.g, HudGold.b, 0.48f), 1f);
+                }
+                _galleryCounterStyle ??= new GUIStyle(_bodyStyle) { alignment = TextAnchor.MiddleCenter, wordWrap = false, padding = new RectOffset() };
+                DrawInventoryText(counterBox, $"{_manualPage} / {ManualPageCount}", _galleryCounterStyle);
                 GUI.enabled = previousEnabled && _manualPage < ManualPageCount;
                 if (HudFormButton(new Rect(controls.x + 136f, controls.y, 40f, controls.height), "›", confirmSound: false)) ChangeManualPage(1);
                 GUI.enabled = previousEnabled;
@@ -655,7 +673,14 @@ namespace AzureDreamsReimagined
             viewport=new Rect(viewport.x+8f,viewport.y+8f,Mathf.Max(1f,viewport.width-16f),Mathf.Max(1f,viewport.height-16f));
             if(!image) return;
             var fitted=FitManualPage(viewport,new Vector2(image.width,image.height));
-            if(!_manualZoom) { GUI.DrawTexture(fitted,image,ScaleMode.ScaleToFit); return; }
+            if(!_manualZoom)
+            {
+                GUI.DrawTexture(fitted,image,ScaleMode.ScaleToFit);
+                if (Event.current.type == EventType.Repaint)
+                    DrawHudBorder(new Rect(fitted.x - 1f, fitted.y - 1f, fitted.width + 2f, fitted.height + 2f),
+                        new Color(0.76f, 0.61f, 0.32f, 0.70f), 1f);
+                return;
+            }
             Vector2 enlarged=fitted.size*1.8f;
             // Leave room for both scrollbars; every edge remains reachable in zoom.
             var content=new Rect(0f,0f,Mathf.Max(viewport.width-20f,enlarged.x),Mathf.Max(viewport.height-20f,enlarged.y));

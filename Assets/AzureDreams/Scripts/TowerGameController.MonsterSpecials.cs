@@ -32,6 +32,13 @@ namespace AzureDreamsReimagined
             RevertManoevaDisguise(actor);
             QueueMonsterSpriteAction(view, direction, casting: true, sound: (RetailSfx)0x51C);
             _berserkActors[actor] = 8 + RollActorRange(8);
+            if (AssetMode.IsReimagined && _area == Area.Tower && view)
+            {
+                var crimson = new Color(1f, 0.26f, 0.08f);
+                AzureDreamsReimagined.Rendering.ActorSpriteDepth.Flash(view, crimson);
+                AddDetail(view.transform.position + Vector3.up * 0.5f, Detail.Fire, crimson, 0.65f);
+                ShakeCamera(0.06f, 0.16f);
+            }
             AddSpeciesMessage(T($"{TowerCombatName(actor)} went berserk!", $"{TowerCombatName(actor)} ficou furioso!"));
             return true;
         }
@@ -57,7 +64,13 @@ namespace AzureDreamsReimagined
 
         private void RevealActor(ActorRecord actor)
         {
-            if (IsInvisible(actor)) SetInvisible(actor, false);
+            if (!IsInvisible(actor)) return;
+            SetInvisible(actor, false);
+            if (AssetMode.IsReimagined && _area == Area.Tower && ActorView(actor) is { } view && view.activeInHierarchy)
+            {
+                AzureDreamsReimagined.Rendering.ActorSpriteDepth.Flash(view, new Color(0.75f, 0.92f, 1f));
+                if (ParticlesEnabled) SpawnFx(_fxMagic, view.transform.position + Vector3.up * 0.35f);
+            }
         }
 
         private void MaybeSpawnInvisible(CreatureState creature)
@@ -74,7 +87,7 @@ namespace AzureDreamsReimagined
         private void RevealAllInvisible()
         {
             if (_invisibleActors.Count == 0) return;
-            foreach (var actor in new List<ActorRecord>(_invisibleActors)) SetInvisible(actor, false);
+            foreach (var actor in new List<ActorRecord>(_invisibleActors)) RevealActor(actor);
         }
 
         private bool TryVanish(ActorRecord actor, GameObject view, Vector2Int direction)
@@ -83,6 +96,8 @@ namespace AzureDreamsReimagined
             RevertManoevaDisguise(actor);
             QueueMonsterSpriteAction(view, direction, casting: true);
             SetInvisible(actor, true);
+            if (AssetMode.IsReimagined && _area == Area.Tower && view && ParticlesEnabled)
+                SpawnFx(AssetMode.Load<GameObject>("FX/FX_Smoke"), view.transform.position + Vector3.up * 0.25f);
             AddSpeciesMessage(T($"{TowerCombatName(actor)} vanished!", $"{TowerCombatName(actor)} sumiu de vista!"));
             return true;
         }

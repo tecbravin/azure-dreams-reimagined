@@ -46,19 +46,27 @@ Shader "AzureDreams/TownNaturalSurface"
    Pixel vert(Vertex v) {Pixel o;float3 swayed=Sway(TransformObjectToWorld(v.vertex.xyz));o.position=TransformWorldToHClip(swayed);o.world=swayed;o.normal=TransformObjectToWorldNormal(v.normal);o.color=lerp(float4(1,1,1,1),v.color,_UseVertexColor)*_Tint;o.uv=v.uv;return o;}
    half4 frag(Pixel i):SV_Target
    {
-    float2 uv=_UsePaintedTexture>.5?i.uv:(i.uv*.72+.14)*_AtlasCell.xy+_AtlasCell.zw;
-    float3 painted=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).rgb;
+    float3 nrm=normalize(i.normal);
+    float3 painted;
     if(_TreeProjection>.5)
     {
-     float3 w=pow(abs(normalize(i.normal)),8);w/=max(dot(w,float3(1,1,1)),.0001);
+     float3 an=abs(nrm); float3 w2=an*an; float3 w4=w2*w2; float3 w=w4*w4;
+     w/=max(dot(w,float3(1,1,1)),.0001);
      float3 p=i.world*_ProjectionScale;
      painted=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,p.zy).rgb*w.x+SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,p.xz).rgb*w.y+SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,p.xy).rgb*w.z;
     }
-    float3 natural=NaturalSurface(i.color.rgb,i.normal,i.world,i.uv,_SurfaceKind,painted);
-    float light=.62+.48*saturate(dot(normalize(i.normal),normalize(float3(-.5,1,-.35))));
-    // Preserve the lighting of every existing material; extra modelling only belongs to HD tree leaves.
-    light=lerp(.72+.38*saturate(dot(normalize(i.normal),normalize(float3(-.5,1,-.35)))),light,saturate(_TreeProjection));
-    return half4(lerp(natural,painted*light*lerp(float3(1,1,1),i.color.rgb,_PaintedVertexShade),saturate(_UsePaintedTexture)),1);
+    else
+    {
+     float2 uv=_UsePaintedTexture>.5?i.uv:(i.uv*.72+.14)*_AtlasCell.xy+_AtlasCell.zw;
+     painted=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).rgb;
+    }
+    float usePainted=saturate(_UsePaintedTexture);
+    float ndl=saturate(dot(nrm,float3(-0.4271788,0.8543577,-0.2990252)));
+    float light=lerp(.72+.38*ndl,.62+.48*ndl,saturate(_TreeProjection));
+    float3 paintedCol=painted*light*lerp(float3(1,1,1),i.color.rgb,_PaintedVertexShade);
+    if(usePainted>=.999) return half4(paintedCol,1);
+    float3 natural=NaturalSurface(i.color.rgb,nrm,i.world,i.uv,_SurfaceKind,painted);
+    return half4(lerp(natural,paintedCol,usePainted),1);
    }
    ENDHLSL
   }
@@ -82,16 +90,25 @@ Shader "AzureDreams/TownNaturalSurface"
    Pixel vert(Vertex v) {Pixel o;o.position=UnityObjectToClipPos(v.vertex);o.world=mul(unity_ObjectToWorld,v.vertex).xyz;o.normal=UnityObjectToWorldNormal(v.normal);o.color=lerp(float4(1,1,1,1),v.color,_UseVertexColor)*_Tint;o.uv=v.uv;return o;}
    fixed4 frag(Pixel i):SV_Target
    {
-    float2 uv=_UsePaintedTexture>.5?i.uv:(i.uv*.72+.14)*_AtlasCell.xy+_AtlasCell.zw;
-    float3 painted=tex2D(_MainTex,uv).rgb;
+    float3 nrm=normalize(i.normal);
+    float3 painted;
     if(_TreeProjection>.5)
     {
-     float3 w=pow(abs(normalize(i.normal)),8);w/=max(dot(w,float3(1,1,1)),.0001);float3 p=i.world*_ProjectionScale;
+     float3 an=abs(nrm); float3 w2=an*an; float3 w4=w2*w2; float3 w=w4*w4;
+     w/=max(dot(w,float3(1,1,1)),.0001);float3 p=i.world*_ProjectionScale;
      painted=tex2D(_MainTex,p.zy).rgb*w.x+tex2D(_MainTex,p.xz).rgb*w.y+tex2D(_MainTex,p.xy).rgb*w.z;
     }
-    float3 natural=NaturalSurface(i.color.rgb,i.normal,i.world,i.uv,_SurfaceKind,painted);
-    float n=saturate(dot(normalize(i.normal),normalize(float3(-.5,1,-.35))));float light=lerp(.72+.38*n,.62+.48*n,saturate(_TreeProjection));
-    return fixed4(lerp(natural,painted*light*lerp(float3(1,1,1),i.color.rgb,_PaintedVertexShade),saturate(_UsePaintedTexture)),1);
+    else
+    {
+     float2 uv=_UsePaintedTexture>.5?i.uv:(i.uv*.72+.14)*_AtlasCell.xy+_AtlasCell.zw;
+     painted=tex2D(_MainTex,uv).rgb;
+    }
+    float usePainted=saturate(_UsePaintedTexture);
+    float n=saturate(dot(nrm,float3(-0.4271788,0.8543577,-0.2990252)));float light=lerp(.72+.38*n,.62+.48*n,saturate(_TreeProjection));
+    float3 paintedCol=painted*light*lerp(float3(1,1,1),i.color.rgb,_PaintedVertexShade);
+    if(usePainted>=.999) return fixed4(paintedCol,1);
+    float3 natural=NaturalSurface(i.color.rgb,nrm,i.world,i.uv,_SurfaceKind,painted);
+    return fixed4(lerp(natural,paintedCol,usePainted),1);
    }
    ENDCG
   }

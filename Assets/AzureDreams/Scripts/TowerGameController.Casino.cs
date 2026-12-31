@@ -571,7 +571,14 @@ namespace AzureDreamsReimagined
             switch (_slotMode)
             {
                 case SlotMode.Starting:
-                    if (_slotLever) _slotLever.transform.rotation = Quaternion.Euler(Mathf.Lerp(0f, 40f, Mathf.Sin((20 - _slotTimer) / 20f * Mathf.PI)), 0f, 0f);
+                    if (_slotLever)
+                    {
+                        float u = (20 - _slotTimer) / 20f;
+                        float pull = AssetMode.IsReimagined
+                            ? (u < 0.35f ? Mathf.Sin(u / 0.35f * Mathf.PI * 0.5f) : Mathf.Cos((u - 0.35f) / 0.65f * Mathf.PI * 0.5f))
+                            : Mathf.Sin(u * Mathf.PI);
+                        _slotLever.transform.rotation = Quaternion.Euler(Mathf.Lerp(0f, 40f, pull), 0f, 0f);
+                    }
                     if (--_slotTimer > 0) break;
                     foreach (var reel in _slotReels) reel.State = 2;
                     _slotReel = 0;
@@ -1052,7 +1059,7 @@ namespace AzureDreamsReimagined
             if (_casinoPrizeTotal > 0 || _slotMode != SlotMode.Idle || _rouletteMode != RouletteMode.Idle)
             {
                 var prize = new Rect(184f * sx, 20f * sy, 124f * sx, 24f * sy + 8f);
-                DrawDialogueFrame(prize);
+                DrawDialogueFrame(prize, pageCorner: false);
                 DrawHudText(new Rect(prize.x + 10f, prize.y + 4f, prize.width - 20f, prize.height - 8f),
                     CasinoPrizeText(), _bodyStyle);
             }
@@ -1067,13 +1074,13 @@ namespace AzureDreamsReimagined
             if (panelText != null)
             {
                 var box = new Rect((width - casinoWidth) * .5f, bottom - panelHeight - hintHeight - 8f, casinoWidth, panelHeight);
-                DrawDialogueFrame(box);
+                DrawDialogueFrame(box, pageCorner: false);
                 DrawHudText(new Rect(box.x + 12f, box.y + 6f, box.width - 24f, box.height - 12f), panelText, _messageStyle);
             }
             if (hint != null)
             {
                 var box = new Rect((width - casinoWidth) * .5f, bottom - hintHeight, casinoWidth, hintHeight);
-                DrawDialogueFrame(box);
+                DrawDialogueFrame(box, pageCorner: false);
                 DrawHudText(new Rect(box.x + 12f, box.y + 12f, box.width - 24f, box.height - 24f), hint, _messageStyle);
             }
             return false;

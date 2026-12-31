@@ -136,17 +136,8 @@ def crystal():
 
 
 def forest():
-    # Lush foliage rustle + faint distant forest crickets.
-    x = moving_wind(10, 113, 180, 420, 1900, leaves=.85)
-    n = len(x)
-    for _ in range(24):
-        size = int(RATE * rng.uniform(.18, .42))
-        t = np.arange(size) / RATE
-        f0 = rng.uniform(3600, 4900)
-        pulse = 0.5 + 0.5 * np.sin(2 * np.pi * rng.uniform(22, 34) * t)
-        env = np.sin(np.linspace(0, np.pi, size)) ** 1.2 * pulse
-        add(x, rng.integers(n), np.sin(2 * np.pi * f0 * t) * env * rng.uniform(.015, .045))
-    return x
+    # Lush foliage rustle only (no crickets: owner request).
+    return moving_wind(10, 113, 180, 420, 1900, leaves=.85)
 
 
 def bar():

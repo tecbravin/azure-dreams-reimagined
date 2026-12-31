@@ -1,0 +1,70 @@
+// Edit Mode, Unity stopped. The finished town in several building states and both styles.
+// MODE scan: writes Tools/interior_pages/uv_exteriors.txt, the UV box sampled of every HD facade page (see crop_interior_pages.py).
+// MODE anything else: photographs the town into Validation/Perf34/shots/MODE.
+// Building states live in the town variables' memory cache only; no save is written.
+using System; using System.IO; using System.Collections.Generic; using System.Linq; using System.Reflection; using System.Globalization; using AzureDreamsReimagined; using UnityEngine; using UnityEditor;
+if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Exception("Edit Mode only");
+const BindingFlags F = (BindingFlags)60; const string Mode = "MODE"; bool scan = Mode == "scan"; var type = typeof(TowerGameController); var vars = typeof(TownSaveVariables); var old = AssetMode.Current; string log = ""; var clock = System.Diagnostics.Stopwatch.StartNew();
+TowerGameController real = null; foreach (var x in Resources.FindObjectsOfTypeAll<TowerGameController>()) if (x.gameObject.scene.IsValid() && x.gameObject.activeInHierarchy) real = x;
+var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene(); var before = new HashSet<GameObject>(scene.GetRootGameObjects()); RenderTexture rt = null; Texture2D read = null; const int W = 800, H = 450;
+var ints = (Dictionary<string, int?>)vars.GetField("Integers", F).GetValue(null); var strings = (Dictionary<string, string>)vars.GetField("Strings", F).GetValue(null); var memory = vars.GetField("_cacheInEditMode", F);
+string Key(string name) => (string)type.GetField(name, F).GetValue(null); var projects = (Array)type.GetField("BuildingProjects", F).GetValue(null); string Id(object p) => (string)p.GetType().GetField("Id").GetValue(p);
+var flexible = new HashSet<string> { "arcade", "alley", "gym", "theater", "casino" }; var box = new Dictionary<string, float[]>(); var why = new Dictionary<string, string>(); int shots = 0, bindings = 0, empty = 0; double bytes = 0; string dir = "Validation/Perf34/shots/" + Mode + "/"; if (!scan) Directory.CreateDirectory(dir);
+try
+{
+    memory.SetValue(null, true); rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear); read = new Texture2D(W, H, TextureFormat.RGB24, false, true);
+    foreach (var style in new[] { ArtStyle.Reimagined, ArtStyle.Classic })
+    foreach (int state in new[] { 0, 1, 2 })
+    {
+        if (!scan && style == ArtStyle.Classic && state != 1) continue;
+        // 0 nothing built, 1 house level 2 and half of the fixed buildings, 2 everything
+        ints.Clear(); strings.Clear(); foreach (var p in projects) ints[Key("ConstructionKey") + Id(p)] = !flexible.Contains(Id(p)) && state > 0 ? 1 : 0; ints[Key("HomeRankKey")] = state; strings[Key("PendingConstructionKey")] = "";
+        AssetMode.Select(style, false); var root = new GameObject("town scan"); var go = new GameObject("c"); go.SetActive(false); go.transform.SetParent(root.transform);
+        var c = go.AddComponent<TowerGameController>(); EditorUtility.CopySerialized(real, c); type.GetField("_area", F).SetValue(c, Enum.Parse(type.GetNestedType("Area", F), "Town")); type.GetMethod("BuildTownMap", F).Invoke(c, null);
+        var views = new List<TownExteriorArtView>(go.GetComponentsInChildren<TownExteriorArtView>(true));
+        if (state == 2)
+        {
+            // The five movable buildings, straight from their data (choosing a lot would write a save).
+            var lots = new GameObject("lots"); lots.transform.SetParent(go.transform, false);
+            foreach (var p in projects) if (flexible.Contains(Id(p))) { var data = AssetMode.Load<TextAsset>(Key("ConstructionResources") + p.GetType().GetField("Lot").GetValue(p)); if (!data) throw new Exception("no data " + Id(p)); type.GetMethod("CreateConstructionMesh", F).Invoke(c, new object[] { lots.transform, Shader.Find("AzureDreams/TownCaptured"), data, p }); }
+            var extra = lots.AddComponent<TownExteriorArtView>(); extra.Configure(lots); views.Add(extra);
+        }
+        var held = new HashSet<Texture>();
+        foreach (var view in views)
+        {
+            var B = typeof(TownExteriorArtView).GetNestedType("Binding", F); object G(object b, string n) => B.GetField(n, F).GetValue(b); var uvs = new Dictionary<Mesh, Vector2[]>();
+            foreach (var b in (System.Collections.IEnumerable)typeof(TownExteriorArtView).GetField("_bindings", F).GetValue(view))
+            {
+                bindings++; if (G(b, "applied") is Texture2D t && t && held.Add(t)) bytes += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(t); if (!scan) continue;
+                var r = (Renderer)G(b, "renderer"); int i = (int)G(b, "index"); string res = (string)G(b, "resource"); var m = r.sharedMaterials[i]; var mesh = r.GetComponent<MeshFilter>()?.sharedMesh;
+                if (!box.TryGetValue(res, out var q)) box[res] = q = new[] { 9f, 9f, -9f, -9f };
+                if (m.shader.name != "AzureDreams/TownCaptured") why[res] = "shader " + m.shader.name; else if (m.GetFloat("_KeySheetBackground") > .5f) why[res] = "key"; if (!mesh || !mesh.isReadable) { why[res] = "no readable mesh"; continue; }
+                if (m.name.StartsWith("page_13_clut_30145")) why[res] = "grass copied onto cleared lots";
+                if (!uvs.TryGetValue(mesh, out var uv)) uvs[mesh] = uv = mesh.uv; var tris = i < mesh.subMeshCount ? mesh.GetTriangles(i) : new int[0]; if (tris.Length == 0) empty++;
+                void Add(float u, float v) { q[0] = Math.Min(q[0], u); q[1] = Math.Min(q[1], v); q[2] = Math.Max(q[2], u); q[3] = Math.Max(q[3], v); }
+                foreach (int k in tris) if (uv[k].x < -.5f) { Add(0f, .75f); Add(.125f, .875f); } else Add(uv[k].x, uv[k].y); // u -1: the sand tile of TownCaptured.shader
+            }
+        }
+        if (!scan)
+        {
+            var host = new GameObject("host"); host.transform.SetParent(root.transform); while (go.transform.childCount > 0) go.transform.GetChild(0).SetParent(host.transform, true); foreach (var g in scene.GetRootGameObjects()) if (g && !before.Contains(g) && g != root) g.transform.SetParent(host.transform, true);
+            var CT = type.Assembly.GetType("AzureDreamsReimagined.TownSurfaceCulling"); CT.GetMethod("Silence", F).Invoke(host.GetComponentInChildren(CT, true), new object[] { false });
+            var kg = new GameObject("k"); kg.transform.SetParent(root.transform); var k = kg.AddComponent<Camera>(); k.enabled = false; k.fieldOfView = 40; k.farClipPlane = 120; k.clearFlags = CameraClearFlags.SolidColor; k.backgroundColor = Color.black; k.targetTexture = rt; k.allowHDR = false; k.allowMSAA = false; int n = 0;
+            for (int z = 24; z <= 112; z += 11) for (int x = 12; x <= 116; x += 13)
+            {
+                n++; int yaw = n % 5 == 0 ? 90 : n % 7 == 0 ? 0 : 180; var look = Quaternion.Euler(35, yaw, 0); k.transform.SetPositionAndRotation(new Vector3(x, 0, z) - look * Vector3.forward * (n % 4 == 0 ? 17f : 9.5f), look); if (shots == 0) k.Render();
+                k.Render(); RenderTexture.active = rt; read.ReadPixels(new Rect(0, 0, W, H), 0, 0, false); RenderTexture.active = null; File.WriteAllBytes(dir + $"{style}{state}_{x:000}_{z:000}_{n % 10}.rgb", read.GetRawTextureData()); shots++;
+            }
+            k.targetTexture = null;
+        }
+        foreach (var g in scene.GetRootGameObjects()) if (g && !before.Contains(g)) UnityEngine.Object.DestroyImmediate(g);
+    }
+    if (scan) File.WriteAllLines("Tools/interior_pages/uv_exteriors.txt", box.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(k => k + "\t" + string.Join("\t", box[k].Select(v => v.ToString("R", CultureInfo.InvariantCulture))) + "\t" + (why.TryGetValue(k, out var y) ? y : "")));
+    log = $"done: bindings {bindings}, empty {empty}, pages {box.Count}, kept whole {why.Count} ({string.Join("; ", why.Values.GroupBy(v => v).Select(g => g.Key + " x" + g.Count()))}), shots {shots}, applied textures of all states {bytes / 1e6:0} MB, {clock.Elapsed.TotalSeconds:0} s";
+}
+finally
+{
+    memory.SetValue(null, false); ints.Clear(); strings.Clear(); AssetMode.Select(old, false); RenderTexture.active = null; if (rt) { rt.Release(); UnityEngine.Object.DestroyImmediate(rt); } if (read) UnityEngine.Object.DestroyImmediate(read);
+    foreach (var g in scene.GetRootGameObjects()) if (g && !before.Contains(g)) UnityEngine.Object.DestroyImmediate(g);
+}
+return log;

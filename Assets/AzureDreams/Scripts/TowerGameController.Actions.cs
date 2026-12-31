@@ -22,7 +22,28 @@ namespace AzureDreamsReimagined
 
             _towerInteractPending = false;
             ResetTowerPushHold();
+            PresentKohSkipStatus();
             return TryTowerAction(Vector2Int.zero);
+        }
+
+        private float _lastSkipStatusPopupAt = -10f;
+
+        private void PresentKohSkipStatus()
+        {
+            if (!AssetMode.IsReimagined || _area != Area.Tower || !_player) return;
+            if (Time.unscaledTime - _lastSkipStatusPopupAt < 0.45f) return;
+            if (KohIsAsleep)
+            {
+                _lastSkipStatusPopupAt = Time.unscaledTime;
+                StatusDetail(_playerActor, StatusId.SLEEP, 1);
+                ShowCombatPopup(_player, "Zzz", new Color(0.55f, 0.80f, 1f), 0.9f);
+            }
+            else if (KohIsParalyzed)
+            {
+                _lastSkipStatusPopupAt = Time.unscaledTime;
+                StatusDetail(_playerActor, StatusId.PARALYSIS, 1);
+                ShowCombatPopup(_player, T("Paralyzed!", "Paralisado!"), new Color(1f, 0.90f, 0.25f), 0.9f);
+            }
         }
 
         private bool KohIsAsleep => Combat.HasStatus(_playerActor, StatusId.SLEEP);
@@ -57,7 +78,7 @@ namespace AzureDreamsReimagined
             if (_area != Area.Tower || _turnBusy || !_player || !item ||
                 item.Type != ItemDefinition.ItemType.Heal || _runInventory == null ||
                 !_runInventory.HasItem(item, 1)) return false;
-            if (KohSkipsAction) return TryTowerAction(Vector2Int.zero);
+            if (KohSkipsAction) { PresentKohSkipStatus(); return TryTowerAction(Vector2Int.zero); }
             if (!TryTowerAction(Vector2Int.zero)) return false;
             _pendingUseItem = item;
             SpawnFx(_fxMagic, CellPosition(_playerCell));
@@ -70,7 +91,7 @@ namespace AzureDreamsReimagined
                 !IsTowerAttackDirection(direction))
                 return false;
 
-            if (KohSkipsAction || IsFrog(_playerActor)) return TryTowerAction(Vector2Int.zero);
+            if (KohSkipsAction || IsFrog(_playerActor)) { if (KohSkipsAction) PresentKohSkipStatus(); return TryTowerAction(Vector2Int.zero); }
             if (KohIsConfused) direction = RollTowerDirection(allowDiagonals: true);
             if (_carriedView) return ReleaseCarriedObject(direction, true);
 

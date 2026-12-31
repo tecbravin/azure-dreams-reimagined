@@ -53,15 +53,17 @@ namespace AzureDreamsReimagined
                 2 => new Vector4(1f, .61f, 0f, 0f), // blue
                 3 => new Vector4(1f, .34f, 0f, 0f), // green
                 // Hair starts above this cell height (the Classic cel's red shoulders sit higher than the HD shirt).
-                BlackHairCostume => new Vector4(2f, frame.texture.width > 1024 ? .585f : .645f, 0f, 0f),
+                BlackHairCostume => new Vector4(2f, _bank.cellSize > 128 ? .585f : .645f, 0f, 0f),
                 _ => Vector4.zero                 // original yellow/gold
             };
             _theaterCostumeProperties ??= new MaterialPropertyBlock();
             _renderer.GetPropertyBlock(_theaterCostumeProperties);
             _theaterCostumeProperties.SetVector(TheaterCostumeId, palette);
+            // The shader measures heights inside the whole cell (head, hair), also when the sheet is packed.
+            var cell = Rendering.SpriteCells.Texels(frame);
             _theaterCostumeProperties.SetVector(TheaterCostumeFrameId, new Vector4(
-                frame.rect.x / frame.texture.width, frame.rect.y / frame.texture.height,
-                frame.texture.width / frame.rect.width, frame.texture.height / frame.rect.height));
+                cell.x / frame.texture.width, cell.y / frame.texture.height,
+                frame.texture.width / cell.width, frame.texture.height / cell.height));
             Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, _theaterCostumeProperties);
             _costumeFrame = frame; _costumeRenderer = _renderer; _appliedTheaterCostume = cacheKey;
             ApplySpectralOpacity();

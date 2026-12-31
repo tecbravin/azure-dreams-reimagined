@@ -72,6 +72,7 @@ namespace AzureDreamsReimagined
             if (!_itemTargetSource.HasValue) return false;
             if (_cancel?.WasPressedThisFrame() == true || _inventoryAction?.WasPressedThisFrame() == true)
             {
+                PlayRetailSound(RetailSfx.Cancel);
                 _itemTargetSource = null;
                 return true;
             }
@@ -80,7 +81,12 @@ namespace AzureDreamsReimagined
                 MenuDirectionPressed(2) ? 1 : 0;
             if (delta != 0)
             {
-                _itemTargetSelection = Mathf.Clamp(_itemTargetSelection + delta, 0, _itemTargets.Count - 1);
+                int next = Mathf.Clamp(_itemTargetSelection + delta, 0, _itemTargets.Count - 1);
+                if (next != _itemTargetSelection)
+                {
+                    _itemTargetSelection = next;
+                    PlayRetailSound(RetailSfx.Cursor);
+                }
                 float top = _itemTargetSelection * ItemTargetRowHeight;
                 _itemTargetScroll.y = Mathf.Clamp(_itemTargetScroll.y, top + ItemTargetRowHeight - _itemTargetListHeight, top);
             }
@@ -120,7 +126,7 @@ namespace AzureDreamsReimagined
             _itemTargetListHeight = Mathf.Min(rows, _itemTargets.Count) * ItemTargetRowHeight;
             float panelHeight = fixedHeight + _itemTargetListHeight;
             var panel = new Rect((width - panelWidth) * .5f, (height - panelHeight) * .5f, panelWidth, panelHeight);
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             DrawInventoryText(new Rect(panel.x + 14f, panel.y + 14f, innerWidth, titleHeight), title, header);
             var viewport = new Rect(panel.x + 14f, panel.y + 14f + titleHeight, innerWidth, _itemTargetListHeight);
             // Own row list instead of GUI.BeginScrollView, so the labels stay crisp (HudForm.cs).
@@ -133,6 +139,8 @@ namespace AzureDreamsReimagined
                 var item = _itemTargets[i].Item;
                 bool focused = i == _itemTargetSelection;
                 if (focused) DrawInventoryFocusBand(row);
+                else if (Event.current.type == EventType.Repaint && GUI.enabled && row.Contains(Event.current.mousePosition))
+                    DrawHudFill(row, new Color(0.14f, 0.24f, 0.50f, 0.24f));
                 string label = mode == ItemTargetMode.Restore
                     ? ReserveForRow(_itemTargets[i].Index)?.Name ?? FamiliarDisplayName
                     : InventoryItemName(item);
@@ -157,7 +165,10 @@ namespace AzureDreamsReimagined
             }
             _itemTargetScroll.y = EndHudForm(out _, ItemTargetRowHeight);
             if (DrawInventoryFittedButton(new Rect(viewport.x, viewport.yMax + 10f, viewport.width, 42f), T("Cancel", "Cancelar")))
+            {
+                PlayRetailSound(RetailSfx.Cancel);
                 _itemTargetSource = null;
+            }
             else if (clicked >= 0) ConfirmItemTarget(clicked);
         }
 
@@ -340,8 +351,8 @@ namespace AzureDreamsReimagined
             var items = layout.Items;
             var stats = layout.Stats;
             float panelWidth = items.width;
-            DrawDialogueFrame(items);
-            DrawDialogueFrame(stats);
+            DrawDialogueFrame(items, pageCorner: false);
+            DrawDialogueFrame(stats, pageCorner: false);
             var collarActor = InventoryCollarActor(InventoryActorCollar(_inventoryActorSlot));
             if (collarActor != null)
             {
@@ -355,9 +366,16 @@ namespace AzureDreamsReimagined
             // counts both toward the total here too - showing only itemCount/SlotCapacity
             // understated how full the bag actually was whenever familiars were carried.
             bool showSort = !_familiarStatus && _itemCommandIndex < 0 && itemCount > 1;
+            var headerStyle = InventoryEmphasisStyle(_bodyStyle);
+            var prevHeaderColor = GUI.color;
+            if (!_familiarStatus && count >= Inventory.SlotCapacity)
+                GUI.color = prevHeaderColor * new Color(1f, 0.48f, 0.42f, 1f);
+            else if (!_familiarStatus && count >= Inventory.SlotCapacity - 2)
+                GUI.color = prevHeaderColor * new Color(1f, 0.86f, 0.42f, 1f);
             DrawInventoryFittedText(new Rect(items.x + 10f, items.y + 6f, panelWidth - 54f - (showSort ? 104f : 0f), 30f),
                 (_familiarStatus ? T("Familiars", "Familiares") + $" {FamiliarInventoryCount}/{Inventory.SlotCapacity}" :
-                    T("Items", "Itens") + $" {count}/{Inventory.SlotCapacity}") + $"   {_gold} G", InventoryEmphasisStyle(_bodyStyle));
+                    T("Items", "Itens") + $" {count}/{Inventory.SlotCapacity}") + $"   {_gold} G", headerStyle);
+            GUI.color = prevHeaderColor;
             if (showSort)
             {
                 var sort = new Rect(items.xMax - 136, items.y + 6, 92, 24);
@@ -407,11 +425,16 @@ namespace AzureDreamsReimagined
                 string label = familiarRow
                     ? T("Familiar: ", "Familiar: ") + (reserve?.Name ?? FamiliarDisplayName)
                     : item == null ? T("Medicinal Herb", "Erva medicinal") : InventoryItemName(item);
-                if (item != null && Equipped(item)) label += " [E]";
+                bool isEquipped = item != null && Equipped(item);
+                bool isCursed = item != null && Inventory.IsCursedEquipment(item) && !Inventory.IsUnrevealedEquipment(item);
                 if (item?.Kind == ItemKind.Ball && !SecondTowerItems.IsUnknown(item)) label += $" ({Mathf.Max(0, (int)item.Param)})";
                 var hitArea = row;
                 bool focused = i == _inventoryOffset;
+                if (isCursed && Event.current.type == EventType.Repaint)
+                    DrawHudFill(new Rect(hitArea.x, hitArea.y + 1f, 2f, Mathf.Max(0f, hitArea.height - 2f)), new Color(0.92f, 0.20f, 0.22f, 0.85f));
                 if (focused) DrawInventoryFocusBand(hitArea);
+                else if (Event.current.type == EventType.Repaint && _itemCommandIndex < 0 && GUI.enabled && hitArea.Contains(Event.current.mousePosition))
+                    DrawHudFill(hitArea, new Color(0.14f, 0.24f, 0.50f, 0.24f));
                 bool familiarInBag = familiarRow && (_area == Area.Town ||
                     (reserve != null ? reserve != _blueCollarFamiliar : !_familiar && !_carriedFamiliar));
                 if (!familiarRow || familiarInBag)
@@ -429,6 +452,18 @@ namespace AzureDreamsReimagined
                     row.xMin += 24f;
                 }
                 row = DrawEquipmentCurseIcon(row, item);
+                if (isEquipped)
+                {
+                    var eqIcon = SuppliedItemSprite("equipped");
+                    if (eqIcon)
+                    {
+                        const float badgeSize = 18f;
+                        var eqRect = new Rect(row.xMax - badgeSize - 2f, row.center.y - badgeSize * 0.5f, badgeSize, badgeSize);
+                        if (Event.current.type == EventType.Repaint) DrawItemSprite(eqRect, eqIcon);
+                        row.xMax = eqRect.x - 4f;
+                    }
+                    else label += " [E]";
+                }
                 var labelStyle = InventoryNameStyle(item);
                 if (focused) DrawInventoryFocusMarker(hitArea);
                 row.xMin = Mathf.Max(row.xMin, hitArea.x + 27f);
@@ -445,7 +480,7 @@ namespace AzureDreamsReimagined
             float descriptionY = layout.Description.y;
             var shortcuts = new Rect(items.x,items.yMax+10f,items.width,56f);
             // Mobile: no empty frame here, only the Confirm/Cancel touch buttons.
-            if (!_mobileControls) DrawDialogueFrame(shortcuts);
+            if (!_mobileControls) DrawDialogueFrame(shortcuts, pageCorner: false);
             DrawInventoryFamiliarStrip(stats,layout.Description.y-10f);
             int actorRow = _familiarStatus ? SelectedRawIndex : InventoryActorRow(_inventoryActorSlot);
             bool viewingFamiliar = actorRow <= FamiliarInventoryRow;
@@ -455,7 +490,7 @@ namespace AzureDreamsReimagined
             else if (_inventoryOffset >= 0)
             {
                 var description = new Rect(items.x, descriptionY, layout.Description.width, layout.Description.height);
-                DrawDialogueFrame(description);
+                DrawDialogueFrame(description, pageCorner: false);
                 var selected = SelectedInventoryItem(out _);
                 if (SelectedRawIndex <= FamiliarInventoryRow)
                     DrawInventoryParagraph(new Rect(description.x + 10f, description.y + 6f, description.width - 20f, description.height - 12f - WindowDesignSystem.Footer),
@@ -507,7 +542,7 @@ namespace AzureDreamsReimagined
             const float rowHeight = 28f;
             int count = FamiliarInventoryCount;
             var panel = new Rect(items.x, items.yMax + 10f, items.width, Mathf.Max(56f,bottom-items.yMax-10f));
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             DrawInventoryText(new Rect(panel.x + 9f, panel.y + 3f, panel.width - 18f, 20f), T("Familiars", "Familiares"), _bodyStyle);
             var list = new Rect(panel.x + 9f, panel.y + 22f, panel.width - 18f - WindowDesignSystem.Footer, panel.height - 25f);
             // Own row list instead of GUI.BeginScrollView (its clip kept the names blurry); the
@@ -527,6 +562,8 @@ namespace AzureDreamsReimagined
                 int raw = _inventoryOrder[i];
                 var reserve = ReserveForRow(raw);
                 if (i == _inventoryOffset) DrawInventoryFocusBand(row);
+                else if (Event.current.type == EventType.Repaint && _itemCommandIndex < 0 && GUI.enabled && row.Contains(Event.current.mousePosition))
+                    DrawHudFill(row, new Color(0.14f, 0.24f, 0.50f, 0.24f));
                 if (Event.current.type == EventType.Repaint && _hatchedEggInventoryIcon)
                     GUI.DrawTexture(new Rect(row.x + 2f, row.y + 1f, 20f, 20f), _hatchedEggInventoryIcon, ScaleMode.ScaleToFit);
                 var label = row;
@@ -597,22 +634,42 @@ namespace AzureDreamsReimagined
 
         private bool DrawInventoryButton(Rect rect, string value, bool selected = false, GUIStyle textStyle = null, bool fitText = true)
         {
-            if (Event.current.type == EventType.Repaint)
+            var e = Event.current;
+            bool hovered = GUI.enabled && e != null && rect.Contains(e.mousePosition);
+            bool pressed = hovered && UnityEngine.InputSystem.Mouse.current?.leftButton.isPressed == true;
+            if (e != null && e.type == EventType.Repaint)
             {
-                DrawHudFill(rect, new Color(0.02f, 0.035f, 0.13f, 0.64f));
+                Color fill = pressed ? new Color(0.20f, 0.28f, 0.52f, 0.82f)
+                    : hovered ? new Color(0.12f, 0.21f, 0.46f, 0.74f)
+                    : new Color(0.02f, 0.035f, 0.13f, 0.68f);
+                DrawHudFill(rect, fill);
                 if (selected) DrawInventoryFocusBand(rect);
-                var gold = new Color(0.76f, 0.61f, 0.32f, selected ? 0.9f : 0.45f);
+                float rimAlpha = !GUI.enabled ? 0.28f : selected || hovered ? 0.92f : 0.48f;
+                var gold = new Color(0.76f, 0.61f, 0.32f, rimAlpha);
+                var topShine = new Color(1f, 0.95f, 0.80f, !GUI.enabled ? 0.04f : selected || hovered ? 0.20f : 0.08f);
+                var sideGold = new Color(0.76f, 0.61f, 0.32f, rimAlpha * 0.68f);
+                DrawHudFill(new Rect(rect.x + 1f, rect.y + 1f, Mathf.Max(0f, rect.width - 2f), 1f), topShine);
                 DrawHudFill(new Rect(rect.x, rect.y, rect.width, 1f), gold);
                 DrawHudFill(new Rect(rect.x, rect.yMax - 1f, rect.width, 1f), gold);
+                DrawHudFill(new Rect(rect.x, rect.y + 1f, 1f, Mathf.Max(0f, rect.height - 2f)), sideGold);
+                DrawHudFill(new Rect(rect.xMax - 1f, rect.y + 1f, 1f, Mathf.Max(0f, rect.height - 2f)), sideGold);
             }
             bool clicked = CrispButton(rect, GUIContent.none, GUIStyle.none);
-            var text = new Rect(rect.x + 5f, rect.y, rect.width - 10f, rect.height);
+            var text = new Rect(rect.x + 6f, rect.y + (pressed ? 1f : 0f), rect.width - 12f, rect.height);
             DrawInventoryText(text, value, fitText ? InventoryFittedStyle(text, value, textStyle ?? _bodyStyle) : textStyle ?? _bodyStyle);
             return clicked;
         }
 
-        private static void DrawInventoryFocusBand(Rect row) =>
-            DrawHudFill(row, new Color(0.24f, 0.33f, 0.63f, 0.38f));
+        private static void DrawInventoryFocusBand(Rect row)
+        {
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4.5f);
+            DrawHudFill(row, new Color(0.24f, 0.34f, 0.66f, 0.36f + 0.10f * pulse));
+            var edge = new Color(0.92f, 0.78f, 0.42f, 0.36f + 0.14f * pulse);
+            DrawHudFill(new Rect(row.x, row.y, row.width, 1f), edge);
+            DrawHudFill(new Rect(row.x, row.yMax - 1f, row.width, 1f), edge);
+            DrawHudFill(new Rect(row.x, row.y + 1f, 3f, Mathf.Max(0f, row.height - 2f)),
+                new Color(0.96f, 0.82f, 0.45f, 0.80f + 0.20f * pulse));
+        }
 
         private static void DrawInventoryFocusMarker(Rect row)
         {
@@ -719,6 +776,9 @@ namespace AzureDreamsReimagined
             bool hasHeldItem = familiar && (actor.Weapon != null || heldFruit);
             var set = familiar ? EquipmentSet.None : ActiveEquipmentSet();
             string setName = EquipmentSetLabel(set);
+            string activeStatuses = _area == Area.Tower ? FormatActiveConditions(actor) : null;
+            float statusHeight = string.IsNullOrEmpty(activeStatuses) ? 0f
+                : Mathf.Max(rowHeight, CachedTextHeight(textStyle, T("Status: ", "Status: ") + activeStatuses, width) + 2f);
             float heldHeight = hasHeldItem ? Mathf.Max(rowHeight, CachedTextHeight(headingStyle,
                 actor.Weapon != null ? InventoryItemName(actor.Weapon) : T("Continuum Fruit", "Fruta Continuum"), width - 26f) + 2f) : 0f;
             float setHeight = string.IsNullOrEmpty(setName) ? 0f : Mathf.Max(rowHeight, CachedTextHeight(headingStyle, setName, width) + 2f);
@@ -732,7 +792,7 @@ namespace AzureDreamsReimagined
                         $"{GameLanguage.Localize(CommandSpellName(spell.Id))} {MpCostTag(actor, NativeSpellCost(spell.Id))}",
                         width - spellLevelWidth - 35f) + 2f);
             }
-            float contentHeight = headerHeight + rowHeight * (familiar ? 3f : 4f) + heldHeight + setHeight +
+            float contentHeight = headerHeight + rowHeight * (familiar ? 3f : 4f) + statusHeight + heldHeight + setHeight +
                 (familiar ? spellRowHeight * Mathf.Max(1, spellCount) : 0f);
             // The other windows list the traits below the status themselves.
             string traits = showTraits && familiar ? T("Talents: ", "Talentos: ") + DescribeTalents(actor) : null;
@@ -770,6 +830,7 @@ namespace AzureDreamsReimagined
                         int face = Mathf.Min(9, KohStatusFace()), x = face % 5 * 32, y = face / 5 * 32;
                         GUI.DrawTextureWithTexCoords(portrait, faces, new Rect(x / 160f, 1f - (y + 32f) / 64f, .2f, .5f));
                     }
+                    if (_area == Area.Tower) DrawFamiliarConditions(portrait, actor);
                 }
                 if (familiar) DrawFamiliarStatusIcon(new Rect(72f, 5f, 21.25f, 21.25f), FamiliarGenusIcon(UnitElement(actor)));
                 var nameRect = new Rect(nameX, 0f, width - nameX - 38f, nameHeight);
@@ -802,6 +863,11 @@ namespace AzureDreamsReimagined
                 DrawInventoryFittedText(new Rect(0f, nextY, expWidth, rowHeight), "EXP", textStyle);
                 DrawExperienceStars(new Rect(expWidth, nextY + (rowHeight - 16.25f) * .5f, width - expWidth, 16.25f), ExperienceHalfStars(actor.Level, actor.Experience));
                 nextY += rowHeight;
+                if (!string.IsNullOrEmpty(activeStatuses))
+                {
+                    DrawHudText(new Rect(0f, nextY, width, statusHeight), "Status: " + activeStatuses, textStyle, dialogue: true);
+                    nextY += statusHeight;
+                }
                 if (hasHeldItem)
                 {
                     var held = actor.Weapon ?? new DungeonItemEntry(4, ItemKind.Fruit, 0, 0);
@@ -876,11 +942,14 @@ namespace AzureDreamsReimagined
             bool clicked = PointerButton(button, GUIContent.none, GUIStyle.none);
             if (Event.current.type == EventType.Repaint)
             {
+                bool hovered = GUI.enabled && button.Contains(Event.current.mousePosition);
+                DrawHudFill(button, hovered ? new Color(0.32f, 0.08f, 0.10f, 0.88f) : new Color(0.03f, 0.045f, 0.14f, 0.78f));
+                DrawHudBorder(button, hovered ? new Color(1f, 0.78f, 0.42f, 0.95f) : new Color(0.76f, 0.61f, 0.32f, 0.65f), 1f);
                 var matrix = GUI.matrix;
                 try
                 {
                     GUIUtility.RotateAroundPivot(45f, GUIUtility.GUIToScreenPoint(button.center));
-                    var red = new Color(1f, .16f, .13f, 1f);
+                    var red = hovered ? new Color(1f, 0.34f, 0.28f, 1f) : new Color(1f, .16f, .13f, 1f);
                     DrawHudFill(new Rect(button.center.x - 10f, button.center.y - 2f, 20f, 4f), red);
                     DrawHudFill(new Rect(button.center.x - 2f, button.center.y - 10f, 4f, 20f), red);
                 }
@@ -1083,10 +1152,16 @@ namespace AzureDreamsReimagined
                 if (y + lineH > area.yMax + lineH * 0.5f) break;
                 float drawW = Mathf.Min(itemW, Mathf.Max(1f, area.xMax - x));
                 var rect = new Rect(x, y, drawW, lineH);
-                if (EffectHovered(rect))
+                bool talentHovered = EffectHovered(rect);
+                if (talentHovered)
                 {
                     string effect = TalentEffect(talent.talentId);
                     if (!string.IsNullOrEmpty(effect)) _hoverEffect = effect;
+                    if (Event.current.type == EventType.Repaint)
+                    {
+                        DrawHudFill(rect, new Color(0.92f, 0.78f, 0.42f, 0.20f));
+                        DrawHudFill(new Rect(rect.x, rect.yMax - 1f, rect.width, 1f), new Color(0.96f, 0.84f, 0.48f, 0.85f));
+                    }
                 }
                 DrawHudText(rect, label, style, dialogue: true);
                 x += itemW;
@@ -1140,7 +1215,7 @@ namespace AzureDreamsReimagined
 
         private string InventoryDescription(DungeonItemEntry item) =>
             ItemDescription(item) + (item.Kind == ItemKind.Ball && !SecondTowerItems.IsUnknown(item) ?
-            "  " + BallChargeText(item) + (item.Param >= 10
+            "  " + BallChargeText(item) + (TeachesFamiliar(item)
                 ? T(" · A familiar learns it at Lv. ", " · Um familiar aprende no nív. ") + BallSpellLevel(item.Param)
                 : "") : EquipmentChange(item) is { Length: > 0 } change ? "\n" + change : "");
 

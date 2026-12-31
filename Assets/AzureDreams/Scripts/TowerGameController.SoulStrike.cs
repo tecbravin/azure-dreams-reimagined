@@ -45,6 +45,7 @@ namespace AzureDreamsReimagined
         private void ReleaseSoulStrike(CreatureState guy)
         {
             var facing = _soulStrikeFacing;
+            if (AssetMode.IsReimagined) PresentSoulStrikeRelease(guy.Cell, facing);
             ClearSoulStrike();
             QueueMonsterSpriteAction(guy.View, facing);
             AddSpeciesMessage(T("Guy unleashed SoulStrike!", "Guy desferiu SoulStrike!"));
@@ -67,6 +68,24 @@ namespace AzureDreamsReimagined
                 QueueKrakenShock(guy.Actor, target, damage);
                 QueueViperAttackDown(guy.Actor, target, damage);
             }
+        }
+
+        private void PresentSoulStrikeRelease(Vector2Int origin, Vector2Int facing)
+        {
+            var cyan = new Color(0.32f, 0.84f, 1f);
+            for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                if (dx * facing.x + dy * facing.y <= 0) continue;
+                var cell = origin + new Vector2Int(dx, dy);
+                if (!InsideMap(cell) || !IsFloorAt(cell) || !CanStrike(origin, cell)) continue;
+                SpellImpactVfx(CellPosition(cell) + Vector3.up * 0.45f, 2, AzureDreams.Core.Element.Water, cyan, mix: true, sword: true);
+            }
+            var frontCell = origin + facing;
+            if (isActiveAndEnabled && InsideMap(frontCell))
+                StartCoroutine(SpellLightFlash(CellPosition(frontCell) + Vector3.up * 0.55f, cyan, 2.4f));
+            ShakeCamera(0.11f, 0.24f);
         }
 
         private void SpawnSoulStrikeMarkers(Vector2Int origin, Vector2Int facing)

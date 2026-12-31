@@ -77,7 +77,11 @@ namespace AzureDreamsReimagined.Rendering
         internal bool ContactOverride { get; set; }
         internal bool SoftContactOnly { get; set; }
         private KohSpriteView _kohContact;
-        internal void ConfigureKohContact(KohSpriteView koh) => _kohContact = koh;
+        internal void ConfigureKohContact(KohSpriteView koh)
+        {
+            _kohContact = koh;
+            _rescan = 0;
+        }
 
         private void OnDisable()
         {
@@ -100,9 +104,14 @@ namespace AzureDreamsReimagined.Rendering
             if (ContactOverride || (!reimagined && !(ClassicShadowsAllowed?.Invoke() ?? true)))
             { SetVisible(false, false); return; }
             var root = transform.position;
-            if (!ActorVisualBudget.IsVisible(new Bounds(root, Vector3.one * 6f)))
+            bool visible = (_depth && _depth.VisibleFrame == Time.frameCount) ||
+                ActorVisualBudget.IsVisible(new Bounds(root, Vector3.one * 6f));
+            if (!visible)
             { SetVisible(false, false); return; }
-            if (--_rescan <= 0 || !SourceVisible) FindSource();
+            // Equipment can have a larger projected cell than the front/back body.
+            // Reclaim the body immediately when it returns from a transformed pose.
+            var body = _kohContact ? _kohContact.GroundContactSprite : null;
+            if (--_rescan <= 0 || !SourceVisible || (_kohContact && body != _sprite && KohBodyVisible(body))) FindSource();
             if (!_source || (_depth && _depth.OnFacade))
             {
                 SetVisible(false, false);
@@ -113,9 +122,9 @@ namespace AzureDreamsReimagined.Rendering
             // frame's bounding box also holds the transparent margin under the feet). A mesh quad has its
             // feet on the bottom edge.
             // Sprites with a centred pivot (some monster sheets) use the bottom of the frame instead.
-            var bounds = _source.bounds;
+            var bounds = SpriteCells.World(_source);
             var frame = _sprite ? _sprite.sprite : null;
-            bool footPivot = frame && (SoftContactOnly || frame.pivot.y <= frame.rect.height * 0.3f);
+            bool footPivot = frame && (SoftContactOnly || FootPivot(frame));
             float feet = footPivot ? _sprite.transform.position.y : bounds.min.y;
             // Ground: the terrain under the actor (works for both spawn conventions: Koh/familiars stand
             // 0.55 above their root, residents have the root on the ground, and it stays on the floor while
@@ -260,7 +269,7 @@ namespace AzureDreamsReimagined.Rendering
         {
             along = _sprite.transform.right; along.y = 0f;
             along = along.sqrMagnitude > 0.0001f ? along.normalized : Vector3.right;
-            var bounds = _sprite.sprite.bounds;
+            var bounds = SpriteCells.Of(_sprite.sprite);
             float scale = Mathf.Abs(_sprite.transform.lossyScale.x);
             float width = bounds.size.x * scale, centre = bounds.center.x * scale * (_sprite.flipX ? -1f : 1f);
             float ease = _bodyWidth <= 0f ? 1f : 1f - Mathf.Exp(-10f * Time.deltaTime);
@@ -282,6 +291,12 @@ namespace AzureDreamsReimagined.Rendering
             if (!SilhouetteShaders.TryGetValue(shader, out bool supported))
                 SilhouetteShaders[shader] = supported = shader.name.IndexOf("Indexed", StringComparison.OrdinalIgnoreCase) < 0;
             return supported;
+        }
+
+        private static bool FootPivot(Sprite frame)
+        {
+            var cell = SpriteCells.Of(frame);
+            return -cell.min.y <= cell.size.y * 0.3f;
         }
 
         private void PlaceBlob(Vector3 position, Quaternion rotation, Vector3 scale)
@@ -307,10 +322,19 @@ namespace AzureDreamsReimagined.Rendering
             _rescan = _source ? StableRescanInterval : RescanInterval;
         }
 
+        private static bool KohBodyVisible(SpriteRenderer body) =>
+            body && body.enabled && body.sprite && !body.forceRenderingOff && body.gameObject.activeInHierarchy;
+
         private void ScanSource()
         {
             _rescan = RescanInterval;
             if (!_depth) TryGetComponent(out _depth); // may be added after this component (NPCController first)
+            var body = _kohContact ? _kohContact.GroundContactSprite : null;
+            if (KohBodyVisible(body))
+            {
+                _source = _sprite = body;
+                return;
+            }
             _sprite = null;
             _source = null;
             float best = 0f;
@@ -318,7 +342,7 @@ namespace AzureDreamsReimagined.Rendering
             foreach (var candidate in _spriteCandidates)
             {
                 if (!candidate.enabled || !candidate.sprite || candidate.forceRenderingOff) continue; // frog and Manoeva forms
-                var size = candidate.bounds.size;
+                var size = SpriteCells.World(candidate).size;
                 float area = size.x * size.y;
                 if (area > best) { best = area; _sprite = candidate; }
             }
@@ -328,7 +352,7 @@ namespace AzureDreamsReimagined.Rendering
             foreach (var candidate in _meshCandidates)
             {
                 if (!candidate.enabled || candidate.forceRenderingOff) continue;
-                var size = candidate.bounds.size;
+                var size = SpriteCells.World(candidate).size;
                 float area = size.x * size.y;
                 if (area > best) { best = area; _source = candidate; }
             }

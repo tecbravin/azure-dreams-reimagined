@@ -57,6 +57,8 @@ def install(who,plan,frames,records):
     embedded=RES/('BaseGameData/'+key+'.bytes')
     blob=embedded if embedded.exists() else P/('Assets/StreamingAssets/HdArt/'+key+'.dxt5z')
     meta=RES/('Reimagined/'+key+'.json');info=P/('Validation/HdMove/Info/'+key+'.dxt5z.info')
+    import pack_resident_atlases
+    pack_resident_atlases.require_grid(blob.relative_to(pack_resident_atlases.BLOBS).with_suffix('').as_posix())
     old=json.loads(backup(meta).read_text());oldraw=gzip.decompress(backup(blob).read_bytes())
     before=backup(MANIFEST)
     fields=next(l.split('\t') for l in before.read_text().splitlines() if l.startswith(key+'\t'))

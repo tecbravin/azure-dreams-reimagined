@@ -557,7 +557,7 @@ namespace AzureDreamsReimagined
 
         // TOWN.BIN 0x570C20–0x570D44.
         private void PattyWashDishes(NPCController npc) =>
-            PattyTalk(npc, 2, "... you haven’t got the money?\nCome with me!",
+            _storyRequiresConfirm = PattyTalk(npc, 2, "... you haven’t got the money?\nCome with me!",
                 "... está sem dinheiro?\nVem comigo!", () =>
                 StartCoroutine(PlayRestaurantDishEscort(npc, () =>
                 {
@@ -565,15 +565,15 @@ namespace AzureDreamsReimagined
                     var speaker = koppe ? koppe : npc;
                     void FinishDishes()
                     {
-                        StoryTalk(speaker, "Scrub-a-dub.\nScrub-a-dub.\nScrub-a-dub.",
+                        _storyRequiresConfirm = StoryTalk(speaker, "Scrub-a-dub.\nScrub-a-dub.\nScrub-a-dub.",
                             "Esfrega, esfrega.\nEsfrega, esfrega.\nEsfrega, esfrega.", () =>
-                                StoryTalk(speaker, "That should do it.\nNext time, bring enough money for what you’re having.",
+                                _storyRequiresConfirm = StoryTalk(speaker, "That should do it.\nNext time, bring enough money for what you’re having.",
                                     "Isso deve bastar.\nDa próxima vez, traga dinheiro suficiente para o que pedir.", ClearPattyBill));
                         _dialogueSpeaker = HeroName;
                         _dialoguePortrait = null;
                     }
                     if (koppe)
-                        StoryTalk(koppe, "We’ll have him wash dishes, then.", "Então vamos pôr ele para lavar a louça.", FinishDishes);
+                        _storyRequiresConfirm = StoryTalk(koppe, "We’ll have him wash dishes, then.", "Então vamos pôr ele para lavar a louça.", FinishDishes);
                     else FinishDishes();
                 })));
 

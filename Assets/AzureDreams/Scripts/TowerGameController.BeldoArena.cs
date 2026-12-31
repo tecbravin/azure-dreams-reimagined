@@ -163,16 +163,23 @@ namespace AzureDreamsReimagined
             if (_beldoSeal) _beldoSeal.Charge();
             var view = BeldoSprite();
             var stand = _beldoCameraFocus;
-            if (stand.HasValue && _beldoSeal)
-                _beldoCameraFocus = Vector3.Lerp(stand.Value,
-                    CellPosition(BeldoSealCell) + Vector3.down * TownActorFootOffset, 0.5f);
+            Vector3? sealMid = stand.HasValue && _beldoSeal
+                ? Vector3.Lerp(stand.Value, CellPosition(BeldoSealCell) + Vector3.down * TownActorFootOffset, 0.5f)
+                : null;
+            if (sealMid.HasValue && !AssetMode.IsReimagined) _beldoCameraFocus = sealMid;
             // Retail facings 2..6 (45 degree steps from +x towards +y): from Koh round to the middle of the room.
             for (int facing = 2; facing <= 6; facing++)
             {
                 if (generation != _beldoGeneration) yield break;
                 FaceBeldo(view, facing);
+                if (sealMid.HasValue && AssetMode.IsReimagined)
+                {
+                    float u = Mathf.SmoothStep(0f, 1f, (facing - 2) / 4f);
+                    _beldoCameraFocus = Vector3.Lerp(stand.Value, sealMid.Value, u);
+                }
                 yield return BeldoWait(facing == 6 ? 7 : 2);
             }
+            if (sealMid.HasValue) _beldoCameraFocus = sealMid;
             if (generation != _beldoGeneration) yield break;
             if (view) view.BeldoSummonSword();
             yield return BeldoWait(26);

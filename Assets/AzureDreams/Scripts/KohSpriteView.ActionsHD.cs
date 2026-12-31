@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using AzureDreamsReimagined.Rendering;
 
 namespace AzureDreamsReimagined
 {
@@ -41,7 +42,8 @@ namespace AzureDreamsReimagined
             {
                 var atlas = AssetMode.Load<Texture2D>("Tower/KohActionsHD/" + bank);
                 int cell = nativeCellSize * KohActionHdScale;
-                if (!atlas || atlas.width != columns * cell || atlas.height != rows * cell)
+                var pack = ResidentAtlasPack.Load("Tower/KohActionsHD/" + bank, atlas, cell, columns, columns * rows);
+                if (!atlas || pack == null && (atlas.width != columns * cell || atlas.height != rows * cell))
                 {
                     _hdActionFrames.Add(bank, null);
                     return null;
@@ -79,7 +81,7 @@ namespace AzureDreamsReimagined
                     if (frameGrounding != null)
                         framePivot.y = (nativeCellSize - frameGrounding.supportBottomPixels[row] -
                             frameGrounding.solePaddingPixels) / nativeCellSize;
-                    var sprite = Sprite.Create(atlas, rect, framePivot, ppu, 0, SpriteMeshType.FullRect);
+                    var sprite = ResidentAtlasPack.Cut(atlas, pack, frameIndex, rect, framePivot, ppu);
                     sprite.name = "Koh " + bank + " HD " + frameIndex;
                     if (frameGrounding == null && groundingFrames != null && frameIndex < groundingFrames.Length &&
                         groundingFrames[frameIndex] && _soleClearances.TryGetValue(groundingFrames[frameIndex], out float clearance))
@@ -101,6 +103,7 @@ namespace AzureDreamsReimagined
                 foreach (var frame in pair.Value)
                 {
                     if (!frame) continue;
+                    SpriteCells.Remove(frame);
                     if (Application.isPlaying) Destroy(frame);
                     else DestroyImmediate(frame);
                 }

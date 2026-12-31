@@ -65,7 +65,7 @@ namespace AzureDreamsReimagined
         // Keep the gait through short turn boundaries without extending the actual movement.
         private float _lastPartyStep = -1f;
         private float _partyStrideStart;
-        internal bool PartyWalking => Time.time - _lastPartyStep < .085f;
+        internal bool PartyWalking => Time.time - _lastPartyStep < .11f;
         internal float PartyStride => Mathf.Repeat((Time.time - _partyStrideStart) / .55f, 1f);
 
         internal void PresentPartyStep(Vector3 direction, float progress, bool moving)
@@ -212,20 +212,27 @@ namespace AzureDreamsReimagined
             // (one bump per 0.16s step) made him shake while walking in the tower.
             bool ownGait = _kohSprite && !proceduralRun;
             float step = moving && !_monsterSprite && !ownGait && (!IsRunningNow || proceduralRun) ? Mathf.Sin(cycle * Mathf.PI * 2f) : 0f;
-            _walkOffset = Vector3.up * (Mathf.Abs(step) * (proceduralRun ? 0.085f : 0.05f));
-            _visual.localRotation = Quaternion.Euler(proceduralRun ? 10f : 0f, 0f, step * (proceduralRun ? 5f : 3f));
+            _walkOffsetTarget = Vector3.up * (Mathf.Abs(step) * (proceduralRun ? 0.085f : 0.05f));
+            _walkRotationTarget = Quaternion.Euler(proceduralRun ? 10f : 0f, 0f, step * (proceduralRun ? 5f : 3f));
         }
+
+        private Vector3 _walkOffsetTarget;
+        private Quaternion _walkRotationTarget = Quaternion.identity;
 
         private void LateUpdate()
         {
-            if (_visual)
-                _visual.localPosition = _walkOffset + (_kewneSprite ? Vector3.zero : transform.InverseTransformVector(HitOffset));
+            if (!_visual) return;
+            float blend = 1f - Mathf.Exp(-20f * Time.deltaTime);
+            _walkOffset = Vector3.Lerp(_walkOffset, _walkOffsetTarget, blend);
+            _visual.localRotation = Quaternion.Slerp(_visual.localRotation, _walkRotationTarget, blend);
+            _visual.localPosition = _walkOffset + (_kewneSprite ? Vector3.zero : transform.InverseTransformVector(HitOffset));
         }
 
         private void OnDisable()
         {
             _hitStartedAt = float.NegativeInfinity;
-            _walkOffset = Vector3.zero;
+            _walkOffset = _walkOffsetTarget = Vector3.zero;
+            _walkRotationTarget = Quaternion.identity;
             IsMoving = false;
             IsRunningNow = false;
             if (_monsterSprite) _monsterSprite.PresentMovement(Vector3.zero, 0f, false);

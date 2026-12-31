@@ -116,6 +116,8 @@ namespace AzureDreamsReimagined
             PresentSword();
         }
 
+        private float _lastSymbolWhole = float.NaN;
+
         private void PresentSymbol()
         {
             if (!_symbol) return;
@@ -126,12 +128,15 @@ namespace AzureDreamsReimagined
                 return;
             }
             float whole = Mathf.Floor(_frame);
+            if (_released < 0f && whole == _lastSymbolWhole) return;
+            _lastSymbolWhole = whole;
             // Unity's yaw turns +z towards +x; retail turns +x towards +y (+z here).
             _symbol.localRotation = Quaternion.Euler(0f, -whole * SymbolTurnPerFrame, 0f);
             float pulse = 64f * Mathf.Sin(whole / SymbolPulsePeriod * Mathf.PI * 2f);
             // PlayStation colour modulation: 128 keeps the texel, up to 224 brightens it.
             float light = (128f + pulse * 1.5f) / 128f * fade;
-            for (int i = 0; i < _colors.Length; i++) _colors[i] = new Color(light, light, light, 1f);
+            var color = new Color(light, light, light, 1f);
+            for (int i = 0; i < _colors.Length; i++) _colors[i] = color;
             _mesh.colors = _colors;
         }
 

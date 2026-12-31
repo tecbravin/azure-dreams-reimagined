@@ -171,6 +171,7 @@ namespace AzureDreamsReimagined
                     cell = new Vector2Int(room.x + random.Next(room.width), room.y + random.Next(room.height));
                     int i = retail.Index(cell.x, cell.y);
                     if (!retail.IsWalkable(cell.x, cell.y) || retail.Kind[i] < 19 || retail.Kind[i] > 38) continue;
+                    if (retail.VolcanicLavaCells.Contains(cell) || retail.CrystalIceCells.Contains(cell)) continue;
                     if (avoidRoomItems && retail.RoomItems.Contains(cell)) continue;
                     return true;
                 }

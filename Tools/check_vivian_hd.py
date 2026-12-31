@@ -13,6 +13,8 @@ if blob.exists():
     assert [c['key'] for c in hd['clips'][12:]] == ['pose_hands_behind', 'pose_cheeks', 'pose_dance']
     assert {i for c in hd['clips'] for s in c['directions'] for i in s['frames']} == set(range(43))
     assert (hd['frameCount'], hd['columns'], hd['cellSize']) == (43, 8, 324)
+    import pack_resident_atlases
+    pack_resident_atlases.require_grid('Retail/vivian')
     atlas = Image.frombytes('RGBA', (2592,1944), gzip.decompress(blob.read_bytes()), 'bcn', 3).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     unique = set()
     for i in range(43):

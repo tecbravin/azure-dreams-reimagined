@@ -138,12 +138,12 @@ namespace AzureDreamsReimagined
             var ghoshSprite = visitor.GetComponentInChildren<SpriteRenderer>();
             if (!kohSprite || !kohSprite.sprite || !ghoshSprite || !ghoshSprite.sprite) yield break;
 
-            float kohHeight = kohSprite.sprite.bounds.size.y * Mathf.Abs(kohSprite.transform.lossyScale.y);
-            float ghoshHeight = ghoshSprite.sprite.bounds.size.y * Mathf.Abs(ghoshSprite.transform.lossyScale.y);
+            float kohHeight = Rendering.SpriteCells.Of(kohSprite.sprite).size.y * Mathf.Abs(kohSprite.transform.lossyScale.y);
+            float ghoshHeight = Rendering.SpriteCells.Of(ghoshSprite.sprite).size.y * Mathf.Abs(ghoshSprite.transform.lossyScale.y);
             if (kohHeight <= 0f || ghoshHeight <= 0f) yield break;
 
             // Keep the sprite's foot point fixed when scaling its parent.
-            var feet = new Vector3(0f, ghoshSprite.sprite.bounds.min.y, 0f);
+            var feet = new Vector3(0f, Rendering.SpriteCells.Of(ghoshSprite.sprite).min.y, 0f);
             float footHeight = ghoshSprite.transform.TransformPoint(feet).y;
             visitor.transform.localScale *= kohHeight / ghoshHeight;
             ghoshSprite.transform.position += Vector3.up *
@@ -331,8 +331,10 @@ namespace AzureDreamsReimagined
                 var to = _visitorApproachPath[index + 1];
                 var direction = to - from;
                 if (progress < 1f) TryTowerFace(direction);
-                _player.transform.position = Vector3.Lerp(CellPosition(from), CellPosition(to), walk - index);
-                _playerLocomotion?.Present(new Vector3(direction.x, 0f, direction.y), walk - index, progress < 1f);
+                float stepFrac = Mathf.Clamp01(walk - index);
+                float eased = index == steps - 1 && AssetMode.IsReimagined ? Mathf.Sin(stepFrac * Mathf.PI * 0.5f) : stepFrac;
+                _player.transform.position = Vector3.Lerp(CellPosition(from), CellPosition(to), eased);
+                _playerLocomotion?.Present(new Vector3(direction.x, 0f, direction.y), stepFrac, progress < 1f);
             }
             if (progress < 1f) return;
             _playerCell = _visitorApproachPath[steps];

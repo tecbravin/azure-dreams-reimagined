@@ -14,43 +14,62 @@ float _AzureTileRelief;
 
 float AzureTileLuma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
 
-float AzureTileBit(float mask, float bit) { return fmod(floor(mask / exp2(bit) + 0.001), 2.0); }
+float AzureTileBit(uint mask, uint bit) { return (float)((mask >> bit) & 1u); }
 
 float3 AzureTileRelief(TEXTURE2D_PARAM(tex, samp), float4 texelSize, float2 uv, float4 rect, float4 local, float3 color)
 {
     float strength = _AzureTileRelief;
+    if (strength <= 0.0) return color;
     float2 lo = min(rect.xy, rect.zw), hi = max(rect.xy, rect.zw);
     // Meshes without the extra channels (rect all zero) keep the plain look.
-    if (strength <= 0.0 || hi.x - lo.x <= 0.0) return color;
+    if (hi.x - lo.x <= 0.0) return color;
 
-    float center = AzureTileLuma(color);
-    float2 tx = texelSize.xy;
-    float4 a = SAMPLE_TEXTURE2D(tex, samp, clamp(uv + float2(tx.x, 0), lo, hi));
-    float4 b = SAMPLE_TEXTURE2D(tex, samp, clamp(uv - float2(tx.x, 0), lo, hi));
-    float4 c = SAMPLE_TEXTURE2D(tex, samp, clamp(uv + float2(0, tx.y), lo, hi));
-    float4 d = SAMPLE_TEXTURE2D(tex, samp, clamp(uv - float2(0, tx.y), lo, hi));
-    // Transparent (colour 0) neighbours count as flat: no dark outline around cut-outs.
-    float la = a.a > 0.5 ? AzureTileLuma(a.rgb) : center;
-    float lb = b.a > 0.5 ? AzureTileLuma(b.rgb) : center;
-    float lc = c.a > 0.5 ? AzureTileLuma(c.rgb) : center;
-    float ld = d.a > 0.5 ? AzureTileLuma(d.rgb) : center;
-    float2 gradient = float2(la - lb, lc - ld);
-    float bump = clamp(dot(gradient, float2(-0.6, 0.8)) * 1.3, -0.28, 0.28);
-    color *= 1.0 + bump * strength;
+    // Fade subpixel relief while keeping the broad bevel and contact shading.
+    float2 dx = ddx(uv), dy = ddy(uv);
+    float2 footprint = (abs(dx) + abs(dy)) * texelSize.zw;
+    float detail = 1.0 - smoothstep(1.25, 4.0, max(footprint.x, footprint.y));
+    [branch] if (detail > 0.0)
+    {
+        float center = AzureTileLuma(color);
+        float2 tx = texelSize.xy;
+        // Tile sheets have no mipmaps: the direct read gives the same texel as one with gradients, at a fraction of the cost.
+        float4 a = SAMPLE_TEXTURE2D_LOD(tex, samp, clamp(uv + float2(tx.x, 0), lo, hi), 0);
+        float4 b = SAMPLE_TEXTURE2D_LOD(tex, samp, clamp(uv - float2(tx.x, 0), lo, hi), 0);
+        float4 c = SAMPLE_TEXTURE2D_LOD(tex, samp, clamp(uv + float2(0, tx.y), lo, hi), 0);
+        float4 d = SAMPLE_TEXTURE2D_LOD(tex, samp, clamp(uv - float2(0, tx.y), lo, hi), 0);
+        // Transparent (colour 0) neighbours count as flat: no dark outline around cut-outs.
+        float la = a.a > 0.5 ? AzureTileLuma(a.rgb) : center;
+        float lb = b.a > 0.5 ? AzureTileLuma(b.rgb) : center;
+        float lc = c.a > 0.5 ? AzureTileLuma(c.rgb) : center;
+        float ld = d.a > 0.5 ? AzureTileLuma(d.rgb) : center;
+        float2 gradient = float2(la - lb, lc - ld);
+        float bump = clamp(dot(gradient, float2(-0.6, 0.8)) * 1.3, -0.28, 0.28);
+        color *= 1.0 + bump * strength * detail;
+    }
 
     float mask = local.z;
     if (mask > 0.5)
     {
         float4 distance = float4(local.y, 1.0 - local.y, local.x, 1.0 - local.x);
-        float convex = 0.0, concave = 0.0;
-        [unroll] for (int k = 0; k < 4; k++)
+        if (min(min(distance.x, distance.y), min(distance.z, distance.w)) < 0.28)
         {
-            // Wide, squared falloff: reads as a rounded edge rather than a bright line.
-            float rim = 1.0 - smoothstep(0.0, 0.18, distance[k]);
-            convex = max(convex, AzureTileBit(mask, k) * rim * rim);
-            concave = max(concave, AzureTileBit(mask, k + 4) * (1.0 - smoothstep(0.0, 0.28, distance[k])));
+            uint bits = (uint)(mask + 0.5);
+            float convex = 0.0, concave = 0.0;
+            [unroll] for (uint k = 0u; k < 4u; k++)
+            {
+                // Wide, squared falloff: reads as a rounded edge rather than a bright line.
+                if (((bits >> k) & 1u) != 0u)
+                {
+                    float rim = 1.0 - smoothstep(0.0, 0.18, distance[k]);
+                    convex = max(convex, rim * rim);
+                }
+                if (((bits >> (k + 4u)) & 1u) != 0u)
+                {
+                    concave = max(concave, 1.0 - smoothstep(0.0, 0.28, distance[k]));
+                }
+            }
+            color *= (1.0 + 0.2 * convex * strength) * (1.0 - 0.3 * concave * strength);
         }
-        color *= (1.0 + 0.2 * convex * strength) * (1.0 - 0.3 * concave * strength);
     }
     return color;
 }

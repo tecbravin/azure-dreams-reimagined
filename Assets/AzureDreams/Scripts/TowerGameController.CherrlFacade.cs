@@ -9,14 +9,16 @@ namespace AzureDreamsReimagined
         private static readonly Vector3 CherrlWindowAnchor = new(14.5f, .325f, 56.02f);
         private static Vector3 CherrlWindowDropOrigin() => CherrlWindowAnchor + Vector3.up * 1.15f;
 
-        private void RepairCherrlWindowFacade(GameObject town)
+        private Transform RepairCherrlWindowFacade(GameObject town)
         {
-            if (!town) return;
+            // ClearGenerated defers destruction until frame end. Only bind this build's window.
+            _cherrlCasement = null;
+            if (!town) return null;
             var parent = town.transform.parent;
-            if (!parent || parent.Find("Cherrl window facade repair")) return;
+            if (!parent) return null;
 
             const float minX = 13.999f, maxX = 15.001f;
-            var replacements = new List<(MeshFilter Filter, Mesh Mesh)>();
+            var replacements = new List<(MeshFilter Filter, int Submesh, List<int> Triangles)>();
             int removedTriangles = 0;
             foreach (var filter in town.GetComponentsInChildren<MeshFilter>(true))
             {
@@ -24,9 +26,9 @@ namespace AzureDreamsReimagined
                 if (!source || !source.isReadable) continue;
                 var vertices = TownMeshScratch.Vertices(source);
                 var toWorld = filter.transform.localToWorldMatrix; // one native call instead of three per triangle
-                Mesh copy = null;
                 for (int sub = 0; sub < source.subMeshCount; sub++)
                 {
+                    if (!TownMeshScratch.Reaches(source, sub, toWorld, new Vector3(minX, -.01f, 55.99f), new Vector3(maxX, 2.01f, 56.26f))) continue;
                     var triangles = TownMeshScratch.Triangles(source, sub);
                     List<int> kept = null;
                     for (int i = 0; i < triangles.Count; i += 3)
@@ -51,43 +53,31 @@ namespace AzureDreamsReimagined
                             kept.Add(triangles[i]); kept.Add(triangles[i + 1]); kept.Add(triangles[i + 2]);
                         }
                     }
-                    if (kept != null)
-                    {
-                        if (!copy)
-                        {
-                            copy = Instantiate(source);
-                            copy.name = source.name + " (Cherrl window opening)";
-                        }
-                        copy.SetTriangles(kept, sub, false);
-                    }
+                    if (kept != null) replacements.Add((filter, sub, new List<int>(kept)));
                 }
-                if (copy) replacements.Add((filter, copy));
             }
 
             // Six triangles: lower wall, original window face and overlapping black backing.
             // Keep the captured awning at y2..3 exactly as on the adjacent houses.
             // Refuse to touch a different mesh or an already-patched/rebuilt town.
-            if (removedTriangles == 0 || removedTriangles != 6)
-            {
-                foreach (var replacement in replacements) ReleaseCherrlFacadeObject(replacement.Mesh);
-                return;
-            }
+            if (removedTriangles != 6) return null;
 
             var stone = CherrlFacadeSourceTexture(town, "page_8_clut_29956");
             var window = CherrlFacadeSourceTexture(town, "page_8_clut_29957");
             var stoneShader = Shader.Find("AzureDreams/TownCaptured");
             var darkShader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (!stone || !window || !stoneShader || !darkShader)
-            {
-                foreach (var replacement in replacements) ReleaseCherrlFacadeObject(replacement.Mesh);
-                return;
-            }
+            if (!stone || !window || !stoneShader || !darkShader) return null;
 
             foreach (var replacement in replacements)
             {
-                ReleaseTownMeshCopy(replacement.Filter.sharedMesh);
-                replacement.Filter.sharedMesh = replacement.Mesh;
-                _constructionGeometry.Add(replacement.Mesh);
+                var mesh = replacement.Filter.sharedMesh;
+                if (!IsTownMeshCopy(mesh)) // the game's own copy is edited in place; the imported model never is
+                {
+                    mesh = Instantiate(mesh);
+                    replacement.Filter.sharedMesh = mesh;
+                    _constructionGeometry.Add(mesh);
+                }
+                mesh.SetTriangles(replacement.Triangles, replacement.Submesh, false);
             }
 
             var root = new GameObject("Cherrl window facade repair");
@@ -113,6 +103,7 @@ namespace AzureDreamsReimagined
                 new Vector2(.00195313f, .00195313f), new Vector2(.123047f, .00195313f), new Vector2(.123047f, .123047f), new Vector2(.00195313f, .123047f), stoneMaterial);
             BuildCherrlCasement(root.transform, windowMaterial, darkMaterial);
             _generated.Add(root);
+            return root.transform;
         }
 
         private void BuildCherrlCasement(Transform parent, Material window, Material dark)
@@ -229,13 +220,6 @@ namespace AzureDreamsReimagined
                         (material.name.Replace(" (Instance)", "") == materialName || texture.name == materialName))
                         return texture;
             return null;
-        }
-
-        private static void ReleaseCherrlFacadeObject(Object value)
-        {
-            if (!value) return;
-            if (Application.isPlaying) Destroy(value);
-            else DestroyImmediate(value);
         }
 
         private void CherrlFacadeQuad(Transform parent, string label, Vector3 a, Vector3 b, Vector3 c, Vector3 d,

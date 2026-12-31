@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace AzureDreamsReimagined
 {
@@ -11,6 +11,12 @@ namespace AzureDreamsReimagined
         private float _auraBikeSpeed;
         private float _auraBikeSoundTime;
         private AudioSource _auraBikeAudio;
+        private AudioClip _auraBikeBumpClip;
+        private float _auraBikeImpactLockDistance;
+        private static float AuraBikeImpactPitch(float speed) =>
+            Mathf.Lerp(.74f, 1f, Mathf.Abs(speed) / AuraBikeMaximumSpeed(true));
+        private static float AuraBikeImpactGain(float speed) =>
+            Mathf.Lerp(.12f, .95f, Mathf.Abs(speed) / AuraBikeMaximumSpeed(true));
 
         private void PresentAuraBikeSound(float dt, float maximum, bool moving)
         {
@@ -48,6 +54,7 @@ namespace AzureDreamsReimagined
             _auraBikeBumpRemaining=0f;
             _auraBikeBumpHeight=0f;
             _auraBikeBumpStrength=0f;
+            _auraBikeImpactLockDistance=0f;
         }
 
         private void BumpAuraBike(Vector2 travel)
@@ -58,9 +65,9 @@ namespace AzureDreamsReimagined
             _auraBikeRecoil=-travel.normalized*Mathf.Min(impact*.35f,8f);
             _auraBikeBumpLength=Mathf.Lerp(.07f,AuraBikeBumpDuration,_auraBikeBumpStrength);
             _auraBikeBumpRemaining=_auraBikeBumpLength;
-            if (_auraBikeBumpStrength > 0.12f)
-                PlayRetailSound(RetailSfx.LiftFail, Mathf.Lerp(0.28f, 0.58f, _auraBikeBumpStrength),
-                    _auraBike ? _auraBike.transform.position : (Vector3?)null);
+            if (_auraBikeImpactLockDistance <= 0f && _auraBike)
+                PlayPlacedClip(_auraBikeBumpClip, AuraBikeImpactGain(impact), _auraBike.transform.position, AuraBikeImpactPitch(impact));
+            _auraBikeImpactLockDistance = .35f;
             if (_auraBikeBumpStrength > 0.25f && AssetMode.IsReimagined && ParticlesEnabled && _auraBike &&
                 !TownContactInWater(_auraBike.transform.position + Vector3.up * TownActorFootOffset))
                 SpawnFx(_fxDust, _auraBike.transform.position);
@@ -197,6 +204,7 @@ namespace AzureDreamsReimagined
             delta.y = 0f;
             if (delta.sqrMagnitude > 2.25f || _carriedItem != null || _heldTownPot || _townJumpHeight > TownGroundTolerance) return false;
             _ridingAuraBike = true;
+            if (!_auraBikeBumpClip) _auraBikeBumpClip = AssetMode.Load<AudioClip>("Sfx/Town/BikeBump");
             if (_kohSprite) _kohSprite.PresentBike(true, _auraBike.transform);
             _auraBikeSoundTime=0f;
             ResetAuraBikeBump();
@@ -287,6 +295,9 @@ namespace AzureDreamsReimagined
                     else if(move.sqrMagnitude>.000001f) BumpAuraBike(move);
                     break;
                 }
+                // Only powered travel clears contact, never the bounce off the same wall.
+                if (!recoiling && _auraBikeImpactLockDistance > 0f)
+                    _auraBikeImpactLockDistance -= move.magnitude / steps;
                 position = next;
             }
             if(recoiling)

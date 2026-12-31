@@ -380,7 +380,7 @@ namespace AzureDreamsReimagined
             float panelWidth = Mathf.Min(480f, width - 24f);
             float panelHeight = 140f + count * 36f;
             var panel = new Rect((width - panelWidth) * .5f, (height - panelHeight) * .5f, panelWidth, panelHeight);
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             DrawInventoryFittedText(new Rect(panel.x + 12f, panel.y + 8f, panel.width - 24f, 28f),
                 T("Choose a familiar to replace", "Escolha um familiar para substituir"), _bodyStyle);
             for (int i = 0; i < count; i++)
@@ -531,8 +531,8 @@ namespace AzureDreamsReimagined
         private static void RestoreTownFamiliarVitals(ActorRecord actor)
         {
             if (actor == null) return;
-            actor.Hp = actor.MaxHp;
-            actor.CurrentMp = actor.MaxMp;
+            if (actor.Hp != actor.MaxHp) actor.Hp = actor.MaxHp;
+            if (actor.CurrentMp != actor.MaxMp) actor.CurrentMp = actor.MaxMp;
         }
 
         private ActorRecord ReadStoredFamiliarActor(string slot, ActorDefinition definition)
@@ -609,16 +609,19 @@ namespace AzureDreamsReimagined
             float fieldHeight = Mathf.Max(44f, _bodyStyle.lineHeight + 16f);
             float panelHeight = padding * 2f + headingHeight + gap + buttonHeight + (rename ? fieldHeight + gap : 0f);
             var panel = new Rect((width - panelWidth) * .5f, (height - panelHeight) * .5f, panelWidth, panelHeight);
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             DrawHudText(new Rect(panel.x + padding, panel.y + padding, contentWidth, headingHeight), heading, textStyle, dialogue: true);
             if (rename)
                 _familiarNameDraft = NameField(new Rect(panel.x + padding, panel.y + padding + headingHeight + gap, contentWidth, fieldHeight), _familiarNameDraft, 24, _bodyStyle,
                     T("Name your familiar", "Nome do familiar"));
             float buttonY = panel.yMax - padding - buttonHeight;
-            if (DrawInventoryButton(new Rect(panel.x + padding, buttonY, buttonWidth, buttonHeight), confirm, false, textStyle, fitText: false))
+            if (DrawInventoryButton(new Rect(panel.x + padding, buttonY, buttonWidth, buttonHeight), confirm, true, textStyle, fitText: false))
                 ConfirmFamiliarInventoryPrompt();
             if (DrawInventoryButton(new Rect(panel.xMax - padding - buttonWidth, buttonY, buttonWidth, buttonHeight), cancel, false, textStyle, fitText: false))
+            {
+                PlayRetailSound(RetailSfx.Cancel);
                 _familiarPrompt = null;
+            }
         }
     }
 }

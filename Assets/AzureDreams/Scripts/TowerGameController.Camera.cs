@@ -86,6 +86,7 @@ namespace AzureDreamsReimagined
         private bool _towerBackdropActive;
         private CameraClearFlags _townClearFlags;
         private Color _townClearColor;
+        private float _townFarClipPlane = 1000f;
         private int _backdropFloor;
 
         private void UpdateTowerCameraBackdrop()
@@ -96,6 +97,8 @@ namespace AzureDreamsReimagined
                 {
                     _townClearFlags = _gameCamera.clearFlags;
                     _townClearColor = _gameCamera.backgroundColor;
+                    _townFarClipPlane = _gameCamera.farClipPlane;
+                    _gameCamera.farClipPlane = Mathf.Min(_townFarClipPlane, 120f);
                     _towerBackdropActive = true;
                 }
                 if (_backdropFloor == _floor) return;
@@ -116,6 +119,7 @@ namespace AzureDreamsReimagined
             {
                 _gameCamera.clearFlags = _townClearFlags;
                 _gameCamera.backgroundColor = _townClearColor;
+                _gameCamera.farClipPlane = _townFarClipPlane;
                 _towerBackdropActive = false;
                 _backdropFloor = 0;
             }
@@ -123,6 +127,8 @@ namespace AzureDreamsReimagined
 
         private void LateUpdate()
         {
+            TickTrailingMonsters(TowerAnimationDelta);
+            UpdateSceneHidden();
             TickDoorFade();
             HaltKohWalkDuringDialogue();
             TickNarration();
@@ -167,10 +173,11 @@ namespace AzureDreamsReimagined
             PresentMonsterExhaustion();
             if (_kohSprite)
             {
-                bool greenFlash = _area == Area.Tower &&
-                    (KohIsConfused || Combat.HasStatus(_playerActor, StatusId.POISON));
+                bool poisoned = _area == Area.Tower && Combat.HasStatus(_playerActor, StatusId.POISON);
+                bool confused = _area == Area.Tower && KohIsConfused;
+                bool greenFlash = poisoned || confused;
                 bool paralyzed = _area == Area.Tower && KohIsParalyzed;
-                _kohSprite.PresentStatusTint(paralyzed, greenFlash, UpdateLavaFeet());
+                _kohSprite.PresentStatusTint(paralyzed, greenFlash, UpdateLavaFeet(), poisoned, confused);
                 _kohSprite.PresentParalysis(paralyzed);
                 _kohSprite.PresentReversal(_area == Area.Tower && _trapReversalUntil > _completedTowerTurns);
                 // Every billboard (Koh, monsters, familiars, items, flames) follows the reversed view.
@@ -185,7 +192,7 @@ namespace AzureDreamsReimagined
                 byte weaponVisualSubtype = weapon is { Kind: ItemKind.Sword, Subtype: RustySwordSubtype }
                     ? copperSwordSubtype : weapon?.Subtype ?? 0;
                 _kohSprite.SetEquipment(weapon?.Kind ?? 0, weaponVisualSubtype, weapon == null ? null : ItemDisplaySprite(weapon),
-                    shield?.Subtype ?? 0, shield == null ? null : ItemDisplaySprite(shield));
+                    shield?.Subtype ?? 0, shield == null ? null : ItemDisplaySprite(shield), GearElement(weapon));
             }
             UpdateBlindnessView();
         }
@@ -352,10 +359,9 @@ namespace AzureDreamsReimagined
                 }
                 else
                 {
-                    _cameraFocusVelocity = Vector3.zero;
-                    float followRate = tower && _towerRunningStep ? CameraRunFollowRate : CameraFollowRate;
-                    float followBlend = 1f - Mathf.Exp(-followRate * Time.deltaTime);
-                    _cameraFocus = Vector3.Lerp(_cameraFocus, target, followBlend);
+                    float smoothTime = _townWasRunningOnGround ? 0.055f : 0.075f;
+                    _cameraFocus = Vector3.SmoothDamp(_cameraFocus, target, ref _cameraFocusVelocity,
+                        smoothTime, Mathf.Infinity, Mathf.Max(Time.deltaTime, 1e-4f));
                 }
                 // Turning and zooming use a critically damped spring: the camera eases in AND out of a
                 // 45-degree step or a scroll notch, instead of jumping to full speed and braking (the old

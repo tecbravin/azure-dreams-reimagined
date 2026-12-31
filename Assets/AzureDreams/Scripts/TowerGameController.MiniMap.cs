@@ -31,7 +31,7 @@ namespace AzureDreamsReimagined
             // Frustum tests for every unseen item: every 3rd frame is plenty for the minimap
             // (a ~0.05 s delay), and avoids GetComponentInChildren per item per frame.
             if (Time.frameCount % 3 != 0) return;
-            if (!_seeAllItems) GeometryUtility.CalculateFrustumPlanes(_gameCamera, _itemVisibilityPlanes);
+            var planes = !_seeAllItems ? Rendering.ActorVisualBudget.GetFrustumPlanes(_gameCamera, _itemVisibilityPlanes) : null;
             foreach (var pair in _itemMarkers)
                 DiscoverItem(pair.Key, pair.Value);
             if (_hasLoot) DiscoverItem(_lootCell, _salvageMarker);
@@ -42,8 +42,8 @@ namespace AzureDreamsReimagined
                 if (_revealedMapItems.TryGetValue(cell, out var known) && known == view) return;
                 if (!_seeAllItems)
                 {
-                    var renderer = view.GetComponentInChildren<Renderer>();
-                    if (!renderer || !GeometryUtility.TestPlanesAABB(_itemVisibilityPlanes, renderer.bounds)) return;
+                    var itemBounds = new Bounds(view.transform.position + Vector3.up * 0.4f, Vector3.one);
+                    if (!GeometryUtility.TestPlanesAABB(planes, itemBounds)) return;
                 }
                 _revealedMapItems[cell] = view;
             }
@@ -56,11 +56,13 @@ namespace AzureDreamsReimagined
                 if (IsKnown(pair.Key, pair.Value)) DrawMinimapMarker(map, pair.Key, color, MapMarkerShape.Circle);
             if (_hasLoot && IsKnown(_lootCell, _salvageMarker)) DrawMinimapMarker(map, _lootCell, color, MapMarkerShape.Circle);
 
-            bool IsKnown(Vector2Int cell, GameObject view) => view && view.activeInHierarchy &&
+            bool IsKnown(Vector2Int cell, GameObject view) => InMapWindow(cell) && view && view.activeInHierarchy &&
                 (_seeAllItems || (_revealedMapItems.TryGetValue(cell, out var known) && known == view));
         }
 
         private readonly Plane[] _monsterVisibilityPlanes = new Plane[6];
+
+        private Plane[] _activeMonsterVisibilityPlanes;
 
         private bool IsEnemyKnownOnMinimap(CreatureState enemy)
         {
@@ -71,7 +73,7 @@ namespace AzureDreamsReimagined
             if (!MinimapHasSight(enemy.Cell)) return false;
             // Use a cell-sized body volume: no renderer searches or allocations while drawing UI.
             var body = new Bounds(enemy.View.transform.position + Vector3.up * .5f, Vector3.one);
-            return GeometryUtility.TestPlanesAABB(_monsterVisibilityPlanes, body);
+            return GeometryUtility.TestPlanesAABB(_activeMonsterVisibilityPlanes ?? _monsterVisibilityPlanes, body);
         }
 
         private MapView _mapView;
@@ -346,9 +348,10 @@ namespace AzureDreamsReimagined
             float shortSide = Mathf.Min(Screen.width, Screen.height);
             float sidebarSize = shortSide * 0.30f;
             Rect sidebar = PlaceSidebarMinimap(sidebarSize, shortSide * .035f);
-            float mapSize = Mathf.Lerp(sidebar.width, shortSide * 0.76f, expansion);
+            float smooth = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(expansion));
+            float mapSize = Mathf.Lerp(sidebar.width, shortSide * 0.76f, smooth);
             var center = Vector2.Lerp(sidebar.center,
-                new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), expansion);
+                new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), smooth);
             return new Rect(center.x - mapSize * 0.5f, center.y - mapSize * 0.5f, mapSize, mapSize);
         }
 
@@ -415,6 +418,8 @@ namespace AzureDreamsReimagined
         {
             onMap = false;
             if (_inventoryOpen || HudCoveredByMenu || _settingsOpen || _applicationUnfocused) return false;
+            // GUI events run before Update: a button that closed its menu on this release (the status X) already took the click.
+            if (_guiMouseUsedFrame[0] == Time.frameCount || _mobileTapConsumedFrame == Time.frameCount) return false;
             var touch = Touchscreen.current?.primaryTouch;
             Vector2 point;
             if (touch != null && touch.press.wasReleasedThisFrame) point = touch.position.ReadValue();
@@ -434,18 +439,20 @@ namespace AzureDreamsReimagined
         {
             if (_area != Area.Tower || KohIsBlind || !_mapTexture || Event.current.type != EventType.Repaint) return;
 
+            float smoothExpansion = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_mapExpansion));
             var map = MinimapPanelRect(_mapExpansion);
             float mapSize = map.width;
             if (mapSize <= 0f) return;
             Vector2 center = map.center;
-            float opacity = Mathf.Lerp(Mathf.Lerp(0.78f, 0.42f, _mapExpansion), 1f, _mapBlackout);
+            float opacity = Mathf.Lerp(Mathf.Lerp(0.78f, 0.42f, smoothExpansion), 1f, _mapBlackout);
             Color previousColor = GUI.color;
             GUI.color = Color.white;
             if (_mapBlackout > 0f)
                 GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture,
                     ScaleMode.StretchToFill, true, 0f, new Color(0f, 0f, 0f, Mathf.Min(_mapBlackout, 0.5f)), 0f, 0f);
 
-            GUI.DrawTexture(new Rect(map.x - 5f, map.y - 5f, map.width + 10f, map.height + 10f),
+            var backdrop = new Rect(map.x - 5f, map.y - 5f, map.width + 10f, map.height + 10f);
+            GUI.DrawTexture(backdrop,
                 Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
                 new Color(0.02f, 0.10f, 0.04f, opacity * 0.58f), 0f, 0f);
 
@@ -458,7 +465,7 @@ namespace AzureDreamsReimagined
             GUIUtility.RotateAroundPivot(-yaw, center);
             // The small map shows a window around Koh with 30% larger tiles; the open map shows the whole floor.
             float cells = _mapTexture.width;
-            float shown = cells / Mathf.Lerp(SidebarMapZoom, 1f, _mapExpansion);
+            float shown = cells / Mathf.Lerp(SidebarMapZoom, 1f, smoothExpansion);
             var koh = _player ? _player.transform.position : new Vector3(_playerCell.x, 0f, _playerCell.y);
             _mapWindow = new Rect(Mathf.Clamp(koh.x + .5f - shown * .5f, 0f, cells - shown),
                 Mathf.Clamp(koh.z + .5f - shown * .5f, 0f, cells - shown), shown, shown);
@@ -471,13 +478,21 @@ namespace AzureDreamsReimagined
             float markerPulse = 0.725f - 0.275f * Mathf.Cos(Time.unscaledTime * Mathf.PI * 0.5f);
             DrawVisibleMapItems(map, opacity * markerPulse);
             foreach (var cell in _trapMarkers.Keys)
-                if (TrapAt(cell) is { IsRevealedOnMinimap: true } trap)
+                if (InMapWindow(cell) && TrapAt(cell) is { IsRevealedOnMinimap: true } trap)
                     DrawMinimapMarker(map, cell, new Color(0.7f, 0.25f, 1f, opacity * (trap.IsActive ? 0.65f : 1f)), MapMarkerShape.Cross);
             if (!_seeMonsters && _gameCamera)
-                GeometryUtility.CalculateFrustumPlanes(_gameCamera, _monsterVisibilityPlanes);
+                _activeMonsterVisibilityPlanes = Rendering.ActorVisualBudget.GetFrustumPlanes(_gameCamera, _monsterVisibilityPlanes);
             foreach (var enemy in _creatures)
-                if (IsEnemyKnownOnMinimap(enemy))
-                    DrawMinimapMarker(map, enemy.Cell, new Color(1f, 0.12f, 0.1f, opacity), MapMarkerShape.Triangle);
+                if (InMapWindow(enemy.Cell) && IsEnemyKnownOnMinimap(enemy))
+                {
+                    if (enemy.Boss)
+                    {
+                        var bossColor = Color.Lerp(new Color(1f, 0.16f, 0.14f, opacity), new Color(1f, 0.84f, 0.22f, opacity), markerPulse * 0.65f);
+                        DrawMapShape(map, enemy.Cell, bossColor, MapMarkerShape.Triangle, 1.32f);
+                    }
+                    else
+                        DrawMinimapMarker(map, enemy.Cell, new Color(1f, 0.12f, 0.1f, opacity), MapMarkerShape.Triangle);
+                }
             // Elevator and Koh: full-strength colours, no outline (owner, 2026-12-22).
             var elevatorColor = new Color(1f, 0.92f, 0f, Mathf.Lerp(.8f, 1f, markerPulse));
             if (_floor == 2 || IsElevatorKnownOnMinimap())
@@ -485,7 +500,7 @@ namespace AzureDreamsReimagined
             // Both fixed floor-2 elevators are known from entry, including the
             // sealed second-tower lift, independent of its active scene object.
             if (_floor == 2)
-                DrawMapSquare(map, SecondTowerElevatorCell, elevatorColor);
+                DrawMapSquare(map, SecondTowerElevatorCell, new Color(0.88f, 0.45f, 1f, Mathf.Lerp(.8f, 1f, markerPulse)));
             // Deployed companions share the item/elevator pulse, including the blue collar
             // and temporary allies hatched on this floor. Koh stays on top when carried.
             var familiarColor = new Color(1f, 0.5f, 0.05f, opacity * markerPulse);
@@ -560,13 +575,20 @@ namespace AzureDreamsReimagined
             return _mapShapeTextures[idx] = tex;
         }
 
+        // Only cull drawing. Discovery still covers the entire floor.
+        private bool InMapWindow(Vector2Int cell) =>
+            InMapWindow(cell.x + .5f - _mapWindow.x, cell.y + .5f - _mapWindow.y);
+
+        private bool InMapWindow(float column, float row) =>
+            column >= 0f && row >= 0f && column <= _mapWindow.width && row <= _mapWindow.height;
+
         private bool TryMapPoint(Rect map, Vector2Int cell, out float x, out float y, out float tileSize)
         {
             tileSize = map.width / _mapWindow.width;
             float column = cell.x + .5f - _mapWindow.x, row = cell.y + .5f - _mapWindow.y;
             x = map.x + column * tileSize;
             y = map.yMax - row * tileSize;
-            return column >= 0f && row >= 0f && column <= _mapWindow.width && row <= _mapWindow.height;
+            return InMapWindow(column, row);
         }
 
         private void DrawMinimapMarker(Rect map, Vector2Int cell, Color color, MapMarkerShape shape = MapMarkerShape.Square) =>
@@ -575,11 +597,11 @@ namespace AzureDreamsReimagined
         private void DrawMapSquare(Rect map, Vector2Int cell, Color color) =>
             DrawMapShape(map, cell, color, MapMarkerShape.Square);
 
-        private void DrawMapShape(Rect map, Vector2Int cell, Color color, MapMarkerShape shape)
+        private void DrawMapShape(Rect map, Vector2Int cell, Color color, MapMarkerShape shape, float sizeBoost = 1f)
         {
             if (!TryMapPoint(map, cell, out float x, out float y, out float tileSize)) return;
-            float scale = shape == MapMarkerShape.Square ? 1.5f : 1.85f;
-            float size = Mathf.Max(shape == MapMarkerShape.Square ? 5f : 6.5f, tileSize * scale);
+            float scale = (shape == MapMarkerShape.Square ? 1.5f : 1.85f) * sizeBoost;
+            float size = Mathf.Max((shape == MapMarkerShape.Square ? 5f : 6.5f) * sizeBoost, tileSize * scale);
             GUI.DrawTexture(new Rect(x - size * 0.5f, y - size * 0.5f, size, size),
                 MapShapeTexture(shape), ScaleMode.StretchToFill, true, 0f, color, 0f, 0f);
         }

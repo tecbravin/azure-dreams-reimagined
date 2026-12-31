@@ -61,7 +61,7 @@ namespace AzureDreamsReimagined
                 const float fadeSeconds = 0.3f;
                 for (float elapsed = 0f; elapsed < fadeSeconds; elapsed += Time.unscaledDeltaTime * 0.7f)
                 {
-                    _fadeToBlack = elapsed / fadeSeconds;
+                    _fadeToBlack = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / fadeSeconds));
                     yield return null;
                 }
                 _fadeToBlack = 1f;
@@ -92,7 +92,7 @@ namespace AzureDreamsReimagined
                 const float fadeSeconds = 0.3f;
                 for (float elapsed = 0f; elapsed < fadeSeconds; elapsed += Time.unscaledDeltaTime * 0.7f)
                 {
-                    _fadeToBlack = elapsed / fadeSeconds;
+                    _fadeToBlack = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / fadeSeconds));
                     yield return null;
                 }
                 _fadeToBlack = 1f;
@@ -253,11 +253,13 @@ namespace AzureDreamsReimagined
             renderer.color = tint;
             if (!renderer.sprite) return;
             var size = TrapMotion(t, trap.IsActive, rune);
-            float scale = TrapMarkerWidth / renderer.sprite.bounds.size.x;
+            var bounds = renderer.sprite.bounds;
+            float scale = TrapMarkerWidth / bounds.size.x;
             var tr = renderer.transform;
             tr.localScale = new Vector3(size.x * scale, size.y * scale, scale);
-            float halfHeight = renderer.sprite.bounds.extents.y * size.y * scale;
+            float halfHeight = bounds.extents.y * size.y * scale;
             float y = TowerGroundY(cell) + .025f + halfHeight * Mathf.Abs((rotation * Vector3.up).y);
+            if (rune && t < 1) y += .5f * TrapMarkerWidth * size.x * Mathf.Abs((rotation * Vector3.right).y);
             tr.SetPositionAndRotation(new Vector3(cell.x, y, cell.y), rotation);
         }
 
@@ -302,7 +304,14 @@ namespace AzureDreamsReimagined
         {
             var trap = TrapAt(cell);
             if (trap == null || !trap.RevealByAttack(out bool awardExperience)) return;
-            RefreshTrapMarker(cell);
+            RefreshTrapMarker(cell, animate: true);
+            if (AssetMode.IsReimagined)
+            {
+                var pos = CellPosition(cell) + Vector3.up * 0.25f;
+                if (ParticlesEnabled) SpawnFx(_fxDust, pos);
+                if (isActiveAndEnabled) StartCoroutine(SpellLightFlash(pos, new Color(0.86f, 0.56f, 1f), 1.4f));
+                PlayRetailSound(RetailSfx.SandSparkle, at: pos, gain: 0.35f);
+            }
             if (!awardExperience)
             {
                 _message = T("Koh reveals a trap.", "Koh revela uma armadilha.");
@@ -331,14 +340,25 @@ namespace AzureDreamsReimagined
             {
                 case TowerTrapEffect.Stench:
                     ParticleFxLibrary.Stench(CellPosition(cell));
-                    if (ResistsDebuff(actor)) break;
+                    if (ResistsDebuff(actor)) { GuardFeedback(actor, true); break; }
                     // Remake addition: Weaken uses current stats, cured by restoratives/return.
                     // Permanent and effective baselines remain intact; stats never fall below 1.
                     if (actor.CurrentAttack > 1) actor.CurrentAttack--;
                     if (actor.CurrentDefense > 1) actor.CurrentDefense--;
+                    PresentDownEffect(actor, T("ATK/DEF -1", "ATQ/DEF -1"));
                     break;
                 case TowerTrapEffect.Rust:
-                    if (RustEquippedGear(actor) && audible) PlayTrapSound("615", CellPosition(cell));
+                    if (RustEquippedGear(actor))
+                    {
+                        if (audible) PlayTrapSound("615", CellPosition(cell));
+                        if (AssetMode.IsReimagined && !IsSubmerged(actor) &&
+                            TowerViewOf(actor) is { } rustView && rustView.activeInHierarchy)
+                        {
+                            var rustColor = new Color(0.95f, 0.48f, 0.16f);
+                            AzureDreamsReimagined.Rendering.ActorSpriteDepth.Flash(rustView, rustColor);
+                            ShowCombatPopup(rustView, T("Rust!", "Ferrugem!"), rustColor, 0.9f);
+                        }
+                    }
                     break;
                 case TowerTrapEffect.Prison:
                     if (_towerRun?.Rng == null || RollSpawnRange(Mathf.Max(1, AttackLuck(actor))) < 0x40)
@@ -380,7 +400,14 @@ namespace AzureDreamsReimagined
                     if (_trapReversalUntil <= _completedTowerTurns) PlayTrapSound("818");
                     _trapReversalUntil = _completedTowerTurns + 21;
                     break;
-                case TowerTrapEffect.Bump: WakeUnitsOnFloor(); break;
+                case TowerTrapEffect.Bump:
+                    WakeUnitsOnFloor();
+                    if (AssetMode.IsReimagined)
+                    {
+                        if (ParticlesEnabled) SpawnFx(_fxDust, CellPosition(cell) + Vector3.up * 0.2f);
+                        if (audible) ShakeCamera(0.07f, 0.18f);
+                    }
+                    break;
                 case TowerTrapEffect.Crack: ChangeTrapTerrain(cell, -TowerFloorManager.TerrainBlockHeight); break;
                 case TowerTrapEffect.Upheaval: ChangeTrapTerrain(cell, TowerFloorManager.TerrainBlockHeight); break;
                 case TowerTrapEffect.Warp: WarpTrapActor(cell, actor); break;
@@ -432,6 +459,12 @@ namespace AzureDreamsReimagined
             var end = CellPosition(cell);
             var rock = CreatePrimitive(PrimitiveType.Sphere, "Slam trap weight",
                 end + Vector3.up * 2f, Vector3.one * 0.4f, _wallMaterial, false);
+            bool hdWeight = AssetMode.IsReimagined;
+            if (hdWeight)
+            {
+                rock.transform.localScale = new Vector3(.72f, .64f, .68f);
+                rock.AddComponent<TowerObstacleArtView>().Initialize(false);
+            }
             PlayTrapSound("50D", end);
             const float fallSeconds = TrapLandingTick * RetailTrapTick;
             bool whistled = false;
@@ -446,11 +479,18 @@ namespace AzureDreamsReimagined
                     PlayTrapSound("701", end);
                 }
                 float fall = Mathf.Clamp01(elapsed / fallSeconds);
-                if (rock) rock.transform.position = end + Vector3.up * (2f * (1f - fall * fall));
+                if (rock)
+                {
+                    rock.transform.position = end + Vector3.up * Mathf.Lerp(2f, hdWeight ? .31f : 0f, fall * fall);
+                    if (hdWeight) rock.transform.rotation = Quaternion.Euler(26f * (1f - fall), 55f * fall, 0f);
+                }
             }
             if (!rock) yield break;
             if (hurts) PlayTrapSound("601", end);
+            if (hdWeight) ShakeCamera(0.06f, 0.16f);
             SpawnFx(_fxDust, end, TrapAnimationSpeed);
+            if (hdWeight && ParticlesEnabled)
+                AddDetail(end + Vector3.up * .24f, Detail.Stone, new Color(.79f, .62f, .44f), .4f);
             RemoveGenerated(rock);
         }
 
@@ -602,6 +642,7 @@ namespace AzureDreamsReimagined
             if (IsCaptured(actor)) { ReportCaptureHeld(actor); return; }
             if (HasSharedTalent(actor, LoyalFriendTalent))
             {
+                GuardFeedback(actor, true);
                 AddSpeciesMessage(T($"A loyal friend keeps {TowerCombatName(actor)} here!", $"Um amigo leal manteve {TowerCombatName(actor)} aqui!"));
                 return;
             }
@@ -630,7 +671,7 @@ namespace AzureDreamsReimagined
             }
             else
             {
-                int index = _creatures.FindIndex(creature => creature.Actor == actor);
+                int index = CreatureIndexOf(actor);
                 if (index >= 0)
                 {
                     var creature = _creatures[index];
@@ -650,6 +691,12 @@ namespace AzureDreamsReimagined
             SpawnFx(_fxMagic, CellPosition(from), TrapAnimationSpeed);
             if (view) view.transform.position = CellPosition(destination);
             SpawnFx(_fxMagic, CellPosition(destination), TrapAnimationSpeed);
+            if (AssetMode.IsReimagined && isActiveAndEnabled)
+            {
+                var warpGlow = new Color(0.45f, 0.88f, 1f);
+                StartCoroutine(SpellLightFlash(CellPosition(from) + Vector3.up * 0.45f, warpGlow, 1.7f));
+                StartCoroutine(SpellLightFlash(CellPosition(destination) + Vector3.up * 0.45f, warpGlow, 1.7f));
+            }
             if (actor == _playerActor) UpdateCameraFollow(snap: true);
         }
 
@@ -703,7 +750,7 @@ namespace AzureDreamsReimagined
                 if (!disarmed) return;
                 PlayTrapRearmSound(CellPosition(cell), disarm: true);
                 if (AssetMode.IsReimagined && ParticlesEnabled) SpawnFx(_fxDust, CellPosition(cell));
-                RefreshTrapMarker(cell);
+                RefreshTrapMarker(cell, animate: true);
                 if (!awardExperience)
                 {
                     _message = T("Koh disarms the trap.", "Koh desarma a armadilha.");
@@ -746,17 +793,19 @@ namespace AzureDreamsReimagined
             BeginHudPanelMenu(disarm ? "trap_disarm" : "trap_rearm", new Rect((width-w)*.5f, (height-h)*.5f, w, h));
             HudMenuLabel(question, _bodyStyle, wrap: true);
             HudFormSkip(WindowDesignSystem.Gap);
-            bool yes = HudMenuButton(WithInteractHint("Yes", "Sim"), height: buttonHeight);
+            bool yes = HudMenuButton(WithInteractHint("Yes", "Sim"), selected: true, height: buttonHeight);
             HudFormSkip(WindowDesignSystem.Gap);
             bool no = HudMenuButton(WithCancelHint("No", "Não"), height: buttonHeight);
             EndHudPanelMenu();
             if (yes)
             {
+                PlayRetailSound(RetailSfx.Confirm);
                 if (disarm) ConfirmTrapDisarm();
                 else ConfirmTrapRearm();
             }
             else if (no)
             {
+                PlayRetailSound(RetailSfx.Cancel);
                 if (disarm) _trapDisarmCell = null;
                 else _trapRearmCell = null;
             }

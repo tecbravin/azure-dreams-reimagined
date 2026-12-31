@@ -46,7 +46,9 @@ namespace AzureDreamsReimagined
 
         internal static string Localize(string text)
         {
+            if (string.IsNullOrEmpty(text)) return text;
             string code = CurrentCode;
+            if ((code == English || code == BrazilianPortuguese) && !Narration.Listening) return text;
             if (code == Spanish)
             {
                 EnsureSpanishLoaded();

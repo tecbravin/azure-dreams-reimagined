@@ -31,6 +31,8 @@ namespace AzureDreamsReimagined
                 Mesh copy = null;
                 for (int sub = 0; sub < source.subMeshCount; sub++)
                 {
+                    // The foundation, the well above it and the clean grass tile beside them (x28..29).
+                    if (!TownMeshScratch.Reaches(source, sub, toWorld, new Vector3(minX, -1000f, minZ), new Vector3(29f, 1000f, maxZ))) continue;
                     var triangles = TownMeshScratch.Triangles(source, sub);
                     List<int> kept = null;
                     bool changed = false;

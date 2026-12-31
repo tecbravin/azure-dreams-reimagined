@@ -237,6 +237,13 @@ namespace AzureDreamsReimagined
                     _chargeImpact = cell;
                     _specialPresentationDuration = Mathf.Max(_specialPresentationDuration,
                         .12f + .035f * TileDistance(_chargeFrom, cell));
+                    if (AssetMode.IsReimagined)
+                    {
+                        if (ParticlesEnabled)
+                            for (var dustCell = _chargeFrom; dustCell != cell; dustCell += _chargeStep)
+                                SpawnFx(_fxDust, CellPosition(dustCell) + Vector3.up * 0.15f);
+                        ShakeCamera(0.09f, 0.22f);
+                    }
                 }
                 SetActorCell(actor, landing);
                 boss.Cell = landing;
@@ -260,6 +267,12 @@ namespace AzureDreamsReimagined
             QueueMonsterSpriteAction(boss.View, _playerCell - boss.Cell, casting: true);
             _pendingSpeciesEffects.Add((boss.Actor, () =>
             {
+                if (AssetMode.IsReimagined)
+                {
+                    var roarPos = CellPosition(boss.Cell) + Vector3.up * 0.55f;
+                    AddDetail(roarPos, Detail.Finisher, new Color(1f, 0.72f, 0.24f), 0.58f);
+                    ShakeCamera(0.07f, 0.18f);
+                }
                 AddSpeciesMessage(T("Pulunpa used Fierce Roar!", "Pulunpa usou Rugido Feroz!"));
                 if (koh) RoarAt(_playerActor);
                 if (red && _familiar) RoarAt(_familiarActor);
@@ -275,7 +288,11 @@ namespace AzureDreamsReimagined
             _statusShruggedOff = false;
             if (RollActorRange(100) < 40 && InflictSpeciesStatus(target, StatusId.CONFUSION, SpeciesStatusTurns))
                 AddSpeciesMessage(T($"{name} is confused!", $"{name} ficou em confusão!"));
-            else if (!_statusShruggedOff) AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
+            else if (!_statusShruggedOff)
+            {
+                GuardFeedback(target, false);
+                AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
+            }
         }
 
         private bool TryManoevaSwap(CreatureState boss)
@@ -297,6 +314,12 @@ namespace AzureDreamsReimagined
                 _nextSwap = _completedTowerTurns + 5;
                 SpawnFx(_fxMagic, CellPosition(from));
                 SpawnFx(_fxMagic, CellPosition(to));
+                if (AssetMode.IsReimagined && isActiveAndEnabled)
+                {
+                    var swapGlow = new Color(0.75f, 0.35f, 1f);
+                    StartCoroutine(SpellLightFlash(CellPosition(from) + Vector3.up * 0.45f, swapGlow, 1.7f));
+                    StartCoroutine(SpellLightFlash(CellPosition(to) + Vector3.up * 0.45f, swapGlow, 1.7f));
+                }
                 PlayRetailSound((RetailSfx)0x705, at: CellPosition(to));
                 AddSpeciesMessage(T("Manoeva swapped places with a copy!", "Manoeva trocou de lugar com uma cópia!"));
             }));
@@ -350,6 +373,12 @@ namespace AzureDreamsReimagined
                 _creatures[^1] = copy;
                 var sprite = copy.View.GetComponentInChildren<MonsterTurnSpriteView>(true);
                 if (sprite && _floorBoss?.HdPalette != null) sprite.SetHdVariant(_floorBoss.HdPalette);
+                if (AssetMode.IsReimagined)
+                {
+                    var spawnPos = CellPosition(open) + Vector3.up * 0.35f;
+                    AddDetail(spawnPos, Detail.Splash, new Color(0.62f, 0.72f, 1f), 0.42f);
+                    if (ParticlesEnabled) SpawnFx(_fxMagic, spawnPos);
+                }
             }
             if (made > 0)
                 AddSpeciesMessage(T($"{TowerCombatName(boss)} makes copies of itself!", $"{TowerCombatName(boss)} criou cópias de si!"));

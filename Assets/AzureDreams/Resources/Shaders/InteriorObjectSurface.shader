@@ -9,8 +9,10 @@ Shader "AzureDreams/InteriorObjectSurface"
         _PlantAtlas ("HD red plant leaves and petals", 2D) = "white" {}
         _PlantKind ("Plant island: leaves / flower / soil", Float) = 0
         _PlantRect ("Native plant UV island", Vector) = (0,0,1,1)
+        _PageCrop ("Box of the page kept in the texture: scale, offset", Vector) = (1,1,0,0)
         _LampMode ("3D volumetric lamp mode", Float) = 0
         _CabinetWood ("Wall cabinet double-door carving", Float) = 0
+        _FaceSide ("Drawn side of the captured faces (CapturedFaces.hlsl)", Float) = 0
     }
     SubShader
     {
@@ -26,6 +28,7 @@ Shader "AzureDreams/InteriorObjectSurface"
             #include "Assets/AzureDreams/Shaders/AzureURP.hlsl"
             #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
             #include "Assets/AzureDreams/Shaders/KohWallFade.cginc"
+            #include "Assets/AzureDreams/Shaders/CapturedFaces.hlsl"
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             TEXTURE2D(_PlantAtlas); SAMPLER(sampler_PlantAtlas);
             CBUFFER_START(UnityPerMaterial)
@@ -37,22 +40,28 @@ Shader "AzureDreams/InteriorObjectSurface"
                 float4 _PlantRect;
                 float _LampMode;
                 float _CabinetWood;
+                float4 _PageCrop;
+                float _FaceSide;
             CBUFFER_END
+            // UVs are those of the whole captured page; the texture may only hold the part this room uses.
+            #define PAGE(at) SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, (at) * _PageCrop.xy + _PageCrop.zw)
             struct Vertex { float4 position:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; float4 color:COLOR; };
-            struct Pixel { float4 position:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float2 uv:TEXCOORD2; float4 color:COLOR; };
+            struct Pixel { float4 position:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float2 uv:TEXCOORD2; float localY:TEXCOORD3; float4 color:COLOR; };
             Pixel vert(Vertex v)
             {
                 Pixel o;
                 o.position=TransformObjectToHClip(v.position.xyz);
                 o.world=TransformObjectToWorld(v.position.xyz);
                 o.normal=TransformObjectToWorldNormal(v.normal);
+                o.position=AzureYieldBack(o.position,o.world,o.normal,_FaceSide);
                 o.uv=v.uv*_MainTex_ST.xy+_MainTex_ST.zw;
+                o.localY=v.position.y;
                 o.color=v.color;
                 return o;
             }
             float Lum(float2 uv)
             {
-                return dot(SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).rgb,float3(.2126,.7152,.0722));
+                return dot(PAGE(uv).rgb,float3(.2126,.7152,.0722));
             }
             half4 frag(Pixel i):SV_Target
             {
@@ -74,25 +83,27 @@ Shader "AzureDreams/InteriorObjectSurface"
                         glass *= socketShade * lerp(.95, 1.03, up);
                         return half4(max(glass * .92, AzureApplyLightPools(glass, i.world)), 1);
                     }
-                    float3 keyDir = normalize(float3(-.28, .78, .55));
-                    float3 fillDir = normalize(float3(.35, -.35, .45));
+                    float3 keyDir = float3(-0.2815482, 0.7843129, 0.5530411);
+                    float3 fillDir = float3(0.5256584, -0.5256584, 0.6758465);
                     float diff = .44 + .46 * saturate(dot(ln, keyDir)) + .14 * saturate(dot(ln, fillDir));
                     half3 bulbGlow = half3(1.0, .83, .48) * (.32 * pow(saturate(i.uv.y), 1.5));
                     float3 halfVec = normalize(keyDir + lview);
-                    float spec = pow(saturate(dot(ln, halfVec)), 26.0) * .26 * i.color.a;
+                    float sp = saturate(dot(ln, halfVec));
+                    float sp2 = sp * sp; float sp4 = sp2 * sp2; float sp8 = sp4 * sp4; float sp16 = sp8 * sp8;
+                    float spec = (sp16 * sp8 * sp2) * .26 * i.color.a;
                     half3 metal = (i.color.rgb * diff + bulbGlow * i.color.rgb + spec * half3(1.0, .93, .74)) * i.color.a;
                     return half4(AzureApplyLightPools(metal, i.world), 1);
                 }
                 if (_CabinetWood > .5)
                 {
                     ClipKohWall(i.world,i.position.xy);
-                    float3 cn = normalize(i.normal);
                     if (i.uv.y >= 1.5 && i.uv.y < 3.5)
                     {
+                        float3 cn = normalize(i.normal);
                         float u = saturate(i.uv.x);
                         float w = saturate(i.uv.y - 2.0);
                         float2 wUv = float2(u * .88 + .06, w * .22 + .64);
-                        half3 timber = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, wUv).rgb;
+                        half3 timber = PAGE(wUv).rgb;
                         float g = Lum(wUv + float2(0, .002)) - Lum(wUv - float2(0, .002));
                         timber *= 1.0 + g * .35;
                         float edge = min(1.0 - w, min(u, 1.0 - u) * 4.0);
@@ -113,7 +124,7 @@ Shader "AzureDreams/InteriorObjectSurface"
                         float2 wUv = rail
                             ? float2(u * .24 + .35, v * .44 + .18)
                             : (stile ? float2(v * .46 + .10, u * .22 + .14) : float2(v * .46 + .32, u * .22 + .42));
-                        half3 timber = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, wUv).rgb;
+                        half3 timber = PAGE(wUv).rgb;
                         float shade = .88 * lerp(.78, 1.0, smoothstep(0.0, .20, u));
                         if (!stile && !rail)
                         {
@@ -137,7 +148,7 @@ Shader "AzureDreams/InteriorObjectSurface"
                     if (topBottomTrim)
                     {
                         float2 tUv = float2(u * .44 + .06, v * .45 + .50);
-                        cabColor = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, tUv).rgb;
+                        cabColor = PAGE(tUv).rgb;
                         float s = 1.0;
                         if (v > .935) s = v > .968 ? 1.14 : (v < .944 ? .64 : .98);
                         else s = v > .038 ? 1.08 : (v < .020 ? .72 : .92);
@@ -146,12 +157,12 @@ Shader "AzureDreams/InteriorObjectSurface"
                     else if (outerStile)
                     {
                         float2 sUv = float2(v * .46 + .08, u * .20 + .12);
-                        cabColor = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, sUv).rgb * .92;
+                        cabColor = PAGE(sUv).rgb * .92;
                     }
                     else if (doorGap)
                     {
                         float2 gUv = float2(v * .46 + .20, u * .20 + .30);
-                        cabColor = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, gUv).rgb * .30;
+                        cabColor = PAGE(gUv).rgb * .30;
                     }
                     else
                     {
@@ -163,14 +174,14 @@ Shader "AzureDreams/InteriorObjectSurface"
                         if (dStile)
                         {
                             float2 sUv = float2(dv * .44 + .14 + door * .23, du * .24 + .18);
-                            cabColor = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, sUv).rgb;
+                            cabColor = PAGE(sUv).rgb;
                             float edgeL = min(du, 1.0 - du);
                             cabColor *= .92 + .10 * (1.0 - smoothstep(0.0, .025 + aa, edgeL));
                         }
                         else if (dRail)
                         {
                             float2 rUv = float2(du * .38 + .22 + door * .19, dv * .28 + .54);
-                            cabColor = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, rUv).rgb;
+                            cabColor = PAGE(rUv).rgb;
                             float seam = min(abs(du - .155), abs(du - .845));
                             cabColor *= lerp(.68, .98, smoothstep(0.0, .008 + aa, seam));
                             if (dv > .845) cabColor *= lerp(1.06, .94, saturate((.99 - dv) * 6.0));
@@ -179,7 +190,7 @@ Shader "AzureDreams/InteriorObjectSurface"
                         {
                             float bm = door < .5 ? du : (1.0 - du);
                             float2 pUv = float2(dv * .44 + .28, bm * .30 + .34);
-                            cabColor = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, pUv).rgb;
+                            cabColor = PAGE(pUv).rgb;
                             float ix = min(du - .155, .845 - du);
                             float iy = min(dv - .155, .845 - dv);
                             float inset = min(ix, iy);
@@ -204,6 +215,8 @@ Shader "AzureDreams/InteriorObjectSurface"
                                 shade += .07 * (1.0 - smoothstep(0.0, .012 + aa, abs(inset - .088)));
                             }
                             cabColor *= shade;
+                            float g2 = Lum(i.uv * .5 + float2(.0015, .0015)) - Lum(i.uv * .5 - float2(.0015, .0015));
+                            cabColor *= 1.0 + g2 * .18;
                         }
                         // Outer antique-brass barrel hinges
                         bool hingeSide = door < .5 ? (du < .026) : (du > .974);
@@ -217,27 +230,33 @@ Shader "AzureDreams/InteriorObjectSurface"
                         // Turned antique-brass meeting-stile door knobs
                         float2 kPos = float2(door < .5 ? .912 : .088, .48);
                         float2 kd = (float2(du, dv) - kPos) * float2(.943, .854);
-                        float kShadow = length(kd - float2(.008, -.016));
-                        cabColor *= lerp(.48, 1.0, smoothstep(.016, .038, kShadow));
-                        float kr = length(kd);
-                        if (kr < .034)
+                        if (dot(kd, kd) < .0032)
                         {
-                            half3 plate = half3(.48, .36, .17) * (.80 + .30 * saturate(-kd.x * 14.0 + kd.y * 14.0));
-                            cabColor = lerp(cabColor, plate, smoothstep(.034, .034 - aa, kr));
-                        }
-                        if (kr < .023)
-                        {
-                            float2 q = kd / .023;
-                            float3 kn = normalize(float3(q, sqrt(saturate(1.0 - dot(q, q)))));
-                            float3 kl = normalize(float3(-.35, .65, .67));
-                            float kdiff = .42 + .68 * saturate(dot(kn, kl));
-                            float kspec = pow(saturate(dot(kn, normalize(kl + float3(0, 0, 1)))), 22.0) * .55;
-                            half3 brass = half3(.82, .64, .27) * kdiff + half3(1.0, .95, .78) * kspec;
-                            cabColor = lerp(cabColor, brass, smoothstep(.023, .023 - aa, kr));
+                            float kShadow = length(kd - float2(.008, -.016));
+                            cabColor *= lerp(.48, 1.0, smoothstep(.016, .038, kShadow));
+                            float kr = length(kd);
+                            if (kr < .034)
+                            {
+                                half3 plate = half3(.48, .36, .17) * (.80 + .30 * saturate(-kd.x * 14.0 + kd.y * 14.0));
+                                cabColor = lerp(cabColor, plate, smoothstep(.034, .034 - aa, kr));
+                            }
+                            if (kr < .023)
+                            {
+                                float2 q = kd * (1.0 / .023);
+                                float3 kn = normalize(float3(q, sqrt(saturate(1.0 - dot(q, q)))));
+                                static const float3 kl = float3(-0.351072, 0.651992, 0.672053);
+                                static const float3 kh = float3(-0.192099, 0.356756, 0.914231); // normalize(kl + (0,0,1))
+                                float kdiff = .42 + .68 * saturate(dot(kn, kl));
+                                float ks = saturate(dot(kn, kh));
+                                float ks2 = ks * ks;
+                                float ks4 = ks2 * ks2;
+                                float ks8 = ks4 * ks4;
+                                float kspec = (ks8 * ks8 * ks4 * ks2) * .55;
+                                half3 brass = half3(.82, .64, .27) * kdiff + half3(1.0, .95, .78) * kspec;
+                                cabColor = lerp(cabColor, brass, smoothstep(.023, .023 - aa, kr));
+                            }
                         }
                     }
-                    float g2 = Lum(i.uv * .5 + float2(.0015, .0015)) - Lum(i.uv * .5 - float2(.0015, .0015));
-                    cabColor *= 1.0 + g2 * .18;
                     return half4(AzureApplyLightPools(cabColor, i.world), 1);
                 }
                 float2 uv=i.uv;
@@ -248,7 +267,7 @@ Shader "AzureDreams/InteriorObjectSurface"
                     {
                         // This captured foliage/fixture island stores its transparent background
                         // as opaque black. Key only this island, never the shared furniture.
-                        half4 leaf=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv);
+                        half4 leaf=PAGE(uv);
                         clip(min(leaf.a, max(leaf.r,max(leaf.g,leaf.b)))-.055);
                         return half4(AzureApplyLightPools(leaf.rgb,i.world),1);
                     }
@@ -260,36 +279,48 @@ Shader "AzureDreams/InteriorObjectSurface"
                         return half4(AzureApplyLightPools(art.rgb,i.world),1);
                     }
                     // Only the horizontal recess becomes soil; ceramic sides/rim are untouched.
-                    if (abs(normalize(i.normal).y)>.9)
+                    if (i.normal.y * i.normal.y > dot(i.normal, i.normal) * .81)
                     {
-                        float grain=frac(sin(dot(floor(i.world.xz*140),float2(127.1,311.7)))*43758.5453);
+                        float2 sg = frac(floor(i.world.xz * 140) * float2(0.1031, 0.1030));
+                        sg += dot(sg, sg.yx + 33.33);
+                        float grain = frac((sg.x + sg.y) * sg.x);
                         float depth=smoothstep(0,.14,min(min(plant.x,plant.y),min(1-plant.x,1-plant.y)));
-                        half3 soil=lerp(half3(.13,.065,.025),half3(.25,.135,.055),depth)*( .88+.24*grain);
+                        half3 soil=lerp(half3(.13,.065,.025),half3(.25,.135,.055),depth)*(.88+.24*grain);
                         return half4(AzureApplyLightPools(soil,i.world),1);
                     }
                 }
-                half4 texel=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv);
+                half4 texel=PAGE(uv);
                 clip(texel.a-.01);
                 if (_KeySheetBackground>.5)
                 {
-                    half3 keyColor=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,_MainTex_TexelSize.xy*.5).rgb;
+                    half3 keyColor=PAGE(_MainTex_TexelSize.xy*.5).rgb;
                     clip(dot(abs(texel.rgb-keyColor),float3(1,1,1))-.001);
                 }
                 else ClipKohWall(i.world,i.position.xy);
                 half3 original=texel.rgb;
-                // Screen-space surface gradients follow the existing UV islands and model faces.
-                // Broad shallow relief supplies recess shadows while keeping silhouettes/UVs intact.
-                float2 dx=ddx(uv),dy=ddy(uv);
-                float centre=Lum(uv);
-                float gx=Lum(uv+dx)-Lum(uv-dx),gy=Lum(uv+dy)-Lum(uv-dy);
+                static const float3 reliefLight = float3(-0.3491283, 0.8478829, -0.3990037); // normalize((-0.35, 0.85, -0.4))
                 float3 n=normalize(i.normal);
-                float3 px=ddx(i.world),py=ddy(i.world);
-                float3 tangent=normalize(px+float3(.00001,0,0));
-                float3 bitangent=normalize(py+float3(0,.00001,0));
-                float3 reliefNormal=normalize(n-(tangent*gx+bitangent*gy)*_Relief*2.1);
-                float key=saturate(dot(reliefNormal,normalize(float3(-.35,.85,-.4))));
-                float cavity=saturate((Lum(uv+dx*2)+Lum(uv-dx*2)+Lum(uv+dy*2)+Lum(uv-dy*2))*.25-centre);
-                half3 color=original*(.86+.14*key)*(1-cavity*_Relief*.65);
+                float3 reliefNormal=n;
+                half3 color;
+                if (_Relief > .001)
+                {
+                    // Screen-space surface gradients follow the existing UV islands and model faces.
+                    // Broad shallow relief supplies recess shadows while keeping silhouettes/UVs intact.
+                    float2 dx=ddx(uv),dy=ddy(uv);
+                    float centre=dot(original,float3(.2126,.7152,.0722));
+                    float gx=Lum(uv+dx)-Lum(uv-dx),gy=Lum(uv+dy)-Lum(uv-dy);
+                    float3 px=ddx(i.world),py=ddy(i.world);
+                    float3 tangent=normalize(px+float3(.00001,0,0));
+                    float3 bitangent=normalize(py+float3(0,.00001,0));
+                    reliefNormal=normalize(n-(tangent*gx+bitangent*gy)*_Relief*2.1);
+                    float key=saturate(dot(reliefNormal,reliefLight));
+                    float cavity=saturate((Lum(uv+dx*2)+Lum(uv-dx*2)+Lum(uv+dy*2)+Lum(uv-dy*2))*.25-centre);
+                    color=original*(.86+.14*key)*(1-cavity*_Relief*.65);
+                }
+                else
+                {
+                    color=original*(.86+.14*saturate(dot(n,reliefLight)));
+                }
                 if (abs(_ChairWood) > .5)
                 {
                     float aspect = abs(_ChairWood);
@@ -311,7 +342,7 @@ Shader "AzureDreams/InteriorObjectSurface"
                     {
                         shade *= .82+.22*abs(i.normal.y)-.16*abs(i.normal.x);
                         // Carved quatrefoil on the upright panel.
-                        if (abs(i.normal.z)>.8 && TransformWorldToObject(i.world).y>.501)
+                        if (abs(i.normal.z)>.8 && i.localY>.501)
                         {
                             float2 r = abs(p);
                             float leaf = length(float2(max(r.x,r.y)-.125,min(r.x,r.y)*1.65))-.107;
@@ -323,8 +354,15 @@ Shader "AzureDreams/InteriorObjectSurface"
                     color *= max(.23,shade);
                 }
                 // Restrained highlights on the raised mouldings and rounded shelf edges.
-                float3 view=normalize(_WorldSpaceCameraPos-i.world);
-                color+=pow(saturate(dot(reflect(-normalize(float3(-.35,.85,-.4)),reliefNormal),view)),24)*.025*_Relief;
+                if (_Relief > .001)
+                {
+                    float3 view=normalize(_WorldSpaceCameraPos-i.world);
+                    float sp=saturate(dot(reflect(-reliefLight,reliefNormal),view));
+                    float sp2=sp*sp;
+                    float sp4=sp2*sp2;
+                    float sp8=sp4*sp4;
+                    color+=(sp8*sp8*sp8)*.025*_Relief;
+                }
                 return half4(AzureApplyLightPools(color,i.world),1);
             }
             ENDHLSL

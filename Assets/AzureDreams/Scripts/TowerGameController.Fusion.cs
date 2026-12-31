@@ -13,41 +13,75 @@ namespace AzureDreamsReimagined
             public bool BlueSurvives;
             public string RedName, BlueName;
             public string Name => BlueSurvives ? BlueName : RedName;
+            public string CachedLang, ResultTitle, LevelText;
+            public string HpText, MpText, AtkText, DefText;
         }
 
         private FusionPreview _fusionPreview;
         private bool _fusionPlaying;
         private readonly List<(int Spell, int Level)> _fusionSpells = new();
+        private static readonly System.Text.StringBuilder FusionSpellsBuilder = new(128);
+        private ActorRecord _fusionSpellsCachedActor;
+        private string _fusionSpellsCachedLang, _fusionSpellsCachedText;
 
         private static string FrogFusionMessage() => T(
             "A familiar is a frog. Wait for the effect to wear off before fusing.",
             "Um familiar está em forma de sapo. Espere o efeito passar para fundir.");
 
+        private void EnsureFusionPreviewText(FusionPreview preview)
+        {
+            string lang = GameLanguage.CurrentCode;
+            if (preview.CachedLang == lang) return;
+            preview.CachedLang = lang;
+            preview.ResultTitle = T($"Result: {preview.Name}", $"Resultado: {preview.Name}");
+            preview.LevelText = T($"Lv. {preview.Result.Level}", $"Nív. {preview.Result.Level}");
+            preview.HpText = Mathf.Max(1, preview.Result.MaxHp).ToString();
+            preview.MpText = Mathf.Max(1, preview.Result.MaxMp).ToString();
+            preview.AtkText = Mathf.Max(1, preview.Result.CurrentAttack).ToString();
+            preview.DefText = Mathf.Max(1, preview.Result.CurrentDefense).ToString();
+        }
+
         private void DrawFusionResultHeader(Rect rect, FusionPreview preview)
         {
+            EnsureFusionPreviewText(preview);
             var result = preview.Result;
             const float portraitSize = 44f;
             if (Event.current.type == EventType.Repaint)
-                DrawFamiliarStatusPortrait(new Rect(rect.x, rect.y, portraitSize, portraitSize), result,
+            {
+                var portraitRect = new Rect(rect.x, rect.y, portraitSize, portraitSize);
+                DrawHudFill(portraitRect, new Color(0.04f, 0.08f, 0.18f, 0.72f));
+                DrawFamiliarStatusPortrait(new Rect(portraitRect.x + 2f, portraitRect.y + 2f, portraitSize - 4f, portraitSize - 4f), result,
                     FindEggSpecies(result.Species)?.name ?? preview.Name);
+                DrawHudBorder(portraitRect, new Color(0.38f, 0.78f, 1f, 0.85f), 1f);
+            }
             float x = rect.x + portraitSize + 7f;
-            DrawInventoryFittedText(new Rect(x, rect.y, rect.xMax - x, 23f),
-                T($"Result: {preview.Name}", $"Resultado: {preview.Name}"), _bodyStyle);
+            DrawInventoryFittedText(new Rect(x, rect.y, rect.xMax - x, 23f), preview.ResultTitle, _bodyStyle);
             DrawFamiliarStatusIcon(new Rect(x, rect.y + 25f, 16f, 16f), FamiliarGenusIcon(UnitElement(result)));
-            DrawInventoryFittedText(new Rect(x + 21f, rect.y + 23f, rect.xMax - x - 21f, 20f),
-                T($"Lv. {result.Level}", $"Nív. {result.Level}"), _messageStyle);
+            DrawInventoryFittedText(new Rect(x + 21f, rect.y + 23f, rect.xMax - x - 21f, 20f), preview.LevelText, _messageStyle);
         }
 
         /// <summary>Spells the kept familiar will know, with their levels: read from the calculated result, like the stats.</summary>
         private string DescribeFusionSpells(ActorRecord result)
         {
+            string lang = GameLanguage.CurrentCode;
+            if (_fusionSpellsCachedActor == result && _fusionSpellsCachedLang == lang && _fusionSpellsCachedText != null)
+                return _fusionSpellsCachedText;
             FillFamiliarSpellList(result, _fusionSpells);
-            if (_fusionSpells.Count == 0) return T("Spells: none", "Magias: nenhuma");
-            var names = new List<string>(_fusionSpells.Count);
-            foreach (var (spell, level) in _fusionSpells)
-                names.Add($"{GameLanguage.Localize(CommandSpellName(spell))} {Mathf.Clamp(level, 1, 99)}");
-            string list = string.Join(", ", names);
-            return T($"Spells: {list}", $"Magias: {list}");
+            _fusionSpellsCachedActor = result;
+            _fusionSpellsCachedLang = lang;
+            if (_fusionSpells.Count == 0)
+                return _fusionSpellsCachedText = T("Spells: none", "Magias: nenhuma");
+            FusionSpellsBuilder.Clear();
+            FusionSpellsBuilder.Append(T("Spells: ", "Magias: "));
+            for (int i = 0; i < _fusionSpells.Count; i++)
+            {
+                if (i > 0) FusionSpellsBuilder.Append(", ");
+                var (spell, level) = _fusionSpells[i];
+                FusionSpellsBuilder.Append(GameLanguage.Localize(CommandSpellName(spell)));
+                FusionSpellsBuilder.Append(' ');
+                FusionSpellsBuilder.Append(Mathf.Clamp(level, 1, 99));
+            }
+            return _fusionSpellsCachedText = FusionSpellsBuilder.ToString();
         }
 
         // Fusion previews show the actual record that will be kept, so this
@@ -57,8 +91,10 @@ namespace AzureDreamsReimagined
         private void DrawFusionResultStatsChart(Rect rect, ActorRecord result)
         {
             if (result == null) return;
+            var cached = _fusionPreview != null && _fusionPreview.Result == result ? _fusionPreview : null;
+            if (cached != null) EnsureFusionPreviewText(cached);
 
-            DrawDialogueFrame(rect);
+            DrawDialogueFrame(rect, pageCorner: false);
             DrawInventoryFittedText(new Rect(rect.x + 6f, rect.y + 2f, rect.width - 12f, 18f),
                 T("Resulting stats", "Atributos resultantes"), _messageStyle);
 
@@ -72,21 +108,21 @@ namespace AzureDreamsReimagined
             float rowHeight = (rect.height - 24f) * 0.25f;
             float labelWidth = 28f;
             float valueWidth = 31f;
-            DrawFusionStatChartBar(0, "HP", hp, new Color(0.37f, 0.79f, 0.94f));
-            DrawFusionStatChartBar(1, "MP", mp, new Color(0.47f, 0.54f, 0.95f));
-            DrawFusionStatChartBar(2, T("ATK", "ATQ"), attack, new Color(0.96f, 0.48f, 0.34f));
-            DrawFusionStatChartBar(3, "DEF", defense, new Color(0.50f, 0.85f, 0.52f));
+            DrawFusionStatChartBar(0, "HP", hp, cached?.HpText ?? hp.ToString(), new Color(0.37f, 0.79f, 0.94f));
+            DrawFusionStatChartBar(1, "MP", mp, cached?.MpText ?? mp.ToString(), new Color(0.47f, 0.54f, 0.95f));
+            DrawFusionStatChartBar(2, T("ATK", "ATQ"), attack, cached?.AtkText ?? attack.ToString(), new Color(0.96f, 0.48f, 0.34f));
+            DrawFusionStatChartBar(3, "DEF", defense, cached?.DefText ?? defense.ToString(), new Color(0.50f, 0.85f, 0.52f));
 
-            void DrawFusionStatChartBar(int row, string label, int value, Color color)
+            void DrawFusionStatChartBar(int row, string label, int value, string valueText, Color color)
             {
                 float y = rect.y + 21f + row * rowHeight;
                 var labelRect = new Rect(rect.x + 6f, y - 1f, labelWidth, rowHeight);
                 var valueRect = new Rect(rect.xMax - valueWidth - 5f, y - 1f, valueWidth, rowHeight);
                 var track = Rect.MinMaxRect(labelRect.xMax + 2f, y + 2f, valueRect.x - 3f, y + rowHeight - 2f);
                 DrawInventoryFittedText(labelRect, label, _messageStyle);
-                DrawHudFill(track, new Color(0.10f, 0.15f, 0.27f, 0.9f));
-                DrawHudFill(new Rect(track.x, track.y, track.width * Mathf.Clamp01(value / (float)ceiling), track.height), color);
-                DrawInventoryFittedText(valueRect, value.ToString(), _messageStyle);
+                if (Event.current.type == EventType.Repaint)
+                    DrawPartyVitalsBar(track, Mathf.Clamp01(value / (float)ceiling), color);
+                DrawInventoryFittedText(valueRect, valueText, _messageStyle);
             }
         }
 

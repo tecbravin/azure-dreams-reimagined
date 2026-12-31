@@ -54,12 +54,13 @@ namespace AzureDreamsReimagined
             "Shaders/ActorSpriteDepth", "Shaders/AuraBikeDust", "Shaders/FusionGlow", "Shaders/KohForegroundWall",
             "Shaders/PoolBasin", "Shaders/PoolResident", "Shaders/RetailTowerBackdrop", "Shaders/RetailTowerTile",
             "Shaders/RetailTowerTranslucent", "Town/Arcade/Creature", "Shaders/ActorGroundShadow",
-            "Shaders/TowerBrazierParticle", "Shaders/TowerNaturalFoliage", "Shaders/TownNaturalSurface", "Shaders/FractalBake", "Shaders/DustMote", "Shaders/ScreenDissolve",
+            "Shaders/TowerBrazierParticle", "Shaders/TowerNaturalFoliage", "Shaders/TownNaturalSurface", "Shaders/DustMote", "Shaders/ScreenDissolve",
             "Shaders/ReturnMagic", "Shaders/TowerObstacleSurface", "Shaders/NativeAdditiveSprite", "Shaders/ParticlePuff", "Shaders/RareGlow",
             "Shaders/TownLeaf", "Shaders/BellTint", "Shaders/DeathVortex", "Shaders/ElementalWall", "Shaders/FlameFireHD",
             "Shaders/HolyBeam", "Shaders/IfritAsh", "Shaders/InteriorObjectSurface", "Shaders/NyuelTongue",
             "Shaders/SnowmanPuddle", "Shaders/Steam", "Shaders/TownCanopyShadow", "Shaders/UBoatSubmerged",
-            "Shaders/WaterCrystal", "Town/Arcade/SoilclawSprite",
+            "Shaders/WaterCrystal", "Town/Arcade/SoilclawSprite", "Shaders/SpellFire", "Shaders/SpellField", "Shaders/SpellEnchantment",
+            "Shaders/VolcanicLava", "Shaders/SapphireIce", "Shaders/TowerMist",
         };
 
         private static readonly string[] FxPrefabNames =
@@ -119,6 +120,9 @@ namespace AzureDreamsReimagined
             foreach (var shaderName in WarmUpShaderNames) ConsiderShader(Shader.Find(shaderName));
             foreach (var fxName in FxPrefabNames)
             {
+                // The six general FX are built in code by ParticleFxLibrary using ParticlePuff/DustMote,
+                // which are already warmed up via WarmUpShaderResources; skip loading legacy prefab renderers.
+                if (fxName is "FX_Dust" or "FX_Fire" or "FX_Lightning" or "FX_Magic" or "FX_Smoke" or "FX_Water") continue;
                 var prefab = AssetMode.Load<GameObject>("FX/" + fxName);
                 if (!prefab) continue;
                 foreach (var renderer in prefab.GetComponentsInChildren<Renderer>(true))
@@ -181,7 +185,8 @@ namespace AzureDreamsReimagined
             if (_kohSprite) _kohSprite.PrewarmTowerFrames();
             BuildSwordMixtureSprites();
             EnsureFusionGlowAssets();
-            foreach (var fxName in FxPrefabNames) PrewarmFx(AssetMode.Load<GameObject>("FX/" + fxName));
+            if (ParticlesEnabled) // off: do not even load them
+                foreach (var fxName in FxPrefabNames) PrewarmFx(AssetMode.Load<GameObject>("FX/" + fxName));
             // Floor 2 visitors (Ghosh / Selfi) load their HD atlas + clip JSON when the floor is built; do it ahead.
             if (_floor == 1 && !_floorTwoArtPrewarmed) StartCoroutine(PrewarmFloorTwoVisitorArt());
         }
@@ -205,23 +210,46 @@ namespace AzureDreamsReimagined
 
         // ------------------------------------------------------------------ FX pool
         // SpawnFx used to Instantiate + Destroy one particle prefab per hit or spell.
+        private struct PooledFxItem
+        {
+            public readonly GameObject Instance;
+            public readonly ParticleSystem[] Systems;
+            public float LastSpeed;
+            public PooledFxItem(GameObject instance, ParticleSystem[] systems)
+            { Instance = instance; Systems = systems; LastSpeed = float.NaN; }
+        }
+
         private sealed class FxPool
         {
-            public readonly Stack<GameObject> Idle = new();
+            public readonly Stack<PooledFxItem> Idle = new();
+            public bool Decorative;
+            public float Lifetime;
             public float BaseSimulationSpeed = 1f;
         }
 
         private readonly struct ActiveFx
         {
-            public readonly GameObject Instance;
+            public readonly PooledFxItem Item;
             public readonly FxPool Pool;
             public readonly float ReleaseAt;
-            public ActiveFx(GameObject instance, FxPool pool, float releaseAt)
-            { Instance = instance; Pool = pool; ReleaseAt = releaseAt; }
+            public readonly int Frame;
+            public ActiveFx(PooledFxItem item, FxPool pool, float releaseAt)
+            { Item = item; Pool = pool; ReleaseAt = releaseAt; Frame = Time.frameCount; }
         }
 
         private readonly Dictionary<GameObject, FxPool> _fxPools = new();
         private readonly List<ActiveFx> _activeFx = new();
+        private int _idleFxCount;
+        private static int IdleFxLimit => MobileProfile.Active ? 16 : 32;
+        // The bomb trap covers up to 33 tiles, more than the usual limit: extra room while it burns.
+        private int _blastFxRoom;
+        private float _blastFxUntil;
+
+        private void ReserveBlastFx(int tiles)
+        {
+            _blastFxRoom = tiles;
+            _blastFxUntil = Time.time + 3f;
+        }
         private Transform _fxPoolRoot;
 
         private Transform FxPoolRoot
@@ -241,7 +269,7 @@ namespace AzureDreamsReimagined
         private FxPool PoolFor(GameObject prefab)
         {
             if (_fxPools.TryGetValue(prefab, out var pool)) return pool;
-            pool = new FxPool();
+            pool = new FxPool { Decorative = prefab == _fxDust };
             var system = prefab.GetComponentInChildren<ParticleSystem>(true);
             if (system) pool.BaseSimulationSpeed = system.main.simulationSpeed;
             _fxPools[prefab] = pool;
@@ -250,75 +278,126 @@ namespace AzureDreamsReimagined
 
         private void PrewarmFx(GameObject prefab)
         {
-            if (!prefab) return;
+            if (!prefab || !ParticlesEnabled) return;
             var pool = PoolFor(prefab);
-            if (pool.Idle.Count == 0) pool.Idle.Push(CreatePooledFx(prefab));
+            if (pool.Idle.Count == 0 && _idleFxCount < IdleFxLimit)
+            {
+                pool.Idle.Push(CreatePooledFx(prefab));
+                _idleFxCount++;
+            }
         }
 
-        // Instances of one effect share a pool; reused list, so no allocation per spawn.
-        private readonly List<ParticleSystem> _fxSystems = new();
-
-        private GameObject CreatePooledFx(GameObject prefab)
+        private PooledFxItem CreatePooledFx(GameObject prefab)
         {
             // The six general effects are built in code (ParticleFxLibrary.cs); anything else is its prefab.
             var instance = ParticleFxLibrary.Build(prefab.name);
             if (instance) instance.transform.SetParent(FxPoolRoot, false);
             else instance = Instantiate(prefab, FxPoolRoot, false);
             instance.SetActive(false);
-            return instance;
+            // Only stage creation under the inactive root. Keep the same parent on reuse.
+            instance.transform.SetParent(transform, false);
+            var systems = instance.GetComponentsInChildren<ParticleSystem>(true);
+            var pool = PoolFor(prefab);
+            foreach (var system in systems)
+            {
+                var main = system.main;
+                main.loop = false;
+                main.cullingMode = ParticleSystemCullingMode.Pause;
+                if (pool.Decorative) main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                pool.Lifetime = Mathf.Max(pool.Lifetime, main.startDelay.constantMax + main.duration + main.startLifetime.constantMax);
+            }
+            return new PooledFxItem(instance, systems);
+        }
+
+        private void ReturnPooledFx(in ActiveFx fx)
+        {
+            if (!fx.Item.Instance) return;
+            if (fx.Item.Systems != null && fx.Item.Systems.Length > 0 && fx.Item.Systems[0])
+                fx.Item.Systems[0].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            fx.Item.Instance.SetActive(false);
+            if (_idleFxCount >= IdleFxLimit)
+            {
+                DestroyGenerated(fx.Item.Instance);
+                return;
+            }
+            _idleFxCount++;
+            fx.Pool.Idle.Push(fx.Item);
         }
 
         private void SpawnPooledFx(GameObject prefab, Vector3 position, float? animationSpeed, float dustScale = 1f)
         {
+            if (!ParticlesEnabled) return;
+            int maxActive = MobileProfile.Active ? 12 : 28;
+            if (Time.time < _blastFxUntil) maxActive += _blastFxRoom;
+            if (_activeFx.Count >= maxActive)
+            {
+                int victim = 0;
+                while (victim < _activeFx.Count && !_activeFx[victim].Pool.Decorative) victim++;
+                if (victim == _activeFx.Count)
+                {
+                    // The oldest effect was born this very frame: removing it would mean it is never seen.
+                    if (prefab == _fxDust || _activeFx[0].Frame == Time.frameCount) return;
+                    victim = 0;
+                }
+                var oldest = _activeFx[victim];
+                _activeFx.RemoveAt(victim);
+                ReturnPooledFx(oldest);
+            }
             var pool = PoolFor(prefab);
-            GameObject instance = null;
-            while (pool.Idle.Count > 0 && !instance) instance = pool.Idle.Pop();
-            if (!instance) instance = CreatePooledFx(prefab);
-            instance.transform.SetParent(transform, false);
-            if (prefab == _fxDust) instance.transform.localScale = Vector3.one * dustScale;
+            PooledFxItem item = default;
+            while (pool.Idle.Count > 0 && !item.Instance)
+            {
+                item = pool.Idle.Pop();
+                _idleFxCount--;
+            }
+            if (!item.Instance) item = CreatePooledFx(prefab);
+            var instance = item.Instance;
+            instance.transform.localScale = prefab == _fxDust ? Vector3.one * dustScale : Vector3.one;
             instance.transform.SetPositionAndRotation(position, Quaternion.identity);
             instance.SetActive(true);
 
-            instance.GetComponentsInChildren(_fxSystems); // the root system comes first
+            var systems = item.Systems;
             float lifetime = 2f;
-            if (_fxSystems.Count > 0)
+            if (systems != null && systems.Length > 0)
             {
                 // Reset from the prefab value: a reused instance keeps the previous speed.
                 float speed = pool.BaseSimulationSpeed *
                     (animationSpeed ?? (_area == Area.Tower ? TowerAnimationSpeed : 1f));
-                lifetime = 0f;
-                foreach (var system in _fxSystems)
+                lifetime = pool.Lifetime / Mathf.Max(.01f, speed) + .1f;
+                if (item.LastSpeed != speed)
                 {
-                    var main = system.main;
-                    if (main.loop) main.loop = false;
-                    if (prefab == _fxDust) main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-                    main.simulationSpeed = speed;
-                    lifetime = Mathf.Max(lifetime,
-                        (main.duration + main.startLifetime.constantMax) / Mathf.Max(0.01f, speed) + 0.5f);
+                    for (int i = 0; i < systems.Length; i++)
+                    {
+                        var main = systems[i].main;
+                        main.simulationSpeed = speed;
+                    }
+                    item.LastSpeed = speed;
                 }
-                _fxSystems[0].Clear(true);
-                _fxSystems[0].Play(true);
+                if (systems[0])
+                {
+                    systems[0].Clear(true);
+                    systems[0].Play(true);
+                }
             }
-            _activeFx.Add(new ActiveFx(instance, pool, Time.time + lifetime));
+            _activeFx.Add(new ActiveFx(item, pool, Time.time + lifetime));
         }
 
         private void TickFxPool()
         {
-            TickCombatBursts(Time.time);
+            float now = Time.time;
+            bool particlesOn = ParticlesEnabled;
+            TickCombatBursts(now);
+            TickTrails(particlesOn);
             TickImpactDetails();
             TickDodgeAfterImages();
-            float now = Time.time;
+            ParticleFxLibrary.TickStench(particlesOn, now);
             for (int i = _activeFx.Count - 1; i >= 0; i--)
             {
                 var fx = _activeFx[i];
-                if (fx.Instance && now < fx.ReleaseAt) continue;
+                if (particlesOn && fx.Item.Instance && now < fx.ReleaseAt &&
+                    (now < fx.ReleaseAt - 0.15f || fx.Item.Systems.Length == 0 || fx.Item.Systems[0].IsAlive(true))) continue;
                 _activeFx.RemoveAt(i);
-                if (!fx.Instance) continue;
-                var ps = fx.Instance.GetComponentInChildren<ParticleSystem>();
-                if (ps) ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                fx.Instance.SetActive(false);
-                fx.Instance.transform.SetParent(FxPoolRoot, false);
-                fx.Pool.Idle.Push(fx.Instance);
+                ReturnPooledFx(fx);
             }
         }
     }

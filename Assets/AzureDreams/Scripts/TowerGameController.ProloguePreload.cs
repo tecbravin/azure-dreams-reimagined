@@ -145,7 +145,8 @@ namespace AzureDreamsReimagined
                 foreach (string path in paths)
                 {
                     while (ProloguePreloadCanContinue &&
-                           (ProloguePreloadForegroundBusy || !StreamedTextures.TryPrefetchInBackground(path)))
+                           (_changingInterior || _portraitRequests.Count > 0 || _streamedTextureRequests.Count > 0 ||
+                            !StreamedTextures.TryPrefetchInBackground(path)))
                         yield return null;
                     if (!ProloguePreloadCanContinue) { _prologuePreload = null; yield break; }
                     yield return null;

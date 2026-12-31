@@ -581,25 +581,36 @@ namespace AzureDreamsReimagined
             _message = T($"Score {_gymScore}.  Record {_gymRecord}.", $"Pontos: {_gymScore}. Recorde: {_gymRecord}.");
         }
 
+        private (int Record, int Score, string Language) _gymHudState;
+        private string _gymRecordLabel, _gymScoreLabel;
+        private GUIStyle _gymGameOverStyle;
+
         private bool DrawGym(float width, float height)
         {
             if (_gymPhase == GymPhase.Off || _gymPhase == GymPhase.Approach) return false;
+            var hudState = (_gymRecord, _gymScore, GameLanguage.CurrentCode);
+            if (_gymRecordLabel == null || _gymHudState != hudState)
+            {
+                _gymHudState = hudState;
+                _gymRecordLabel = T($"RECORD {_gymRecord:0000}", $"RECORDE {_gymRecord:0000}");
+                _gymScoreLabel = T($"SCORE  {_gymScore:0000}", $"PONTOS {_gymScore:0000}");
+            }
             // Retail panel: (200, 160) 96x28 on a 320x240 screen, RECORD above SCORE.
             float sx = width / 320f, sy = height / 240f;
             var panel = new Rect(200f * sx - 18f, 160f * sy - 10f, 96f * sx + 30f, 28f * sy + 20f);
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             float line = (panel.height - 10f) * 0.5f;
-            DrawHudText(new Rect(panel.x + 12f, panel.y + 5f, panel.width - 20f, line),
-                T($"RECORD {_gymRecord:0000}", $"RECORDE {_gymRecord:0000}"), _bodyStyle);
-            DrawHudText(new Rect(panel.x + 12f, panel.y + 5f + line, panel.width - 20f, line),
-                T($"SCORE  {_gymScore:0000}", $"PONTOS {_gymScore:0000}"), _bodyStyle);
+            DrawHudText(new Rect(panel.x + 12f, panel.y + 5f, panel.width - 20f, line), _gymRecordLabel, _bodyStyle);
+            DrawHudText(new Rect(panel.x + 12f, panel.y + 5f + line, panel.width - 20f, line), _gymScoreLabel, _bodyStyle);
             if (_gymPhase is GymPhase.Finale or GymPhase.Outro)
             {
                 // Retail box: (120, 114) 80x16.
                 var box = new Rect(120f * sx - 16f, 114f * sy - 8f, 80f * sx + 32f, 16f * sy + 16f);
-                DrawDialogueFrame(box);
-                DrawHudText(new Rect(box.x + 10f, box.y + 4f, box.width - 20f, box.height - 8f),
-                    T("GAME OVER", "FIM DE JOGO"), _bodyStyle);
+                DrawDialogueFrame(box, pageCorner: false);
+                _gymGameOverStyle ??= new GUIStyle(_bodyStyle)
+                    { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, normal = { textColor = HudGoldBright } };
+                DrawHudText(new Rect(box.x + 8f, box.y + 4f, box.width - 16f, box.height - 8f),
+                    T("GAME OVER", "FIM DE JOGO"), _gymGameOverStyle);
             }
             return false; // the town view keeps drawing underneath
         }

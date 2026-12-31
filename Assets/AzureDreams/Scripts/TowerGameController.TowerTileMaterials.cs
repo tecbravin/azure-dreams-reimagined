@@ -18,7 +18,7 @@ namespace AzureDreamsReimagined
         private readonly Dictionary<string, Material> _loadedTowerTiles = new();
         private readonly List<int> _towerTileTextureIds = new();
 
-        /// <summary>Floors 1-2 sheet (tower entrance threshold, ice rocks).</summary>
+        /// <summary>Floors 1-2 sheet (ice rocks).</summary>
         private Material EarlyTowerTiles => TowerTiles("1F-2F");
 
         /// <summary>Same floor-to-sheet mapping the serialized fields encoded.</summary>

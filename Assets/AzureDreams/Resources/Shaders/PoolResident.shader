@@ -21,7 +21,6 @@ Shader "AzureDreams/PoolResident"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile _ ETC1_EXTERNAL_ALPHA
             #include "Assets/AzureDreams/Shaders/AzureURP.hlsl"
             CBUFFER_START(UnityPerMaterial)
             half4 _Color;
@@ -50,12 +49,12 @@ Shader "AzureDreams/PoolResident"
                 output.position = TransformObjectToHClip(position);
                 output.color = input.color * _Color * unity_SpriteColor;
                 output.uv = input.texcoord;
-                output.height = TransformObjectToWorld(position).y;
+                output.height = TransformObjectToWorld(position).y - _PoolWaterHeight;
                 return output;
             }
             half4 frag(AzPixel input) : SV_Target
             {
-                clip(input.height - _PoolWaterHeight);
+                clip(input.height);
                 half4 color = AzSampleSprite(input.uv) * input.color;
                 color.rgb *= color.a;
                 return color;
@@ -72,7 +71,6 @@ Shader "AzureDreams/PoolResident"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile _ ETC1_EXTERNAL_ALPHA
             #include "UnitySprites.cginc"
             float _PoolWaterHeight;
             struct Pixel
@@ -89,12 +87,12 @@ Shader "AzureDreams/PoolResident"
                 output.position = sprite.vertex;
                 output.color = sprite.color;
                 output.uv = sprite.texcoord;
-                output.height = mul(unity_ObjectToWorld, UnityFlipSprite(input.vertex.xyz, _Flip)).y;
+                output.height = mul(unity_ObjectToWorld, UnityFlipSprite(input.vertex.xyz, _Flip)).y - _PoolWaterHeight;
                 return output;
             }
             fixed4 frag(Pixel input) : SV_Target
             {
-                clip(input.height - _PoolWaterHeight);
+                clip(input.height);
                 fixed4 color = SampleSpriteTexture(input.uv) * input.color;
                 color.rgb *= color.a;
                 return color;

@@ -5,7 +5,7 @@ using AzureDreams.Core;
 namespace AzureDreamsReimagined
 {
     // Mobile AI coins, one per collar (owner request 2026-12-09): a quick tap toggles that familiar between
-    // following (its own AI) and waiting; holding opens the command list for that familiar only.
+    // following (its own AI) and waiting; a double tap opens its AI menu (FamiliarAiQuickMenu.cs); holding opens the command list for that familiar only.
     public sealed partial class TowerGameController
     {
         private const float FamiliarCollarHoldSeconds = .45f;
@@ -47,8 +47,13 @@ namespace AzureDreamsReimagined
             };
         }
 
+        // The on-screen coin answers any mouse button; a right click on it asks for the commands, like the desktop coin.
+        private int _rightMouseFrame = -10;
+
         private bool HandleFamiliarCollarTouch()
         {
+            if (Mouse.current is { } mouse && !mouse.leftButton.isPressed &&
+                (mouse.rightButton.isPressed || mouse.rightButton.wasReleasedThisFrame)) _rightMouseFrame = Time.frameCount;
             bool red = CollarTouch(1, _familiarRedTouch);
             bool blue = CollarTouch(2, _familiarBlueTouch);
             return red || blue;
@@ -64,8 +69,8 @@ namespace AzureDreamsReimagined
             }
             if (_collarPressStart[collar] < 0f) return false;
             if (KohIsAsleep || ActiveCollarFamiliar(collar) == null) { _collarPressStart[collar] = -1f; return false; }
-            if (!_collarHoldOpened[collar] && action.IsPressed() &&
-                Time.unscaledTime - _collarPressStart[collar] >= FamiliarCollarHoldSeconds)
+            if (!_collarHoldOpened[collar] && (Time.frameCount - _rightMouseFrame <= 2 || action.IsPressed() &&
+                Time.unscaledTime - _collarPressStart[collar] >= FamiliarCollarHoldSeconds))
             {
                 _collarHoldOpened[collar] = true;
                 OpenCollarCommands(collar);
@@ -75,7 +80,7 @@ namespace AzureDreamsReimagined
             {
                 bool held = _collarHoldOpened[collar];
                 _collarPressStart[collar] = -1f;
-                if (!held) ToggleCollarMovementOverride(collar);
+                if (!held) ClickCollarCoin(collar);
                 return true;
             }
             return true; // still deciding between tap and hold

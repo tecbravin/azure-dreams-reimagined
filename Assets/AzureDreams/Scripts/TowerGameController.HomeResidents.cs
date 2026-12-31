@@ -620,9 +620,21 @@ namespace AzureDreamsReimagined
         private void DrawWeedyIndexEntry(Rect rect, int number)
         {
             int index = _weedyPageByNumber[number];
-            if (index >= 0 && DrawInventoryButton(rect, WeedyIndexEntryLabel(_weedyBook.pages[index]),
-                index == _weedyPage, _weedyIndexEntryStyle))
-                OpenWeedyBookEntry(index);
+            if (index < 0) return;
+            bool seen = IsBookPageSeen(index);
+            var prevColor = GUI.color;
+            if (!seen) GUI.color = prevColor * new Color(1f, 1f, 1f, 0.48f);
+            bool clicked = DrawInventoryButton(rect, WeedyIndexEntryLabel(_weedyBook.pages[index]),
+                index == _weedyPage, _weedyIndexEntryStyle);
+            GUI.color = prevColor;
+            if (clicked) OpenWeedyBookEntry(index);
+        }
+
+        private bool HasWeedyPageInDirection(int direction)
+        {
+            for (int p = _weedyPage + direction; p >= 0 && p < _weedyBook.pages.Length; p += direction)
+                if (IsBookPageSeen(p)) return true;
+            return false;
         }
 
         private GUIStyle _weedyCounterStyle;
@@ -649,7 +661,18 @@ namespace AzureDreamsReimagined
             DrawInventoryText(new Rect(detail.x + 24f, detail.y + 17f, detail.width - 160f, 26f), title, _bodyStyle);
             DrawInventoryText(new Rect(detail.xMax - 116f, detail.y + 17f, 92f, 26f),
                 $"{page.number:00} / {_weedyBook.pages.Length}", _weedyCounterStyle);
-            if (portrait) GUI.DrawTexture(new Rect(detail.x + 28f, detail.y + 56f, WeedyPictureSize, WeedyPictureSize), portrait, ScaleMode.ScaleToFit);
+            if (Event.current.type == EventType.Repaint)
+                DrawHudFill(new Rect(detail.x + 24f, detail.y + 46f, detail.width - 48f, 1f), new Color(0.38f, 0.78f, 1f, 0.48f));
+            var portraitRect = new Rect(detail.x + 28f, detail.y + 56f, WeedyPictureSize, WeedyPictureSize);
+            if (portrait)
+            {
+                if (Event.current.type == EventType.Repaint)
+                {
+                    DrawHudFill(portraitRect, new Color(0.05f, 0.10f, 0.20f, 0.55f));
+                    GUI.DrawTexture(portraitRect, portrait, ScaleMode.ScaleToFit);
+                    DrawHudBorder(portraitRect, new Color(0.38f, 0.78f, 1f, 0.65f), 1f);
+                }
+            }
             DrawInventoryText(new Rect(detail.x + 290f, detail.y + 56f, detail.width - 316f, 28f), WeedyBookEntryName(page), _bodyStyle);
             // Line by line without a GUI scroll view (its clip kept the description blurry). Same
             // font size as before (skin label), no padding between lines.
@@ -661,15 +684,27 @@ namespace AzureDreamsReimagined
                 _weedyDescriptionStyle, _weedyDescriptionScroll.y);
             DrawWeedyGenusPortraits(page, detail);
             float buttonsY = detail.yMax - 47f;
-            if (DrawInventoryButton(new Rect(detail.x + 28f, buttonsY, 150f, 32f), T("Previous", "Anterior")))
+            float footW = Mathf.Min(160f, (detail.width - 76f) / 3f);
+            bool prevEnabled = GUI.enabled;
+            var prevColor = GUI.color;
+            bool hasPrev = HasWeedyPageInDirection(-1), hasNext = HasWeedyPageInDirection(1);
+            GUI.enabled = prevEnabled && hasPrev;
+            if (!GUI.enabled) GUI.color = prevColor * new Color(1f, 1f, 1f, 0.48f);
+            if (DrawInventoryButton(new Rect(detail.x + 28f, buttonsY, footW, 32f), T("Previous", "Anterior")))
                 TurnWeedyPage(-1);
-            if (DrawInventoryButton(new Rect(detail.center.x - 85f, buttonsY, 170f, 32f), T("Index", "Índice") + $" [{back}]"))
+            GUI.enabled = prevEnabled;
+            GUI.color = prevColor;
+            if (DrawInventoryFittedButton(new Rect(detail.center.x - footW * 0.5f, buttonsY, footW, 32f), T("Index", "Índice") + $" [{back}]"))
             {
                 PlayRetailSound(RetailSfx.Cancel);
                 _weedyBookIndexOpen = true;
             }
-            if (DrawInventoryButton(new Rect(detail.xMax - 178f, buttonsY, 150f, 32f), T("Next", "Próxima")))
+            GUI.enabled = prevEnabled && hasNext;
+            if (!GUI.enabled) GUI.color = prevColor * new Color(1f, 1f, 1f, 0.48f);
+            if (DrawInventoryButton(new Rect(detail.xMax - 28f - footW, buttonsY, footW, 32f), T("Next", "Próxima")))
                 TurnWeedyPage(1);
+            GUI.enabled = prevEnabled;
+            GUI.color = prevColor;
         }
     }
 }

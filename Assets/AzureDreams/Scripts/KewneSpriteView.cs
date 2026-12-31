@@ -26,7 +26,7 @@ namespace AzureDreamsReimagined
 
         internal bool PresentStatus(bool sleeping, bool exhausted, bool paralyzed)
         {
-            bool canPresent = _frames != null && (!sleeping || _retailActions != null);
+            bool canPresent = _frames != null && (!sleeping || _retailActions != null || _hdFrames != null);
             _paralyzed = canPresent && paralyzed;
             if (!canPresent) return false;
             _sleeping = sleeping;
@@ -101,14 +101,16 @@ namespace AzureDreamsReimagined
             // While the Redesigned HD frames are shown the three Classic sheets are never drawn: build their
             // frames from the source sheets (no 44 ms GPU readback + recolour) and recolour them only when the
             // Classic frames are actually needed (ResolveDeferredClassicPalette, style switch / missing HD).
-            bool deferClassic = AssetMode.IsReimagined && species == 2 && HdFramesAvailable();
+            bool deferClassic = AssetMode.IsReimagined && species == 2 && (HdFramesAvailable() || HdFramesComing);
             _deferredPalette = deferClassic ? variant : null;
             BuildFrames(deferClassic ? _atlas : MonsterPalettes.Recolor(_atlas, species, variant),
                 deferClassic ? _actionsAtlas : MonsterPalettes.Recolor(_actionsAtlas, species, variant));
             RefreshReimaginedPresentation();
+            // Never drawn while the HD frames are up: not even loaded (3.7 MB); ResolveDeferredClassicPalette comes back here.
+            if (deferClassic && _retailActions == null) return;
             // Loaded on first use instead of through the prefab, so the main scene does not hold it from startup.
             if (_renderer && !_retailActionsAtlas)
-                _retailActionsAtlas = Resources.Load<Texture2D>("Monsters/Authored/KewneIndexedActions");
+                _retailActionsAtlas = AssetMode.LoadLocal<Texture2D>("Monsters/Authored/KewneIndexedActions");
             if (!_renderer || !_retailActionsAtlas || _retailActionsAtlas.width != 1920 || _retailActionsAtlas.height != 480) return;
             var atlas = deferClassic ? _retailActionsAtlas : MonsterPalettes.Recolor(_retailActionsAtlas, species, variant, indexed: true);
             if (_retailFrameAtlas == atlas) return;
@@ -149,9 +151,11 @@ namespace AzureDreamsReimagined
         }
 
         private float _stationarySeconds;
+        private float _idleBobWeight;
 
         private void LateUpdate()
         {
+            if (_deferredPalette != null && _hdFrames == null && !HdFramesComing) ResolveDeferredClassicPalette(); // the download failed
             if (!_renderer || _frames == null || _frames.Length == 0) return;
             if (!_locomotion) _locomotion = GetComponent<ActorLocomotionView>();
             Vector3 delta = transform.position - _previousPosition;
@@ -183,14 +187,22 @@ namespace AzureDreamsReimagined
             }
             int octant = Mathf.RoundToInt(angle / 45f) & 7;
             _renderer.flipX = octant >= 1 && octant <= 3;
-            float lunge = !_carried && _attackProgress >= 0f ? Mathf.Sin(_attackProgress * Mathf.PI) : 0f;
-            float idleBob = !_downed && !landingIdle && !moving && !_carried && _attackProgress < 0f
-                ? (1f - Mathf.Cos(AnimationTime * 4f)) * 0.022f : 0f;
+            float lunge = 0f;
+            if (!_carried && _attackProgress >= 0f)
+            {
+                float p = Mathf.Clamp01(_attackProgress);
+                lunge = AssetMode.IsReimagined
+                    ? (p < 0.35f ? Mathf.Sin(p / 0.35f * Mathf.PI * 0.5f) : Mathf.Cos((p - 0.35f) / 0.65f * Mathf.PI * 0.5f))
+                    : Mathf.Sin(p * Mathf.PI);
+            }
+            bool wantIdleBob = !_downed && !landingIdle && !moving && !_carried && _attackProgress < 0f;
+            _idleBobWeight = Mathf.MoveTowards(_idleBobWeight, wantIdleBob ? 1f : 0f, Time.deltaTime * 6f);
+            float idleBob = _idleBobWeight > 0f ? (1f - Mathf.Cos(AnimationTime * 4f)) * 0.022f * _idleBobWeight : 0f;
             // Retail switches uphill at +32 and downhill below -16.
             int heightAttackColumn = _attackHeightOffset >= 32 ? 0 : _attackHeightOffset < -16 ? 6 : -1;
             float attackRise = heightAttackColumn < 0 ? 0f : Mathf.Clamp(_attackHeightOffset, -64, 64) / 128f;
             if (_townFlight)
-                _visual.position = transform.position + Vector3.up * (Mathf.Lerp(Mathf.Sin(AnimationTime * 6f) * 0.06f, -0.55f, Mathf.Clamp01(_stationarySeconds - 30f)));
+                _visual.position = transform.position + Vector3.up * (Mathf.Lerp(Mathf.Sin(AnimationTime * 6f) * 0.06f, -0.55f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_stationarySeconds - 30f))));
             else if (_visual)
                 _visual.position = transform.position + Vector3.up * (-0.55f + 0.08f * _visual.localScale.y)
                     + _facing.normalized * lunge * 0.32f + Vector3.up * (lunge * (0.12f + attackRise) + idleBob)

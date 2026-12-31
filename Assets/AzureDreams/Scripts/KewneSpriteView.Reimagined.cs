@@ -82,7 +82,7 @@ namespace AzureDreamsReimagined
             }
             if (_hdFrames == null)
             {
-                if (!HdFramesAvailable()) { ResolveDeferredClassicPalette(); return; }
+                if (!HdFramesAvailable()) { if (!HdFramesComing) ResolveDeferredClassicPalette(); return; }
                 var atlas = AssetMode.Load<Texture2D>("Monsters/HD/Kewne");
                 var json = AssetMode.Load<TextAsset>("Monsters/HD/Kewne");
                 if (!atlas || !json) return;
@@ -123,6 +123,13 @@ namespace AzureDreamsReimagined
         /// <summary>True when the HD atlas and layout can be shown right now (a streamed atlas may still be downloading).</summary>
         private bool HdFramesAvailable() =>
             _hdFrames != null || (AssetMode.Load<Texture2D>("Monsters/HD/Kewne") && AssetMode.Load<TextAsset>("Monsters/HD/Kewne"));
+
+        /// <summary>
+        /// Still downloading (browser). Until it arrives the plain Classic sheets are shown; loading and recolouring the
+        /// Classic action sheet for those moments kept 7 MB for the rest of the climb.
+        /// </summary>
+        private static bool HdFramesComing => StreamedTextures.Handles("Monsters/HD/Kewne") && !StreamedTextures.IsLoaded("Monsters/HD/Kewne") &&
+            !StreamedTextures.HasTerminalFailure("Monsters/HD/Kewne");
 
         /// <summary>Recolours the Classic sheets that SetPalette left as the source while HD was shown.</summary>
         private void ResolveDeferredClassicPalette()

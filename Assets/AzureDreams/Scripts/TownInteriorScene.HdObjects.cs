@@ -165,11 +165,12 @@ namespace AzureDreamsReimagined
             bool chair = TryGetRestaurantChairWood(index, out Rect island);
             string sheet = chair ? RestaurantChairWood : native.name;
             var selected = native;
+            var crop = HdPageCrops.Whole;
             if (AssetMode.IsReimagined && !string.IsNullOrEmpty(interiorId))
             {
                 string path = $"Town/InteriorObjects/{ArtRoom(interiorId)}/{sheet}";
                 var replacement = AssetMode.LoadForOwner<Texture2D>(path, this);
-                if (replacement && replacement != native)
+                if (replacement && replacement != native && HdPageCrops.TryGet(path, replacement, out crop))
                 {
                     selected = replacement;
                     _pendingInteriorSurfaces.Remove(path);
@@ -184,6 +185,11 @@ namespace AzureDreamsReimagined
             {
                 if (!_interiorObjectHdShader) _interiorObjectHdShader = AssetMode.Load<Shader>("Shaders/InteriorObjectSurface");
                 if (_interiorObjectHdShader && _interiorObjectHdShader.isSupported) targetShader = _interiorObjectHdShader;
+                else if (crop != HdPageCrops.Whole) // only that shader can read part of a page
+                {
+                    selected = native;
+                    hasHdReplacement = false;
+                }
             }
             if (targetShader && material.shader != targetShader) material.shader = targetShader;
             RestoreInteriorObjectTextureProperties(index, material);
@@ -205,6 +211,7 @@ namespace AzureDreamsReimagined
             else if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", selected);
             ApplyRedPlantSurface(material, native.name);
             ApplyClinicPlantSurface(index, material, native.name);
+            if (material.HasProperty(HdPageCrops.Id)) material.SetVector(HdPageCrops.Id, crop); // last: the plant code may change the shader
         }
     }
 }

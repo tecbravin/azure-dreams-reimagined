@@ -22,12 +22,15 @@ Shader "AzureDreams/HolyBeam"
             float _Disc;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float2 beamUv : TEXCOORD1; half4 color : COLOR; };
             Varyings vert(Attributes input)
             {
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-                output.uv = input.uv; output.color = input.color * unity_SpriteColor;
+                output.uv = input.uv;
+                output.color = input.color * unity_SpriteColor;
+                float row = round(output.color.a * 255.0) - 1.0;
+                output.beamUv = float2(input.uv.x, 1.0 - (row + 16.0 * input.uv.y) / 208.0);
                 return output;
             }
             half4 frag(Varyings input) : SV_Target
@@ -38,9 +41,7 @@ Shader "AzureDreams/HolyBeam"
                     return half4(center.rgb * center.a * .5, 0);
                 }
                 // Sprite alpha encodes the first VRAM row + 1. GT4 upper corners are black.
-                float row = round(input.color.a * 255.0) - 1.0;
-                float2 uv = float2(input.uv.x, 1.0 - (row + 16.0 * input.uv.y) / 208.0);
-                half4 texel = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
+                half4 texel = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.beamUv);
                 texel.rgb *= input.color.rgb * (1.0 - input.uv.y);
                 return half4(texel.rgb * texel.a, 0);
             }

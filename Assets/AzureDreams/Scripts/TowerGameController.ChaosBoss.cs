@@ -40,7 +40,22 @@ namespace AzureDreamsReimagined
             if (_chaosWeakened || !IsChaosBoss(actor)) return;
             _chaosWeakened = _chaosBarrierDown = _chaosRegenerationBroken = true;
             _chaosPreparing = false;
+            ShowChaosBarrierBreak(actor, holy: true);
             AddSpeciesMessage(T("Divine protection weakens Dogura!", "A proteção divina enfraquece Dogura!"));
+        }
+
+        private void ShowChaosBarrierBreak(ActorRecord actor, bool holy)
+        {
+            if (!AssetMode.IsReimagined || _area != Area.Tower || actor == null) return;
+            var view = TowerViewOf(actor);
+            if (!view) return;
+            var pos = view.transform.position + Vector3.up * 0.55f;
+            var tint = holy ? new Color(1f, 0.92f, 0.42f) : new Color(0.84f, 0.42f, 1f);
+            AzureDreamsReimagined.Rendering.ActorSpriteDepth.Flash(view, tint);
+            AddDetail(pos, Detail.Immune, tint, 0.62f);
+            if (ParticlesEnabled) SpawnFx(_fxMagic, pos);
+            if (isActiveAndEnabled) StartCoroutine(SpellLightFlash(pos, tint, holy ? 2.4f : 1.9f));
+            ShakeCamera(holy ? 0.10f : 0.07f, 0.22f);
         }
 
         private int WeakenedDamage(int damage, ActorRecord attacker) =>
@@ -63,6 +78,7 @@ namespace AzureDreamsReimagined
             if (!_chaosBarrierDown && !HasHalfItsMp(actor))
             {
                 _chaosBarrierDown = true;
+                ShowChaosBarrierBreak(actor, holy: false);
                 AddSpeciesMessage(T($"{name}'s barrier is gone!", $"A barreira de {name} se desfez!"));
             }
             if (TryRegeneration(boss, name)) return true;

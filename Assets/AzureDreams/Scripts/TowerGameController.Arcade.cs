@@ -199,7 +199,11 @@ namespace AzureDreamsReimagined
             }
             if (_arcadePhase == ArcadePhase.Results)
             {
-                if (MenuDirectionPressed(1) || MenuDirectionPressed(2)) _arcadeMenuChoice ^= 1;
+                if (MenuDirectionPressed(1) || MenuDirectionPressed(2))
+                {
+                    _arcadeMenuChoice ^= 1;
+                    PlayRetailSound(RetailSfx.Cursor);
+                }
                 if (_interact?.WasPressedThisFrame() == true) SelectArcadeResult();
                 return true;
             }
@@ -493,6 +497,14 @@ namespace AzureDreamsReimagined
             _arcadeScoreState = state;
         }
 
+        private (bool Batting, bool Gamepad, bool Mobile, string Lang) _arcadeControlsKey;
+        private string _arcadeControlsText;
+        private (int Seconds, string Lang) _arcadeCountdownKey;
+        private string _arcadeCountdownText;
+        private (int Score, int Misses, string Lang) _arcadeResultKey;
+        private string _arcadeResultText;
+        private GUIStyle _arcadeCountdownStyle;
+
         private bool DrawArcade(float width, float height)
         {
             if (_arcadePhase == ArcadePhase.Closed || _storyChoices != null) return false;
@@ -503,20 +515,28 @@ namespace AzureDreamsReimagined
             var message = InventoryFitStyle(_messageStyle, _messageStyle.fontSize, true);
             string score = _arcadeScoreText;
             bool showArcadeControls = !_mobileControls || _usingGamepad;
-            string controls = showArcadeControls
-                ? (ArcadeBatting
-                    ? T($"[{BindingLabel(_attackAction, "F")}] Swing · [{BindingLabel(_liftAction, "X")}] Jump",
-                        $"[{BindingLabel(_attackAction, "F")}] Rebater · [{BindingLabel(_liftAction, "X")}] Pular")
-                    : T($"[{BindingLabel(_liftAction, "X")}] Jump · [{BindingLabel(_interact, "E")}] Hit",
-                        $"[{BindingLabel(_liftAction, "X")}] Pular · [{BindingLabel(_interact, "E")}] Bater"))
-                : null;
+            string controls = null;
+            if (showArcadeControls)
+            {
+                var controlsKey = (ArcadeBatting, _usingGamepad, _mobileControls != null, GameLanguage.CurrentCode);
+                if (_arcadeControlsText == null || _arcadeControlsKey != controlsKey)
+                {
+                    _arcadeControlsKey = controlsKey;
+                    _arcadeControlsText = ArcadeBatting
+                        ? T($"[{BindingLabel(_attackAction, "F")}] Swing · [{BindingLabel(_liftAction, "X")}] Jump",
+                            $"[{BindingLabel(_attackAction, "F")}] Rebater · [{BindingLabel(_liftAction, "X")}] Pular")
+                        : T($"[{BindingLabel(_liftAction, "X")}] Jump · [{BindingLabel(_interact, "E")}] Hit",
+                            $"[{BindingLabel(_liftAction, "X")}] Pular · [{BindingLabel(_interact, "E")}] Bater");
+                }
+                controls = _arcadeControlsText;
+            }
             float hudWidth = Mathf.Min(480f, width - 24f);
             float titleHeight = Mathf.Max(36f, CachedTextHeight(body, title, hudWidth - 24f) + 8f);
             float scoreHeight = Mathf.Max(36f, CachedTextHeight(message, score, hudWidth - 24f) + 8f);
             float controlsHeight = string.IsNullOrEmpty(controls) ? 0f : Mathf.Max(26f, CachedTextHeight(message, controls, hudWidth - 24f) + 6f);
             float hudHeight = titleHeight + scoreHeight + (controlsHeight > 0f ? controlsHeight + 6f : 0f) + 32f;
             var hud = new Rect(12, height - hudHeight - 12f, hudWidth, hudHeight);
-            DrawDialogueFrame(hud);
+            DrawDialogueFrame(hud, pageCorner: false);
             var content = WindowDesignSystem.Content(hud);
             DrawHudText(new Rect(content.x, content.y, content.width, titleHeight), title, body);
             DrawHudText(new Rect(content.x, content.y + titleHeight + 8f, content.width, scoreHeight), score, message);
@@ -524,26 +544,47 @@ namespace AzureDreamsReimagined
                 DrawHudText(new Rect(content.x, content.y + titleHeight + 8f + scoreHeight + 4f, content.width, controlsHeight), controls, message);
             if (_arcadePhase == ArcadePhase.Countdown)
             {
-                string ready = T("Ready, set, ", "Preparar, ") + Mathf.Max(1, Mathf.CeilToInt(3 - _arcadeClock));
+                int seconds = Mathf.Max(1, Mathf.CeilToInt(3 - _arcadeClock));
+                var cdKey = (seconds, GameLanguage.CurrentCode);
+                if (_arcadeCountdownText == null || _arcadeCountdownKey != cdKey)
+                {
+                    _arcadeCountdownKey = cdKey;
+                    _arcadeCountdownText = T("Ready, set, ", "Preparar, ") + seconds;
+                }
+                _arcadeCountdownStyle ??= new GUIStyle(_bodyStyle)
+                    { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.68f, 0.90f, 1f, 1f) } };
                 float countdownWidth = Mathf.Min(width - 32f, 340f);
-                float countdownHeight = Mathf.Max(88f, CachedTextHeight(body, ready, countdownWidth - 24f) + 40f);
+                float countdownHeight = Mathf.Max(88f, CachedTextHeight(_arcadeCountdownStyle, _arcadeCountdownText, countdownWidth - 24f) + 40f);
                 var countdown = new Rect((width - countdownWidth) / 2, height * .30f, countdownWidth, countdownHeight);
-                DrawDialogueFrame(countdown);
-                DrawHudText(WindowDesignSystem.Content(countdown), ready, body);
+                DrawDialogueFrame(countdown, pageCorner: false);
+                DrawHudText(WindowDesignSystem.Content(countdown), _arcadeCountdownText, _arcadeCountdownStyle);
             }
             if (_arcadePhase == ArcadePhase.Results)
             {
                 string heading = _arcadeNewRecord ? T("New record!", "Novo recorde!") : T("Results", "Resultado");
-                string result = T($"Score: {_arcadeScore}\nMissed: {_arcadeMisses}", $"Pontos: {_arcadeScore}\nErros: {_arcadeMisses}");
+                var resKey = (_arcadeScore, _arcadeMisses, GameLanguage.CurrentCode);
+                if (_arcadeResultText == null || _arcadeResultKey != resKey)
+                {
+                    _arcadeResultKey = resKey;
+                    _arcadeResultText = T($"Score: {_arcadeScore}\nMissed: {_arcadeMisses}", $"Pontos: {_arcadeScore}\nErros: {_arcadeMisses}");
+                }
+                string result = _arcadeResultText;
                 float boxWidth = Mathf.Min(width - 32f, 480f);
                 float boxHeight = Mathf.Min(height - 24f, Mathf.Max(300f,
                     CachedTextHeight(body, heading, boxWidth - 24f) + CachedTextHeight(message, result, boxWidth - 24f) + 196f));
                 var box = new Rect((width - boxWidth) / 2, (height - boxHeight) / 2, boxWidth, boxHeight);
                 BeginHudPanelMenu("arcade-results", box);
-                HudMenuLabel(heading, body, wrap: true);
+                if (_arcadeNewRecord)
+                {
+                    var prevCol = GUI.color;
+                    GUI.color = prevCol * new Color(1f, 0.90f, 0.42f, 1f);
+                    HudMenuLabel(heading, body, wrap: true);
+                    GUI.color = prevCol;
+                }
+                else HudMenuLabel(heading, body, wrap: true);
                 HudMenuLabel(result, message, wrap: true);
-                if (HudMenuButton((_arcadeMenuChoice == 0 ? "› " : "") + T("Play again", "Jogar novamente"), _arcadeMenuChoice == 0, 44f)) { _arcadeMenuChoice = 0; SelectArcadeResult(); }
-                if (HudMenuButton((_arcadeMenuChoice == 1 ? "› " : "") + T("Return", "Voltar"), _arcadeMenuChoice == 1, 44f)) EndArcadeGame();
+                if (HudMenuButton(T("Play again", "Jogar novamente"), _arcadeMenuChoice == 0, 44f)) { _arcadeMenuChoice = 0; SelectArcadeResult(); }
+                if (HudMenuButton(T("Return", "Voltar"), _arcadeMenuChoice == 1, 44f)) { PlayRetailSound(RetailSfx.Cancel); EndArcadeGame(); }
                 EndHudPanelMenu();
             }
             return true;

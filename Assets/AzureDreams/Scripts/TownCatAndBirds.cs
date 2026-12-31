@@ -275,7 +275,8 @@ namespace AzureDreamsReimagined
 
         private void Update()
         {
-            foreach (var bird in _birds) TickBird(bird);
+            if (!Petting && !ActorVisualBudget.IsVisible(new Bounds(_tree, Vector3.one * 10f))) return;
+            for (int i = 0; i < _birds.Count; i++) TickBird(_birds[i]);
             if (Petting) return;
             TickCat();
             NoticeKoh();
@@ -285,9 +286,9 @@ namespace AzureDreamsReimagined
         private void NoticeKoh()
         {
             if (!_player) return;
-            float distance = Flat(_player.position - _cat.position).magnitude;
-            if (distance > ForgetDistance) _noticed = false;
-            if (_noticed || distance > NoticeDistance || Time.time < _nextMeow || _state == CatState.Pounce) return;
+            float distSq = Flat(_player.position - _cat.position).sqrMagnitude;
+            if (distSq > ForgetDistance * ForgetDistance) _noticed = false;
+            if (_noticed || distSq > NoticeDistance * NoticeDistance || Time.time < _nextMeow || _state == CatState.Pounce) return;
             _noticed = true;
             _nextMeow = Time.time + 12f;
             _sound?.Invoke("Meow" + Random.Range(1, 4), _cat.position);
@@ -385,19 +386,27 @@ namespace AzureDreamsReimagined
                 case CatState.Crouch:
                     _catRenderer.sprite = _catFrames[3];
                     if (_prey != null) Face(_prey.root.position - position);
+                    if (AssetMode.IsReimagined)
+                    {
+                        float anticipate = 1f - 0.06f * (0.5f + 0.5f * Mathf.Sin(now * 14f));
+                        _cat.localScale = new Vector3(1f / Mathf.Sqrt(anticipate), anticipate, 1f);
+                    }
                     if (now >= _stateUntil && _prey != null && !_prey.flying)
                     {
+                        _cat.localScale = Vector3.one;
                         _state = CatState.Pounce; _pounceT = 0f;
                         _sound?.Invoke("Pounce", position);
                         _pounceFrom = position; _pounceTo = Ground(_prey.root.position);
                     }
-                    else if (_prey == null || _prey.flying) { _state = CatState.Sit; _stateUntil = now + 1f; }
+                    else if (_prey == null || _prey.flying) { _cat.localScale = Vector3.one; _state = CatState.Sit; _stateUntil = now + 1f; }
                     break;
                 case CatState.Pounce:
                     _pounceT += dt / .38f;
                     _catRenderer.sprite = _catFrames[4];
-                    var p = Vector3.Lerp(_pounceFrom, _pounceTo, Mathf.Clamp01(_pounceT));
-                    p.y = Ground(p).y + Mathf.Sin(Mathf.Clamp01(_pounceT) * Mathf.PI) * .55f;
+                    float pounceU = Mathf.Clamp01(_pounceT);
+                    float pounceHoriz = AssetMode.IsReimagined ? 1f - (1f - pounceU) * (1f - pounceU) : pounceU;
+                    var p = Vector3.Lerp(_pounceFrom, _pounceTo, pounceHoriz);
+                    p.y = Ground(p).y + Mathf.Sin(pounceU * Mathf.PI) * .55f;
                     _cat.position = p;
                     if (_pounceT >= 1f) { _state = CatState.Sit; _stateUntil = now + 1.4f; _cat.position = Ground(_cat.position); }
                     break;

@@ -1,5 +1,33 @@
 mergeInto(LibraryManager.library, {
+  $AzureBgm__deps: ['$WEBAudio'],
+  $AzureBgm__postset: 'AzureBgm.watchSite();',
   $AzureBgm: {
+    siteMuted: false,
+    siteTimer: 0,
+    silenced: [],
+    // Unity Play's speaker button only reaches sounds made by Unity's audio context: music (<audio>) and films go on.
+    watchSite: function () {
+      if (typeof window === 'undefined') return;
+      window.addEventListener('message', function (e) {
+        var event = e.origin === 'https://play.unity.com' && e.data && e.data.event;
+        if (event !== 'mute.enable' && event !== 'mute.disable') return;
+        AzureBgm.siteMuted = event === 'mute.enable';
+        AzureBgm.applySiteMute();
+        clearInterval(AzureBgm.siteTimer);
+        if (AzureBgm.siteMuted) AzureBgm.siteTimer = setInterval(AzureBgm.applySiteMute, 250);
+      });
+    },
+    applySiteMute: function () {
+      var off = AzureBgm.siteMuted;
+      if (AzureBgm.audio) AzureBgm.audio.muted = off;
+      if (AzureBgm.old) AzureBgm.old.audio.muted = off;
+      if (off && typeof videoInstances === 'object')
+        for (var id in videoInstances) {
+          var film = videoInstances[id];
+          if (film && !film.muted) { film.muted = true; AzureBgm.silenced.push(film); }
+        }
+      if (!off) AzureBgm.silenced.splice(0).forEach(function (film) { film.muted = false; });
+    },
     audio: null,
     paused: false,
     hidden: false,
@@ -34,12 +62,10 @@ mergeInto(LibraryManager.library, {
       }
       return this.nativeVolume;
     },
+    // Always Unity's own context, never a second one: Unity Play joins every sound to the context created last, so with
+    // two of them each new game sound fails ("cannot connect to an AudioNode belonging to a different audio context").
     ensureWebAudio: function () {
-      if (this.ctx) return this.ctx;
-      var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return null;
-      try { this.ctx = new Ctx(); } catch (e) { this.ctx = null; }
-      return this.ctx;
+      return this.ctx = WEBAudio.audioContext || null;
     },
     attachGain: function (audio) {
       if (this.hasNativeVolume()) return null;
@@ -59,7 +85,7 @@ mergeInto(LibraryManager.library, {
     // iOS ignores audio.volume, so route through Web Audio GainNode when available.
     fades: function () {
       if (this.canFade === null) {
-        this.canFade = this.hasNativeVolume() || !!(window.AudioContext || window.webkitAudioContext);
+        this.canFade = this.hasNativeVolume() || !!WEBAudio.audioContext;
       }
       return this.canFade;
     },
@@ -170,6 +196,7 @@ mergeInto(LibraryManager.library, {
     AzureBgm.paused = false;
     audio.preload = 'none';
     audio.loop = !!loop;
+    audio.muted = AzureBgm.siteMuted;
     AzureBgm.volume = Math.min(1, Math.max(0, volume));
     var nodes = AzureBgm.attachGain(audio);
     AzureBgm.sourceNode = nodes ? nodes.source : null;

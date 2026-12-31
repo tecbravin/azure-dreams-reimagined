@@ -28,12 +28,7 @@ namespace AzureDreamsReimagined
             return false;
         }
 
-        private int CreatureIndexOf(ActorRecord actor)
-        {
-            for (int i = 0; i < _creatures.Count; i++)
-                if (_creatures[i].Actor == actor) return i;
-            return -1;
-        }
+        private int CreatureIndexOf(ActorRecord actor) => _creatures.IndexOfActor(actor);
 
         /// <summary>Same result as <c>_creatures.Find(c => c.Actor == actor).Cell</c> (default when absent).</summary>
         private Vector2Int CreatureCellOf(ActorRecord actor)
@@ -63,6 +58,14 @@ namespace AzureDreamsReimagined
                 if ((self == null || _thrownEggs[i].Actor != self) && _thrownEggs[i].View && _thrownEggs[i].Turns > 0 &&
                     _thrownEggs[i].Cell == cell) return _thrownEggs[i];
             return null;
+        }
+
+        // For loops over a whole floor: a lambda that captures the cell allocates once per cell, even when it never runs.
+        private bool ThrownEggOn(Vector2Int cell)
+        {
+            for (int i = 0; i < _thrownEggs.Count; i++)
+                if (_thrownEggs[i].View && _thrownEggs[i].Cell == cell) return true;
+            return false;
         }
 
         private int IceBlockIndexAt(Vector2Int cell)

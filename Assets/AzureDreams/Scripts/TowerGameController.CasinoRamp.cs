@@ -12,9 +12,9 @@ namespace AzureDreamsReimagined
         private void LoadCasinoRamp()
         {
             if(_casinoRampFaces.Count>0 || !AtCasinoRoulette) return;
-            var source=Resources.Load<TextAsset>("Town/Interiors/"+CasinoRouletteRoom+"/geometry");
+            var source=AssetMode.LoadLocal<TextAsset>("Town/Interiors/"+CasinoRouletteRoom+"/geometry");
             if(!source)return;
-            var geometry=JsonUtility.FromJson<TownInteriorScene.Geometry>(source.text);
+            var geometry=TownInteriorScene.ReadGeometry(source);
             var indices=geometry.surfaces[10].triangles;
             for(int i=0;i+2<indices.Length;i+=3)
             {

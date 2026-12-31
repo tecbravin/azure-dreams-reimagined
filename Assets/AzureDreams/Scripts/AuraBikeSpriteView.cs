@@ -7,7 +7,11 @@ namespace AzureDreamsReimagined
     // The base game supplies the same eight-facing HD vehicle for both art styles and booster states.
     public sealed class AuraBikeSpriteView : MonoBehaviour
     {
-        [Serializable] private sealed class Sequence { public int[] frames, ticks; }
+        [Serializable] private sealed class Sequence
+        {
+            public int[] frames, ticks;
+            [NonSerialized] public int totalTicks;
+        }
         [Serializable] private sealed class Clip { public Sequence[] directions; }
         [Serializable] private sealed class Frame { public float[] rect, pivot, contacts; }
         [Serializable] private sealed class Bank
@@ -22,6 +26,7 @@ namespace AzureDreamsReimagined
         private Sprite[] _sprites;
         private SpriteRenderer _renderer;
         private float _clock;
+        private float _wheelSpeed = 1f;
         private Vector2 _heading = Vector2.down;
         private bool _moving;
         private Camera _camera;
@@ -64,6 +69,9 @@ namespace AzureDreamsReimagined
                 {
                     if (sequence?.frames == null || sequence.frames.Length == 0 || sequence.ticks == null ||
                         sequence.frames.Length != sequence.ticks.Length) return;
+                    int total = 0;
+                    foreach (int tick in sequence.ticks) total += Mathf.Max(1, tick);
+                    sequence.totalTicks = Mathf.Max(1, total);
                     foreach (int frame in sequence.frames) if (frame < 0 || frame >= bank.frameCount) return;
                 }
             }
@@ -93,16 +101,18 @@ namespace AzureDreamsReimagined
         {
             if (!_renderer || _bank == null) return;
             // Wheels turn 2.2x faster while moving (retail clip is 6 ticks per frame).
-            _clock += Time.deltaTime * 60f * (_moving ? 2.2f : 1f);
-            RenderFrame(_camera ? _camera.transform.eulerAngles.y : 0f);
+            _wheelSpeed = Mathf.MoveTowards(_wheelSpeed, _moving ? 2.2f : 1f, Time.deltaTime * 6f);
+            _clock += Time.deltaTime * 60f * _wheelSpeed;
+            var cam = ActorVisualBudget.Camera ?? _camera;
+            RenderFrame(cam ? cam.transform.eulerAngles.y : 0f);
         }
         private void RenderFrame(float yaw)
         {
             float angle = Mathf.Atan2(_heading.x, _heading.y) * Mathf.Rad2Deg - yaw;
             int direction = (6 - Mathf.RoundToInt(angle / 45f)) & 7;
             var seq = _bank.clips[_moving ? 1 : 0].directions[direction];
-            int total = 0; foreach (int tick in seq.ticks) total += Mathf.Max(1, tick);
-            float phase = _clock % Mathf.Max(1, total);
+            int total = seq.totalTicks > 0 ? seq.totalTicks : 1;
+            float phase = _clock % total;
             int index = 0;
             while (index + 1 < seq.frames.Length && phase >= Mathf.Max(1, seq.ticks[index])) phase -= Mathf.Max(1, seq.ticks[index++]);
             int frame = seq.frames[index];

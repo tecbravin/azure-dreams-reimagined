@@ -160,7 +160,7 @@ namespace AzureDreamsReimagined
             float duration = Mathf.Max(0.1f, direction.magnitude / _townMoveSpeed);
             for (float time = 0f; time < duration; time += Time.unscaledDeltaTime)
             {
-                _player.transform.position = Vector3.Lerp(start, target, time / duration);
+                _player.transform.position = Vector3.Lerp(start, target, EaseCutsceneWalk(time / duration));
                 _townFacing = new Vector2(direction.x, direction.z).normalized;
                 _playerLocomotion?.Present(direction, time * 4f, true);
                 _kohSprite?.SetFacing(_townFacing);

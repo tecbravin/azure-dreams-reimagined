@@ -2,6 +2,7 @@
 <html lang="en-us">
   <head>
     <meta charset="utf-8">
+    <link rel="preload" as="script" href="Build/{{{ LOADER_FILENAME }}}">
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <title>Unity Web Player | {{{ PRODUCT_NAME }}}</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
@@ -143,19 +144,23 @@
       AzureMobileStartup.watchGraphics(canvas);
       var script = document.createElement("script");
       script.src = loaderUrl;
-      script.onload = () => {
-        createUnityInstance(canvas, config, (progress) => {
-          if (progress < 1) {
-            loadingContainer.style.display = "block";
-            progressBarFull.style.width = 100 * progress + "%";
-            AzureMobileStartup.progress(progress);
-          } else {
-            loadingContainer.style.display = "none";
-          }
-        }).then((unityInstance) => {
-        }).catch((message) => {
+      script.onerror = AzureMobileStartup.finish;
+      script.onload = async () => {
+        try {
+          await createUnityInstance(canvas, config, (progress) => {
+            if (progress < 1) {
+              loadingContainer.style.display = "block";
+              progressBarFull.style.width = 100 * progress + "%";
+              AzureMobileStartup.progress(progress);
+            } else {
+              loadingContainer.style.display = "none";
+            }
+          });
+        } catch (message) {
           alert(message);
-        });
+        } finally {
+          AzureMobileStartup.finish();
+        }
       };
       document.body.appendChild(script);
     </script>

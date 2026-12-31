@@ -103,16 +103,38 @@ namespace AzureDreamsReimagined
 
                 // States 1-4: Koh faces the camera; the familiars take the tiles beside him.
                 if (_kohSprite) _kohSprite.SetFacing(new Vector2(toCamera.x, toCamera.z));
-                for (int tick = 1; tick <= 32; tick++)
+                if (AssetMode.IsReimagined)
                 {
+                    float approachDuration = 32f * FusionTick;
+                    for (float elapsed = 0f; elapsed < approachDuration; elapsed += Time.deltaTime)
+                    {
+                        if (!Alive()) yield break;
+                        float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / approachDuration));
+                        SetFusionDarkness(darkness, FusionDarkness * t);
+                        redView.transform.position = Vector3.Lerp(redStart, redTarget, t);
+                        blueView.transform.position = Vector3.Lerp(blueStart, blueTarget, t);
+                        PresentFusionFacing(redView, redTarget - redStart, true);
+                        PresentFusionFacing(blueView, blueTarget - blueStart, true);
+                        yield return null;
+                    }
                     if (!Alive()) yield break;
-                    float t = tick / 32f;
-                    SetFusionDarkness(darkness, FusionDarkness * t);
-                    redView.transform.position = Vector3.Lerp(redStart, redTarget, t);
-                    blueView.transform.position = Vector3.Lerp(blueStart, blueTarget, t);
-                    PresentFusionFacing(redView, redTarget - redStart, tick < 32);
-                    PresentFusionFacing(blueView, blueTarget - blueStart, tick < 32);
-                    yield return _fusionTickWait;
+                    SetFusionDarkness(darkness, FusionDarkness);
+                    redView.transform.position = redTarget;
+                    blueView.transform.position = blueTarget;
+                }
+                else
+                {
+                    for (int tick = 1; tick <= 32; tick++)
+                    {
+                        if (!Alive()) yield break;
+                        float t = tick / 32f;
+                        SetFusionDarkness(darkness, FusionDarkness * t);
+                        redView.transform.position = Vector3.Lerp(redStart, redTarget, t);
+                        blueView.transform.position = Vector3.Lerp(blueStart, blueTarget, t);
+                        PresentFusionFacing(redView, redTarget - redStart, tick < 32);
+                        PresentFusionFacing(blueView, blueTarget - blueStart, tick < 32);
+                        yield return _fusionTickWait;
+                    }
                 }
                 PresentFusionFacing(redView, toCamera, false);
                 PresentFusionFacing(blueView, toCamera, false);
@@ -188,14 +210,34 @@ namespace AzureDreamsReimagined
                 for (int tick = 0; tick < 96; tick++) { if (!Alive()) yield break; yield return _fusionTickWait; }
 
                 // State 11: the tint returns while the survivor walks back to its own tile.
-                for (int tick = 1; tick <= 32; tick++)
+                if (AssetMode.IsReimagined)
                 {
+                    float returnDuration = 32f * FusionTick;
+                    for (float elapsed = 0f; elapsed < returnDuration; elapsed += Time.deltaTime)
+                    {
+                        if (!Alive()) yield break;
+                        float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / returnDuration));
+                        SetFusionDarkness(darkness, FusionDarkness * (1f - t));
+                        winnerView.transform.position = Vector3.Lerp(front, winnerStart, t);
+                        PresentFusionFacing(winnerView, winnerStart - front, true);
+                        yield return null;
+                    }
                     if (!Alive()) yield break;
-                    float t = tick / 32f;
-                    SetFusionDarkness(darkness, FusionDarkness * (1f - t));
-                    winnerView.transform.position = Vector3.Lerp(front, winnerStart, t);
-                    PresentFusionFacing(winnerView, winnerStart - front, tick < 32);
-                    yield return _fusionTickWait;
+                    SetFusionDarkness(darkness, 0f);
+                    winnerView.transform.position = winnerStart;
+                    PresentFusionFacing(winnerView, winnerStart - front, false);
+                }
+                else
+                {
+                    for (int tick = 1; tick <= 32; tick++)
+                    {
+                        if (!Alive()) yield break;
+                        float t = tick / 32f;
+                        SetFusionDarkness(darkness, FusionDarkness * (1f - t));
+                        winnerView.transform.position = Vector3.Lerp(front, winnerStart, t);
+                        PresentFusionFacing(winnerView, winnerStart - front, tick < 32);
+                        yield return _fusionTickWait;
+                    }
                 }
             }
             finally
@@ -250,7 +292,7 @@ namespace AzureDreamsReimagined
         private void DrawFusionStatusWindow(Rect panel, FusionStatusWindow window)
         {
             if (window?.Actor == null) return;
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             var actor = window.Actor;
             DrawFamiliarStatus(new Rect(panel.x, panel.y, panel.width, 320f), window.Name, actor, actor.Hp, actor.MaxHp, actor.CurrentAttack, actor.CurrentDefense);
         }
@@ -411,6 +453,7 @@ namespace AzureDreamsReimagined
             for (int tick = 0; active(); tick++)
             {
                 float rise = Mathf.Min(1f, tick / 24f);
+                if (AssetMode.IsReimagined) rise = Mathf.SmoothStep(0f, 1f, rise);
                 for (int i = 0; i < orbs.Length; i++)
                 {
                     if (!orbs[i]) continue;
@@ -448,9 +491,10 @@ namespace AzureDreamsReimagined
                 for (int i = 0; i < heads.Length; i++)
                 {
                     float s = Mathf.Clamp01((tick - i * stagger) / (float)flight);
+                    float sEase = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, s) : s;
                     float swirl = (phase + i * 60f) * Mathf.Deg2Rad + s * Mathf.PI * 1.5f;
                     float spread = Mathf.Sin(s * Mathf.PI) * 0.7f;
-                    var head = Vector3.Lerp(from, to, s) + (across * Mathf.Cos(swirl) + Vector3.up * Mathf.Sin(swirl)) * spread;
+                    var head = Vector3.Lerp(from, to, sEase) + (across * Mathf.Cos(swirl) + Vector3.up * Mathf.Sin(swirl)) * spread;
                     for (int j = trailLength - 1; j > 0; j--) histories[i][j] = histories[i][j - 1];
                     histories[i][0] = head;
                     float fade = s >= 1f ? Mathf.Clamp01(1f - (tick - i * stagger - flight) / 8f) : (tick >= i * stagger ? 1f : 0f);
@@ -494,7 +538,8 @@ namespace AzureDreamsReimagined
                 {
                     if (!orbs[i]) continue;
                     float angle = (i * 60f + tick * 18f) * Mathf.Deg2Rad;
-                    float radius = Mathf.Lerp(0.55f, 0.1f, t);
+                    float radiusT = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, t) : t;
+                    float radius = Mathf.Lerp(0.55f, 0.1f, radiusT);
                     orbs[i].transform.position = feet + new Vector3(Mathf.Cos(angle) * radius, 0.15f + t * 1.1f, Mathf.Sin(angle) * radius);
                     orbs[i].color = FusionLight((1f - t) * 0.9f + 0.1f);
                 }

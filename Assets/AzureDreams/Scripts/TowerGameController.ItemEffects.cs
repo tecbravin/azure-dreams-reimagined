@@ -785,7 +785,7 @@ namespace AzureDreamsReimagined
                 _thrownEggs.Remove(ally);
                 return true;
             }
-            int enemy = _creatures.FindIndex(entry => entry.Actor == actor);
+            int enemy = CreatureIndexOf(actor);
             if (enemy < 0) return false;
             _revertedActors.Add(actor);
             AdjustItemHealth(actor, -_creatures[enemy].Health);
@@ -917,6 +917,12 @@ namespace AzureDreamsReimagined
                 CreditCoinPickup(coin);
                 return null;
             }
+            if (AssetMode.IsReimagined && _area == Area.Tower)
+            {
+                var pos = CellPosition(creature.Cell) + Vector3.up * 0.35f;
+                if (ParticlesEnabled) SpawnFx(_fxMagic, pos);
+                PlayRetailSound(RetailSfx.SandSparkle, at: pos, gain: 0.5f);
+            }
             string monster = TowerCombatName(creature.Actor);
             return T($"{monster} turned into coins.", $"{monster} se transformou em moedas.");
         }
@@ -944,7 +950,7 @@ namespace AzureDreamsReimagined
         {
             int returned = damage / 5;
             if (returned == 0 || BlocksDamage(attacker) || !RollCombatItemEffect(20)) return;
-            int enemy = _creatures.FindIndex(entry => entry.Actor == attacker);
+            int enemy = CreatureIndexOf(attacker);
             if (enemy >= 0) QueueCreatureDamage(defender, enemy, returned);
             else
             {
@@ -959,6 +965,16 @@ namespace AzureDreamsReimagined
                 }
                 RecordTowerHit(defender, attacker, returned);
             }
+            if (AssetMode.IsReimagined && _area == Area.Tower && !IsSubmerged(defender) &&
+                TowerViewOf(defender) is { } defView && defView.activeInHierarchy)
+            {
+                var counterColor = new Color(0.45f, 1f, 0.62f);
+                AzureDreamsReimagined.Rendering.ActorSpriteDepth.Flash(defView, counterColor);
+                AddDetail(defView.transform.position + Vector3.up * 0.45f, Detail.Resist, counterColor, 0.48f);
+                ShowCombatPopup(defView, T("Counter!", "Contra!"), counterColor, 0.9f);
+            }
+            AddSpeciesMessage(T($"{TowerCombatName(defender)}'s Live Shield struck back!",
+                $"O Escudo Vivo de {TowerCombatName(defender)} revidou!"));
         }
 
         private static void ApplyCombatDefense(ActorRecord target, DungeonItemEntry shield, bool bypassShield = false)
@@ -1287,22 +1303,23 @@ namespace AzureDreamsReimagined
         {
             var dungeon = _towerFloorLayout?.Dungeon;
             if (dungeon == null) return -1;
-            for (int i = 0; i < dungeon.RoomCount; i++)
-            {
-                var room = dungeon.Rooms[i];
-                if (cell.x >= room.X && cell.x < room.X + room.Width &&
-                    cell.y >= room.Y && cell.y < room.Y + room.Height) return i;
-            }
-            return -1;
+            EnsureRoomIndex(dungeon);
+            return _roomByCell.TryGetValue(cell, out int room) ? room : -1;
         }
+
+        private readonly HashSet<Vector2Int> _bellVisited = new();
+        private readonly Queue<(Vector2Int Cell, Vector2Int First)> _bellQueue = new();
 
         private Vector2Int HolyBellStep(Vector2Int from)
         {
             int room = BellRoomAt(from);
             if (room >= 0)
             {
-                var visited = new HashSet<Vector2Int> { from };
-                var pending = new Queue<(Vector2Int Cell, Vector2Int First)>();
+                var visited = _bellVisited;
+                var pending = _bellQueue;
+                visited.Clear();
+                pending.Clear();
+                visited.Add(from);
                 pending.Enqueue((from, Vector2Int.zero));
                 while (pending.Count > 0)
                 {
@@ -1310,7 +1327,7 @@ namespace AzureDreamsReimagined
                     foreach (var step in BellSteps)
                     {
                         var next = cell + step;
-                        if (!CanTowerStep(cell, step) || next == _stairCell || IsSacredTile(next) ||
+                        if (visited.Contains(next) || !CanTowerStep(cell, step) || next == _stairCell || IsSacredTile(next) ||
                             (first == Vector2Int.zero && BellCellOccupied(next)) || !visited.Add(next)) continue;
                         if (BellRoomAt(next) != room) return first == Vector2Int.zero ? step : first;
                         pending.Enqueue((next, first == Vector2Int.zero ? step : first));
@@ -1546,7 +1563,13 @@ namespace AzureDreamsReimagined
                 // Out of sight the damage still counts, but without sparks, camera shake and a log line every step.
                 int monster = CreatureIndexOf(actor);
                 if (monster < 0 || SeesMonsterFight(_creatures[monster].Cell))
+                {
+                    StatusDetail(actor, StatusId.POISON, 1);
+                    if (AssetMode.IsReimagined && !IsSubmerged(actor) &&
+                        TowerViewOf(actor) is { } poisonView && poisonView.activeInHierarchy)
+                        AzureDreamsReimagined.Rendering.ActorSpriteDepth.Flash(poisonView, new Color(0.68f, 0.30f, 1f));
                     RecordTowerHazard(actor, damage, "poison", "envenenamento");
+                }
             }
             _pendingPoison.Clear();
             ResolveJinxDrain();
@@ -1595,15 +1618,21 @@ namespace AzureDreamsReimagined
                 (caster != _playerActor ? ReflectMonsterSpell(target, element) : SpellMirrorActive(target, element));
             Vector2Int destination = reflected ? origin : family == 7 && lastFree != origin ? origin + direction : end;
             if (area) QueueAreaOrbCues(spell, caster, origin);
-            else QueueSpellCue(spell, element, origin, destination, reflected ? end : null);
+            else QueueSpellCue(spell, element, origin, destination, reflected ? end : null,
+                pillarBall: item.Subtype == 4);
             int level = BallCastLevel; // the charges never set the power of a thrown ball
             _spellImpactAction += () => ResolveCrystalBall(spell, element, caster, reflected ? caster : target,
                 origin, destination, direction, lastFree, level, item);
         }
 
+        private bool IsProtectedLiftCell(Vector2Int cell) =>
+            cell == _stairCell || (_towerFloorLayout != null && cell == _towerFloorLayout.StairsDownCell) ||
+            (HasSecondTowerElevator && cell == SecondTowerElevatorCell);
+
         private void RaiseSpellBlock(Vector2Int ice, int level, int variant)
         {
             bool iceberg = variant == 1;
+            if (iceberg && IsProtectedLiftCell(ice)) return;
             AddTowerWall(ice);
             var view = CreateMarker(ice, "Ice Rock", EarlyTowerTiles ? EarlyTowerTiles : _accentMaterial, PrimitiveType.Cube, 0.75f);
             // DeaRock raises a wall of fire, DeRock an iceberg and DeoRock a tornado.
@@ -1665,7 +1694,7 @@ namespace AzureDreamsReimagined
             int power = DirectSpellPower(spell);
             if (power <= 0) return;
             int damage = ChaosBarrier(SpellOrImpactDamage(target, power, SpellDamageLevel(caster, level), element, caster), target);
-            int creature = _creatures.FindIndex(entry => entry.Actor == target);
+            int creature = CreatureIndexOf(target);
             if (creature >= 0 && _creatures[creature].Health > 0 && damage >= _creatures[creature].Health)
                 _finishingBlows[target] = (caster, 0);
             AdjustItemHealth(target, -damage);

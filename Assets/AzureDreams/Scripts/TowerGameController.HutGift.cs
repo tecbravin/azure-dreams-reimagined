@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using AzureDreams.Core;
 using UnityEngine;
 using ItemKind = AzureDreams.Core.ItemSystem.Kind;
@@ -164,7 +163,13 @@ namespace AzureDreamsReimagined
             finally { _bagFamiliars.Remove(familiar); }
             ClampPermanentAttributes(actor);
             RestoreTownFamiliarVitals(actor);
-            if (before.SequenceEqual(CaptureActor(actor))) return false;
+            var after = CaptureActor(actor);
+            if (before.Length == after.Length)
+            {
+                bool same = true;
+                for (int i = 0; i < before.Length; i++) if (before[i] != after[i]) { same = false; break; }
+                if (same) return false;
+            }
 
             _message = JoinTowerMessages(ItemUseMessage(item, name), _message);
             if (genus != 0)
@@ -191,8 +196,11 @@ namespace AzureDreamsReimagined
             var definition = HutDefinition(stored);
             if (!definition) { _homePanel = 0; return; }
             string nickname = HutFamiliarNickname(stored), name = string.IsNullOrEmpty(nickname) ? definition.DisplayName : nickname;
-            float panelWidth = Mathf.Min(ShopWindowWidth, width - 24f), x = (width - panelWidth) * .5f;
-            FlexBegin(T($"Give an item to {name}", $"Dar item para {name}"));
+            int pageCount = _hutGifts.Count > HutGiftRowsPerPage ? (_hutGifts.Count + HutGiftRowsPerPage - 1) / HutGiftRowsPerPage : 1;
+            int currentPage = _hutGiftSelection / HutGiftRowsPerPage + 1;
+            string title = T($"Give an item to {name}", $"Dar item para {name}");
+            if (!_hutGiftConfirm && pageCount > 1) title += $" ({currentPage}/{pageCount})";
+            FlexBegin(title);
             if (_hutGiftConfirm && _hutGiftSelection < _hutGifts.Count)
             {
                 var gift = _hutGifts[_hutGiftSelection].Item;
@@ -200,8 +208,8 @@ namespace AzureDreamsReimagined
                 FlexText(InventoryDescription(gift));
                 if (SeedGenus(gift) is var seed && seed != 0 && HutFusionFamiliar(stored) is { } eater && seed == UnitElement(eater.Actor))
                     FlexText(T($"{name} is already of this genus: it will only restore MP.", $"{name} já é desse gênero: só vai recuperar PM."));
-                FlexPair(0, WithInteractHint("Give", "Dar"), FlexBack, WithCancelHint("Back", "Voltar"));
-                switch (FlexShow(x, panelWidth, height))
+                FlexPair(0, WithInteractHint("Give", "Dar"), FlexBack, WithCancelHint("Back", "Voltar"), selectedIndex: 0);
+                switch (FlexShowCentered(width, height))
                 {
                     case 0: GiveHutItem(); break;
                     case FlexBack: BackFromHutGift(); break;
@@ -214,9 +222,9 @@ namespace AzureDreamsReimagined
             for (int i = first; i < Mathf.Min(first + HutGiftRowsPerPage, _hutGifts.Count); i++)
                 FlexButton(i, HutGiftLabel(_hutGifts[i]), i == _hutGiftSelection);
             FlexFooter(first > 0, first + HutGiftRowsPerPage < _hutGifts.Count);
-            int picked = FlexShow(x, panelWidth, height);
-            if (picked == FlexPrevious) _hutGiftSelection = first - HutGiftRowsPerPage;
-            else if (picked == FlexNext) _hutGiftSelection = first + HutGiftRowsPerPage;
+            int picked = FlexShowCentered(width, height);
+            if (picked == FlexPrevious) { _hutGiftSelection = first - HutGiftRowsPerPage; PlayRetailSound(RetailSfx.Cursor); }
+            else if (picked == FlexNext) { _hutGiftSelection = first + HutGiftRowsPerPage; PlayRetailSound(RetailSfx.Cursor); }
             else if (picked == FlexBack) BackFromHutGift();
             else if (picked >= 0) ChooseHutGift(picked);
         }

@@ -100,7 +100,7 @@ namespace AzureDreamsReimagined
             var grip = (hd ? HdGrip : _strikeCel == 3 ? RaisedGrip : _strikeCel == 4 ? SwingGrip : LowGrip)[row];
             bool mirrored = octant is >= 1 and <= 3;
             var body = _renderer.sprite;
-            Vector2 pivot = body ? body.pivot * (RetailPixelsPerUnit / body.pixelsPerUnit) : new Vector2(32f, 11f);
+            Vector2 pivot = body ? Rendering.SpriteCells.Pivot(body) * (RetailPixelsPerUnit / body.pixelsPerUnit) : new Vector2(32f, 11f);
             var offset = new Vector2(32f + grip.x, 11f + grip.y) - pivot;
             if (mirrored) offset.x = -offset.x;
             _strikeSword.enabled = true;

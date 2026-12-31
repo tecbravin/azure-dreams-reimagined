@@ -60,8 +60,7 @@ namespace AzureDreamsReimagined
                 int n = floor - TowerFloorRules.BeldoFloor;
                 return T($"Tower 2, {n}F", $"Torre 2, {n}º andar");
             }
-            return T($"Tower {Mathf.Max(1, floor - 1)}F  →  Continue at {floor}F",
-                $"Torre {Mathf.Max(1, floor - 1)}º andar  →  Retomar no {floor}º");
+            return T($"Tower {floor}F", $"Torre {floor}º andar");
         }
 
         private void DrawFloorHudText(Rect rect)

@@ -65,6 +65,8 @@ namespace AzureDreamsReimagined
                 float x = left + group * groupStride;
                 string heading = group switch { 0 => T("Fire", "Fogo"), 1 => T("Water", "Água"), _ => T("Wind", "Vento") };
                 DrawInventoryText(new Rect(x, top - 28f, groupWidth, 24f), heading, _weedyIndexHeadingStyle);
+                if (Event.current.type == EventType.Repaint)
+                    DrawHudFill(new Rect(x, top - 4f, groupWidth, 1f), WeedyGenusBorderColor(group));
                 for (int slot = 0; slot < WeedyIndexRows * 2; slot++)
                 {
                     int number = WeedyIndexNumber(sheet, group * 2 + slot / WeedyIndexRows, slot % WeedyIndexRows);
@@ -78,6 +80,8 @@ namespace AzureDreamsReimagined
                 if (special == 0) continue;
                 DrawInventoryText(new Rect(x, specialY, groupWidth, 24f),
                     group == 0 ? T("All", "Todos") : T("Water", "Água"), _weedyIndexHeadingStyle);
+                if (Event.current.type == EventType.Repaint)
+                    DrawHudFill(new Rect(x, specialY + 23f, groupWidth, 1f), group == 0 ? HudGold : WeedyGenusBorderColor(1));
                 DrawWeedyIndexEntry(new Rect(x, specialY + 25f, groupWidth, cellHeight), special);
             }
             var turn = new Rect(panel.xMax - 14f - groupWidth, specialY + 25f, groupWidth, cellHeight);
@@ -89,6 +93,13 @@ namespace AzureDreamsReimagined
             }
         }
 
+        private static Color WeedyGenusBorderColor(int genus) => genus switch
+        {
+            0 => new Color(0.95f, 0.42f, 0.28f, 0.85f),
+            1 => new Color(0.36f, 0.76f, 0.98f, 0.85f),
+            _ => new Color(0.38f, 0.86f, 0.48f, 0.85f),
+        };
+
         /// <summary>The three genera under the picture, as the monster looks on the status screen.</summary>
         private void DrawWeedyGenusPortraits(MonsterBookPage page, Rect detail)
         {
@@ -96,7 +107,14 @@ namespace AzureDreamsReimagined
             for (int genus = 0; genus < 3; genus++)
             {
                 var portrait = MonsterStatusPortrait((byte)page.species, genus);
-                if (portrait) GUI.DrawTexture(new Rect(detail.x + 28f + genus * 92f, detail.y + 60f + WeedyPictureSize, 56f, 56f), portrait, ScaleMode.ScaleToFit);
+                if (!portrait) continue;
+                var box = new Rect(detail.x + 28f + genus * 92f, detail.y + 60f + WeedyPictureSize, 56f, 56f);
+                if (Event.current.type == EventType.Repaint)
+                {
+                    DrawHudFill(box, new Color(0.04f, 0.06f, 0.14f, 0.65f));
+                    GUI.DrawTexture(new Rect(box.x + 2f, box.y + 2f, box.width - 4f, box.height - 4f), portrait, ScaleMode.ScaleToFit);
+                    DrawHudBorder(box, WeedyGenusBorderColor(genus), 1f);
+                }
             }
         }
     }

@@ -123,13 +123,15 @@ namespace AzureDreamsReimagined
             float scale = Mathf.Max(.5f, Mathf.Min(Screen.width / 640f, Screen.height / 480f));
             float width = Screen.width / scale * .87f - 26f;
             // Leave a little room for pixel-snapped font measurement in the dialogue renderer.
-            var style = new GUIStyle(_dialogueTextStyle ?? new GUIStyle
+            _libraryMemoirStyle ??= new GUIStyle(_dialogueTextStyle ?? new GUIStyle
             {
                 font = GameLanguage.LoadFace("Regular"),
                 fontSize = MobileProfile.Active ? MinTextSize + 2 : MinTextSize
             }) { wordWrap = false };
-            ReadLibraryPages(narrator, SilverflameMemoirPages(width, style));
+            ReadLibraryPages(narrator, SilverflameMemoirPages(width, _libraryMemoirStyle));
         }
+
+        private GUIStyle _libraryMemoirStyle;
 
         private void ReadLibraryPages(NPCController narrator, IReadOnlyList<string> pages)
         {

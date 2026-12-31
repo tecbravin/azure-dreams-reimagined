@@ -13,6 +13,7 @@ namespace AzureDreamsReimagined
             public int[] frames;
             public int[] ticks;
             public bool loop;
+            [NonSerialized] public int totalTicks;
         }
 
         [Serializable] private sealed class Clip
@@ -29,6 +30,8 @@ namespace AzureDreamsReimagined
             public bool idleBreathing = false;
             // Optional per-cel HD calibration. Native banks omit these and retain 1x.
             public float[] frameScales;
+            // Horizontal correction after the height/ground calibration, for uneven HD proportions.
+            public float[] frameWidthScales;
             public int[] frameOpaqueTopPixels; // Offline alpha>16 top+1, in bottom-up cell pixels.
             public Vector2[] framePivots;
             public Clip[] clips;
@@ -43,6 +46,7 @@ namespace AzureDreamsReimagined
         internal const float TownPixelsPerUnit = 48f / KohVisualScale;
         [SerializeField, Min(1f)] private float _pixelsPerUnit = TownPixelsPerUnit;
         private Sprite[] _frames;
+        private ResidentAtlasPack _pack; // null: the sheet is the plain grid of cells
         private Bank _bank;
         private Clip _clip;
         private SpriteRenderer _renderer;
@@ -73,10 +77,10 @@ namespace AzureDreamsReimagined
             // minigame bank in the casino or gym): drop the previous frames and visual.
             if (_frames != null)
             {
-                if (_renderer && _bank != null && _bank.idleBreathing) SetSeated(_seated);
+                if (_renderer && _bank != null && (_bank.idleBreathing || _bank.frameWidthScales is { Length: > 0 }))
+                    SetSeated(_seated);
                 ReleaseExternalFrames();
-                foreach (var frame in _frames)
-                    if (frame) ReleaseFieldObject(frame);
+                ReleaseFrames();
                 if (_renderer && !reuseHdRenderer) ReleaseFieldObject(_renderer.gameObject);
                 _frames = null;
                 if (!reuseHdRenderer) _renderer = null;
@@ -99,6 +103,7 @@ namespace AzureDreamsReimagined
             _visibleBodyHeight = -1f;
             if (!_atlas || !_animationData) return;
             _bank = GetSharedResidentBank(_animationData);
+            _pack = ResidentAtlasPack.Load(_residentArtPath, _atlas, _bank?.cellSize ?? 0, _bank?.columns ?? 0, _bank?.frameCount ?? 0);
             if (!ValidBankForAtlas())
             {
                 Debug.LogError("Invalid retail town sprite animation bank.", this);
@@ -117,8 +122,18 @@ namespace AzureDreamsReimagined
                     pivot = _bank.framePivots[i];
                 float frameScale = _bank.frameScales != null && i < _bank.frameScales.Length && _bank.frameScales[i] > 0f
                     ? _bank.frameScales[i] : 1f;
-                _frames[i] = Sprite.Create(_atlas, rectangle, pivot,
-                    _pixelsPerUnit * (_bank.pixelsPerUnitScale > 0f ? _bank.pixelsPerUnitScale : 1f) / frameScale, 0, SpriteMeshType.FullRect);
+                float framePixelsPerUnit = _pixelsPerUnit * (_bank.pixelsPerUnitScale > 0f ? _bank.pixelsPerUnitScale : 1f) / frameScale;
+                var cellPivot = pivot * _bank.cellSize;
+                if (_pack != null)
+                {
+                    // Same picture in the same place: only the empty margin of the cell is left out of the quad.
+                    rectangle = _pack.Frames[i];
+                    pivot = (cellPivot - _pack.Offsets[i]) / rectangle.size;
+                }
+                _frames[i] = Sprite.Create(_atlas, rectangle, pivot, framePixelsPerUnit, 0, SpriteMeshType.FullRect);
+                if (_pack != null)
+                    Rendering.SpriteCells.Add(_frames[i], new Bounds((Vector2.one * (_bank.cellSize * .5f) - cellPivot) / framePixelsPerUnit,
+                        new Vector3(_bank.cellSize / framePixelsPerUnit, _bank.cellSize / framePixelsPerUnit, _frames[i].bounds.size.z)));
                 _frames[i].name = name + " retail frame " + i;
             }
             if (!_renderer)
@@ -145,9 +160,18 @@ namespace AzureDreamsReimagined
 
         private bool ValidBankForAtlas()
         {
-            return _bank != null && _atlas &&
+            return _bank != null && _atlas && (_pack != null ||
                 _atlas.width >= _bank.columns * _bank.cellSize &&
-                _atlas.height >= ((_bank.frameCount + _bank.columns - 1) / _bank.columns) * _bank.cellSize;
+                _atlas.height >= ((_bank.frameCount + _bank.columns - 1) / _bank.columns) * _bank.cellSize);
+        }
+
+        private void ReleaseFrames()
+        {
+            foreach (var frame in _frames)
+            {
+                Rendering.SpriteCells.Remove(frame);
+                if (frame) ReleaseFieldObject(frame);
+            }
         }
 
         internal bool ShowFrontPose { get; set; }
@@ -236,7 +260,7 @@ namespace AzureDreamsReimagined
                 if (clip.key == key)
                 {
                     _clip = clip;
-                    _ticks = 0;
+                    _ticks = !_explicitClip && key == "idle" ? (GetHashCode() & 63) * 1.37 : 0;
                     return true;
                 }
             return false;
@@ -260,6 +284,9 @@ namespace AzureDreamsReimagined
             _poolWaterHeight = waterHeight;
         }
 
+        private string _weedyCheckedPath;
+        private bool _isWeedyArt;
+
         private void LateUpdate()
         {
             if (!TickResidentLease()) return;
@@ -274,7 +301,12 @@ namespace AzureDreamsReimagined
                 if (displaced && !_moving) transform.rotation = Quaternion.LookRotation(displacement, Vector3.up);
                 SelectClip(_moving || displaced ? "walk" : "idle");
             }
-            float idleRate = _residentArtPath == "Town/Residents/Retail/wedy" && _clip.key == "idle" ? .5f : 1f;
+            if (!ReferenceEquals(_weedyCheckedPath, _residentArtPath))
+            {
+                _weedyCheckedPath = _residentArtPath;
+                _isWeedyArt = _residentArtPath == "Town/Residents/Retail/wedy";
+            }
+            float idleRate = _isWeedyArt && _clip.key == "idle" ? .5f : 1f;
             _ticks += Time.deltaTime * _bank.ticksPerSecond * idleRate;
             _camera = Rendering.ActorVisualBudget.Camera;
             if (!Rendering.ActorVisualBudget.IsVisible(_renderer, transform.position)) return;
@@ -282,13 +314,12 @@ namespace AzureDreamsReimagined
             int direction = _clip.directions.Length == 8 ? 2 : 1;
             if (_camera)
             {
-                Vector3 forward = _camera.transform.forward;
-                forward.y = 0;
-                forward.Normalize();
-                float side = Vector3.Dot(transform.forward, _camera.transform.right);
+                Vector3 forward = Rendering.ActorVisualBudget.ViewerForwardFlat;
+                float side = Vector3.Dot(transform.forward, Rendering.ActorVisualBudget.ViewerRight);
                 float depth = Vector3.Dot(transform.forward, forward);
                 if (!ShowFrontPose) direction = FieldSpriteDirection(side, depth, _clip.directions.Length);
-                _renderer.transform.rotation = _camera.transform.rotation;
+                var billboard = Rendering.CameraFacingSprite.Billboard(_camera);
+                if (_renderer.transform.rotation != billboard) _renderer.transform.rotation = billboard;
             }
             // Owner-requested calmer Weedy idle; locomotion and scripted actions retain native timing.
             PresentFrame(direction);
@@ -309,8 +340,9 @@ namespace AzureDreamsReimagined
                     if (_frames[i] == measuredSprite)
                     {
                         int top = _bank.frameOpaqueTopPixels[i];
-                        if (top < 0 || top > measuredSprite.rect.height) break;
-                        float heightPixels = top > 0 ? Mathf.Max(8f, top - measuredSprite.pivot.y) : 42f;
+                        float below = _pack != null ? _pack.Offsets[i].y : 0f; // margin of the cell under the packed picture
+                        if (top < 0 || top > (_pack != null ? _bank.cellSize : measuredSprite.rect.height)) break;
+                        float heightPixels = top > 0 ? Mathf.Max(8f, top - below - measuredSprite.pivot.y) : 42f;
                         return heightPixels / Mathf.Max(1f, measuredSprite.pixelsPerUnit) *
                             Mathf.Abs(_renderer.transform.lossyScale.y);
                     }
@@ -334,7 +366,8 @@ namespace AzureDreamsReimagined
             {
                 if (_poolSpriteMaterial && _renderer.sharedMaterial == _poolSpriteMaterial)
                     _renderer.sharedMaterial = _drySpriteMaterial;
-                _renderer.transform.localPosition = Vector3.up * (FloorAnchorOffset + (_seated ? .06f : 0f));
+                var targetPos = Vector3.up * (FloorAnchorOffset + (_seated ? .06f : 0f));
+                if (_renderer.transform.localPosition != targetPos) _renderer.transform.localPosition = targetPos;
                 return;
             }
 
@@ -400,8 +433,12 @@ namespace AzureDreamsReimagined
                 return;
             }
             var sequence = _clip.directions[direction];
-            int total = 0;
-            foreach (int ticks in sequence.ticks) total += ticks;
+            int total = sequence.totalTicks;
+            if (total <= 0)
+            {
+                foreach (int ticks in sequence.ticks) total += ticks;
+                sequence.totalTicks = total;
+            }
             double time = sequence.loop ? _ticks % total : Math.Min(_ticks, total - 0.001);
             int entry = 0;
             while (entry + 1 < sequence.frames.Length && time >= sequence.ticks[entry])
@@ -419,12 +456,15 @@ namespace AzureDreamsReimagined
             _renderer.sprite = _frames[frameIndex];
             // HD banks whose original idle slots contain strides use a planted pose.
             // Keep the pivot fixed and restore normal height on the first walking frame.
-            if (_bank.idleBreathing)
+            var widths = _bank.frameWidthScales;
+            if (_bank.idleBreathing || widths is { Length: > 0 })
             {
+                float width = widths != null && frameIndex < widths.Length && widths[frameIndex] > 0f
+                    ? widths[frameIndex] : 1f;
                 float height = _seated ? .78f : 1f;
-                if (!_poolSwimming && (_clip.key == "idle" || _clip.key == "action_05"))
+                if (_bank.idleBreathing && !_poolSwimming && (_clip.key == "idle" || _clip.key == "action_05"))
                     height *= 1f - .005f * (1f - Mathf.Cos((float)(_ticks % 108d) * (2f * Mathf.PI / 108f)));
-                _renderer.transform.localScale = new Vector3(1f, height, 1f);
+                _renderer.transform.localScale = new Vector3(width, height, 1f);
             }
             ApplyTheaterCostume();
             // The source side chain faces left; the opposite direction mirrors it.

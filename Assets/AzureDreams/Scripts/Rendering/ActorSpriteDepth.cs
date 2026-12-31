@@ -16,36 +16,77 @@ namespace AzureDreamsReimagined.Rendering
         internal static readonly Color HitFlash=new(1f,.16f,.12f), BenefitFlash=new(.3f,1f,.38f);
         private Color _flashColor=HitFlash;
         private static readonly int BreathId=Shader.PropertyToID("_Breath");
+        private static readonly int HdVolumeRectId = Shader.PropertyToID("_HdVolumeRect");
         private static readonly int HdVolumeId=Shader.PropertyToID("_HdVolume");
         private static readonly int WaterClipId=Shader.PropertyToID("_WaterClip");
         private float _waterClip=-10000f;
+        private static readonly Dictionary<GameObject, ActorSpriteDepth> Lookup = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetLookup() => Lookup.Clear();
+
+        // Destroyed actors stay as keys; a long session creates thousands of them.
+        private static void ForgetDestroyedActors()
+        {
+            var gone = new List<GameObject>();
+            foreach (var entry in Lookup) if (!entry.Key || !entry.Value) gone.Add(entry.Key);
+            foreach (var key in gone) Lookup.Remove(key);
+        }
+
+        private static ActorSpriteDepth FindFor(GameObject view)
+        {
+            if (!view) return null;
+            if (Lookup.TryGetValue(view, out var cached))
+            {
+                if (cached) return cached;
+                Lookup.Remove(view);
+            }
+            var depth = view.GetComponentInParent<ActorSpriteDepth>();
+            if (!depth) depth = view.GetComponentInChildren<ActorSpriteDepth>();
+            if (depth) Lookup[view] = depth;
+            return depth;
+        }
+
         /// <summary>Hide the actor below a water surface (world height); NaN turns it off.</summary>
         internal static void SetWaterClip(GameObject view,float height)
         {
-            if(!view) return;
-            var depth=view.GetComponentInParent<ActorSpriteDepth>();
-            if(!depth) depth=view.GetComponentInChildren<ActorSpriteDepth>();
+            var depth=FindFor(view);
             if(depth) depth._waterClip=float.IsNaN(height) ? -10000f : height;
         }
         // Reimagined combat juice: red flash when hit, green when healed or helped; monsters breathe (vertical stretch from the feet).
-        private float _flash;
+        private float _flash, _scorchUntil;
+
+        internal static void Scorch(GameObject view)
+        {
+            var depth = FindFor(view);
+            if (depth) depth._scorchUntil = Time.time + .51f;
+        }
+
         private bool _glowSet; // Glow asked for an exact amount this frame: shown before it fades
         private bool _monster, _volume;
         internal static void Flash(GameObject view) => Flash(view,HitFlash);
         internal static void Flash(GameObject view,Color color)
         {
-            if(!view) return;
-            var depth=view.GetComponentInParent<ActorSpriteDepth>();
-            if(!depth) depth=view.GetComponentInChildren<ActorSpriteDepth>();
+            var depth=FindFor(view);
             if(depth) { depth._flash=1f; depth._flashColor=color; }
         }
         /// <summary>Partial tint for this frame (it fades like a flash); call every frame while it should last.</summary>
         internal static void Glow(GameObject view,Color color,float amount)
         {
-            if(!view) return;
-            var depth=view.GetComponentInParent<ActorSpriteDepth>();
-            if(!depth) depth=view.GetComponentInChildren<ActorSpriteDepth>();
+            var depth=FindFor(view);
             if(depth) { depth._flash=Mathf.Clamp01(amount); depth._flashColor=color; depth._glowSet=true; }
+        }
+        /// <summary>Subtle continuous aura glow that never overwrites a stronger active hit/benefit flash.</summary>
+        internal static void SoftGlow(GameObject view,Color color,float amount)
+        {
+            if(amount<=0f) return;
+            var depth=FindFor(view);
+            if(!depth) return;
+            float clamped=Mathf.Clamp01(amount);
+            if(depth._flash>clamped && !depth._glowSet) return;
+            depth._flash=clamped;
+            depth._flashColor=color;
+            depth._glowSet=true;
         }
         private static readonly Dictionary<Material,Material> Materials=new();
         private static readonly Dictionary<Material,Material> LayeredMaterials=new();
@@ -66,7 +107,12 @@ namespace AzureDreamsReimagined.Rendering
             if(!ShaderNames.TryGetValue(shader,out var name)) ShaderNames[shader]=name=shader.name;
             return name;
         }
-        private const float HierarchyRecoveryInterval=2f;
+        private const float HierarchyRecoveryInterval=10f;
+        private static Shader s_actorDepthShader;
+        private static int s_viewerAheadFrame = -1;
+        private static Camera s_viewerAheadCamera;
+        private static Vector3 s_viewerAheadFlat;
+        internal int VisibleFrame { get; private set; } = -1;
         private readonly List<SpriteRenderer> _sprites=new();
         private int _scannedHierarchyCount=-1;
         private bool _hierarchyDirty=true;
@@ -104,12 +150,21 @@ namespace AzureDreamsReimagined.Rendering
         internal bool OnFacade => _facadeNormal!=Vector3.zero;
         internal bool IgnoreCloudShadow { get; set; }
         internal bool SoftenFaceShadows { get; set; }
+        // Where the shader finds the face: a height inside the whole art cell, also when the sheet is packed.
+        private static Vector4 FaceBand(Sprite frame)
+        {
+            var cell = SpriteCells.Texels(frame);
+            return new Vector4(cell.y / frame.texture.height, frame.texture.height / cell.height, 1f, 0f);
+        }
+
         private static readonly int FaceFillId = Shader.PropertyToID("_FaceFill");
         private static readonly int IgnoreCloudShadowId = Shader.PropertyToID("_IgnoreCloudShadow");
 
         // Every depth-corrected actor (Koh, familiars, monsters, residents) also gets its ground shadow.
         private void OnEnable()
         {
+            if (Lookup.Count >= 512) ForgetDestroyedActors();
+            Lookup[gameObject] = this;
             _hierarchyDirty=true;
             _depthProperties.Clear();
             _nextHierarchyRecovery=Time.unscaledTime+1f+_stagger*.2f;
@@ -168,7 +223,7 @@ namespace AzureDreamsReimagined.Rendering
             float halfWidth=.25f;
             foreach(var sprite in _sprites)
                 if(sprite && sprite.enabled && sprite.sprite)
-                    halfWidth=Mathf.Max(halfWidth,sprite.sprite.bounds.extents.x*Mathf.Abs(sprite.transform.lossyScale.x));
+                    halfWidth=Mathf.Max(halfWidth,SpriteCells.Of(sprite.sprite).extents.x*Mathf.Abs(sprite.transform.lossyScale.x));
             halfWidth=Mathf.Min(halfWidth,1.2f);
             var authored=_interior.AuthoredFurnitureSurfaces;
             int capturedCount=_interior.CapturedFurnitureSurfaces.Count;
@@ -230,6 +285,21 @@ namespace AzureDreamsReimagined.Rendering
         {
             if(_glowSet) _glowSet=false; else if(_flash>0f) _flash=Mathf.Max(0f,_flash-Time.deltaTime*7f);
             if(!ActorVisualBudget.IsVisible(new Bounds(transform.position,Vector3.one*6f))) return;
+            VisibleFrame = Time.frameCount;
+            float flash = _flash;
+            Color flashColor = _flashColor;
+            if (_scorchUntil > 0f)
+            {
+                float remaining = _scorchUntil - Time.time;
+                float soot = .78f * Mathf.Clamp01(remaining * 2.6f);
+                if (remaining <= 0f) _scorchUntil = 0f;
+                else if (soot > flash)
+                {
+                    flash = soot;
+                    flashColor = Color.Lerp(new Color(.064f,.024f,.016f), new Color(1f,.31f,.035f),
+                        (remaining - .42f) * 12f);
+                }
+            }
             // Keep the cheap structural count check so new/removed child objects are picked
             // up immediately. Component changes on an existing Transform use a rare recovery
             // scan (2s) plus relays on sprite objects for enable/disable and reparent events.
@@ -246,8 +316,15 @@ namespace AzureDreamsReimagined.Rendering
             anchor=_seated ? transform.position+_seatDepthOffset : FurnitureDepthAnchor(anchor);
             if(!_seated && _facadeNormal==Vector3.zero && ActorVisualBudget.Camera is { } viewer && viewer)
             {
-                var ahead=viewer.transform.forward; ahead.y=0f;
-                if(ahead.sqrMagnitude>.001f) anchor-=ahead.normalized*DepthLead;
+                int frame = Time.frameCount;
+                if (frame != s_viewerAheadFrame || viewer != s_viewerAheadCamera)
+                {
+                    s_viewerAheadFrame = frame;
+                    s_viewerAheadCamera = viewer;
+                    var ahead = viewer.transform.forward; ahead.y = 0f;
+                    s_viewerAheadFlat = ahead.sqrMagnitude > .001f ? ahead.normalized : Vector3.zero;
+                }
+                if (s_viewerAheadFlat != Vector3.zero) anchor -= s_viewerAheadFlat * DepthLead;
             }
             Vector3 depthNormal = _facadeNormal;
             if (_lyingSurfaceHeight is float surfaceHeight)
@@ -255,50 +332,54 @@ namespace AzureDreamsReimagined.Rendering
                 anchor.y = surfaceHeight;
                 depthNormal = Vector3.up;
             }
+            if (!s_actorDepthShader) s_actorDepthShader = Resources.Load<Shader>("Shaders/ActorSpriteDepth");
             foreach(var sprite in _sprites)
             {
                 if(!sprite || !sprite.enabled || !sprite.sprite) continue;
                 var source=sprite.sharedMaterial;
                 if(!source || !source.shader) continue;
-                if(GeneratedSource.TryGetValue(source,out var original) && original) source=original;
-                string shaderName=ShaderName(source.shader);
-                bool body=_koh && sprite==_koh.BodyRenderer && !_koh.RidingBike;
-                if(shaderName!="AzureDreams/ActorSpriteDepth" || _layeredActor)
+                if(_layeredActor || source.shader != s_actorDepthShader)
                 {
-                    // A SpriteRenderer created at runtime gets the pipeline's default sprite material:
-                    // Sprites/Default in Built-in, the 2D Sprite-Unlit/Lit-Default shaders in URP.
-                    if(shaderName!="AzureDreams/ActorSpriteDepth" && shaderName!="Sprites/Default" && shaderName!="AzureDreams/KohColorKey" &&
-                       !shaderName.StartsWith("Universal Render Pipeline/2D/Sprite-",System.StringComparison.Ordinal)) continue;
-                    var cache=!_layeredActor ? Materials : body ? LayeredBodyMaterials : LayeredMaterials;
-                    if(!cache.TryGetValue(source,out var material) || !material)
+                    if(GeneratedSource.TryGetValue(source,out var original) && original) source=original;
+                    string shaderName=ShaderName(source.shader);
+                    bool body=_koh && sprite==_koh.BodyRenderer && !_koh.RidingBike;
+                    if(shaderName!="AzureDreams/ActorSpriteDepth" || _layeredActor)
                     {
-                        var shader=Resources.Load<Shader>("Shaders/ActorSpriteDepth");
-                        if(!shader) continue;
-                        material=new Material(shader){name=source.name+" (upright depth)",hideFlags=HideFlags.HideAndDontSave};
-                        if(source.HasProperty("_Color")) material.SetColor("_Color",source.GetColor("_Color"));
-                        material.SetFloat("_ColorKey",shaderName=="AzureDreams/KohColorKey" ? 1f :
-                            source.HasProperty("_ColorKey") ? source.GetFloat("_ColorKey") : 0f);
-                        material.SetFloat(ZWrite,_layeredActor ? 0f : 1f);
-                        material.SetFloat(DepthPassId,body ? 1f : 0f);
-                        // Layered parts test against the body's depth on the same plane: a tiny bias
-                        // keeps the shield/weapon/bike in front of it from z-fighting.
-                        material.SetFloat(DepthBiasId,_layeredActor && !body ? -1f : 0f);
-                        cache[source]=material;
-                        GeneratedSource[material]=source;
+                        // A SpriteRenderer created at runtime gets the pipeline's default sprite material:
+                        // Sprites/Default in Built-in, the 2D Sprite-Unlit/Lit-Default shaders in URP.
+                        if(shaderName!="AzureDreams/ActorSpriteDepth" && shaderName!="Sprites/Default" && shaderName!="AzureDreams/KohColorKey" &&
+                           !shaderName.StartsWith("Universal Render Pipeline/2D/Sprite-",System.StringComparison.Ordinal)) continue;
+                        var cache=!_layeredActor ? Materials : body ? LayeredBodyMaterials : LayeredMaterials;
+                        if(!cache.TryGetValue(source,out var material) || !material)
+                        {
+                            var shader=s_actorDepthShader;
+                            if(!shader) continue;
+                            material=new Material(shader){name=source.name+" (upright depth)",hideFlags=HideFlags.HideAndDontSave};
+                            if(source.HasProperty("_Color")) material.SetColor("_Color",source.GetColor("_Color"));
+                            material.SetFloat("_ColorKey",shaderName=="AzureDreams/KohColorKey" ? 1f :
+                                source.HasProperty("_ColorKey") ? source.GetFloat("_ColorKey") : 0f);
+                            material.SetFloat(ZWrite,_layeredActor ? 0f : 1f);
+                            material.SetFloat(DepthPassId,body ? 1f : 0f);
+                            material.SetShaderPassEnabled("SRPDefaultUnlit",body);
+                            // Layered parts test against the body's depth on the same plane: a tiny bias
+                            // keeps the shield/weapon/bike in front of it from z-fighting.
+                            material.SetFloat(DepthBiasId,_layeredActor && !body ? -1f : 0f);
+                            cache[source]=material;
+                            GeneratedSource[material]=source;
+                        }
+                        if(sprite.sharedMaterial!=material) sprite.sharedMaterial=material;
                     }
-                    if(sprite.sharedMaterial!=material) sprite.sharedMaterial=material;
                 }
                 var frame = sprite.sprite;
                 PropertyStamps.TryGetValue(sprite, out var stamp);
                 var inputs = new DepthProperties
                 {
-                    anchor = anchor, normal = depthNormal, flash = _flash, flashColor = _flashColor,
+                    anchor = anchor, normal = depthNormal, flash = flash, flashColor = flashColor,
                     water = _waterClip, ignoreCloud = IgnoreCloudShadow ? 1f : 0f,
                     breath = _monster && AssetMode.IsReimagined ? .03f : 0f,
                     volume = _volume && !IgnoreCloudShadow && AssetMode.IsReimagined && !MobileProfile.Active ? 1f : 0f,
                     frame = frame, material = sprite.sharedMaterial, revision = stamp != null ? stamp.revision : 0,
-                    face = SoftenFaceShadows ? new Vector4(frame.rect.y / frame.texture.height,
-                        (float)frame.texture.height / frame.rect.height, 1f, 0f) : Vector4.zero
+                    face = SoftenFaceShadows ? FaceBand(frame) : Vector4.zero
                 };
                 if (_depthProperties.TryGetValue(sprite, out var previous) && previous.Same(in inputs))
                 { PropertyUploadsSkipped++; continue; }
@@ -313,6 +394,12 @@ namespace AzureDreamsReimagined.Rendering
                 _properties.SetFloat(WaterClipId, inputs.water);
                 _properties.SetFloat(BreathId, inputs.breath);
                 _properties.SetFloat(HdVolumeId, inputs.volume);
+                if (inputs.volume > 0f && frame)
+                {
+                    var boundsPx = frame.rect;
+                    _properties.SetVector(HdVolumeRectId, new Vector4(boundsPx.xMin + .5f, boundsPx.yMin + .5f,
+                        boundsPx.xMax - .5f, boundsPx.yMax - .5f));
+                }
                 sprite.SetPropertyBlock(_properties);
                 if (stamp != null) inputs.revision = ++stamp.revision;
                 _depthProperties[sprite] = inputs;

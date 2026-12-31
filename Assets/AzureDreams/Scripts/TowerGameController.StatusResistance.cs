@@ -25,6 +25,21 @@ namespace AzureDreamsReimagined
             {
                 _statusResistances[(actor, status)] = StatusResistanceTurns;
                 StatusDetail(actor, status, 0);
+                if (AssetMode.IsReimagined && _area == Area.Tower && actor != null && actor.Hp > 0 && !IsSubmerged(actor) &&
+                    (actor == _playerActor || actor == _familiarActor || actor == _blueCollarAlly?.Actor))
+                {
+                    BenefitFlash(actor);
+                    string label = status switch
+                    {
+                        StatusId.SLEEP => T("Woke up!", "Acordou!"),
+                        StatusId.PARALYSIS => T("Unparalyzed!", "Livre!"),
+                        StatusId.CONFUSION or StatusId.BRAINWASH => T("Clear head!", "Lúcido!"),
+                        StatusId.POISON or StatusId.BLIND or StatusId.MAGIC_BIND => T("Cured!", "Curado!"),
+                        _ => null
+                    };
+                    if (label != null && TowerViewOf(actor) is { } view && view.activeInHierarchy)
+                        ShowCombatPopup(view, label, new Color(0.42f, 1f, 0.76f), 0.9f);
+                }
             }
         }
 

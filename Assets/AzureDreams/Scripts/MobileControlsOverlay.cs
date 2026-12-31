@@ -767,15 +767,17 @@ namespace AzureDreamsReimagined
             {
                 Vector2 direction = _stick && _stick.control is StickControl control
                     ? Vector2.ClampMagnitude(control.ReadUnprocessedValue(), 1f) : Vector2.zero;
-                bool moving = direction.sqrMagnitude > .000001f;
+                float sq = direction.sqrMagnitude;
+                bool moving = sq > .000001f;
                 if (!moving && !_stickVisualAnimating) return;
+                float mag = moving ? Mathf.Sqrt(sq) : 0f;
                 var rect = _stickPadImage.rectTransform;
                 float blend = 1f - Mathf.Exp(-24f * Time.unscaledDeltaTime);
                 rect.localRotation = Quaternion.Slerp(rect.localRotation,
                     Quaternion.Euler(-direction.y * 16f, direction.x * 16f, 0f), blend);
                 rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, direction * 3f, blend);
-                rect.localScale = Vector3.one * (StickPadVisualScale * (1f - .035f * direction.magnitude));
-                _stickPadImage.color = Color.Lerp(Color.white, new Color(.82f, .82f, .82f, 1f), direction.magnitude);
+                rect.localScale = Vector3.one * (StickPadVisualScale * (1f - .035f * mag));
+                _stickPadImage.color = Color.Lerp(Color.white, new Color(.82f, .82f, .82f, 1f), mag);
                 _stickVisualAnimating = moving || Quaternion.Angle(rect.localRotation, Quaternion.identity) > .05f ||
                     rect.anchoredPosition.sqrMagnitude > .0025f || Mathf.Abs(rect.localScale.x - StickPadVisualScale) > .0005f;
                 if (!_stickVisualAnimating)
@@ -789,13 +791,15 @@ namespace AzureDreamsReimagined
         }
         private void OnApplicationFocus(bool focused) { if (!focused) ReleasePressedControls(); }
         private void OnApplicationPause(bool paused) { if (paused) ReleasePressedControls(); }
+        private PointerEventData _releasePointer;
+
         private void ReleasePressedControls()
         {
             _analogRunning = false;
             if (_gestures) _gestures.ResetTracking();
             // Reset the official controls' shared event buffer too. ResetDevice alone
             // leaves buffered button bits set, which the next stick event would replay.
-            var pointer = new PointerEventData(EventSystem.current);
+            var pointer = _releasePointer ??= new PointerEventData(EventSystem.current);
             if (_buttons != null)
                 for (int i = 0; i < _buttons.Length; i++)
                 {

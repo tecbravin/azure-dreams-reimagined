@@ -26,7 +26,18 @@ namespace AzureDreamsReimagined
                         _resources[_entries[i].native] = _entries[i].resource;
             }
             resource = null;
-            return native && _resources.TryGetValue(native, out resource);
+            return native && (_resources.TryGetValue(native, out resource) || PlayerCopies.TryGetValue(native, out resource));
+        }
+
+        // Web only: the catalog travels in boot_shared with its own copies of the textures, but the town of the scene uses
+        // the copies of the player file. The build writes this second table into the scene (WebDeferredSceneAssets).
+        private static readonly Dictionary<Texture2D, string> PlayerCopies = new();
+
+        internal static void SetPlayerCopies(Texture2D[] natives, string[] resources)
+        {
+            PlayerCopies.Clear();
+            for (int i = 0; natives != null && resources != null && i < natives.Length && i < resources.Length; i++)
+                if (natives[i]) PlayerCopies[natives[i]] = resources[i];
         }
 
         private void OnEnable() => _resources = null;

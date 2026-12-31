@@ -59,18 +59,23 @@ namespace AzureDreamsReimagined
             }
 
             // Spawn new FX
-            if (data.fxPrefabs != null)
+            if (data.fxPrefabs != null && data.fxPrefabs.Length > 0)
             {
+                var spawned = new ParticleSystem[data.fxPrefabs.Length];
+                int count = 0;
                 foreach (var prefab in data.fxPrefabs)
                 {
-                    if (prefab)
-                    {
-                        var instance = Instantiate(prefab, Vector3.zero, Quaternion.identity);
-                        var ps = instance.GetComponent<ParticleSystem>();
-                        if (ps) Array.Resize(ref floorFx, floorFx != null ? floorFx.Length + 1 : 1);
-                        if (floorFx != null) floorFx[floorFx.Length - 1] = ps;
-                    }
+                    if (!prefab) continue;
+                    var instance = Instantiate(prefab, Vector3.zero, Quaternion.identity);
+                    var ps = instance.GetComponent<ParticleSystem>();
+                    if (ps) spawned[count++] = ps;
                 }
+                if (count != spawned.Length) Array.Resize(ref spawned, count);
+                floorFx = spawned;
+            }
+            else
+            {
+                floorFx = Array.Empty<ParticleSystem>();
             }
 
             Debug.Log($"[TowerFloorThemeApplier] Applied theme {theme} to floor");

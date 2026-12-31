@@ -14,6 +14,9 @@ namespace AzureDreamsReimagined
         /// <summary>Detail smaller than this (in tiles) is merged in the distant copy.</summary>
         private const float FarDetail = .11f;
         internal const float FarDistance = 14f;
+        private const float DesktopWebFarDistance = 17f;
+        private static ushort[] s_zeroU16;
+        private static int[] s_zeroI32;
 
         private readonly List<int> _cells = new(); // map index of each plant, in mesh order
         private MeshFilter _filter;
@@ -49,9 +52,15 @@ namespace AzureDreamsReimagined
         private static void Collapse(Mesh mesh, int slot, int stride)
         {
             if (mesh.indexFormat == UnityEngine.Rendering.IndexFormat.UInt16)
-                mesh.SetIndexBufferData(new ushort[stride], 0, slot * stride, stride);
+            {
+                if (s_zeroU16 == null || s_zeroU16.Length < stride) s_zeroU16 = new ushort[stride];
+                mesh.SetIndexBufferData(s_zeroU16, 0, slot * stride, stride);
+            }
             else
-                mesh.SetIndexBufferData(new int[stride], 0, slot * stride, stride);
+            {
+                if (s_zeroI32 == null || s_zeroI32.Length < stride) s_zeroI32 = new int[stride];
+                mesh.SetIndexBufferData(s_zeroI32, 0, slot * stride, stride);
+            }
         }
 
         private void Update()
@@ -65,7 +74,8 @@ namespace AzureDreamsReimagined
         // A little slack on the way back, so a block on the limit does not switch back and forth.
         internal bool IsFar(Vector3 eye)
         {
-            float limit = ShowingFar ? FarDistance - 1f : FarDistance;
+            float baseDist = MobileProfile.Active ? FarDistance : DesktopWebFarDistance;
+            float limit = ShowingFar ? baseDist - 1f : baseDist;
             return _bounds.SqrDistance(eye) > limit * limit;
         }
 

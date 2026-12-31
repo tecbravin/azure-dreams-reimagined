@@ -78,6 +78,7 @@ namespace AzureDreamsReimagined
 
             // Walking (resident banks only).
             private Bank _bank;
+            private ResidentAtlasPack _pack;
             private string _clip = "idle";
             private int _clipTicks;
             private Vector2 _from, _to;
@@ -86,11 +87,12 @@ namespace AzureDreamsReimagined
 
             internal bool Moving => _moveFrame < _moveFrames;
 
-            internal bool UseBank(Texture2D atlas, TextAsset data)
+            internal bool UseBank(Texture2D atlas, TextAsset data, string path)
             {
                 _bank = atlas && data ? JsonUtility.FromJson<Bank>(data.text) : null;
                 if (_bank?.clips == null || _bank.cellSize <= 0 || _bank.columns <= 0) return false;
                 Texture = atlas;
+                _pack = ResidentAtlasPack.Load(path, atlas, _bank.cellSize, _bank.columns, _bank.frameCount);
                 Animate(0);
                 return true;
             }
@@ -160,6 +162,12 @@ namespace AzureDreamsReimagined
                     _bank.cellSize, _bank.cellSize);
                 Pivot = _bank.framePivots != null && index < _bank.framePivots.Length
                     ? _bank.framePivots[index] : new Vector2(_bank.pivotX, _bank.pivotY);
+                if (_pack != null)
+                {
+                    var rect = _pack.Frames[index];
+                    Frame = new RectInt((int)rect.x, Texture.height - (int)rect.yMax, (int)rect.width, (int)rect.height);
+                    Pivot = (Pivot * _bank.cellSize - _pack.Offsets[index]) / rect.size;
+                }
                 float scale = _bank.frameScales != null && index < _bank.frameScales.Length && _bank.frameScales[index] > 0f
                     ? _bank.frameScales[index] : 1f;
                 PixelScale = (_bank.pixelsPerUnitScale > 0f ? _bank.pixelsPerUnitScale : 1f) / scale;

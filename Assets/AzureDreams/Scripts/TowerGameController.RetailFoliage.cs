@@ -41,7 +41,7 @@ namespace AzureDreamsReimagined
                 var at = CellPosition(cell);
                 PlayPropBreak(at, finish);
                 if (ParticlesEnabled && _naturalLeafMesh)
-                    StartCoroutine(ScatterPropChips(at, finish, RetailNaturalFoliageMaterial(set)));
+                    StartCoroutine(ScatterPropChips(at, finish, RetailNaturalFoliageMaterial(set), set));
             }
             if (_towerFloorLayout.IsWalkable(cell.x, cell.y)) RemoveTowerWall(cell);
             // Each HD plant has identical topology. Degenerate only its triangles in
@@ -94,7 +94,7 @@ namespace AzureDreamsReimagined
             return clip;
         }
 
-        private System.Collections.IEnumerator ScatterPropChips(Vector3 at, PropSurface finish, Material material)
+        private System.Collections.IEnumerator ScatterPropChips(Vector3 at, PropSurface finish, Material material, string set = null)
         {
             if (!material) yield break;
             const int count = 10;
@@ -104,6 +104,7 @@ namespace AzureDreamsReimagined
             root.AddComponent<MeshFilter>().sharedMesh = mesh;
             root.AddComponent<MeshRenderer>().sharedMaterial = material;
             bool leaf = finish == PropSurface.Foliage;
+            bool volcanic = set == VolcanicTextureSet;
             float duration = leaf ? .64f : .43f;
             Destroy(root,duration+.05f);
             Destroy(mesh,duration+.05f);
@@ -111,7 +112,7 @@ namespace AzureDreamsReimagined
             var colors = new Color[points.Length];
             var uv = new Vector2[points.Length];
             var indices = new int[count*6];
-            Color tint = finish switch {
+            Color tint = volcanic ? new Color(.95f, .42f, .12f) : finish switch {
                 PropSurface.Wood => new Color(.93f,.57f,.23f), PropSurface.Rock => new Color(.71f,.64f,.54f),
                 PropSurface.Crystal => new Color(.55f,.88f,1), PropSurface.Metal => new Color(1,.83f,.39f),
                 _ => new Color(.46f,.81f,.18f) };
@@ -120,7 +121,8 @@ namespace AzureDreamsReimagined
                 int j=i*4, k=i*6;
                 indices[k]=indices[k+3]=j; indices[k+1]=j+1;
                 indices[k+2]=indices[k+4]=j+2; indices[k+5]=j+3;
-                for(int c=0;c<4;c++) colors[j+c]=tint*(.72f+.14f*c);
+                Color chipTint = volcanic && (i % 2 == 1) ? new Color(.34f, .18f, .15f) : tint;
+                for(int c=0;c<4;c++) colors[j+c]=chipTint*(.72f+.14f*c);
                 uv[j]=new Vector2(.5f,0); uv[j+1]=new Vector2(0,.5f);
                 uv[j+2]=new Vector2(.5f,1); uv[j+3]=new Vector2(1,.5f);
             }
@@ -199,9 +201,11 @@ namespace AzureDreamsReimagined
             root.transform.SetParent(transform, true);
             var filter = root.AddComponent<MeshFilter>();
             filter.sharedMesh = mesh;
-            root.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var renderer = root.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            ConfigureStaticMeshRenderer(renderer);
             var sector = root.AddComponent<TowerPlantSector>();
-            sector.Initialize(filter, _sectorCells, indicesPerPlant, MobileProfile.Active);
+            sector.Initialize(filter, _sectorCells, indicesPerPlant, MobileProfile.Active || PostProcessingController.LowEndPlatform);
             _plantSectors.Add(sector);
             _generated.Add(root); _retailSurfaces.Add(root);
         }

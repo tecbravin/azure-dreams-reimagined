@@ -151,6 +151,13 @@ namespace AzureDreamsReimagined
                 _pendingPlayerDamage = 0;
                 if (cover.Actor == _familiarActor) _pendingFamiliarDamage += redirected;
                 else _pendingBlueCollarDamage += redirected;
+                if (AssetMode.IsReimagined && _area == Area.Tower && TowerViewOf(cover.Actor) is { } coverView && coverView.activeInHierarchy)
+                {
+                    var shieldColor = new Color(0.45f, 0.92f, 1f);
+                    AzureDreamsReimagined.Rendering.ActorSpriteDepth.Flash(coverView, shieldColor);
+                    AddDetail(coverView.transform.position + Vector3.up * 0.45f, Detail.Resist, shieldColor, 0.52f);
+                    ShowCombatPopup(coverView, T("Covered", "Cobriu"), shieldColor, 0.9f);
+                }
                 AddSpeciesMessage(T($"{TowerCombatName(cover.Actor)} took the blow for Koh!",
                     $"{TowerCombatName(cover.Actor)} recebeu o golpe no lugar de Koh!"));
                 return;

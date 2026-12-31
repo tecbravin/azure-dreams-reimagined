@@ -82,7 +82,7 @@ namespace AzureDreamsReimagined
         {
             OpenAmount = Mathf.Clamp01(amount);
             if (!_left || !_right) return;
-            float angle = OpenAmount * 90f;
+            float angle = Mathf.SmoothStep(0f, 90f, OpenAmount);
             _left.localRotation = Quaternion.Euler(0f, -angle, 0f);
             _right.localRotation = Quaternion.Euler(0f, angle, 0f);
         }

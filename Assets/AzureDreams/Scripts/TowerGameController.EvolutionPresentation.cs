@@ -23,8 +23,6 @@ namespace AzureDreamsReimagined
 
         private int _familiarEvolutionsPlaying, _familiarEvolutionVersion;
         private GameObject _evolvingView; // on stage: the camera frames it and a second evolution waits
-        private Texture2D _evolutionStarTexture;
-        private Sprite _evolutionStar;
 
         /// <summary>View tint of the genus: actor_effect_color_targets 0x20 / 0x80 over a neutral 0x80.</summary>
         private static Color EvolutionDim(int element) => new(
@@ -110,12 +108,14 @@ namespace AzureDreamsReimagined
                 for (float t = 0f; t < EvolutionDimTicks * EvolutionTick; t += Time.unscaledDeltaTime)
                 {
                     if (!Alive()) yield break;
-                    TintEvolutionVeil(veil, Color.Lerp(Color.white, dim, t / (EvolutionDimTicks * EvolutionTick)));
+                    TintEvolutionVeil(veil, Color.Lerp(Color.white, dim, Mathf.SmoothStep(0f, 1f, t / (EvolutionDimTicks * EvolutionTick))));
                     yield return null;
                 }
 
                 if (sound) PlayRetailClip(sound, 0.65f);
                 var stars = CreateEvolutionStars(evolved, owned);
+                if (AssetMode.IsReimagined && stars.Length > 0)
+                    StartCoroutine(SpellLightFlash(stars[0].transform.position, new Color(1f, .65f, .27f), 1.6f));
                 float growth = Mathf.Clamp(EvolutionHeight(evolved) / Mathf.Max(.1f, EvolutionHeight(previous)), .6f, 1.7f);
                 float change = EvolutionCels * EvolutionCel, end = Mathf.Max(EvolutionStarTicks * EvolutionTick, change + EvolutionDimTicks * EvolutionTick);
                 for (float t = 0f; t < end; t += Time.unscaledDeltaTime)
@@ -133,7 +133,7 @@ namespace AzureDreamsReimagined
                     float white = EvolutionWhiteness(cel);
                     if (white > 0f) Rendering.ActorSpriteDepth.Glow(changed ? evolved : previous, EvolutionLight(element, cel), white);
                     PresentEvolutionStars(stars, t / EvolutionTick);
-                    TintEvolutionVeil(veil, Color.Lerp(dim, Color.white, (t - change) / (EvolutionDimTicks * EvolutionTick)));
+                    TintEvolutionVeil(veil, Color.Lerp(dim, Color.white, Mathf.SmoothStep(0f, 1f, (t - change) / (EvolutionDimTicks * EvolutionTick))));
                     yield return null;
                 }
             }
@@ -183,7 +183,7 @@ namespace AzureDreamsReimagined
         {
             float height = 0f;
             foreach (var sprite in view.GetComponentsInChildren<SpriteRenderer>(true))
-                if (sprite.sprite && sprite.enabled) height = Mathf.Max(height, sprite.sprite.bounds.size.y * Mathf.Abs(sprite.transform.lossyScale.y));
+                if (sprite.sprite && sprite.enabled) height = Mathf.Max(height, Rendering.SpriteCells.Of(sprite.sprite).size.y * Mathf.Abs(sprite.transform.lossyScale.y));
             return height > 0f ? height : 1f;
         }
 
@@ -217,14 +217,12 @@ namespace AzureDreamsReimagined
         // Seven stars of 1/4 to 7/4 size, 40 units above the feet, blended at a quarter (PS1 mode 3).
         private SpriteRenderer[] CreateEvolutionStars(GameObject evolved, List<Object> owned)
         {
-            if (!_evolutionStar)
-            {
-                _evolutionStarTexture = AssetMode.Load<Texture2D>("Tower/Retail/Evolution/Star");
-                if (!_evolutionStarTexture) return System.Array.Empty<SpriteRenderer>();
-                _evolutionStar = Sprite.Create(_evolutionStarTexture, new Rect(0, 0, _evolutionStarTexture.width, _evolutionStarTexture.height),
-                    new Vector2(.5f, .5f), 64f, 0, SpriteMeshType.FullRect);
-                _evolutionStar.hideFlags = HideFlags.DontSave;
-            }
+            var texture = AssetMode.Load<Texture2D>("Tower/Retail/Evolution/Star");
+            if (!texture) return System.Array.Empty<SpriteRenderer>();
+            var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                new Vector2(.5f, .5f), 64f * texture.width / 62f, 0, SpriteMeshType.FullRect);
+            sprite.hideFlags = HideFlags.DontSave;
+            owned.Add(sprite);
             var shader = AssetMode.Load<Shader>("Shaders/NativeAdditiveSprite");
             if (!shader) return System.Array.Empty<SpriteRenderer>();
             var material = new Material(shader) { hideFlags = HideFlags.DontSave };
@@ -236,7 +234,7 @@ namespace AzureDreamsReimagined
                 star.transform.position = evolved.transform.position + Vector3.up * (40f / 64f - TownActorFootOffset);
                 star.transform.localScale = Vector3.one * ((i + 1) * .25f);
                 stars[i] = star.AddComponent<SpriteRenderer>();
-                stars[i].sprite = _evolutionStar;
+                stars[i].sprite = sprite;
                 stars[i].sharedMaterial = material;
                 stars[i].sortingOrder = EvolutionVeilOrder + 1 + i;
                 owned.Add(star);
@@ -252,7 +250,9 @@ namespace AzureDreamsReimagined
             {
                 if (!stars[i]) continue;
                 // 0x320 of a 0x1000 turn per tick, each from its own angle.
-                float angle = i * 137.5f + Mathf.Floor(tick) * 70.3125f;
+                float angle = i * 137.5f + (AssetMode.IsReimagined
+                    ? tick * (5f + i * .86f)
+                    : Mathf.Floor(tick) * 70.3125f);
                 stars[i].transform.rotation = (_gameCamera ? _gameCamera.transform.rotation : Quaternion.identity) * Quaternion.Euler(0f, 0f, angle);
                 if (i == 0) stars[i].sharedMaterial.SetColor("_Tint", new Color(light.x, light.y, light.y, 1f)); // a SpriteRenderer colour does not reach this shader
                 stars[i].enabled = light.x > .001f;

@@ -20,17 +20,24 @@ mergeInto(LibraryManager.library, {
   Azure_KeepScreenOn: function () {
     if (window.azureWakeLockInstalled || !('wakeLock' in navigator)) return;
     window.azureWakeLockInstalled = true;
-    var lock = null, pending = false;
-    function request() {
-      if (lock || pending || document.visibilityState !== 'visible') return;
+    var lock = null, pending = false, retryAt = 0;
+    function request(fromGesture) {
+      if (lock || pending || performance.now() < retryAt || document.visibilityState !== 'visible') return;
       pending = true;
       navigator.wakeLock.request('screen').then(function (l) {
         lock = l; pending = false;
         l.addEventListener('release', function () { lock = null; });
-      }).catch(function () { pending = false; });
+      }).catch(function () {
+        pending = false;
+        // Allow the first real gesture immediately after the automatic attempt.
+        if (fromGesture) retryAt = performance.now() + 30000;
+      });
     }
     ['touchend', 'pointerup', 'keydown'].forEach(function (e) { document.addEventListener(e, request, true); });
-    document.addEventListener('visibilitychange', request);
+    document.addEventListener('visibilitychange', function () {
+      retryAt = 0;
+      request();
+    });
     request();
   },
 

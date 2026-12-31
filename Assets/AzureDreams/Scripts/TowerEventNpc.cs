@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace AzureDreamsReimagined
 {
+    [RequireComponent(typeof(Rendering.ActorSpriteDepth))]
     public sealed class TowerEventNpc : MonoBehaviour
     {
         private Vector3 _anchor;

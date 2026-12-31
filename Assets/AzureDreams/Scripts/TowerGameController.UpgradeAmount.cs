@@ -73,10 +73,10 @@ namespace AzureDreamsReimagined
             FlexBegin(amount.Title);
             FlexText(amount.Question(amount.Count), cursed: amount.Cursed);
             FlexText(T($"At most {amount.Max} now. You have {_gold} G.", $"No máximo {amount.Max} agora. Você tem {_gold} G."));
-            FlexPair(AmountLess, "-1", AmountMore, "+1");
+            FlexPair(AmountLess, "-1", AmountMore, "+1", leftEnabled: amount.Count > 1, rightEnabled: amount.Count < amount.Max);
             if (amount.Max > 2) FlexButton(AmountMost, T($"Maximum ({amount.Max})", $"Máximo ({amount.Max})"));
-            FlexPair(0, WithInteractHint(amount.ActionEn, amount.ActionPt), FlexBack, WithCancelHint("Back", "Voltar"));
-            switch (FlexShow((width - ShopWindowWidth) * .5f, ShopWindowWidth, height))
+            FlexPair(0, WithInteractHint(amount.ActionEn, amount.ActionPt), FlexBack, WithCancelHint("Back", "Voltar"), selectedIndex: 0);
+            switch (FlexShowCentered(width, height))
             {
                 case 0: ConfirmUpgradeAmount(); break;
                 case AmountLess: StepUpgradeAmount(-1); break;

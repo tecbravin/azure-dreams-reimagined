@@ -83,7 +83,7 @@ namespace AzureDreamsReimagined
             if (_visitorStage == VisitorStage.Dialogue) ShowVisitorLine();
         }
 
-        private int UBoatIndex() => _selfiEncounterMonster == null ? -1 : _creatures.FindIndex(c => c.Actor == _selfiEncounterMonster);
+        private int UBoatIndex() => _selfiEncounterMonster == null ? -1 : CreatureIndexOf(_selfiEncounterMonster);
 
         private void FaceUBoat()
         {
@@ -132,7 +132,7 @@ namespace AzureDreamsReimagined
                 if (index >= 0) StartCoroutine(MoveCreatureCell(index, from, 0.3f));
                 for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
                 {
-                    _player.transform.position = Vector3.Lerp(CellPosition(from), CellPosition(kohTo), t / 0.3f);
+                    _player.transform.position = Vector3.Lerp(CellPosition(from), CellPosition(kohTo), EaseCutsceneWalk(t / 0.3f));
                     _visitorFocus = _player.transform.position;
                     _visitorFocus.y = 0f;
                     _playerLocomotion?.Present(new Vector3(step.x, 0f, step.y), t * 6f, true, true);
@@ -335,7 +335,7 @@ namespace AzureDreamsReimagined
             var direction = new Vector3(to.x - from.x, 0f, to.y - from.y);
             for (float t = 0f; t < duration && creature.View; t += Time.unscaledDeltaTime)
             {
-                creature.View.transform.position = Vector3.Lerp(CellPosition(from), CellPosition(to), t / duration);
+                creature.View.transform.position = Vector3.Lerp(CellPosition(from), CellPosition(to), EaseCutsceneWalk(t / duration));
                 creature.Locomotion?.Present(direction, t * 4f, true);
                 yield return null;
             }

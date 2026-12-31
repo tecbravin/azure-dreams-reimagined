@@ -137,6 +137,18 @@ namespace AzureDreamsReimagined
             if (!pot) yield break;
             if (landed)
             {
+                if (AssetMode.IsReimagined)
+                {
+                    const float settleDuration = 0.08f;
+                    for (float elapsed = 0f; pot && elapsed < settleDuration; elapsed += Time.deltaTime)
+                    {
+                        float t = Mathf.Clamp01(elapsed / settleDuration);
+                        pot.transform.position = current + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.045f);
+                        yield return null;
+                    }
+                    if (!pot) yield break;
+                    pot.transform.position = current;
+                }
                 pot.SetSolid(true);
                 yield break;
             }

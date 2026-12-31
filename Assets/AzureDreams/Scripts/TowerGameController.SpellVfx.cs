@@ -45,6 +45,32 @@ namespace AzureDreamsReimagined
             _ => (new Color(.8f, .82f, 1f), new Color(.45f, .45f, 1f)),
         };
 
+        private static void ReleaseSpellParticleMaterial()
+        {
+            if (!_spellParticleMaterial) return;
+            Destroy(_spellParticleMaterial);
+            _spellParticleMaterial = null;
+        }
+
+        private static readonly GradientAlphaKey[] SpellFadeAlphaKeys =
+            { new GradientAlphaKey(.95f, 0f), new GradientAlphaKey(.7f, .5f), new GradientAlphaKey(0f, 1f) };
+        private static readonly AnimationCurve SpellPuffGrowCurve = AnimationCurve.Linear(0f, .6f, 1f, 1.8f);
+        private static readonly ParticleSystem.Burst[] OneBurst = new ParticleSystem.Burst[1];
+        private static readonly ParticleSystem.Burst[] TwoBursts = new ParticleSystem.Burst[2];
+
+        private static void SetSingleBurst(ParticleSystem.EmissionModule emission, short count)
+        {
+            OneBurst[0] = new ParticleSystem.Burst(0f, count);
+            emission.SetBursts(OneBurst);
+        }
+
+        private static void SetDoubleBurst(ParticleSystem.EmissionModule emission, short first, float secondTime, short second)
+        {
+            TwoBursts[0] = new ParticleSystem.Burst(0f, first);
+            TwoBursts[1] = new ParticleSystem.Burst(secondTime, second);
+            emission.SetBursts(TwoBursts);
+        }
+
         private static Material SpellParticleMaterial()
         {
             if (!ParticlesEnabled) return null; // "Particles" off: no trails, bursts or sparks
@@ -62,58 +88,65 @@ namespace AzureDreamsReimagined
         private Transform _spellParticleRoot;
         private readonly List<(int Key, ParticleSystem System, float Until)> _combatBursts = new(CombatBurstLimit);
 
+        private readonly List<(int Key, ParticleSystem System)> _idleBursts = new(CombatBurstLimit);
+        private int _activeCriticalBursts;
+
         private bool ReplayCombatBurst(int key, Vector3 position, float duration, Quaternion? rotation = null)
         {
-            for (int i = 0; i < _combatBursts.Count; i++)
+            int burstLimit = MobileProfile.Active ? 14 : CombatBurstLimit;
+            // Leave two slots for critical hits even during room-wide attacks.
+            if (_combatBursts.Count >= burstLimit ||
+                (key != CriticalBurstKey && _combatBursts.Count - _activeCriticalBursts >= burstLimit - 2))
+                return true;
+            for (int i = _idleBursts.Count - 1; i >= 0; i--)
             {
-                var entry = _combatBursts[i];
-                if (entry.Key != key || entry.Until > 0 || !entry.System) continue;
+                var entry = _idleBursts[i];
+                if (entry.Key != key) continue;
+                _idleBursts.RemoveAt(i);
                 var system = entry.System;
+                if (!system) continue;
                 system.transform.position = position;
                 if (rotation.HasValue) system.transform.rotation = rotation.Value;
                 system.gameObject.SetActive(true);
                 system.Play();
-                // Keep the least recently played systems at the front.
-                _combatBursts.RemoveAt(i);
                 _combatBursts.Add((key, system, Time.time + duration));
+                if (key == CriticalBurstKey) _activeCriticalBursts++;
                 return true;
+            }
+            if (_combatBursts.Count + _idleBursts.Count >= burstLimit)
+            {
+                var old = _idleBursts[0].System;
+                _idleBursts.RemoveAt(0);
+                if (old) DestroyGenerated(old.gameObject);
             }
             return false;
         }
 
         private void PlayCombatBurst(int key, ParticleSystem system, float duration)
         {
+            var emission = system.emission;
+            emission.rateOverTime = 0f;
+            var main = system.main;
+            main.duration = .1f; // Last burst at .08s. IsAlive includes the particle tail.
             system.Play();
-            if (_combatBursts.Count == CombatBurstLimit)
-            {
-                for (int i = 0; i < _combatBursts.Count; i++)
-                {
-                    var entry = _combatBursts[i];
-                    if (entry.System && entry.Until > 0) continue;
-                    _combatBursts.RemoveAt(i);
-                    if (entry.System)
-                    {
-                        if (Application.isPlaying) Destroy(entry.System.gameObject);
-                        else DestroyImmediate(entry.System.gameObject);
-                    }
-                    break;
-                }
-            }
-            if (_combatBursts.Count < CombatBurstLimit)
-                _combatBursts.Add((key, system, Time.time + duration));
-            else Destroy(system.gameObject, duration);
+            if (key == CriticalBurstKey) _activeCriticalBursts++;
+            _combatBursts.Add((key, system, Time.time + duration));
         }
 
         private void TickCombatBursts(float now)
         {
+            bool particlesOn = ParticlesEnabled;
             for (int i = _combatBursts.Count - 1; i >= 0; i--)
             {
                 var entry = _combatBursts[i];
-                if (entry.Until <= 0 || now < entry.Until) continue;
-                if (!entry.System) { _combatBursts.RemoveAt(i); continue; }
+                if (particlesOn && now < entry.Until && entry.System &&
+                    ((entry.System.time < .09f && entry.System.IsAlive(false)) || entry.System.particleCount > 0)) continue; // last burst at .08s; a finished one frees its slot at once, the deadline is for paused (off-screen) ones
+                _combatBursts.RemoveAt(i);
+                if (entry.Key == CriticalBurstKey) _activeCriticalBursts--;
+                if (!entry.System) continue;
                 entry.System.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 entry.System.gameObject.SetActive(false);
-                _combatBursts[i] = (entry.Key, entry.System, 0f);
+                _idleBursts.Add((entry.Key, entry.System));
             }
         }
 
@@ -137,6 +170,7 @@ namespace AzureDreamsReimagined
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = system.main;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.cullingMode = ParticleSystemCullingMode.Pause;
             main.maxParticles = max;
             main.playOnAwake = false;
             main.loop = false;
@@ -152,8 +186,7 @@ namespace AzureDreamsReimagined
             var col = system.colorOverLifetime;
             col.enabled = true;
             var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(a, 0f), new GradientColorKey(b, 1f) },
-                new[] { new GradientAlphaKey(.95f, 0f), new GradientAlphaKey(.7f, .5f), new GradientAlphaKey(0f, 1f) });
+            gradient.SetKeys(new[] { new GradientColorKey(a, 0f), new GradientColorKey(b, 1f) }, SpellFadeAlphaKeys);
             col.color = gradient;
         }
 
@@ -166,7 +199,7 @@ namespace AzureDreamsReimagined
             {
                 case VfxKind.Fire: // embers rising and flickering
                     main.gravityModifier = -0.35f;
-                    noise.enabled = true; noise.strength = .6f; noise.frequency = 2f;
+                    noise.enabled = true; noise.quality = ParticleSystemNoiseQuality.Low; noise.strength = .6f; noise.frequency = 2f;
                     break;
                 case VfxKind.Water: // droplets falling
                     main.gravityModifier = 1.4f;
@@ -177,30 +210,129 @@ namespace AzureDreamsReimagined
                     vel.radial = new ParticleSystem.MinMaxCurve(.4f);
                     break;
                 case VfxKind.Spark: // short, fast and jittery
-                    noise.enabled = true; noise.strength = 2.5f; noise.frequency = 6f;
+                    noise.enabled = true; noise.quality = ParticleSystemNoiseQuality.Low; noise.strength = 2.5f; noise.frequency = 6f;
                     main.startLifetime = new ParticleSystem.MinMaxCurve(.08f, .22f);
                     break;
                 case VfxKind.Sleep: // slow bubbles
                     main.gravityModifier = -0.12f;
-                    noise.enabled = true; noise.strength = .25f; noise.frequency = .8f;
+                    noise.enabled = true; noise.quality = ParticleSystemNoiseQuality.Low; noise.strength = .25f; noise.frequency = .8f;
                     break;
                 default: // poison / shadow: heavy puffs
                     main.gravityModifier = -0.05f;
-                    noise.enabled = true; noise.strength = .35f; noise.frequency = 1.2f;
+                    noise.enabled = true; noise.quality = ParticleSystemNoiseQuality.Low; noise.strength = .35f; noise.frequency = 1.2f;
                     var size = system.sizeOverLifetime;
                     size.enabled = true;
-                    size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, .6f, 1f, 1.8f));
+                    size.size = new ParticleSystem.MinMaxCurve(1f, SpellPuffGrowCurve);
                     break;
             }
         }
 
-        /// <summary>Trail of particles following a spell orb.</summary>
+        // A detached world-space trail finishes independently of its projectile.
+        // Detached trails use a clock deadline as well as particle state. Particle culling pauses
+        // simulation outside the camera, so IsAlive alone cannot retire an off-screen trail.
+        private readonly List<(VfxKind Kind, ParticleSystem System, float Until)> _trailPool = new(24);
+        private readonly Stack<SpriteRenderer> _idleOrbs = new(64);
+        private readonly List<(VfxKind Kind, ParticleSystem System)> _idleTrails = new(24);
+        private readonly Dictionary<Transform, ParticleSystem> _orbTrails = new(24);
+
+        private SpriteRenderer RentOrb(Color color, Vector3 origin)
+        {
+            SpriteRenderer orb = null;
+            while (_idleOrbs.Count > 0 && !orb) orb = _idleOrbs.Pop();
+            if (!orb) orb = CreateSpellOrb(color);
+            orb.transform.position = origin;
+            orb.transform.localScale = Vector3.one;
+            orb.flipX = false;
+            orb.sortingOrder = 3;
+            orb.color = color;
+            orb.sprite = AssetMode.IsReimagined ? SoftOrbSprite() : _spellOrbSprite;
+            orb.gameObject.SetActive(true);
+            return orb;
+        }
+
+        private void ReturnOrb(SpriteRenderer orb)
+        {
+            if (_orbTrails.Remove(orb.transform, out var trail) && trail)
+            {
+                trail.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+                if (trail.transform.parent != transform) trail.transform.SetParent(transform, true);
+                float tail = trail.main.startLifetime.constantMax;
+                for (int i = _trailPool.Count - 1; i >= 0; --i)
+                {
+                    if (_trailPool[i].System != trail) continue;
+                    var entry = _trailPool[i];
+                    _trailPool[i] = (entry.Kind, trail, Time.time + tail + .15f);
+                    break;
+                }
+            }
+            orb.gameObject.SetActive(false);
+            int orbLimit = MobileProfile.Active ? 24 : 64;
+            if (_idleOrbs.Count < orbLimit) _idleOrbs.Push(orb);
+            else RemoveGenerated(orb.gameObject);
+        }
+
+        private void TickTrails(bool enabled)
+        {
+            float now = Time.time;
+            for (int i = _trailPool.Count - 1; i >= 0; --i)
+            {
+                var entry = _trailPool[i];
+                var trail = entry.System;
+                if (!trail) { _trailPool.RemoveAt(i); continue; }
+                var owner = trail.transform.parent;
+                bool detached = owner == transform;
+                if (enabled && (!detached || now < entry.Until)) continue;
+                if (owner && !detached) _orbTrails.Remove(owner);
+                _idleTrails.Add((entry.Kind, trail));
+                _trailPool.RemoveAt(i);
+                trail.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+                if (trail.transform.parent != transform) trail.transform.SetParent(transform, false);
+                trail.gameObject.SetActive(false);
+            }
+        }
+
         private void AttachSpellTrail(SpriteRenderer orb, int family, int element, Color color)
         {
-            if (!AssetMode.IsReimagined || !orb || !SpellParticleMaterial()) return;
+            if (!AssetMode.IsReimagined || !orb) return;
+            int trailLimit = MobileProfile.Active ? 12 : 24;
+            if (_trailPool.Count >= trailLimit || !SpellParticleMaterial()) return;
             var kind = SpellVfxKind(family, element, color);
             var (a, b) = VfxColors(kind);
-            var system = NewSpellParticles("Spell trail", orb.transform, orb.transform.position, 120);
+            float distFactor = 1f;
+            if (_gameCamera)
+            {
+                float d2 = (_gameCamera.transform.position - orb.transform.position).sqrMagnitude;
+                distFactor = d2 <= 64f ? 1f : d2 >= 400f ? .55f : Mathf.Lerp(1f, .55f, (Mathf.Sqrt(d2) - 8f) * (1f / 12f));
+            }
+            float density = (kind == VfxKind.Spark ? 40f : 26f) * (MobileProfile.Active ? .65f : 1f) * distFactor;
+            for (int i = _idleTrails.Count - 1; i >= 0; i--)
+            {
+                var entry = _idleTrails[i];
+                if (entry.Kind != kind) continue;
+                _idleTrails.RemoveAt(i);
+                var cached = entry.System;
+                if (!cached) continue;
+                _trailPool.Add((entry.Kind, cached, 0f));
+                _orbTrails[orb.transform] = cached;
+                if (cached.transform.parent != orb.transform) cached.transform.SetParent(orb.transform, false);
+                cached.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                cached.transform.localScale = Vector3.one;
+                var cachedEmission = cached.emission;
+                cachedEmission.rateOverDistance = density;
+                cached.gameObject.SetActive(true);
+                cached.Play(false);
+                return;
+            }
+            if (_trailPool.Count + _idleTrails.Count >= trailLimit)
+            {
+                var old = _idleTrails[0].System;
+                _idleTrails.RemoveAt(0);
+                if (old) RemoveGenerated(old.gameObject);
+            }
+            var system = NewSpellParticles("Spell trail", orb.transform, orb.transform.position, MobileProfile.Active ? 64 : 120);
+            _generated.Add(system.gameObject);
+            _trailPool.Add((kind, system, 0f));
+            _orbTrails[orb.transform] = system;
             system.transform.localScale = Vector3.one;
             var main = system.main;
             main.loop = true;
@@ -211,7 +343,7 @@ namespace AzureDreamsReimagined
             main.startColor = a;
             var emission = system.emission;
             emission.rateOverTime = 0f;
-            emission.rateOverDistance = kind == VfxKind.Spark ? 40f : 26f;
+            emission.rateOverDistance = density;
             var shape = system.shape;
             shape.shapeType = ParticleSystemShapeType.Sphere;
             shape.radius = .1f;
@@ -221,7 +353,7 @@ namespace AzureDreamsReimagined
         }
 
         /// <summary>Impact: burst, light flash and camera shake. Mix magic uses the weapon style.</summary>
-        private void SpellImpactVfx(Vector3 position, int family, int element, Color color, bool mix = false, bool sword = false)
+        private void SpellImpactVfx(Vector3 position, int family, int element, Color color, bool mix = false, bool sword = false, bool shake = true)
         {
             if (!AssetMode.IsReimagined || !SpellParticleMaterial()) return;
             var kind = mix ? (element == Element.Water ? VfxKind.Water : element == Element.Wind ? VfxKind.Wind : VfxKind.Fire)
@@ -230,7 +362,10 @@ namespace AzureDreamsReimagined
             int burstKey = (int)kind + (mix ? (sword ? 16 : 8) : 0);
             if (!ReplayCombatBurst(burstKey, position, 2.2f))
             {
-                var system = NewSpellParticles("Spell impact", null, position, 160);
+                float mobileScale = MobileProfile.Active ? 0.55f : 1f;
+                short firstBurst = (short)Mathf.Max(12, Mathf.RoundToInt((mix ? 60 : 45) * mobileScale));
+                short secondBurst = (short)Mathf.Max(8, Mathf.RoundToInt(20 * mobileScale));
+                var system = NewSpellParticles("Spell impact", null, position, firstBurst + secondBurst);
                 var main = system.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(.35f, .8f);
                 main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.2f);
@@ -269,11 +404,11 @@ namespace AzureDreamsReimagined
                 }
                 var emission = system.emission;
                 emission.enabled = true;
-                emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(mix ? 60 : 45)), new ParticleSystem.Burst(.08f, (short)20) });
+                SetDoubleBurst(emission, firstBurst, .08f, secondBurst);
                 Fade(system, a, b);
                 PlayCombatBurst(burstKey, system, 2.2f);
             }
-            ShakeCamera(mix ? .09f : .06f, .22f);
+            if (shake) ShakeCamera(mix ? .09f : .06f, .22f);
         }
 
         private IEnumerator SpellLightFlash(Vector3 position, Color color, float intensity)
@@ -307,7 +442,8 @@ namespace AzureDreamsReimagined
             }
             if (!go) yield break;
             go.SetActive(false);
-            _idleSpellLights.Push(light);
+            if (_idleSpellLights.Count < 8) _idleSpellLights.Push(light);
+            else Destroy(go);
         }
 
         private readonly Stack<Light> _idleSpellLights = new();
@@ -345,7 +481,7 @@ namespace AzureDreamsReimagined
             var position = view.transform.position + Vector3.up * .45f;
             if (!ReplayCombatBurst(burstKey, position, 1f, rotation))
             {
-                var system = NewSpellParticles("Hit sparks", null, position, 30);
+                var system = NewSpellParticles("Hit sparks", null, position, heavy ? 8 : 5);
                 system.transform.rotation = rotation;
                 var main = system.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(.12f, .28f);
@@ -361,7 +497,7 @@ namespace AzureDreamsReimagined
                 renderer.renderMode = ParticleSystemRenderMode.Stretch;
                 renderer.velocityScale = .08f;
                 var emission = system.emission;
-                emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)(heavy ? 7 : 4)) }); // a few sparks (was 12/22)
+                SetSingleBurst(emission, (short)(heavy ? 7 : 4)); // a few sparks (was 12/22)
                 Fade(system, new Color(1f, .97f, .85f), new Color(1f, .6f, .2f));
                 PlayCombatBurst(burstKey, system, 1f);
             }

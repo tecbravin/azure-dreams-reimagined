@@ -162,6 +162,8 @@ namespace AzureDreamsReimagined
             if (MiaStage() is MiaFollowing or MiaFollowingReady)
                 SpawnStoryResident("mia", "mia", "Mia", TownResidentPlacementCatalog.GetTownCells("mia")[0]);
             int cherrlStage = StoryStage("cherrl");
+            // A reused exterior can still have the shutter open from the toy scene.
+            SetCherrlCasement(false);
             if (cherrlStage == CherrlFirstMeeting && StoryBuilding("hospital"))
             {
                 foreach (var (door, interior) in _facadeInteriors)
@@ -589,7 +591,7 @@ namespace AzureDreamsReimagined
             {
                 if (_selfiEncounterMonster != null)
                 {
-                    int index = _creatures.FindIndex(creature => creature.Actor == _selfiEncounterMonster);
+                    int index = CreatureIndexOf(_selfiEncounterMonster);
                     if (index >= 0)
                     {
                         var creature = _creatures[index];

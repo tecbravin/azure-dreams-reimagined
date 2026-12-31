@@ -40,7 +40,11 @@ namespace AzureDreamsReimagined
         {
             if (_next && _image) _image.sprite = _next;
             _next = null;
-            if (_image) _image.rectTransform.localRotation = Quaternion.identity;
+            if (_image)
+            {
+                _image.rectTransform.localRotation = Quaternion.identity;
+                _image.rectTransform.localScale = Vector3.one;
+            }
             enabled = false;
         }
 
@@ -72,6 +76,8 @@ namespace AzureDreamsReimagined
                 angle = -90f * (1f - k) * (1f - k);
             }
             _image.rectTransform.localRotation = Quaternion.Euler(0f, angle, 0f);
+            float pop = 1f + 0.14f * Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);
+            _image.rectTransform.localScale = new Vector3(pop, pop, 1f);
         }
     }
 }

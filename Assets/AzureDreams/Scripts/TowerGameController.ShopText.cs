@@ -47,8 +47,8 @@ namespace AzureDreamsReimagined
             return _shopButtonSource;
         }
 
-        private bool ShopButton(Rect rect, string label) =>
-            CrispButton(rect, label, InventoryFittedStyle(new Rect(rect.x + 8f, rect.y, rect.width - 16f, rect.height), label, ShopButtonSource()));
+        private bool ShopButton(Rect rect, string label, bool selected = false) =>
+            DrawInventoryButton(rect, label, selected, ShopButtonSource());
 
         // Shop title: one line, bold, shrinks to the panel width instead of being cut.
         private void ShopTitle(Rect rect, string text) =>
@@ -58,7 +58,7 @@ namespace AzureDreamsReimagined
         // Animated left/right arrow for the page buttons (replaces the "Previous" / "Next" text).
         private bool ShopArrowButton(Rect rect, bool left)
         {
-            bool clicked = CrispButton(rect, string.Empty, GUI.skin.button);
+            bool clicked = DrawInventoryButton(rect, string.Empty);
             DrawArrowIcon(rect, left);
             return clicked;
         }
@@ -66,10 +66,12 @@ namespace AzureDreamsReimagined
         private static void DrawArrowIcon(Rect rect, bool left)
         {
             if (Event.current.type != EventType.Repaint) return;
+            bool enabled = GUI.enabled;
+            bool hovered = enabled && rect.Contains(Event.current.mousePosition);
             float h = Mathf.Min(rect.height - 8f, 16f);
-            float nudge = Mathf.Sin(Time.unscaledTime * 6f) * 3f * (left ? -1f : 1f);
+            float nudge = enabled ? Mathf.Sin(Time.unscaledTime * 6f) * 3f * (left ? -1f : 1f) : 0f;
             float cx = rect.center.x + nudge, cy = rect.center.y;
-            var color = new Color(1f, 0.92f, 0.55f);
+            var color = hovered ? new Color(1f, 0.97f, 0.74f, 1f) : new Color(1f, 0.92f, 0.55f, enabled ? 1f : 0.42f);
             void Fill(Rect r) => GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, 0f, 0f);
             // Shaft.
             Fill(new Rect(cx - 8f, cy - 1.5f, 16f, 3f));
@@ -85,7 +87,7 @@ namespace AzureDreamsReimagined
 
         private bool ShopBackButton(Rect rect)
         {
-            bool clicked = CrispButton(rect, string.Empty, GUI.skin.button);
+            bool clicked = DrawInventoryButton(rect, string.Empty);
             DrawDoorIcon(rect);
             return clicked;
         }
@@ -94,19 +96,22 @@ namespace AzureDreamsReimagined
         private void DrawDoorIcon(Rect rect)
         {
             if (Event.current.type != EventType.Repaint) return;
+            bool enabled = GUI.enabled;
+            bool hovered = enabled && rect.Contains(Event.current.mousePosition);
+            float alpha = enabled ? 1f : 0.42f;
             float height = Mathf.Min(rect.height - 6f, 22f), width = height * 0.72f;
             var frame = new Rect(rect.center.x - width * 0.5f, rect.center.y - height * 0.5f, width, height);
-            float t = Mathf.Repeat(Time.unscaledTime * 0.7f, 1f);
+            float t = enabled ? Mathf.Repeat(Time.unscaledTime * 0.7f, 1f) : 0f;
             // Closed -> opens -> holds open -> closes.
             float open = t < 0.35f ? t / 0.35f : t < 0.65f ? 1f : 1f - (t - 0.65f) / 0.35f;
             open = Mathf.SmoothStep(0f, 1f, open);
-            void Fill(Rect r, Color c) => GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, c, 0f, 0f);
-            Fill(frame, new Color(0.45f, 0.29f, 0.13f));
+            void Fill(Rect r, Color c) => GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(c.r, c.g, c.b, c.a * alpha), 0f, 0f);
+            Fill(frame, hovered ? new Color(0.72f, 0.54f, 0.24f) : new Color(0.45f, 0.29f, 0.13f));
             var inner = new Rect(frame.x + 2f, frame.y + 2f, frame.width - 4f, frame.height - 2f);
-            Fill(inner, Color.Lerp(new Color(0.2f, 0.14f, 0.08f), new Color(1f, 0.92f, 0.55f), open));
+            Fill(inner, Color.Lerp(new Color(0.2f, 0.14f, 0.08f), hovered ? new Color(1f, 0.96f, 0.68f) : new Color(1f, 0.92f, 0.55f), open));
             var leaf = new Rect(inner.x, inner.y, Mathf.Max(2f, inner.width * (1f - 0.8f * open)), inner.height);
-            Fill(leaf, new Color(0.78f, 0.52f, 0.25f));
-            Fill(new Rect(leaf.xMax - 3f, leaf.center.y, 2f, 2f), new Color(1f, 0.85f, 0.3f));
+            Fill(leaf, hovered ? new Color(0.88f, 0.62f, 0.30f) : new Color(0.78f, 0.52f, 0.25f));
+            Fill(new Rect(leaf.xMax - 3f, leaf.center.y, 2f, 2f), hovered ? new Color(1f, 0.95f, 0.55f) : new Color(1f, 0.85f, 0.3f));
         }
     }
 }

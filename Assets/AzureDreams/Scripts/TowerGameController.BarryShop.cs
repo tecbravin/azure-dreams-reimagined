@@ -107,6 +107,7 @@ namespace AzureDreamsReimagined
         // Barry's prices, eggs use half the shop purchase price, other items use the native resale table, and an item worth nothing sells for 1G.
         private int CurrentItemResalePrice(DungeonItemEntry item)
         {
+            if (item.Kind == ItemKind.Ball && item.Subtype == 15) return 800; // Mighty Wind Orb
             var egg = FindShopEgg(item);
             if (egg != null) return PurchasePrice(egg) / 2;
             int price = Inventory.IsGear(item) ? BarryResalePrice(item) : 0;
@@ -299,24 +300,30 @@ namespace AzureDreamsReimagined
             switch (picked)
             {
                 case -1: break;
-                case FlexPrevious: _barrySelection = first - BarryRowsPerPage; break;
-                case FlexNext: _barrySelection = first + BarryRowsPerPage; break;
+                case FlexPrevious: _barrySelection = first - BarryRowsPerPage; PlayRetailSound(RetailSfx.Cursor); break;
+                case FlexNext: _barrySelection = first + BarryRowsPerPage; PlayRetailSound(RetailSfx.Cursor); break;
                 case FlexBack: BackFromBarryShop(); break;
                 default: ChooseBarryOption(picked); break;
             }
         }
 
-        private void DrawBarryShop()
+        private void DrawBarryShop(float width, float height)
         {
             if (_barryPage == BarryShopPage.Closed || _upgradeAmount != null) return;
-            if (_barryPage == BarryShopPage.Temper) { DrawBarryTemper(); return; }
+            if (_barryPage == BarryShopPage.Temper) { DrawBarryTemper(width, height); return; }
 
-            FlexBegin(BarryShopTitle());
+            string title = BarryShopTitle();
+            if (!_barryConfirm && _barryPage != BarryShopPage.Farewell && BarryOptionCount > BarryRowsPerPage)
+            {
+                int pages = (BarryOptionCount + BarryRowsPerPage - 1) / BarryRowsPerPage;
+                title += $" ({_barrySelection / BarryRowsPerPage + 1}/{pages})";
+            }
+            FlexBegin(title);
             if (_barryPage == BarryShopPage.Farewell)
             {
                 FlexText(T("Then good-bye.", "Então, até logo."));
-                FlexButton(0, WithInteractHint("Continue", "Continuar"));
-                if (FlexShow(ShopWindowX, ShopWindowWidth) == 0) ChooseBarryOption(0);
+                FlexButton(0, WithInteractHint("Continue", "Continuar"), selected: true);
+                if (FlexShowCentered(width, height) == 0) ChooseBarryOption(0);
                 return;
             }
 
@@ -332,8 +339,8 @@ namespace AzureDreamsReimagined
                 if (_barryFeedback == null) FlexText(EquipmentChange(item));
                 FlexPair(0, _hospitalHerbShop ? WithInteractHint("Confirm", "Confirmar") :
                         buying ? T("I’ll buy.", "Vou comprar.") : T("I’ll sell.", "Vou vender."),
-                    FlexBack, _hospitalHerbShop ? T("Back", "Voltar") : T("My mistake.", "Foi engano meu."));
-                switch (FlexShow(ShopWindowX, ShopWindowWidth))
+                    FlexBack, _hospitalHerbShop ? T("Back", "Voltar") : T("My mistake.", "Foi engano meu."), selectedIndex: 0);
+                switch (FlexShowCentered(width, height))
                 {
                     case 0: TradeWithBarry(); break;
                     case FlexBack: BackFromBarryShop(); break;
@@ -364,7 +371,7 @@ namespace AzureDreamsReimagined
                     : $"{InventoryItemName(_barryOffers[i].Item)}   {_barryOffers[i].Price}G", i == _barrySelection,
                     cursed: services == null && !buying ? _barryOffers[i].Item : null);
             FlexFooter(first > 0, first + BarryRowsPerPage < BarryOptionCount);
-            PickBarryRow(FlexShow(ShopWindowX, ShopWindowWidth), first);
+            PickBarryRow(FlexShowCentered(width, height), first);
         }
     }
 }

@@ -38,6 +38,17 @@ namespace AzureDreamsReimagined
                         else if (!_statusShruggedOff) AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
                     }
                 })) return false;
+            if (AssetMode.IsReimagined)
+            {
+                // One soft beam regardless of how many enemies are in sight.
+                var source = CellPosition(from) + Vector3.up * .48f;
+                _spellCues.Add(new SpellCue
+                {
+                    From = source, To = source, Family = MegaFlashArt, Direct = true,
+                    Color = new Color(1f, .86f, .54f), Sound = 33
+                });
+                return true;
+            }
             foreach (var foe in foes)
                 _spellCues.Add(new SpellCue
                 {
@@ -79,6 +90,7 @@ namespace AzureDreamsReimagined
             _spellCues.Add(new SpellCue
             {
                 From = CellPosition(from) + Vector3.up * 0.9f, To = CellPosition(endCell) + Vector3.up * 0.5f, Family = 17,
+                EnchantmentArt = AssetMode.IsReimagined ? Enchantment.Tumna : Enchantment.None,
                 Color = new Color(0.45f, 1f, 0.35f), Impact = "FX_Magic", Travel = 0.3f
             });
             return true;

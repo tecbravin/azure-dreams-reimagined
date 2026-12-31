@@ -6,9 +6,6 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         [SerializeField] private Texture2D _elevatorSheet;
-        private const string ElevatorImagePath = "torre/elevator.png";
-        private Texture2D _streamedElevatorSheet;
-        private bool _elevatorSheetRequested;
         private Sprite[] _elevatorFrames;
         private Sprite _elevatorSide;
         private readonly System.Collections.Generic.List<FamiliarCrystal> _elevatorFamiliars = new(2);
@@ -81,62 +78,23 @@ namespace AzureDreamsReimagined
 
         private static readonly Vector2Int[] RedesignedElevatorColors =
         {
-            new(25, 250), new(265, 250), new(506, 250), new(747, 250), new(988, 250),
-            new(265, 488), new(506, 488), new(747, 488), new(988, 488), new(265, 726)
+            new(1, 2), new(241, 2), new(482, 2), new(723, 2), new(964, 2),
+            new(241, 240), new(482, 240), new(723, 240), new(964, 240), new(241, 478)
         };
         private static bool IsRedesignedElevatorSheet(Texture2D sheet) =>
-            sheet && sheet.width == 1254 && sheet.height == 1254;
+            sheet && sheet.width == 1208 && sheet.height == 720; // the used part of the 1254 px drawing
         private static bool IsElevatorSheet(Texture2D sheet) =>
             IsRedesignedElevatorSheet(sheet) || (sheet && sheet.width >= 329 && sheet.width <= 350 && sheet.height >= 197);
-        private bool HasRetailElevatorArt => IsElevatorSheet(_streamedElevatorSheet) || IsElevatorSheet(_elevatorSheet);
+        private bool HasRetailElevatorArt => IsElevatorSheet(_elevatorSheet);
 
         private bool EnsureElevatorSprites()
         {
-            RequestStreamedElevatorSheet();
             if (_elevatorFrames != null) return true;
             if (!HasRetailElevatorArt)
                 _elevatorSheet = AssetMode.Load<Texture2D>("Tower/elevatorSheet");
             if (!HasRetailElevatorArt) return false;
-            BuildElevatorSprites(_streamedElevatorSheet ? _streamedElevatorSheet : _elevatorSheet);
+            BuildElevatorSprites(_elevatorSheet);
             return true;
-        }
-
-        private Coroutine RequestStreamedElevatorSheet(bool background = false)
-        {
-            if (_elevatorSheetRequested || !Application.isPlaying || !isActiveAndEnabled) return null;
-            _elevatorSheetRequested = true;
-            return StartCoroutine(LoadStreamedElevatorSheet(background));
-        }
-
-        private System.Collections.IEnumerator LoadStreamedElevatorSheet(bool background)
-        {
-            using var request = UnityWebRequestTexture.GetTexture(
-                StreamedMediaUrl(ElevatorImagePath, fromStreamingAssetsRoot: true), nonReadable: true);
-            request.timeout = 15;
-            var operation = request.SendWebRequest();
-            if (background) operation.priority = -1;
-            yield return operation;
-            var sheet = request.result == UnityWebRequest.Result.Success ? DownloadHandlerTexture.GetContent(request) : null;
-            if (!IsRedesignedElevatorSheet(sheet))
-            {
-                if (sheet) Destroy(sheet);
-                if (background) _elevatorSheetRequested = false;
-                yield break;
-            }
-
-            _streamedElevatorSheet = sheet;
-            sheet.filterMode = FilterMode.Bilinear;
-            sheet.wrapMode = TextureWrapMode.Clamp;
-            if (_area != Area.Tower) yield break;
-            BuildElevatorSprites(sheet);
-            RefreshElevatorSides(_elevatorPlatform);
-            RefreshElevatorSides(_secondTowerElevator);
-            AnimateTowerElevator();
-            AnimateSecondTowerElevator();
-            // Nothing draws the 8 MB fallback any more.
-            if (!_elevatorSheet) yield break;
-            WebDeferredResources.Unload(_elevatorSheet);
-            _elevatorSheet = null;
         }
 
         private void BuildElevatorSprites(Texture2D sheet)
@@ -152,7 +110,7 @@ namespace AzureDreamsReimagined
                 _elevatorFrames[i] = Sprite.Create(sheet, new Rect(cell.x, sheet.height - cell.y - size, size, size),
                     Vector2.one * 0.5f, size, 0, SpriteMeshType.FullRect);
             }
-            var side = redesigned ? new Rect(25, sheet.height - 962, 240, 474) : new Rect(1, sheet.height - 197, 64, 130);
+            var side = redesigned ? new Rect(1, sheet.height - 714, 240, 474) : new Rect(1, sheet.height - 197, 64, 130);
             _elevatorSide = Sprite.Create(sheet, side, new Vector2(0.5f, 1f), size, 0, SpriteMeshType.FullRect);
         }
 
@@ -226,7 +184,8 @@ namespace AzureDreamsReimagined
             float previousProgress = Mathf.Clamp01(ElevatorTravelTime / ElevatorAscentDuration);
             _elevatorElapsed += deltaTime;
             float progress = Mathf.Clamp01(ElevatorTravelTime / ElevatorAscentDuration);
-            var rise = Vector3.up * (3.4f * progress * progress);
+            float riseCurve = AssetMode.IsReimagined ? progress * progress * (1.2f - 0.2f * progress) : progress * progress;
+            var rise = Vector3.up * (3.4f * riseCurve);
             if (_quakeAscending)
             {
                 var drop = Vector3.down * (2.5f * (progress * progress - previousProgress * previousProgress));

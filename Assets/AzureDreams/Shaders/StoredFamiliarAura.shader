@@ -59,16 +59,17 @@ Shader "AzureDreams/StoredFamiliarAura"
                 float band=.5+.5*sin(phase*18.84956);
                 float alpha=_Opacity*(.6+.4*band);
                 // Clear cylinder walls and restrained base rim; the monster remains visible through it.
-                float top=1-smoothstep(_HD>.5 ? .76:.96,1,uv.y);
-                float base=exp(-uv.y*95);
+                float top=1-smoothstep(.76,1,uv.y);
+                float base=uv.y>.12 ? 0 : exp(-uv.y*95);
                 alpha=(alpha+base*.15)*top;
-                if (_HD>.5)
-                {
-                    float filaments=pow(saturate(sin(uv.x*125.6637+sin(phase*8)*.3)),18);
-                    float ribbons=pow(saturate(sin(phase*31.4159+uv.x*12.5664)),9);
-                    color+=float3(.12,.2,.25)*(filaments+ribbons)*.4;
-                    alpha+=filaments*.035*top+ribbons*.045*top;
-                }
+                float f=saturate(sin(uv.x*125.6637+sin(phase*8)*.3));
+                float f2=f*f; float f4=f2*f2; float f8=f4*f4; float f9=f8*f;
+                float filaments=f9*f9;
+                float r=saturate(sin(phase*31.4159+uv.x*12.5664));
+                float r2=r*r; float r4=r2*r2;
+                float ribbons=r4*r4*r;
+                color+=float3(.12,.2,.25)*(filaments+ribbons)*.4;
+                alpha+=filaments*.035*top+ribbons*.045*top;
                 return half4(saturate(color*1.3),saturate(alpha*2.7));
             }
             ENDHLSL

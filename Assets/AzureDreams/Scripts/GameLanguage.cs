@@ -114,13 +114,18 @@ namespace AzureDreamsReimagined
             return AssetMode.Load<Font>((IsJapanese ? "Localization/Fonts/ja/AzureJapanese-" : "Localization/Fonts/zh/AzureChinese-") + weight);
         }
 
+        private static readonly Dictionary<Font, string> FaceCache = new();
+
         /// <summary>Which of those faces a font is, whatever its language; null for any other font.</summary>
         internal static string FaceOf(Font font)
         {
-            string name = font ? font.name : string.Empty;
+            if (!font) return null;
+            if (FaceCache.TryGetValue(font, out string cached)) return cached;
+            string name = font.name;
+            string result = null;
             foreach (string family in FaceFamilies)
-                if (name.StartsWith(family, StringComparison.Ordinal)) return name.Substring(family.Length);
-            return null;
+                if (name.StartsWith(family, StringComparison.Ordinal)) { result = name.Substring(family.Length); break; }
+            return FaceCache[font] = result;
         }
 
         private static readonly string[] FaceFamilies = { "OpenDyslexic-", "AzureJapanese-", "AzureChinese-" };

@@ -7,6 +7,8 @@ namespace AzureDreamsReimagined
     /// The captured town is one mesh with over a hundred surfaces, so Unity drew all of them from anywhere in the city.
     /// The renderer stays in place, silenced, as the owner of the mesh, materials and property blocks that the rest of
     /// the town code edits; only the surfaces inside the camera's view are submitted.
+    /// They are drawn from the highest to the lowest: the camera looks down, so roofs hide walls and walls hide the
+    /// ground, and a pixel is seldom shaded twice (it was 1.6 times near the houses).
     /// </summary>
     [DefaultExecutionOrder(20000)] // after the camera (and its mirrored projection) is final for the frame
     internal sealed class TownSurfaceCulling : MonoBehaviour
@@ -21,6 +23,8 @@ namespace AzureDreamsReimagined
             internal Mesh Mesh;
             internal Bounds[] World;
             internal Bounds Whole;
+            internal float[] Order; // 0 (highest surface, first) .. 1
+            internal float[] SortDistance; // precomputed Pow(80, Order)
         }
 
         private readonly List<Surfaces> _surfaces = new();
@@ -69,8 +73,11 @@ namespace AzureDreamsReimagined
             var vertices = TownMeshScratch.Vertices(mesh);
             surface.Whole = surface.Renderer.bounds;
             surface.World = new Bounds[mesh.subMeshCount];
+            var heights = new float[mesh.subMeshCount];
+            var ranked = new int[mesh.subMeshCount];
             for (int sub = 0; sub < surface.World.Length; sub++)
             {
+                ranked[sub] = sub;
                 var triangles = TownMeshScratch.Triangles(mesh, sub);
                 if (triangles.Count == 0) continue; // size zero: nothing to draw
                 Vector3 min = vertices[triangles[0]], max = min;
@@ -85,21 +92,40 @@ namespace AzureDreamsReimagined
                 bounds.Encapsulate(matrix.MultiplyPoint3x4(max));
                 bounds.Expand(Padding * 2f);
                 surface.World[sub] = bounds;
+                double height = 0, area = 0;
+                for (int i = 0; i + 2 < triangles.Count; i += 3)
+                {
+                    Vector3 a = vertices[triangles[i]], b = vertices[triangles[i + 1]], c = vertices[triangles[i + 2]];
+                    double size = Vector3.Cross(b - a, c - a).magnitude;
+                    area += size;
+                    height += size * (a.y + b.y + c.y);
+                }
+                heights[sub] = area > 0 ? (float)(height / area) : 0f;
+            }
+            System.Array.Sort(ranked, (a, b) => heights[a] != heights[b] ? heights[b].CompareTo(heights[a]) : a.CompareTo(b));
+            surface.Order = new float[ranked.Length];
+            surface.SortDistance = new float[ranked.Length];
+            for (int i = 0; i < ranked.Length; i++)
+            {
+                float order = (float)i / ranked.Length;
+                surface.Order[ranked[i]] = order;
+                surface.SortDistance[ranked[i]] = Mathf.Pow(80f, order);
             }
         }
 
         private void LateUpdate()
         {
-            var camera = _camera ? _camera : _camera = Camera.main;
+            var camera = _camera ? _camera : _camera = Rendering.ActorVisualBudget.Camera;
             if (camera) Submit(camera);
         }
 
         /// <param name="onlyFor">Previews: keep the submission to this camera. In the game every camera may show it.</param>
         internal void Submit(Camera camera, Camera onlyFor = null)
         {
-            GeometryUtility.CalculateFrustumPlanes(camera.projectionMatrix * camera.worldToCameraMatrix, _planes);
+            var planes = Rendering.ActorVisualBudget.GetFrustumPlanes(camera, _planes);
             _block ??= new MaterialPropertyBlock();
             int drawn = 0;
+            Vector3 eye = camera.transform.position, forward = camera.transform.forward;
             foreach (var surface in _surfaces)
             {
                 var renderer = surface.Renderer;
@@ -112,12 +138,17 @@ namespace AzureDreamsReimagined
                 for (int sub = 0; sub < count; sub++)
                 {
                     if (!_materials[sub] || surface.World[sub].size == Vector3.zero ||
-                        !GeometryUtility.TestPlanesAABB(_planes, surface.World[sub])) continue;
+                        !GeometryUtility.TestPlanesAABB(planes, surface.World[sub])) continue;
+                    // Unity sorts opaque objects by the distance to the centre of their bounds, in steps that grow with it:
+                    // a made-up distance per surface gives the order. Water keeps the town's real one.
+                    var sorting = surface.Whole;
+                    if (_materials[sub].renderQueue <= (int)UnityEngine.Rendering.RenderQueue.GeometryLast)
+                        sorting = new Bounds(eye + forward * surface.SortDistance[sub], surface.Whole.size * 2f);
                     var parameters = new RenderParams(_materials[sub])
                     {
                         camera = onlyFor, layer = renderer.gameObject.layer, renderingLayerMask = renderer.renderingLayerMask,
                         shadowCastingMode = renderer.shadowCastingMode, receiveShadows = renderer.receiveShadows,
-                        worldBounds = surface.Whole // same sorting distance as the single renderer
+                        worldBounds = sorting
                     };
                     if (blocks)
                     {

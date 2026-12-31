@@ -46,6 +46,7 @@ namespace AzureDreamsReimagined
         private float _warmingHoldStarted = -1f;
         private const float WarmingHoldDelay = 0.25f;
         private GameObject _warmingEggView;
+        private Vector3 _warmingEggBaseScale = Vector3.one;
         private bool IsWarmingEgg => _warmingEggIndex >= 0 || _warmingGroundEgg.HasValue;
 
         private void BeginEggWarming(int index, Vector2Int? ground = null)
@@ -69,6 +70,7 @@ namespace AzureDreamsReimagined
                 {
                     var egg = _runInventory.DungeonItems[index];
                     BindGroundItemIcon(_warmingEggView, ItemIconName(egg.Kind, egg.Subtype, GroundIconSlot(egg.Kind, egg.Subtype)));
+                    _warmingEggBaseScale = _warmingEggView.transform.localScale;
                 }
             }
             _kohSprite?.PresentWarming(true);
@@ -90,6 +92,16 @@ namespace AzureDreamsReimagined
         {
             if (!IsWarmingEgg) return false;
             if (_area != Area.Tower) { StopEggWarming(); return false; }
+            if (_warmingEggView && AssetMode.IsReimagined)
+            {
+                float t = Time.unscaledTime;
+                float pulse = 1f + 0.045f * Mathf.Sin(t * 6.5f);
+                float wobble = 0.03f * Mathf.Sin(t * 9.5f);
+                _warmingEggView.transform.localScale = new Vector3(
+                    _warmingEggBaseScale.x * (pulse - wobble),
+                    _warmingEggBaseScale.y * (pulse + wobble),
+                    _warmingEggBaseScale.z);
+            }
             if (_cancel?.WasPressedThisFrame() == true) { StopEggWarming(); return true; }
             if (_interact == null) return true;
             bool pressed = _interact.WasPressedThisFrame();

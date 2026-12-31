@@ -58,7 +58,7 @@ namespace AzureDreamsReimagined
             public AzureDreamsReimagined.Rendering.PsxSpriteRenderer Animation;
             public ActorLocomotionView Locomotion;
         }
-        private readonly List<CreatureState> _creatures = new List<CreatureState>();
+        private readonly CreatureRoster _creatures = new();
         private Vector2Int _playerCell;
         private Vector2Int _stairCell;
         private Vector2Int _gateCell;
@@ -96,8 +96,25 @@ namespace AzureDreamsReimagined
                 }
                 if (IsDialogueWindowActive) return;
                 _messageRevision++;
-                _messageStack.Add(value);
-                RecordFloorMessage(value);
+                // "Used X." followed by "Used X. / HP up!" is one message growing, not two: do not repeat the first part.
+                int last = _messageStack.Count - 1;
+                string shown = last >= 0 && Time.unscaledTime - _messageStackActivity < 1f ? _messageStack[last] : null;
+                bool more = shown != null && value.Length > shown.Length;
+                if (more && value.StartsWith(shown + "\n", System.StringComparison.Ordinal))
+                {
+                    _messageStack[last] = value;
+                    RecordFloorMessage(value.Substring(shown.Length + 1));
+                }
+                else if (more && value.EndsWith("\n" + shown, System.StringComparison.Ordinal))
+                {
+                    _messageStack[last] = value;
+                    RecordFloorMessage(value.Substring(0, value.Length - shown.Length - 1));
+                }
+                else
+                {
+                    _messageStack.Add(value);
+                    RecordFloorMessage(value);
+                }
                 _messageStackActivity = Time.unscaledTime;
                 _messageScroll = _messageStack.Count - 1;
             }
@@ -367,15 +384,25 @@ namespace AzureDreamsReimagined
 
         private void OnDisable()
         {
+            Rendering.PsxLowResRender.SceneHidden = false;
             if (_plazaCat) _plazaCat.EndPet();
             EndCriticalStopIfDue(double.PositiveInfinity);
             foreach (var ghost in _dodgeAfterImages) ReleaseDodgeAfterImage(ghost);
+            if (_rainMesh) DestroyGenerated(_rainMesh);
+            if (_rainMaterial) DestroyGenerated(_rainMaterial);
+            _impactPrefabs.Clear();
             TickCombatBursts(float.PositiveInfinity);
             TickImpactDetailsAt(float.PositiveInfinity);
             CancelInteriorTransition();
             ReleaseAmbientSound();
             ReleaseDustMotesResources();
+            ReleaseTowerAmbienceResources();
+            ReleaseTownWind();
+            TickTrails(false);
             ReleaseWallVisibilityMaterials();
+            if (_arcadeInkMaterial) { Destroy(_arcadeInkMaterial); _arcadeInkMaterial = null; }
+            if (_bellTint) { Destroy(_bellTint); _bellTint = null; }
+            if (_enchantmentMaterial) { Destroy(_enchantmentMaterial); _enchantmentMaterial = null; }
             ClearSpecialEffectPresentations(cancel: true);
             _pendingSpeciesEffects.Clear();
             ReleaseLoadingCoverage();
@@ -703,6 +730,7 @@ namespace AzureDreamsReimagined
             bool wasBusy = _turnBusy;
             bool wasQuickStep = _quickTowerStep;
             bool wasRunningStep = _towerRunningStep;
+            bool wasNearStep = _nearWalkStep;
             TickTurnPresentation(TowerAnimationDelta * (passTurns && _mapView != MapView.Full && !ThrowInFlight && !_spellPresentationStarted && _spellCues.Count == 0 ? 4f : 1f));
             UpdateMinimap();
             if (LevelUpCelebrationBlocksTurn) return;
@@ -714,14 +742,13 @@ namespace AzureDreamsReimagined
             }
             if (wasBusy)
             {
+                if (!_turnBusy && _area == Area.Tower) NoticeWalkDanger(ReadMovementDirection());
                 if (!_turnBusy && ConsumeTowerActionBuffer()) return;
                 // Chain held movement; only one fresh, short-lived attack/lift intention can precede it.
-                if ((wasQuickStep || wasRunningStep) && !_inventoryQueued && !_turnBusy && !MonsterDenPlaying && !passTurns && _area == Area.Tower && !_pickupView &&
+                if ((wasQuickStep || wasRunningStep || wasNearStep) && !_inventoryQueued && !_turnBusy && !MonsterDenPlaying && !passTurns && _area == Area.Tower && !_pickupView &&
                     !KohSkipsAction && !_groundItemPrompt.HasValue && _checkpointMenu == CheckpointMenu.Closed &&
                     !_inventoryOpen && _inventoryMenu == InventoryMenu.Closed && _faceAction?.IsPressed() != true && _interact?.IsPressed() != true &&
-                    _interact?.WasReleasedThisFrame() != true &&
-                    ((runHeld && TowerClearForRunning(_playerCell, _playerCell)) ||
-                     !AnyCreatureWithin(_playerCell, CombatMovementRadius)))
+                    _interact?.WasReleasedThisFrame() != true)
                 {
                     float carry = _turnCarry;
                     MoveInTower(ReadMovementDirection());
@@ -863,6 +890,7 @@ namespace AzureDreamsReimagined
         {
             if (direction.sqrMagnitude < 0.5f)
             {
+                _heldWalkPauseUntil = 0f; // released: the next press walks at once
                 ResetTowerPushHold();
                 _towerBlockedBumpStep = Vector2Int.zero;
                 return;
@@ -874,6 +902,7 @@ namespace AzureDreamsReimagined
                 FaceTowerDirection(direction);
                 return;
             }
+            if (HeldWalkPaused(direction)) return;
             Vector2 normalized = direction.normalized;
             Vector2Int step = new(Mathf.RoundToInt(normalized.x), Mathf.RoundToInt(normalized.y));
             bool alreadyFacing = _towerFacing == step;
@@ -1188,7 +1217,7 @@ namespace AzureDreamsReimagined
                     for (int y = 1; y < MapSize - 1; y++)
                     {
                         var cell = new Vector2Int(x, y);
-                        if (_walls.Contains(cell) || cell == _playerCell || cell == _stairCell || (_familiar && cell == _familiarCell) || _thrownEggs.Exists(ally => ally.View && ally.Cell == cell)) continue;
+                        if (_walls.Contains(cell) || cell == _playerCell || cell == _stairCell || (_familiar && cell == _familiarCell) || ThrownEggOn(cell)) continue;
                         bool occupied = false;
                         foreach (var other in _creatures) if (cell == other.Cell) { occupied = true; break; }
                         if (!occupied) candidates.Add(cell);
@@ -1539,7 +1568,8 @@ namespace AzureDreamsReimagined
         /// <summary>Spawns a one-shot FX prefab at a world position (no-op if prefab missing).</summary>
         private void SpawnFx(GameObject prefab, Vector3 position, float? animationSpeed = null)
         {
-            if (!prefab) return;
+            if (_planningEarly) { DeferFx(prefab, position, animationSpeed); return; }
+            if (!prefab || !ParticlesEnabled) return;
             // Pooled (TowerGameController.FramePacing.cs): no Instantiate/Destroy per hit.
             SpawnPooledFx(prefab, position, animationSpeed);
         }
@@ -1555,12 +1585,6 @@ namespace AzureDreamsReimagined
             ResetTempleSlide();
             ClearStatusViewCache();
             ReleaseGroundItemIcons();
-            ReleaseFractalBackdrop();
-            // Destroy() below only takes effect at the end of the frame, and the next floor's backdrop is
-            // built in this same frame: a stale reference made it reuse (and activate) the doomed
-            // full-screen fractal, so every floor after the first in a run showed no fractal.
-            _fractalScreen = null;
-            _retailBackdropRenderer = null;
             ResetCherrlWalk();
             ResetHomeSlide();
             _familiarEvolutionVersion++;
@@ -1596,6 +1620,7 @@ namespace AzureDreamsReimagined
             ResetMinimap();
             ReleaseTowerTiles(_area == Area.Tower ? TowerTileLabel(_floor) : null);
             if (_area != Area.Tower) ReleaseRetailSurfaceTextures(null);
+            else ReleaseKeptTownMeshes();
             ResetCarry();
             ResetPush();
             _checkpointMenu = CheckpointMenu.Closed;
@@ -1643,7 +1668,15 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < _generated.Count; i++)
                 if (_generated[i]) DestroyGenerated(_generated[i]);
             _generated.Clear();
+            _lightPoolRescan = 0;
+            _waterRescan = 0;
             _combatBursts.Clear();
+            _activeCriticalBursts = 0;
+            _idleBursts.Clear();
+            _idleTrails.Clear();
+            _orbTrails.Clear();
+            _idleOrbs.Clear();
+            _trailPool.Clear();
             _spellParticleRoot = null;
             _dodgeAfterImages.Clear();
             ClearRainFire();
@@ -1736,7 +1769,7 @@ namespace AzureDreamsReimagined
             GUI.skin = _windowSkin;
             try
             {
-                DrawDamageNumbers();
+                if (Event.current.type == EventType.Repaint) DrawDamageNumbers();
                 _hoverEffect = null;
                 DrawGameGui(previousMatrix);
                 if (_hoverEffect != null)
@@ -1748,7 +1781,7 @@ namespace AzureDreamsReimagined
                     DrawEffectDialogue(new Rect((Screen.width / scale - width) * .5f, y, width, 76f));
                     GUI.matrix = previousMatrix;
                 }
-                DrawDoorFade(previousMatrix);
+                if (Event.current.type == EventType.Repaint) DrawDoorFade(previousMatrix);
             }
             finally
             {
@@ -1760,7 +1793,7 @@ namespace AzureDreamsReimagined
         private void DrawGameGui(Matrix4x4 previousMatrix)
         {
             // Screen fade-to-black when transitioning to a new interior
-            if (_fadeToBlack > 0f)
+            if (_fadeToBlack > 0f && Event.current.type == EventType.Repaint)
             {
                 GUI.color = new Color(0f, 0f, 0f, _fadeToBlack);
                 // This overload uses its explicit tint instead of GUI.color.  Keep the
@@ -1945,10 +1978,10 @@ namespace AzureDreamsReimagined
             DrawKohHomePanel(width, height);
             DrawWeedyBook(width, height);
             DrawMonsterShop();
-            DrawBarryShop();
+            DrawBarryShop(width, height);
             DrawUpgradeAmount(width, height);
-            DrawGeneralStore();
-            DrawOctopusDumplingStall();
+            DrawGeneralStore(width, height);
+            DrawOctopusDumplingStall(width, height);
             DrawCarpenter();
             DrawTutorial(width, height);
             DrawCheckpointMenu(width, height);
@@ -2044,7 +2077,8 @@ namespace AzureDreamsReimagined
                 // GUI choices execute immediately and can close/replace the dialogue
                 // (the pool changing room clears _dialogueLine). Finish reading this
                 // page's state before invoking any of those callbacks.
-                bool hasNext = _homeBathAwaitingButton || (_activeTownNpc && _activeTownNpc.HasDialogueContinuation) ||
+                bool hasNext = _homeBathAwaitingButton || _townObjectDialogueOpen ||
+                    (_activeTownNpc != null) ||
                     (IsShowingVisitorDialogue && _visitorLine + 1 < CurrentVisitorScript.Length);
                 bool showContinuation = WindowDesignSystem.ShowContinuation(hasNext, count == fullLine.Length, storyChoices || visitorChoices);
                 if (storyChoices) DrawStoryChoices(choices);
@@ -2235,7 +2269,7 @@ namespace AzureDreamsReimagined
         {
             var style = InventoryFitStyle(_dialogueTextStyle, 20, true);
             float rowHeight = second == null ? DialogueChoiceRowHeight : area.height * .5f;
-            var row = new Rect(area.x, area.y, area.width, rowHeight - 2f);
+            var row = new Rect(area.x, area.y, area.width, rowHeight - 4f);
             if (DrawInventoryButton(row, first, selected == 0, style, fitText: false)) return 0;
             row.y += rowHeight;
             return second != null && DrawInventoryButton(row, second, selected == 1, style, fitText: false) ? 1 : -1;
@@ -2270,25 +2304,33 @@ namespace AzureDreamsReimagined
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp
             };
-            var page = new Color32(232, 221, 186, 255);  // parchment face of the lifted corner
-            var edge = new Color32(255, 250, 230, 255);  // bright rim where the raised paper catches light
-            var shade = new Color32(150, 120, 74, 255);  // shadow pinched into the fold's tip
+            var page = new Color32(236, 224, 188, 255);  // parchment face of the lifted corner
+            var edge = new Color32(255, 250, 232, 255);  // bright rim where the raised paper catches light
+            var fold = new Color32(182, 148, 92, 255);   // curled inner crease
+            var shade = new Color32(128, 98, 56, 255);   // shadow pinched into the bottom-right corner
+            var drop = new Color32(10, 12, 28, 120);     // soft shadow cast on the dialogue window
             var clear = new Color32(0, 0, 0, 0);
             var pixels = new Color32[size * size];
-            const int leg = size - 2;
+            const int leg = size - 4;
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
+                    // Texture2D y=0 is the bottom row: measure distance from the bottom-right corner.
                     int dx = (size - 1) - x;
-                    int dy = (size - 1) - y;
-                    int d = dx + dy; // taxicab distance from the bottom-right corner
+                    int dy = y;
+                    int d = dx + dy;
                     Color32 color = clear;
                     if (d <= leg)
                     {
-                        if (d <= 5) color = shade;
-                        else if (d >= leg - 3) color = edge;
+                        if (d <= 4) color = shade;
+                        else if (d <= 7) color = fold;
+                        else if (d >= leg - 2) color = edge;
                         else color = page;
+                    }
+                    else if (d <= leg + 3)
+                    {
+                        color = drop;
                     }
                     pixels[y * size + x] = color;
                 }
@@ -2390,6 +2432,17 @@ namespace AzureDreamsReimagined
             return cache.Lines;
         }
 
+        private static readonly GUIContent ScratchWrapContent = new();
+        private static readonly Dictionary<int, WaitForSeconds> WaitSecondsCache = new();
+
+        internal static WaitForSeconds WaitSeconds(float seconds)
+        {
+            int key = Mathf.Max(0, Mathf.RoundToInt(seconds * 1000f));
+            if (!WaitSecondsCache.TryGetValue(key, out var wait))
+                WaitSecondsCache[key] = wait = new WaitForSeconds(key * 0.001f);
+            return wait;
+        }
+
         private List<string> BuildTowerLogLines(List<string> messages, float maxWidth, GUIStyle style, List<string> lines = null, int firstMessage = 0)
         {
             lines ??= new List<string>();
@@ -2402,11 +2455,12 @@ namespace AzureDreamsReimagined
                 foreach (string paragraph in paragraphs)
                 {
                     string current = string.Empty;
-                    string[] words = paragraph.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                    string[] words = paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                     foreach (string word in words)
                     {
                         string candidate = current.Length == 0 ? word : current + " " + word;
-                        bool fits = style.CalcSize(new GUIContent(candidate)).x <= maxWidth;
+                        ScratchWrapContent.text = candidate;
+                        bool fits = style.CalcSize(ScratchWrapContent).x <= maxWidth;
                         if (fits)
                         {
                             current = candidate;
@@ -2422,13 +2476,23 @@ namespace AzureDreamsReimagined
                         string remainder = word;
                         while (remainder.Length > 0)
                         {
-                            int take = remainder.Length;
-                            while (take > 1)
+                            ScratchWrapContent.text = remainder;
+                            int take;
+                            if (style.CalcSize(ScratchWrapContent).x <= maxWidth)
                             {
-                                string chunk = remainder.Substring(0, take);
-                                bool chunkFits = style.CalcSize(new GUIContent(chunk)).x <= maxWidth;
-                                if (chunkFits) break;
-                                take--;
+                                take = remainder.Length;
+                            }
+                            else
+                            {
+                                int lo = 1, hi = remainder.Length - 1;
+                                while (lo < hi)
+                                {
+                                    int mid = (lo + hi + 1) >> 1;
+                                    ScratchWrapContent.text = remainder.Substring(0, mid);
+                                    if (style.CalcSize(ScratchWrapContent).x <= maxWidth) lo = mid;
+                                    else hi = mid - 1;
+                                }
+                                take = lo;
                             }
 
                             take = GameLanguage.LineBreak(remainder, take);
@@ -2465,7 +2529,7 @@ namespace AzureDreamsReimagined
             float elapsed = 0f;
             while (elapsed < _fadeDuration)
             {
-                _fadeToBlack = Mathf.Lerp(1f, 0f, elapsed / _fadeDuration);
+                _fadeToBlack = Mathf.Lerp(1f, 0f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / _fadeDuration)));
                 elapsed += Time.unscaledDeltaTime;
                 yield return null;
             }

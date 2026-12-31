@@ -141,6 +141,9 @@ namespace AzureDreamsReimagined
             _frogViews.Add(view, (frog, hidden, sprite));
         }
 
+        private float _nextRecurringStatusPulse;
+        private int _recurringStatusPhase;
+
         private void PresentMonsterExhaustion()
         {
             if (_area != Area.Tower) return;
@@ -153,12 +156,130 @@ namespace AzureDreamsReimagined
             }
             else if (_player && !_kohSprite)
                 PresentFallbackMonsterStatus(_player, false, false, KohIsParalyzed);
-            foreach (var creature in _creatures) PresentMonsterExhaustion(creature.View, creature.Actor);
-            if (_familiar) PresentMonsterExhaustion(_familiar, _familiarActor);
+            bool pulseDue = AssetMode.IsReimagined && Time.time >= _nextRecurringStatusPulse;
+            if (pulseDue)
+            {
+                _nextRecurringStatusPulse = Time.time + 2.4f;
+                _recurringStatusPhase++;
+            }
+            PresentActiveStatusAura(_player, _playerActor);
+            if (pulseDue && !KohIsBlind) PulseRecurringActorStatus(_playerActor, _player);
+            foreach (var creature in _creatures)
+            {
+                PresentMonsterExhaustion(creature.View, creature.Actor);
+                PresentActiveStatusAura(creature.View, creature.Actor);
+                if (pulseDue) PulseRecurringActorStatus(creature.Actor, creature.View);
+            }
+            if (_familiar)
+            {
+                PresentMonsterExhaustion(_familiar, _familiarActor);
+                PresentActiveStatusAura(_familiar, _familiarActor);
+                if (pulseDue) PulseRecurringActorStatus(_familiarActor, _familiar);
+            }
             if (_carriedFamiliar) PresentMonsterExhaustion(_carriedView, _familiarActor, carried: true);
             else if (_carriedMonster.Actor != null) PresentMonsterExhaustion(_carriedView, _carriedMonster.Actor, carried: true);
-            foreach (var ally in _thrownEggs) PresentMonsterExhaustion(ally.View, ally.Actor, salamander: ally.SalamanderView);
+            foreach (var ally in _thrownEggs)
+            {
+                PresentMonsterExhaustion(ally.View, ally.Actor, salamander: ally.SalamanderView);
+                PresentActiveStatusAura(ally.View, ally.Actor);
+                if (pulseDue) PulseRecurringActorStatus(ally.Actor, ally.View);
+            }
             PresentRestingGolem();
+        }
+
+        private static readonly sbyte[] RecurringStatusOrder =
+        {
+            StatusId.SLEEP, StatusId.PARALYSIS, StatusId.CONFUSION, StatusId.BRAINWASH,
+            StatusId.POISON, StatusId.MAGIC_BIND, StatusId.BLIND, StatusId.CURSE,
+            StatusId.MP_DRAIN, StatusId.ANOREXIA
+        };
+
+        private void PulseRecurringActorStatus(ActorRecord actor, GameObject view)
+        {
+            if (actor == null || actor.Hp == 0 || !view || !view.activeInHierarchy || IsSubmerged(actor)) return;
+            int count = 0;
+            sbyte chosen = 0;
+            int chosenTurns = 1;
+            for (int i = 0; i < RecurringStatusOrder.Length; i++)
+            {
+                sbyte id = RecurringStatusOrder[i];
+                if (!Combat.HasStatus(actor, id)) continue;
+                if (count == 0) chosen = id;
+                count++;
+            }
+            bool slowed = MovementSpeedTurns(actor) < 0;
+            if (slowed)
+            {
+                if (count == 0) { chosen = StatusId.SPEED; chosenTurns = -1; }
+                count++;
+            }
+            if (count == 0) return;
+            if (count > 1)
+            {
+                int pick = _recurringStatusPhase % count;
+                for (int i = 0; i < RecurringStatusOrder.Length; i++)
+                {
+                    sbyte id = RecurringStatusOrder[i];
+                    if (!Combat.HasStatus(actor, id)) continue;
+                    if (pick-- == 0) { chosen = id; chosenTurns = 1; break; }
+                }
+                if (pick == 0 && slowed) { chosen = StatusId.SPEED; chosenTurns = -1; }
+            }
+            StatusDetail(actor, chosen, chosenTurns);
+        }
+
+        private void PresentActiveStatusAura(GameObject view, ActorRecord actor)
+        {
+            if (!AssetMode.IsReimagined || !view || !view.activeInHierarchy || actor == null || actor.Hp == 0 || IsSubmerged(actor))
+                return;
+            float t = Time.unscaledTime;
+            if (IsBerserk(actor) || Combat.HasStatus(actor, StatusId.ANGER))
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(t * 5.5f);
+                Rendering.ActorSpriteDepth.SoftGlow(view, new Color(1f, 0.28f, 0.08f), 0.14f + 0.10f * pulse);
+                return;
+            }
+            if (Combat.HasStatus(actor, StatusId.DAMAGE_GUARD) || _coveringActors.ContainsKey(actor))
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(t * 3.4f);
+                Rendering.ActorSpriteDepth.SoftGlow(view, new Color(0.42f, 0.90f, 1f), 0.12f + 0.08f * pulse);
+                return;
+            }
+            if (SpellMirrorTurns(actor) > 0)
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(t * 3.8f);
+                Rendering.ActorSpriteDepth.SoftGlow(view, new Color(0.86f, 0.94f, 1f), 0.12f + 0.08f * pulse);
+                return;
+            }
+            if (Combat.HasStatus(actor, StatusId.FIRE_PROTECT))
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(t * 3.0f);
+                Rendering.ActorSpriteDepth.SoftGlow(view, new Color(1f, 0.45f, 0.12f), 0.11f + 0.07f * pulse);
+                return;
+            }
+            if (Combat.HasStatus(actor, StatusId.WATER_PROTECT))
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(t * 3.0f);
+                Rendering.ActorSpriteDepth.SoftGlow(view, new Color(0.28f, 0.76f, 1f), 0.11f + 0.07f * pulse);
+                return;
+            }
+            if (Combat.HasStatus(actor, StatusId.WIND_PROTECT))
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(t * 3.0f);
+                Rendering.ActorSpriteDepth.SoftGlow(view, new Color(0.32f, 0.96f, 0.52f), 0.11f + 0.07f * pulse);
+                return;
+            }
+            int speed = MovementSpeedTurns(actor);
+            if (speed > 0)
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(t * 6.5f);
+                Rendering.ActorSpriteDepth.SoftGlow(view, new Color(0.45f, 0.96f, 1f), 0.08f + 0.05f * pulse);
+            }
+            else if (speed < 0)
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(t * 1.8f);
+                Rendering.ActorSpriteDepth.SoftGlow(view, new Color(0.36f, 0.44f, 0.72f), 0.10f + 0.05f * pulse);
+            }
         }
 
         private void PresentMonsterExhaustion(GameObject view, ActorRecord actor, bool carried = false, SalamanderSpriteView salamander = null)

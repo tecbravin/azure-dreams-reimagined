@@ -509,13 +509,13 @@ namespace AzureDreamsReimagined
             _hutFormShown = !storedFamiliar;
             if (storedFamiliar)
             {
-                DrawHutFamiliarStatus(roster, slot, storedFamiliar);
+                DrawHutFamiliarStatus(roster, slot, storedFamiliar, width, height);
                 return;
             }
             // HUD form in place of a GUILayout area + scroll view (their clip kept the text blurry).
             // The whole panel scrolls as one list; rows outside the viewport are skipped.
             var hutPanel = new Rect((width - 560f) * .5f, (height - 420f) * .5f, 560f, 420f);
-            DrawDialogueFrame(hutPanel);
+            DrawDialogueFrame(hutPanel, pageCorner: false);
             var hutView = WindowDesignSystem.Content(hutPanel, footer: true);
             BeginFormNavigation();
             BeginHudForm(hutView, _hutEggScroll.y, _hutFormHeight);
@@ -640,7 +640,7 @@ namespace AzureDreamsReimagined
             float panelWidth = Mathf.Min(620f, width - 16f);
             float panelHeight = Mathf.Min(456f, height - 16f);
             var panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f, panelWidth, panelHeight);
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             float x = panel.x + 12f, innerWidth = panel.width - 24f;
             DrawInventoryFittedText(new Rect(x, panel.y + 9f, innerWidth - 28f, 30f),
                 T("Choose a stored familiar", "Escolha um familiar guardado"), _bodyStyle);
@@ -753,7 +753,10 @@ namespace AzureDreamsReimagined
                     ConfirmHutFusion();
             }
             if (ShopBackButton(new Rect(panel.center.x + 4f, panel.yMax - 40f, (innerWidth - 8f) * 0.5f, 32f)))
+            {
+                PlayRetailSound(RetailSfx.Cancel);
                 _homePanel = 2;
+            }
 
             if (!string.IsNullOrEmpty(_hoverEffect))
                 DrawEffectDialogue(new Rect(x, panel.yMax - 110f, innerWidth, 64f));
@@ -774,7 +777,7 @@ namespace AzureDreamsReimagined
             };
         }
 
-        private void DrawHutFamiliarStatus(List<string> roster, string slot, ActorDefinition definition)
+        private void DrawHutFamiliarStatus(List<string> roster, string slot, ActorDefinition definition, float width, float height)
         {
             int hatchedSpecies = ReadHatchedSlot(slot);
             if (_hutStatusActor == null || _hutStatusEntry != slot)
@@ -786,8 +789,10 @@ namespace AzureDreamsReimagined
             }
 
             var stored = _hutStatusActor;
-            var panel = new Rect(110f, 14f, 420f, 452f);
-            DrawDialogueFrame(panel);
+            float panelWidth = Mathf.Min(420f, width - 24f);
+            float panelHeight = Mathf.Min(452f, height - 28f);
+            var panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f, panelWidth, panelHeight);
+            DrawDialogueFrame(panel, pageCorner: false);
             string nickname = HutFamiliarNickname(slot);
             DrawActorStatus(new Rect(panel.x, panel.y, panel.width, panel.height - 46f),
                 string.IsNullOrEmpty(nickname) ? definition.DisplayName : nickname, stored, true,
@@ -818,6 +823,7 @@ namespace AzureDreamsReimagined
             if (DrawInventoryFittedButton(new Rect(panel.x + 12f, buttonY, buttonWidth, 28f), T("Take", "Retirar"), _hutStatusChoice == 0) ||
                 confirm && _hutStatusChoice == 0)
             {
+                PlayRetailSound(RetailSfx.Confirm);
                 var familiar = new BagFamiliar { Definition = definition, Species = hatchedSpecies,
                     Actor = stored, Nickname = nickname };
                 _bagFamiliars.Add(familiar);
@@ -837,8 +843,7 @@ namespace AzureDreamsReimagined
 
         private void DrawHutCloseButton(Rect panel)
         {
-            if (CrispButton(new Rect(panel.xMax - 27f, panel.y + 5f, 22f, 22f),
-                new GUIContent("X", WithCancelHint("Close", "Fechar"))))
+            if (DrawStatusCloseButton(panel))
             {
                 PlayRetailSound(RetailSfx.Cancel);
                 _homePanel = 0;

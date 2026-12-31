@@ -61,7 +61,7 @@ namespace AzureDreamsReimagined
         {
             foreach (var thief in _pendingEnemyThefts)
             {
-                int index = _creatures.FindIndex(creature => creature.Actor == thief);
+                int index = CreatureIndexOf(thief);
                 if (index < 0) continue;
                 var cell = _creatures[index].Cell;
                 if (SpeciesDistance(cell, _playerCell) != 1 || !CanTowerStep(cell, _playerCell - cell)) continue;
@@ -199,15 +199,28 @@ namespace AzureDreamsReimagined
             {
                 // Reach the last victim before settling back onto the nearest free tile.
                 if (creature.Cell == _chargeImpact) return TowerStepPosition(origin, creature.Cell, progress);
-                return progress < .75f ? TowerStepPosition(origin, _chargeImpact, progress / .75f)
-                    : TowerStepPosition(CellPosition(_chargeImpact), creature.Cell, (progress - .75f) * 4f);
+                if (progress < .75f) return TowerStepPosition(origin, _chargeImpact, progress / .75f);
+                float settle = (progress - .75f) * 4f;
+                if (AssetMode.IsReimagined) settle = Mathf.SmoothStep(0f, 1f, settle);
+                return TowerStepPosition(CellPosition(_chargeImpact), creature.Cell, settle);
             }
             if ((_jumpBlue && creature.Actor == _snowBlue) || (_jumpRed && creature.Actor == _snowRed))
-                return Vector3.Lerp(origin, CellPosition(creature.Cell), progress) +
+            {
+                float horiz = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, progress) : progress;
+                return Vector3.Lerp(origin, CellPosition(creature.Cell), horiz) +
                     Vector3.up * (6f * progress * (1f - progress));
-            if (_thiefMidCells.TryGetValue(creature.Actor, out var middle))
+            }
+            if (TryWalkMiddle(creature.Actor, creature.Cell, out var middle))
+            {
+                if (AssetMode.IsReimagined)
+                {
+                    float p = Mathf.Clamp01(progress);
+                    float inv = 1f - p;
+                    return inv * inv * origin + 2f * inv * p * CellPosition(middle) + p * p * CellPosition(creature.Cell);
+                }
                 return progress < 0.5f ? TowerStepPosition(origin, middle, progress * 2f)
                     : TowerStepPosition(CellPosition(middle), creature.Cell, progress * 2f - 1f);
+            }
             bool theftDash = _pendingEnemyThefts.Contains(creature.Actor);
             // Mild ease-in/out on ordinary tile movement; keep the existing turn
             // duration, endpoints and special theft dash timings unchanged.
@@ -216,8 +229,17 @@ namespace AzureDreamsReimagined
             if (theftDash)
             {
                 // Retail action state 0x17: a quick dash at Koh, then a slower hop back to its tile.
-                float reach = progress < TheftDashShare ? progress / TheftDashShare
-                    : Mathf.Clamp01((1f - progress) / (1f - TheftDashShare));
+                float reach;
+                if (progress < TheftDashShare)
+                {
+                    float u = progress / TheftDashShare;
+                    reach = AssetMode.IsReimagined ? Mathf.Sin(u * Mathf.PI * 0.5f) : u;
+                }
+                else
+                {
+                    float u = Mathf.Clamp01((1f - progress) / (1f - TheftDashShare));
+                    reach = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, u) : u;
+                }
                 position += (CellPosition(_playerCell) - CellPosition(creature.Cell)) * (TheftDashReach * reach);
             }
             return position;
@@ -227,7 +249,7 @@ namespace AzureDreamsReimagined
         {
             var origin = CreatureTurnOrigin(creature);
             if (creature.Actor == _runningNyuel) return CellPosition(_chargeImpact) - origin;
-            if (!_thiefMidCells.TryGetValue(creature.Actor, out var middle))
+            if (!TryWalkMiddle(creature.Actor, creature.Cell, out var middle))
                 return CellPosition(creature.Cell) - origin;
             return progress < 0.5f ? CellPosition(middle) - origin : CellPosition(creature.Cell) - CellPosition(middle);
         }

@@ -168,7 +168,8 @@ namespace AzureDreamsReimagined
         private void LateUpdate()
         {
             if (_bones == null) return;
-            if (_seated) transform.localRotation = _seatedRotation;
+            if (!Rendering.ActorVisualBudget.IsVisible(new Bounds(transform.position, Vector3.one * 4f))) return;
+            if (_seated && transform.localRotation != _seatedRotation) transform.localRotation = _seatedRotation;
             float idle = Mathf.Sin(Time.time * 1.9f + transform.position.x);
             float stride = _moving ? Mathf.Sin(_cycle * Mathf.PI * 2f) : 0f;
             _bones[Head].localRotation = Quaternion.Euler(idle * 1.5f, idle * 3f, 0f);

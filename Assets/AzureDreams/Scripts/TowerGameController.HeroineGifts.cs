@@ -30,7 +30,7 @@ namespace AzureDreamsReimagined
         // for gifts (the other three are not in the priced type list 0x800D1074, so they always take column 3).
         private int GiftSellPrice(AzureDreams.Core.DungeonItemEntry item)
         {
-            _nativeResaleValues ??= Resources.Load<TextAsset>("Town/Retail/item_resale")?.bytes;
+            _nativeResaleValues ??= AssetMode.LoadLocal<TextAsset>("Town/Retail/item_resale")?.bytes;
             int offset = (item.Kind * 256 + item.Subtype) * 2;
             int value = _nativeResaleValues != null && offset + 1 < _nativeResaleValues.Length
                 ? _nativeResaleValues[offset] | _nativeResaleValues[offset + 1] << 8 : 0;

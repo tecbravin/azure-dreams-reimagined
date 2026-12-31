@@ -17,7 +17,7 @@ namespace AzureDreamsReimagined
             if (_lowObstacles == null)
             {
                 _lowObstacles = new List<(Rect, float)>();
-                var data = geometry ? JsonUtility.FromJson<Geometry>(geometry.text) : null;
+                var data = geometry ? TownInteriorScene.ReadGeometry(geometry) : null;
                 if (data?.vertices != null && data.surfaces != null)
                     foreach (var surface in data.surfaces)
                     {

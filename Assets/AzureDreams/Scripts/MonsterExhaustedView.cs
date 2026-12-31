@@ -79,8 +79,9 @@ namespace AzureDreamsReimagined
             var parentScale = transform.lossyScale;
             var sourceScale = _standing.transform.lossyScale;
             float breath = 1f + 0.035f * Mathf.Sin(elapsed * 4f);
+            float breathX = AssetMode.IsReimagined ? 1f / Mathf.Sqrt(breath) : 1f;
             _sleeping.transform.localScale = new Vector3(
-                sourceScale.x / Mathf.Max(0.001f, parentScale.x),
+                sourceScale.x / Mathf.Max(0.001f, parentScale.x) * breathX,
                 sourceScale.y / Mathf.Max(0.001f, parentScale.y) * breath,
                 sourceScale.z / Mathf.Max(0.001f, parentScale.z));
             var original = _standing.color;

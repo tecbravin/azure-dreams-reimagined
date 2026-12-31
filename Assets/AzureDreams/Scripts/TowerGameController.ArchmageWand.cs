@@ -9,6 +9,7 @@ namespace AzureDreamsReimagined
         internal const byte ArchmageWandSubtype = 11;
         private static readonly int[] ArchmageSpells = {7, 1, 17, 45}; // Brid, Breath, DeWall, LoGrave
         private Sprite _archmageWandIcon;
+        private bool _archmageWandIconMissing; // it has no art of its own today: do not look for it at every draw
 
         private static bool IsArchmageWand(DungeonItemEntry item) =>
             item?.Kind == ItemSystem.Kind.Wand && item.Subtype == ArchmageWandSubtype;
@@ -16,8 +17,9 @@ namespace AzureDreamsReimagined
         private Sprite ArchmageWandIcon()
         {
             if (_archmageWandIcon) return _archmageWandIcon;
+            if (_archmageWandIconMissing) return null;
             var texture = AssetMode.Load<Texture2D>("Tower/ArchmageWandIcon");
-            if (!texture) return null;
+            if (!texture) { _archmageWandIconMissing = true; return null; }
             return _archmageWandIcon = Sprite.Create(texture, new Rect(0,0,texture.width,texture.height),
                 Vector2.one * .5f, texture.width, 0, SpriteMeshType.FullRect);
         }

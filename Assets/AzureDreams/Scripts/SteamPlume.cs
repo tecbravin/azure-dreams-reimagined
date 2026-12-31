@@ -19,8 +19,18 @@ namespace AzureDreamsReimagined
             public Color32 Tint;            // left empty: white vapour
         }
 
+        private static Shader _sharedShader;
+        private static Material _sharedMaterial, _sharedOverTopMaterial;
+
+        internal static void ReleaseSharedResources()
+        {
+            if (_sharedMaterial) { Destroy(_sharedMaterial); _sharedMaterial = null; }
+            if (_sharedOverTopMaterial) { Destroy(_sharedOverTopMaterial); _sharedOverTopMaterial = null; }
+        }
+
         private Settings _settings;
         private Mesh _mesh;
+        private MeshRenderer _renderer;
         private Material _material;
         private Vector3[] _vertices;
         private Color32[] _colours;
@@ -41,14 +51,31 @@ namespace AzureDreamsReimagined
             bool overTop = false, int sortingOrder = 0)
         {
             if (!TowerGameController.ParticlesEnabled) return null; // "Particles" graphics option off
-            var shader = Resources.Load<Shader>("Shaders/Steam");
-            if (!shader) return null;
+            if (!_sharedShader) _sharedShader = Resources.Load<Shader>("Shaders/Steam");
+            if (!_sharedShader) return null;
             var holder = new GameObject(name);
             holder.transform.SetParent(parent, false);
             holder.transform.SetPositionAndRotation(position, Quaternion.identity);
             var plume = holder.AddComponent<SteamPlume>();
-            plume.Build(shader, settings, overTop, sortingOrder);
+            plume.Build(_sharedShader, settings, overTop, sortingOrder);
             return plume;
+        }
+
+        private static Material SharedMaterial(Shader shader, bool overTop)
+        {
+            ref Material slot = ref (overTop ? ref _sharedOverTopMaterial : ref _sharedMaterial);
+            if (!slot)
+            {
+                slot = new Material(shader)
+                {
+                    name = overTop ? "Steam over-top (runtime)" : "Steam (runtime)",
+                    hideFlags = HideFlags.DontSave
+                };
+                slot.SetFloat("_ZTest", (float)(overTop
+                    ? UnityEngine.Rendering.CompareFunction.Always : UnityEngine.Rendering.CompareFunction.LessEqual));
+                slot.renderQueue = overTop ? 3150 : 3050;
+            }
+            return slot;
         }
 
         private void Build(Shader shader, Settings settings, bool overTop, int sortingOrder)
@@ -56,12 +83,10 @@ namespace AzureDreamsReimagined
             _settings = settings;
             if (_settings.Tint.a == 0) _settings.Tint = new Color32(244, 247, 250, 255);
             _started = Time.unscaledTime;
-            _material = new Material(shader) { name = "Steam (runtime)" };
-            _material.SetFloat("_ZTest", (float)(overTop
-                ? UnityEngine.Rendering.CompareFunction.Always : UnityEngine.Rendering.CompareFunction.LessEqual));
-            _material.renderQueue = overTop ? 3150 : 3050;
+            _material = SharedMaterial(shader, overTop);
 
-            int puffs = settings.Puffs;
+            int puffs = MobileProfile.Active ? Mathf.Max(4, Mathf.RoundToInt(settings.Puffs * 0.65f)) : settings.Puffs;
+            _settings.Puffs = puffs;
             _puffs = new Puff[puffs];
             _vertices = new Vector3[puffs * 4];
             _colours = new Color32[puffs * 4];
@@ -86,6 +111,7 @@ namespace AzureDreamsReimagined
             _mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (reach * 2f));
             gameObject.AddComponent<MeshFilter>().sharedMesh = _mesh;
             var view = gameObject.AddComponent<MeshRenderer>();
+            _renderer = view;
             view.sharedMaterial = _material;
             view.sortingOrder = sortingOrder;
             view.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -97,6 +123,9 @@ namespace AzureDreamsReimagined
 
         private void LateUpdate()
         {
+            bool visible = Strength > 0.001f;
+            if (_renderer && _renderer.enabled != visible) _renderer.enabled = visible;
+            if (!visible || (_renderer && !_renderer.isVisible)) return;
             var view = Rendering.ActorVisualBudget.Camera;
             if (!view || !_mesh) return;
             Vector3 right = view.transform.right, up = view.transform.up;
@@ -142,15 +171,18 @@ namespace AzureDreamsReimagined
                 _vertices[v + 2] = centre - side + lift; _vertices[v + 3] = centre + side + lift;
                 for (int k = 0; k < 4; k++) { _colours[v + k] = colour; _seeds[v + k] = seed; }
             }
-            _mesh.SetVertices(_vertices, 0, _vertices.Length, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds);
-            _mesh.colors32 = _colours;
-            _mesh.uv2 = _seeds;
+            const UnityEngine.Rendering.MeshUpdateFlags flags =
+                UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds |
+                UnityEngine.Rendering.MeshUpdateFlags.DontValidateIndices |
+                UnityEngine.Rendering.MeshUpdateFlags.DontNotifyMeshUsers;
+            _mesh.SetVertices(_vertices, 0, _vertices.Length, flags);
+            _mesh.SetColors(_colours, 0, _colours.Length, flags);
+            _mesh.SetUVs(1, _seeds, 0, _seeds.Length, flags);
         }
 
         private void OnDestroy()
         {
             if (_mesh) Destroy(_mesh);
-            if (_material) Destroy(_material);
         }
     }
 }

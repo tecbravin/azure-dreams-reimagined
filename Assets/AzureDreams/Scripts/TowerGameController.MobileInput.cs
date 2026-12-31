@@ -12,8 +12,9 @@ namespace AzureDreamsReimagined
         private bool _mobileControlsTowerLayout;
 
         // One release is consumed by one GUI target; do not depend on legacy mouse emulation.
-        private static int _mobileTapFrame = -1, _mobileTapConsumedFrame = -1;
-        private static Vector2 _mobileTapPosition;
+        private static int _mobileTapFrame = -1, _mobileTapConsumedFrame = -1, _mobileTapGuiFrame = -1;
+        private static Vector2 _mobileTapPosition, _mobileTapGuiPosition;
+        private static Matrix4x4 _mobileTapGuiMatrix;
         private bool _settingsOpeningPointer;
         private int _settingsOpeningPointerFrame = -1;
 
@@ -49,8 +50,14 @@ namespace AzureDreamsReimagined
         {
             if (ListDragSuppressesClick || !GUI.enabled || Event.current.type != EventType.Repaint ||
                 _mobileTapFrame != Time.frameCount || _mobileTapConsumedFrame == Time.frameCount) return false;
-            Vector2 point = GUI.matrix.inverse.MultiplyPoint3x4(_mobileTapPosition);
-            if (!anywhere && !rect.Contains(point)) return false;
+            var matrix = GUI.matrix;
+            if (_mobileTapGuiFrame != _mobileTapFrame || _mobileTapGuiMatrix != matrix)
+            {
+                _mobileTapGuiFrame = _mobileTapFrame;
+                _mobileTapGuiMatrix = matrix;
+                _mobileTapGuiPosition = matrix.inverse.MultiplyPoint3x4(_mobileTapPosition);
+            }
+            if (!anywhere && !rect.Contains(_mobileTapGuiPosition)) return false;
             _mobileTapConsumedFrame = Time.frameCount;
             return true;
         }
@@ -92,7 +99,8 @@ namespace AzureDreamsReimagined
         private bool ShopTouchMenuOpen => _barryPage != BarryShopPage.Closed ||
             _generalStorePage != GeneralStorePage.Closed ||
             _monsterShopPage != MonsterShopPage.Closed || _constructionOpen || _octopusDumplingStallOpen ||
-            _checkpointMenu != CheckpointMenu.Closed || _homeStorageOpen || _upgradeAmount != null || _homePanel == HutGiftPanel; // the save list and the safe reach over the stick
+            _checkpointMenu != CheckpointMenu.Closed || _homeStorageOpen || _upgradeAmount != null ||
+            _homePanel == HutGiftPanel || _weedyReading || _giveRecipientAction != null; // full-screen menus and pickers reach over the stick
 
         private bool HideControlsForTowerTransition => _elevatorAscending || _goUpTransition || _goDownTransition ||
             _returnMagicPlaying || _towerArrivalPlaying || _towerMoviePlaying;

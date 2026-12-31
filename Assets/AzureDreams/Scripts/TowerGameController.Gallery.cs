@@ -29,7 +29,7 @@ namespace AzureDreamsReimagined
             int tab = _galleryTab;
             float tabWidth = (area.width - gap * (GalleryTabs.Length - 1)) / GalleryTabs.Length;
             for (int i = 0; i < GalleryTabs.Length; i++)
-                if (DrawInventoryButton(new Rect(area.x + i * (tabWidth + gap), area.y, tabWidth, rowHeight), T(GalleryTabs[i].En, GalleryTabs[i].Pt), i == _galleryTab))
+                if (DrawInventoryFittedButton(new Rect(area.x + i * (tabWidth + gap), area.y, tabWidth, rowHeight), T(GalleryTabs[i].En, GalleryTabs[i].Pt), i == _galleryTab))
                     tab = i;
             float y = area.y + rowHeight + gap;
             if (tab != _galleryTab)
@@ -37,6 +37,7 @@ namespace AzureDreamsReimagined
                 _galleryTab = tab;
                 _gallerySelection = 0;
                 _galleryDownloadStatus = null;
+                PlayRetailSound(RetailSfx.Cursor);
             }
 
             var files = _galleryFiles[tab];
@@ -56,18 +57,29 @@ namespace AzureDreamsReimagined
             bool goBack = HudFormButton(previous, string.Empty, confirmSound: false);
             DrawArrowIcon(previous, left: true);
             if (goBack)
+            {
                 _gallerySelection = (_gallerySelection + files.Length - 1) % files.Length;
+                PlayRetailSound(RetailSfx.Cursor);
+            }
             _galleryCounterStyle ??= new GUIStyle(_bodyStyle) { alignment = TextAnchor.MiddleCenter, wordWrap = false, padding = new RectOffset() };
+            if (Event.current.type == EventType.Repaint)
+            {
+                DrawHudFill(counter, new Color(0.06f, 0.12f, 0.24f, 0.78f));
+                DrawHudBorder(counter, new Color(0.38f, 0.78f, 1f, 0.65f), 1f);
+            }
             DrawInventoryText(counter, position, _galleryCounterStyle);
             bool goForward = HudFormButton(next, string.Empty, confirmSound: false);
             DrawArrowIcon(next, left: false);
             if (goForward)
+            {
                 _gallerySelection = (_gallerySelection + 1) % files.Length;
+                PlayRetailSound(RetailSfx.Cursor);
+            }
             string path = files[_gallerySelection];
             const float downloadWidth = 120f;
             DrawInventoryText(new Rect(next.xMax + 10f, y, area.xMax - downloadWidth - 8f - next.xMax - 10f, rowHeight), Path.GetFileName(path), _bodyStyle);
             using (new GalleryButtonState(_galleryDownloading))
-                if (HudFormButton(new Rect(area.xMax - downloadWidth, y, downloadWidth, rowHeight), _galleryDownloading ? T("Downloading", "Baixando") : T("Download", "Baixar"), confirmSound: false))
+                if (HudFormButton(new Rect(area.xMax - downloadWidth, y, downloadWidth, rowHeight), _galleryDownloading ? T("Downloading", "Baixando") : T("Download", "Baixar"), confirmSound: true))
                     StartCoroutine(DownloadGalleryFile(path));
             y += rowHeight + gap;
             if (!string.IsNullOrEmpty(_galleryDownloadStatus))
@@ -77,7 +89,12 @@ namespace AzureDreamsReimagined
             }
             var image = StreamImage(path, exactPath: true);
             if (image && Event.current.type == EventType.Repaint)
-                GUI.DrawTexture(new Rect(area.x, y, area.width, Mathf.Max(1f, area.yMax - y)), image, ScaleMode.ScaleToFit);
+            {
+                var imageBox = new Rect(area.x, y, area.width, Mathf.Max(1f, area.yMax - y));
+                DrawHudFill(imageBox, new Color(0.03f, 0.05f, 0.11f, 0.45f));
+                GUI.DrawTexture(new Rect(imageBox.x + 2f, imageBox.y + 2f, Mathf.Max(1f, imageBox.width - 4f), Mathf.Max(1f, imageBox.height - 4f)), image, ScaleMode.ScaleToFit);
+                DrawHudBorder(imageBox, new Color(HudGold.r, HudGold.g, HudGold.b, 0.55f), 1f);
+            }
         }
 
         private GUIStyle _galleryCounterStyle;

@@ -82,9 +82,9 @@ namespace AzureDreamsReimagined
 
         private string CutToWidth(string text, float width)
         {
-            if (_saveSlotLabel.CalcSize(new GUIContent(text)).x <= width) return text;
+            if (CachedTextSize(_saveSlotLabel, text).x <= width) return text;
             int length = text.Length - 1;
-            while (length > 1 && _saveSlotLabel.CalcSize(new GUIContent(text[..length] + "…")).x > width) length--;
+            while (length > 1 && CachedTextSize(_saveSlotLabel, text[..length] + "…").x > width) length--;
             return text[..length].TrimEnd('-', ' ') + "…";
         }
 
@@ -100,16 +100,16 @@ namespace AzureDreamsReimagined
         {
             int count = slots.Length + (automatic != null ? 1 : 0);
             float panelWidth = Mathf.Min(width - 16f, 508f);
-            float panelHeight = Mathf.Min(height - 16f, count * SaveSlotPitch + 59f);
+            float panelHeight = Mathf.Min(height - 16f, count * SaveSlotPitch + 69f);
             var panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f, panelWidth, panelHeight);
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             _saveSlotLabel ??= new GUIStyle(_messageStyle)
                 { fontSize = MinTextSize, wordWrap = false, clipping = TextClipping.Clip };
             _saveSlotHeading ??= new GUIStyle(_saveSlotLabel) { fontStyle = FontStyle.Bold };
             DrawHudText(new Rect(panel.x + 12f, panel.y + 6f, panel.width - 24f, 22f), title,
                 _saveSlotHeading, dialogue: true);
 
-            var viewport = new Rect(panel.x + 9f, panel.y + 30f, panel.width - 18f, panel.height - 59f);
+            var viewport = new Rect(panel.x + 9f, panel.y + 30f, panel.width - 18f, panel.height - 69f);
             float contentHeight = count * SaveSlotPitch;
             int selectedRow = selection + (automatic != null ? 1 : 0);
             if (_lastVisibleSaveSelection != selectedRow)
@@ -129,29 +129,46 @@ namespace AzureDreamsReimagined
                 rect.height -= 4f;
                 int index = row - (automatic != null ? 1 : 0);
                 var data = index < 0 ? automatic : slots[index];
-                string label = index < 0 ? T("Automatic progress", "Progresso automático") :
-                    T($"Slot {index + 1}", $"Espaço {index + 1}");
-                DrawSaveSlotCard(rect, label, data, selection == index);
-                if ((!loading || data != null) && PickerRow(rect, loading ? PickerList.Load : PickerList.Save, index)) clicked = index;
+                string label = index < 0 ? T("Auto", "Auto") : $"{index + 1}";
+                bool interactive = !loading || data != null;
+                DrawSaveSlotCard(rect, label, data, selection == index, interactive);
+                if (interactive && PickerRow(rect, loading ? PickerList.Load : PickerList.Save, index)) clicked = index;
             }
             _saveListScroll.y = EndHudForm(out _, SaveSlotPitch);
 
             if (clicked != int.MinValue) select(clicked);
-            else if (DrawInventoryButton(new Rect(panel.x + 10f, panel.yMax - 25f, panel.width - 20f, 20f),
+            else if (DrawInventoryButton(new Rect(panel.x + 10f, panel.yMax - 35f, panel.width - 20f, 30f),
                 WithCancelHint("Back", "Voltar"))) cancel();
         }
 
-        private void DrawSaveSlotCard(Rect card, string label, SaveSystem.Checkpoint data, bool selected)
+        private void DrawSaveSlotCard(Rect card, string label, SaveSystem.Checkpoint data, bool selected, bool interactive = true)
         {
+            Color previousColor = GUI.color;
+            if (!interactive) GUI.color = new Color(previousColor.r, previousColor.g, previousColor.b, previousColor.a * 0.62f);
             DrawHudPanel(card);
-            if (selected) DrawHudFill(new Rect(card.x + 2f, card.y + 2f, card.width - 4f, card.height - 4f),
-                new Color(0.22f, 0.36f, 0.65f, 0.36f));
+            if (Event.current.type == EventType.Repaint)
+            {
+                bool hovered = interactive && GUI.enabled && !selected && card.Contains(Event.current.mousePosition);
+                if (selected)
+                {
+                    DrawHudFill(new Rect(card.x + 2f, card.y + 2f, card.width - 4f, card.height - 4f),
+                        new Color(0.22f, 0.36f, 0.65f, 0.36f));
+                    DrawHudBorder(card, new Color(0.96f, 0.84f, 0.48f, 0.92f), 1.5f);
+                }
+                else if (hovered)
+                {
+                    DrawHudFill(new Rect(card.x + 2f, card.y + 2f, card.width - 4f, card.height - 4f),
+                        new Color(0.14f, 0.24f, 0.50f, 0.26f));
+                    DrawHudBorder(card, new Color(0.84f, 0.70f, 0.38f, 0.70f), 1f);
+                }
+            }
             string marker = selected ? "› " : "";
             if (data == null)
             {
                 DrawHudText(new Rect(card.x + 10f, card.y + 8f, card.width - 20f, 21f),
                     marker + label + "   " + T("Empty", "Vazio"), _saveSlotHeading, dialogue: true);
                 DrawSaveProgressIcons(card, 0);
+                GUI.color = previousColor;
                 return;
             }
 
@@ -195,26 +212,37 @@ namespace AzureDreamsReimagined
                 T($"Time {playTime}", $"Tempo {playTime}"), _saveSlotLabel, dialogue: true);
             float line = card.width - 20f;
             DrawHudText(new Rect(card.x + 10f, card.y + 22f, line * 0.415f, 18f),
-                T($"Saves {saves}", $"Salvamentos {saves}"), _saveSlotLabel, dialogue: true);
+                saves, _saveSlotLabel, dialogue: true);
             DrawHudText(new Rect(card.x + 10f + line * 0.415f, card.y + 22f, line * 0.26f, 18f),
-                T($"Gold {gold} G", $"Ouro {gold} G"), _saveSlotLabel, dialogue: true);
-            DrawHudText(new Rect(card.x + 10f, card.y + 41f, card.width - 20f, 18f), reachedSecond > 0
-                ? T($"Highest floor: Tower {highest}, Tower 2: {reachedSecond}", $"Andar mais alto: Torre {highest}, Torre 2: {reachedSecond}")
-                : T($"Highest floor: Tower {highest}", $"Andar mais alto: Torre {highest}"), _saveSlotLabel, dialogue: true);
+                $"{gold}G", _saveSlotLabel, dialogue: true);
+            string highestText = reachedSecond > 0
+                ? T($"Highest floor: Tower 2, {reachedSecond}F", $"Andar mais alto: Torre 2, {reachedSecond}F")
+                : reached > 0
+                    ? T($"Highest floor: Tower {highest}F", $"Andar mais alto: Torre {highest}F")
+                    : T($"Highest floor: Tower {highest}", $"Andar mais alto: Torre {highest}");
+            DrawHudText(new Rect(card.x + 10f, card.y + 41f, card.width - 20f, 18f), highestText, _saveSlotLabel, dialogue: true);
             DrawHudText(new Rect(card.x + 10f + line * 0.675f, card.y + 22f, line * 0.325f, 18f),
                 T($"Buildings {buildings}", $"Obras {buildings}"), _saveSlotLabel, dialogue: true);
             DrawSaveProgressIcons(card, milestones);
             string seed = data.ProgressText(SeedRules.CodeKey);
             bool seeded = !string.IsNullOrEmpty(seed);
-            // Beside the icons and the place: the end of the last two lines.
-            float seedLeft = card.x + 10f + SaveIconNames.Length * (SaveIconSize(card) + 2f) + 10f, seedWidth = card.xMax - 10f - seedLeft;
-            DrawHudText(new Rect(card.x + 10f, card.y + 86f, seeded ? seedLeft - card.x - 16f : card.width - 20f, 19f), location,
+            DrawHudText(new Rect(card.x + 10f, card.y + 86f, card.width - 20f, 19f), location,
                 _saveSlotLabel, dialogue: true);
-            if (!seeded) return;
-            var lines = SaveSeedLines(seed, seedWidth);
-            DrawHudText(new Rect(seedLeft, card.y + 63f, seedWidth, 19f), lines.Title, _saveSlotLabel, dialogue: true);
-            DrawHudText(new Rect(seedLeft, card.y + 86f, seedWidth, 19f), lines.Code, _saveSlotLabel, dialogue: true);
+            if (!seeded) { GUI.color = previousColor; return; }
+            if (Event.current.type == EventType.Repaint)
+            {
+                float seedIconSize = SaveIconSize(card);
+                var seedRect = new Rect(card.xMax - 12f - seedIconSize, card.y + 60f, seedIconSize, seedIconSize);
+                DrawSaveSeedIcon(seedRect);
+            }
             DrawHudBorder(card, SeedSaveOutline, 2f);
+            GUI.color = previousColor;
+        }
+
+        private void DrawSaveSeedIcon(Rect rect)
+        {
+            var sprite = SuppliedItemSprite("seed") ?? RetailGroundItemSprite(GroundIconSlot(AzureDreams.Core.ItemSystem.Kind.Seed, 0));
+            if (sprite) DrawItemSprite(rect, sprite);
         }
 
         private static float SaveIconSize(Rect card) => Mathf.Min(25f, (card.width - 24f) / 16f);

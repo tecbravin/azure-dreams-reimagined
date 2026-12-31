@@ -10,7 +10,7 @@ namespace AzureDreamsReimagined
     /// </summary>
     public sealed partial class MonsterTurnSpriteView
     {
-        private const int PulunpaSpecies = 21, CollarJackColumns = 7, CollarJackCell = 128, CollarJackFeet = 104;
+        private const int PulunpaSpecies = 21, CollarJackColumns = 7, CollarJackCell = 128, CollarJackFeet = 104, CollarJackHdCell = 512;
         private static readonly (int Cel, int Ticks)[] CollarJackClip =
             { (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (5, 4), (6, 2), (3, 2), (2, 4) };
         private const int CollarJackTicks = 22, CollarJackLeapTick = 6;
@@ -39,10 +39,12 @@ namespace AzureDreamsReimagined
         private void PrepareCollarJackFrames()
         {
             var sheet = AssetMode.Load<Texture2D>("Monsters/NativeEffects/PulunpaCollarJack");
-            int cell = sheet ? sheet.height / 5 : 0;
+            // The painted sheet is packed (Tools/pack_sheets.py); the grid still works.
+            var pack = ResidentAtlasPack.Load("Monsters/NativeEffects/PulunpaCollarJack", sheet, CollarJackHdCell, CollarJackColumns, CollarJackColumns * 5);
+            int cell = pack != null ? CollarJackHdCell : sheet ? sheet.height / 5 : 0;
             bool painted = cell > CollarJackCell;
             // The indexed Classic sheet cannot stand in for the painted body.
-            if (cell == 0 || sheet.width != cell * CollarJackColumns || sheet.height != cell * 5 || !painted && _hdFrames != null)
+            if (cell == 0 || pack == null && (sheet.width != cell * CollarJackColumns || sheet.height != cell * 5) || !painted && _hdFrames != null)
             {
                 ReleaseCollarJackFrames();
                 return;
@@ -56,9 +58,9 @@ namespace AzureDreamsReimagined
             const float pivot = (CollarJackCell - CollarJackFeet) / (float)CollarJackCell;
             _collarJackFrames = new Sprite[CollarJackColumns * 5];
             for (int i = 0; i < _collarJackFrames.Length; i++)
-                _collarJackFrames[i] = Sprite.Create(atlas,
-                    new Rect(i % CollarJackColumns * cell, sheet.height - (i / CollarJackColumns + 1) * cell, cell, cell),
-                    new Vector2(.5f, pivot), 64f * cell / CollarJackCell, 0, SpriteMeshType.FullRect);
+                _collarJackFrames[i] = ResidentAtlasPack.Cut(atlas, pack, i,
+                    new Rect(i % CollarJackColumns * cell, (4 - i / CollarJackColumns) * cell, cell, cell),
+                    new Vector2(.5f, pivot), 64f * cell / CollarJackCell);
         }
 
         private void PresentCollarJack(float progress, int row, int octant)
@@ -105,6 +107,7 @@ namespace AzureDreamsReimagined
                 foreach (var sprite in _collarJackFrames)
                 {
                     if (!sprite) continue;
+                    Rendering.SpriteCells.Remove(sprite);
                     if (Application.isPlaying) Destroy(sprite); else DestroyImmediate(sprite);
                 }
             _collarJackFrames = null;

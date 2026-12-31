@@ -16,22 +16,29 @@ Shader "AzureDreams/DeathVortex"
             #pragma vertex vert
             #pragma fragment frag
             #include "Assets/AzureDreams/Shaders/AzureURP.hlsl"
+            CBUFFER_START(UnityPerMaterial)
             float _Phase;
-            struct Pixel { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
+            CBUFFER_END
+            struct Pixel { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float spin : TEXCOORD1; };
             Pixel vert(float4 vertex : POSITION, float2 uv : TEXCOORD0)
             {
                 Pixel o;
                 o.pos = TransformObjectToHClip(vertex.xyz);
                 o.uv = uv * 2 - 1;
+                o.spin = 10 * _Phase + 6 * _Phase * _Phase;
                 return o;
             }
             half4 frag(Pixel i) : SV_Target
             {
-                float r = length(i.uv);
-                float a = atan2(i.uv.y, i.uv.x + .00001) + 10 * _Phase + 6 * _Phase * _Phase;
+                float r2 = dot(i.uv, i.uv);
+                if (r2 >= 1.0) return half4(0, 0, 0, 0);
+                float r = sqrt(r2);
+                float a = atan2(i.uv.y, i.uv.x + .00001) + i.spin;
                 float wave = 3*a + 19*r + .6*sin(5*a + 28*r);
                 float arm = .5 + .5*cos(wave);
-                float streak = pow(arm, 9) * (.65 + .35*cos(7*a + 47*r));
+                float a2 = arm * arm;
+                float a4 = a2 * a2;
+                float streak = (a4 * a4 * arm) * (.65 + .35*cos(7*a + 47*r));
                 float glow = smoothstep(.2, .39, r) * (1 - smoothstep(.39, .97, r));
                 float rim = 1 - smoothstep(0, .065, abs(r - .32 - .02*sin(wave)));
                 float3 light = float3(.21,.045,.61) * (arm + .38) + float3(.52,.43,1) * streak;

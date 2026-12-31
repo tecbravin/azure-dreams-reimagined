@@ -215,6 +215,9 @@ def png_heights(path, cell, columns, count):
 def dxt5_heights(path, cell, columns, count):
     width = cell * columns
     min_height = ((count + columns - 1) // columns) * cell
+    if path.suffix == '.bytes' and 'Residents' in path.parts:
+        import pack_resident_atlases
+        pack_resident_atlases.require_grid(path.relative_to(pack_resident_atlases.BLOBS).with_suffix('').as_posix())
     rows = dxt5_alpha_rows(path.read_bytes(), width, min_height, cell)
     return measure_frames(rows, cell, columns, count, bottom_up=True, block_rows=True)
 

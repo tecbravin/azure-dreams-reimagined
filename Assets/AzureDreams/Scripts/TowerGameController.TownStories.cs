@@ -217,6 +217,7 @@ namespace AzureDreamsReimagined
                     _ => portraitPath
                 };
             _storySpeaker = npc;
+            _storyRequiresConfirm = false;
             _storyChoices = choices;
             _storyChoice = 0;
             _storyScroll = Vector2.zero;
@@ -378,6 +379,7 @@ namespace AzureDreamsReimagined
             bool closingBook = _storySpeaker &&
                 _storySpeaker.TryGetComponent<TownObject>(out var storyObject) && IsLibraryBook(storyObject.objectId);
             _storySpeaker = null;
+            _storyRequiresConfirm = false;
             _storyChoices = null;
             if (closingBook)
             {
@@ -415,11 +417,14 @@ namespace AzureDreamsReimagined
             if (!_storySpeaker) FinishWakeUpVisit();
         }
 
+        private bool _storyRequiresConfirm;
+
         private bool HandleTownStory()
         {
             if (!_storySpeaker || _storyChoices == null) return false;
             if (_cancel?.WasPressedThisFrame() == true)
             {
+                if (_storyRequiresConfirm) return true;
                 // A scripted rose-scene page must retain its continuation when skipped.
                 if (_vivianRoseScenePlaying && _storyChoices.Length == 1) PickStoryChoice(0);
                 else CloseStoryPrompt();
@@ -461,9 +466,10 @@ namespace AzureDreamsReimagined
             float contentHeight = MeasureStoryChoices(viewport.width);
             if (_storyChoices.Length == 2 && contentHeight <= viewport.height + .01f)
             {
-                float half = viewport.height * .5f;
-                var first = new Rect(viewport.x, viewport.y, viewport.width, half - 2f);
-                var second = new Rect(viewport.x, viewport.y + half, viewport.width, half - 2f);
+                const float choiceGap = 4f;
+                float half = (viewport.height - choiceGap) * .5f;
+                var first = new Rect(viewport.x, viewport.y, viewport.width, half);
+                var second = new Rect(viewport.x, viewport.y + half + choiceGap, viewport.width, half);
                 int choice = DrawInventoryButton(first, _storyChoices[0].Label, _storyChoice == 0, _storyChoiceStyle, fitText: false) ? 0 :
                     DrawInventoryButton(second, _storyChoices[1].Label, _storyChoice == 1, _storyChoiceStyle, fitText: false) ? 1 : -1;
                 if (choice >= 0) PickStoryChoice(choice);
@@ -491,7 +497,7 @@ namespace AzureDreamsReimagined
             {
                 string label = _storyChoices[i].Label;
                 if (!HudFormRow(StoryChoiceRowHeight(label, rowWidth), out var row, gap: 0f)) continue;
-                row.height -= 2f;
+                row.height -= 4f;
                 if (DrawInventoryButton(row, label, i == _storyChoice, _storyChoiceStyle, fitText: false)) picked = i;
             }
             _storyScroll.y = EndHudForm(out _);
@@ -679,6 +685,12 @@ namespace AzureDreamsReimagined
         private NPCController FindStoryActor(string id) =>
             _townPeople.Find(candidate => candidate && candidate.npcId == id);
 
+        private static float EaseCutsceneWalk(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return Mathf.Lerp(t, t * t * (3f - 2f * t), 0.35f);
+        }
+
         private IEnumerator PlayStoryWalk(NPCController actor, Vector3 target, float duration)
         {
             if (!actor) yield break;
@@ -692,7 +704,7 @@ namespace AzureDreamsReimagined
             while (actor && elapsed < duration)
             {
                 elapsed += Time.unscaledDeltaTime;
-                actor.transform.position = Vector3.Lerp(start, target, Mathf.Clamp01(elapsed / duration));
+                actor.transform.position = Vector3.Lerp(start, target, EaseCutsceneWalk(elapsed / duration));
                 view?.Present(direction, elapsed * 4f, true);
                 yield return null;
             }

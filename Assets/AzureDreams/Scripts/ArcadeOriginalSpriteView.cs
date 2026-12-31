@@ -25,6 +25,7 @@ namespace AzureDreamsReimagined
         private bool _soilclaw;
         private int _soilclawSlot;
         private Material _soilclawMaterial;
+        private Shader _soilclawShader;
         internal void SetSoilclawSlot(int slot) { _soilclawSlot=slot; PresentFrame(); }
         private Clip _soilclawFront, _soilclawBack;
 
@@ -70,7 +71,10 @@ namespace AzureDreamsReimagined
             _frames=shared.Frames;
             if(!_renderer){var visual=new GameObject("Original arcade sprite");visual.transform.SetParent(transform,false);_renderer=visual.AddComponent<SpriteRenderer>();}
             if(_soilclaw && !_soilclawMaterial)
-                _soilclawMaterial=new Material(AssetMode.Load<Shader>("Town/Arcade/SoilclawSprite"));
+            {
+                _soilclawShader=AssetMode.Load<Shader>("Town/Arcade/SoilclawSprite");
+                _soilclawMaterial=GpuAssetSharing.Acquire(_soilclawShader,null,0,"Shared soilclaw sprite");
+            }
             if(_soilclawMaterial)_renderer.sharedMaterial=_soilclawMaterial;
             _camera=Camera.main;_clip=_bank.clips[0];
             foreach(var clip in _bank.clips)if(clip.name==clipName){_clip=clip;break;}
@@ -117,7 +121,7 @@ namespace AzureDreamsReimagined
         {
             AssetMode.ArtChanged -= RefreshMode;
             ReleaseFrames();
-            if(_soilclawMaterial){if(Application.isPlaying)Destroy(_soilclawMaterial);else DestroyImmediate(_soilclawMaterial);}
+            if(_soilclawMaterial)GpuAssetSharing.Release(_soilclawShader,null,0);
         }
         private Sprite[] CutFrames(Texture2D atlas)
         {

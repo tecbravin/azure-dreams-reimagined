@@ -11,10 +11,21 @@ namespace AzureDreamsReimagined
     {
         private enum InteriorDustTheme { Default, Blacksmith, Fortune, MonsterHut }
 
+        private static readonly Gradient InteriorDustGradient = CreateInteriorDustGradient();
+        private static Gradient CreateInteriorDustGradient()
+        {
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.32f, 0.35f), new GradientAlphaKey(0.32f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            return g;
+        }
+
         private ParticleSystem _dustMotes;
         private Material _dustMaterial;
         private InteriorDustTheme _dustTheme;
         private readonly System.Collections.Generic.List<Mesh> _ownedShaftMeshes = new();
+        private GameObject _shaftObject;
+        private MeshRenderer _shaftRenderer;
 
         private InteriorDustTheme CurrentInteriorDustTheme() => _interior?.interiorId switch
         {
@@ -26,6 +37,12 @@ namespace AzureDreamsReimagined
 
         private void ReleaseInteriorLightShaftMeshes()
         {
+            // The interior may already have been destroyed. Keep our own reference so its child cannot
+            // survive that cleanup and block a later rebuild by name.
+            if (_shaftObject) Destroy(_shaftObject);
+            _shaftInterior = null;
+            _shaftObject = null;
+            _shaftRenderer = null;
             for (int i = 0; i < _ownedShaftMeshes.Count; i++)
                 if (_ownedShaftMeshes[i]) Destroy(_ownedShaftMeshes[i]);
             _ownedShaftMeshes.Clear();
@@ -45,7 +62,10 @@ namespace AzureDreamsReimagined
             if (!wanted)
             {
                 if (_dustMotes && _dustMotes.gameObject.activeSelf) _dustMotes.gameObject.SetActive(false);
-                if (_shaftInterior != null) { _shaftInterior = null; ReleaseInteriorLightShaftMeshes(); }
+                // Unity's destroyed parent compares equal to null, but its runtime mesh still needs disposal.
+                if (_ownedShaftMeshes.Count != 0 && (!_shaftInterior || _shaftInterior != _interior || !_shaftObject))
+                    ReleaseInteriorLightShaftMeshes();
+                else if (_shaftRenderer && _shaftRenderer.enabled) _shaftRenderer.enabled = false;
                 return;
             }
             if (!_dustMotes && !CreateDustMotes()) return;
@@ -67,14 +87,20 @@ namespace AzureDreamsReimagined
                     : new ParticleSystem.MinMaxCurve(0.03f, 0.065f);
                 _dustMotes.Clear();
             }
+            Vector3 dustPos = _player.transform.position + Vector3.up * 1.2f;
             if (!_dustMotes.gameObject.activeSelf)
             {
+                _dustMotes.transform.position = dustPos;
                 _dustMotes.gameObject.SetActive(true);
                 _dustMotes.Clear();
                 _dustMotes.Play();
             }
-            _dustMotes.transform.position = _player.transform.position + Vector3.up * 1.2f;
-            if (_shaftInterior != _interior) BuildInteriorLightShafts();
+            else if ((_dustMotes.transform.position - dustPos).sqrMagnitude > 1e-4f)
+            {
+                _dustMotes.transform.position = dustPos;
+            }
+            if (_shaftInterior != _interior || !_shaftObject) BuildInteriorLightShafts();
+            else if (_shaftRenderer && !_shaftRenderer.enabled) _shaftRenderer.enabled = true;
         }
 
         private Object _shaftInterior;
@@ -89,7 +115,6 @@ namespace AzureDreamsReimagined
         {
             ReleaseInteriorLightShaftMeshes();
             _shaftInterior = _interior;
-            if (_interior.transform.Find("Interior light shaft")) return;
             var renderer = _interior.GetComponent<MeshRenderer>();
             if (!renderer) return;
             if (!_shaftMaterial)
@@ -101,49 +126,65 @@ namespace AzureDreamsReimagined
             }
             var bounds = renderer.bounds;
             float z0 = bounds.min.z + 1.2f, top = Mathf.Min(bounds.max.y, 3.2f);
-            for (int i = 0; i < 3; i++)
+            var c = CurrentInteriorDustTheme() switch
+            {
+                InteriorDustTheme.Blacksmith => new Color(1f, .58f, .28f, .12f),
+                InteriorDustTheme.Fortune => new Color(.70f, .48f, 1f, .13f),
+                InteriorDustTheme.MonsterHut => new Color(.55f, .86f, 1f, .12f),
+                _ => new Color(1f, .86f, .6f, .11f)
+            };
+            const int shafts = 3;
+            var verts = new Vector3[shafts * 4];
+            var uvs = new Vector2[shafts * 4];
+            var cols = new Color[shafts * 4];
+            var tris = new int[shafts * 6];
+            const float width = 1.1f, reach = 3.4f, slant = 1.3f;
+            for (int i = 0; i < shafts; i++)
             {
                 float x = Mathf.Lerp(bounds.min.x, bounds.max.x, 0.3f + 0.2f * i);
-                const float width = 1.1f, reach = 3.4f, slant = 1.3f;
-                var mesh = new Mesh { name = "Interior light shaft" };
-                mesh.vertices = new[]
-                {
-                    new Vector3(x - width * .5f + slant, 0f, z0 + reach), new Vector3(x + width * .5f + slant + .5f, 0f, z0 + reach),
-                    new Vector3(x + width * .35f, top, z0), new Vector3(x - width * .35f, top, z0),
-                };
-                mesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
-                var c = CurrentInteriorDustTheme() switch
-                {
-                    InteriorDustTheme.Blacksmith => new Color(1f, .58f, .28f, .12f),
-                    InteriorDustTheme.Fortune => new Color(.70f, .48f, 1f, .13f),
-                    InteriorDustTheme.MonsterHut => new Color(.55f, .86f, 1f, .12f),
-                    _ => new Color(1f, .86f, .6f, .11f)
-                };
-                mesh.colors = new[] { c, c, c, c };
-                mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-                mesh.RecalculateBounds();
-                _ownedShaftMeshes.Add(mesh);
-                var shaft = new GameObject("Interior light shaft");
-                shaft.transform.SetParent(_interior.transform, true);
-                shaft.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = shaft.AddComponent<MeshRenderer>();
-                mr.sharedMaterial = _shaftMaterial;
-                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                int v = i * 4, t = i * 6;
+                verts[v] = new Vector3(x - width * .5f + slant, 0f, z0 + reach);
+                verts[v + 1] = new Vector3(x + width * .5f + slant + .5f, 0f, z0 + reach);
+                verts[v + 2] = new Vector3(x + width * .35f, top, z0);
+                verts[v + 3] = new Vector3(x - width * .35f, top, z0);
+                uvs[v] = new Vector2(0, 0); uvs[v + 1] = new Vector2(1, 0);
+                uvs[v + 2] = new Vector2(1, 1); uvs[v + 3] = new Vector2(0, 1);
+                cols[v] = cols[v + 1] = cols[v + 2] = cols[v + 3] = c;
+                tris[t] = v; tris[t + 1] = v + 1; tris[t + 2] = v + 2;
+                tris[t + 3] = v; tris[t + 4] = v + 2; tris[t + 5] = v + 3;
             }
+            var mesh = new Mesh { name = "Interior light shaft" };
+            mesh.vertices = verts;
+            mesh.uv = uvs;
+            mesh.colors = cols;
+            mesh.triangles = tris;
+            mesh.RecalculateBounds();
+            _ownedShaftMeshes.Add(mesh);
+            var shaft = new GameObject("Interior light shaft");
+            shaft.transform.SetParent(_interior.transform, true);
+            _shaftObject = shaft;
+            shaft.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = _shaftRenderer = shaft.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = _shaftMaterial;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
         }
 
         private bool CreateDustMotes()
         {
             var shader = Resources.Load<Shader>("Shaders/DustMote");
             if (!shader) return false;
-            _dustMaterial = new Material(shader) { name = "Interior dust motes (runtime)" };
+            if (!_ambienceMaterial) _ambienceMaterial = new Material(shader) { name = "Tower ambience (runtime)" };
             var holder = new GameObject("Interior dust motes");
             holder.transform.SetParent(transform, false);
+            holder.SetActive(false);
             var system = holder.AddComponent<ParticleSystem>();
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = system.main;
             main.loop = true;
-            main.prewarm = true;
+            main.playOnAwake = false;
+            main.prewarm = false;
+            main.cullingMode = ParticleSystemCullingMode.Pause;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             bool lowEnd = PostProcessingController.LowEndPlatform;
             main.maxParticles = lowEnd ? 30 : 60;
@@ -159,17 +200,15 @@ namespace AzureDreamsReimagined
             shape.scale = new Vector3(9f, 2.6f, 7f);
             var noise = system.noise;
             noise.enabled = true;
+            noise.quality = ParticleSystemNoiseQuality.Low;
             noise.strength = 0.08f;
             noise.frequency = 0.35f;
             noise.scrollSpeed = 0.15f;
             var fade = system.colorOverLifetime;
             fade.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.32f, 0.35f), new GradientAlphaKey(0.32f, 0.7f), new GradientAlphaKey(0f, 1f) });
-            fade.color = gradient;
+            fade.color = InteriorDustGradient;
             var renderer = holder.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = _dustMaterial;
+            renderer.sharedMaterial = _ambienceMaterial;
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;

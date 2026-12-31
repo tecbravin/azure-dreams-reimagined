@@ -103,7 +103,8 @@ namespace AzureDreamsReimagined
         private static int EstimateResidentBankBytes(Bank bank)
         {
             long bytes = 256L + (bank.frameOpaqueTopPixels?.Length ?? 0) * sizeof(int) +
-                (bank.frameScales?.Length ?? 0) * sizeof(float) + (bank.framePivots?.Length ?? 0) * 16L;
+                ((bank.frameScales?.Length ?? 0) + (bank.frameWidthScales?.Length ?? 0)) * sizeof(float) +
+                (bank.framePivots?.Length ?? 0) * 16L;
             foreach (var clip in bank.clips)
             {
                 bytes += 96L + (clip.key?.Length ?? 0) * sizeof(char);

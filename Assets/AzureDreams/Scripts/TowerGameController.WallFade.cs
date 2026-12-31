@@ -18,6 +18,7 @@ namespace AzureDreamsReimagined
         private const int MaxWallPlanes = 4;
         private static readonly int PropFocusId = Shader.PropertyToID("_TowerPropFocus");
         private static readonly int WallFadeTargetId = Shader.PropertyToID("_KohWallFadeTarget");
+        private static readonly int WallSightDirId = Shader.PropertyToID("_KohWallSightDir");
         private static readonly int WallPlanesId = Shader.PropertyToID("_KohWallPlanes");
         private static readonly int WallPlaneCountId = Shader.PropertyToID("_KohWallPlaneCount");
         private static readonly int WallPointsId = Shader.PropertyToID("_KohWallPoints");
@@ -38,6 +39,9 @@ namespace AzureDreamsReimagined
         private Object _wallOccluderScanInterior;
         private Area _wallOccluderScanArea;
         private int _wallOccluderRescan;
+        private Vector3 _wallFadeLastFeet, _wallFadeLastEye;
+        private int _wallFadeLastFloor = int.MinValue;
+        private bool _wallFadeHasLast;
 
         private void UpdateKohWallFade()
         {
@@ -46,24 +50,41 @@ namespace AzureDreamsReimagined
             bool townOutside = _area != Area.Tower;
             if (!_player || !_player.activeInHierarchy || !_gameCamera || townOutside)
             {
-                Shader.SetGlobalVector(PropFocusId, Vector4.zero);
-                Shader.SetGlobalVector(WallFadeTargetId, Vector4.zero);
-                Shader.SetGlobalInt(WallPlaneCountId, 0);
+                if (_wallFadeHasLast)
+                {
+                    _wallFadeHasLast = false;
+                    Shader.SetGlobalVector(PropFocusId, Vector4.zero);
+                    Shader.SetGlobalVector(WallFadeTargetId, Vector4.zero);
+                    Shader.SetGlobalInt(WallPlaneCountId, 0);
+                }
                 return;
             }
-            EnsureWallOccluders();
+            bool occludersRescanned = EnsureWallOccluders();
             var feet = _player.transform.position - Vector3.up * TownActorFootOffset;
-            Shader.SetGlobalVector(PropFocusId, new Vector4(feet.x, feet.y, feet.z, 1));
             var eye = _gameCamera.transform.position;
+            if (!occludersRescanned && _wallFadeHasLast && _wallFadeLastFloor == _floor &&
+                (feet - _wallFadeLastFeet).sqrMagnitude < 1e-4f &&
+                (eye - _wallFadeLastEye).sqrMagnitude < 1e-4f)
+                return;
+            _wallFadeLastFeet = feet;
+            _wallFadeLastEye = eye;
+            _wallFadeLastFloor = _floor;
+            _wallFadeHasLast = true;
+
+            Shader.SetGlobalVector(PropFocusId, new Vector4(feet.x, feet.y, feet.z, 1));
+            var sight2 = new Vector2(feet.x - eye.x, feet.z - eye.z);
+            float sightLen = sight2.magnitude;
+            Shader.SetGlobalVector(WallSightDirId, sightLen > 0.01f ? new Vector4(sight2.x / sightLen, sight2.y / sightLen, 0f, 0f) : Vector4.zero);
             int count = 0;
             const int mask = (1 << 0) | (1 << WallOccluderLayer);
             foreach (float height in WallRayHeights)
             {
                 var target = feet + Vector3.up * height;
                 var ray = target - eye;
-                float distance = ray.magnitude - 0.2f; // stop just short of Koh
+                float rayLen = ray.magnitude;
+                float distance = rayLen - 0.2f; // stop just short of Koh
                 if (distance <= 0f) continue;
-                int hits = Physics.RaycastNonAlloc(eye, ray / ray.magnitude, _wallHits, distance, mask, QueryTriggerInteraction.Ignore);
+                int hits = Physics.RaycastNonAlloc(eye, ray / rayLen, _wallHits, distance, mask, QueryTriggerInteraction.Ignore);
                 // The floor's blocks count as one surface: only its first face on the ray matters.
                 var floor = _managedFloorMesh ? _managedFloorMesh.transform : null;
                 float firstFloorHit = float.MaxValue;
@@ -102,16 +123,16 @@ namespace AzureDreamsReimagined
         }
 
         /// <summary>Registers (and if needed creates) colliders for every see-through scenery mesh. Rescanned when the scene content changes.</summary>
-        private void EnsureWallOccluders()
+        private bool EnsureWallOccluders()
         {
             bool changed = _generated.Count != _wallOccluderScanCount || _wallOccluderScanArea != _area ||
                 _wallOccluderScanInterior != (Object)_interior || --_wallOccluderRescan <= 0;
             // (The periodic rescan catches scenery that appears without touching _generated.)
-            if (!changed) return;
+            if (!changed) return false;
             _wallOccluderScanCount = _generated.Count;
             _wallOccluderScanArea = _area;
             _wallOccluderScanInterior = _interior;
-            _wallOccluderRescan = 600;
+            _wallOccluderRescan = 1800;
             _wallOccluders.RemoveWhere(collider => !collider);
             _wallRendererScan.Clear();
             foreach (var renderer in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
@@ -140,6 +161,7 @@ namespace AzureDreamsReimagined
                 collider.sharedMesh = filter.sharedMesh;
                 _wallOccluders.Add(collider);
             }
+            return true;
         }
 
         private bool UsesSeeThroughShader(Renderer renderer)

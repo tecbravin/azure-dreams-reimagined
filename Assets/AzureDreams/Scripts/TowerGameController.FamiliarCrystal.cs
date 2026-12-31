@@ -60,7 +60,7 @@ namespace AzureDreamsReimagined
                 foreach (var renderer in familiar.GetComponentsInChildren<Renderer>(false))
                 {
                     if (!renderer.enabled) continue;
-                    height = Mathf.Max(height, renderer.bounds.size.y);
+                    height = Mathf.Max(height, Rendering.SpriteCells.World(renderer).size.y);
                     order = Mathf.Max(order, renderer.sortingOrder);
                 }
                 _insideScale = height > 0f ? Mathf.Clamp(InsideHeight / height, SmallestScale, InsideScale) : InsideScale;
@@ -144,7 +144,8 @@ namespace AzureDreamsReimagined
                 }
                 if (_familiar)
                 {
-                    float scale = Mathf.Lerp(1f, _insideScale, grown);
+                    float scaleT = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, grown) : grown;
+                    float scale = Mathf.Lerp(1f, _insideScale, scaleT);
                     _familiar.localScale = _startScale * scale;
                     _familiar.position = _position + Vector3.up * (RootHeight * scale);
                 }

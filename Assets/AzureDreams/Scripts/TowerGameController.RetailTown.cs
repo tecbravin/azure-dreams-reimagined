@@ -152,6 +152,7 @@ namespace AzureDreamsReimagined
             }
 
             LoadTownWallSurfaces();
+            _usedTownMeshes.Clear();
 
             // The capture stores two horizontal axes in [-1,1]. Unity's OBJ
             // importer mirrors X; the remaining Z conversion follows the capture grid.
@@ -163,7 +164,7 @@ namespace AzureDreamsReimagined
             // Read the intact grass tile before construction cuts its source mesh.
             RemoveHalWell(town);
             ApplyTownConstruction(town);
-            RepairCherrlWindowFacade(town);
+            var cherrlFacade = RepairCherrlWindowFacade(town);
             ApplyTownGroundDetail(town);
             BuildTownFlowerStems(town);
             ApplyTownFlowers(town); // after the 3D flowers: only for flat cards that are left, if any
@@ -177,11 +178,12 @@ namespace AzureDreamsReimagined
             town.AddComponent<CarpenterFenceUv>().Configure(town, IsTownMeshCopy);
             town.AddComponent<TownWellRimUv>().Configure(town, IsTownMeshCopy);
             town.AddComponent<TownBridgeUv>().Configure(town, ReleaseTownMeshCopy);
-            town.AddComponent<TownExteriorArtView>().Configure(gameObject,
-                town.transform.parent ? town.transform.parent.Find("Cherrl window facade repair") : null);
+            if (_webExteriorNatives is { Length: > 0 }) BuildingExteriorArtCatalog.SetPlayerCopies(_webExteriorNatives, _webExteriorResources);
+            town.AddComponent<TownExteriorArtView>().Configure(gameObject, cherrlFacade);
             _townCulling = town.AddComponent<TownSurfaceCulling>(); // last: it measures the finished mesh
             _townCulling.Configure(_gameCamera);
             ReleaseTownSourceMeshes(town);
+            ReleaseUnusedTownMeshes();
             _gateCell = new Vector2Int(64, 25);
         }
 
@@ -321,7 +323,9 @@ namespace AzureDreamsReimagined
         // The same paving continues across alternate pages at thresholds and under eaves.
         private static float TownGroundLight(string textureName) => textureName switch
         {
-            "page_10_clut_30146" => 1f,
+            "page_13_clut_30144" => 3f, // paving only: 1 (light) + 2, see TownGroundDetail.cginc
+            "page_13_clut_30145" => 5f, // lawn only: 1 + 4
+            "page_10_clut_30146" or "page_13_clut_30146" => 9f, // paving with grass margins: 1 + 8
             "page_74_clut_30155" or "page_77_clut_30155" or "page_77_clut_30153" => .72f,
             _ =>
             textureName.StartsWith("page_13_clut_", StringComparison.Ordinal) ? 1f : 0f
@@ -366,7 +370,9 @@ namespace AzureDreamsReimagined
                 var mesh = TownSandBorder(town.transform.worldToLocalMatrix);
                 _constructionGeometry.Add(mesh);
                 sand.AddComponent<MeshFilter>().sharedMesh = mesh;
-                sand.AddComponent<MeshRenderer>().sharedMaterial = material;
+                var view = sand.AddComponent<MeshRenderer>();
+                view.sharedMaterial = material;
+                view.sortingOrder = 1; // after the town: most of it lies hidden behind the walls
                 return;
             }
         }

@@ -87,7 +87,7 @@ namespace AzureDreamsReimagined
             if (_residentArtSuspended || _residentArtPath == null || _frames == null) return;
             _residentArtSuspended = true;
             if (_renderer) _renderer.sprite = null;
-            foreach (var frame in _frames) if (frame) ReleaseFieldObject(frame);
+            ReleaseFrames();
             _frames = null; _atlas = null;
             StreamedArtWait.End(this);
             StreamedTextures.ReleaseOwner(this);

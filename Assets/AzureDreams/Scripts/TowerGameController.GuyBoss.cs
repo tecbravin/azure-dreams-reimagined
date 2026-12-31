@@ -186,9 +186,17 @@ namespace AzureDreamsReimagined
         private System.Collections.IEnumerator SlideGuyDash(GameObject view, Vector3 from, Vector3 to)
         {
             const float duration = 0.18f;
+            int ghostsSpawned = 0;
             for (float t = 0f; t < duration && view; t += Time.deltaTime)
             {
-                view.transform.position = Vector3.Lerp(from, to, t / duration);
+                float progress = Mathf.Clamp01(t / duration);
+                float eased = AssetMode.IsReimagined ? 1f - (1f - progress) * (1f - progress) : progress;
+                view.transform.position = Vector3.Lerp(from, to, eased);
+                if (AssetMode.IsReimagined && ghostsSpawned < 3 && progress >= 0.15f + ghostsSpawned * 0.30f)
+                {
+                    DodgeAfterImage(view, Vector3.zero);
+                    ghostsSpawned++;
+                }
                 yield return null;
             }
             if (view) view.transform.position = to;
@@ -265,7 +273,7 @@ namespace AzureDreamsReimagined
 
         private IEnumerator EndGuyAction(RetailTownResidentSpriteView guy, int token)
         {
-            yield return new WaitForSeconds(32f / 60f); // the clip's own length
+            yield return WaitSeconds(32f / 60f); // the clip's own length
             if (guy && token == _guyActionToken) guy.ResumeLocomotion();
         }
 
@@ -339,7 +347,10 @@ namespace AzureDreamsReimagined
         {
             for (float t = 0f; t < seconds && ghost; t += Time.unscaledDeltaTime)
             {
-                ghost.transform.localScale = new Vector3(1f, Mathf.Lerp(from, to, t / seconds), 1f);
+                float u = Mathf.Clamp01(t / seconds);
+                float y = Mathf.Lerp(from, to, AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, u) : u);
+                float x = AssetMode.IsReimagined ? 1f / Mathf.Sqrt(Mathf.Max(0.25f, y)) : 1f;
+                ghost.transform.localScale = new Vector3(x, y, 1f);
                 yield return null;
             }
             if (ghost) ghost.transform.localScale = Vector3.one;

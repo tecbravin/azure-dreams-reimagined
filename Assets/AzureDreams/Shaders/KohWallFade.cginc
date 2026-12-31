@@ -13,6 +13,7 @@
 //  - and it rises above Koh's feet (the floor never fades) within KOH_WALL_SPAN of the line of sight.
 // Inside the band the opacity is uniform; only its far ends are soft.
 float4 _KohWallFadeTarget; // feet xyz; w = 1 when at least one plane was hit
+float4 _KohWallSightDir;   // xy normalized (feet.xz - eye.xz) precomputed per frame in WallFade.cs
 float4 _KohWallPlanes[4];  // xyz normal (towards the camera), w = -dot(normal, point)
 float4 _KohWallPoints[4];  // xyz: the hit point on that plane
 int _KohWallPlaneCount;
@@ -30,9 +31,9 @@ float KohWallCoverage(float3 world)
     if (world.y < feet.y + 0.12) return 1; // floor level: never
 
     float3 eye = _WorldSpaceCameraPos;
-    float2 sight = feet.xz - eye.xz;
-    float sightLength = max(length(sight), 0.01);
-    float2 sightDir = sight / sightLength;
+    float2 sightDir = dot(_KohWallSightDir.xy, _KohWallSightDir.xy) > 0.5
+        ? _KohWallSightDir.xy
+        : (feet.xz - eye.xz) / max(length(feet.xz - eye.xz), 0.01);
     float2 relative = world.xz - eye.xz;
     float lateral = abs(relative.x * sightDir.y - relative.y * sightDir.x);
     if (lateral > KOH_WALL_SPAN) return 1;
@@ -66,8 +67,8 @@ void ClipKohWall(float3 world, float2 screenPixel)
     // 4x4 ordered dither on the RENDERED pixel grid. With supersampling every final pixel averages a
     // 4x4 (480p) or 8x8 (240p) block of these, so the pattern resolves into an even, uniform
     // translucency instead of a visible screen-door of leftover pixels.
-    float2 p = fmod(floor(screenPixel), 4);
-    float threshold = (4 * KohBayer2(fmod(p, 2)) + KohBayer2(floor(p / 2)) + 0.5) / 16;
+    uint2 p = (uint2)floor(screenPixel) & 3u;
+    float threshold = (4 * KohBayer2((float2)(p & 1u)) + KohBayer2((float2)(p >> 1u)) + 0.5) / 16;
     clip(coverage - threshold);
 }
 #endif

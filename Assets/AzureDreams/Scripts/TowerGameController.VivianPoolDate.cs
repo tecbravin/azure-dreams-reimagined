@@ -61,8 +61,9 @@ namespace AzureDreamsReimagined
                 for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
                 {
                     if (!actor || _player != actor || !InRestoredPool) yield break;
-                    float k = t / duration;
-                    var point = Vector3.Lerp(start, water, k) + Vector3.up * (1.1f * 4f * k * (1f - k));
+                    float k = Mathf.Clamp01(t / duration);
+                    float horiz = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, k) : k;
+                    var point = Vector3.Lerp(start, water, horiz) + Vector3.up * (1.1f * 4f * k * (1f - k));
                     actor.transform.position = point + Vector3.up * TownActorFootOffset;
                     _kohSprite?.SetAirborne(true);
                     yield return null;

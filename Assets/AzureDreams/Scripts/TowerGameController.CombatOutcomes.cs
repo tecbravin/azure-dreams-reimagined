@@ -31,6 +31,7 @@ namespace AzureDreamsReimagined
         private Texture2D _criticalFlashTexture;
         private const int DodgeAfterImagePoolLimit = 12;
         private readonly List<DodgeAfterImageEntry> _dodgeAfterImages = new(DodgeAfterImagePoolLimit);
+        private int _activeDodgeAfterImages;
 
         private sealed class DodgeAfterImageEntry
         {
@@ -62,7 +63,7 @@ namespace AzureDreamsReimagined
 
         private static Texture2D CreateDangerRamp(bool horizontal)
         {
-            const int size = 128;
+            const int size = 32;
             var ramp = new Texture2D(horizontal ? size : 1, horizontal ? 1 : size, TextureFormat.RGBA32, false)
             {
                 wrapMode = TextureWrapMode.Clamp,
@@ -219,7 +220,8 @@ namespace AzureDreamsReimagined
                 ? Quaternion.LookRotation(attackDirection.normalized, Vector3.up)
                 : Quaternion.identity;
             if (ReplayCombatBurst(CriticalBurstKey, center, 1.2f, rotation)) return;
-            var burst = NewSpellParticles("Critical burst", null, center, 40);
+            short critCount = (short)(MobileProfile.Active ? 11 : 18);
+            var burst = NewSpellParticles("Critical burst", null, center, critCount);
             burst.transform.rotation = rotation;
             var main = burst.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.18f, .4f);
@@ -235,7 +237,7 @@ namespace AzureDreamsReimagined
             renderer.renderMode = ParticleSystemRenderMode.Stretch;
             renderer.velocityScale = .1f;
             var emission = burst.emission;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 18) });
+            SetSingleBurst(emission, critCount);
             Fade(burst, new Color(1f, .95f, .6f), new Color(1f, .45f, .1f));
             PlayCombatBurst(CriticalBurstKey, burst, 1.2f);
         }
@@ -267,14 +269,16 @@ namespace AzureDreamsReimagined
 
         private DodgeAfterImageEntry AcquireDodgeAfterImage(SpriteRenderer source)
         {
+            int limit = MobileProfile.Active ? 6 : DodgeAfterImagePoolLimit;
             DodgeAfterImageEntry entry = null;
             for (int i = 0; i < _dodgeAfterImages.Count; i++)
             {
+                if (!_dodgeAfterImages[i].Root) continue;
                 if (_dodgeAfterImages[i].Root.activeSelf) continue;
                 entry = _dodgeAfterImages[i];
                 break;
             }
-            if (entry == null && _dodgeAfterImages.Count < DodgeAfterImagePoolLimit)
+            if (entry == null && _dodgeAfterImages.Count < limit)
             {
                 var root = new GameObject("Dodge after-image");
                 root.transform.SetParent(transform, false);
@@ -296,12 +300,14 @@ namespace AzureDreamsReimagined
             entry.Renderer.sortingOrder = source.sortingOrder - 1;
             entry.Renderer.color = new Color(.6f, .85f, 1f, .6f);
             ghost.gameObject.SetActive(true);
+            _activeDodgeAfterImages++;
             return entry;
         }
 
         private void ReleaseDodgeAfterImage(DodgeAfterImageEntry entry)
         {
             if (entry == null || !entry.Root) return;
+            if (entry.Root.activeSelf && _activeDodgeAfterImages > 0) _activeDodgeAfterImages--;
             entry.Renderer.enabled = false;
             entry.Renderer.sprite = null;
             entry.Renderer.sharedMaterial = entry.DefaultMaterial;
@@ -331,15 +337,21 @@ namespace AzureDreamsReimagined
 
         private void TickDodgeAfterImages()
         {
-            foreach (var ghost in _dodgeAfterImages)
+            if (_activeDodgeAfterImages <= 0) return;
+            int live = 0;
+            for (int i = 0; i < _dodgeAfterImages.Count; i++)
             {
-                if (!ghost.Root.activeSelf) continue;
+                var ghost = _dodgeAfterImages[i];
+                if (!ghost.Root || !ghost.Root.activeSelf) continue;
                 ghost.Elapsed += Time.deltaTime;
                 float k = Mathf.Clamp01(ghost.Elapsed / ghost.Duration);
-                ghost.Root.transform.position = ghost.From + ghost.Aside * (.4f * Mathf.Sin(k * Mathf.PI * .5f));
-                ghost.Renderer.color = new Color(.6f, .85f, 1f, .6f * (1f - k));
+                float omt = 1f - k;
+                ghost.Root.transform.position = ghost.From + ghost.Aside * (.4f * (1f - omt * omt));
+                ghost.Renderer.color = new Color(.6f, .85f, 1f, .6f * omt);
                 if (k >= 1f) ReleaseDodgeAfterImage(ghost);
+                else live++;
             }
+            _activeDodgeAfterImages = live;
         }
     }
 }

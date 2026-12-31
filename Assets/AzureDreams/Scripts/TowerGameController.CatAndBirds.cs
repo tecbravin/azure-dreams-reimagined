@@ -63,7 +63,7 @@ namespace AzureDreamsReimagined
         private void CreateTreeBirds(Vector2 catTree)
         {
             // Resources path used directly: the tree catalog sits under Reimagined/ but the trees exist in both art modes.
-            var data = Resources.Load<TextAsset>("Reimagined/Town/Vegetation/placements");
+            var data = AssetMode.LoadLocal<TextAsset>("Reimagined/Town/Vegetation/placements");
             var catalog = data ? JsonUtility.FromJson<TreePerchCatalog>(data.text) : null;
             if (catalog?.plants == null) return;
             var seats = new List<Vector3>();

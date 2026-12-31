@@ -7,46 +7,87 @@ namespace AzureDreamsReimagined
     public sealed class TownSouvenirStallView : MonoBehaviour
     {
         private const string Resource = "Town/Retail/TshirtStall/";
-        private Material _front, _timber, _shirt;
-        private Mesh _counterMesh, _shirtMesh;
+        private Material _displayMaterial;
+        private readonly Texture2D[] _boundTextures = new Texture2D[3];
+        private Mesh _displayMesh;
         private bool _built;
         private bool _subscribed;
 
         private void OnEnable() { if (!_subscribed) { AssetMode.Changed += Refresh; StreamedTextures.Ready += TextureReady; _subscribed=true; } if (_built) Refresh(); }
         private void OnDisable() { AssetMode.Changed -= Refresh; StreamedTextures.Ready -= TextureReady; _subscribed=false; }
-        private void TextureReady(string path) { if (path.StartsWith(Resource, System.StringComparison.Ordinal)) Refresh(); }
+        private void TextureReady(string path)
+        {
+            if (!path.StartsWith(Resource, System.StringComparison.Ordinal)) return;
+            if (path == Resource + "CounterFront") BindTexture(0, path);
+            else if (path == Resource + "CounterTimber") BindTexture(1, path);
+            else if (path == Resource + "Shirt") BindTexture(2, path);
+        }
 
         public void Configure()
         {
             if (!_built)
             {
-                var shader = Shader.Find("AzureDreams/TownCaptured");
+                var shader = AssetMode.Load<Shader>("Shaders/Stall");
                 if (!shader) return;
-                _front = new Material(shader) { name = "Souvenir counter front" };
-                _timber = new Material(shader) { name = "Souvenir counter timber" };
-                _shirt = new Material(shader) { name = "Souvenir Koh T-shirt" };
-                _counterMesh = CounterMesh(); _shirtMesh = ShirtMesh();
-                AddPart("Counter", _counterMesh, new[] { _front, _timber });
-                AddPart("Shirts", _shirtMesh, new[] { _shirt });
+                _displayMaterial = new Material(shader) { name = "Souvenir display" };
+                _displayMaterial.EnableKeyword("STALL_THREE");
+                _displayMesh = CombineParts(transform, _displayMaterial, CounterMesh(), ShirtMesh());
                 _built = true;
             }
             Refresh();
         }
 
-        private void AddPart(string label, Mesh mesh, Material[] materials)
+        // Each original quad belongs to one material. UV.z selects that texture,
+        // retaining independent mip chains, compression, wrap and alpha.
+        internal static Mesh CombineParts(Transform parent, Material material, params Mesh[] parts)
         {
-            var child = new GameObject(label); child.transform.SetParent(transform, false);
+            var vertices = new List<Vector3>();
+            var uv = new List<Vector3>();
+            var indices = new List<int>();
+            int slot = 0;
+            foreach (var part in parts)
+            {
+                int start = vertices.Count;
+                vertices.AddRange(part.vertices);
+                var coords = part.uv;
+                foreach (var coord in coords) uv.Add(coord);
+                for (int sub = 0; sub < part.subMeshCount; sub++, slot++)
+                    foreach (int index in part.GetTriangles(sub))
+                    {
+                        uv[start + index] = new Vector3(coords[index].x, coords[index].y, slot);
+                        indices.Add(start + index);
+                    }
+                Release(part);
+            }
+            var mesh = new Mesh { name = "Stall display" };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(indices, 0);
+            var child = new GameObject("Stall display");
+            child.transform.SetParent(parent, false);
             child.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = child.AddComponent<MeshRenderer>(); renderer.sharedMaterials = materials;
+            var renderer = child.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return mesh;
         }
+
+        internal static readonly string[] Slots = { "_MainTex", "_Slot1", "_Slot2", "_Slot3", "_Slot4", "_Slot5" };
 
         private void Refresh()
         {
             if (!_built) return;
-            _front.mainTexture = AssetMode.Load<Texture2D>(Resource + "CounterFront");
-            _timber.mainTexture = AssetMode.Load<Texture2D>(Resource + "CounterTimber");
-            _shirt.mainTexture = AssetMode.Load<Texture2D>(Resource + "Shirt");
+            BindTexture(0, Resource + "CounterFront");
+            BindTexture(1, Resource + "CounterTimber");
+            BindTexture(2, Resource + "Shirt");
+        }
+
+        private void BindTexture(int slot, string path)
+        {
+            var texture = AssetMode.Load<Texture2D>(path);
+            if (_boundTextures[slot] == texture) return;
+            _boundTextures[slot] = texture;
+            _displayMaterial.SetTexture(Slots[slot], texture);
         }
 
         public bool Blocks(Vector3 world, float radius)
@@ -95,7 +136,7 @@ namespace AzureDreamsReimagined
         private void OnDestroy()
         {
             OnDisable();
-            Release(_front);Release(_timber);Release(_shirt);Release(_counterMesh);Release(_shirtMesh);
+            Release(_displayMaterial);Release(_displayMesh);
         }
         private static void Release(Object value) { if (!value) return; if (Application.isPlaying) Destroy(value); else DestroyImmediate(value); }
     }

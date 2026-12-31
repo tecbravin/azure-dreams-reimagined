@@ -114,44 +114,92 @@ namespace AzureDreamsReimagined
         private void ScanTownWater()
         {
             _townWaterScanCount = _generated.Count;
+            _streamSurfaces.Clear();
+            if (!s_townWaterShader) s_townWaterShader = Shader.Find("AzureDreams/TownWater");
+            foreach (var renderer in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
+            {
+                if (!renderer.TryGetComponent<MeshFilter>(out var filter)) continue;
+                var mesh = filter.sharedMesh;
+                if (!mesh) continue;
+                renderer.GetSharedMaterials(_waterMaterials);
+                int subCount = Mathf.Min(_waterMaterials.Count, mesh.subMeshCount);
+                for (int sub = 0; sub < subCount; sub++)
+                {
+                    var material = _waterMaterials[sub];
+                    if (!material || material.shader != s_townWaterShader || !mesh.isReadable) continue;
+                    if (material.HasProperty(CrystalId) && material.GetFloat(CrystalId) > 0.5f) continue; // fountain
+                    _streamSurfaces.Add(new WaterSurface(mesh, sub, renderer.transform.localToWorldMatrix));
+                }
+            }
+            if (SameWater(_streamSurfaces, _streamScanned)) return;
             _townWaterSurface.Clear();
             _waterCellHeads.Clear();
             _waterFaces.Clear();
-            foreach (var renderer in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
+            Mesh read = null;
+            List<Vector3> vertices = null;
+            foreach (var surface in _streamSurfaces)
             {
-                if (!renderer.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable) continue;
-                var materials = renderer.sharedMaterials;
-                var mesh = filter.sharedMesh;
-                Vector3[] vertices = null;
-                for (int sub = 0; sub < Mathf.Min(materials.Length, mesh.subMeshCount); sub++)
+                if (read != surface.Mesh) { vertices = TownMeshScratch.Vertices(surface.Mesh); read = surface.Mesh; }
+                var triangles = TownMeshScratch.Triangles(surface.Mesh, surface.Submesh);
+                var matrix = surface.Matrix;
+                for (int i = 0; i + 2 < triangles.Count; i += 3)
                 {
-                    var material = materials[sub];
-                    if (!material || !material.shader || material.shader.name != "AzureDreams/TownWater") continue;
-                    if (material.HasProperty("_Crystal") && material.GetFloat("_Crystal") > 0.5f) continue; // fountain
-                    vertices ??= mesh.vertices;
-                    var triangles = mesh.GetTriangles(sub);
-                    var matrix = renderer.transform.localToWorldMatrix;
-                    for (int i = 0; i + 2 < triangles.Length; i += 3)
+                    var a = matrix.MultiplyPoint3x4(vertices[triangles[i]]);
+                    var b = matrix.MultiplyPoint3x4(vertices[triangles[i + 1]]);
+                    var c = matrix.MultiplyPoint3x4(vertices[triangles[i + 2]]);
+                    // Mathf.Min/Max with three values would allocate an array each.
+                    Vector3 low = Vector3.Min(a, Vector3.Min(b, c)), high = Vector3.Max(a, Vector3.Max(b, c));
+                    if (high.y - low.y > 0.05f) continue; // flat surfaces only
+                    float y = (a.y + b.y + c.y) / 3f;
+                    int x0 = Mathf.RoundToInt(low.x), x1 = Mathf.RoundToInt(high.x);
+                    int z0 = Mathf.RoundToInt(low.z), z1 = Mathf.RoundToInt(high.z);
+                    for (int z = z0; z <= z1; z++)
+                    for (int x = x0; x <= x1; x++)
                     {
-                        var a = matrix.MultiplyPoint3x4(vertices[triangles[i]]);
-                        var b = matrix.MultiplyPoint3x4(vertices[triangles[i + 1]]);
-                        var c = matrix.MultiplyPoint3x4(vertices[triangles[i + 2]]);
-                        if (Mathf.Max(a.y, b.y, c.y) - Mathf.Min(a.y, b.y, c.y) > 0.05f) continue; // flat surfaces only
-                        float y = (a.y + b.y + c.y) / 3f;
-                        int x0 = Mathf.RoundToInt(Mathf.Min(a.x, b.x, c.x)), x1 = Mathf.RoundToInt(Mathf.Max(a.x, b.x, c.x));
-                        int z0 = Mathf.RoundToInt(Mathf.Min(a.z, b.z, c.z)), z1 = Mathf.RoundToInt(Mathf.Max(a.z, b.z, c.z));
-                        for (int z = z0; z <= z1; z++)
-                        for (int x = x0; x <= x1; x++)
-                        {
-                            int key = z * RetailTownSize + x;
-                            int next = _waterCellHeads.TryGetValue(key, out int head) ? head : -1;
-                            _waterCellHeads[key] = _waterFaces.Count;
-                            _waterFaces.Add((a, b, c, next));
-                            _townWaterSurface[key] = _townWaterSurface.TryGetValue(key, out float old) ? Mathf.Max(old, y) : y;
-                        }
+                        int key = z * RetailTownSize + x;
+                        int next = _waterCellHeads.TryGetValue(key, out int head) ? head : -1;
+                        _waterCellHeads[key] = _waterFaces.Count;
+                        _waterFaces.Add((a, b, c, next));
+                        _townWaterSurface[key] = _townWaterSurface.TryGetValue(key, out float old) ? Mathf.Max(old, y) : y;
                     }
                 }
             }
+        }
+
+        // The water scans run whenever anything enters or leaves the scene (an item, a pot, an actor). The water itself
+        // only changes when the town is rebuilt or the room changes: its triangles are read again only then.
+        private readonly struct WaterSurface
+        {
+            internal readonly Mesh Mesh;
+            internal readonly int Submesh;
+            internal readonly Matrix4x4 Matrix;
+            private readonly int _vertices, _indices;
+
+            internal WaterSurface(Mesh mesh, int submesh, Matrix4x4 matrix)
+            {
+                Mesh = mesh;
+                Submesh = submesh;
+                Matrix = matrix;
+                _vertices = mesh ? mesh.vertexCount : 0;
+                _indices = mesh && submesh < mesh.subMeshCount ? (int)mesh.GetIndexCount(submesh) : 0;
+            }
+
+            internal bool Same(in WaterSurface other) => ReferenceEquals(Mesh, other.Mesh) && Submesh == other.Submesh &&
+                _vertices == other._vertices && _indices == other._indices && Matrix == other.Matrix;
+        }
+
+        private static readonly int CrystalId = Shader.PropertyToID("_Crystal");
+        private readonly List<WaterSurface> _streamSurfaces = new(), _streamScanned = new();
+
+        /// <summary>True when the surfaces found are the ones of the last scan; otherwise remembers them.</summary>
+        private static bool SameWater(List<WaterSurface> found, List<WaterSurface> known)
+        {
+            bool same = found.Count == known.Count;
+            for (int i = 0; same && i < found.Count; i++) same = found[i].Same(known[i]);
+            if (same) return true;
+            known.Clear();
+            known.AddRange(found);
+            return false;
         }
     }
 }

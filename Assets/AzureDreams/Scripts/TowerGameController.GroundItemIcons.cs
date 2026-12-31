@@ -49,9 +49,9 @@ namespace AzureDreamsReimagined
         private readonly Dictionary<string, GroundItemIcon> _groundItemIcons = new();
         private readonly Queue<GroundItemIcon> _groundItemIconsToLoad = new();
         private Coroutine _groundItemIconLoader;
-        private UnityWebRequest _groundItemIconRequest;
         private readonly Dictionary<string, byte[]> _prefetchedGroundItemImages = new(System.StringComparer.Ordinal);
-        private string _prefetchingGroundItemImage;
+        private readonly HashSet<string> _groundItemImagesLoading = new(System.StringComparer.Ordinal);
+        private string _groundItemImageError;
 
         private IEnumerator PrefetchGroundItemIcons()
         {
@@ -60,25 +60,30 @@ namespace AzureDreamsReimagined
                 string resolved = AssetMode.OverlayFolder + "/" + path;
                 string file = null;
                 while (FirstFloorPreloadCanContinue && AssetMode.IsReimagined &&
-                       (FirstFloorForegroundBusy || NearbyRoomNeedsPreload || StreamedTextures.IsBusy || !TryResolvePlainImage(resolved, out file)))
+                       (FirstFloorForegroundBusy || NearbyRoomNeedsPreload || StreamedTextures.ForegroundBusy ||
+                        _groundItemImagesLoading.Count >= 4 || !TryResolvePlainImage(resolved, out file)))
                     yield return null;
                 if (!FirstFloorPreloadCanContinue || !AssetMode.IsReimagined) yield break;
-                if (_prefetchedGroundItemImages.ContainsKey(file)) continue;
-
-                using var request = UnityWebRequest.Get(StreamedMediaUrl(file));
-                request.timeout = 15;
-                _prefetchingGroundItemImage = file;
-                try
-                {
-                    var operation = request.SendWebRequest();
-                    operation.priority = -1;
-                    yield return operation;
-                    if (request.result == UnityWebRequest.Result.Success)
-                        _prefetchedGroundItemImages[file] = request.downloadHandler.data;
-                }
-                finally { _prefetchingGroundItemImage = null; }
+                FetchGroundItemImage(file);
                 yield return null;
             }
+        }
+
+        // Small files that each wait ~0.5 s for the server: several at once. The bytes stay (1.5 MB for all of them).
+        private void FetchGroundItemImage(string file)
+        {
+            if (!_prefetchedGroundItemImages.ContainsKey(file) && _groundItemImagesLoading.Add(file))
+                StartCoroutine(LoadGroundItemImage(file));
+        }
+
+        private IEnumerator LoadGroundItemImage(string file)
+        {
+            using var request = UnityWebRequest.Get(StreamedMediaUrl(file));
+            request.timeout = 15;
+            yield return request.SendWebRequest();
+            if (request.result == UnityWebRequest.Result.Success) _prefetchedGroundItemImages[file] = request.downloadHandler.data;
+            else _groundItemImageError = request.error;
+            _groundItemImagesLoading.Remove(file);
         }
 
         internal const int GroundItemSortingOrder = -1; // actors draw at 0
@@ -145,25 +150,12 @@ namespace AzureDreamsReimagined
                 // mip chain they aliased and shimmered as the camera moved.
                 string file;
                 while (!TryResolvePlainImage(icon.Path, out file)) yield return null;
-                // If this exact canonical file is already in flight, consume its bytes as
-                // soon as it finishes. An unrelated icon can still start immediately.
-                while (_prefetchingGroundItemImage == file) yield return null;
+                FetchGroundItemImage(file);
+                foreach (var next in _groundItemIconsToLoad)
+                    if (_groundItemImagesLoading.Count < 6 && TryResolvePlainImage(next.Path, out string nextFile)) FetchGroundItemImage(nextFile);
+                while (_groundItemImagesLoading.Contains(file)) yield return null;
                 string error = null;
-                if (!_prefetchedGroundItemImages.TryGetValue(file, out byte[] bytes))
-                {
-                    _groundItemIconRequest = UnityWebRequest.Get(StreamedMediaUrl(file));
-                    _groundItemIconRequest.timeout = 15;
-                    yield return _groundItemIconRequest.SendWebRequest();
-                    if (_groundItemIconRequest.result == UnityWebRequest.Result.Success)
-                    {
-                        bytes = _groundItemIconRequest.downloadHandler.data;
-                        if (FirstFloorPreloadCanContinue && _firstFloorPreloadedAssets != null)
-                            _prefetchedGroundItemImages[file] = bytes;
-                    }
-                    else error = _groundItemIconRequest.error;
-                    _groundItemIconRequest.Dispose();
-                    _groundItemIconRequest = null;
-                }
+                if (!_prefetchedGroundItemImages.TryGetValue(file, out byte[] bytes)) error = _groundItemImageError;
                 var texture = bytes != null
                     ? new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = icon.Path }
                     : null;
@@ -209,8 +201,6 @@ namespace AzureDreamsReimagined
         {
             if (_groundItemIconLoader != null) StopCoroutine(_groundItemIconLoader);
             _groundItemIconLoader = null;
-            _groundItemIconRequest?.Dispose();
-            _groundItemIconRequest = null;
             _groundItemIconsToLoad.Clear();
             foreach (var icon in _groundItemIcons.Values)
             {

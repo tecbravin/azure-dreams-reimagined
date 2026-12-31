@@ -112,11 +112,13 @@ namespace AzureDreamsReimagined
                     PlayEntranceDoorSound();
                     playedDoor = true;
                 }
-                door.SetOpen(Mathf.SmoothStep(0f, 1f, opening));
+                door.SetOpen(opening);
                 float approach = Mathf.InverseLerp(0.06f, 0.58f, time);
                 float crossing = Mathf.InverseLerp(0.96f, 1.94f, time);
-                var position = time < 0.96f ? Vector3.Lerp(start, threshold, approach) :
-                    Vector3.Lerp(threshold, finish, crossing);
+                float approachEase = Mathf.SmoothStep(0f, 1f, approach);
+                float crossingEase = Mathf.SmoothStep(0f, 1f, crossing);
+                var position = time < 0.96f ? Vector3.Lerp(start, threshold, approachEase) :
+                    Vector3.Lerp(threshold, finish, crossingEase);
                 bool walking = (approach > 0f && approach < 1f && (start - threshold).sqrMagnitude > 0.001f) ||
                     (crossing > 0f && crossing < 1f);
                 PresentEntranceWalk(actor, position, forward, time, walking);
@@ -124,8 +126,8 @@ namespace AzureDreamsReimagined
                 {
                     var companionOffset = gate.right * 0.72f - forward * 0.22f;
                     var companionPosition = time < 0.96f
-                        ? Vector3.Lerp(companionStart, threshold + companionOffset, approach)
-                        : Vector3.Lerp(threshold, finish, crossing) + companionOffset;
+                        ? Vector3.Lerp(companionStart, threshold + companionOffset, approachEase)
+                        : Vector3.Lerp(threshold, finish, crossingEase) + companionOffset;
                     PresentGateKewne(companion, companionPosition, forward, time, walking);
                 }
                 SetEntranceCamera(Vector3.Lerp(start - Vector3.up * TownActorFootOffset, center, 0.65f),
@@ -241,7 +243,8 @@ namespace AzureDreamsReimagined
                     new Vector3(0.17f, height, 0.4f), stone);
             if (!addThreshold || width == 0) return;
 
-            var earlyTowerTiles = EarlyTowerTiles;
+            // One tile cut from the 1F-2F sheet (8 MB of video memory for this strip alone).
+            var thresholdTile = AssetMode.Load<Material>("Tower/Entrance/Threshold");
             var v = new List<Vector3>();
             var indices = new List<int>();
             var uv = new List<Vector2>();
@@ -251,10 +254,15 @@ namespace AzureDreamsReimagined
                 var left = origin + gate.transform.right * (i - width * 0.5f);
                 var right = left + gate.transform.right;
                 AppendFloorQuad(v, indices, uv, left - forward * 1.2f, left, right, right - forward * 1.2f);
-                if (earlyTowerTiles) SetTowerTileUvs(uv, 68, 324, 24, 384);
+                if (!thresholdTile) continue;
+                const float inset = 0.5f / 24f; // half a texel of the original 24x24 tile
+                uv[^4] = new Vector2(inset, inset);
+                uv[^3] = new Vector2(inset, 1f - inset);
+                uv[^2] = new Vector2(1f - inset, 1f - inset);
+                uv[^1] = new Vector2(1f - inset, inset);
             }
             CreateManagedMesh("Tower entrance threshold", v, indices, uv,
-                earlyTowerTiles ? earlyTowerTiles : _groundMaterial, false);
+                thresholdTile ? thresholdTile : _groundMaterial, false);
         }
 
         private IEnumerator PlayTowerArrival()
@@ -264,6 +272,16 @@ namespace AzureDreamsReimagined
             HideTowerTransitionControls();
             _entranceFade = 1f;
             double destinationDeadline = TakeTowerDestinationDeadline();
+            // The screen is black: let go of what only the town used (bike, cat, doors, residents' fallback sheets).
+            // It used to stay in memory for the whole climb.
+            if (CanUnloadAssets())
+            {
+                double unloadStarted = Time.realtimeSinceStartupAsDouble;
+                yield return null; // the town's objects are destroyed at the end of the frame
+                yield return UnloadUnusedAssets();
+                destinationDeadline += Time.realtimeSinceStartupAsDouble - unloadStarted; // not taken from the art's wait
+                if (!_towerArrivalPlaying) yield break;
+            }
             if (StreamedTextures.Async && AssetMode.IsReimagined)
             {
                 double deadline = destinationDeadline;
@@ -328,7 +346,8 @@ namespace AzureDreamsReimagined
                 for (float time = 0f; time < duration && _towerArrivalPlaying && actor && door; time += Time.unscaledDeltaTime * TowerAnimationSpeed)
                 {
                     float walk = Mathf.Clamp01((time - 0.38f) / walkSeconds);
-                    var position = TowerArrivalWalkPosition(path, start, approachDistance, walk * walkDistance, out var walkForward);
+                    float walkEase = Mathf.Lerp(walk, 1f - (1f - walk) * (1f - walk), 0.25f);
+                    var position = TowerArrivalWalkPosition(path, start, approachDistance, walkEase * walkDistance, out var walkForward);
                     PresentEntranceWalk(actor, position, walkForward, time, walk > 0f && walk < 1f);
                     // Stay alongside Koh through turns, then spread into the chosen formation.
                     float spread = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.62f, 1f, walk));
@@ -346,15 +365,16 @@ namespace AzureDreamsReimagined
                         PlayEntranceDoorSound();
                     }
                     if (closing)
-                        door.SetOpen(1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(closeStart, closeStart + closeSeconds, time)));
+                        door.SetOpen(1f - Mathf.InverseLerp(closeStart, closeStart + closeSeconds, time));
                     float sweep = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.05f, 2.55f, time));
                     var focus = Vector3.Lerp(door.transform.position + forward * 0.65f,
                         position + Vector3.up * (0.35f - TownActorFootOffset) +
                             Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 0.45f, sweep);
                     SetEntranceCamera(focus, yaw - orbit * (1f - sweep),
                         Mathf.Lerp(17f, 46.25f, sweep), Mathf.Lerp(11f, _towerCameraDistance * _cameraZoom, sweep));
-                    _entranceFade = 1f - Mathf.InverseLerp(0f, 0.40f, time);
-                    _entranceTitleAlpha = Mathf.InverseLerp(0.12f, 0.45f, time) * (1f - Mathf.InverseLerp(1.65f, 2.4f, time));
+                    _entranceFade = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.40f, time));
+                    _entranceTitleAlpha = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.45f, time)) *
+                        (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.65f, 2.4f, time)));
                     yield return null;
                 }
                 // Whatever ended the walk-in loop above - it finished normally, the

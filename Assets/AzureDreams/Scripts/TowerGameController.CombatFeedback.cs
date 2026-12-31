@@ -26,17 +26,20 @@ namespace AzureDreamsReimagined
         }
 
         private enum Detail { Metal, Stone, Splash, Fire, Water, Wind, Residue, Immune, Resist,
-            Finisher, Mirror, Sleep, Confusion, Poison, Shock, Bind, Blind, Buff, Debuff, Cure }
+            Finisher, Mirror, Sleep, Confusion, Poison, Shock, Bind, Blind, Buff, Debuff, Cure, IceChip }
         private readonly struct ImpactDetail
         {
-            internal readonly Vector3 Center;
+            internal readonly Vector3 Center, Travel;
             internal readonly Detail Kind;
+            internal readonly Flourish Art;
             internal readonly Color Color;
             internal readonly float Start, Duration;
-            internal ImpactDetail(Vector3 center, Detail kind, Color color, float duration)
+            internal ImpactDetail(Vector3 center, Detail kind, Color color, float duration, Flourish art, Vector3 travel = default)
             {
                 Center = center;
+                Travel = travel;
                 Kind = kind;
+                Art = art;
                 Color = color;
                 Start = Time.time;
                 Duration = duration;
@@ -62,6 +65,11 @@ namespace AzureDreamsReimagined
                 StatusId.PARALYSIS => (Detail.Shock, new Color(1f,.88f,.13f)),
                 StatusId.MAGIC_BIND => (Detail.Bind, new Color(1f,.4f,.27f)),
                 StatusId.BLIND => (Detail.Blind, new Color(.76f,.48f,1f)),
+                StatusId.SPEED when turns > 0 => (Detail.Buff, new Color(.35f,.96f,1f)),
+                StatusId.SPEED when turns < 0 => (Detail.Debuff, new Color(.45f,.58f,1f)),
+                StatusId.MP_DRAIN => (Detail.Debuff, new Color(.42f,.52f,1f)),
+                StatusId.CURSE => (Detail.Debuff, new Color(.62f,.18f,.85f)),
+                StatusId.ANOREXIA => (Detail.Debuff, new Color(.86f,.72f,.25f)),
                 _ when IsBeneficialStatus(status) && turns > 0 => (Detail.Buff, new Color(.38f,1f,.56f)),
                 _ => (Detail.Debuff, new Color(1f,.36f,.19f))
             };
@@ -121,19 +129,29 @@ namespace AzureDreamsReimagined
         {
             cue.ResidueShown = true;
             if (AssetMode.IsReimagined && !cue.FallingDrop)
-                AddDetail(cue.To, Detail.Residue, cue.Color, .86f);
+                AddDetail(cue.To, Detail.Residue, cue.Color, .86f, ImpactArt(cue));
         }
 
-        private void AddDetail(Vector3 center, Detail kind, Color tint, float duration)
+        private void SprayIceChips(Vector3 center, Vector2Int direction, bool braking)
+        {
+            if (!_gameCamera || _impactDetails.Count >= (MobileProfile.Active ? 12 : 32) || !EnsureSpellMaterial()) return;
+            Vector3 forward = new Vector3(direction.x, 0f, direction.y).normalized;
+            // Keep both facets below bloom intensity on the shared additive material.
+            _impactDetails.Add(new ImpactDetail(center - Vector3.up * .52f, Detail.IceChip,
+                new Color(.19f, .31f, .39f), braking ? .29f : .22f, Flourish.None, forward));
+        }
+
+        private void AddDetail(Vector3 center, Detail kind, Color tint, float duration, Flourish art = Flourish.None)
         {
             if (!_gameCamera || !EnsureSpellMaterial()) return;
-            int limit = RuntimeDeviceProfile.IsMobile() ? 12 : 32;
+            if (!ParticlesEnabled && kind is Detail.Metal or Detail.Stone or Detail.Splash or Detail.Residue) return;
+            int limit = MobileProfile.Active ? 12 : 32;
             if (_impactDetails.Count >= limit)
             {
                 if (kind == Detail.Residue) return;
                 _impactDetails.RemoveAt(0);
             }
-            _impactDetails.Add(new ImpactDetail(center, kind, tint, duration));
+            _impactDetails.Add(new ImpactDetail(center, kind, tint, duration, art));
         }
 
         // A single camera-facing mesh for all simultaneous contacts and fading motes.
@@ -161,8 +179,7 @@ namespace AzureDreamsReimagined
                 go.AddComponent<MeshFilter>().sharedMesh = _impactBatch.Geometry;
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = _spellShapeMaterial;
-                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
+                ConfigureStaticMeshRenderer(renderer);
                 renderer.sortingOrder = 6;
             }
             if (!_impactBatch.View.activeSelf) _impactBatch.View.SetActive(true);
@@ -177,6 +194,8 @@ namespace AzureDreamsReimagined
             public void DrawDetails(List<ImpactDetail> details, float now, Vector3 origin, Quaternion inverse)
             {
                 vertices.Clear(); uv.Clear(); colors.Clear(); indices.Clear();
+                bool lite = MobileProfile.Active;
+                int budget = lite ? 3 : 7;
                 foreach (var fx in details)
                 {
                     int first = vertices.Count;
@@ -184,11 +203,49 @@ namespace AzureDreamsReimagined
                     tint = fx.Color;
                     light = Color.Lerp(tint, Color.white, .64f);
                     opacity = 1f - t*t;
-                    DrawContact(fx.Kind, t);
+                    if (fx.Kind == Detail.IceChip) DrawIceChips(fx, t, inverse, lite);
+                    else if (fx.Art != Flourish.Seal) DrawContact(fx.Kind, t, lite);
+                    if (fx.Art != Flourish.None && budget > 0 && (fx.Art == Flourish.Seal || t < .87f))
+                    {
+                        DrawFlourish(fx.Art, t, inverse, lite);
+                        budget--;
+                    }
                     Vector3 offset = inverse * (fx.Center - origin);
-                    for (int k = first; k < vertices.Count; k++) vertices[k] += offset;
+                    if (offset.sqrMagnitude > 1e-8f)
+                        for (int k = first; k < vertices.Count; k++) vertices[k] += offset;
                 }
                 Upload();
+            }
+
+            private void DrawIceChips(ImpactDetail fx, float t, Quaternion inverse, bool lite)
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, fx.Travel);
+                bool braking = fx.Duration > .25f;
+                int count = (lite ? 4 : 6) + (braking ? 2 : 0);
+                float seed = fx.Center.x * .37f + fx.Center.z * .71f;
+                for (int i = 0; i < count; i++)
+                {
+                    float variation = Repeat(seed + i * .618f, 1f);
+                    float u = t * (1f + .55f * variation);
+                    if (u >= 1f) continue;
+                    float spread = (i % 2 == 0 ? 1f : -1f) * (.09f + u * (.16f + .28f * variation));
+                    float height = (braking ? .72f : .43f) * (1f - .45f * variation) * u * (1f - u);
+                    Vector3 p = inverse * (side * spread + Vector3.up * height
+                        - fx.Travel * (u * (braking ? .12f : .44f) * (1f - variation)));
+                    Vector3 axis = Polar(variation * Tau + spread * 6f) * (.025f + .026f * variation);
+                    Vector3 edge = new Vector3(-axis.y, axis.x, 0f) * .6f;
+                    int n = vertices.Count;
+                    vertices.Add(p - axis); vertices.Add(p + axis); vertices.Add(p + edge);
+                    vertices.Add(p - edge * .55f - axis * .35f);
+                    Color32 face = new Color(tint.r, tint.g, tint.b, .86f * (1f - u*u));
+                    for (int k = 0; k < 4; k++)
+                    {
+                        uv.Add(new Vector2(.5f, .5f));
+                        colors.Add(k == 2 ? new Color32(136, 145, 150, face.a) : face);
+                    }
+                    indices.Add(n); indices.Add(n+1); indices.Add(n+2);
+                    indices.Add(n); indices.Add(n+3); indices.Add(n+1);
+                }
             }
 
             private void DrawStatusDetail(Detail kind, float t)
@@ -248,13 +305,13 @@ namespace AzureDreamsReimagined
                 }
             }
 
-            private void DrawContact(Detail kind, float t)
+            private void DrawContact(Detail kind, float t, bool lite)
             {
                 float spread = t * (2f - t);
                 if (kind == Detail.Finisher)
                 {
                     float radius = .18f + .66f*spread;
-                    Loop(Vector2.zero, radius, radius*.52f, 0, 20, .03f*(1-t));
+                    Loop(Vector2.zero, radius, radius*.52f, 0, lite ? 12 : 20, .03f*(1-t));
                     for (int j = 0; j < 10; j++)
                     {
                         Vector2 ray = Polar(j*Tau/10f + .32f);
@@ -289,11 +346,14 @@ namespace AzureDreamsReimagined
                     Star(Y*r, .1f);
                     return;
                 }
-                for (int i = 0; i < 6; i++)
+                int count = lite ? 4 : 6;
+                float angleStep = Tau / count;
+                for (int i = 0; i < count; i++)
                 {
-                    float angle = i * Tau / 6 + .32f;
+                    float angle = i * angleStep + .32f;
                     Vector2 axis = Polar(angle);
-                    Vector2 p = axis * (.12f + (.32f + .07f*(i%3)) * spread);
+                    float radius = .12f + (.32f + .07f*(i%3)) * spread;
+                    Vector2 p = axis * radius;
                     switch (kind)
                     {
                         case Detail.Metal:
@@ -322,8 +382,9 @@ namespace AzureDreamsReimagined
                             Star(p,.087f);
                             break;
                         case Detail.Wind:
-                            p = Polar(angle+2.6f*t)*p.magnitude;
-                            Line(p, p + Polar(angle+2.6f*t+1.5f)*.14f, .04f, tint);
+                            float wa = angle + 2.6f*t;
+                            p = Polar(wa) * radius;
+                            Line(p, p + Polar(wa + 1.5f)*.14f, .04f, tint);
                             Glow(p,.045f,light);
                             break;
                         case Detail.Residue:

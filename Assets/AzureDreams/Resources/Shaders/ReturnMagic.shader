@@ -31,22 +31,21 @@ Shader "AzureDreams/ReturnMagic"
             float _UseStreaks;
             CBUFFER_END
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float2 cell : TEXCOORD1; half4 color : COLOR; };
             Varyings vert(Attributes input)
             {
                 Varyings output;
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-                output.uv = input.uv; output.color = input.color;
+                output.uv = input.uv;
+                output.cell = (input.uv - _Cell.xy) / max(_Cell.zw, float2(0.0001, 0.0001));
+                output.color = input.color;
                 return output;
             }
             half4 frag(Varyings input) : SV_Target
             {
-                half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
                 if (_UseStreaks > 0.5)
-                {
-                    float2 cell = (input.uv - _Cell.xy) / max(_Cell.zw, float2(0.0001, 0.0001));
-                    clip(SAMPLE_TEXTURE2D(_Streaks, sampler_Streaks, cell).r - 0.5);
-                }
+                    clip(SAMPLE_TEXTURE2D(_Streaks, sampler_Streaks, input.cell).r - 0.5);
+                half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
                 clip(color.a - 0.01);
                 return color;
             }
@@ -67,12 +66,12 @@ Shader "AzureDreams/ReturnMagic"
             float4 _Cell;
             float _UseStreaks;
             struct A { float4 vertex : POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
-            struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
-            V vert(A i) { V o; o.pos = UnityObjectToClipPos(i.vertex); o.uv = i.uv; o.color = i.color; return o; }
+            struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 cell : TEXCOORD1; fixed4 color : COLOR; };
+            V vert(A i) { V o; o.pos = UnityObjectToClipPos(i.vertex); o.uv = i.uv; o.cell = (i.uv - _Cell.xy) / max(_Cell.zw, float2(0.0001, 0.0001)); o.color = i.color; return o; }
             fixed4 frag(V i) : SV_Target
             {
+                if (_UseStreaks > 0.5) clip(tex2D(_Streaks, i.cell).r - 0.5);
                 fixed4 color = tex2D(_MainTex, i.uv) * i.color;
-                if (_UseStreaks > 0.5) clip(tex2D(_Streaks, (i.uv - _Cell.xy) / max(_Cell.zw, float2(0.0001, 0.0001))).r - 0.5);
                 clip(color.a - 0.01);
                 return color;
             }

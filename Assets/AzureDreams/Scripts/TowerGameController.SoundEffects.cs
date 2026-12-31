@@ -108,6 +108,7 @@ namespace AzureDreamsReimagined
 
         private void PlayRetailSound(RetailSfx sound, float gain = 0.65f, Vector3? at = null)
         {
+            if (_planningEarly) { DeferSound(sound, gain, at); return; }
             if (!Application.isPlaying || _sfxVolume <= 0f ||
                 (_retailSoundFrames.TryGetValue(sound, out int frame) && frame == Time.frameCount))
                 return;

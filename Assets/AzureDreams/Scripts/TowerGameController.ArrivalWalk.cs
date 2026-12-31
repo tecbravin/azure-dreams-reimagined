@@ -43,7 +43,11 @@ namespace AzureDreamsReimagined
             {
                 var step = path[i] - path[i - 1];
                 facing = new Vector3(step.x, 0f, step.y);
-                if (along <= 1f) return Vector3.Lerp(CellPosition(path[i - 1]), CellPosition(path[i]), along);
+                if (along <= 1f)
+                {
+                    float u = i == path.Count - 1 ? Mathf.Sin(along * Mathf.PI * 0.5f) : along;
+                    return Vector3.Lerp(CellPosition(path[i - 1]), CellPosition(path[i]), u);
+                }
                 along -= 1f;
             }
             return CellPosition(path[path.Count - 1]);

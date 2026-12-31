@@ -60,11 +60,20 @@ namespace AzureDreamsReimagined
         internal static (float Side, float Height, int Cel) DodgeAt(float tick)
         {
             if (tick < 0f || tick >= DodgeTicks) return (0f, 0f, 0);
-            if (tick < DodgeHopTicks) return (tick / DodgeHopTicks, Mathf.Sin(tick / DodgeHopTicks * Mathf.PI), 1);
+            if (tick < DodgeHopTicks)
+            {
+                float u = tick / DodgeHopTicks;
+                float side = AssetMode.IsReimagined ? Mathf.Sin(u * Mathf.PI * 0.5f) : u;
+                return (side, Mathf.Sin(u * Mathf.PI), 1);
+            }
             tick -= DodgeHopTicks;
             if (tick < DodgeWaitTicks) return (1f, 0f, 2);
             tick -= DodgeWaitTicks;
-            return (1f - tick / DodgeHopTicks, Mathf.Sin(tick / DodgeHopTicks * Mathf.PI), 1);
+            {
+                float u = tick / DodgeHopTicks;
+                float side = AssetMode.IsReimagined ? 1f - Mathf.SmoothStep(0f, 1f, u) : 1f - u;
+                return (side, Mathf.Sin(u * Mathf.PI), 1);
+            }
         }
 
         /// <summary>Advances the hop; walking away blends the rest of it out instead of snapping back.</summary>

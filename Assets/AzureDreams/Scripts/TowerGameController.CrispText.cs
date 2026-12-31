@@ -21,6 +21,7 @@ namespace AzureDreamsReimagined
 
         private static void CrispLabel(Rect rect, string text, GUIStyle style)
         {
+            if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
             CrispContent.text = GameLanguage.Localize(text);
             CrispContent.image = null;
             CrispContent.tooltip = null;
@@ -48,6 +49,18 @@ namespace AzureDreamsReimagined
             finally { GUI.matrix = matrix; }
         }
 
+        // A <color> tag also colours the shadow, which then reads as a second, thicker copy of the letters.
+        private static readonly System.Collections.Generic.Dictionary<string, string> ShadowTexts = new();
+        private static readonly System.Text.RegularExpressions.Regex ColorTagRegex =
+            new("</?color[^>]*>", System.Text.RegularExpressions.RegexOptions.Compiled);
+        private static string WithoutColors(string text)
+        {
+            if (text.IndexOf("<color", System.StringComparison.Ordinal) < 0) return text;
+            if (ShadowTexts.TryGetValue(text, out string plain)) return plain;
+            if (ShadowTexts.Count >= 256) ShadowTexts.Clear();
+            return ShadowTexts[text] = ColorTagRegex.Replace(text, "");
+        }
+
         /// <summary>
         /// HUD text with its drop shadow in one pass: the fitted style is resolved once for both
         /// copies, and the shadow offset is a whole number of screen pixels (about one virtual
@@ -56,8 +69,9 @@ namespace AzureDreamsReimagined
         /// </summary>
         private static void CrispShadowLabel(Rect rect, string text, GUIStyle style, Color shadow, bool localize = true)
         {
-            if (localize) text = GameLanguage.Localize(text);
             if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
+            if (localize) text = GameLanguage.Localize(text);
+            if (string.IsNullOrEmpty(text)) return;
             if (GUI.color.a * GUI.contentColor.a <= 0.002f) return; // fully faded out: nothing to draw
             style ??= GUI.skin.label;
             CrispContent.text = text;
@@ -69,8 +83,10 @@ namespace AzureDreamsReimagined
                 if (!TryCrispScale(out float scale))
                 {
                     GUI.contentColor = shadow;
+                    CrispContent.text = WithoutColors(text);
                     style.Draw(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), CrispContent, false, false, false, false);
                     GUI.contentColor = previous;
+                    CrispContent.text = text;
                     style.Draw(rect, CrispContent, false, false, false, false);
                     return;
                 }
@@ -82,9 +98,11 @@ namespace AzureDreamsReimagined
                 try
                 {
                     GUI.contentColor = shadow;
+                    CrispContent.text = WithoutColors(text);
                     crisp.Draw(new Rect(screenRect.x + offset, screenRect.y + offset, screenRect.width, screenRect.height),
                         CrispContent, false, false, false, false);
                     GUI.contentColor = previous;
+                    CrispContent.text = text;
                     crisp.Draw(screenRect, CrispContent, false, false, false, false);
                 }
                 finally { GUI.matrix = matrix; }
@@ -249,26 +267,31 @@ namespace AzureDreamsReimagined
                 // Screen pixels: never below the virtual minimum (MinTextSize) at this scale.
                 int minimum = Mathf.Min(style.fontSize, Mathf.Max(Mathf.FloorToInt(style.fontSize * 0.7f),
                     Mathf.FloorToInt(LastResortTextSize * scale)));
-                while (size > minimum && (fitWidth || fitHeight))
+                bool Overflows(GUIStyle candidate)
                 {
-                    var candidate = CrispStyle(source, scale, size);
-                    bool overflows;
-                    if (wrap) overflows = fitHeight && candidate.CalcHeight(CrispMeasure, width) > height + 0.5f;
-                    else
+                    if (wrap) return fitHeight && candidate.CalcHeight(CrispMeasure, width) > height + 0.5f;
+                    var measured = candidate.CalcSize(CrispMeasure);
+                    return (fitWidth && measured.x > width + 0.5f) || (fitHeight && measured.y > height + 0.5f);
+                }
+                if (size > minimum && (fitWidth || fitHeight) && Overflows(style))
+                {
+                    int lo = minimum, hi = size - 1;
+                    while (lo < hi)
                     {
-                        var measured = candidate.CalcSize(CrispMeasure);
-                        overflows = (fitWidth && measured.x > width + 0.5f) || (fitHeight && measured.y > height + 0.5f);
+                        int mid = (lo + hi + 1) >> 1;
+                        if (!Overflows(CrispStyle(source, scale, mid))) lo = mid;
+                        else hi = mid - 1;
                     }
-                    if (!overflows) break;
-                    size--;
+                    size = lo;
                 }
                 if (CrispFitSizes.Count >= MaxCrispFitEntries) EvictOldestCrispFitEntries();
-                var final = CrispStyle(source, scale, size);
+                var final = size == style.fontSize ? style : CrispStyle(source, scale, size);
                 needed = Mathf.CeilToInt(wrap ? final.CalcHeight(CrispMeasure, width) : final.CalcSize(CrispMeasure).y);
                 var node = CrispFitLru.AddLast(new CrispFitEntry(key, size, needed));
                 CrispFitSizes[key] = node;
+                style = final;
             }
-            if (size != style.fontSize) style = CrispStyle(source, scale, size);
+            else if (size != style.fontSize) style = CrispStyle(source, scale, size);
 #if UNITY_EDITOR
             TextFitProbe?.Invoke(text, virtualRect, needed / scale, style.wordWrap ? 0f : style.CalcSize(new GUIContent(text)).x / scale, size / scale);
 #endif
@@ -343,6 +366,7 @@ namespace AzureDreamsReimagined
         private static Font _faceRegular, _faceBold, _faceItalic, _faceBoldItalic;
         private static bool _facesLoaded;
         private const string RegularFaceName = "OpenDyslexic-Regular";
+        private static readonly Dictionary<Font, bool> RegularFaceCache = new();
 
         private static (Font Font, FontStyle Style) CrispFace(Font font, FontStyle fontStyle)
         {
@@ -358,7 +382,12 @@ namespace AzureDreamsReimagined
                 _faceBoldItalic = GameLanguage.LoadFace("BoldItalic");
             }
             // The scene refers to its own copy of OpenDyslexic-Regular: same name, another object.
-            if (regular != _faceRegular && regular.name != RegularFaceName) return (font, fontStyle);
+            if (regular != _faceRegular)
+            {
+                if (!RegularFaceCache.TryGetValue(regular, out bool isRegular))
+                    RegularFaceCache[regular] = isRegular = regular.name == RegularFaceName;
+                if (!isRegular) return (font, fontStyle);
+            }
             var face = fontStyle switch
             {
                 FontStyle.Bold => _faceBold,

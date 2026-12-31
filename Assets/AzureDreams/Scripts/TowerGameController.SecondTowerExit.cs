@@ -61,12 +61,16 @@ namespace AzureDreamsReimagined
         {
             if (!SecondTowerExitMenu) return false;
             int count = SecondTowerElevatorOptionCount;
-            float panelHeight = 64f + count * 36f;
-            var panel = new Rect(width * .5f - 180f, height * .5f - panelHeight * .5f, 360f, panelHeight);
-            DrawDialogueFrame(panel);
-            var row = new Rect(panel.x + 14f, panel.y + 8f, panel.width - 28f, 28f);
-            DrawHudText(row, T("What would you like to do?", "O que deseja fazer?"), _bodyStyle);
-            row.y += 34f;
+            float panelWidth = Mathf.Min(560f, width - 24f);
+            float panelHeight = Mathf.Min(height - 24f, 68f + count * 52f);
+            var panel = new Rect((width - panelWidth) * .5f, (height - panelHeight) * .5f, panelWidth, panelHeight);
+            DrawDialogueFrame(panel, pageCorner: false);
+            _checkpointQuestionStyle ??= new GUIStyle(_bodyStyle)
+                { wordWrap = true, alignment = TextAnchor.MiddleCenter };
+            var row = new Rect(panel.x + 14f, panel.y + 10f, panel.width - 28f, 42f);
+            DrawInventoryFittedText(row, T("What would you like to do?", "O que deseja fazer?"), _checkpointQuestionStyle);
+            row.y += 50f;
+            row.height = 46f;
             for (int i = 0; i < count; i++)
             {
                 string label = i == count - 1 ? T("Cancel", "Cancelar") :
@@ -74,7 +78,7 @@ namespace AzureDreamsReimagined
                 if (i == _secondTowerElevatorSelection) label = WithInteractHint(label, label);
                 if (HudFormButton(row, label, i == _secondTowerElevatorSelection, confirmSound: false))
                 { SelectSecondTowerElevatorOption(i); break; }
-                row.y += 36f;
+                row.y += 52f;
             }
             return true;
         }

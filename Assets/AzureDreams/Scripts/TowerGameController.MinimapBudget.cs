@@ -22,6 +22,8 @@ namespace AzureDreamsReimagined
         // discovered pixels, but recompute the current cell even if Koh hasn't moved.
         private void InvalidateMinimapTopology()
         {
+            _indexedDungeon = null;
+            _exitsByRoom.Clear();
             _mapLastPlayerCell = null;
             _mapProcessedCells.Clear();
             _revealedMapRooms.Clear();

@@ -71,9 +71,15 @@ namespace AzureDreamsReimagined
         }
 
         // Same layout as Barry's buy/sell pages (BarryShop.DrawBarryShop): text 128-210, rows from 212, footer 350.
-        private void DrawBarryTemper()
+        private void DrawBarryTemper(float width, float height)
         {
-            FlexBegin(BarryShopTitle());
+            string title = BarryShopTitle();
+            if (_barryOffers.Count > BarryRowsPerPage)
+            {
+                int pages = (_barryOffers.Count + BarryRowsPerPage - 1) / BarryRowsPerPage;
+                title += $" ({_barrySelection / BarryRowsPerPage + 1}/{pages})";
+            }
+            FlexBegin(title);
             FlexText(_barryFeedback ?? (_barryOffers.Count==0 ?
                 T("No swords, shields or Trained Wands below +99.","Nenhuma espada, escudo ou Varinha Treinada abaixo de +99.") :
                 T("Temper: +1, up to +99. Cost: resulting level × 100 G.","Temperar: +1, até +99. Preço: nível resultante × 100 G.")));
@@ -84,7 +90,7 @@ namespace AzureDreamsReimagined
                 FlexButton(i, $"{InventoryItemName(offer.Item)} → +{offer.Item.Param+1}   {offer.Price} G", _barrySelection==i, cursed: offer.Item);
             }
             FlexFooter(first>0, first+BarryRowsPerPage<_barryOffers.Count);
-            PickBarryRow(FlexShow(ShopWindowX, ShopWindowWidth), first);
+            PickBarryRow(FlexShowCentered(width, height), first);
         }
     }
 }

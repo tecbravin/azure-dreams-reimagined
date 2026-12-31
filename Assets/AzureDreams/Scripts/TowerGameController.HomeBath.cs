@@ -115,7 +115,7 @@ namespace AzureDreamsReimagined
         private bool BuildHomeBathScene(int rank)
         {
             _homeBathRoom = HomeBathRoom.Create(rank, HomeBathStage, HomeBathKoh[rank], transform);
-            var image = Resources.Load<TextAsset>("Town/Retail/koh-bath");
+            var image = AssetMode.LoadLocal<TextAsset>("Town/Retail/koh-bath");
             var atlas = _homeBathRoom != null && image ? _homeBathRoom.LoadPng(image.bytes) : null;
             if (!atlas)
             {
@@ -129,8 +129,10 @@ namespace AzureDreamsReimagined
             _homeBathKoh = _homeBathRoom.AddActor(HomeBathKoh[rank], useHdBath ? hdBath : atlas);
             _homeBathKoh.PixelScale = useHdBath ? 3f : 1f;
             _homeBathKoh.Pivot = new Vector2(.5f, 27f / 96f);
-            // Raise Koh above the deeper tub rim without moving the water, camera or retail ordering anchor.
-            if (rank == 2) _homeBathKoh.VerticalOffset = .55f;
+            // Raise Koh so his head sits cleanly above the water surface (water y: rank 1 = 1.00, rank 2 = 1.75;
+            // sprite head top ~ anchor.y + 1.015) without moving the water, camera or retail ordering anchor.
+            if (rank == 1) _homeBathKoh.VerticalOffset = .42f;
+            else if (rank == 2) _homeBathKoh.VerticalOffset = 1.17f;
             SetHomeBathPose(BathFrontPose);
             _homeBathActors.Clear();
             _homeBathActors.Add(_homeBathKoh);
@@ -241,7 +243,7 @@ namespace AzureDreamsReimagined
             if (atlas && (!RetailTownResidentSpriteView.HasHdResidentArt(bank) || !AssetMode.IsReimagined))
                 atlas.filterMode = FilterMode.Point;
             var actor = _homeBathRoom.AddActor(position);
-            if (!actor.UseBank(atlas, data)) actor.Visible = false;
+            if (!actor.UseBank(atlas, data, RetailResidentBanks.Folder + bank)) actor.Visible = false;
             _homeBathActors.Add(actor);
             return actor;
         }

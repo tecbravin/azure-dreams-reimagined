@@ -142,15 +142,19 @@ namespace AzureDreamsReimagined
             }
             if (familiars && count > ShopPageSize)
             {
-                if (ShopArrowButton(MonsterShopArrowRect(0), true)) _monsterShopSelection = Mathf.Max(0, first - ShopPageSize);
-                if (ShopArrowButton(MonsterShopArrowRect(1), false)) _monsterShopSelection = Mathf.Min(
-                    Mathf.Max(0, count - 1), first + ShopPageSize);
+                bool prevEnabled = GUI.enabled;
+                GUI.enabled = prevEnabled && first > 0;
+                if (ShopArrowButton(MonsterShopArrowRect(0), true)) { _monsterShopSelection = Mathf.Max(0, first - ShopPageSize); PlayRetailSound(RetailSfx.Cursor); }
+                GUI.enabled = prevEnabled && first + ShopPageSize < count;
+                if (ShopArrowButton(MonsterShopArrowRect(1), false)) { _monsterShopSelection = Mathf.Min(Mathf.Max(0, count - 1), first + ShopPageSize); PlayRetailSound(RetailSfx.Cursor); }
+                GUI.enabled = prevEnabled;
             }
             if (ShopBackButton(MonsterShopBackRect)) MagicInfusionBack();
         }
 
         private void MagicInfusionBack()
         {
+            PlayRetailSound(RetailSfx.Cancel);
             _shopPurchaseMessage = null;
             if (_monsterShopPage == MonsterShopPage.InfusionSpell) SetMonsterShopPage(MonsterShopPage.InfusionFamiliar);
             else SetMonsterShopPage(MonsterShopPage.Services);

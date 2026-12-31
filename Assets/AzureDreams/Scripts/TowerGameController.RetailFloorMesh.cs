@@ -26,42 +26,11 @@ namespace AzureDreamsReimagined
         private readonly List<Color32> _retailBackdropColors = new(RetailBackdropSegments * 2 * RetailBackdropStrips * 4);
         private readonly List<int> _retailBackdropIndices = new(RetailBackdropSegments * 2 * RetailBackdropStrips * 6);
         private Material _retailBackdropMaterial;
-        private Texture2D _fractalBackdropTexture;
-        private static readonly int FractalFlow = Shader.PropertyToID("_FractalFlow");
-        private static readonly int FractalShape = Shader.PropertyToID("_FractalShape");
-        private static readonly int FractalDeep = Shader.PropertyToID("_FractalDeep");
-        private static readonly int FractalMiddle = Shader.PropertyToID("_FractalMiddle");
-        private static readonly int FractalHigh = Shader.PropertyToID("_FractalHigh");
-        private static readonly int FractalInterior = Shader.PropertyToID("_FractalInterior");
-        private static readonly int FractalAccent = Shader.PropertyToID("_FractalAccent");
-        private static readonly int FractalPatternId = Shader.PropertyToID("_FractalPattern");
-        // (power, c.x, c.y, base zoom) + the view centre: filament-rich Julia sets (spirals, dendrites;
-        // quadratic and cubic) chosen by rendering candidates offline, each centred on its most
-        // filament-rich point (an offline search over centres scoring filaments against empty sky and
-        // solid interior). Centred on 0,0 several sets filled the magnified screen with a flat colour,
-        // which looked like no fractal at all. Sets that stayed sparse were left out.
-        private static readonly (Vector4 Shape, Vector2 Centre)[] FractalPatterns =
-        {
-            (new(2, -0.8f, 0.156f, 2.3f), new(-0.1f, 0f)), (new(2, -0.4f, 0.6f, 2.3f), new(-0.2f, 0.2f)),
-            (new(2, -0.70176f, -0.3842f, 2.3f), new(-0.2f, -0.1f)), (new(2, -0.835f, -0.2321f, 2.3f), new(-0.1f, -0.1f)),
-            (new(2, 0.355f, 0.355f, 2.3f), new(0f, -0.4f)), (new(2, -0.54f, 0.54f, 2.3f), new(-0.3f, 0.2f)),
-            (new(2, 0.37f, 0.1f, 2.3f), new(-0.1f, -0.5f)), (new(2, 0.285f, 0.013f, 2.0f), new(-0.3f, 0.5f)),
-            (new(2, -0.0986f, -0.65186f, 2.4f), new(-0.2f, -0.3f)), (new(2, -0.12f, -0.77f, 2.4f), new(-0.4f, -0.6f)),
-            (new(2, -0.194f, 0.6557f, 2.4f), new(0f, -0.1f)), (new(2, 0.3f, 0.5f, 2.3f), new(0f, 0f)),
-            (new(2, -0.6f, 0.45f, 2.3f), new(-0.2f, 0.2f)), (new(2, -0.77f, 0.13f, 2.1f), new(-0.1f, 0.1f)),
-            (new(3, -0.2f, 0.75f, 2.4f), new(0f, -0.2f)), (new(3, -0.4f, 0.62f, 2.4f), new(-0.5f, -0.4f)),
-        };
-        private Vector4 _fractalPattern = new(2, -0.8f, 0.156f, 2.3f);
-        private Vector2 _fractalCentre = new(-0.1f, 0f);
-        private Color _fractalDeep, _fractalMiddle, _fractalAccent, _fractalHigh, _fractalInterior;
-        private GameObject _fractalScreen;
-        private MeshRenderer _retailBackdropRenderer;
-        private float _fractalTime;
-        private float _fractalBackdropPhase;
         private int _retailBackdropPackage;
         private int _retailBackdropTicks;
         private float _retailBackdropClock;
-        private float _fractalBackdropAngle;
+        private float _retailBackdropTurn;   // Reimagined: degrees
+        private float _retailBackdropScroll; // Reimagined, second tower: picture heights
         private int _retailBackdropSpeed = 2;
         private int _retailBackdropMode;
         private int _retailWaterOffset;
@@ -82,6 +51,15 @@ namespace AzureDreamsReimagined
             texture.filterMode = IsHdTileSheet(texture) ? FilterMode.Bilinear : FilterMode.Point;
             texture.wrapMode = TextureWrapMode.Clamp;
             material = new Material(shader) { name = "Retail tower " + key, mainTexture = texture };
+            if (!translucent) material.SetFloat("_SmoothSheet", texture.filterMode == FilterMode.Bilinear ? 1f : 0f);
+            if (!translucent && AssetMode.IsReimagined)
+                material.SetFloat("_TowerBiome", set switch
+                {
+                    DeepForestTextureSet => 1f,
+                    VolcanicTextureSet => 2f,
+                    CrystalTextureSet => 3f,
+                    _ => 0f
+                });
             _retailTileMaterials[key] = material;
             return material;
         }
@@ -241,14 +219,18 @@ namespace AzureDreamsReimagined
         private static readonly Vector3 RetailLight = new Vector3(0.35f, 0.85f, -0.4f).normalized;
 
         private readonly List<GameObject> _retailSurfaces = new();
+        private readonly List<MeshFilter> _retailFilterScratch = new();
 
         private void BuildRetailFloorMeshes(bool includeBackdrop)
         {
             foreach (var surface in _retailSurfaces)
             {
                 if (!surface) continue;
-                foreach (var filter in surface.GetComponentsInChildren<MeshFilter>(true))
+                _retailFilterScratch.Clear();
+                surface.GetComponentsInChildren(true, _retailFilterScratch);
+                for (int i = 0; i < _retailFilterScratch.Count; i++)
                 {
+                    var filter = _retailFilterScratch[i];
                     if (!filter.sharedMesh) continue;
                     _ownedManagedFloorMeshes.Remove(filter.sharedMesh);
                     DestroyGenerated(filter.sharedMesh);
@@ -256,6 +238,7 @@ namespace AzureDreamsReimagined
                 surface.SetActive(false);
                 RemoveGenerated(surface);
             }
+            _retailFilterScratch.Clear();
             _retailSurfaces.Clear();
             _managedFloorMesh = _managedWallMesh = null;
             _wallOccluderRescan = 0; // same number of objects as before: the see-through scan would not notice them
@@ -364,7 +347,7 @@ namespace AzureDreamsReimagined
                 filter = instance.AddComponent<MeshFilter>();
                 var renderer = instance.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = opaque;
-                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                ConfigureStaticMeshRenderer(renderer);
                 instance.AddComponent<MeshCollider>();
             }
             instance.SetActive(true);
@@ -703,7 +686,7 @@ namespace AzureDreamsReimagined
             instance.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = instance.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ConfigureStaticMeshRenderer(renderer);
             if (collider) instance.AddComponent<MeshCollider>().sharedMesh = mesh;
             _generated.Add(instance);
             _retailSurfaces.Add(instance);
@@ -751,22 +734,20 @@ namespace AzureDreamsReimagined
         {
             var shader = RetailShader("RetailTowerBackdrop");
             if (!shader) return false;
-            Texture2D texture = null;
-            if (!AssetMode.IsReimagined)
-            {
-                texture = LoadClassicBackdrop(package);
-                if (!texture) return false;
-            }
+            var texture = LoadRetailBackdrop(package);
+            if (!texture) return false;
             if (_retailBackdropMaterial) DestroyGenerated(_retailBackdropMaterial);
             _retailBackdropMaterial = new Material(shader) { name = "Retail tower backdrop", mainTexture = texture };
+            // Last of the opaque pass instead of first: it sits on the far plane, so only the pixels that no tile
+            // covered are painted, not the whole window under the floor.
+            _retailBackdropMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.GeometryLast;
             _retailBackdropPackage = package;
-            RefreshFractalBackdrop();
             _retailBackdropSpeed = speed;
             _retailBackdropMode = InSecondTower ? 2 : 0;
             _retailBackdropTicks = 0;
             _retailBackdropClock = 0f;
-            _fractalBackdropAngle = 0f;
-            _fractalBackdropPhase = 0f;
+            _retailBackdropTurn = 0f;
+            _retailBackdropScroll = 0f;
             _retailBackdropMesh = new Mesh { name = "Retail tower backdrop" };
             _retailBackdropMesh.MarkDynamic();
             _ownedManagedFloorMeshes.Add(_retailBackdropMesh);
@@ -775,110 +756,78 @@ namespace AzureDreamsReimagined
             backdrop.AddComponent<MeshFilter>().sharedMesh = _retailBackdropMesh;
             var renderer = backdrop.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = _retailBackdropMaterial;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            _retailBackdropRenderer = renderer;
+            ConfigureStaticMeshRenderer(renderer);
             _generated.Add(backdrop);
             _towerBackdrop = backdrop.transform;
-            ApplyFractalBackdropGeometry();
             RebuildRetailBackdrop();
             return true;
         }
 
-        private static Texture2D LoadClassicBackdrop(int package)
+        private static Texture2D LoadRetailBackdrop(int package)
         {
             // Floors outside the retail table use the first random-floor backdrop.
             var texture = AssetMode.Load<Texture2D>($"Tower/Retail/backdrop_{package:00}");
             if (!texture) texture = AssetMode.Load<Texture2D>("Tower/Retail/backdrop_03");
-            if (texture)
+            if (texture && texture.width <= 128)
             {
-                texture.filterMode = FilterMode.Point;
-                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.filterMode = AssetMode.IsReimagined ? FilterMode.Bilinear : FilterMode.Point;
+                texture.wrapMode = AssetMode.IsReimagined ? TextureWrapMode.Mirror : TextureWrapMode.Clamp;
             }
             return texture;
         }
 
-        private void ReleaseFractalBackdrop()
+        /// <summary>Classic/Reimagined changed inside the tower: other picture, other mesh.</summary>
+        private void RefreshRetailBackdropStyle()
         {
-            if (_fractalBackdropTexture) DestroyGenerated(_fractalBackdropTexture);
-            _fractalBackdropTexture = null;
-            ReleaseFractalScreenTexture();
-        }
-
-        private void RefreshFractalBackdrop()
-        {
-            if (!_retailBackdropMaterial || _area != Area.Tower) return;
-            if (AssetMode.IsReimagined)
-            {
-                if (!_fractalBackdropTexture) _fractalBackdropTexture = CreateFractalBackdrop();
-                _retailBackdropMaterial.mainTexture = _fractalBackdropTexture;
-                if (_towerBackdrop) _towerBackdrop.localRotation = Quaternion.identity;
-                UpdateFractalFlowMaterial(0f);
-                ApplyFractalBackdropGeometry();
-                return;
-            }
-
-            _retailBackdropMaterial.SetVector(FractalFlow, Vector4.zero);
-            if (!_retailBackdropMaterial.mainTexture || _retailBackdropMaterial.mainTexture == _fractalBackdropTexture)
-                _retailBackdropMaterial.mainTexture = LoadClassicBackdrop(_retailBackdropPackage);
-            ReleaseFractalBackdrop();
-            ApplyFractalBackdropGeometry();
+            if (!_retailBackdropMaterial || !_retailBackdropMesh || !_towerBackdrop || _area != Area.Tower) return;
+            var texture = LoadRetailBackdrop(_retailBackdropPackage);
+            if (!texture) return;
+            _retailBackdropMaterial.mainTexture = texture;
+            _retailBackdropMaterial.mainTextureOffset = Vector2.zero;
+            _towerBackdrop.localRotation = Quaternion.identity;
+            _retailBackdropTurn = _retailBackdropScroll = 0f;
+            _retailBackdropTopologyMesh = null;
+            RebuildRetailBackdrop();
         }
 
         /// <summary>
-        /// Reimagined fractal: a full-screen triangle (positions are clip space, see the backdrop shader)
-        /// so the pattern fills every background pixel around and below the tower. Classic: the retail
-        /// textured cylinder (project_depth_strips_and_quads) as before.
+        /// Reimagined: the retail cylinder (same radius, height, shading and picture scale) with continuous texture
+        /// coordinates, so it turns smoothly every frame and never has to be rebuilt. The HD pictures do not close at
+        /// their edges and are repeated mirrored (import setting), which leaves no seam.
         /// </summary>
-        private void ApplyFractalBackdropGeometry()
+        private void BuildReimaginedBackdropMesh()
         {
-            bool fractal = _fractalBackdropTexture && _retailBackdropMaterial;
-            if (fractal && !_fractalScreen)
+            const int segments = RetailBackdropSegments * 2;
+            var vertices = _retailBackdropVertices; vertices.Clear();
+            var uvs = _retailBackdropUvs; uvs.Clear();
+            var colors = _retailBackdropColors; colors.Clear();
+            var indices = _retailBackdropIndices; indices.Clear();
+            const float radius = RetailBackdropRadius * RetailUnit;
+            for (int ring = 0; ring <= RetailBackdropStrips; ring++)
             {
-                var mesh = new Mesh { name = "Fractal backdrop (full screen)" };
-                mesh.vertices = new[] { new Vector3(-1f, -1f, 0f), new Vector3(3f, -1f, 0f), new Vector3(-1f, 3f, 0f) };
-                mesh.triangles = new[] { 0, 1, 2 };
-                // Never frustum-culled: the vertices are not world positions.
-                mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 100000f);
-                _ownedManagedFloorMeshes.Add(mesh);
-                _fractalScreen = new GameObject("Fractal backdrop (full screen)");
-                _fractalScreen.transform.SetParent(transform, false);
-                _fractalScreen.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var screen = _fractalScreen.AddComponent<MeshRenderer>();
-                screen.sharedMaterial = _retailBackdropMaterial;
-                screen.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                screen.receiveShadows = false;
-                _generated.Add(_fractalScreen);
+                // Retail strip edges: -0x5400 + 0xE00 per strip, +0x4000 of the object, y down; 16 shades per strip.
+                float y = (0x5400 - 0x4000 - RetailStripHeight * ring) * RetailUnit;
+                byte shade = (byte)Mathf.Min(255, Mathf.Clamp(0xE0 - ring * 16, 0, 0x80) * 2);
+                for (int i = 0; i <= segments; i++)
+                {
+                    float angle = i * Mathf.PI * 2f / segments;
+                    vertices.Add(new Vector3(Mathf.Cos(angle) * radius, y, Mathf.Sin(angle) * radius));
+                    // One picture covers two retail segments across and two strips down.
+                    uvs.Add(new Vector2(i * (RetailBackdropSegments / 2) / (float)segments, ring * -0.5f));
+                    colors.Add(new Color32(shade, shade, shade, 255));
+                    if (ring == RetailBackdropStrips || i == segments) continue;
+                    int start = ring * (segments + 1) + i, below = start + segments + 1;
+                    indices.Add(start); indices.Add(start + 1); indices.Add(below + 1);
+                    indices.Add(start); indices.Add(below + 1); indices.Add(below);
+                }
             }
-            if (_fractalScreen)
-            {
-                _fractalScreen.GetComponent<MeshRenderer>().sharedMaterial = _retailBackdropMaterial;
-                _fractalScreen.SetActive(fractal);
-            }
-            if (_retailBackdropRenderer) _retailBackdropRenderer.enabled = !fractal;
-        }
-
-        // The Julia set is now drawn live by the backdrop shader (FractalBackdropFlow.hlsl): this only
-        // picks the per-floor shape and colour (same seeded choice as the old CPU texture) and returns a
-        // 1x1 placeholder, which also marks the fractal mode as active. Computing 384x384x64 iterations
-        // on the CPU at every floor change is gone.
-        private Texture2D CreateFractalBackdrop()
-        {
-            // A separate RNG keeps artwork independent of encounters and loot.
-            var random = new System.Random(unchecked((_towerFloorLayout?.Seed ?? 0) ^ (_floor * 7919)));
-            (_fractalPattern, _fractalCentre) = FractalPatterns[random.Next(FractalPatterns.Length)];
-            float hue = (float)random.NextDouble();
-            // Vivid palette from one hue per floor. The accent is an analogous hue: mixing in the
-            // complementary one turned the sky grey.
-            _fractalDeep = Color.HSVToRGB(Mathf.Repeat(hue - 0.05f, 1f), 1f, 0.07f);
-            _fractalMiddle = Color.HSVToRGB(hue, 1f, 0.9f);
-            _fractalAccent = Color.HSVToRGB(Mathf.Repeat(hue + 0.17f, 1f), 0.95f, 1f);
-            _fractalHigh = Color.HSVToRGB(Mathf.Repeat(hue + 0.10f, 1f), 0.25f, 1f);
-            _fractalInterior = Color.HSVToRGB(Mathf.Repeat(hue - 0.08f, 1f), 0.9f, 0.09f);
-            _fractalTime = 0f;
-            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false) { name = "Tower Julia fractal (live)" };
-            texture.SetPixel(0, 0, Color.black);
-            texture.Apply(false, true);
-            return texture;
+            _retailBackdropMesh.Clear();
+            _retailBackdropMesh.SetVertices(vertices);
+            _retailBackdropMesh.SetUVs(0, uvs);
+            _retailBackdropMesh.SetColors(colors);
+            _retailBackdropMesh.SetTriangles(indices, 0, false);
+            _retailBackdropMesh.bounds = new Bounds(Vector3.zero, Vector3.one * radius * 4f);
+            _retailBackdropTopologyMesh = null;
         }
 
         /// <summary>
@@ -889,6 +838,11 @@ namespace AzureDreamsReimagined
         private void RebuildRetailBackdrop()
         {
             if (!_retailBackdropMesh) return;
+            if (AssetMode.IsReimagined)
+            {
+                BuildReimaginedBackdropMesh();
+                return;
+            }
             const float scale = RetailUnit;
             // +0x06 is angular phase, +0x08 is vertical phase. Normal modes
             // update only the angle; mode 2 scrolls vertically by 0x40 per tick.
@@ -976,18 +930,22 @@ namespace AzureDreamsReimagined
 
         private void AdvanceRetailBackdrop(float deltaTime)
         {
-            if (_fractalBackdropTexture)
+            if (AssetMode.IsReimagined)
             {
-                // Rotation, zoom breathing (one cycle every ~22 s) and the shader's own morph/colour flow.
-                const float degreesPerSecond = 4f;
-                const float cyclesPerSecond = 0.045f;
-                float elapsed = Mathf.Max(0f, deltaTime);
-                float direction = InSecondTower ? 1f : -1f;
-                _fractalBackdropAngle = Mathf.Repeat(_fractalBackdropAngle +
-                    direction * degreesPerSecond * elapsed, 360f);
-                _fractalBackdropPhase = Mathf.Repeat(_fractalBackdropPhase + elapsed * cyclesPerSecond, 1f);
-                _fractalTime = Mathf.Repeat(_fractalTime + elapsed, 4096f); // keeps float precision
-                UpdateFractalFlowMaterial(elapsed);
+                // The retail speeds, but moved every frame instead of 30 times a second.
+                float elapsed = Mathf.Max(0f, deltaTime) * RetailFrameRate;
+                if (_retailBackdropMode == 2)
+                {
+                    // Second tower: the wall slides down 0x40 per tick; the shades stay where they are.
+                    // Two picture heights = one mirrored repeat.
+                    _retailBackdropScroll = Mathf.Repeat(_retailBackdropScroll + elapsed * 0x40 / (2f * RetailStripHeight), 2f);
+                    _retailBackdropMaterial.mainTextureOffset = new Vector2(0f, _retailBackdropScroll);
+                }
+                else
+                {
+                    _retailBackdropTurn = Mathf.Repeat(_retailBackdropTurn + elapsed * _retailBackdropSpeed * (360f / 4096f), 360f);
+                    _towerBackdrop.localRotation = Quaternion.Euler(0f, _retailBackdropTurn, 0f);
+                }
                 return;
             }
             _retailBackdropClock += Mathf.Max(0f, deltaTime) * RetailFrameRate;
@@ -1001,184 +959,6 @@ namespace AzureDreamsReimagined
                 ((_retailBackdropTicks * _retailBackdropSpeed) & 0xFF) * (360f / 4096f);
             _towerBackdrop.localRotation = Quaternion.Euler(0f, angle, 0f);
             if (_retailBackdropMode == 2) RebuildRetailBackdrop();
-        }
-
-        private void UpdateFractalFlowMaterial(float deltaTime)
-        {
-            float angle = _fractalBackdropAngle * Mathf.Deg2Rad;
-            _retailBackdropMaterial.SetVector(FractalFlow,
-                new Vector4(1f, _fractalBackdropPhase, Mathf.Cos(angle), Mathf.Sin(angle)));
-            if (MobileProfile.Active)
-            {
-                ShowStillFractal();
-                return;
-            }
-            _retailBackdropMaterial.SetVector(FractalStill, Vector4.zero);
-            BakeFractal(new Vector4(1f, _fractalBackdropPhase, Mathf.Cos(angle), Mathf.Sin(angle)), deltaTime);
-        }
-
-        // ---------------------------------------------------------------- baked fractal
-        private static readonly int FractalScreenTexId = Shader.PropertyToID("_FractalScreenTex");
-        private static readonly int FractalBakeSizeId = Shader.PropertyToID("_FractalBakeSize");
-        private RenderTexture _fractalScreenTexture; // the image on screen
-        private RenderTexture _fractalNextTexture;   // the one being drawn
-        private int _fractalNextRow;                 // rows of it already done
-        private Material _fractalBakeMaterial;
-
-        // Images per second. The pattern turns 4 degrees per second, and the original backdrop moves at 30 Hz too.
-        private const float FractalImageRate = 30f;
-
-        /// <summary>
-        /// Renders the fractal into a screen-space texture at about twice the final pixel grid (240p/480p),
-        /// or half the screen in the Native mode; the backdrop shader only samples it. Computing the Julia
-        /// set per supersampled pixel cost up to ~6 M pixels x 110 iterations per frame.
-        /// One 1080p image costs about six full-screen draws of the old rotating picture (0.65 against 0.12 ms on a warm
-        /// RTX 3060, Validation/MobileGc/BackdropCost.cs), so it is not redone every
-        /// frame: the next one is drawn in horizontal bands spread evenly over the frames of 1/30 s, then swapped in.
-        /// </summary>
-        private void BakeFractal(Vector4 flow, float deltaTime)
-        {
-            if (!_fractalBakeMaterial)
-            {
-                var shader = Resources.Load<Shader>("Shaders/FractalBake");
-                if (!shader) shader = Shader.Find("Hidden/AzureDreams/FractalBake");
-                if (!shader) return;
-                _fractalBakeMaterial = new Material(shader) { name = "Fractal bake", hideFlags = HideFlags.HideAndDontSave };
-            }
-            FractalBakeSize(out int width, out int height);
-            if (!_fractalScreenTexture || !_fractalNextTexture || _fractalScreenTexture.width != width ||
-                _fractalScreenTexture.height != height || !_fractalScreenTexture.IsCreated() || !_fractalNextTexture.IsCreated())
-            {
-                // New floor, new size or lost contents: the first image is drawn at once.
-                ReleaseFractalScreenTexture();
-                _fractalScreenTexture = CreateFractalImage(width, height);
-                _fractalNextTexture = CreateFractalImage(width, height);
-                SetFractalBake(flow, width, height);
-                DrawFractalRows(_fractalBakeMaterial, _fractalScreenTexture, 0, height);
-                _retailBackdropMaterial.SetTexture(FractalScreenTexId, _fractalScreenTexture);
-                return;
-            }
-            int rows = Mathf.Min(Mathf.CeilToInt(deltaTime * FractalImageRate * height), height - _fractalNextRow);
-            if (rows <= 0) return;
-            if (_fractalNextRow == 0) SetFractalBake(flow, width, height); // the whole image shares one moment
-            DrawFractalRows(_fractalBakeMaterial, _fractalNextTexture, _fractalNextRow, rows);
-            _fractalNextRow += rows;
-            if (_fractalNextRow < height) return;
-            _fractalNextRow = 0;
-            (_fractalScreenTexture, _fractalNextTexture) = (_fractalNextTexture, _fractalScreenTexture);
-            _retailBackdropMaterial.SetTexture(FractalScreenTexId, _fractalScreenTexture);
-        }
-
-        private static readonly int FractalStill = Shader.PropertyToID("_FractalStill");
-
-        /// <summary>
-        /// Phones: one image per floor (and per screen size), large enough to be turned; the backdrop shader rotates
-        /// and zooms it with the same values as the live pattern. Only the morphing shape and flowing colours stop.
-        /// </summary>
-        private void ShowStillFractal()
-        {
-            FractalBakeSize(out int width, out int height);
-            float longest = Mathf.Max(width, height);
-            // How far the turning corners reach, and the size, go in steps: a phone browser's address bar changes the
-            // height all the time, and that must not draw the image again in the middle of play.
-            float reach = longest * 3f >= Mathf.Min(width, height) * 4f ? 1.25f : Mathf.Sqrt(2f);
-            int size = Mathf.Min(2048, Mathf.CeilToInt(longest * reach * 1.1f / 128f) * 128);
-            if (!_fractalScreenTexture || _fractalNextTexture || _fractalScreenTexture.width != size ||
-                _fractalScreenTexture.height != size || !_fractalScreenTexture.IsCreated())
-            {
-                var shader = _fractalBakeMaterial ? null : Resources.Load<Shader>("Shaders/FractalBake");
-                if (!_fractalBakeMaterial && !shader) return;
-                if (!_fractalBakeMaterial)
-                    _fractalBakeMaterial = new Material(shader) { name = "Fractal bake", hideFlags = HideFlags.HideAndDontSave };
-                ReleaseFractalScreenTexture();
-                _fractalScreenTexture = CreateFractalImage(size, size);
-                // Phase 0.75 is the widest zoom; unturned.
-                SetFractalBake(new Vector4(1f, 0.75f, 1f, 0f), size, size, reach);
-                DrawFractalRows(_fractalBakeMaterial, _fractalScreenTexture, 0, size);
-                _retailBackdropMaterial.SetTexture(FractalScreenTexId, _fractalScreenTexture);
-            }
-            // AzureFractalLive: zoom = lerp(1, 0.8, breathe).
-            float breathe = 0.5f + 0.5f * Mathf.Sin(_fractalBackdropPhase * Mathf.PI * 2f);
-            float scale = Mathf.Lerp(1f, 0.8f, breathe) / reach;
-            _retailBackdropMaterial.SetVector(FractalStill, new Vector4(1f, width / longest * scale, height / longest * scale, 0f));
-        }
-
-        private static RenderTexture CreateFractalImage(int width, int height)
-        {
-            var image = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32)
-            {
-                name = "Fractal backdrop (baked)",
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                hideFlags = HideFlags.HideAndDontSave,
-            };
-            image.Create();
-            return image;
-        }
-
-        private void SetFractalBake(Vector4 flow, int width, int height, float reach = 1f)
-        {
-            var bake = _fractalBakeMaterial;
-            bake.SetVector(FractalFlow, flow);
-            bake.SetVector(FractalShape, new Vector4(_fractalTime, _fractalPattern.x, _fractalPattern.y, _fractalPattern.z));
-            bake.SetVector(FractalPatternId, new Vector4(Mathf.Max(_fractalPattern.w, 0.5f) * reach, _fractalCentre.x, _fractalCentre.y, 0f));
-            bake.SetColor(FractalAccent, _fractalAccent);
-            bake.SetColor(FractalDeep, _fractalDeep);
-            bake.SetColor(FractalMiddle, _fractalMiddle);
-            bake.SetColor(FractalHigh, _fractalHigh);
-            bake.SetColor(FractalInterior, _fractalInterior);
-            bake.SetVector(FractalBakeSizeId, new Vector4(width, height, 0f, 0f));
-        }
-
-        // Same quad as Graphics.Blit, limited to some rows; the others keep what they had.
-        private static void DrawFractalRows(Material bake, RenderTexture target, int firstRow, int rows)
-        {
-            float bottom = firstRow / (float)target.height, top = (firstRow + rows) / (float)target.height;
-            var previous = RenderTexture.active;
-            Graphics.SetRenderTarget(target);
-            GL.PushMatrix();
-            GL.LoadOrtho();
-            bake.SetPass(0);
-            GL.Begin(GL.QUADS);
-            GL.TexCoord2(0f, bottom); GL.Vertex3(0f, bottom, 0f);
-            GL.TexCoord2(0f, top); GL.Vertex3(0f, top, 0f);
-            GL.TexCoord2(1f, top); GL.Vertex3(1f, top, 0f);
-            GL.TexCoord2(1f, bottom); GL.Vertex3(1f, bottom, 0f);
-            GL.End();
-            GL.PopMatrix();
-            RenderTexture.active = previous;
-        }
-
-        private void FractalBakeSize(out int width, out int height)
-        {
-            var camera = _gameCamera;
-            int screenWidth = camera ? camera.pixelWidth : Screen.width;
-            int screenHeight = Mathf.Max(1, camera ? camera.pixelHeight : Screen.height);
-            int target = screenHeight / 2;
-            if (camera && camera.TryGetComponent<Rendering.PsxLowResRender>(out var lowRes) &&
-                lowRes.isActiveAndEnabled && !lowRes.nativeResolution)
-            {
-                lowRes.ResolveTarget(screenWidth, screenHeight, out _, out int lowHeight);
-                target = lowHeight * 2;
-            }
-            if (MobileProfile.Active) target /= 2; // phones: the soft fractal backdrop baked at half size
-            height = Mathf.Clamp(target, 180, 1080);
-            width = Mathf.Max(1, Mathf.RoundToInt(height * (float)screenWidth / screenHeight));
-        }
-
-        private void ReleaseFractalScreenTexture()
-        {
-            ReleaseFractalImage(ref _fractalScreenTexture);
-            ReleaseFractalImage(ref _fractalNextTexture);
-            _fractalNextRow = 0;
-        }
-
-        private static void ReleaseFractalImage(ref RenderTexture image)
-        {
-            if (!image) return;
-            image.Release();
-            if (Application.isPlaying) Destroy(image); else DestroyImmediate(image);
-            image = null;
         }
     }
 }

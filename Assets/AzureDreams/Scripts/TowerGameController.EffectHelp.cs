@@ -265,7 +265,7 @@ namespace AzureDreamsReimagined
             var style = InventoryFitStyle(_messageStyle, MinTextSize, true);
             float needed = CachedTextHeight(style, _hoverEffect, box.width - 24f) + 20f;
             if (needed > box.height) box.yMin = box.yMax - needed;
-            DrawDialogueFrame(box);
+            DrawDialogueFrame(box, pageCorner: false);
             DrawHudText(new Rect(box.x + 12f, box.y + 8f, box.width - 24f, box.height - 16f),
                 _hoverEffect, style, dialogue: true);
             _hoverEffect = null;

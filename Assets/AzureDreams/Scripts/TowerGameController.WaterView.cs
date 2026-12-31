@@ -14,6 +14,8 @@ namespace AzureDreamsReimagined
         private readonly Dictionary<Vector2Int, Bounds> _waterCells = new();
         private readonly List<Material> _waterMaterials = new();
         private readonly Plane[] _waterPlanes = new Plane[6];
+        private readonly List<WaterSurface> _viewSurfaces = new(), _viewScanned = new();
+        private readonly List<Renderer> _viewRenderers = new();
         private int _waterScanCount = -1, _waterScanFloor, _waterRescan;
         private Area _waterScanArea;
         private Object _waterScanInterior;
@@ -25,9 +27,9 @@ namespace AzureDreamsReimagined
             if (_generated.Count != _waterScanCount || _waterScanArea != _area || _waterScanFloor != _floor ||
                 _waterScanInterior != (Object)_interior || --_waterRescan <= 0) ScanWaterSurfaces();
             if (_waterBounds.Count == 0) return false;
-            GeometryUtility.CalculateFrustumPlanes(_gameCamera, _waterPlanes);
+            var planes = Rendering.ActorVisualBudget.GetFrustumPlanes(_gameCamera, _waterPlanes);
             for (int i = 0; i < _waterBounds.Count; i++)
-                if (GeometryUtility.TestPlanesAABB(_waterPlanes, _waterBounds[i])) return true;
+                if (GeometryUtility.TestPlanesAABB(planes, _waterBounds[i])) return true;
             return false;
         }
 
@@ -37,8 +39,9 @@ namespace AzureDreamsReimagined
             _waterScanArea = _area;
             _waterScanFloor = _floor;
             _waterScanInterior = _interior;
-            _waterRescan = 300;
-            _waterBounds.Clear();
+            _waterRescan = 1200;
+            _viewSurfaces.Clear();
+            _viewRenderers.Clear();
             foreach (var renderer in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
             {
                 renderer.GetSharedMaterials(_waterMaterials);
@@ -47,10 +50,18 @@ namespace AzureDreamsReimagined
                 {
                     if (!IsWaterMaterial(_waterMaterials[i])) continue;
                     if (!mesh) mesh = renderer.TryGetComponent<MeshFilter>(out var filter) ? filter.sharedMesh : null;
-                    AddWaterBounds(renderer, mesh, i);
+                    _viewSurfaces.Add(new WaterSurface(mesh, i, renderer.transform.localToWorldMatrix));
+                    _viewRenderers.Add(renderer);
                 }
             }
             _waterMaterials.Clear();
+            if (!SameWater(_viewSurfaces, _viewScanned))
+            {
+                _waterBounds.Clear();
+                for (int i = 0; i < _viewSurfaces.Count; i++)
+                    AddWaterBounds(_viewRenderers[i], _viewSurfaces[i].Mesh, _viewSurfaces[i].Submesh);
+            }
+            _viewRenderers.Clear();
         }
 
         private static Shader s_townWaterShader, s_poolBasinShader;

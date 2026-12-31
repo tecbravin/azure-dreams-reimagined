@@ -1,8 +1,70 @@
 using System.Collections.Generic;
+using System;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 namespace AzureDreamsReimagined
 {
+    /// <summary>Reference-counted runtime material pool shared by lightweight art views.</summary>
+    internal static class GpuAssetSharing
+    {
+        private readonly struct Key : IEquatable<Key>
+        {
+            internal readonly Shader Shader; internal readonly Texture Texture; internal readonly int Variant;
+            internal Key(Shader shader, Texture texture, int variant) { Shader = shader; Texture = texture; Variant = variant; }
+            public bool Equals(Key other) => ReferenceEquals(Shader, other.Shader) && ReferenceEquals(Texture, other.Texture) && Variant == other.Variant;
+            public override bool Equals(object obj) => obj is Key other && Equals(other);
+            public override int GetHashCode() => ((RuntimeHelpers.GetHashCode(Shader) * 397) ^ (ReferenceEquals(Texture, null) ? 0 : RuntimeHelpers.GetHashCode(Texture))) * 397 ^ Variant;
+        }
+        private sealed class Entry { internal Material Material; internal int References; }
+        private static readonly Dictionary<Key, Entry> Entries = new();
+        private readonly struct MeshKey : IEquatable<MeshKey>
+        {
+            internal readonly bool Ice; internal readonly Vector3 Offset;
+            internal MeshKey(bool ice, Vector3 offset) { Ice = ice; Offset = offset; }
+            public bool Equals(MeshKey other) => Ice == other.Ice && Offset.Equals(other.Offset);
+            public override bool Equals(object obj) => obj is MeshKey other && Equals(other);
+            public override int GetHashCode() { unchecked { return ((Ice ? 1 : 0) * 397) ^ Offset.GetHashCode(); } }
+        }
+        private sealed class MeshEntry { internal Mesh Mesh; internal int References; }
+        private static readonly Dictionary<MeshKey, MeshEntry> Meshes = new();
+        internal static Material Acquire(Shader shader, Texture texture, int variant, string name, Action<Material> configure = null)
+        {
+            if (!shader) return null;
+            var key = new Key(shader, texture, variant);
+            if (!Entries.TryGetValue(key, out var entry) || !entry.Material)
+            {
+                entry = new Entry { Material = new Material(shader) { name = name, mainTexture = texture } };
+                configure?.Invoke(entry.Material);
+                Entries[key] = entry;
+            }
+            entry.References++;
+            return entry.Material;
+        }
+        internal static void Release(Shader shader, Texture texture, int variant)
+        {
+            var key = new Key(shader, texture, variant);
+            if (!Entries.TryGetValue(key, out var entry) || --entry.References > 0) return;
+            Entries.Remove(key);
+            if (entry.Material) { if (Application.isPlaying) UnityEngine.Object.Destroy(entry.Material); else UnityEngine.Object.DestroyImmediate(entry.Material); }
+        }
+        internal static Mesh AcquireMesh(bool ice, Vector3 offset, Func<Mesh> create)
+        {
+            var key = new MeshKey(ice, offset);
+            if (!Meshes.TryGetValue(key, out var entry) || !entry.Mesh)
+                Meshes[key] = entry = new MeshEntry { Mesh = create() };
+            entry.References++;
+            return entry.Mesh;
+        }
+        internal static void ReleaseMesh(bool ice, Vector3 offset)
+        {
+            var key = new MeshKey(ice, offset);
+            if (!Meshes.TryGetValue(key, out var entry) || --entry.References > 0) return;
+            Meshes.Remove(key);
+            if (entry.Mesh) { if (Application.isPlaying) UnityEngine.Object.Destroy(entry.Mesh); else UnityEngine.Object.DestroyImmediate(entry.Mesh); }
+        }
+    }
+
     /// <summary>Redesigned-only faceted geometry for the existing rock/ice fallbacks.</summary>
     public sealed class TowerObstacleArtView : MonoBehaviour
     {
@@ -10,6 +72,9 @@ namespace AzureDreamsReimagined
         private Renderer _renderer;
         private Mesh _originalMesh, _hdMesh;
         private Material _originalMaterial, _hdMaterial;
+        private Shader _hdShader;
+        private Texture2D _hdTexture;
+        private Vector3 _meshCorrection;
         private MaterialPropertyBlock _originalProperties;
         private bool _ice, _heat;
         private float _groundOffset;
@@ -58,18 +123,23 @@ namespace AzureDreamsReimagined
                 var shader = AssetMode.Load<Shader>("Shaders/TowerObstacleSurface");
                 if (texture && shader)
                 {
-                    _hdMesh = BuildMesh(_ice);
-                    if (_groundOffset != 0f)
+                    _meshCorrection = _groundOffset == 0f ? Vector3.zero : transform.InverseTransformVector(Vector3.up * _groundOffset);
+                    _hdMesh = GpuAssetSharing.AcquireMesh(_ice, _meshCorrection, () =>
                     {
-                        var vertices = _hdMesh.vertices;
-                        var correction = transform.InverseTransformVector(Vector3.up * _groundOffset);
-                        for (int i = 0; i < vertices.Length; i++) vertices[i] += correction;
-                        _hdMesh.vertices = vertices;
-                        _hdMesh.RecalculateBounds();
-                    }
-                    _hdMaterial = new Material(shader) { name = _ice ? "HD ice wall" : "HD rock", mainTexture = texture };
-                    _hdMaterial.SetFloat("_Ice", _ice ? 1f : 0f);
-                    _hdMaterial.SetFloat("_Heat", _heat ? 1f : 0f);
+                        var mesh = BuildMesh(_ice);
+                        if (_meshCorrection != Vector3.zero)
+                        {
+                            var vertices = mesh.vertices;
+                            for (int i = 0; i < vertices.Length; i++) vertices[i] += _meshCorrection;
+                            mesh.vertices = vertices;
+                            mesh.RecalculateBounds();
+                        }
+                        return mesh;
+                    });
+                    _hdShader = shader; _hdTexture = texture;
+                    int variant = (_ice ? 1 : 0) | (_heat ? 2 : 0);
+                    _hdMaterial = GpuAssetSharing.Acquire(shader, texture, variant, _ice ? "HD ice wall" : "HD rock",
+                        material => { material.SetFloat("_Ice", _ice ? 1f : 0f); material.SetFloat("_Heat", _heat ? 1f : 0f); });
                 }
             }
             bool hd = AssetMode.IsReimagined && _hdMaterial;
@@ -154,16 +224,8 @@ namespace AzureDreamsReimagined
         private void OnDestroy()
         {
             RestoreOriginal();
-            if (Application.isPlaying)
-            {
-                if (_hdMaterial) Destroy(_hdMaterial);
-                if (_hdMesh) Destroy(_hdMesh);
-            }
-            else
-            {
-                if (_hdMaterial) DestroyImmediate(_hdMaterial);
-                if (_hdMesh) DestroyImmediate(_hdMesh);
-            }
+            if (_hdMaterial) GpuAssetSharing.Release(_hdShader, _hdTexture, (_ice ? 1 : 0) | (_heat ? 2 : 0));
+            if (_hdMesh) GpuAssetSharing.ReleaseMesh(_ice, _meshCorrection);
         }
     }
 }

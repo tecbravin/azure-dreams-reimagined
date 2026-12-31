@@ -92,8 +92,9 @@ function updateMedia(source, output, undo) {
     for (const action of actions) {
         const canonical = community.aliases.get(communityFolder + action.file);
         if (canonical) action.file = canonical.slice(communityFolder.length);
+        delete action.source_sha256; // Extraction provenance stays in the source manifest.
     }
-    const packedManifest = JSON.stringify(manifest, null, 2) + '\n';
+    const packedManifest = JSON.stringify(manifest) + '\n';
     writeChanged(path.join(output, manifestPath), packedManifest, undo);
     for (const aliases of [media.aliases, community.aliases])
         for (const file of aliases.keys()) {

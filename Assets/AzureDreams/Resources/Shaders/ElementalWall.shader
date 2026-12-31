@@ -21,7 +21,7 @@ Shader "AzureDreams/ElementalWall"
                 float _Phase, _HD;
             CBUFFER_END
             struct Input { float3 pos : POSITION; float3 uv : TEXCOORD0; };
-            struct Output { float4 pos : SV_POSITION; float3 uv : TEXCOORD0; };
+            struct Output { float4 pos : SV_POSITION; float3 uv : TEXCOORD0; float fade : TEXCOORD1; };
             Output vert(Input v)
             {
                 Output o;
@@ -33,6 +33,7 @@ Shader "AzureDreams/ElementalWall"
                 v.pos.xz = xz.x * cs + xz.y * float2(-cs.y,cs.x);
                 o.pos = TransformObjectToHClip(v.pos);
                 o.uv = v.uv;
+                o.fade = smoothstep(0,.12,_Phase)*(1-smoothstep(.66,1,_Phase));
                 return o;
             }
             half4 frag(Output i) : SV_Target
@@ -44,16 +45,25 @@ Shader "AzureDreams/ElementalWall"
                 float wave = sin(TWO_PI * (4*x - .65*t));
                 float edge = min(y,1-y);
                 float rim = exp2(-95*abs(edge-.035)) + .32*exp2(-18*edge);
-                float crest = abs(y - (.21 + .57*t + .09*wave));
-                float ribbon = exp2(-66*crest) + .24*exp2(-12*crest);
-                float u = abs(frac(8*x)-.5);
-                float gem = abs(u + abs(y-.50)*2.6 - .32);
-                float facets = exp2(-52*gem) + .65*exp2(-30*(u+abs(y-.50)));
-                float shafts = pow(saturate(.5+.5*sin(TWO_PI*(16*x+.10*wave))),6) * (1-y);
-                float light = lerp(.12+.52*shafts+.80*facets, .10+.64*ribbon, layer) + rim*.72;
-                float fade = smoothstep(0,.12,t)*(1-smoothstep(.66,1,t));
+                float light;
+                if (layer > .5)
+                {
+                    float crest = abs(y - (.21 + .57*t + .09*wave));
+                    float ribbon = exp2(-66*crest) + .24*exp2(-12*crest);
+                    light = .10 + .64*ribbon + rim*.72;
+                }
+                else
+                {
+                    float u = abs(frac(8*x)-.5);
+                    float gem = abs(u + abs(y-.50)*2.6 - .32);
+                    float facets = exp2(-52*gem) + .65*exp2(-30*(u+abs(y-.50)));
+                    float s = saturate(.5+.5*sin(TWO_PI*(16*x+.10*wave)));
+                    float s2 = s * s;
+                    float shafts = (s2 * s2 * s2) * (1-y);
+                    light = .12 + .52*shafts + .80*facets + rim*.72;
+                }
                 half3 tint = lerp(_Tint.rgb,1.0.xxx,saturate(light-.54)*.68);
-                return half4(tint * lerp(1,1.45,_HD), saturate(light*.64)*fade);
+                return half4(tint * lerp(1,1.45,_HD), saturate(light*.64)*i.fade);
             }
             ENDHLSL
         }

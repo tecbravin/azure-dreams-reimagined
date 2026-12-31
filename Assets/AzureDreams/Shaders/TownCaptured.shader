@@ -3,9 +3,11 @@ Shader "AzureDreams/TownCaptured"
  Properties
  {
   _MainTex ("Texture", 2D) = "white" {}
+  _PageCrop ("Box of the page kept in the texture: scale, offset", Vector) = (1,1,0,0)
   _KeySheetBackground ("Key sheet background", Float) = 0
+  _FaceSide ("Drawn side of the captured faces (CapturedFaces.hlsl)", Float) = 0
   _TownGrass ("Meadow", 2D) = "gray" {}
-  _TownGroundDetail ("Town ground detail", Range(0,1)) = 0
+  _TownGroundDetail ("Town ground detail", Range(0,9)) = 0
   _TownFlowerAtlas ("Redesigned flower petals", 2D) = "white" {}
   _TownFlowerVariant ("Flower variant (0 original, 1 yellow, 2 pink, 3 white)", Float) = 0
   _TownWhiteFlowerTexture ("Redesigned white petals", 2D) = "white" {}
@@ -32,6 +34,7 @@ Shader "AzureDreams/TownCaptured"
    #include "Assets/AzureDreams/Shaders/TownFlowerDetail.cginc"
    #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
    #include "Assets/AzureDreams/Shaders/AzureSharpSample.hlsl"
+   #include "Assets/AzureDreams/Shaders/CapturedFaces.hlsl"
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    TEXTURE2D(_TownFlowerAtlas); SAMPLER(sampler_TownFlowerAtlas);
    TEXTURE2D(_TownWhiteFlowerTexture); SAMPLER(sampler_TownWhiteFlowerTexture);
@@ -42,27 +45,46 @@ Shader "AzureDreams/TownCaptured"
    float _TownGroundDetail;
    float _TownFlowerVariant;
    float _TownPlantVariant;
+   float4 _PageCrop;
+   float _FaceSide;
    CBUFFER_END
-   struct AzVertex { float4 position:POSITION; float2 uv:TEXCOORD0; };
+   // UVs are those of the whole captured page; an HD texture may only hold the part the town uses.
+   #define PAGE(at) ((at) * _PageCrop.xy + _PageCrop.zw)
+   // The ground tile of the original page (256 px, whatever the size of the installed one) read smoothly,
+   // without leaving its 32px cell. Seen from far (over a texel per pixel) the plain sample is already smooth.
+   half3 GroundTap(float2 texel, float4 cell, float lod)
+   {
+    return SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, PAGE(clamp(texel, cell.xy, cell.zw) / 256.0), lod).rgb;
+   }
+   half3 SoftGround(float2 uv, float2 footprint, half3 plain)
+   {
+    float far = saturate(max(footprint.x, footprint.y) * 256.0 * 2.0 - 1.0);
+    if (far >= 1.0) return plain;
+    float lod = max(log2(_MainTex_TexelSize.z / (_PageCrop.x * 256.0)), 0.0);
+    float2 t = uv * 256.0, corner = floor(t / 32.0) * 32.0;
+    float4 cell = float4(corner + .5, corner + 31.5);
+    float2 i = floor(t - .5) + .5, w = t - i;
+    w = w * w * (3.0 - 2.0 * w);
+    half3 smooth = lerp(lerp(GroundTap(i, cell, lod), GroundTap(i + float2(1, 0), cell, lod), w.x),
+                        lerp(GroundTap(i + float2(0, 1), cell, lod), GroundTap(i + 1.0, cell, lod), w.x), w.y);
+    return lerp(smooth, plain, far);
+   }
+   struct AzVertex { float4 position:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
    struct AzPixel { float4 position:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; };
-   AzPixel vert(AzVertex input) { AzPixel output; output.position=TransformObjectToHClip(input.position.xyz); output.uv=input.uv; output.world=TransformObjectToWorld(input.position.xyz); return output; }
+   AzPixel vert(AzVertex input) { AzPixel output; output.position=TransformObjectToHClip(input.position.xyz); output.uv=input.uv; output.world=TransformObjectToWorld(input.position.xyz);
+    output.position=AzureYieldBack(output.position,output.world,TransformObjectToWorldNormal(input.normal),_FaceSide); return output; }
    half4 frag(AzPixel input):SV_Target
    {
     // Continue the 32px sand tile from Monsbaiya.obj, page_11_clut_28674.
     half4 color;
-    if (input.uv.x < -.5f)
-    {
-     float2 tile = input.world.xz * (31.0 / 256.0);
-     float2 sand = (float2(.5, 192.5) + frac(input.world.xz) * 31.0) / 256.0;
-     color = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, sand, ddx(tile), ddy(tile));
-    }
-    else
-    {
-     color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
-     color.rgb = AzureSharpColor(TEXTURE2D_ARGS(_MainTex, sampler_MainTex), input.uv, _MainTex_TexelSize, float4(0,0,0,0), color.rgb);
-    }
+    float2 pageStep = fwidth(input.uv);
     float2 flowerUv;
-    if (_TownFlowerVariant > .5 && TownFlowerUv(input.uv, _TownFlowerVariant, flowerUv))
+    if (_TownPlantVariant > .5 && TownRosetteUv(input.uv, flowerUv))
+    {
+        color = SAMPLE_TEXTURE2D(_TownPlantTexture, sampler_TownPlantTexture, flowerUv);
+        color.rgb *= lerp(1.0, .89, step(1.5, _TownPlantVariant));
+    }
+    else if (_TownFlowerVariant > .5 && TownFlowerUv(input.uv, _TownFlowerVariant, flowerUv))
     {
       if (_TownFlowerVariant > 2.5)
       {
@@ -73,10 +95,16 @@ Shader "AzureDreams/TownCaptured"
       else
         color = SAMPLE_TEXTURE2D(_TownFlowerAtlas, sampler_TownFlowerAtlas, flowerUv);
     }
-    if (_TownPlantVariant > .5 && TownRosetteUv(input.uv, flowerUv))
+    else if (input.uv.x < -.5f)
     {
-        color = SAMPLE_TEXTURE2D(_TownPlantTexture, sampler_TownPlantTexture, flowerUv);
-        color.rgb *= lerp(1.0, .89, step(1.5, _TownPlantVariant));
+     float2 tile = input.world.xz * (31.0 / 256.0);
+     float2 sand = (float2(.5, 192.5) + frac(input.world.xz) * 31.0) / 256.0;
+     color = SAMPLE_TEXTURE2D_GRAD(_MainTex, sampler_MainTex, PAGE(sand), ddx(tile) * _PageCrop.xy, ddy(tile) * _PageCrop.xy);
+    }
+    else
+    {
+     color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, PAGE(input.uv));
+     color.rgb = AzureSharpColor(TEXTURE2D_ARGS(_MainTex, sampler_MainTex), PAGE(input.uv), _MainTex_TexelSize, float4(0,0,0,0), color.rgb);
     }
     // The white-flower CLUT also contains native leaves: reject black backing
     // without removing their dark green shading (maximum channel, not luminance).
@@ -88,7 +116,12 @@ Shader "AzureDreams/TownCaptured"
      clip(dot(abs(color.rgb - key), float3(1, 1, 1)) - 0.001);
     }
     if (_KeySheetBackground < 0.5) ClipKohWall(input.world, input.position.xy);
-    color.rgb = DetailTownGround(color.rgb, input.world, _TownGroundDetail);
+    [branch] if (_TownGroundDetail > .001 && input.world.y <= .42 && input.world.y >= -.14)
+    {
+     half3 soft = color.rgb;
+     [branch] if (_TownGroundDetail < 1.9 || _TownGroundDetail > 7.9) soft = SoftGround(input.uv, pageStep, color.rgb);
+     color.rgb = DetailTownGround(color.rgb, soft, input.world, _TownGroundDetail);
+    }
     color.rgb = AzureApplyLightPools(color.rgb, input.world);
     return color;
    }
@@ -120,6 +153,8 @@ Shader "AzureDreams/TownCaptured"
    float _TownGroundDetail;
    float _TownFlowerVariant;
    float _TownPlantVariant;
+   float4 _PageCrop;
+   #define PAGE(at) ((at) * _PageCrop.xy + _PageCrop.zw)
    struct Vertex { float4 position:POSITION; float2 uv:TEXCOORD0; };
    struct Pixel { float4 position:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; };
    Pixel vert(Vertex input) { Pixel output; output.position=UnityObjectToClipPos(input.position); output.uv=input.uv; output.world=mul(unity_ObjectToWorld,input.position).xyz; return output; }
@@ -131,11 +166,11 @@ Shader "AzureDreams/TownCaptured"
     {
      float2 tile = input.world.xz * (31.0 / 256.0);
      float2 sand = (float2(.5, 192.5) + frac(input.world.xz) * 31.0) / 256.0;
-     color = tex2Dgrad(_MainTex, sand, ddx(tile), ddy(tile));
+     color = tex2Dgrad(_MainTex, PAGE(sand), ddx(tile) * _PageCrop.xy, ddy(tile) * _PageCrop.xy);
     }
     else
     {
-     color = tex2D(_MainTex, input.uv);
+     color = tex2D(_MainTex, PAGE(input.uv));
     }
     float2 flowerUv;
     if (_TownFlowerVariant > .5 && TownFlowerUv(input.uv, _TownFlowerVariant, flowerUv))
@@ -164,7 +199,7 @@ Shader "AzureDreams/TownCaptured"
      clip(dot(abs(color.rgb - key), float3(1, 1, 1)) - 0.001);
     }
     if (_KeySheetBackground < 0.5) ClipKohWall(input.world, input.position.xy);
-    color.rgb = DetailTownGround(color.rgb, input.world, _TownGroundDetail);
+    color.rgb = DetailTownGround(color.rgb, color.rgb, input.world, _TownGroundDetail);
     return color;
    }
    ENDCG

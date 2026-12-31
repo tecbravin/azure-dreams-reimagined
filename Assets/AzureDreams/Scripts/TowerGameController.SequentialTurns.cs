@@ -71,7 +71,14 @@ namespace AzureDreamsReimagined
             // are present when the next phase plans its actions and spends its MP.
             CommitTowerTurnPhase(Vector2Int.zero, null, Vector2Int.zero,
                 _sequentialFamiliarCasting, _sequentialSummonCell, continuing: true);
+            if (_planningEarly) return; // drawn together with Koh's step (PlanMonstersWithKohsStep)
             if (_finishSequentialImmediately && _turnBusy) TickTurnPresentation(float.MaxValue);
+            else if (_turnBusy && MonstersOnlyWalk())
+            {
+                // Nothing to wait for: Koh can already take his next step.
+                ResolveMonsterWalk();
+                if (!_turnBusy) _turnCarry = movementCarry;
+            }
             else if (_turnBusy && (!SequentialPhaseHasPresentation() ||
                 (distantMovementOnly && !HasNearbyPartyMonster(_playerCell) &&
                     !SequentialPhaseHasEffects())))

@@ -165,7 +165,15 @@ namespace AzureDreamsReimagined
             bool grounded = _townJumpVelocity == 0f && startFeet <= startGround + TownGroundTolerance;
             if (grounded)
             {
-                _townMomentum = Vector2.ClampMagnitude(input, 1f) * speed;
+                var targetMomentum = Vector2.ClampMagnitude(input, 1f) * speed;
+                if (AssetMode.IsReimagined && !_poolKohSwimming)
+                {
+                    float ramp = targetMomentum.sqrMagnitude > 0.0001f
+                        ? speed / 0.06f
+                        : Mathf.Max(speed, _townMomentum.magnitude) / 0.05f;
+                    _townMomentum = Vector2.MoveTowards(_townMomentum, targetMomentum, ramp * stepTime);
+                }
+                else _townMomentum = targetMomentum;
                 _townAirSpeedLimit = speed;
                 if (!_poolKohSwimming && _cancel != null && _cancel.WasPressedThisFrame())
                     BeginTownJump();
@@ -232,10 +240,10 @@ namespace AzureDreamsReimagined
             {
                 bool wet = TownContactInWater(position);
                 if (wet && landedFromJump && !_interior) _waterLandingFrame = Time.frameCount;
+                if (landedFromJump && !wet) _kohSprite?.TriggerLandingSquash();
                 if (!wet)
                 {
                     SpawnFx(_fxDust, position);
-                    if (landedFromJump) PlayTownLandingFootstep(position);
                 }
             }
             _townWasRunningOnGround = runningOnGround;
@@ -346,6 +354,11 @@ namespace AzureDreamsReimagined
             RetailSfx? sound = null, bool silent = false)
         {
             if (!actor) return;
+            if (_planningEarly)
+            {   // Drawn and heard once Koh has arrived, not while he is still on his way.
+                DeferAction(actor, direction, casting, targetHeight, sound, silent);
+                return;
+            }
             bool frog = _frogViews.TryGetValue(actor, out var frogForm) && frogForm.Sprite;
             bool copiedForm = _manoevaSprites.TryGetValue(actor, out var copied) && !frog;
             var view = frog ? frogForm.Sprite
@@ -423,8 +436,12 @@ namespace AzureDreamsReimagined
         }
 
         private bool CommitTowerTurn(Vector2Int step, CoreActor pushedActor, Vector2Int pushStep,
-            bool familiarCasting = false, Vector2Int? summonCell = null, bool kohAttacks = false) =>
-            CommitTowerTurnPhase(step, pushedActor, pushStep, familiarCasting, summonCell, kohAttacks);
+            bool familiarCasting = false, Vector2Int? summonCell = null, bool kohAttacks = false)
+        {
+            if (!CommitTowerTurnPhase(step, pushedActor, pushStep, familiarCasting, summonCell, kohAttacks)) return false;
+            PlanMonstersWithKohsStep();
+            return true;
+        }
 
         private bool CommitTowerTurnPhase(Vector2Int step, CoreActor pushedActor, Vector2Int pushStep,
             bool familiarCasting = false, Vector2Int? summonCell = null, bool kohAttacks = false, bool continuing = false)
@@ -916,9 +933,14 @@ namespace AzureDreamsReimagined
 
             _playerFrom = _player.transform.position;
             _familiarFrom = _familiar ? _familiar.transform.position : Vector3.zero;
+            AbsorbTrail();
             _creatureFroms.Clear();
+            _creatureFromCells.Clear();
             foreach (var cs in _creatures)
+            {
                 _creatureFroms[cs.Actor] = cs.View ? cs.View.transform.position : CellPosition(cs.Cell);
+                _creatureFromCells[cs.Actor] = cs.Cell;
+            }
             bool quietStep = (!executeFamiliarCommands || _pendingFamiliarCommands.Count == 0) &&
                 !wait && !pushing && !_carriedView && !FloorTwoEventBlocksQuickStep(destination) &&
                 !HasNearbyPartyMonster(destination);
@@ -938,7 +960,7 @@ namespace AzureDreamsReimagined
                     SpendMonsterMp(intent.Actor, 256);
             _playerCell = new Vector2Int(_playerActor.TileX, _playerActor.TileY);
             if (FinalTowerActionPhase) TickUBoatArming();
-            if (HopsBetweenTowerBlocks(_playerFrom, _playerCell)) PlayRetailSound(RetailSfx.Jump, at: CellPosition(_playerCell));
+            if (!continuing && HopsBetweenTowerBlocks(_playerFrom, _playerCell)) PlayRetailSound(RetailSfx.Jump, at: CellPosition(_playerCell));
             if (!continuing) _quickTowerStep = quietStep && _playerCell == destination;
             if (_pushedEggAlly != null)
                 _pushedEggAlly.Cell = new Vector2Int(pushedActor.TileX, pushedActor.TileY);
@@ -975,7 +997,9 @@ namespace AzureDreamsReimagined
                 Animate(_creatures[ci].Animation, CreatureTurnOrigin(_creatures[ci]) != CellPosition(_creatures[ci].Cell));
             Animate(_familiarAnimation, _familiar && _familiarFrom != CellPosition(_familiarCell));
             if (!continuing) _towerRunningStep = runStep && _playerCell == destination && TowerClearForRunning(runFrom, destination);
-            if (_quickTowerStep || _towerRunningStep) PresentTurnLocomotion(0f);
+            if (!continuing) _nearWalkStep = _partyWalkingTurn && !_quickTowerStep && !_towerRunningStep && !_carriedView &&
+                _playerCell == destination && !SequentialPhaseHasEffects();
+            if (_quickTowerStep || _towerRunningStep || (_nearWalkStep && !continuing)) PresentTurnLocomotion(0f);
             return true;
         }
 
@@ -1188,7 +1212,7 @@ namespace AzureDreamsReimagined
         private void AddIntent(CoreActor actor, Vector2Int step, int priority)
         {
             if ((priority == CoreTurns.PriorityMonster && _huntedThisPhase.Contains(actor)) || IsHeldByVine(actor)) step = Vector2Int.zero;
-            if (actor != null) _turnIntentIndex.TryAdd(actor, _turnIntents.Count);
+            if (actor != null && _turnIntentIndex.TryAdd(actor, _turnIntents.Count)) MoveClaim(actor, step);
             _turnIntents.Add(new CoreTurns.Intent { Actor = actor, Action = step == Vector2Int.zero ? CoreAction.Wait : CoreAction.Move,
                 DeltaX = step.x, DeltaY = step.y, Priority = priority });
         }
@@ -1270,7 +1294,7 @@ namespace AzureDreamsReimagined
         {
             bool hopsBetweenBlocks = HopsBetweenTowerBlocks(_playerFrom, _playerCell);
             for (int ci = 0; ci < _creatures.Count; ci++)
-                if (_creatures[ci].View)
+                if (_creatures[ci].View && CreatureEntered(_creatures[ci])) // not a view still catching up
                     hopsBetweenBlocks |= HopsBetweenTowerBlocks(CreatureTurnOrigin(_creatures[ci]), _creatures[ci].Cell);
             if (_familiar) hopsBetweenBlocks |= HopsBetweenTowerBlocks(_familiarFrom, _familiarCell);
             if (_blueCollarAlly?.View)
@@ -1284,6 +1308,11 @@ namespace AzureDreamsReimagined
         {
             if (!_turnBusy || _area != Area.Tower || deltaTime < 0f || float.IsNaN(deltaTime)) return;
             if (deltaTime == float.MaxValue) _finishSequentialImmediately = true;
+            if (_sapphireMotion != null)
+            {
+                TickSapphireMotion(deltaTime);
+                return;
+            }
             if (_oleemTarget != null)
             {
                 if (AdvanceOleem(deltaTime)) FinishItemPresentation(deltaTime);
@@ -1305,15 +1334,21 @@ namespace AzureDreamsReimagined
                 return;
             }
             _turnElapsed += deltaTime;
-            bool explorationStep = _towerRunningStep || _quickTowerStep;
+            bool walkedTogether = false;
+            if (_walkingTogether && !AdvanceWalkTogether(ref deltaTime, out walkedTogether)) return;
+            bool trail = _trailMonsters;
+            _trailMonsters = false; // this tick may go on into the next phase
+            // Monsters that act after Koh's step near them keep the full turn length.
+            bool nearStep = _nearWalkStep && (_towerActionPhase == TowerActionPhase.Koh || walkedTogether);
+            bool explorationStep = _towerRunningStep || _quickTowerStep || nearStep;
             float duration = _towerRunningStep ? _turnDuration * RunStepFactor :
-                _quickTowerStep ? _turnDuration * QuietStepFactor : _turnDuration;
+                _quickTowerStep ? _turnDuration * QuietStepFactor : nearStep ? _turnDuration * NearStepFactor : _turnDuration;
             // Only full-length turns are stretched for a block hop; stretching exploration steps made
             // the pace change with the terrain (and with hops by monsters far off screen).
             if (!explorationStep && TurnHasHop()) duration = Mathf.Max(duration, 0.22f);
             // Three sequential groups previously each consumed a full turn animation.
             // Koh keeps his pace; follow-up groups use half the presentation time.
-            if (_towerActionPhase != TowerActionPhase.Koh) duration *= 0.5f;
+            if (_towerActionPhase != TowerActionPhase.Koh && !walkedTogether) duration *= 0.5f;
             if (_jumpBlue || _jumpRed) duration = Mathf.Max(duration, .36f);
             if (_pendingEnemyThefts.Count > 0) duration = Mathf.Max(duration, TheftDashSeconds);
             if (_failedLiftTurn && _towerActionPhase == TowerActionPhase.Koh) duration = Mathf.Max(duration, .28f);
@@ -1325,19 +1360,22 @@ namespace AzureDreamsReimagined
             {
                 _player.transform.position = TowerStepPosition(_playerFrom, _playerCell, t);
             }
-            for (int ci = 0; ci < _creatures.Count; ci++)
+            for (int ci = 0; ci < _creatures.Count && !trail; ci++)
                 if (_creatures[ci].View) _creatures[ci].View.transform.position = CreaturePresentationPosition(_creatures[ci], t);
             if (_familiar) _familiar.transform.position = TowerStepPosition(_familiarFrom, _familiarCell, _familiarActsAfterKoh && FamiliarActsAtPlayerPriority() ? t : familiarT);
             if (_blueCollarAlly?.View)
                 _blueCollarAlly.View.transform.position = TowerStepPosition(_blueFamiliarFrom, _blueCollarAlly.Cell, _blueCollarAlly == _pushedEggAlly ? t : familiarT);
             if (_pushedEggAlly?.View && _pushedEggAlly != _blueCollarAlly)
                 _pushedEggAlly.View.transform.position = TowerStepPosition(_pushedEggFrom, _pushedEggAlly.Cell, t);
-            PresentTurnLocomotion(t, familiarT);
+            PresentTurnLocomotion(t, familiarT, monsters: !trail);
             for (int vi = 0; vi < _monsterSpriteActions.Count; vi++)
             {
                 var (view, party, dustSource) = _monsterSpriteActions[vi];
                 if (!view) continue;
                 float progress = party ? familiarT : t;
+                if (view.CastingHdDragon)
+                    foreach (var cue in _spellCues)
+                        if (cue.BreathCaster == view) { progress *= .5f; break; }
                 view.PresentAction(progress);
                 if (dustSource != null && progress >= 1f)
                 {
@@ -1362,6 +1400,7 @@ namespace AzureDreamsReimagined
                 : t;
             PresentCarry(releaseProgress);
             if (t < 1f || familiarT < 1f || releaseProgress < 1f) return;
+            if (trail) BeginTrail(); else EndTrail();
             if (_failedLiftTurn) ClearLiftAttempt();
             float stepLength = _familiarActsAfterKoh ? duration * 2f : duration;
             _turnCarry = explorationStep ? Mathf.Clamp(_turnElapsed - stepLength, 0f,
@@ -1436,6 +1475,7 @@ namespace AzureDreamsReimagined
             if (!_testInvulnerable && _pendingPlayerDamage > 0)
             {
                 _health -= _pendingPlayerDamage;
+                _kohStruck = true;
                 CloseMinimap();
             }
             if (_familiar && _pendingFamiliarDamage > 0)
@@ -1498,12 +1538,26 @@ namespace AzureDreamsReimagined
                 TriggerTrapFor(_familiarCell, _familiarActor);
             ApplyLavaHazardToPlayer();
             ApplySapphireIceSlideToPlayer();
+            if (_sapphireMotion != null)
+            {
+                _turnBusy = true;
+                _sapphireResume = (kohBefore, redBefore, blueBefore, lostGhoshDuel, kewneRescue, messageBeforeResolution);
+                TickSapphireMotion(_turnCarry);
+                _turnCarry = 0f;
+                return;
+            }
+            FinishTowerTurnEffects(kohBefore, redBefore, blueBefore, lostGhoshDuel, kewneRescue, messageBeforeResolution);
+        }
+
+        private void FinishTowerTurnEffects(int kohBefore, int redBefore, int blueBefore,
+            bool lostGhoshDuel, bool kewneRescue, string messageBeforeResolution)
+        {
             if (_blueCollarAlly?.View && _blueCollarAlly.Actor.Hp > 0 && EnteredTowerCell(_blueFamiliarFrom, _blueCollarAlly.Cell))
                 TriggerTrapFor(_blueCollarAlly.Cell, _blueCollarAlly.Actor);
             for (int i = 0; i < _creatures.Count; i++)
             {
                 var creature = _creatures[i];
-                if (creature.Health <= 0 || !EnteredTowerCell(CreatureTurnOrigin(creature), creature.Cell)) continue;
+                if (creature.Health <= 0 || !CreatureEntered(creature)) continue;
                 TriggerTrapFor(creature.Cell, creature.Actor, enemy: true);
                 creature.Actor.Hp = StatByte(_creatures[i].Health);
             }
@@ -1916,13 +1970,13 @@ namespace AzureDreamsReimagined
 
         private System.Collections.IEnumerator RemoveAfterVineBreak(GameObject view, float duration)
         {
-            yield return new WaitForSeconds(duration);
+            yield return WaitSeconds(duration);
             if (view) RemoveGenerated(view);
         }
 
         private System.Collections.IEnumerator RemoveAfterDefeat(GameObject view, float duration)
         {
-            yield return new WaitForSeconds(duration);
+            yield return WaitSeconds(duration);
             if (view) RemoveGenerated(view);
         }
 
@@ -1995,6 +2049,8 @@ namespace AzureDreamsReimagined
         }
         private void CancelTurn()
         {
+            _sapphireMotion = null;
+            _sapphireResume = default;
             ClearOleem();
             ClearSand();
             ClearBellPresentation();
@@ -2015,6 +2071,7 @@ namespace AzureDreamsReimagined
             _turnBusy = false; _turnElapsed = 0f;
             _quickTowerStep = false;
             _towerRunningStep = false;
+            ClearWalkTogether();
             _turnCarry = 0f;
             _familiarActsAfterKoh = false;
             ClearSpellPresentation();
@@ -2089,7 +2146,7 @@ namespace AzureDreamsReimagined
         private ActorLocomotionView _blueLocomotionCached;
         private KewneSpriteView _blueKewneCached;
 
-        private void PresentTurnLocomotion(float progress, float familiarProgress = -1f)
+        private void PresentTurnLocomotion(float progress, float familiarProgress = -1f, bool monsters = true)
         {
             if (familiarProgress < 0f) familiarProgress = progress;
             Vector3 playerDelta = CellPosition(_playerCell) - _playerFrom;
@@ -2098,7 +2155,7 @@ namespace AzureDreamsReimagined
             if (_playerLocomotion) _playerLocomotion.Present(playerDelta, progress, playerMoving, _towerRunningStep);
             if (_player && _frogViews.TryGetValue(_player, out var form) && form.Sprite)
                 form.Sprite.PresentMovement(playerDelta, progress, playerMoving, _towerRunningStep);
-            for (int ci = 0; ci < _creatures.Count; ci++)
+            for (int ci = 0; ci < _creatures.Count && monsters; ci++)
             {
                 Vector3 creatureDelta = CreaturePresentationDelta(_creatures[ci], progress);
                 if (_creatures[ci].Locomotion) _creatures[ci].Locomotion.Present(creatureDelta, progress, progress < 1f && creatureDelta.sqrMagnitude > 0.000001f);

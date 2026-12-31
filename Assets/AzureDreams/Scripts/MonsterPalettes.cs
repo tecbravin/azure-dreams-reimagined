@@ -179,15 +179,17 @@ namespace AzureDreamsReimagined
                     System.Array.Copy(all, (region.y + y) * source.width + region.x, cut, y * region.width, region.width);
                 return WithCoverage(source, cut);
             }
-            var target = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32,
+            var target = RenderTexture.GetTemporary(region.width, region.height, 0, RenderTextureFormat.ARGB32,
                 RenderTextureReadWrite.Linear);
             var previous = RenderTexture.active;
             var copy = new Texture2D(region.width, region.height, TextureFormat.RGBA32, false, true);
             try
             {
-                Graphics.Blit(source, target);
+                Graphics.Blit(source, target,
+                    new Vector2((float)region.width / source.width, (float)region.height / source.height),
+                    new Vector2((float)region.x / source.width, (float)region.y / source.height));
                 RenderTexture.active = target;
-                copy.ReadPixels(new Rect(region.x, region.y, region.width, region.height), 0, 0, false);
+                copy.ReadPixels(new Rect(0, 0, region.width, region.height), 0, 0, false);
                 return WithCoverage(source, copy.GetPixels32());
             }
             finally

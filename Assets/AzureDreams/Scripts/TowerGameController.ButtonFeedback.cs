@@ -5,6 +5,9 @@ namespace AzureDreamsReimagined
 {
     public sealed partial class TowerGameController
     {
+        // Invisible button of an icon that draws its own round highlight: no square one over it.
+        private static readonly GUIStyle RoundIconButton = new();
+
         private static void DrawPointerButtonFeedback(Rect rect, GUIStyle style)
         {
             if (!GUI.enabled || Event.current.type != EventType.Repaint || style != GUIStyle.none || ListDragSuppressesClick) return;

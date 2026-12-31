@@ -547,6 +547,31 @@ namespace AzureDreamsReimagined
             if (!active) ApplyPaletteProperties(_paletteRowOverride); // back to the Classic sheet: restore its palette lookup
         }
 
+        internal bool CastingHdDragon => _casting && _hdSpecies == 3 && _hdFrames != null &&
+            !_defeated && !_sleeping && !_frogAtlas && AssetMode.IsReimagined;
+
+        internal Vector3 DragonMouth()
+        {
+            var camera = Rendering.ActorVisualBudget.Camera;
+            float yaw = camera ? camera.transform.eulerAngles.y : 0f;
+            int octant = Mathf.RoundToInt((Mathf.Atan2(_direction.x, _direction.y) * Mathf.Rad2Deg - yaw) / 45f) & 7;
+            var sequence = _hdActions[3].directions[octant];
+            var bounds = _hdFrames[HdFrameAt(sequence, .5f, false)].bounds;
+            // Jaw in the trimmed open-mouth cels, measured from lower left.
+            // Rear views use the projected snout, hidden behind the head.
+            Vector2 uv = Mathf.Abs(4 - octant) switch
+            {
+                0 => new Vector2(.5f, .58f),
+                1 => new Vector2(.22f, .65f),
+                2 => new Vector2(.075f, .66f),
+                3 => new Vector2(.18f, .78f),
+                _ => new Vector2(.5f, .86f)
+            };
+            var point = bounds.min + Vector3.Scale(bounds.size, new Vector3(uv.x, uv.y, .5f));
+            if (_hdLayout.flipX[octant]) point.x = -point.x;
+            return transform.TransformPoint(point);
+        }
+
         private static int HdFrameAt(HdSequence sequence, float normalized, bool loop)
         {
             float ticks = (loop ? Mathf.Repeat(normalized, 1f) : Mathf.Clamp01(normalized)) * sequence.totalTicks;

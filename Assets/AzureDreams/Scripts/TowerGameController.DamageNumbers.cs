@@ -17,11 +17,13 @@ namespace AzureDreamsReimagined
             internal Vector2 ScreenAnchor;
             internal float Started, Side;
             internal int Lane, Affinity;
-            internal GUIContent Label;
+            internal string Text;
             internal Color Color = new(1f, .12f, .12f);
             internal float Scale = 1f;
         }
+        private static readonly GUIContent DamageNumberContent = new();
         private readonly List<DamageNumber> _damageNumbers = new();
+        private readonly Stack<DamageNumber> _damageNumberPool = new();
         private readonly List<SpriteRenderer> _damageNumberSprites = new();
         private GUIStyle _damageNumberStyle;
 
@@ -58,7 +60,7 @@ namespace AzureDreamsReimagined
                 if (!sprite || !sprite.enabled || !sprite.sprite) continue;
                 // Use the animated body outline, rather than a fixed height, so
                 // short monsters and large familiars start at their own heads.
-                var bounds = sprite.sprite.bounds;
+                var bounds = Rendering.SpriteCells.Of(sprite.sprite);
                 for (int corner = 0; corner < 4; corner++)
                 {
                     var point = sprite.transform.TransformPoint(new Vector3(
@@ -119,13 +121,18 @@ namespace AzureDreamsReimagined
                 }
             }
             var offset = _gameCamera.transform.right * horizontalOffset;
-            _damageNumbers.Add(new DamageNumber
-            {
-                Head = head + offset, Feet = feet + offset, ScreenAnchor = screenAnchor,
-                Started = Time.unscaledTime, Lane = lane, Affinity = Mathf.Clamp(affinity, -1, 1),
-                Side = lane == 0 ? 0f : (lane > 0 ? 1f : -1f) * .25f,
-                Label = new GUIContent(text), Color = color, Scale = scale
-            });
+            var entry = _damageNumberPool.Count > 0 ? _damageNumberPool.Pop() : new DamageNumber();
+            entry.Head = head + offset;
+            entry.Feet = feet + offset;
+            entry.ScreenAnchor = screenAnchor;
+            entry.Started = Time.unscaledTime;
+            entry.Lane = lane;
+            entry.Affinity = Mathf.Clamp(affinity, -1, 1);
+            entry.Side = lane == 0 ? 0f : (lane > 0 ? 1f : -1f) * .25f;
+            entry.Text = text;
+            entry.Color = color;
+            entry.Scale = scale;
+            _damageNumbers.Add(entry);
         }
 
         private static Vector3 DamageNumberPosition(Vector3 head, Vector3 feet, Vector3 up, Vector3 right, float side, float progress)
@@ -150,7 +157,13 @@ namespace AzureDreamsReimagined
             if (Event.current.type != EventType.Repaint) return;
             float now = Time.unscaledTime;
             for (int i = _damageNumbers.Count - 1; i >= 0; i--)
-                if (now - _damageNumbers[i].Started >= DamageNumberSeconds) _damageNumbers.RemoveAt(i);
+                if (now - _damageNumbers[i].Started >= DamageNumberSeconds)
+                {
+                    var expired = _damageNumbers[i];
+                    expired.Text = null;
+                    _damageNumberPool.Push(expired);
+                    _damageNumbers.RemoveAt(i);
+                }
             DrawBellFlash();
             DrawScrollFlash();
             DrawLowHealthBorder();
@@ -171,23 +184,28 @@ namespace AzureDreamsReimagined
             int baseFontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * .032f), 18, 38);
             var previousColor = GUI.color;
             GUI.color = Color.white;
-            foreach (var number in _damageNumbers)
+            var camTransform = _gameCamera.transform;
+            var camUp = camTransform.up;
+            var camRight = camTransform.right;
+            for (int i = 0; i < _damageNumbers.Count; i++)
             {
+                var number = _damageNumbers[i];
                 float progress = (now - number.Started) / DamageNumberSeconds;
                 var point = DamageNumberPosition(number.Head, number.Feet,
-                    _gameCamera.transform.up, _gameCamera.transform.right, number.Side, progress);
+                    camUp, camRight, number.Side, progress);
                 var screen = _gameCamera.WorldToScreenPoint(point);
                 if (screen.z <= 0f) continue;
                 float elapsed = now - number.Started;
                 float alpha = 1f - Mathf.InverseLerp(DamageNumberSeconds - DamageNumberFadeSeconds, DamageNumberSeconds, elapsed);
                 _damageNumberStyle.fontSize = Mathf.RoundToInt(baseFontSize * number.Scale);
-                var size = _damageNumberStyle.CalcSize(number.Label);
+                DamageNumberContent.text = number.Text;
+                var size = _damageNumberStyle.CalcSize(DamageNumberContent);
                 // Whole screen pixels: a fractional origin puts every glyph between two pixels.
                 float laneSpacing = baseFontSize * 4.25f;
                 var rect = new Rect(Mathf.Round(screen.x - size.x * .5f + number.Lane * laneSpacing), Mathf.Round(Screen.height - screen.y - size.y * .5f), size.x, size.y);
                 _damageNumberStyle.normal.textColor = new Color(number.Color.r, number.Color.g, number.Color.b, alpha);
                 if (number.Affinity != 0) DrawAffinityChevron(rect, number.Affinity, alpha, _damageNumberStyle.fontSize);
-                CrispLabel(rect, number.Label, _damageNumberStyle);
+                CrispLabel(rect, DamageNumberContent, _damageNumberStyle);
             }
             if (_area == Area.Tower) DrawLevelUpPopups();
             GUI.color = previousColor;

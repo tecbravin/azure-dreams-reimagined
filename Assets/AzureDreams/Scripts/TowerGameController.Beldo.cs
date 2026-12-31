@@ -327,7 +327,7 @@ namespace AzureDreamsReimagined
             for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
             {
                 if (generation != _beldoGeneration) yield break;
-                _player.transform.position = Vector3.Lerp(start, end, Mathf.Clamp01(elapsed / duration));
+                _player.transform.position = Vector3.Lerp(start, end, EaseCutsceneWalk(elapsed / duration));
                 _kohSprite?.SetFacing(new Vector2(direction.x, direction.z));
                 _playerLocomotion?.Present(direction, elapsed * 4f, end != start);
                 yield return null;
@@ -436,11 +436,18 @@ namespace AzureDreamsReimagined
             ResetBeldoEncounter();
             _towerRun.Victory();
             ReturnToTown(true);
-            _message = JoinTowerMessages(sentHome
+            string notice = JoinTowerMessages(sentHome
                 ? T("Beldo was defeated. Rewards that did not fit are in your item storage.",
                     "Beldo foi derrotado. As recompensas que não couberam estão no depósito da casa.")
                 : T("Beldo was defeated. You obtained Seraphim and the Ultimate Egg.",
                     "Beldo foi derrotado. Você recebeu a Seraphim e o Ovo Supremo."), growth);
+            // Said once, when the homecoming is over; not during the scene in the rain.
+            if (HomecomingPlaying)
+            {
+                _homecomingReturnMessage = notice;
+                ClearMessageLog();
+            }
+            else _message = notice;
         }
 
         // ------------------------------------------------------------------ drawing

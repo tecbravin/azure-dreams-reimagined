@@ -16,7 +16,7 @@ namespace AzureDreamsReimagined
         private const int FireWallSpecies = 51;
         private const int AcidRainSpell = 49;
         // Tao's Adventure (DS), "Lv. 3 Spell. Cures all status ailments.": Croakkel's spell, one form for all elements.
-        // Golden Orb: Heelan's Gold Storm, only in the orb.
+        // The Golden Orb teaches Heelan's Gold Storm.
         private const int GoldStormSpell = 51, GoldStormFamily = 19;
         private const int SalalSpell = 50, SalalFamily = 18; // 17 = no spell (QueueSpellCue)
         private static sbyte WallProtectionStatus(int spell) => spell switch
@@ -61,9 +61,11 @@ namespace AzureDreamsReimagined
 
         private sealed class SpellCue
         {
+            public MonsterTurnSpriteView BreathCaster;
             public Vector3 From, To;
             public Vector3? ReflectFrom;
-            public bool FireWall, CycloneSmoke;
+            public bool FireWall, CycloneSmoke, FireArt, TargetArt;
+            public Enchantment EnchantmentArt;
             public bool FallingDrop, Direct;
             public int Family, Variant;
             public Color Color;
@@ -86,7 +88,7 @@ namespace AzureDreamsReimagined
             public MeshRenderer Wall;
             public SpellShape Shape;
             public bool HitShown, ReflectionShown, Sounded;
-            public bool ResidueShown;
+            public bool ResidueShown, SealShown;
             public int Sound; // original recording (SpellSound.cs), 0 = none
             public Vector3? MixSource;
             public Vector2Int MixDirection;
@@ -95,6 +97,8 @@ namespace AzureDreamsReimagined
             public bool Mix, MixSword;  // Koh's mix magic, and whether he holds a sword (else a wand)
         }
 
+        private readonly Stack<SpellCue> _rainCues = new(32);
+        private readonly Stack<SpriteRenderer[]> _impactBuffers = new(8);
         private readonly List<SpellCue> _spellCues = new();
         private Action _spellImpactAction;
         private Sprite _spellOrbSprite;
@@ -105,13 +109,15 @@ namespace AzureDreamsReimagined
         private readonly HashSet<Vector3> _windOrigins = new();
 
         private static bool HasFlyingProjectile(SpellCue cue) =>
-            !cue.Direct && !cue.FallingDrop && !cue.CycloneSmoke && !cue.MixSource.HasValue &&
+            !cue.Direct && !cue.TargetArt && !cue.FallingDrop && !cue.CycloneSmoke && !cue.MixSource.HasValue &&
             (cue.From.x != cue.To.x || cue.From.z != cue.To.z || cue.ReflectFrom.HasValue) && cue.Travel > 0f;
         private float _spellElapsed;
         private string _messageBeforeSpellResolution;
         private bool _kohMixingThisTurn;
         private Texture2D _swordMixtureAtlas;
         private Sprite[,] _swordMixtureFrames;
+        private Texture2D _swordMixtureHdAtlas;
+        private Sprite[,] _swordMixtureHdFrames;
 
         private enum Mixture { None, Sword, Wave, Blade, Summon, Area, DarkWave }
 
@@ -240,6 +246,14 @@ namespace AzureDreamsReimagined
                     QueueCreatureDamage(_playerActor, i, creature.Health, element: element);
                 }
                 QueueElementalMixtureCue(element, center, center);
+                if (AssetMode.IsReimagined)
+                {
+                    var darkPos = CellPosition(center) + Vector3.up * 0.5f;
+                    var darkViolet = new Color(0.72f, 0.24f, 1f);
+                    AddDetail(darkPos, Detail.Finisher, darkViolet, 0.72f);
+                    if (isActiveAndEnabled) StartCoroutine(SpellLightFlash(darkPos, darkViolet, 2.6f));
+                    ShakeCamera(0.13f, 0.28f);
+                }
                 return true;
             }
 
@@ -384,8 +398,20 @@ namespace AzureDreamsReimagined
             });
         }
 
+        private MonsterTurnSpriteView FindBreathCaster(Vector2Int origin)
+        {
+            for (int i = _monsterSpriteActions.Count - 1; i >= 0; i--)
+            {
+                var view = _monsterSpriteActions[i].View;
+                if (!view || !view.CastingHdDragon) continue;
+                var at = view.transform.position;
+                if (Mathf.RoundToInt(at.x) == origin.x && Mathf.RoundToInt(at.z) == origin.y) return view;
+            }
+            return null;
+        }
+
         private void QueueSpellCue(int spell, int element, Vector2Int origin, Vector2Int destination,
-            Vector2Int? reflectFrom = null, bool cycloneSmoke = false)
+            Vector2Int? reflectFrom = null, bool cycloneSmoke = false, bool pillarBall = false, bool confuse = false)
         {
             int family = spell > 0 ? SpellFamily(spell) : 17;
             if (family == SalalFamily) family = 8; // drawn like the healing spells
@@ -428,10 +454,16 @@ namespace AzureDreamsReimagined
             var to = CellPosition(destination) + Vector3.up * 0.3f;
             Vector3? reflection = reflectFrom.HasValue
                 ? CellPosition(reflectFrom.Value) + Vector3.up * 0.3f : null;
+            var enchantment = AssetMode.IsReimagined ? EnchantmentFor(spell, confuse) : Enchantment.None;
+            if (enchantment == Enchantment.Confuse) color = new Color(1f,.36f,.69f);
             float distance = Vector3.Distance(from, reflection ?? to) + (reflection.HasValue ? Vector3.Distance(reflection.Value, to) : 0f);
             _spellCues.Add(new SpellCue
             {
+                BreathCaster = family == 0 && !confuse && !cycloneSmoke && (reflection.HasValue || origin != destination)
+                    ? FindBreathCaster(origin) : null,
                 From = from, To = to, ReflectFrom = reflection, Family = family, Variant = SpellVariant(spell), Color = color, Impact = impact, Element = element, Sound = SpellSoundIndex(spell, element),
+                EnchantmentArt = enchantment,
+                TargetArt = enchantment != Enchantment.None || (AssetMode.IsReimagined && UsesTargetArt(spell, element, pillarBall)),
                 Direct = family == 4 && !reflection.HasValue && BellRoomAt(destination) >= 0,
                 FireWall = spell == FireWallSpell, CycloneSmoke = cycloneSmoke,
                 Travel = Mathf.Clamp(0.30f + distance * 0.08f, 0.30f, 1.05f)
@@ -442,6 +474,43 @@ namespace AzureDreamsReimagined
 
         // Screen-space shower behind the HUD. The world drops below still mark actual hits.
         // Reconstructed timing and palette, independent of camera zoom and combat RNG.
+        private readonly Dictionary<(string Name, bool Hd), GameObject> _impactPrefabs = new();
+        private GameObject ImpactPrefab(string name)
+        {
+            var key = (name, AssetMode.IsReimagined);
+            if (_impactPrefabs.TryGetValue(key, out var prefab) && prefab) return prefab;
+            prefab = AssetMode.Load<GameObject>("FX/" + name);
+            if (prefab) _impactPrefabs[key] = prefab;
+            return prefab;
+        }
+
+        private Mesh _rainMesh;
+        private Material _rainMaterial;
+        private readonly List<Vector3> _rainVertices = new(896);
+        private readonly List<Color32> _rainColors = new(896);
+        private readonly List<int> _rainIndices = new(1344);
+
+        private void ReleaseAcidRainResources()
+        {
+            if (_rainMesh) { Destroy(_rainMesh); _rainMesh = null; }
+            if (_rainMaterial) { Destroy(_rainMaterial); _rainMaterial = null; }
+        }
+
+        private void RainRect(Rect rect, Color color)
+        {
+            if (color.a <= .002f) return;
+            if (!_rainMaterial) { DrawHudFill(rect, color); return; }
+            int i = _rainVertices.Count;
+            _rainVertices.Add(new Vector3(rect.xMin, rect.yMin));
+            _rainVertices.Add(new Vector3(rect.xMax, rect.yMin));
+            _rainVertices.Add(new Vector3(rect.xMax, rect.yMax));
+            _rainVertices.Add(new Vector3(rect.xMin, rect.yMax));
+            Color32 tint = color;
+            for (int j = 0; j < 4; j++) _rainColors.Add(tint);
+            _rainIndices.Add(i); _rainIndices.Add(i + 1); _rainIndices.Add(i + 2);
+            _rainIndices.Add(i); _rainIndices.Add(i + 2); _rainIndices.Add(i + 3);
+        }
+
         private void DrawAcidRain(float width, float height)
         {
             if (!_acidRainActive || _area != Area.Tower || Event.current.type != EventType.Repaint) return;
@@ -450,7 +519,18 @@ namespace AzureDreamsReimagined
             if (fade <= 0f) return;
             DrawHudFill(new Rect(0, 0, width, height), new Color(.012f, .028f, .05f, .54f * fade));
 
-            int count = Mathf.Clamp(Mathf.RoundToInt(width * height / 5400f), 48, 112);
+            if (!_rainMaterial)
+            {
+                var shader = AssetMode.Load<Shader>("AcidRainOverlay");
+                if (shader && shader.isSupported)
+                    _rainMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+            }
+            _rainVertices.Clear();
+            _rainColors.Clear();
+            _rainIndices.Clear();
+            int count = MobileProfile.Active
+                ? Mathf.Clamp(Mathf.RoundToInt(width * height / 9000f), 32, 64)
+                : Mathf.Clamp(Mathf.RoundToInt(width * height / 5400f), 48, 112);
             for (int i = 0; i < count; i++)
             {
                 float depth = (i % 3) * .5f;
@@ -465,23 +545,47 @@ namespace AzureDreamsReimagined
                 {
                     float y = ground * progress / .85f;
                     float length = size * 8f;
-                    DrawHudFill(new Rect(x, y - length, size, length), new Color(.53f, 1f, .36f, alpha * .48f));
-                    DrawHudFill(new Rect(x, y - size * 2f, size, size * 2f), new Color(.88f, 1f, .65f, alpha));
+                    RainRect(new Rect(x, y - length, size, length), new Color(.53f, 1f, .36f, alpha * .48f));
+                    RainRect(new Rect(x, y - size * 2f, size, size * 2f), new Color(.88f, 1f, .65f, alpha));
                 }
                 else
                 {
                     float ripple = (progress - .85f) / .15f;
                     float radius = size * (1f + ripple * 3f);
-                    DrawHudFill(new Rect(x - radius, ground, 2f * radius, size * .65f),
+                    RainRect(new Rect(x - radius, ground, 2f * radius, size * .65f),
                         new Color(.72f, 1f, .46f, alpha * (1f - ripple)));
                 }
             }
+            if (!_rainMaterial || _rainVertices.Count == 0) return;
+            if (!_rainMesh)
+            {
+                _rainMesh = new Mesh { name = "Acid rain overlay", hideFlags = HideFlags.HideAndDontSave };
+                _rainMesh.MarkDynamic();
+            }
+            const UnityEngine.Rendering.MeshUpdateFlags rainFlags =
+                UnityEngine.Rendering.MeshUpdateFlags.DontValidateIndices |
+                UnityEngine.Rendering.MeshUpdateFlags.DontNotifyMeshUsers |
+                UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds;
+            _rainMesh.Clear(keepVertexLayout: true);
+            _rainMesh.SetVertices(_rainVertices, 0, _rainVertices.Count, rainFlags);
+            _rainMesh.SetColors(_rainColors, 0, _rainColors.Count, rainFlags);
+            _rainMesh.SetTriangles(_rainIndices, 0, false);
+            GL.PushMatrix();
+            try
+            {
+                GL.LoadPixelMatrix(0, Screen.width, Screen.height, 0);
+                if (_rainMaterial.SetPass(0)) Graphics.DrawMeshNow(_rainMesh, GUI.matrix);
+            }
+            finally { GL.PopMatrix(); }
         }
+
+        private readonly List<Vector2Int> _acidTargets = new(24);
 
         private void QueueAcidRainCues(Vector2Int origin, int room)
         {
             _acidRainActive = true;
-            var targets = new List<Vector2Int>();
+            var targets = _acidTargets;
+            targets.Clear();
             foreach (var creature in _creatures)
             {
                 if (creature.Health <= 0 || IsSubmerged(creature.Actor)) continue;
@@ -492,22 +596,22 @@ namespace AzureDreamsReimagined
 
             // Keep the spell visible even when the room is empty or the caster is in a corridor.
             if (targets.Count == 0) targets.Add(origin);
-            for (int i = 0; i < targets.Count; i++)
+            int dropLimit = MobileProfile.Active ? Mathf.Min(targets.Count, 10) : targets.Count;
+            for (int i = 0; i < dropLimit; i++)
             {
                 Vector3 landing = CellPosition(targets[i]) + Vector3.up * 0.3f;
-                _spellCues.Add(new SpellCue
-                {
-                    From = landing + Vector3.up * 2.2f,
-                    To = landing,
-                    Family = SpellFamily(AcidRainSpell),
-                    Element = Element.Water,
-                    Color = new Color(0.70f, 1f, 0.58f),
-                    Impact = "FX_Water",
-                    Sound = AcidRainSpell,
-                    FallingDrop = true,
-                    Delay = (i % 5) * 0.025f,
-                    Travel = 0.48f
-                });
+                var cue = _rainCues.Count > 0 ? _rainCues.Pop() : new SpellCue();
+                cue.From = landing + Vector3.up * 2.2f;
+                cue.To = landing;
+                cue.Family = SpellFamily(AcidRainSpell);
+                cue.Element = Element.Water;
+                cue.Color = new Color(0.70f, 1f, 0.58f);
+                cue.Impact = "FX_Water";
+                cue.Sound = AcidRainSpell;
+                cue.FallingDrop = true;
+                cue.Delay = (i % 5) * 0.025f;
+                cue.Travel = 0.48f;
+                _spellCues.Add(cue);
             }
         }
 
@@ -520,6 +624,17 @@ namespace AzureDreamsReimagined
             foreach (var cue in _spellCues)
             {
                 cue.LightPower = 0f;
+                if (AssetMode.IsReimagined && FireSequence(cue) && !cue.FireArt && cue.Shape == null && !cue.Orb)
+                    cue.FireArt = EnsureFireMaterial();
+                if (cue.BreathCaster && cue.BreathCaster.CastingHdDragon)
+                {
+                    float flight = cue.Travel * (cue.ReflectFrom.HasValue ? .5f : 1f);
+                    float after = _spellElapsed - cue.Delay - charge - flight;
+                    cue.BreathCaster.PresentAction(Mathf.Lerp(.5f, 1f, after / .18f));
+                    if (after <= 0f) cue.From = cue.BreathCaster.DragonMouth();
+                }
+                if (!cue.SealShown && _spellElapsed >= cue.Delay && _spellElapsed < cue.Delay + charge)
+                    BeginSpellSeal(cue);
                 if (cue.MixSource.HasValue)
                 {
                     waiting |= PresentSwordMixture(cue);
@@ -531,7 +646,7 @@ namespace AzureDreamsReimagined
                     waiting = true;
                     continue;
                 }
-                if (cue.Direct && elapsed < charge) { waiting = true; continue; }
+                if (cue.Direct && elapsed < charge && cue.Family != MegaFlashArt) { waiting = true; continue; }
                 // Guy's Whoosh has no impact sound ID. Use the flight itself, once per origin.
                 if (deltaTime != float.MaxValue && elapsed >= charge && HasFlyingProjectile(cue) && _windOrigins.Add(cue.From))
                 {
@@ -548,14 +663,14 @@ namespace AzureDreamsReimagined
                     if (deltaTime == float.MaxValue) cue.Sounded = true; // presentation skipped
                     else PlaySpellSound(cue);
                 }
-                if (!cue.ResidueShown && elapsed >= (forms ? charge : hitTime) && elapsed < endTime)
+                if (cue.Family != MegaFlashArt && !cue.ResidueShown && elapsed >= (forms ? charge : hitTime) && elapsed < endTime)
                     SpellResidue(cue);
                 if (elapsed >= endTime)
                 {
                     ReleaseSpellShape(cue);
                     if (cue.Wall) RemoveGenerated(cue.Wall.gameObject);
                     cue.Wall = null;
-                    if (cue.Orb) RemoveGenerated(cue.Orb.gameObject);
+                    if (cue.Orb) ReturnOrb(cue.Orb);
                     cue.Orb = null;
                     continue;
                 }
@@ -589,7 +704,13 @@ namespace AzureDreamsReimagined
                 Vector3 position = cue.Direct ? cue.To : Vector3.Lerp(cue.From, cue.To, meteor ? t * t : t);
                 if (cue.ReflectFrom is Vector3 mirror)
                 {
-                    position = t < 0.5f ? Vector3.Lerp(cue.From, mirror, t * 2f) : Vector3.Lerp(mirror, cue.To, t * 2f - 1f);
+                    if (t < 0.5f) position = Vector3.Lerp(cue.From, mirror, t * 2f);
+                    else
+                    {
+                        float back = Mathf.Clamp01(t * 2f - 1f);
+                        if (AssetMode.IsReimagined) back = Mathf.Pow(back, 0.85f);
+                        position = Vector3.Lerp(mirror, cue.To, back);
+                    }
                     if (t >= 0.5f && !cue.ReflectionShown)
                     {
                         cue.ReflectionShown = true;
@@ -598,21 +719,36 @@ namespace AzureDreamsReimagined
                         else PresentImpactBurst(mirror, 0);
                     }
                 }
-                else if (cue.Direct || cue.FallingDrop) { /* no arc */ }
+                else if (cue.Direct || cue.FallingDrop || cue.TargetArt) { /* no arc */ }
+                else if (cue.EnchantmentArt == Enchantment.Tumna) position.y += TumnaArc(t);
+                else if (cue.FireArt)
+                {
+                    if (cue.Family == 2) position.y += .18f * Mathf.Sin(t * Mathf.PI);
+                }
                 else if (cue.Family == 1) position.y -= 0.35f;
                 else if (cue.Family is 3 or 14 or 16)
                     position.y += Mathf.Sin(t * Mathf.PI) * (cue.Family == 3 ? 1.15f : 0.75f);
                 else position.y += Mathf.Sin(t * Mathf.PI) * 0.18f;
 
+                // Use flight time to form the effect at the destination. A mirror changes
+                // the point of formation halfway through, without moving the damage tick.
+                if (cue.TargetArt)
+                    position = cue.ReflectFrom is Vector3 reflector && t < .5f ? reflector : cue.To;
                 float hold = Mathf.Clamp01((elapsed - hitTime) / impactHold);
                 float phase = cue.From == cue.To && !cue.ReflectFrom.HasValue
                     ? Mathf.Clamp01((elapsed - charge) / (endTime - charge)) : hold;
                 bool landed = t >= 1f || (cue.From == cue.To && !cue.ReflectFrom.HasValue && elapsed >= charge);
+                if (cue.Family == MegaFlashArt)
+                {
+                    // One continuous envelope. No stacked point lights, HDR burst or camera shake.
+                    PresentSpellShape(cue, cue.From, 1f, elapsed / endTime, 1f);
+                    continue;
+                }
                 cue.Illuminate(position, elapsed / charge, landed ? phase : -1f);
                 if (PresentSpellShape(cue, position, t, phase, Mathf.Clamp01(elapsed / charge))) continue;
                 if (!cue.Orb)
                 {
-                    cue.Orb = CreateSpellOrb(cue.Color);
+                    cue.Orb = RentOrb(cue.Color, position);
                     if (!cue.Direct && (!cue.FallingDrop || meteor)) AttachSpellTrail(cue.Orb, cue.Family, cue.Element, cue.Color);
                 }
                 cue.Orb.transform.position = position;
@@ -629,13 +765,25 @@ namespace AzureDreamsReimagined
                         5 or 6 when t >= 1f => new Vector3(size * 1.6f, size * 1.6f, size),
                         _ => Vector3.one * size
                     };
-                cue.Orb.color = new Color(cue.Color.r, cue.Color.g, cue.Color.b, 1f - hold);
+                float orbFade = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, hold) : hold;
+                cue.Orb.color = new Color(cue.Color.r, cue.Color.g, cue.Color.b, 1f - orbFade);
                 if (t >= 1f && !cue.HitShown)
                 {
                     cue.HitShown = true;
-                    SpellImpactVfx(cue.To, cue.Family, cue.Element, cue.Color, cue.Mix, cue.MixSword);
+                    if (cue.Family == 16 && cue.FallingDrop && AssetMode.IsReimagined)
+                    {
+                        var acidGreen = new Color(0.58f, 1f, 0.34f);
+                        AddDetail(cue.To, Detail.Splash, acidGreen, 0.45f);
+                        SpellImpactVfx(cue.To, 4, Element.Water, acidGreen, shake: false);
+                    }
+                    else
+                        SpellImpactVfx(cue.To, cue.Family, cue.Element, cue.Color, cue.Mix, cue.MixSword);
                     if (cue.FireWall) PresentFireWall(cue.To);
-                    else if (cue.Impact != null) SpawnFx(AssetMode.Load<GameObject>("FX/" + cue.Impact), cue.To);
+                    // Keep a splash on every target. Avoid stacking the generic water
+                    // prefab over the HD acid burst in crowded rooms.
+                    else if (cue.Impact != null && !(AssetMode.IsReimagined && cue.FallingDrop &&
+                        cue.Sound == AcidRainSpell && _acidTargets.Count > (MobileProfile.Active ? 3 : 6)))
+                        SpawnFx(ImpactPrefab(cue.Impact), cue.To);
                 }
             }
             if (waiting) return false;
@@ -655,10 +803,18 @@ namespace AzureDreamsReimagined
             }
 
             // Use the project's fire particles until a renderable retail wall sprite is available.
-            var fire = AssetMode.Load<GameObject>("FX/FX_Fire");
+            var fire = ImpactPrefab("FX_Fire");
             var right = _gameCamera ? _gameCamera.transform.right : Vector3.right;
-            for (int column = -1; column <= 1; column++)
-                SpawnFx(fire, center + right * (column * 0.26f));
+            if (MobileProfile.Active)
+            {
+                SpawnFx(fire, center - right * 0.18f);
+                SpawnFx(fire, center + right * 0.18f);
+            }
+            else
+            {
+                for (int column = -1; column <= 1; column++)
+                    SpawnFx(fire, center + right * (column * 0.26f));
+            }
         }
 
         private bool PresentSwordMixture(SpellCue cue)
@@ -670,17 +826,18 @@ namespace AzureDreamsReimagined
             float elapsedAfterStrike = _spellElapsed - linkDuration - cue.Travel;
             if (elapsedAfterStrike >= fadeDuration)
             {
-                if (cue.Orb) RemoveGenerated(cue.Orb.gameObject);
+                if (cue.Orb) ReturnOrb(cue.Orb);
                 cue.Orb = null;
                 return false;
             }
-            if (!cue.Orb) { cue.Orb = CreateSpellOrb(cue.Color); AttachSpellTrail(cue.Orb, cue.Family, cue.Element, cue.Color); }
+            if (!cue.Orb) { cue.Orb = RentOrb(cue.Color, cue.MixSource.Value); AttachSpellTrail(cue.Orb, cue.Family, cue.Element, cue.Color); }
             if (_spellElapsed < linkDuration)
             {
                 float link = Mathf.Clamp01(_spellElapsed / linkDuration);
-                cue.Orb.transform.position = Vector3.Lerp(cue.MixSource.Value, cue.From, link) +
+                float linkEase = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, link) : link;
+                cue.Orb.transform.position = Vector3.Lerp(cue.MixSource.Value, cue.From, linkEase) +
                     Vector3.up * (Mathf.Sin(link * Mathf.PI) * 0.24f);
-                cue.Orb.transform.localScale = Vector3.one * Mathf.Lerp(0.18f, 0.46f, link);
+                cue.Orb.transform.localScale = Vector3.one * Mathf.Lerp(0.18f, 0.46f, linkEase);
                 cue.Illuminate(cue.Orb.transform.position, link);
                 return true;
             }
@@ -688,10 +845,12 @@ namespace AzureDreamsReimagined
             BuildSwordMixtureSprites();
             float progress = Mathf.Clamp01((_spellElapsed - linkDuration) / (cue.Travel + fadeDuration));
             int frame = Mathf.Min(7, (int)(progress * 8f));
-            cue.Orb.sprite = _swordMixtureFrames[cue.MixPalette, frame];
-            cue.Orb.transform.position = Vector3.Lerp(cue.From, cue.To, 0.3f + strike * 0.7f);
+            var slashFrames = AssetMode.IsReimagined && _swordMixtureHdFrames != null ? _swordMixtureHdFrames : _swordMixtureFrames;
+            cue.Orb.sprite = slashFrames[cue.MixPalette, frame];
+            float strikeEase = AssetMode.IsReimagined ? 1f - (1f - strike) * (1f - strike) : strike;
+            cue.Orb.transform.position = Vector3.Lerp(cue.From, cue.To, 0.3f + strikeEase * 0.7f);
             cue.Illuminate(cue.Orb.transform.position, 1f, strike >= .7f ? Mathf.Max(0f, elapsedAfterStrike / fadeDuration) : -1f);
-            cue.Orb.transform.localScale = Vector3.one * Mathf.Lerp(1.0f, 1.55f, strike);
+            cue.Orb.transform.localScale = Vector3.one * Mathf.Lerp(1.0f, 1.55f, strikeEase);
             if (_gameCamera)
                 cue.Orb.flipX = Vector3.Dot(_gameCamera.transform.right,
                     new Vector3(cue.MixDirection.x, 0f, cue.MixDirection.y)) < 0f;
@@ -700,15 +859,22 @@ namespace AzureDreamsReimagined
             {
                 cue.HitShown = true;
                 if (elapsedAfterStrike < fadeDuration) PlaySpellSound(cue);
-                SpawnFx(AssetMode.Load<GameObject>("FX/" + cue.Impact), cue.To);
+                SpawnFx(ImpactPrefab(cue.Impact), cue.To);
                 SpellResidue(cue);
                 SpellImpactVfx(cue.To, 0, cue.Element, cue.Color, mix: true, sword: cue.MixSword);
+                if (AssetMode.IsReimagined && isActiveAndEnabled)
+                    StartCoroutine(SpellLightFlash(cue.To + Vector3.up * 0.45f, cue.Color, 2.2f));
             }
             return true;
         }
 
         private void BuildSwordMixtureSprites()
         {
+            if (AssetMode.IsReimagined)
+            {
+                BuildSwordMixtureHdSprites();
+                return;
+            }
             if (_swordMixtureFrames != null) return;
             const int size = 32, frames = 8, palettes = 3;
             var colors = new Color32[,]
@@ -755,6 +921,55 @@ namespace AzureDreamsReimagined
                     new Rect(frame * size, palette * size, size, size), Vector2.one * 0.5f, size, 0, SpriteMeshType.FullRect);
         }
 
+        private void BuildSwordMixtureHdSprites()
+        {
+            if (_swordMixtureHdFrames != null) return;
+            const int size = 96, frames = 8, palettes = 3;
+            var outer = new Color[] { new(0.95f, 0.22f, 0.04f), new(0.14f, 0.45f, 0.96f), new(0.18f, 0.68f, 0.30f) };
+            var mid = new Color[] { new(1f, 0.60f, 0.12f), new(0.35f, 0.84f, 1f), new(0.55f, 0.96f, 0.48f) };
+            var core = new Color[] { new(1f, 0.97f, 0.72f), new(0.92f, 0.99f, 1f), new(0.94f, 1f, 0.80f) };
+            int stride = size * frames;
+            var pixels = new Color32[stride * size * palettes];
+            for (int palette = 0; palette < palettes; palette++)
+            for (int frame = 0; frame < frames; frame++)
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (x - 43.5f) / 3f, dy = (y - 46.5f) / 3f;
+                float angle = Mathf.Atan2(dy, dx);
+                float tip = -0.85f + frame * 0.32f;
+                float trail = tip - angle;
+                if (trail < 0f || trail > 1.9f) continue;
+                float radius = Mathf.Sqrt(dx * dx + dy * dy);
+                float wave = palette == 0 ? Mathf.Sin(angle * 14f - frame) * 0.85f :
+                    palette == 1 ? Mathf.Abs(Mathf.Sin(angle * 11f)) * 1.35f : 0f;
+                float edge = Mathf.Abs(radius - (12f + wave));
+                float trailT = trail / 1.9f;
+                float thickness = Mathf.Lerp(3.9f, 0.65f, trailT);
+                float band = 1f - Mathf.SmoothStep(thickness * 0.35f, thickness + 1.2f, edge);
+                if (band <= 0.01f) continue;
+                float hot = 1f - Mathf.SmoothStep(0f, thickness * 0.55f, edge);
+                float tailFade = 1f - trailT * trailT * 0.65f;
+                Color c = Color.Lerp(Color.Lerp(outer[palette], mid[palette], band), core[palette], hot * (1f - trailT * 0.4f));
+                c.a = Mathf.Clamp01(band * tailFade);
+                pixels[(palette * size + y) * stride + frame * size + x] = c;
+            }
+            _swordMixtureHdAtlas = new Texture2D(stride, size * palettes, TextureFormat.RGBA32, false)
+            {
+                name = "Sword Mix Magic HD",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.DontSave
+            };
+            _swordMixtureHdAtlas.SetPixels32(pixels);
+            _swordMixtureHdAtlas.Apply(false, true);
+            _swordMixtureHdFrames = new Sprite[palettes, frames];
+            for (int palette = 0; palette < palettes; palette++)
+            for (int frame = 0; frame < frames; frame++)
+                _swordMixtureHdFrames[palette, frame] = Sprite.Create(_swordMixtureHdAtlas,
+                    new Rect(frame * size, palette * size, size, size), Vector2.one * 0.5f, size, 0, SpriteMeshType.FullRect);
+        }
+
         private void PresentImpactBurst(Vector3 center, int element)
         {
             Color color = element switch
@@ -767,40 +982,54 @@ namespace AzureDreamsReimagined
 
         private System.Collections.IEnumerator AnimateImpactBurst(Vector3 center, Color color, bool swirl = false)
         {
-            const int count = 5;
-            var puffs = new SpriteRenderer[count];
+            const int bufferSize = 5;
+            int count = MobileProfile.Active ? 3 : bufferSize;
+            var puffs = _impactBuffers.Count > 0 ? _impactBuffers.Pop() : new SpriteRenderer[bufferSize];
             var right = _gameCamera ? _gameCamera.transform.right : Vector3.right;
             var up = _gameCamera ? _gameCamera.transform.up : Vector3.up;
             for (int i = 0; i < count; i++)
             {
-                puffs[i] = CreateSpellOrb(color);
-                puffs[i].name = "Hit puff";
+                puffs[i] = RentOrb(color, center);
                 puffs[i].sortingOrder = 4;
             }
 
-            float duration = swirl ? 0.42f : 0.24f;
-            for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
+            try
             {
-                if (!puffs[0]) yield break;
-                float progress = elapsed / duration;
-                float spread = Mathf.Lerp(0.035f, 0.25f, Mathf.Sin(progress * Mathf.PI * 0.5f));
-                color.a = 1f - progress;
-                for (int i = 0; i < count; i++)
+                float duration = swirl ? 0.42f : 0.24f;
+                float step = Mathf.PI * 2f / count;
+                float dc = Mathf.Cos(step), ds = Mathf.Sin(step);
+                for (float elapsed = 0f; elapsed < duration; elapsed += Time.deltaTime)
                 {
-                    float angle = (i / (float)count + (swirl ? progress * 0.75f : 0f)) * Mathf.PI * 2f;
-                    var puff = puffs[i];
-                    puff.transform.position = center + spread * (right * Mathf.Cos(angle) + up * Mathf.Sin(angle));
-                    if (swirl) puff.transform.position += Vector3.up * (0.16f * progress);
-                    puff.transform.localScale = Vector3.one * (swirl
-                        ? Mathf.Lerp(0.16f, 0.25f, progress)
-                        : Mathf.Lerp(0.19f, 0.10f, progress));
-                    puff.color = color;
+                    if (!puffs[0]) yield break;
+                    float progress = elapsed / duration;
+                    float omt = 1f - progress;
+                    float spread = Mathf.Lerp(0.035f, 0.25f, 1f - omt * omt);
+                    float scale = swirl ? Mathf.Lerp(0.16f, 0.25f, progress) : Mathf.Lerp(0.19f, 0.10f, progress);
+                    Vector3 scaleVec = Vector3.one * scale;
+                    Vector3 lift = swirl ? Vector3.up * (0.16f * progress) : Vector3.zero;
+                    float baseAngle = swirl ? progress * 0.75f * Mathf.PI * 2f : 0f;
+                    float cx = Mathf.Cos(baseAngle), sy = Mathf.Sin(baseAngle);
+                    color.a = omt;
+                    for (int i = 0; i < count; i++)
+                    {
+                        var puff = puffs[i];
+                        puff.transform.position = center + spread * (right * cx + up * sy) + lift;
+                        puff.transform.localScale = scaleVec;
+                        puff.color = color;
+                        float nx = cx * dc - sy * ds;
+                        sy = cx * ds + sy * dc;
+                        cx = nx;
+                    }
+                    yield return null;
                 }
-                yield return null;
             }
-
-            foreach (var puff in puffs)
-                if (puff) RemoveGenerated(puff.gameObject);
+            finally
+            {
+                for (int i = 0; i < count; i++)
+                    if (puffs[i]) ReturnOrb(puffs[i]);
+                Array.Clear(puffs, 0, count);
+                if (_impactBuffers.Count < 8) _impactBuffers.Push(puffs);
+            }
         }
 
         private SpriteRenderer CreateSpellOrb(Color color)
@@ -860,9 +1089,21 @@ namespace AzureDreamsReimagined
         {
             foreach (var cue in _spellCues)
             {
-                if (cue.Orb) RemoveGenerated(cue.Orb.gameObject);
+                if (cue.BreathCaster && cue.BreathCaster.CastingHdDragon) cue.BreathCaster.PresentAction(1f);
+                if (cue.Orb) ReturnOrb(cue.Orb);
                 ReleaseSpellShape(cue);
                 if (cue.Wall) RemoveGenerated(cue.Wall.gameObject);
+                if (cue.FallingDrop && cue.Sound == AcidRainSpell && _rainCues.Count < 32)
+                {
+                    cue.Orb = null;
+                    cue.Wall = null;
+                    cue.Shape = null;
+                    cue.LightCentre = default;
+                    cue.LightPower = cue.LightRadius = 0f;
+                    cue.HitShown = cue.ReflectionShown = cue.Sounded = false;
+                    cue.ResidueShown = cue.SealShown = cue.FireArt = cue.TargetArt = false;
+                    _rainCues.Push(cue);
+                }
                 if (cue.MixSource.HasValue && _kohSprite) _kohSprite.PresentAttack(cue.MixDirection, 1f);
             }
             _spellCues.Clear();

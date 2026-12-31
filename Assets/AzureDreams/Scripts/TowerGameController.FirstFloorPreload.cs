@@ -44,6 +44,7 @@ namespace AzureDreamsReimagined
         private void StartTownPreloadAfterPrologueCast()
         {
             _townPreloadDuringPrologue = true;
+            StartCoroutine(WebDeferredResources.LoadPack(WebDeferredResources.Tower, background: true));
             if (_townArtPreload == null)
                 _townArtPreload = StartCoroutine(PrefetchTownAfterWake());
         }
@@ -109,18 +110,15 @@ namespace AzureDreamsReimagined
                 if (!AssetMode.IsReimagined) break;
                 yield return null;
             }
-
-            // The elevator PNG uses its existing request and texture cache outside HdArt.
-            while (FirstFloorPreloadCanContinue && (FirstFloorForegroundBusy || StreamedTextures.IsBusy))
-                yield return null;
-            if (!FirstFloorPreloadCanContinue) yield break;
-            if (RequestStreamedElevatorSheet(background: true) is { } elevator) yield return elevator;
         }
 
         private IEnumerator PreloadFirstFloorEmbeddedAssets()
         {
-            while (FirstFloorPreloadCanContinue && (FirstFloorForegroundBusy || StreamedTextures.IsBusy ||
-                ReadMove().sqrMagnitude > .01f)) yield return null;
+            // Only what is needed on screen goes first, and only for a moment: waiting for an idle queue, on a slow server
+            // this 110 MB pack had not even been asked for 40 s after the game was ready.
+            float limit = Time.unscaledTime + 5f;
+            while (FirstFloorPreloadCanContinue && Time.unscaledTime < limit &&
+                (FirstFloorForegroundBusy || StreamedTextures.ForegroundBusy)) yield return null;
             if (!FirstFloorPreloadCanContinue) yield break;
             yield return WebDeferredResources.LoadPack(WebDeferredResources.Tower, background: true);
             if (!WebDeferredResources.Ready(WebDeferredResources.Tower)) yield break;
@@ -135,8 +133,7 @@ namespace AzureDreamsReimagined
             yield return PreloadFirstFloorEmbeddedAsset<Texture2D>("Tower/GroundItemIcons");
             if (AssetMode.IsReimagined)
                 yield return PreloadFirstFloorEmbeddedAsset<TextAsset>("Monsters/HD/Kewne", hasOverlay: true);
-            if (AssetMode.IsClassic)
-                yield return PreloadFirstFloorEmbeddedAsset<Texture2D>("Tower/Retail/backdrop_02");
+            yield return PreloadFirstFloorEmbeddedAsset<Texture2D>("Tower/Retail/backdrop_02", hasOverlay: true);
         }
 
         private IEnumerator PreloadFirstFloorEmbeddedAsset<T>(string path, bool hasOverlay = false) where T : Object

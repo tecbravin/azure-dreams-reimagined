@@ -42,7 +42,7 @@ namespace AzureDreamsReimagined
             mesh.RecalculateBounds();
 
             var material = new Material(template) { name = "Restaurant pig head", mainTexture = texture };
-            foreach (string property in new[] {"_KeySheetBackground", "_TownGroundDetail", "_TownFlowerVariant", "_TownPlantVariant"})
+            foreach (string property in new[] {"_FaceSide", "_KeySheetBackground", "_TownGroundDetail", "_TownFlowerVariant", "_TownPlantVariant"})
                 if (material.HasProperty(property)) material.SetFloat(property, 0f);
             _constructionGeometry.Add(mesh);
             _constructionGeometry.Add(material);

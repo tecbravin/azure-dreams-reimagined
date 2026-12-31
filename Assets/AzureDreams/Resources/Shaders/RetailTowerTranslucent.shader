@@ -45,7 +45,8 @@ Shader "AzureDreams/RetailTowerTranslucent"
             }
             half4 frag(AzPixel i) : SV_Target
             {
-                float2 uv = i.uv / AzureAffineFactor(i.w, _PSXAffineWarpStrength);
+                ClipKohWall(i.world, i.pos.xy);
+                float2 uv = _PSXAffineWarpStrength > 0.001 ? i.uv / AzureAffineFactor(i.w, _PSXAffineWarpStrength) : i.uv;
                 bool water = _IsWater > 0.5;
                 // Water strips: ripple distortion of the scrolling texture (both styles).
                 if (water) uv += AzureWaterRipple(i.world.xz, _Time.y) * 0.8 * _MainTex_TexelSize.xy;
@@ -53,7 +54,6 @@ Shader "AzureDreams/RetailTowerTranslucent"
                 clip(color.a - 0.5);
                 color.rgb *= i.color.rgb;
                 color.a = 0.5;
-                ClipKohWall(i.world, i.pos.xy);
                 // Foam (both styles) and refraction (Reimagined) - AzureWater.hlsl. Glass stays as it was.
                 if (water) color = AzureWater(color, i.world.xz, i.pos);
                 return color;
@@ -124,12 +124,12 @@ Shader "AzureDreams/RetailTowerTranslucent"
 
             fixed4 frag(v2f i) : SV_Target
             {
-                float2 uv = i.uv / lerp(1.0, i.w, saturate(_PSXAffineWarpStrength));
+                ClipKohWall(i.world, i.pos.xy);
+                float2 uv = _PSXAffineWarpStrength > 0.001 ? i.uv / lerp(1.0, i.w, saturate(_PSXAffineWarpStrength)) : i.uv;
                 fixed4 color = tex2D(_MainTex, uv);
                 clip(color.a - 0.5);
                 color.rgb *= i.color.rgb;
                 color.a = 0.5;
-                ClipKohWall(i.world, i.pos.xy);
                 return color;
             }
             ENDCG

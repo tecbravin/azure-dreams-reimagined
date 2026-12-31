@@ -27,17 +27,21 @@ Shader "AzureDreams/TownLeaf"
             {
                 float2 p = input.uv;
                 p.x += (p.y * p.y - 0.3) * 0.16; // slightly curved
-                float along = saturate((p.y + 0.78) / 1.72); // 0 at the stem, 1 at the tip
+                float ax = abs(p.x);
+                if (ax > 0.55) return fixed4(0, 0, 0, 0);
+                float along = saturate((p.y + 0.78) * (1.0 / 1.72)); // 0 at the stem, 1 at the tip
                 float halfWidth = 0.86 * pow(along, 0.62) * pow(1.0 - along, 0.85);
                 float soft = max(fwidth(p.x), 0.02) * 1.2;
-                float blade = saturate((halfWidth - abs(p.x)) / soft + 0.5) * step(0.001, halfWidth);
-                float stem = saturate((0.045 - abs(p.x)) / soft + 0.5) * step(p.y, -0.7) * step(-0.98, p.y);
+                float blade = saturate((halfWidth - ax) / soft + 0.5) * step(0.001, halfWidth);
+                float stem = saturate((0.045 - ax) / soft + 0.5) * step(p.y, -0.7) * step(-0.98, p.y);
+                float alpha = max(blade, stem);
+                if (alpha <= 0.001) return fixed4(0, 0, 0, 0);
                 float side = p.x / max(halfWidth, 0.01);
                 float shade = 0.86 + 0.18 * side; // one half catches the light
-                float vein = saturate(1.0 - abs(p.x) / 0.05);
-                float ribs = saturate(1.0 - abs(frac((p.y - abs(p.x) * 0.9) * 3.2) - 0.5) / 0.09) * 0.35;
+                float vein = saturate(1.0 - ax * 20.0);
+                float ribs = saturate(1.0 - abs(frac((p.y - ax * 0.9) * 3.2) - 0.5) * (1.0 / 0.09)) * 0.35;
                 fixed3 rgb = input.color.rgb * shade * (1.0 + 0.32 * max(vein, ribs));
-                return fixed4(rgb, max(blade, stem) * input.color.a);
+                return fixed4(rgb, alpha * input.color.a);
             }
             ENDCG
         }

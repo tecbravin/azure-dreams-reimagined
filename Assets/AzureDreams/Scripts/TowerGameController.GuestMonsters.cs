@@ -92,7 +92,9 @@ namespace AzureDreamsReimagined
                 })) return false;
             _spellCues.Add(new SpellCue
             {
-                From = CellPosition(from) + Vector3.up * 0.9f, To = CellPosition(target.Cell) + Vector3.up * 0.8f, Family = 17,
+                From = CellPosition(from) + Vector3.up * 0.9f, To = CellPosition(target.Cell) + Vector3.up * (AssetMode.IsReimagined ? .3f : .8f), Family = 17,
+                EnchantmentArt = AssetMode.IsReimagined ? Enchantment.Confuse : Enchantment.None,
+                TargetArt = AssetMode.IsReimagined,
                 Color = new Color(1f, 0.95f, 0.2f), Travel = 0.25f
             });
             return true;

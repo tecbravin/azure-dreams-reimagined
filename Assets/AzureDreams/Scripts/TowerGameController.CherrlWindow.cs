@@ -78,8 +78,9 @@ namespace AzureDreamsReimagined
                     for (float time = 0; time < .65f; time += Time.unscaledDeltaTime)
                     {
                         if (!npc || !_cherrlDroppedToy) yield break;
-                        float progress = time / .65f;
-                        _cherrlDroppedToy.transform.position = Vector3.Lerp(from, target, progress) +
+                        float progress = Mathf.Clamp01(time / .65f);
+                        float horiz = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, progress) : progress;
+                        _cherrlDroppedToy.transform.position = Vector3.Lerp(from, target, horiz) +
                             Vector3.up * (Mathf.Sin(progress * Mathf.PI) * .6f);
                         yield return null;
                     }

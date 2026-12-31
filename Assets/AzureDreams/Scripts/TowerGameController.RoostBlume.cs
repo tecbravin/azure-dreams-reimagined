@@ -18,6 +18,8 @@ namespace AzureDreamsReimagined
         // along this row, so the Blume floated half a cell. Use the mesh ground.
         private const float RoostBlumeGroundY = 0f;
         private const float RoostBlumeBlockRadius = 0.35f;
+        private static readonly WaitForSeconds RoostBlumePauseShort = new(0.6f);
+        private static readonly WaitForSeconds RoostBlumePauseLong = new(0.8f);
         private GameObject _roostBlume;
 
         private Vector3 RoostBlumePosition(float x) => new(x, RoostBlumeGroundY + TownActorFootOffset, RoostBlumeRowZ);
@@ -90,7 +92,7 @@ namespace AzureDreamsReimagined
                     }
                     if (!blume) yield break;
                     if (view) view.PresentMovement(new Vector3(heading, 0f, 0f), 0f, false);
-                    yield return new WaitForSeconds(0.6f);
+                    yield return RoostBlumePauseShort;
                     // The Blume is destroyed when Koh leaves the town (area change) - stop here, after every wait.
                     if (!blume || _interior || _area != Area.Town) yield break;
                     // Pollen release: the cast pose plus a puff of pollen.
@@ -103,7 +105,7 @@ namespace AzureDreamsReimagined
                     }
                     if (!blume) yield break;
                     if (view) view.PresentAction(1f);
-                    yield return new WaitForSeconds(0.8f);
+                    yield return RoostBlumePauseLong;
                     if (!blume || _interior || _area != Area.Town) yield break;
                 }
                 heading = -heading; // turn round and repeat the other way
@@ -113,9 +115,10 @@ namespace AzureDreamsReimagined
         private void RoostBlumePollen(Vector3 position)
         {
             if (!SpellParticleMaterial()) return;
+            if (_player && (_player.transform.position - position).sqrMagnitude > 225f) return;
             var center = position + Vector3.up * 0.55f;
             if (ReplayCombatBurst(PollenBurstKey, center, 2.5f)) return;
-            var puff = NewSpellParticles("Blume pollen", null, center, 40);
+            var puff = NewSpellParticles("Blume pollen", null, center, MobileProfile.Active ? 24 : 40);
             var main = puff.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.6f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.15f, 0.5f);
@@ -123,7 +126,7 @@ namespace AzureDreamsReimagined
             main.gravityModifier = -0.05f;
             main.startColor = new Color(1f, 0.85f, 0.45f);
             var emission = puff.emission;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 22) });
+            SetSingleBurst(emission, (short)(MobileProfile.Active ? 14 : 22));
             var shape = puff.shape;
             shape.shapeType = ParticleSystemShapeType.Sphere;
             shape.radius = 0.25f;

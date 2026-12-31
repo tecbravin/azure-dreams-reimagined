@@ -12,6 +12,14 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         internal const string CrystalTextureSet = "tiles_crystal";
+        private static Shader s_sapphireIceShader, s_sapphireFallbackShader;
+        private Material _sapphireIceMaterial;
+
+        private void ReleaseCrystalBiomeMaterial()
+        {
+            if (_sapphireIceMaterial) DestroyGenerated(_sapphireIceMaterial);
+            _sapphireIceMaterial = null;
+        }
 
         private bool InCrystalFloor => _towerFloorLayout?.Retail?.TextureSet == CrystalTextureSet;
 
@@ -27,6 +35,7 @@ namespace AzureDreamsReimagined
             var mesh = new Mesh { name = "Crystal Sapphire Ice Surface" };
             var verts = new List<Vector3>(retail.CrystalIceCells.Count * 4);
             var uvs = new List<Vector2>(retail.CrystalIceCells.Count * 4);
+            var cols = new List<Color32>(retail.CrystalIceCells.Count * 4);
             var tris = new List<int>(retail.CrystalIceCells.Count * 6);
             int v = 0;
 
@@ -41,11 +50,15 @@ namespace AzureDreamsReimagined
                 uvs.Add(new Vector2(uStart + 0.35f, 0f));
                 uvs.Add(new Vector2(uStart + 0.35f, fall * 0.35f));
                 uvs.Add(new Vector2(uStart, fall * 0.35f));
+                var sideTop = new Color32(238, 248, 255, 255);
+                var sideBottom = new Color32(180, 214, 246, 255);
+                cols.Add(sideTop); cols.Add(sideTop); cols.Add(sideBottom); cols.Add(sideBottom);
                 tris.Add(v); tris.Add(v + 1); tris.Add(v + 2);
                 tris.Add(v); tris.Add(v + 2); tris.Add(v + 3);
                 v += 4;
             }
 
+            bool IsIceAt(int nx, int ny) => retail.CrystalIceCells.Contains(new Vector2Int(nx, ny));
             foreach (var cell in retail.CrystalIceCells)
             {
                 float y = retail.GroundHeight(cell.x, cell.y) * RetailUnit + 0.025f;
@@ -69,6 +82,16 @@ namespace AzureDreamsReimagined
                 uvs.Add(new Vector2(u0 + 0.35f, v0));
                 uvs.Add(new Vector2(u0 + 0.35f, v0 + 0.35f));
                 uvs.Add(new Vector2(u0, v0 + 0.35f));
+                // Subtle frosty rim brightening on outer edges bordering non-ice tiles.
+                Color32 CornerFrost(int dx, int dz)
+                {
+                    bool rim = !IsIceAt(cell.x + dx, cell.y) || !IsIceAt(cell.x, cell.y + dz);
+                    return rim ? new Color32(255, 255, 255, 255) : new Color32(228, 240, 252, 255);
+                }
+                cols.Add(CornerFrost(-1, -1));
+                cols.Add(CornerFrost(1, -1));
+                cols.Add(CornerFrost(1, 1));
+                cols.Add(CornerFrost(-1, 1));
                 tris.Add(v); tris.Add(v + 2); tris.Add(v + 1);
                 tris.Add(v); tris.Add(v + 3); tris.Add(v + 2);
                 v += 4;
@@ -78,7 +101,9 @@ namespace AzureDreamsReimagined
                     if (!falls) return;
                     float neighborY = retail.GroundHeight(cell.x + dx, cell.y + dz) * RetailUnit + 0.02f;
                     var outward = new Vector3(dx, 0f, dz) * 0.015f;
-                    AddSideFace(a + outward, b + outward, y, neighborY, (cell.x + cell.y) * 0.35f);
+                    AddSideFace(a + outward, b + outward, y, neighborY,
+                        // South and west faces run the other way: so must the texture, or every tile shows a seam.
+                        (cell.x + cell.y) * (dx < 0 || dz > 0 ? -0.35f : 0.35f));
                 }
                 CheckSide(fallN, 0, -1, new Vector3(x0, y, cell.y - 0.5f), new Vector3(x1, y, cell.y - 0.5f));
                 CheckSide(fallS, 0, 1, new Vector3(x1, y, cell.y + 0.5f), new Vector3(x0, y, cell.y + 0.5f));
@@ -88,31 +113,57 @@ namespace AzureDreamsReimagined
 
             mesh.SetVertices(verts);
             mesh.SetUVs(0, uvs);
+            mesh.SetColors(cols);
             mesh.SetTriangles(tris, 0);
             mesh.RecalculateNormals();
+            mesh.UploadMeshData(true);
             _ownedManagedFloorMeshes.Add(mesh);
 
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Texture") ?? Shader.Find("Unlit/Color");
-            var material = new Material(shader) { name = "Crystal Sapphire Ice Material" };
+            if (AssetMode.IsReimagined && !s_sapphireIceShader) s_sapphireIceShader = Resources.Load<Shader>("Shaders/SapphireIce");
+            Shader customIceShader = AssetMode.IsReimagined ? s_sapphireIceShader : null;
+            if (!customIceShader && !s_sapphireFallbackShader) s_sapphireFallbackShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Texture") ?? Shader.Find("Unlit/Color");
+            var shader = customIceShader ? customIceShader : s_sapphireFallbackShader;
+            if (!_sapphireIceMaterial || _sapphireIceMaterial.shader != shader)
+            {
+                ReleaseCrystalBiomeMaterial();
+                _sapphireIceMaterial = new Material(shader) { name = "Crystal Sapphire Ice Material" };
+            }
+            var material = _sapphireIceMaterial;
             var iceTex = AssetMode.Load<Texture2D>("Tower/Retail/crystal_sapphire_ice");
             if (iceTex)
             {
                 iceTex.wrapMode = TextureWrapMode.Repeat;
-                iceTex.filterMode = FilterMode.Trilinear; // seen much smaller than its 1024 texels
-                material.mainTexture = iceTex;
+                iceTex.filterMode = FilterMode.Bilinear;
+                iceTex.anisoLevel = MobileProfile.Active ? 2 : 4;
                 if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", iceTex);
-                material.color = new Color(0.88f, 0.96f, 1f, 1f);
+                else if (material.HasProperty("_MainTex")) material.mainTexture = iceTex;
+                var tint = new Color(0.88f, 0.96f, 1f, 1f);
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", tint);
+                else material.color = tint;
             }
-            else material.color = new Color(0.16f, 0.52f, 0.96f, 0.95f);
+            else
+            {
+                var fallbackTint = new Color(0.16f, 0.52f, 0.96f, 0.95f);
+                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", fallbackTint);
+                else material.color = fallbackTint;
+            }
 
             var obj = new GameObject("Crystal Sapphire Ice Blocks");
             obj.transform.SetParent(transform, true);
             obj.AddComponent<MeshFilter>().sharedMesh = mesh;
-            obj.AddComponent<MeshRenderer>().sharedMaterial = material;
-            obj.AddComponent<SapphireIceShimmer>().Material = material;
+            var renderer = obj.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            ConfigureStaticMeshRenderer(renderer);
+            if (!customIceShader) obj.AddComponent<SapphireIceShimmer>().Material = material;
             _generated.Add(obj);
             _retailSurfaces.Add(obj);
         }
+
+        // The turn owns this animation. No other phase can snap Koh to the end mid-slide.
+        private System.Collections.IEnumerator _sapphireMotion;
+        private Vector2Int _sapphireDestination;
+        private float _sapphireDelta;
+        private (int koh, int red, int blue, bool lost, bool rescue, string message) _sapphireResume;
 
         private void ApplySapphireIceSlideToPlayer()
         {
@@ -137,19 +188,27 @@ namespace AzureDreamsReimagined
             }
             if (destination == from) return;
 
-            PlaceActorAt(_playerActor, destination, snapPlayerCamera: false);
-            _player.transform.position = CellPosition(from);
+            _sapphireDestination = destination;
             PlayIceSlideSound(CellPosition(from));
-            if (AssetMode.IsReimagined && ParticlesEnabled)
-            {
-                SpawnFx(_fxDust, CellPosition(from));
-                SpawnFx(_fxDust, CellPosition(destination));
-            }
-            StartCoroutine(AnimateIceBoulderPush(_player, true, from, destination, step));
+            _sapphireMotion = AnimateIceBoulderPush(_player, true, from, destination, step, sapphireSlide: true);
+        }
+
+        private void TickSapphireMotion(float deltaTime)
+        {
+            _sapphireDelta = deltaTime;
+            if (!_finishSequentialImmediately && _sapphireMotion.MoveNext()) return;
+
+            var resume = _sapphireResume;
+            _sapphireResume = default;
+            _sapphireMotion = null;
+            _turnBusy = false;
+            var destination = _sapphireDestination;
+            PlaceActorAt(_playerActor, destination, snapPlayerCamera: false);
             DiscoverMinimapItems();
             UpdateMinimap();
             CheckGroundItemOnArrival();
             TriggerTrapFor(destination, _playerActor);
+            FinishTowerTurnEffects(resume.koh, resume.red, resume.blue, resume.lost, resume.rescue, resume.message);
         }
 
         private sealed class SapphireIceShimmer : MonoBehaviour
@@ -158,7 +217,6 @@ namespace AzureDreamsReimagined
 
             private void OnDestroy()
             {
-                if (Material) DestroyGenerated(Material);
                 Material = null;
             }
 

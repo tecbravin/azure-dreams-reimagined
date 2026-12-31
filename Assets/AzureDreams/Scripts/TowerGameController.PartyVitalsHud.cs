@@ -46,6 +46,7 @@ namespace AzureDreamsReimagined
 
         private void DrawPartyVitalsHud(float width)
         {
+            ClearConditionTooltip();
             DrawPartyVitalsUnit(PartyVitalsSlot(width, 0), _playerActor, HeroName, true, _health, KohMaxHealth, 0);
             int slot = 1;
             if ((_familiar || _carriedFamiliar) && _familiarActor != null)
@@ -55,6 +56,7 @@ namespace AzureDreamsReimagined
                 DrawPartyVitalsUnit(PartyVitalsSlot(width, slot), _blueCollarAlly.Actor,
                     _blueCollarFamiliar?.Name ?? TowerCombatName(_blueCollarAlly.Actor), false,
                     _blueCollarAlly.Actor.Hp, _blueCollarAlly.Actor.MaxHp, 2);
+            DrawConditionTooltip(width);
             if (!HideControlsForTowerTransition && _mobileControls && OnScreenButtonsEnabled && Event.current.type == EventType.Repaint)
             {
                 Rect red = PartyQuickAiRect(PartyVitalsSlot(width, 1));
@@ -84,26 +86,28 @@ namespace AzureDreamsReimagined
             if (icon) DrawItemSprite(button, icon);
             else DrawInventoryFittedText(button, CollarWaiting(actor) ? "II" : ">", _bodyStyle);
             GUI.enabled = interactive;
-            if (PointerButton(button, GUIContent.none, GUIStyle.none))
-                ToggleCollarMovementOverride(collar);
+            // Before the button: GUI.Button also answers the right mouse button and would change the AI.
             if (GUI.enabled && Event.current.type == EventType.MouseDown && Event.current.button == 1 && button.Contains(Event.current.mousePosition))
             {
                 Event.current.Use(); OpenCollarCommands(collar);
             }
+            if (PointerButton(button, GUIContent.none, RoundIconButton))
+                ClickCollarCoin(collar);
             if (hovered && Event.current.type == EventType.Repaint)
             {
-                string tip = T("Click: Stay/Follow · Right-click: Commands", "Clique: Ficar/Seguir · Botão direito: Comandos");
+                string tip = T("Click: Stay/Follow\nDouble-click: Change AI\nRight-click: Commands", "Clique: Ficar/Seguir\nDuplo clique: Mudar IA\nBotão direito: Comandos");
                 var style = InventoryFitStyle(_messageStyle, Mathf.Max(MinTextSize, _messageStyle.fontSize - 2), false);
-                float tipW = Mathf.Clamp(style.CalcSize(new GUIContent(tip)).x + 18f, 180f, 380f);
-                var tipRect = new Rect(button.x, button.yMax + 4f, tipW, 26f);
-                DrawHudFill(tipRect, new Color(0.04f, 0.06f, 0.14f, 0.88f));
+                Vector2 tipSize = CachedTextSize(style, tip);
+                var tipRect = new Rect(button.x, button.yMax + 4f, Mathf.Clamp(tipSize.x + 18f, 180f, 380f), tipSize.y + 8f);
+                DrawHudFill(tipRect, new Color(0.04f, 0.06f, 0.14f, 0.90f));
+                DrawHudBorder(tipRect, new Color(0.76f, 0.61f, 0.32f, 0.70f), 1f);
                 DrawHudText(new Rect(tipRect.x + 8f, tipRect.y + 3f, tipRect.width - 16f, tipRect.height - 6f), tip, style, dialogue: true);
             }
             GUI.enabled = enabled;
         }
 
         private readonly bool[] _shownLost = new bool[3];
-        private readonly Dictionary<Texture2D, Texture2D> _greyPortraits = new();
+        private readonly Dictionary<Texture2D, Texture> _greyPortraits = new();
         private bool _greyPortrait; // set while a lost familiar's HUD portrait is drawn
 
         // Contact is only read between turns: asking it while the actors walk would change who loses whom.
@@ -113,11 +117,38 @@ namespace AzureDreamsReimagined
             return _shownLost[cache];
         }
 
-        /// <summary>The portrait itself, or its copy in greys while the familiar is lost.</summary>
-        private Texture2D PortraitShade(Texture2D source)
+        private Material _lostPortraitMaterial;
+
+        private Texture PortraitShade(Texture2D source)
         {
             if (!_greyPortrait || !source) return source;
-            if (_greyPortraits.TryGetValue(source, out var grey) && grey) return grey;
+            if (Event.current != null && Event.current.type != EventType.Repaint) return source;
+            if (_greyPortraits.TryGetValue(source, out var cached) && cached &&
+                (cached is not RenderTexture rt || rt.IsCreated())) return cached;
+            if (!source.isReadable)
+            {
+                if (!_lostPortraitMaterial)
+                {
+                    var shader = AssetMode.Load<Shader>("Shaders/LostPortrait");
+                    if (shader && shader.isSupported)
+                        _lostPortraitMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+                }
+                if (_lostPortraitMaterial)
+                {
+                    var output = cached as RenderTexture;
+                    if (!output) output = new RenderTexture(source.width, source.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
+                        { name = source.name + " lost", filterMode = source.filterMode, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                    if (output.Create())
+                    {
+                        _lostPortraitMaterial.SetFloat("_Indexed", source.format == TextureFormat.R8 ? 1f : 0f);
+                        var previous = RenderTexture.active;
+                        try { Graphics.Blit(source, output, _lostPortraitMaterial); }
+                        finally { RenderTexture.active = previous; }
+                        return _greyPortraits[source] = output;
+                    }
+                    if (Application.isPlaying) Destroy(output); else DestroyImmediate(output);
+                }
+            }
             var pixels = MonsterPalettes.ReadPixels(source);
             if (pixels == null) return source;
             for (int i = 0; i < pixels.Length; i++)
@@ -126,7 +157,7 @@ namespace AzureDreamsReimagined
                 byte light = (byte)((p.r * 77 + p.g * 150 + p.b * 29) >> 8);
                 pixels[i] = new Color32(light, light, light, p.a);
             }
-            grey = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false)
+            var grey = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false)
                 { name = source.name + " lost", filterMode = source.filterMode, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
             grey.SetPixels32(pixels);
             grey.Apply(false, true);
@@ -138,6 +169,11 @@ namespace AzureDreamsReimagined
             foreach (var texture in _greyPortraits.Values)
                 if (texture) { if (Application.isPlaying) Destroy(texture); else DestroyImmediate(texture); }
             _greyPortraits.Clear();
+            if (_lostPortraitMaterial)
+            {
+                if (Application.isPlaying) Destroy(_lostPortraitMaterial); else DestroyImmediate(_lostPortraitMaterial);
+                _lostPortraitMaterial = null;
+            }
         }
 
         private void DrawPartyVitalsUnit(Rect card, ActorRecord actor, string name, bool koh, int hp, int maxHp, int cache)
@@ -162,6 +198,7 @@ namespace AzureDreamsReimagined
                         DrawHudFill(new Rect(portrait.xMax - 2f, portrait.y + 2f, 2f, portrait.height - 4f), ring);
                         DrawHudFill(portrait, new Color(.85f, .96f, 1f, .14f * pulse));
                     }
+                    DrawFamiliarConditions(portrait, actor);
                 }
                 else
                 {
@@ -170,6 +207,8 @@ namespace AzureDreamsReimagined
                     _greyPortrait = lost;
                     if (_greyPortrait) GUI.color *= new Color(.8f, .8f, .8f);
                     else if (Combat.HasStatus(actor, StatusId.POISON)) GUI.color *= new Color(.8f, 1f, .65f);
+                    else if (Combat.HasStatus(actor, StatusId.PARALYSIS)) GUI.color *= new Color(1f, .92f, .52f);
+                    else if (Combat.HasStatus(actor, StatusId.CONFUSION) || Combat.HasStatus(actor, StatusId.BRAINWASH)) GUI.color *= new Color(1f, .72f, 1f);
                     else if (Combat.HasStatus(actor, StatusId.ANGER)) GUI.color *= new Color(1f, .65f, .65f);
                     else if (Combat.HasStatus(actor, StatusId.SLEEP)) GUI.color *= new Color(.7f, .8f, 1f);
                     DrawFamiliarStatusPortrait(portrait, actor, null);
@@ -180,6 +219,14 @@ namespace AzureDreamsReimagined
             }
             bool canOpen = !_turnBusy && !_inventoryOpen && _inventoryMenu == InventoryMenu.Closed &&
                 !_settingsOpen && !_applicationUnfocused && !HudCoveredByMenu;
+            if (Event.current.type == EventType.Repaint)
+            {
+                bool portraitHovered = canOpen && (!_mobileControls || !OnScreenButtonsEnabled) &&
+                    portrait.Contains(Event.current.mousePosition);
+                DrawHudBorder(portrait, portraitHovered
+                    ? new Color(0.96f, 0.84f, 0.48f, 0.95f)
+                    : new Color(0.76f, 0.61f, 0.32f, 0.55f), portraitHovered ? 1.5f : 1f);
+            }
             bool wasEnabled = GUI.enabled;
             GUI.enabled = wasEnabled && canOpen;
             if (PointerButton(portrait, GUIContent.none, GUIStyle.none))
@@ -192,27 +239,30 @@ namespace AzureDreamsReimagined
                 else OpenCollarCommands(cache);
             }
             GUI.enabled = wasEnabled;
-            _partyHpLabelStyle ??= new GUIStyle(_messageStyle) { alignment = TextAnchor.MiddleCenter, wordWrap = false, padding = new RectOffset(), margin = new RectOffset() };
-            _partyHpLabelStyle.fontSize = _messageStyle.fontSize;
-            _partyHpLabelStyle.font = _messageStyle.font;
-            if (_partyHpWidth <= 0f || _partyHpFontSize != _partyHpLabelStyle.fontSize || _partyHpFont != _partyHpLabelStyle.font)
+            if (Event.current.type == EventType.Repaint)
             {
-                _partyHpFontSize = _partyHpLabelStyle.fontSize; _partyHpFont = _partyHpLabelStyle.font;
-                _partyHpWidth = Mathf.Max(88f, _partyHpLabelStyle.CalcSize(_partyHpMeasure).x + 8f);
+                _partyHpLabelStyle ??= new GUIStyle(_messageStyle) { alignment = TextAnchor.MiddleCenter, wordWrap = false, padding = new RectOffset(), margin = new RectOffset() };
+                _partyHpLabelStyle.fontSize = _messageStyle.fontSize;
+                _partyHpLabelStyle.font = _messageStyle.font;
+                if (_partyHpWidth <= 0f || _partyHpFontSize != _partyHpLabelStyle.fontSize || _partyHpFont != _partyHpLabelStyle.font)
+                {
+                    _partyHpFontSize = _partyHpLabelStyle.fontSize; _partyHpFont = _partyHpLabelStyle.font;
+                    _partyHpWidth = Mathf.Max(88f, _partyHpLabelStyle.CalcSize(_partyHpMeasure).x + 8f);
+                }
+                float hpWidth = _partyHpWidth;
+                float hpHeight = Mathf.Max(24f, _partyHpLabelStyle.lineHeight + 4f);
+                DrawInventoryFittedText(new Rect(portrait.center.x - hpWidth * .5f, portrait.yMax, hpWidth, hpHeight),
+                    _partyHpLabels[cache].Get(Mathf.Max(0, hp), Mathf.Max(1, maxHp)), _partyHpLabelStyle);
+                float left = portrait.xMax + 8f, barWidth = card.xMax - left;
+                DrawInventoryFittedText(new Rect(left, card.y - 2f, barWidth, 24f), name, _bodyStyle);
+                DrawPartyResourceBar(new Rect(left, card.y + 26f, barWidth, 12f), cache, actor, false, hp, maxHp, PartyHpColor(hp, maxHp));
+                if (!koh)
+                    DrawPartyResourceBar(new Rect(left, card.y + 44f, barWidth, 10f), cache, actor, true, actor.CurrentMp, actor.MaxMp,
+                        actor.CurrentMp >= Mathf.Max(1, (int)actor.MaxMp) ? new Color(.12f, .36f, .86f) : new Color(.35f, .80f, 1f)); // darker when full
+                // Experience towards the next level, below MP (Koh has no MP, so it takes that place).
+                DrawPartyVitalsBar(new Rect(left, card.y + (koh ? 44f : 60f), barWidth, 8f),
+                    PartyExperienceFraction(cache, actor, Time.unscaledTime), new Color(.78f, .80f, .84f)); // silver
             }
-            float hpWidth = _partyHpWidth;
-            float hpHeight = Mathf.Max(24f, _partyHpLabelStyle.lineHeight + 4f);
-            DrawInventoryFittedText(new Rect(portrait.center.x - hpWidth * .5f, portrait.yMax, hpWidth, hpHeight),
-                _partyHpLabels[cache].Get(Mathf.Max(0, hp), Mathf.Max(1, maxHp)), _partyHpLabelStyle);
-            float left = portrait.xMax + 8f, barWidth = card.xMax - left;
-            DrawInventoryFittedText(new Rect(left, card.y - 2f, barWidth, 24f), name, _bodyStyle);
-            DrawPartyResourceBar(new Rect(left, card.y + 26f, barWidth, 12f), cache, actor, false, hp, maxHp, PartyHpColor(hp, maxHp));
-            if (!koh)
-                DrawPartyResourceBar(new Rect(left, card.y + 44f, barWidth, 10f), cache, actor, true, actor.CurrentMp, actor.MaxMp,
-                    actor.CurrentMp >= Mathf.Max(1, (int)actor.MaxMp) ? new Color(.12f, .36f, .86f) : new Color(.35f, .80f, 1f)); // darker when full
-            // Experience towards the next level, below MP (Koh has no MP, so it takes that place).
-            DrawPartyVitalsBar(new Rect(left, card.y + (koh ? 44f : 60f), barWidth, 8f),
-                PartyExperienceFraction(cache, actor, Time.unscaledTime), new Color(.78f, .80f, .84f)); // silver
             if (!koh && actor.Hp > 0) DrawPartyQuickAi(card, actor, cache);
         }
 
@@ -242,9 +292,16 @@ namespace AzureDreamsReimagined
             DrawHudFill(bar, new Color(.02f, .03f, .05f, .55f));
             DrawHudBorder(bar, color, 1f);
             float fill = Mathf.Max(0f, bar.width - 4f) * Mathf.Clamp01(fraction);
-            DrawHudFill(new Rect(bar.x + 2f, bar.y + 2f, fill, bar.height - 4f), color);
-            if (AssetMode.IsReimagined && fill > 0f)
-                DrawHudFill(new Rect(bar.x + 2f, bar.y + 2f, fill, 1f), new Color(1f, 1f, 1f, .34f));
+            if (fill <= 0f) return;
+            var fillRect = new Rect(bar.x + 2f, bar.y + 2f, fill, bar.height - 4f);
+            DrawHudFill(fillRect, color);
+            if (AssetMode.IsReimagined && fillRect.height >= 4f)
+            {
+                DrawHudFill(new Rect(fillRect.x, fillRect.y, fillRect.width, Mathf.Min(2f, fillRect.height * 0.4f)),
+                    new Color(1f, 1f, 1f, .36f));
+                DrawHudFill(new Rect(fillRect.x, fillRect.yMax - 1f, fillRect.width, 1f),
+                    color * new Color(0.60f, 0.60f, 0.60f, 1f));
+            }
         }
     }
 }

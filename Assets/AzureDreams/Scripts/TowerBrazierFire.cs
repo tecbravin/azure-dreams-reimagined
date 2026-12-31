@@ -9,10 +9,38 @@ namespace AzureDreamsReimagined
     {
         private const int SparkParticleLimit = 12;
         private ParticleSystem _sparks;
+        private ParticleSystemRenderer _sparkRenderer;
         private Light _light;
         // One material and one flame mesh for every brazier: they never differed, and the renderer can batch them.
         private static Material _particleMaterial;
         private static Mesh _flameMesh;
+
+        internal static void ReleaseSharedResources()
+        {
+            if (_particleMaterial) { Destroy(_particleMaterial); _particleMaterial = null; }
+            if (_flameMesh) { Destroy(_flameMesh); _flameMesh = null; }
+        }
+        private static readonly Gradient SparkGradient = CreateSparkGradient();
+        private static readonly AnimationCurve SparkSizeCurve = new(new Keyframe(0f, .72f), new Keyframe(.28f, 1f), new Keyframe(1f, .12f));
+
+        private static Gradient CreateSparkGradient()
+        {
+            var g = new Gradient();
+            g.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(1f, .35f, .045f, 1f), 0f),
+                    new GradientColorKey(new Color(1f, .82f, .28f, .78f), .52f),
+                    new GradientColorKey(new Color(.55f, .10f, .015f), 1f)
+                },
+                new[]
+                {
+                    new GradientAlphaKey(1f, 0f),
+                    new GradientAlphaKey(.78f, .72f),
+                    new GradientAlphaKey(0f, 1f)
+                });
+            return g;
+        }
         private Renderer _sideSheet;
         private float _nextDistanceCheck;
         private bool _distant;
@@ -21,7 +49,12 @@ namespace AzureDreamsReimagined
         private bool _initialized;
         internal static readonly System.Collections.Generic.List<TowerBrazierFire> Lit = new(); // for their crackle (AmbientSound.cs)
 
-        private void OnEnable() => Lit.Add(this);
+        internal static int LightRevision { get; private set; }
+        private void OnEnable()
+        {
+            Lit.Add(this);
+            if (_light) ++LightRevision;
+        }
         private void OnDisable() => Lit.Remove(this);
 
         public void Initialize(bool redesigned)
@@ -53,11 +86,13 @@ namespace AzureDreamsReimagined
             _sparks = CreateParticleSystem("Brazier sparks", seed ^ 0x5F3759DF, lowEnd ? SparkParticleLimit / 2 : SparkParticleLimit, lowEnd ? 1.6f : 3.2f,
                 new Vector2(.36f, .81f), new Vector2(1.25f, 1.85f), new Vector2(.025f, .052f),
                 new Color(1f, .35f, .045f, 1f), new Color(1f, .82f, .28f, .78f), sparks: true);
+            _sparkRenderer = _sparks.GetComponent<ParticleSystemRenderer>();
 
             var lightObject = new GameObject("Brazier flame light");
             lightObject.transform.SetParent(transform, false);
             lightObject.transform.localPosition = new Vector3(0f, .31f, 0f);
             _light = lightObject.AddComponent<Light>();
+            ++LightRevision;
             _light.type = LightType.Point;
             _light.color = new Color(1f, .43f, .12f);
             _light.range = 3.2f;
@@ -98,7 +133,7 @@ namespace AzureDreamsReimagined
 
         private static Mesh CreateFlameMesh()
         {
-            const int segments = 8;
+            int segments = MobileProfile.Active ? 5 : 8;
             const float halfWidth = .25f;
             const float height = .76f;
             var vertices = new Vector3[(segments + 1) * 2];
@@ -151,7 +186,9 @@ namespace AzureDreamsReimagined
             var main = system.main;
             main.loop = true;
             main.playOnAwake = true;
-            main.prewarm = true;
+            main.prewarm = false;
+            // Sparks live under a second: replaying the time out of view costs up to milliseconds and shows nothing new.
+            main.cullingMode = ParticleSystemCullingMode.Pause;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.maxParticles = maxParticles;
             main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime.x, lifetime.y);
@@ -179,32 +216,18 @@ namespace AzureDreamsReimagined
             velocity.z = new ParticleSystem.MinMaxCurve(0f, 0f);
             var noise = system.noise;
             noise.enabled = true;
+            noise.quality = ParticleSystemNoiseQuality.Low;
             noise.strength = sparks ? .27f : .10f;
             noise.frequency = sparks ? .7f : 1.4f;
             noise.scrollSpeed = .2f;
 
             var color = system.colorOverLifetime;
             color.enabled = true;
-            var gradient = new Gradient();
-            gradient.SetKeys(
-                new[]
-                {
-                    new GradientColorKey(startColor, 0f),
-                    new GradientColorKey(endColor, .52f),
-                    new GradientColorKey(new Color(.55f, .10f, .015f), 1f)
-                },
-                new[]
-                {
-                    new GradientAlphaKey(startColor.a, 0f),
-                    new GradientAlphaKey(endColor.a, .72f),
-                    new GradientAlphaKey(0f, 1f)
-                });
-            color.color = new ParticleSystem.MinMaxGradient(gradient);
+            color.color = new ParticleSystem.MinMaxGradient(SparkGradient);
 
             var sizeOverLifetime = system.sizeOverLifetime;
             sizeOverLifetime.enabled = true;
-            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f,
-                new AnimationCurve(new Keyframe(0f, .72f), new Keyframe(.28f, 1f), new Keyframe(1f, .12f)));
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, SparkSizeCurve);
 
             var renderer = particleObject.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
@@ -220,18 +243,26 @@ namespace AzureDreamsReimagined
         private void Update()
         {
             if (!_light) return;
-            if (MobileProfile.Active && Time.unscaledTime >= _nextDistanceCheck)
+            if (Time.unscaledTime >= _nextDistanceCheck)
             {
                 _nextDistanceCheck = Time.unscaledTime + .2f;
                 var camera = AzureDreamsReimagined.Rendering.ActorVisualBudget.Camera;
-                if (camera) ShowDistant((camera.transform.position - transform.position).sqrMagnitude >
-                    (_distant ? 169f : 196f)); // 13 and 14 tiles
+                if (camera)
+                {
+                    float nearSq = MobileProfile.Active ? 169f : 361f;
+                    float farSq = MobileProfile.Active ? 196f : 400f;
+                    ShowDistant((camera.transform.position - transform.position).sqrMagnitude >
+                        (_distant ? nearSq : farSq));
+                }
             }
+            if (_distant) return;
             float time = Time.time;
             float flicker = .88f + .065f * Mathf.Sin(time * 9.7f + _flickerPhase)
                 + .04f * Mathf.Sin(time * 15.3f + _flickerPhase * 1.73f)
                 + .015f * Mathf.Sin(time * 26.1f + _flickerPhase * .37f);
-            float flare = Mathf.Pow(Mathf.Max(0, Mathf.Sin(time * 3.4f + _flickerPhase)), 6);
+            float s = Mathf.Max(0f, Mathf.Sin(time * 3.4f + _flickerPhase));
+            float s2 = s * s;
+            float flare = s2 * s2 * s2;
             flicker += flare * .12f;
             _light.color = new Color(1f, .39f + .13f * flare, .09f + .045f * flare);
             _light.intensity = _lightBaseIntensity * flicker;
@@ -246,7 +277,7 @@ namespace AzureDreamsReimagined
             _distant = distant;
             if (_sideSheet) _sideSheet.enabled = !distant;
             if (!_sparks) return;
-            _sparks.GetComponent<ParticleSystemRenderer>().enabled = !distant;
+            _sparkRenderer.enabled = !distant;
             if (distant) _sparks.Pause(); else _sparks.Play();
         }
 

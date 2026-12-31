@@ -60,7 +60,8 @@ namespace AzureDreamsReimagined
                     if (_returnMagicShow.HasCrystals) PlayRetailSound(RetailSfx.ReturnMagic);
                 }
                 _returnMagicShow.Follow(tick + clock, _gameCamera);
-                _fadeToBlack = Mathf.InverseLerp(ReturnMagicShow.EndTick - 10, ReturnMagicShow.EndTick, tick + clock);
+                float fadeT = Mathf.InverseLerp(ReturnMagicShow.EndTick - 10, ReturnMagicShow.EndTick, tick + clock);
+                _fadeToBlack = Mathf.SmoothStep(0f, 1f, fadeT);
                 yield return null;
             }
 
@@ -307,7 +308,9 @@ namespace AzureDreamsReimagined
             {
                 _vertices.Clear();
                 _colors.Clear();
-                _triangles.Clear();
+                bool topologyChanged = _triangles.Count != _shafts.Count * 6;
+                if (topologyChanged) _triangles.Clear();
+                else if (_shafts.Count == 0) return;
                 foreach (var shaft in _shafts)
                 {
                     // Fade in over 4 ticks, hold 8, fade out 4.
@@ -329,14 +332,16 @@ namespace AzureDreamsReimagined
                     _colors.Add(dim);
                     _colors.Add(Color.black);
                     _colors.Add(Color.black);
+                    if (!topologyChanged) continue;
                     _triangles.Add(first); _triangles.Add(first + 2); _triangles.Add(first + 1);
                     _triangles.Add(first + 1); _triangles.Add(first + 2); _triangles.Add(first + 3);
                 }
-                _shaftMesh.Clear();
+                if (topologyChanged) _shaftMesh.Clear();
                 _shaftMesh.SetVertices(_vertices);
                 _shaftMesh.SetColors(_colors);
                 // The shaft material samples a solid white texture at every UV.
-                _shaftMesh.SetTriangles(_triangles, 0);
+                if (topologyChanged) _shaftMesh.SetTriangles(_triangles, 0);
+                else _shaftMesh.RecalculateBounds();
             }
 
             // ---------------------------------------------------------- Koh and the familiars
@@ -423,7 +428,7 @@ namespace AzureDreamsReimagined
                     light.a = source.color.a;
                     view.color = light;
                     var texture = source.sprite.texture;
-                    var cell = source.sprite.rect;
+                    var cell = Rendering.SpriteCells.Texels(source.sprite);
                     ghost.Material.SetVector("_Cell", new Vector4(cell.x / texture.width, cell.y / texture.height,
                         cell.width / texture.width, cell.height / texture.height));
                     var position = source.transform.position;

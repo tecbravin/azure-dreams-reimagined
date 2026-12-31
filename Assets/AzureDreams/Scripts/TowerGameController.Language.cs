@@ -88,7 +88,8 @@ namespace AzureDreamsReimagined
 
         private void DrawLanguageList(float width, float height)
         {
-            const float rowHeight = 32f, gap = 3f, statusHeight = 54f; // the message may take two lines
+            const float gap = 3f, statusHeight = 54f; // the message may take two lines
+            float rowHeight = Mathf.Clamp((height - 114f) / Mathf.Max(1, GameLanguage.Count) - gap, 24f, 32f);
             bool first = _titlePage == TitlePage.LanguageChoice;
             if (first) GUI.DrawTexture(new Rect(0, 0, width, height), Texture2D.blackTexture);
             string status = _languageLoading != null ? T("Loading game resources…", "Carregando recursos do jogo…")

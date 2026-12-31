@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -18,6 +19,69 @@ namespace AzureDreamsReimagined
         [Serializable] public sealed class Surface { public int[] triangles; }
         [Serializable] public sealed class Geometry
         { public Vector3[] vertices; public Vector2[] uv; public Surface[] surfaces; }
+        // Little-endian AZG1. The source JSON remains usable in the Editor and older packs.
+        private const int GeometryMagic = 0x31475A41;
+
+#if UNITY_EDITOR
+        public static byte[] PackGeometry(string json)
+        {
+            var data = JsonUtility.FromJson<Geometry>(json);
+            int count = data.vertices.Length;
+            if (data.uv.Length != count) throw new InvalidDataException("Interior UV count mismatch");
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            writer.Write(GeometryMagic);
+            writer.Write(count);
+            writer.Write(data.surfaces.Length);
+            foreach (var v in data.vertices) { writer.Write(v.x); writer.Write(v.y); writer.Write(v.z); }
+            foreach (var uv in data.uv) { writer.Write(uv.x); writer.Write(uv.y); }
+            foreach (var surface in data.surfaces)
+            {
+                writer.Write(surface.triangles.Length);
+                foreach (int index in surface.triangles)
+                {
+                    if ((uint)index >= count) throw new InvalidDataException("Interior vertex index out of range");
+                    if (count <= 65536) writer.Write((ushort)index);
+                    else writer.Write(index);
+                }
+            }
+            return stream.ToArray();
+        }
+#endif
+
+        public static Geometry ReadGeometry(TextAsset asset)
+        {
+            var header = asset.GetData<byte>();
+            if (header.Length < 4 || header[0] != 'A' || header[1] != 'Z' || header[2] != 'G')
+                return JsonUtility.FromJson<Geometry>(asset.text);
+            using var stream = new MemoryStream(asset.bytes, false);
+            using var reader = new BinaryReader(stream);
+            if (reader.ReadInt32() != GeometryMagic) throw new InvalidDataException("Unknown interior format");
+            int count = reader.ReadInt32(), parts = reader.ReadInt32();
+            if (count < 0 || parts < 0 || 20L * count + 4L * parts > stream.Length - stream.Position)
+                throw new InvalidDataException("Invalid interior header");
+            var data = new Geometry { vertices = new Vector3[count], uv = new Vector2[count], surfaces = new Surface[parts] };
+            for (int i = 0; i < count; i++)
+                data.vertices[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+            for (int i = 0; i < count; i++)
+                data.uv[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+            for (int i = 0; i < parts; i++)
+            {
+                int length = reader.ReadInt32();
+                if (length < 0 || length % 3 != 0 || length > (stream.Length - stream.Position) / (count <= 65536 ? 2 : 4))
+                    throw new InvalidDataException("Invalid interior triangles");
+                var indices = new int[length];
+                for (int j = 0; j < length; j++)
+                {
+                    int index = count <= 65536 ? reader.ReadUInt16() : reader.ReadInt32();
+                    if ((uint)index >= count) throw new InvalidDataException("Invalid interior index");
+                    indices[j] = index;
+                }
+                data.surfaces[i] = new Surface { triangles = indices };
+            }
+            return data;
+        }
+
         [Serializable] public struct FurnitureSurface
         {
             public Rect footprint;
@@ -421,10 +485,35 @@ namespace AzureDreamsReimagined
 
         private const HideFlags GeneratedGeometryFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
 
+        internal static readonly int FaceSideId = Shader.PropertyToID("_FaceSide");
+
+        /// <summary>Which way the normals of a captured mesh point: +1 to the side the PS1 drew, -1 away from it.
+        /// The floors tell, they are only ever seen from above. See CapturedFaces.hlsl.</summary>
+        internal static float CapturedFaceSide(Mesh mesh)
+        {
+            var normals = mesh.normals;
+            var vertices = mesh.vertices;
+            var triangles = mesh.triangles;
+            int up = 0, down = 0, shared = 0;
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                var a = vertices[triangles[i]];
+                var face = Vector3.Cross(vertices[triangles[i + 1]] - a, vertices[triangles[i + 2]] - a);
+                if (face.sqrMagnitude < 1e-8f) continue;
+                face.Normalize();
+                if (face.y > .95f) up++;
+                else if (face.y < -.95f) down++;
+                // Corners shared by faces of different directions carry a mixed normal and could push the wrong one.
+                if (Vector3.Dot(normals[triangles[i]], face) < .3f || Vector3.Dot(normals[triangles[i + 1]], face) < .3f ||
+                    Vector3.Dot(normals[triangles[i + 2]], face) < .3f) shared++;
+            }
+            return up == down || shared * 100 > triangles.Length / 3 ? 0f : up > down ? 1f : -1f;
+        }
+
         private void OnEnable()
         {
             if (_mesh || !geometry) return;
-            var data = JsonUtility.FromJson<Geometry>(geometry.text);
+            var data = TownInteriorScene.ReadGeometry(geometry);
             if (interiorId == "Interior_17_fortune_house") StraightenFortuneBalcony(data);
             RecoverFurnitureSurfaces(data);
             if (interiorId == KohHouseLevelOneId) RemoveKohHouseBathroomDoorBacking(data);
@@ -445,8 +534,9 @@ namespace AzureDreamsReimagined
             };
             _mesh.vertices = data.vertices; _mesh.uv = data.uv;
             _mesh.subMeshCount = data.surfaces.Length;
-            for (int i = 0; i < data.surfaces.Length; i++) _mesh.SetTriangles(data.surfaces[i].triangles, i);
+            for (int i = 0; i < data.surfaces.Length; i++) _mesh.SetTriangles(data.surfaces[i].triangles, i, false);
             _mesh.RecalculateBounds(); _mesh.RecalculateNormals();
+            float faceSide = CapturedFaceSide(_mesh);
             if (!TryGetComponent<MeshFilter>(out var filter))
             {
                 filter = gameObject.AddComponent<MeshFilter>();
@@ -488,6 +578,7 @@ namespace AzureDreamsReimagined
                     : null;
                 if (!texture && source) texture = source.mainTexture as Texture2D;
                 _interiorObjectBaseTextures[i] = texture;
+                material.SetFloat(FaceSideId, faceSide); // kept when the Redesigned shader takes over
                 if (texture && material.HasProperty("_MainTex"))
                     material.SetTexture("_MainTex", texture);
                 else if (texture && material.HasProperty("_BaseMap"))

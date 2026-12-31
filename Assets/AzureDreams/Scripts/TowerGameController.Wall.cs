@@ -63,7 +63,7 @@ namespace AzureDreamsReimagined
                 cue.Wall.receiveShadows = false;
                 cue.Wall.sortingOrder = 4;
                 _generated.Add(go);
-                if (cue.Orb) RemoveGenerated(cue.Orb.gameObject);
+                if (cue.Orb) ReturnOrb(cue.Orb);
                 cue.Orb = null;
             }
 

@@ -405,7 +405,8 @@ namespace AzureDreamsReimagined
         private void ShakeRetailBeldo()
         {
             var offset = Vector3.zero;
-            var camera = Camera.main;
+            var camera = Rendering.ActorVisualBudget.Camera;
+            if (!camera) camera = Camera.main;
             if (_beldoShaking && camera && transform.parent)
             {
                 float side = (Mathf.FloorToInt(Time.unscaledTime * BeldoFramesPerSecond) & 1) == 0 ? 1f : -1f;

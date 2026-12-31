@@ -11,12 +11,10 @@ namespace AzureDreamsReimagined
     {
         private enum FootstepSurface { Stone, Wood, Grass }
 
-        private const float FootstepStride = 0.72f;
         private const float SwimStrokeStride = 0.85f;
         private AudioClip _stoneStepClip, _woodStepClip, _grassStepClip, _iceSlideClip, _lavaSizzleClip, _plantCutClip, _doorClip, _mapPaperClip, _lowHealthPulseClip, _trapRearmClip, _eggWarmClip, _potBreakClip, _eggHatchClip;
-        private float _lastFootstepWalkCycle, _footstepDistance, _swimStrokeDistance, _lastBowlingPinSoundAt;
+        private float _lastFootstepWalkCycle, _swimStrokeDistance, _lastBowlingPinSoundAt;
         private bool _wasKohLowOnHealth;
-        private Vector2Int _lastFootstepTowerCell;
         private Area _lastFootstepArea = (Area)(-1);
         private int _lastFootstepFloor = int.MinValue;
 
@@ -28,7 +26,7 @@ namespace AzureDreamsReimagined
                 _applicationUnfocused || _ridingAuraBike)
             {
                 _lastFootstepWalkCycle = _townWalkCycle;
-                _footstepDistance = _swimStrokeDistance = 0f;
+                _swimStrokeDistance = 0f;
                 return;
             }
 
@@ -36,9 +34,8 @@ namespace AzureDreamsReimagined
             {
                 _lastFootstepArea = _area;
                 _lastFootstepFloor = _floor;
-                _lastFootstepTowerCell = _playerCell;
                 _lastFootstepWalkCycle = _townWalkCycle;
-                _footstepDistance = _swimStrokeDistance = 0f;
+                _swimStrokeDistance = 0f;
                 return;
             }
 
@@ -48,7 +45,6 @@ namespace AzureDreamsReimagined
                 _lastFootstepWalkCycle = _townWalkCycle;
                 if (_poolKohSwimming)
                 {
-                    _footstepDistance = 0f;
                     _swimStrokeDistance += walked;
                     if (_swimStrokeDistance >= SwimStrokeStride)
                     {
@@ -61,26 +57,7 @@ namespace AzureDreamsReimagined
                     return;
                 }
                 _swimStrokeDistance = 0f;
-                if (_wasWading || _townJumpHeight > 0.01f)
-                {
-                    _footstepDistance = 0f;
-                    return;
-                }
-                _footstepDistance += walked;
-                if (_footstepDistance < FootstepStride) return;
-                _footstepDistance %= FootstepStride;
-                var pos = _player.transform.position;
-                bool onBridge = !_interior && !float.IsNegativeInfinity(TownBridgeTop(pos));
-                PlayFootstep(_interior != null || onBridge ? FootstepSurface.Wood : FootstepSurface.Stone);
-            }
-            else if (_area == Area.Tower)
-            {
-                if (_playerCell == _lastFootstepTowerCell) return;
-                int dist = Mathf.Abs(_playerCell.x - _lastFootstepTowerCell.x) + Mathf.Abs(_playerCell.y - _lastFootstepTowerCell.y);
-                _lastFootstepTowerCell = _playerCell;
-                if (dist > 2) return; // teleport / warp
-                if (IsDeepForestWaterTile(_playerCell)) return;
-                PlayFootstep(InDeepForestFloor ? FootstepSurface.Grass : FootstepSurface.Stone);
+                // No footsteps in the town or its buildings (owner's request): only the swim strokes above.
             }
         }
 
@@ -91,13 +68,6 @@ namespace AzureDreamsReimagined
             float pitch = (gainScale > 1.1f ? 0.86f : 0.90f) + 0.16f * (float)_soundRandom.NextDouble();
             float gain = (surface == FootstepSurface.Grass ? 0.16f : 0.14f) * gainScale;
             PlayPlacedClip(clip, gain, at ?? (_player ? _player.transform.position : (Vector3?)null), pitch);
-        }
-
-        private void PlayTownLandingFootstep(Vector3 position)
-        {
-            if (!_footstepsEnabled || !AssetMode.IsReimagined || !Application.isPlaying || _sfxVolume <= 0f) return;
-            bool onBridge = !_interior && !float.IsNegativeInfinity(TownBridgeTop(position));
-            PlayFootstep(_interior != null || onBridge ? FootstepSurface.Wood : FootstepSurface.Stone, 1.45f, position);
         }
 
         private void PlayIceSlideSound(Vector3 position)

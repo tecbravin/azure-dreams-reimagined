@@ -110,13 +110,15 @@ namespace AzureDreamsReimagined
                     AddWaterWake(at, direction, right, speed, age, swimming);
                     continue;
                 }
-                float radius = Mathf.Lerp(swimming ? .175f : .1f, swimming ? .8f : landing ? .72f : .42f, age);
-                AddWaterQuad(at, Vector3.right * radius, Vector3.forward * radius, .55f * (1f - age), true);
+                float spread = 1f - (1f - age) * (1f - age);
+                float fade = 1f - Mathf.SmoothStep(0f, 1f, age);
+                float radius = Mathf.Lerp(swimming ? .175f : .1f, swimming ? .8f : landing ? .72f : .42f, spread);
+                AddWaterQuad(at, Vector3.right * radius, Vector3.forward * radius, .55f * fade, true);
                 if (swimming) continue;
                 if (landing && age > .16f)
                 {
                     float inner = radius - .14f;
-                    AddWaterQuad(at, Vector3.right * inner, Vector3.forward * inner, .32f * (1f - age), true);
+                    AddWaterQuad(at, Vector3.right * inner, Vector3.forward * inner, .32f * fade, true);
                 }
                 int count = landing ? 8 : 3;
                 for (int j = 0; j < count; j++)

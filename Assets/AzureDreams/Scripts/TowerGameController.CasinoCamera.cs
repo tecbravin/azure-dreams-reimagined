@@ -11,7 +11,7 @@ namespace AzureDreamsReimagined
         {
             _casinoCameraWalls.Clear();
             if (!_interior || !_interior.geometry) return;
-            var geometry = JsonUtility.FromJson<TownInteriorScene.Geometry>(_interior.geometry.text);
+            var geometry = TownInteriorScene.ReadGeometry(_interior.geometry);
             foreach (var surface in geometry.surfaces)
                 for (int i = 0; i + 2 < surface.triangles.Length; i += 3)
                 {

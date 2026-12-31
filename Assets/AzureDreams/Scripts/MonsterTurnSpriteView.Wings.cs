@@ -16,12 +16,7 @@ namespace AzureDreamsReimagined
         private static bool BeatsWings(int species) => species is 4 or 17;
         private static int[] WingBeat(int species) => species == 17 ? UnivernBeat : KidBeat;
 
-        private static int WingTotal(int species)
-        {
-            int total = 0;
-            foreach (int ticks in WingBeat(species)) total += ticks;
-            return total;
-        }
+        private static int WingTotal(int species) => species == 17 ? 38 : 36;
 
         private static int WingCel(int species, float time)
         {
@@ -48,7 +43,8 @@ namespace AzureDreamsReimagined
             if (_wingHover <= 0f) return 0f;
             // The original sine lasts 21 ticks and restarts with each 19-tick beat; one full wave per beat avoids that jump.
             bool univern = _indexedSpecies == 17;
-            float phase = (AnimationTime * SpriteTicks - (univern ? UnivernLiftTicks : KidLiftTicks)) / WingTotal(_indexedSpecies);
+            float instanceOffset = (GetHashCode() & 63) * (1f / 64f);
+            float phase = (AnimationTime * SpriteTicks - (univern ? UnivernLiftTicks : KidLiftTicks)) / WingTotal(_indexedSpecies) + instanceOffset;
             return (_wingHover - Mathf.Sin(phase * Mathf.PI * 2f) * _wingBob) * (univern ? UnivernBob : KidBob);
         }
     }

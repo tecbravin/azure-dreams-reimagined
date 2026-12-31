@@ -384,7 +384,7 @@ namespace AzureDreamsReimagined
             if (Event.current.type != EventType.Repaint) return;
             // Koh in the centre.
             var koh = new Rect(centre.x - size * .5f, centre.y - size * .5f, size, size);
-            DrawDialogueFrame(koh);
+            DrawDialogueFrame(koh, pageCorner: false);
             if (KohHastePortrait() is { } haste)
                 GUI.DrawTexture(new Rect(koh.x + 4f, koh.y + 4f, size - 8f, size - 8f), haste, ScaleMode.ScaleToFit, true);
             else if (KohStatusFacesTexture() is { } faces)
@@ -407,6 +407,8 @@ namespace AzureDreamsReimagined
             float r = radius * Mathf.Lerp(1f, 1.18f, corner);
             var unit = new Rect(centre.x + Mathf.Cos(rad) * r - size * .5f, centre.y - Mathf.Sin(rad) * r - size * .5f, size, size);
             DrawFormationUnit(unit, actor, blue);
+            float pulse = 0.78f + 0.22f * Mathf.Sin(Time.unscaledTime * 5.5f);
+            DrawHudBorder(unit, new Color(0.45f, 0.84f, 1f, pulse), 2f);
         }
 
         private static Rect FormationSlotRect(Vector2 centre, Vector2Int offset, float radius, float size)
@@ -516,11 +518,12 @@ namespace AzureDreamsReimagined
                     DrawHoverableTalents(new Rect(stats.x + 10f, stats.y + 224f, stats.width - 20f, Mathf.Max(0f, stats.height - 232f)),
                         result, _messageStyle);
                     if (DrawInventoryFittedButton(new Rect(panel.x + 10f, panel.yMax - 69f, panel.width - 20f, 26f),
-                        T("Confirm fusion", "Confirmar fusão")))
+                        T("Confirm fusion", "Confirmar fusão"), selected: true))
                         ConfirmFamiliarFusion();
                 }
                 if (DrawInventoryButton(new Rect(panel.x + 10f, panel.yMax - 38f, panel.width - 20f, 26f), T("Back", "Voltar")))
                 {
+                    PlayRetailSound(RetailSfx.Cancel);
                     _fusionPreview = null;
                     _familiarOrderPicker = FamiliarOrderPicker.None;
                 }
@@ -530,13 +533,22 @@ namespace AzureDreamsReimagined
             {
                 DrawInventoryText(new Rect(panel.x + 10f, panel.y + 7f, panel.width - 20f, 23f),
                     T("Position", "Posição"), _bodyStyle);
+                if (Event.current.type == EventType.Repaint)
+                    DrawHudFill(new Rect(panel.x + 10f, panel.y + 30f, panel.width - 20f, 1f), new Color(0.38f, 0.78f, 1f, 0.45f));
                 DrawFormationDiagram(new Vector2(panel.center.x, panel.y + 112f), actor, blue);
+                if (DrawInventoryButton(new Rect(panel.x + 10f, panel.yMax - 34f, panel.width - 20f, 26f), T("Back", "Voltar")))
+                {
+                    PlayRetailSound(RetailSfx.Cancel);
+                    _familiarOrderPicker = FamiliarOrderPicker.None;
+                }
                 return;
             }
             if (_familiarOrderPicker == FamiliarOrderPicker.Ai)
             {
                 DrawInventoryText(new Rect(panel.x + 10f, panel.y + 7f, panel.width - 20f, 23f),
                     T("Change AI", "Mudar IA"), _bodyStyle);
+                if (Event.current.type == EventType.Repaint)
+                    DrawHudFill(new Rect(panel.x + 10f, panel.y + 30f, panel.width - 20f, 1f), new Color(0.38f, 0.78f, 1f, 0.45f));
                 for (int i = 1; i <= FamiliarAiCount; i++)
                 {
                     var ai = FamiliarAiMenuOrder[i - 1];
@@ -551,6 +563,11 @@ namespace AzureDreamsReimagined
                     GUI.enabled = prevEnabled;
                     GUI.color = prevColor;
                     if (clicked) SetFamiliarAi(actor, ai);
+                }
+                if (DrawInventoryButton(new Rect(panel.x + 10f, panel.yMax - 34f, panel.width - 20f, 26f), T("Back", "Voltar")))
+                {
+                    PlayRetailSound(RetailSfx.Cancel);
+                    _familiarOrderPicker = FamiliarOrderPicker.None;
                 }
                 return;
             }

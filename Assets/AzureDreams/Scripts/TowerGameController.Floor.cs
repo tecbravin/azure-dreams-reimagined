@@ -336,7 +336,7 @@ namespace AzureDreamsReimagined
                     if (dungeon.Grid[y, x] != CoreDungeon.TileType.Floor ||
                         cell == _playerCell || cell == _stairCell || cell == _towerFloorLayout.StairsDownCell ||
                         (_beldoVision && cell == _beldoVisionCell) ||
-                        (_familiar && cell == _familiarCell) || _thrownEggs.Exists(ally => ally.View && ally.Cell == cell) || CreatureAt(cell) >= 0 || IsSacredTile(cell) ||
+                        (_familiar && cell == _familiarCell) || ThrownEggOn(cell) || CreatureAt(cell) >= 0 || IsSacredTile(cell) ||
                         (dungeon.GetFlags(x, y) & (ushort)CoreDungeon.TileFlag.HasItem) != 0)
                         continue;
                     // Retail: a random room tile more than 32 tiles (Manhattan) from Koh; none -> no spawn this time.
@@ -399,7 +399,7 @@ namespace AzureDreamsReimagined
                 var cell = new Vector2Int(x, y);
                 if (_walls.Contains(cell) || cell == _playerCell || cell == _stairCell ||
                     (_familiar && cell == _familiarCell) ||
-                    _thrownEggs.Exists(ally => ally.View && ally.Cell == cell)) continue;
+                    ThrownEggOn(cell)) continue;
                 bool occupied = false;
                 foreach (var other in _creatures)
                     if (cell == other.Cell) { occupied = true; break; }

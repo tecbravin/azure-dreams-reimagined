@@ -12,6 +12,7 @@ namespace AzureDreamsReimagined
 
         private Vector3 _hdIdleBaseScale;
         private bool _hdIdleBreathing;
+        private float _hdIdleHeight = 1f;
 
         private void PresentHdIdleBreathing(bool idle, float time)
         {
@@ -20,8 +21,18 @@ namespace AzureDreamsReimagined
             // not a recreation of those missing drawings. Parent actor/collider stays fixed.
             bool needsBreath = idle && AssetMode.IsReimagined &&
                 _hdSpecies is 14 or 18 or 19 or 39 or 40 or 43;
-            if (!needsBreath) { ResetHdIdleBreathing(); return; }
-            PresentHdIdleHeight(1f + 0.014f * (0.5f - 0.5f * Mathf.Cos(time * (Mathf.PI * 2f / 1.6f))));
+            if (!needsBreath)
+            {
+                if (!_hdIdleBreathing) return;
+                _hdIdleHeight = Mathf.MoveTowards(_hdIdleHeight, 1f, Time.deltaTime * 3.5f);
+                if (Mathf.Abs(_hdIdleHeight - 1f) < 0.0005f) { ResetHdIdleBreathing(); return; }
+                PresentHdIdleHeight(_hdIdleHeight);
+                return;
+            }
+            float phase = (GetHashCode() & 255) * 0.02454369f;
+            float target = 1f + 0.015f * (0.5f - 0.5f * Mathf.Cos(time * (Mathf.PI * 2f / 1.6f) + phase));
+            _hdIdleHeight = Mathf.Lerp(_hdIdleHeight, target, 1f - Mathf.Exp(-14f * Time.deltaTime));
+            PresentHdIdleHeight(_hdIdleHeight);
         }
 
         private void PresentHdIdleHeight(float height)
@@ -33,11 +44,13 @@ namespace AzureDreamsReimagined
             }
             Vector3 scale = _hdIdleBaseScale;
             scale.y *= height;
+            scale.x /= Mathf.Sqrt(Mathf.Max(0.5f, height));
             transform.localScale = scale;
         }
 
         private void ResetHdIdleBreathing()
         {
+            _hdIdleHeight = 1f;
             if (!_hdIdleBreathing) return;
             transform.localScale = _hdIdleBaseScale;
             _hdIdleBreathing = false;

@@ -49,7 +49,7 @@ namespace AzureDreamsReimagined
                     case NameTarget.Hero: _prologueName = value; break;
                     case NameTarget.Kewne: _kewneNameDraft = value; break;
                     case NameTarget.Familiar: _familiarNameDraft = value; break;
-                    case NameTarget.Seed: _seedText = value; break;
+                    case NameTarget.Seed: _seedText = value; _seedNotice = null; break;
                 }
             }
         }
@@ -226,7 +226,7 @@ namespace AzureDreamsReimagined
             float panelHeight = padding * 2f + titleHeight + fieldHeight + fieldGap + NameLetterRows * (keyHeight + gap) + actionHeight;
             var panel = new Rect((width - panelWidth) * .5f, (height - panelHeight) * .5f, panelWidth, panelHeight);
             DrawHudFill(new Rect(0f, 0f, width, height), new Color(0f, 0f, 0f, .45f));
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             float x = panel.x + padding, y = panel.y + padding;
             string title = target switch
             {
@@ -261,17 +261,26 @@ namespace AzureDreamsReimagined
                 var key = new Rect(x + i * (actionWidth + gap), y, actionWidth, actionHeight);
                 string button = NameActionButton(actions[i]);
                 bool plain = string.IsNullOrEmpty(button);
-                DrawNameKey(key, plain ? NameActionLabel(actions[i]) : null, _nameRow == NameLetterRows && i == NameActionIndex());
+                Color? accent = actions[i] == NameKey.Done ? new Color(0.45f, 0.88f, 0.56f, 0.85f)
+                    : actions[i] is NameKey.Delete or NameKey.Cancel ? new Color(0.92f, 0.40f, 0.34f, 0.85f) : (Color?)null;
+                DrawNameKey(key, plain ? NameActionLabel(actions[i]) : null, _nameRow == NameLetterRows && i == NameActionIndex(), accent);
                 if (plain) continue;
                 DrawInventoryFittedText(new Rect(key.x + 3f, key.y, key.width - 6f, 29f), NameActionLabel(actions[i]), _nameKeyStyle);
                 DrawInventoryFittedText(new Rect(key.x + 3f, key.y + 24f, key.width - 6f, 29f), button, _nameButtonStyle);
             }
         }
 
-        private void DrawNameKey(Rect rect, string label, bool selected)
+        private void DrawNameKey(Rect rect, string label, bool selected, Color? accent = null)
         {
-            DrawHudFill(rect, selected ? new Color(.24f, .33f, .63f, .95f) : HudFillDark);
-            DrawHudBorder(rect, selected ? HudGoldBright : new Color(.76f, .61f, .32f, .35f), selected ? 2f : 1f);
+            float pulse = selected ? 0.86f + 0.14f * Mathf.Sin(Time.unscaledTime * 5f) : 1f;
+            DrawHudFill(rect, selected ? new Color(.24f, .34f, .65f, .96f) : HudFillDark);
+            if (selected)
+                DrawHudFill(new Rect(rect.x + 2f, rect.y + 2f, rect.width - 4f, 2f), new Color(1f, 0.96f, 0.82f, 0.32f * pulse));
+            var border = selected ? new Color(HudGoldBright.r, HudGoldBright.g, HudGoldBright.b, pulse)
+                : accent ?? new Color(.76f, .61f, .32f, .35f);
+            DrawHudBorder(rect, border, selected ? 2f : 1f);
+            if (accent.HasValue && !selected)
+                DrawHudFill(new Rect(rect.x + 1f, rect.y + 2f, 3f, rect.height - 4f), accent.Value);
             if (label != null) DrawInventoryFittedText(new Rect(rect.x + 3f, rect.y, rect.width - 6f, rect.height), label, _nameKeyStyle);
         }
     }

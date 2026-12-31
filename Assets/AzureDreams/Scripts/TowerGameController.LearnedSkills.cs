@@ -67,6 +67,9 @@ namespace AzureDreamsReimagined
                     if (!QueueSpeciesAbility(actor, view, HeadingStep(CurrentHeading(actor)), CoverMp, (int)RetailSfx.PutDown, true, null))
                         return false;
                     _coveringActors[actor] = CoverTurns + 1; // the turn being resolved also counts down
+                    BenefitFlash(actor);
+                    if (AssetMode.IsReimagined && view)
+                        AddDetail(view.transform.position + Vector3.up * 0.55f, Detail.Buff, new Color(0.42f, 0.95f, 0.65f), 0.72f);
                     AddSpeciesMessage(T($"{TowerCombatName(actor)} covers Koh!", $"{TowerCombatName(actor)} está cobrindo Koh!"));
                     return true;
                 default:
@@ -106,10 +109,13 @@ namespace AzureDreamsReimagined
                         int luck = TargetLuck(foe.Actor);
                         if (luck > 0 && RollSpawnRange(luck) >= LearnedSkillLimit)
                         {
+                            GuardFeedback(foe.Actor, false);
                             AddSpeciesMessage(T($"{name} resisted.", $"{name} resistiu."));
                             continue;
                         }
                         _jinxedActors[foe.Actor] = JinxTurns;
+                        if (AssetMode.IsReimagined && !IsSubmerged(foe.Actor) && TowerViewOf(foe.Actor) is { } foeView && foeView.activeInHierarchy)
+                            AddDetail(foeView.transform.position + Vector3.up * 0.62f, Detail.Debuff, new Color(0.72f, 0.25f, 0.95f), 0.78f);
                         AddSpeciesMessage(T($"{name} was jinxed!", $"{name} ficou azarado!"));
                     }
                 })) return false;

@@ -24,10 +24,16 @@ namespace AzureDreamsReimagined
         /// </summary>
         public static TownRetailScriptFlags CreatePersistent()
         {
-            return new TownRetailScriptFlags(
-                index => unchecked((uint)TownSaveVariables.GetInt("retail_flag_word_" + index)),
-                (index, word) => TownSaveVariables.SetInt("retail_flag_word_" + index, unchecked((int)word)));
+            return s_persistent;
         }
+
+        // Stateless (the words live in the save), and some checks run every frame: one instance, ready-made keys.
+        private static readonly System.Collections.Generic.Dictionary<int, string> s_wordKeys = new();
+        private static string WordKey(int index) =>
+            s_wordKeys.TryGetValue(index, out string key) ? key : s_wordKeys[index] = "retail_flag_word_" + index;
+        private static readonly TownRetailScriptFlags s_persistent = new(
+            index => unchecked((uint)TownSaveVariables.GetInt(WordKey(index))),
+            (index, word) => TownSaveVariables.SetInt(WordKey(index), unchecked((int)word)));
 
         public bool IsFlagSet(int flagId) => GetMask(flagId) != 0;
 

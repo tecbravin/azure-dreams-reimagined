@@ -51,6 +51,7 @@ namespace AzureDreamsReimagined
             get
             {
                 if (_mobileControls || _rebindingRow >= 0) return false;
+                if (_titlePage == TitlePage.StyleChoice) return false; // two settings and a button: a click beside them does nothing
                 bool video = _titlePage == TitlePage.Opening ||
                     _prologue is Prologue.BirthFilm or Prologue.StormFilm or Prologue.TowerFilm or Prologue.TimeSkipFilm ||
                     _homecomingScene == HomecomingScene.Credits || _towerMoviePlaying ||

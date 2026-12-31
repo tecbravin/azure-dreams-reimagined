@@ -11,7 +11,7 @@ namespace AzureDreamsReimagined
         [Serializable] public sealed class Catalog { public Hero[] heroes; public Response[] responses; }
         private static Catalog _catalog;
         public static Catalog Data => _catalog ??= JsonUtility.FromJson<Catalog>(
-            Resources.Load<TextAsset>("Town/Retail/heroine-gifts").text);
+            AssetMode.LoadLocal<TextAsset>("Town/Retail/heroine-gifts").text);
 
         public static Hero Find(string npcId)
         {

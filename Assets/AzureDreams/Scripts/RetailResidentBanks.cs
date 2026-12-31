@@ -239,7 +239,7 @@ namespace AzureDreamsReimagined
             {
                 depth.SoftenFaceShadows = bank is "cheril_bed" or "cheril_window" or "cheril_recovery" or "nerdia" or "pool_obasan";
                 depth.IgnoreCloudShadow = paintedLighting || depth.SoftenFaceShadows ||
-                    bank is "cheril" or "pool_cheril" or "pool_gigi";
+                    bank is "cheril" or "pool_cheril" or "pool_gigi" or "pool_baba";
             }
             if (instance.TryGetComponent<ActorLocomotionView>(out var locomotion))
                 locomotion.UseRetailTownSprite(retail);

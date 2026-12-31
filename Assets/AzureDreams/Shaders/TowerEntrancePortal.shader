@@ -66,8 +66,11 @@ Shader "AzureDreams/TowerEntrancePortal"
             half4 frag(FragmentInput input) : SV_Target
             {
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.vortex) * _Color;
-                half2 delta = input.uv - 0.5h;
-                color.rgb += half3(0.38h, 0.85h, 1.0h) * input.highlight * saturate(1.0h - 5.0h * dot(delta, delta));
+                if (input.highlight > 0.001h)
+                {
+                    half2 delta = input.uv - 0.5h;
+                    color.rgb += half3(0.38h, 0.85h, 1.0h) * input.highlight * saturate(1.0h - 5.0h * dot(delta, delta));
+                }
                 half verticalEdge = min(input.uv.y, 1.0h - input.uv.y);
                 half horizontalEdge = min(input.uv.x, 1.0h - input.uv.x);
                 half verticalFade = smoothstep(0.0h, _VerticalEdgeFade, verticalEdge);

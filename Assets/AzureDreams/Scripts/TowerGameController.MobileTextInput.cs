@@ -17,6 +17,8 @@ namespace AzureDreamsReimagined
         private static bool BrowserTextPrompt => false;
 #endif
 
+        private static readonly GUIContent MobileTextContent = new();
+
         private string NameField(Rect rect, string value, int maxLength, GUIStyle style, string title)
         {
             if (!BrowserTextPrompt && !NameKeyboardOpen)
@@ -26,7 +28,8 @@ namespace AzureDreamsReimagined
             {
                 // A blinking caret marks it as editable.
                 bool caret = Mathf.Repeat(Time.unscaledTime, 1f) < .5f;
-                style.Draw(rect, new GUIContent((value ?? string.Empty) + (caret ? "|" : " ")), false, false, false, false);
+                MobileTextContent.text = (value ?? string.Empty) + (caret ? "|" : " ");
+                style.Draw(rect, MobileTextContent, false, false, false, false);
             }
             if (NameKeyboardOpen) return value; // the gamepad letters edit it (NameKeyboard.cs)
             if (PointerButton(rect, GUIContent.none, GUIStyle.none))

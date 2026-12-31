@@ -71,8 +71,7 @@ namespace AzureDreamsReimagined
             view.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = view.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            ConfigureStaticMeshRenderer(renderer);
         }
 
         private void BuildNaturalTownVegetation(GameObject town)
@@ -156,7 +155,7 @@ namespace AzureDreamsReimagined
             // for each of ~80 plants was most of the outdoor draw calls. Blocks keep off-screen
             // vegetation culled, and world positions (used by the wind and the painted colour) are unchanged.
             const float blockSize = 32f;
-            var blocks = new Dictionary<(int x, int z, Material material), List<CombineInstance>>();
+            var blocks = new Dictionary<(int x, int z, Material material), (List<CombineInstance> parts, ulong key)>();
             var shadows = new List<(Vector3 at, Vector3 extent)>();
             var transientPlantMeshes = new List<Mesh>(plants.Length);
             for (int i = 0; i < plants.Length; i++)
@@ -175,27 +174,35 @@ namespace AzureDreamsReimagined
                     if (mesh.GetIndexCount(sub) == 0) continue; // shrubs have no bark
                     var material = sub == 0 ? bark : plant.kind == 0 ? treeLeaves : plant.kind == 2 ? tiered : leaves;
                     var key = (Mathf.FloorToInt(plant.x / blockSize), Mathf.FloorToInt(plant.z / blockSize), material);
-                    if (!blocks.TryGetValue(key, out var parts)) blocks[key] = parts = new List<CombineInstance>();
-                    parts.Add(new CombineInstance { mesh = mesh, subMeshIndex = sub, transform = place });
+                    if (!blocks.TryGetValue(key, out var block)) block = (new List<CombineInstance>(), MeshKeyStart);
+                    block.parts.Add(new CombineInstance { mesh = mesh, subMeshIndex = sub, transform = place });
+                    // A plant's mesh only depends on its placement.
+                    block.key = MeshKey(MeshKey(MeshKey(MeshKey(MeshKey(MeshKey(block.key, sub), plant.kind), plant.x.GetHashCode()),
+                        plant.z.GetHashCode()), plant.height.GetHashCode()), plant.radius.GetHashCode());
+                    blocks[key] = block;
                 }
             }
             BuildCanopyShadows(root.transform, shadows);
             foreach (var block in blocks)
             {
-                long vertexCount = 0;
-                foreach (var part in block.Value) vertexCount += part.mesh.vertexCount;
-                var combined = new Mesh
+                if (!KeptTownMesh(block.Value.key, out var combined))
                 {
-                    name = $"Town vegetation {block.Key.x},{block.Key.z} - {block.Key.material.name}",
-                    indexFormat = vertexCount > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16
-                };
-                combined.CombineMeshes(block.Value.ToArray(), true, true);
-                combined.UploadMeshData(true); // only drawn: no copy in RAM
-                _constructionGeometry.Add(combined);
+                    long vertexCount = 0;
+                    foreach (var part in block.Value.parts) vertexCount += part.mesh.vertexCount;
+                    combined = new Mesh
+                    {
+                        name = $"Town vegetation {block.Key.x},{block.Key.z} - {block.Key.material.name}",
+                        indexFormat = vertexCount > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16
+                    };
+                    combined.CombineMeshes(block.Value.parts.ToArray(), true, true);
+                    KeepTownMesh(block.Value.key, combined);
+                }
                 var view = new GameObject(combined.name);
                 view.transform.SetParent(root.transform, false);
                 view.AddComponent<MeshFilter>().sharedMesh = combined;
-                view.AddComponent<MeshRenderer>().sharedMaterial = block.Key.material;
+                var renderer = view.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = block.Key.material;
+                ConfigureStaticMeshRenderer(renderer);
             }
             foreach (var piece in transientPlantMeshes)
                 if (piece)

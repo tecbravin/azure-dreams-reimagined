@@ -4,7 +4,7 @@ namespace AzureDreamsReimagined
 {
     /// <summary>
     /// Reimagined: the fade-to-black of area/floor changes becomes a dissolve through a noise pattern
-    /// (Shaders/ScreenDissolve); in the tower its edge glows in the floor's fractal colour. Classic keeps the
+    /// (Shaders/ScreenDissolve); in the tower its edge glows purple. Classic keeps the
     /// flat fade. Not part of the original game.
     /// </summary>
     public sealed partial class TowerGameController

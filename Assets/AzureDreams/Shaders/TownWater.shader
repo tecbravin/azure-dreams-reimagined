@@ -49,9 +49,10 @@ Shader "AzureDreams/TownWater"
                     // Fountain jet: the water leaves the top and falls in a parabola, so the farther it
                     // has dropped the farther out it is (r grows with the square root of the drop).
                     float2 out2 = worldPos.xz - _FountainCenter.xy;
-                    float len = length(out2);
-                    if (len > 0.05)
+                    float len2 = dot(out2, out2);
+                    if (len2 > 0.0025)
                     {
+                        float len = sqrt(len2);
                         float drop = saturate((_FountainCenter.w - worldPos.y) / max(_FountainCenter.w - _FountainCenter.z, 0.01));
                         worldPos.xz += out2 / len * (0.85 * sqrt(drop));
                     }
@@ -67,21 +68,13 @@ Shader "AzureDreams/TownWater"
                 float2 nativeSize = _AuthoredAtlasSize > 0.5 ? _AuthoredAtlasSize.xx : _MainTex_TexelSize.zw;
                 float2 nativeInvSize = 1.0 / nativeSize;
                 float2 texel = input.uv * nativeSize;
-                half4 original = Tap(input.uv);
                 // Only the three authored water tiles may move (128..224, 96..128).
                 if (texel.x < 128 || texel.x >= 224 || texel.y < 96 || texel.y >= 128)
-                    return original;
+                    return Tap(input.uv);
                 float time = _FlowTime < 0 ? _Time.y : _FlowTime;
                 float2 tile = floor(texel / 32.0) * 32.0;
-                // Ripple distortion of the original texture (both styles; AzureWater.hlsl).
-                float2 ripple = AzureWaterRipple(input.world, _Time.y);
-                float2 local = frac((texel - tile - 0.5 + _Flow.xy * time + ripple * 0.8) / 32.0) * 32.0;
-                if (_AuthoredAtlasSize > 0.5 && _Crystal < 0.5)
-                {
-                    tile = float2(160.0, 96.0);
-                    float2 phase = frac((input.world * 16.0 + _Flow.xy * time + ripple * 0.8) / 64.0);
-                    local = (1.0 - abs(phase * 2.0 - 1.0)) * 31.0;
-                }
+                float2 local;
+                float2 ripple = 0;
                 if (_Crystal > 0.9 && _Crystal < 1.5)   // 0.6 = restored pool: fountain-style ripples, no radial flow
                 {
                     // Fountain basin: the water spreads from the centre to the rim, smoothly (radial
@@ -91,8 +84,23 @@ Shader "AzureDreams/TownWater"
                     float around = atan2(fromCentre.y, fromCentre.x) * (4.0 / 6.2831853);
                     local = frac(float2(around, r * 0.55 - time * 0.45)) * 32.0;
                 }
+                else
+                {
+                    // Ripple distortion of the original texture (both styles; AzureWater.hlsl).
+                    ripple = AzureWaterRipple(input.world, _Time.y);
+                    if (_AuthoredAtlasSize > 0.5 && _Crystal < 0.5)
+                    {
+                        tile = float2(160.0, 96.0);
+                        float2 phase = frac((input.world * 16.0 + _Flow.xy * time + ripple * 0.8) / 64.0);
+                        local = (1.0 - abs(phase * 2.0 - 1.0)) * 31.0;
+                    }
+                    else
+                    {
+                        local = frac((texel - tile - 0.5 + _Flow.xy * time + ripple * 0.8) / 32.0) * 32.0;
+                    }
+                }
                 float2 sampleUv = (tile + clamp(local, 0.0, 31.0) + 0.5) * nativeInvSize;
-                half4 color = Tap(sampleUv);
+                half4 color;
                 // HD atlas coordinates are continuous native texels; one bilinear sample gives
                 // smooth motion over the enlarged tile. Preserve the original four-centre filter
                 // for legacy materials, where all authored texels are represented by one texel.
@@ -108,9 +116,10 @@ Shader "AzureDreams/TownWater"
                     half4 d = Tap((baseUv + texel1) * nativeInvSize);
                     color = lerp(lerp(a, b, weight.x), lerp(c, d, weight.x), weight.y);
                 }
+                else color = Tap(sampleUv);
                 color.a *= _Opacity;
                 // Foam (both styles) and refraction (Reimagined) - AzureWater.hlsl.
-                color = AzureWaterStyled(color, input.world, input.position, _Crystal);
+                color = AzureWaterStyled(color, input.world, input.position, _Crystal, ripple);
                 // HD fountain curtain: reveal the carved structure through the falling water.
                 if (_AuthoredAtlasSize > 0.5 && _Crystal > 1.5) color.a *= 0.45;
                 return color;
@@ -164,11 +173,10 @@ Shader "AzureDreams/TownWater"
                 float2 nativeSize = _AuthoredAtlasSize > 0.5 ? _AuthoredAtlasSize.xx : _MainTex_TexelSize.zw;
                 float2 nativeInvSize = 1.0 / nativeSize;
                 float2 texel = input.uv * nativeSize;
-                fixed4 original = tex2D(_MainTex, input.uv);
                 // Page 44 shares an atlas with masonry, plants and ornaments.
                 // Only the three authored water tiles may move (128..224, 96..128).
                 if (texel.x < 128 || texel.x >= 224 || texel.y < 96 || texel.y >= 128)
-                    return original;
+                    return tex2D(_MainTex, input.uv);
                 float time = _FlowTime < 0 ? _Time.y : _FlowTime;
                 float2 tile = floor(texel / 32.0) * 32.0;
                 // Wrap locally instead of clamping: clamping freezes whole strips

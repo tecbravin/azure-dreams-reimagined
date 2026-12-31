@@ -70,7 +70,15 @@ namespace AzureDreamsReimagined
             _townFacing = Vector2.right;
             _kohSprite?.SetFacing(Vector2.right);
             _playerLocomotion?.Present(point - before, progress, false);
-            if (progress >= 1f) ResetHomeSlide();
+            if (progress >= 1f)
+            {
+                if (AssetMode.IsReimagined)
+                {
+                    _kohSprite?.TriggerLandingSquash();
+                    if (ParticlesEnabled) SpawnFx(_fxDust, point - Vector3.up * (TownActorFootOffset - 0.05f), 0.5f);
+                }
+                ResetHomeSlide();
+            }
             return true;
         }
 

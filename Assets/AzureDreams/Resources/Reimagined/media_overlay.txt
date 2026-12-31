@@ -60,7 +60,7 @@ Music/CherrlTheme.ogg
 Music/DanceAtPub.ogg
 Music/EntranceOfComedians.ogg
 Music/ExitComedians.ogg
-Music/FortuneTeller.mp3	*
+Music/FortuneTeller.ogg	*
 Music/FurTheme.ogg
 Music/GhoshTheme.ogg
 Music/HeroFinale.ogg

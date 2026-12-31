@@ -31,11 +31,12 @@ namespace AzureDreamsReimagined.URP
         }
 
         /// <summary>Once per frame: how many steps of supersampling to give up now (0 to 2).</summary>
-        internal static int Update()
+        internal static int Update(bool sceneHidden = false)
         {
             if (_frame == Time.frameCount) return _relief;
             _frame = Time.frameCount;
-            if (Application.isFocused) Sample(Time.unscaledDeltaTime, Application.targetFrameRate);
+            // Nothing of the scene is drawn: these frames say nothing about its cost.
+            if (Application.isFocused && !sceneHidden) Sample(Time.unscaledDeltaTime, Application.targetFrameRate);
             return _relief;
         }
 

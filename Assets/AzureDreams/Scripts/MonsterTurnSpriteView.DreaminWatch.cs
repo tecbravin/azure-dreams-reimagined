@@ -44,7 +44,7 @@ namespace AzureDreamsReimagined
             _watch.localPosition = new Vector3(flip ? -hand.x : hand.x, hand.y, 0f);
             float swing = Mathf.Sin(progress * Mathf.PI * 2f * WatchSwings) * WatchSwingDegrees;
             _watch.localRotation = Quaternion.Euler(0f, 0f, swing);
-            float fade = Mathf.Clamp01(Mathf.Min(progress, 1f - progress) * 8f);   // grows in and out over the first/last 12%
+            float fade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Mathf.Min(progress, 1f - progress) * 8f));   // grows in and out over the first/last 12%
             _watch.localScale = Vector3.one * Mathf.Lerp(0.4f, 1f, fade);
             _watchRenderer.color = new Color(1f, 1f, 1f, fade);
             _watchRenderer.sortingLayerID = _renderer.sortingLayerID;

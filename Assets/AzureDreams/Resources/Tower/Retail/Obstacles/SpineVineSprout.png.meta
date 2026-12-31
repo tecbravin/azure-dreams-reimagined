@@ -22,4 +22,4 @@ TextureImporter:
     buildTarget: DefaultTexturePlatform
     maxTextureSize: 256
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1

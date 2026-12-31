@@ -17,6 +17,7 @@ namespace AzureDreamsReimagined.Rendering
         private static Material _material, _hdrMaterial, _coreMaterial;
         private SpriteRenderer _renderer;
         private Color _color;
+        private Vector3 _screenColor;
         private float _size, _phase, _pulse, _flicker = 1f;
 
         /// <summary>Glows the screen-resolution pass can draw in one frame (array size in RareGlow.shader).</summary>
@@ -78,6 +79,7 @@ namespace AzureDreamsReimagined.Rendering
             halo._renderer.sortingOrder = -2; // behind the item it surrounds (items draw at -1, actors at 0)
             halo._speed = speed;
             halo._color = color;
+            halo._screenColor = new Vector3(Mathf.Pow(color.r, 1.25f), Mathf.Pow(color.g, 1.25f), Mathf.Pow(color.b, 1.25f));
             halo._size = worldSize;
             halo._pulse = pulse;
             halo._phase = (parent.position.x * 1.7f + parent.position.z * 2.3f) % 6.283f;
@@ -91,12 +93,17 @@ namespace AzureDreamsReimagined.Rendering
         /// radius (fraction of the screen height), eye depth; colour = rgb x strength, sparkle. The sprites
         /// of the halos returned here stay hidden while the pass keeps asking for them.
         /// </summary>
-        public static int CollectScreenGlows(Camera camera, Vector4[] shapes, Vector4[] colors)
+        public static int CollectScreenGlows(Camera camera, Vector4[] shapes, Vector4[] colors) =>
+            CollectScreenGlows(camera, shapes, colors, out _);
+
+        public static int CollectScreenGlows(Camera camera, Vector4[] shapes, Vector4[] colors, out Vector4 bounds)
         {
+            bounds = new Vector4(1f, 1f, 0f, 0f);
             if (!camera || camera.orthographic) return 0;
             int count = 0, limit = Mathf.Min(MaxScreenGlows, Mathf.Min(shapes.Length, colors.Length));
             float tangent = Mathf.Tan(camera.fieldOfView * .5f * Mathf.Deg2Rad);
             float time = Time.time;
+            float minX = 1f, minY = 1f, maxX = 0f, maxY = 0f;
             for (int i = ScreenHalos.Count - 1; i >= 0; i--)
             {
                 var halo = ScreenHalos[i];
@@ -110,17 +117,23 @@ namespace AzureDreamsReimagined.Rendering
                 float radius = halo._size * ScreenRadiusScale * (1f + .08f * wave) / (2f * view.z * tangent);
                 float radiusX = radius / Mathf.Max(.01f, camera.aspect);
                 if (view.x < -radiusX || view.x > 1f + radiusX || view.y < -radius || view.y > 1f + radius) continue;
+                if (view.x - radiusX < minX) minX = view.x - radiusX;
+                if (view.y - radius < minY) minY = view.y - radius;
+                if (view.x + radiusX > maxX) maxX = view.x + radiusX;
+                if (view.y + radius > maxY) maxY = view.y + radius;
                 float strength = halo._color.a / .6f * (.88f + .12f * wave) * halo._flicker;
                 float cycle = Mathf.Repeat(time * .45f + halo._phase, 1f);
                 float sparkle = .25f + .5f * Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(cycle - .5f) * 7f);
                 shapes[count] = new Vector4(view.x, view.y, radius, view.z);
                 // A slightly deeper colour than the sprite's: screen blending washes it out a little.
-                colors[count] = new Vector4(Mathf.Pow(halo._color.r, 1.25f) * strength,
-                    Mathf.Pow(halo._color.g, 1.25f) * strength, Mathf.Pow(halo._color.b, 1.25f) * strength, Mathf.Max(sparkle, halo._pickupPulse) * Mathf.Min(1f, halo._flicker));
+                colors[count] = new Vector4(halo._screenColor.x * strength,
+                    halo._screenColor.y * strength, halo._screenColor.z * strength, Mathf.Max(sparkle, halo._pickupPulse) * Mathf.Min(1f, halo._flicker));
                 halo._screenFrame = Time.frameCount;
                 if (halo._core) halo._core._screenFrame = Time.frameCount;
                 count++;
             }
+            if (count > 0)
+                bounds = new Vector4(Mathf.Clamp01(minX), Mathf.Clamp01(minY), Mathf.Clamp01(maxX), Mathf.Clamp01(maxY));
             return count;
         }
 
@@ -157,7 +170,12 @@ namespace AzureDreamsReimagined.Rendering
         private void LateUpdate()
         {
             if (!_renderer) return;
-            if (_screen) _renderer.forceRenderingOff = Time.frameCount - _screenFrame <= 2;
+            if (_screen)
+            {
+                bool hiddenByScreenPass = Time.frameCount - _screenFrame <= 2;
+                _renderer.forceRenderingOff = hiddenByScreenPass;
+                if (hiddenByScreenPass) return;
+            }
             var parentScale = transform.parent ? transform.parent.lossyScale : Vector3.one;
             float wave = 1f + Mathf.Sin(Time.time * _speed + _phase) * _pulse;
             float size = _size * wave;

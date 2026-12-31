@@ -201,11 +201,13 @@ namespace AzureDreamsReimagined
             if (_gold < OctopusDumplingPrice)
             {
                 _octopusDumplingFeedback = T("You don't have enough gold.", "Você não tem ouro suficiente.");
+                PlayTradeSound(false);
                 return;
             }
             if (!_townInventory.HasSpace())
             {
                 _octopusDumplingFeedback = T("Your inventory is full.", "Seu inventário está cheio.");
+                PlayTradeSound(false);
                 return;
             }
 
@@ -218,20 +220,21 @@ namespace AzureDreamsReimagined
             TownEventBus.Publish(TownEventBus.EventId.ShopPurchased, "octopus_dumplings");
         }
 
-        private void DrawOctopusDumplingStall()
+        private void DrawOctopusDumplingStall(float width, float height)
         {
             if (!_octopusDumplingStallOpen) return;
             FlexBegin(T("Shin's Octopus Dumplings", "Bolinhos de polvo do Shin"));
             if (_octopusDumplingConfirm)
             {
                 FlexText(_octopusDumplingFeedback ?? T("Buy Dumplings for 100G?", "Comprar bolinhos por 100G?"));
-                FlexPair(0, WithInteractHint("Confirm", "Confirmar"), FlexBack, null);
-                switch (FlexShow(ShopWindowX, ShopWindowWidth))
+                FlexPair(0, WithInteractHint("Confirm", "Confirmar"), FlexBack, null, selectedIndex: 0);
+                switch (FlexShowCentered(width, height))
                 {
                     case 0: BuyOctopusDumplings(); break;
                     case FlexBack:
                         _octopusDumplingConfirm = false;
                         _octopusDumplingFeedback = null;
+                        PlayRetailSound(RetailSfx.Cancel);
                         break;
                 }
                 return;
@@ -240,9 +243,9 @@ namespace AzureDreamsReimagined
             FlexText(_octopusDumplingFeedback ??
                 T("Delicious Octopus Dumplings. They restore HP and MP in the Tower.",
                     "Deliciosos bolinhos de polvo. Eles recuperam PV e PM na Torre."));
-            FlexButton(0, T("Dumplings   100G", "Bolinhos de polvo   100G"));
+            FlexButton(0, T("Dumplings   100G", "Bolinhos de polvo   100G"), selected: true);
             FlexFooter(false, false);
-            switch (FlexShow(ShopWindowX, ShopWindowWidth))
+            switch (FlexShowCentered(width, height))
             {
                 case 0:
                     _octopusDumplingConfirm = true;

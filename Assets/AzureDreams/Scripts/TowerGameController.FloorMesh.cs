@@ -203,6 +203,8 @@ namespace AzureDreamsReimagined
             if (_rippleMaterial) Destroy(_rippleMaterial);
             ReleaseTownMirror();
             if (_streamedTitleBackground) Destroy(_streamedTitleBackground);
+            ReleaseGreyPortraits();
+            if (_flareAtlas) Destroy(_flareAtlas);
             if (_retailTitleLensMaterial) Destroy(_retailTitleLensMaterial);
             if (_windowSkin) Destroy(_windowSkin);
             if (_dangerHorizontal) Destroy(_dangerHorizontal);
@@ -211,6 +213,7 @@ namespace AzureDreamsReimagined
             ReleaseStreamedPortraits();
             ReleaseStreamedTextures();
             ClearGenerated();
+            ReleaseKeptTownMeshes();
             if (_sacredTileSprite) Destroy(_sacredTileSprite);
             if (_towerTrapSprite) Destroy(_towerTrapSprite);
             foreach (var sprite in _trapSprites.Values) if (sprite) Destroy(sprite);
@@ -222,10 +225,12 @@ namespace AzureDreamsReimagined
             if (_closeBagFrames != null)
                 foreach (var sprite in _closeBagFrames) if (sprite) Destroy(sprite);
             ReleaseElevatorSprites();
-            if (_streamedElevatorSheet) Destroy(_streamedElevatorSheet);
             if (_elementalWallMaterial) Destroy(_elementalWallMaterial);
             if (_wallMesh) Destroy(_wallMesh);
             if (_spellShapeMaterial) Destroy(_spellShapeMaterial);
+            if (_spellFireMaterial) Destroy(_spellFireMaterial);
+            if (_spellFieldMaterial) Destroy(_spellFieldMaterial);
+            if (_enchantmentMaterial) Destroy(_enchantmentMaterial);
             foreach (var shape in _spellShapes) if (shape.Geometry) Destroy(shape.Geometry);
             _spellShapes.Clear();
             if (_impactBatch?.Geometry) Destroy(_impactBatch.Geometry);
@@ -329,7 +334,7 @@ namespace AzureDreamsReimagined
             _towerWallVertices = wallVertices;
             _towerCutawayMesh = _managedWallMesh.GetComponent<MeshFilter>().sharedMesh;
             _towerCutawayMesh.MarkDynamic();
-            // Always: the retail backdrop (and the Reimagined fractal) does not need this floor's tile
+            // Always: the retail backdrop does not need this floor's tile
             // material. Floors without one (a random floor whose retail stairs could not be placed,
             // second-tower floors past the tile table) used to get no background at all.
             if (includeBackdrop) BuildTowerBackdrop(retailTiles);
@@ -483,6 +488,16 @@ namespace AzureDreamsReimagined
             uvs.Add(Vector2.zero); uvs.Add(Vector2.up); uvs.Add(Vector2.one); uvs.Add(Vector2.right);
         }
 
+        internal static void ConfigureStaticMeshRenderer(MeshRenderer renderer)
+        {
+            if (!renderer) return;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+        }
+
         private GameObject CreateManagedMesh(string objectName, List<Vector3> vertices, List<int> indices,
             List<Vector2> uvs, Material material, bool floorCollider)
         {
@@ -497,7 +512,9 @@ namespace AzureDreamsReimagined
             var instance = new GameObject(objectName);
             instance.transform.SetParent(transform, true);
             instance.AddComponent<MeshFilter>().sharedMesh = mesh;
-            instance.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var renderer = instance.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            ConfigureStaticMeshRenderer(renderer);
             if (floorCollider) instance.AddComponent<MeshCollider>().sharedMesh = mesh;
             _generated.Add(instance);
             return instance;

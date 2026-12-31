@@ -23,11 +23,19 @@ def every(first, step, ids): return [first + step * v + i for v in range(VIEWS) 
 # ref: reference cel of each view. head: rows of its silhouette searched. sized: cels whose measured size is trusted (minimum match).
 # line: cels kept on the head line. cap: pixels a step may lower or raise the head. waist: rows that take up the difference.
 # fixed: size by hand (divided by it). hops: head height over the reference. bob: standing cels made from the reference.
+def dragon_cast(v):
+    # Fold the neck, exhale with the extended jaw, close before returning to idle.
+    # 57 and 71 face straight back, so keep the diagonal silhouette on 69.
+    closed = (62, 65, 68, 56, 74)[v]
+    breath = (51, 53, 55, 69, 59)[v]
+    return [closed, breath, closed], [8, 21, 7]
+
+
 PLAN = {
     'Dragon': dict(ref=[29, 34, 39, 44, 49], head=(0, .3), overall=.97, sized=(every(25, 5, range(5)), .85), line=every(25, 5, range(5)), cap=4, waist=(.35, .7), shift=[0, 16, 5, 18, 2],
                    bob=([0, 1, 2], [0, -2, -4], 5), sheets=[range(25, 50), range(50, 75), range(75, 100)],
                    # The second sheet has a whole walk; the first one, a different body, had supplied half of the steps.
-                   cycles=dict(idle=lambda v: ([5 * v, 5 * v + 1, 5 * v + 2, 5 * v + 1], None), walk=lambda v: ([26 + 5 * v, 27 + 5 * v, 28 + 5 * v, 25 + 5 * v], [18, 14, 18, 14])),
+                   cycles=dict(magic=dragon_cast, idle=lambda v: ([5 * v, 5 * v + 1, 5 * v + 2, 5 * v + 1], None), walk=lambda v: ([26 + 5 * v, 27 + 5 * v, 28 + 5 * v, 25 + 5 * v], [18, 14, 18, 14])),
                    swap={'attack': {57: 69}, 'magic': {71: 70}}),  # drawn from straight behind
     # Three sheets with three head sizes; the scythe hand and the legs keep their drawing.
     'Death': dict(ref=[0, 3, 6, 9, 12], head=(0, .27), sized=([], 1), line=range(25), cap=5, waist=(.45, .8), sheets=[],

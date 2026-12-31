@@ -157,6 +157,12 @@ namespace AzureDreamsReimagined
             foreach (var pair in _rainMarks)
             {
                 var cell = pair.Key;
+                // Keep the strike damage, but never cover a lift with persistent lava.
+                if (IsProtectedLiftCell(cell))
+                {
+                    RemoveGenerated(pair.Value.gameObject);
+                    continue;
+                }
                 if (_rainLava.ContainsKey(cell)) { RemoveGenerated(pair.Value.gameObject); continue; }
                 var tile = pair.Value;
                 tile.transform.localScale = Vector3.one;

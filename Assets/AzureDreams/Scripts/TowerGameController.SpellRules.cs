@@ -70,6 +70,14 @@ namespace AzureDreamsReimagined
             if (target == _playerActor) (_reflectionTurns, _reflectionElements) = (turns, elements);
             else _monsterMirrors[target] = (turns, elements);
             BenefitFlash(target);
+            if (AssetMode.IsReimagined && _area == Area.Tower && target != null && !IsSubmerged(target) &&
+                TowerViewOf(target) is { } view && view.activeInHierarchy)
+            {
+                var mirrorColor = elements == Element.Wind ? new Color(0.45f, 1f, 0.68f)
+                    : elements == Element.Water ? new Color(0.45f, 0.88f, 1f)
+                    : new Color(0.86f, 0.94f, 1f);
+                AddDetail(view.transform.position + Vector3.up * 0.5f, Detail.Mirror, mirrorColor, 0.65f);
+            }
         }
 
         private int SpellMirrorTurns(ActorRecord actor) => actor == null ? 0 : actor == _playerActor ? _reflectionTurns :
@@ -95,9 +103,35 @@ namespace AzureDreamsReimagined
             int index = IceBlockIndexAt(cell);
             if (index < 0) return;
             var block = _iceBlocks[index];
-            if (block.turns > damage) _iceBlocks[index] = (block.cell, block.view, block.turns - damage);
+            if (block.turns > damage)
+            {
+                _iceBlocks[index] = (block.cell, block.view, block.turns - damage);
+                if (AssetMode.IsReimagined && block.view)
+                {
+                    var pos = block.view.transform.position + Vector3.up * 0.45f;
+                    AddDetail(pos, Detail.Stone, new Color(0.72f, 0.86f, 0.96f), 0.36f);
+                    if (ParticlesEnabled) SpawnFx(_fxDust, CellPosition(cell) + Vector3.up * 0.25f);
+                    AzureDreamsReimagined.Rendering.ActorSpriteDepth.Flash(block.view);
+                    if (isActiveAndEnabled) StartCoroutine(ShakeSpellRock(block.view));
+                }
+            }
             else RemoveIceBlock(cell);
             PlayRetailSound(RetailSfx.Hit);
+        }
+
+        private static System.Collections.IEnumerator ShakeSpellRock(GameObject view)
+        {
+            if (!view) yield break;
+            var origin = view.transform.position;
+            const float duration = 0.14f;
+            for (float t = 0f; t < duration && view; t += Time.deltaTime)
+            {
+                float decay = 1f - t / duration;
+                float offset = Mathf.Sin(t * 70f) * 0.06f * decay;
+                view.transform.position = origin + new Vector3(offset, 0f, -offset * 0.5f);
+                yield return null;
+            }
+            if (view) view.transform.position = origin;
         }
 
         // ----- DeHeal / DeForth --------------------------------------------------------------
@@ -148,14 +182,31 @@ namespace AzureDreamsReimagined
                 int before = target.Level;
                 ChangeActorLevel(target, -1);
                 if (seen && target.Level < before)
+                {
+                    PresentDownEffect(target, T("LV ↓", "NV ↓"));
                     AddSpeciesMessage(T($"{name} drops to level {target.Level}.", $"{name} caiu para o nível {target.Level}."));
+                }
                 return;
             }
             if (variant == 0) target.CurrentAttack = (byte)Mathf.Max(1, target.CurrentAttack / 2);
             else target.CurrentDefense = (byte)Mathf.Max(1, target.CurrentDefense / 2);
-            if (seen) AddSpeciesMessage(variant == 0
-                ? T($"{name}'s attack was cut in half.", $"O ataque de {name} caiu pela metade.")
-                : T($"{name}'s defense was cut in half.", $"A defesa de {name} caiu pela metade."));
+            if (seen)
+            {
+                PresentDownEffect(target, variant == 0 ? T("ATK ↓", "ATQ ↓") : "DEF ↓");
+                AddSpeciesMessage(variant == 0
+                    ? T($"{name}'s attack was cut in half.", $"O ataque de {name} caiu pela metade.")
+                    : T($"{name}'s defense was cut in half.", $"A defesa de {name} caiu pela metade."));
+            }
+        }
+
+        private void PresentDownEffect(ActorRecord target, string label)
+        {
+            if (!AssetMode.IsReimagined || _area != Area.Tower || target == null || IsSubmerged(target)) return;
+            var view = TowerViewOf(target);
+            if (!view || !view.activeInHierarchy) return;
+            var debuffColor = new Color(1f, 0.42f, 0.24f);
+            AddDetail(view.transform.position + Vector3.up * 0.62f, Detail.Debuff, debuffColor, 0.72f);
+            ShowCombatPopup(view, label, debuffColor, 0.9f);
         }
 
         private string SpellResisted(string name) => T($"The spell had no effect on {name}.", $"A magia não teve efeito em {name}.");

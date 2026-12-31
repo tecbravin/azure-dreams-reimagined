@@ -37,7 +37,9 @@ namespace AzureDreamsReimagined
         public const string AliasHeader = "# HdArt aliases v1";
         private const string Extension = ".dxt5z";
         private const string ManifestResource = "Reimagined/hd_streamed";
-        private const int MaxDownloads = 2;
+        // On Unity Play every file, however small, waits ~0.5 s for a redirect: two at a time made a room take many seconds.
+        private const int MaxDownloads = 6, MaxPhoneDownloads = 3;
+        private static int Downloads => MobileProfile.Active ? MaxPhoneDownloads : MaxDownloads;
         // Compressed player resources: decoded on demand with the same leases and budgets.
         private static readonly HashSet<string> BaseGameBlobKeys = new(StringComparer.Ordinal)
         {
@@ -456,6 +458,20 @@ namespace AzureDreamsReimagined
         }
 
         /// <summary>True while anything is queued, downloading or waiting to be decoded.</summary>
+        /// <summary>Something asked for now is still on its way (IsBusy also counts what is only being fetched ahead).</summary>
+        internal static bool ForegroundBusy
+        {
+            get
+            {
+                if (Pending.Count > 0 || Decoding.Count > 0 || _localPath != null) return true;
+                foreach (string key in Inflight.Keys) if (Wanted.ContainsKey(key)) return true;
+                return false;
+            }
+        }
+
+        // Fetching ahead leaves two places free for what the player is about to need.
+        private static bool SpeculationHasRoom => !ForegroundBusy && Inflight.Count < Mathf.Max(1, Downloads - 2);
+
         public static bool IsBusy => Pending.Count > 0 || Inflight.Count > 0 || Decoding.Count > 0 || _localPath != null;
 
         /// <summary>True when a wanted texture failed and can be retried by the player.</summary>
@@ -491,8 +507,13 @@ namespace AzureDreamsReimagined
             Scratch.Clear();
         }
 
-        public static bool Async => MobileProfile.Active || Application.platform == RuntimePlatform.WebGLPlayer ||
-                                     PlayerPrefs.GetInt("ad_stream_async", 0) == 1;
+        public static bool Async => MobileProfile.Active || Application.platform == RuntimePlatform.WebGLPlayer || AsyncTest;
+
+        // Read once per run: asking PlayerPrefs is a registry call on Windows, and every streamed surface asks.
+        private static bool? s_asyncTest;
+        private static bool AsyncTest => Application.isPlaying
+            ? s_asyncTest ??= PlayerPrefs.GetInt("ad_stream_async", 0) == 1
+            : PlayerPrefs.GetInt("ad_stream_async", 0) == 1;
 
         // In the tower the browser keeps less of the town's art: it stayed in memory for the whole climb. Whatever is on
         // screen is owned and never evicted. Computers with the installed game keep everything (no reload on return).
@@ -503,6 +524,7 @@ namespace AzureDreamsReimagined
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetState()
         {
+            s_asyncTest = null;
             RetireLocalRequest();
             _releaseTrimPending = false; _lastOwnerPruneFrame = _lastReleaseTrimFrame = -1;
             OwnerPrunePasses = ReleaseTrimPasses = 0;
@@ -654,6 +676,11 @@ namespace AzureDreamsReimagined
         private static Texture2D GetInternal(string path, Object owner, bool legacy)
         {
             if (!Handles(path)) return null;
+#if UNITY_EDITOR
+            // The build opens every scene, and the room previews (ExecuteAlways) would ask for art whose embedded
+            // copies are staged away at that moment. Previews are never saved, so the captured art is enough.
+            if (UnityEditor.BuildPipeline.isBuildingPlayer) return null;
+#endif
             string key = CacheKey(path);
             if (Failed.Contains(key) && !Retrying.Contains(key))
             {
@@ -750,7 +777,7 @@ namespace AzureDreamsReimagined
             string key = CacheKey(path);
             if (HasRequestOrBlob(key)) return true;
             if (MobileProfile.Active && _prefetchedBytes >= (8L << 20)) return true;
-            if (IsBusy || _backgroundPending != null || ShouldDeferSpeculation) return false;
+            if (!SpeculationHasRoom || _backgroundPending != null || ShouldDeferSpeculation) return false;
             _backgroundPending = path;
             EnsureRunner();
             return true;
@@ -856,12 +883,14 @@ namespace AzureDreamsReimagined
         }
 
         // These keys are owned by a cutscene. A shared decoded texture is retained for its other callers.
-        internal static void ReleaseExclusive(string path)
+        // pinnedToo: also when it was asked for without an owner (preloads); the caller knows nobody draws it any more.
+        internal static void ReleaseExclusive(string path, bool pinnedToo = false)
         {
             if (!Handles(path)) return;
             string key = CacheKey(path);
             if (key != path || (_sharedKeys != null && _sharedKeys.ContainsValue(key))) return;
-            if (Loaded.TryGetValue(key, out var entry) && !IsProtected(entry) && Loaded.Remove(key))
+            if (Loaded.TryGetValue(key, out var entry) &&
+                (!IsProtected(entry) || pinnedToo && entry.owners.Count == 0) && Loaded.Remove(key))
             {
                 _loadedBytes -= entry.bytes;
                 if (entry.texture) Object.Destroy(entry.texture);
@@ -1285,7 +1314,7 @@ namespace AzureDreamsReimagined
                 PumpDecode();
                 return;
             }
-            while (Inflight.Count < MaxDownloads && Pending.Count > 0 && Decoding.Count < 2)
+            while (Inflight.Count < Downloads && Pending.Count > 0 && Decoding.Count < Downloads)
             {
                 int selected = NextPendingIndex(remoteOnly: true);
                 if (selected < 0) break;
@@ -1293,7 +1322,7 @@ namespace AzureDreamsReimagined
                 Pending.RemoveAt(selected);
                 StartDownload(path);
             }
-            if (_backgroundPending != null && !IsBusy && !ShouldDeferSpeculation)
+            if (_backgroundPending != null && SpeculationHasRoom && !ShouldDeferSpeculation)
             {
                 string key = CacheKey(_backgroundPending);
                 if (!HasRequestOrBlob(key) && CanReserveWork(key))

@@ -112,8 +112,7 @@ namespace AzureDreamsReimagined
                 ItemKind.Herb => true,
                 ItemKind.Seed => true,
                 ItemKind.Fruit => true,
-                // The Acid Rain ball can never be handed to a familiar.
-                ItemKind.Ball => !IsAcidRainBall(item),
+                ItemKind.Ball => CanGiveBallToFamiliar(item),
                 _ => !IsKeptFromFamiliar(item)
             };
 
@@ -599,7 +598,7 @@ namespace AzureDreamsReimagined
                         }
                         if (CreatureAt(next) >= 0 || (_familiar && next == _familiarCell) ||
                             (_blueCollarAlly?.View && next == _blueCollarAlly.Cell) ||
-                            _thrownEggs.Exists(ally => ally.View && ally.Turns > 0 && ally.Cell == next)) continue;
+                            ThrownEggBlocking(next) != null) continue;
                         pending.Enqueue(next);
                     }
                 }
@@ -740,7 +739,8 @@ namespace AzureDreamsReimagined
                 if (!view) yield break;
                 elapsed += Time.deltaTime;
                 float progress = Mathf.Clamp01(elapsed / duration);
-                view.transform.position = Vector3.Lerp(from, destination, progress)
+                float horiz = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, progress) : progress;
+                view.transform.position = Vector3.Lerp(from, destination, horiz)
                     + Vector3.up * (Mathf.Sin(progress * Mathf.PI) * 0.9f);
             }
             if (view) view.transform.position = destination;

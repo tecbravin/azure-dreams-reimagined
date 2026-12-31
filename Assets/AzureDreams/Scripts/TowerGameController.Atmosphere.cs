@@ -28,7 +28,7 @@ namespace AzureDreamsReimagined
 
         private static FogSettings ReimaginedFog(AtmosphereZone zone) => zone switch
         {
-            // Dark red-black depth haze; also veils the fractal backdrop a little.
+            // Dark red-black depth haze; also veils the backdrop a little.
             AtmosphereZone.Tower => new FogSettings
                 { enabled = true, color = new Color(0.07f, 0.025f, 0.03f), start = 11f, end = 30f, density = 0.35f, background = 0.1f },
             // Warm volcanic magma haze.

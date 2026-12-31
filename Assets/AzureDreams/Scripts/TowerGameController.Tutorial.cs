@@ -69,7 +69,8 @@ namespace AzureDreamsReimagined
                 elapsed += Time.unscaledDeltaTime)
             {
                 float progress = elapsed / 0.6f;
-                var position = Vector3.Lerp(start, end, progress) + Vector3.up * (Mathf.Sin(progress * Mathf.PI) * 0.3f);
+                float eased = Mathf.SmoothStep(0f, 1f, progress);
+                var position = Vector3.Lerp(start, end, eased) + Vector3.up * (Mathf.Sin(progress * Mathf.PI) * 0.3f);
                 PresentGateKewne(view, position, direction, elapsed, true);
                 yield return null;
             }
@@ -119,8 +120,10 @@ namespace AzureDreamsReimagined
             _kewneSkipHeld = 0f;
             if (_kewneMeeting == KewneMeeting.Question && InputAvailable)
             {
+                int previous = _kewneMeetingSelection;
                 if (MenuDirectionPressed(3) || MenuDirectionPressed(1)) _kewneMeetingSelection = 0;
                 if (MenuDirectionPressed(4) || MenuDirectionPressed(2)) _kewneMeetingSelection = 1;
+                if (_kewneMeetingSelection != previous) PlayRetailSound(RetailSfx.Cursor);
             }
             if (KewneMeetingSpeaking && _interact?.WasPressedThisFrame() == true) AdvanceKewneMeeting(_kewneMeetingSelection);
             return true;
@@ -174,16 +177,22 @@ namespace AzureDreamsReimagined
             if (!_kewneSkipIcon) _kewneSkipIcon = StreamMediaTexture(EntranceResources + "KewneDialogueSkip", FilterMode.Bilinear, TextureWrapMode.Clamp);
 
             string binding = BindingLabel(_cancel) ?? "Q";
-            string label = T($"Skip [{binding}]", $"Pular [{binding}]");
+            string label = _mobileControls && !_usingGamepad ? T("Skip", "Pular") : T($"Skip [{binding}]", $"Pular [{binding}]");
             _dialogueSkipStyle ??= new GUIStyle(_messageStyle) { fontSize = MinTextSize, wordWrap = false };
             float labelWidth = CachedTextSize(_dialogueSkipStyle, label).x;
             float rightEdge = width - 50f * (width / Screen.width);
             var labelRect = new Rect(rightEdge - labelWidth - 1f, 31f, labelWidth, 24f);
 
-            float opacity = Mathf.Lerp(0.75f, 1f, progress);
+            float opacity = Mathf.Lerp(0.80f, 1f, progress);
             const float iconSize = 48f;
             var center = new Vector2(labelRect.x - 34f, 43f);
             var iconRect = new Rect(center.x - iconSize * 0.5f, center.y - iconSize * 0.5f, iconSize, iconSize);
+            if (Event.current.type == EventType.Repaint)
+            {
+                var pill = new Rect(iconRect.x - 8f, iconRect.y - 4f, labelRect.xMax - iconRect.x + 18f, iconSize + 8f);
+                DrawHudFill(pill, new Color(0.04f, 0.06f, 0.14f, 0.72f * opacity));
+                DrawHudBorder(pill, new Color(HudGold.r, HudGold.g, HudGold.b, 0.65f * opacity), 1f);
+            }
             var previousColor = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, previousColor.a * opacity);
             if (_kewneSkipIcon)
@@ -194,15 +203,17 @@ namespace AzureDreamsReimagined
             const int segments = 64;
             const float thickness = 2.8f;
             float radius = iconSize * 0.5f + 2f;
+            int filled = Mathf.FloorToInt(progress * segments);
+            var trackGold = new Color(1f, 0.76f, 0.26f, 0.22f * opacity);
             var gold = new Color(1f, 0.76f, 0.26f, opacity);
-            for (int i = 0; i < Mathf.FloorToInt(progress * segments); i++)
+            for (int i = 0; i < segments; i++)
             {
                 // Place the arc directly in the icon's UI coordinates so HUD
                 // scaling cannot move its rotation pivot toward the label.
                 float angle = i * (Mathf.PI * 2f / segments) - Mathf.PI * 0.5f;
                 Vector2 point = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
                 DrawHudFill(new Rect(point.x - thickness * 0.5f, point.y - thickness * 0.5f,
-                    thickness, thickness), gold);
+                    thickness, thickness), i < filled ? gold : trackGold);
             }
         }
 
@@ -247,7 +258,7 @@ namespace AzureDreamsReimagined
                     fixedHeight = 0f
                 };
                 _kewneNameDraft=NameField(input,_kewneNameDraft,24,_kewneNameInputStyle,StarterIsKewne ? T("Kewne's name","Nome do Kewne") : StarterName);
-                if (DrawInventoryButton(confirm, T("Confirm", "Confirmar"))) ConfirmKewneName();
+                if (DrawInventoryButton(confirm, T("Confirm", "Confirmar"), selected: true)) ConfirmKewneName();
                 return;
             }
             if (_kewneMeeting != KewneMeeting.Question) return;

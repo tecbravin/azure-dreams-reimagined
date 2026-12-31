@@ -39,15 +39,113 @@ namespace AzureDreamsReimagined
             };
         }
 
+        // Stench uses Pause culling, so off-screen systems need an explicit expiry clock.
+        private static readonly List<(ParticleSystem System, float Until)> StenchPool = new(4);
+        private static bool _stenchClearPending;
+        private static float _nextStenchExpiry;
+        internal static void TickStench(bool enabled, float now)
+        {
+            if (!_stenchClearPending) return;
+            if (!enabled) { ClearActive(); return; }
+            if (now < _nextStenchExpiry) return;
+            _nextStenchExpiry = float.PositiveInfinity;
+            foreach (var entry in StenchPool)
+            {
+                var s = entry.System;
+                if (!s || !s.gameObject.activeSelf) continue;
+                if (now < entry.Until)
+                {
+                    _nextStenchExpiry = Mathf.Min(_nextStenchExpiry, entry.Until);
+                    continue;
+                }
+                s.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                s.gameObject.SetActive(false);
+            }
+            _stenchClearPending = !float.IsPositiveInfinity(_nextStenchExpiry);
+        }
+
+        internal static void ClearActive()
+        {
+            if (!_stenchClearPending) return;
+            for (int i = StenchPool.Count - 1; i >= 0; i--)
+            {
+                var s = StenchPool[i].System;
+                if (!s) { StenchPool.RemoveAt(i); continue; }
+                if (s.IsAlive(true)) s.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                if (s.gameObject.activeSelf) s.gameObject.SetActive(false);
+            }
+            _stenchClearPending = false;
+        }
+
+        internal static void Release()
+        {
+            for (int i = StenchPool.Count - 1; i >= 0; i--)
+            {
+                var s = StenchPool[i].System;
+                if (!s) continue;
+                s.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                Object.Destroy(s.gameObject);
+            }
+            StenchPool.Clear();
+            _stenchClearPending = false;
+            ReleaseMaterial(ref _puff);
+            ReleaseMaterial(ref _flame);
+            ReleaseMaterial(ref _dot);
+            ReleaseMaterial(ref _glow);
+            ReleaseMaterial(ref _spark);
+            ReleaseMaterial(ref _ring);
+        }
+
+        private static void ReleaseMaterial(ref Material m)
+        {
+            if (!m) return;
+            Object.Destroy(m);
+            m = null;
+        }
+
         internal static void Stench(Vector3 center)
         {
-            if (!EnsureMaterials()) return;
-            var smoke = Layer(null, "Stench", _puff, 5, new Vector2(.46f, .78f), new Vector2(.08f, .32f),
-                new Vector2(.32f, .63f), Rgba(.35f, .85f, .08f, .9f), Rgba(.7f, 1f, .2f, .75f), (0f, 9), (.09f, 5))
-                .Sphere(.18f, 0f).Rise(1.55f, 0f).Spin(.7f).Size(Growing()).Alpha(SoftAlpha());
+            if (!TowerGameController.ParticlesEnabled || !EnsureMaterials()) return;
+            int poolLimit = MobileProfile.Active ? 2 : 4;
+            float now = Time.time;
+            ParticleSystem smoke = null;
+            for (int i = StenchPool.Count - 1; i >= 0; i--)
+            {
+                var entry = StenchPool[i];
+                var candidate = entry.System;
+                if (!candidate) { StenchPool.RemoveAt(i); continue; }
+                if (!candidate.gameObject.activeSelf || now >= entry.Until)
+                {
+                    if (candidate.gameObject.activeSelf)
+                    {
+                        candidate.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                        candidate.gameObject.SetActive(false);
+                    }
+                    smoke = candidate;
+                    break;
+                }
+            }
+            if (!smoke)
+            {
+                if (StenchPool.Count >= poolLimit) return;
+                smoke = Layer(null, "Stench", _puff, 5, new Vector2(.46f, .78f), new Vector2(.08f, .32f),
+                    new Vector2(.32f, .63f), Rgba(.35f, .85f, .08f, .9f), Rgba(.7f, 1f, .2f, .75f), (0f, 9), (.09f, 5))
+                    .Sphere(.18f, 0f).Rise(1.55f, 0f).Spin(.7f).Size(Growing()).Alpha(SoftAlpha());
+                StenchPool.Add((smoke, 0f));
+            }
             smoke.transform.position = center + Vector3.up * Floor;
-            smoke.Play();
-            UnityEngine.Object.Destroy(smoke.gameObject, 1f);
+            if (!smoke.gameObject.activeSelf) smoke.gameObject.SetActive(true);
+            smoke.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            smoke.Play(true);
+            float until = now + .09f + .78f + .15f;
+            _nextStenchExpiry = _stenchClearPending ? Mathf.Min(_nextStenchExpiry, until) : until;
+            for (int i = StenchPool.Count - 1; i >= 0; i--)
+            {
+                if (StenchPool[i].System != smoke) continue;
+                StenchPool[i] = (smoke, until);
+                break;
+            }
+            _stenchClearPending = true;
         }
 
         private static GameObject Smoke()
@@ -68,7 +166,7 @@ namespace AzureDreamsReimagined
                 .Disc(.12f, -.42f).Gravity(-.03f).Damp(.13f).Spin(1f).Size(Growing()).Alpha(SoftAlpha());
             Layer(root.transform, "Grit", _dot, 6, new Vector2(.28f, .5f), new Vector2(1.1f, 2.2f),
                     new Vector2(.045f, .085f), Rgba(.55f, .44f, .30f, 1f), Rgba(.78f, .67f, .48f, 1f), (0f, 9))
-                .Dome(.12f, -.45f).Gravity(.7f);
+                .Dome(.12f, -.45f).Gravity(.7f).Size(Shrinking());
             return root.gameObject;
         }
 
@@ -87,7 +185,7 @@ namespace AzureDreamsReimagined
                 .Tint((0f, Rgb(1f, .92f, .72f)), (.35f, Rgb(.72f, .40f, 1f)), (1f, Rgb(.28f, .78f, 1f)));
             Layer(root.transform, "Motes", _glow, 8, new Vector2(.6f, 1.2f), new Vector2(.2f, .8f),
                     new Vector2(.05f, .11f), Rgba(.62f, .38f, 1f, 1f), Rgba(.32f, .82f, 1f, 1f), (0f, 22))
-                .Sphere(.35f, 0f).Gravity(-.08f).Damp(.08f);
+                .Sphere(.35f, 0f).Gravity(-.08f).Damp(.08f).Jitter(.22f);
             return root.gameObject;
         }
 
@@ -185,12 +283,14 @@ namespace AzureDreamsReimagined
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             var list = new ParticleSystem.Burst[bursts.Length];
+            float burstScale = MobileProfile.Active ? 0.6f : 1f;
             int total = 0;
             float last = 0f;
             for (int i = 0; i < bursts.Length; i++)
             {
-                list[i] = new ParticleSystem.Burst(bursts[i].Time, (short)bursts[i].Count);
-                total += bursts[i].Count;
+                int count = bursts[i].Count <= 1 ? bursts[i].Count : Mathf.Max(1, Mathf.RoundToInt(bursts[i].Count * burstScale));
+                list[i] = new ParticleSystem.Burst(bursts[i].Time, (short)count);
+                total += count;
                 last = Mathf.Max(last, bursts[i].Time);
             }
 
@@ -198,6 +298,7 @@ namespace AzureDreamsReimagined
             main.duration = last + .1f;
             main.loop = false;
             main.playOnAwake = false;
+            main.cullingMode = ParticleSystemCullingMode.Pause;
             main.maxParticles = total;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             main.startLifetime = new ParticleSystem.MinMaxCurve(lifetime.x, lifetime.y);
@@ -292,6 +393,7 @@ namespace AzureDreamsReimagined
         {
             var noise = system.noise;
             noise.enabled = true;
+            noise.quality = ParticleSystemNoiseQuality.Low;
             noise.strength = strength;
             noise.frequency = 1.5f;
             return system;
@@ -337,35 +439,58 @@ namespace AzureDreamsReimagined
         {
             var module = system.colorOverLifetime;
             module.enabled = true;
+            if (ReferenceEquals(alpha, FadingAlphaKeys)) { module.color = FadingWhiteGradient; return system; }
+            if (ReferenceEquals(alpha, SoftAlphaKeys)) { module.color = SoftWhiteGradient; return system; }
             var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, alpha);
+            gradient.SetKeys(WhiteColorKeys, alpha);
             module.color = gradient;
             return system;
         }
 
-        private static GradientAlphaKey[] FadingAlpha() => new[]
+        private static readonly GradientColorKey[] WhiteColorKeys =
+            { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) };
+
+        private static readonly GradientAlphaKey[] FadingAlphaKeys =
             { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(.75f, .55f), new GradientAlphaKey(0f, 1f) };
 
-        private static GradientAlphaKey[] SoftAlpha() => new[]
+        private static readonly GradientAlphaKey[] SoftAlphaKeys =
         {
             new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, .08f), new GradientAlphaKey(.8f, .5f),
             new GradientAlphaKey(0f, 1f)
         };
 
-        private static AnimationCurve Growing() => new(new Keyframe(0f, .4f, 0f, 2.2f),
+        private static readonly Gradient FadingWhiteGradient = MakeWhiteGradient(FadingAlphaKeys);
+        private static readonly Gradient SoftWhiteGradient = MakeWhiteGradient(SoftAlphaKeys);
+
+        private static Gradient MakeWhiteGradient(GradientAlphaKey[] alpha)
+        {
+            var g = new Gradient();
+            g.SetKeys(WhiteColorKeys, alpha);
+            return g;
+        }
+
+        private static readonly AnimationCurve GrowingCurve = new(new Keyframe(0f, .4f, 0f, 2.2f),
             new Keyframe(.35f, .9f, .8f, .8f), new Keyframe(1f, 1.25f, .2f, 0f));
 
-        private static AnimationCurve Shrinking() => new(new Keyframe(0f, .7f, 0f, 2f),
+        private static readonly AnimationCurve ShrinkingCurve = new(new Keyframe(0f, .7f, 0f, 2f),
             new Keyframe(.25f, 1f, 0f, 0f), new Keyframe(1f, .15f, -1.2f, 0f));
 
-        private static AnimationCurve Popping() => new(new Keyframe(0f, .3f, 0f, 5f),
+        private static readonly AnimationCurve PoppingCurve = new(new Keyframe(0f, .3f, 0f, 5f),
             new Keyframe(.3f, 1f, .5f, .5f), new Keyframe(1f, 1.15f, 0f, 0f));
 
-        private static AnimationCurve Spreading() => new(new Keyframe(0f, .15f, 0f, 3f),
+        private static readonly AnimationCurve SpreadingCurve = new(new Keyframe(0f, .15f, 0f, 3f),
             new Keyframe(.45f, .78f, .8f, .8f), new Keyframe(1f, 1f, .1f, 0f));
 
-        private static AnimationCurve Twinkling() => new(new Keyframe(0f, 0f), new Keyframe(.15f, 1f),
+        private static readonly AnimationCurve TwinklingCurve = new(new Keyframe(0f, 0f), new Keyframe(.15f, 1f),
             new Keyframe(.45f, .5f), new Keyframe(.65f, .95f), new Keyframe(1f, 0f));
+
+        private static GradientAlphaKey[] FadingAlpha() => FadingAlphaKeys;
+        private static GradientAlphaKey[] SoftAlpha() => SoftAlphaKeys;
+        private static AnimationCurve Growing() => GrowingCurve;
+        private static AnimationCurve Shrinking() => ShrinkingCurve;
+        private static AnimationCurve Popping() => PoppingCurve;
+        private static AnimationCurve Spreading() => SpreadingCurve;
+        private static AnimationCurve Twinkling() => TwinklingCurve;
 
         private static Color Rgb(float r, float g, float b) => new(r, g, b, 1f);
         private static Color Rgba(float r, float g, float b, float a) => new(r, g, b, a);

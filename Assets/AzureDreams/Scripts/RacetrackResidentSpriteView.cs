@@ -92,12 +92,22 @@ namespace AzureDreamsReimagined
         private void LateUpdate()
         {
             if (!_loaded || !_renderer) return;
-            if (!_camera || !_camera.isActiveAndEnabled) _camera = Camera.main;
-            if (!_camera) return;
-            Vector3 forward = _camera.transform.forward;
-            forward.y = 0f;
-            forward.Normalize();
-            Vector3 right = _camera.transform.right;
+            var budgetCam = Rendering.ActorVisualBudget.Camera;
+            var camera = budgetCam ? budgetCam : (_camera && _camera.isActiveAndEnabled ? _camera : (_camera = Camera.main));
+            if (!camera) return;
+            Vector3 forward, right;
+            if (camera == budgetCam)
+            {
+                forward = Rendering.ActorVisualBudget.ViewerForwardFlat;
+                right = Rendering.ActorVisualBudget.ViewerRight;
+            }
+            else
+            {
+                forward = camera.transform.forward;
+                forward.y = 0f;
+                forward.Normalize();
+                right = camera.transform.right;
+            }
             float side = Vector3.Dot(transform.forward, right);
             float depth = Vector3.Dot(transform.forward, forward);
             int direction = Mathf.Abs(side) > Mathf.Abs(depth) ? 2 : depth > 0f ? 1 : 0;

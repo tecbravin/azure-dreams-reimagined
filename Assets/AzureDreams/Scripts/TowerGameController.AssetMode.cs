@@ -29,6 +29,7 @@ namespace AzureDreamsReimagined
             if (AssetMode.IsReimagined && _firstFloorPreloadedAssets != null) StartFirstFloorPreload();
             if (_titlePage == TitlePage.Closed) StartKohActionPreload();
             ReleaseInventorySprite(ref _archmageWandIcon);
+            _archmageWandIconMissing = false;
             ReleaseMusicBoxInventorySprite();
             ReleaseGreyPortraits();
             ReleaseDumplingsInventorySprite();
@@ -63,7 +64,7 @@ namespace AzureDreamsReimagined
             RefreshDecorPotShards();
             ReloadLevelUpMusic();
             RestartAreaMusicForAssetMode();
-            if (_towerBackdrop) RefreshFractalBackdrop();
+            if (_towerBackdrop) RefreshRetailBackdropStyle();
         }
 
         private static string AssetModeLabel(ArtStyle style) => style == ArtStyle.Classic

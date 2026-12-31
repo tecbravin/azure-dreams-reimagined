@@ -271,6 +271,8 @@ namespace AzureDreamsReimagined
             var area = new Rect(24f, 14f, width - 48f, height - 28f);
             var body = new Rect(area.x, area.y + 34f, area.width, area.height - 34f);
             DrawHudText(new Rect(area.x, area.y, area.width, 30f), SeedPageTitle(), _settingsHeadingStyle, dialogue: true);
+            if (Event.current.type == EventType.Repaint)
+                DrawHudFill(new Rect(area.x, area.y + 30f, area.width, 1f), new Color(HudGold.r, HudGold.g, HudGold.b, 0.55f));
             switch (_seedPage)
             {
                 case SeedPage.Options: DrawSeedOptions(body); break;
@@ -346,6 +348,9 @@ namespace AzureDreamsReimagined
         {
             const float arrow = 34f;
             float labelWidth = rect.width * SeedLabelShare;
+            bool hovered = GUI.enabled && rect.Contains(Event.current.mousePosition);
+            if (Event.current.type == EventType.Repaint && hovered)
+                DrawHudFill(rect, new Color(0.16f, 0.26f, 0.52f, 0.24f));
             HudFormLabel(new Rect(rect.x, rect.y, labelWidth, rect.height), label, _formRowFocused, SeedLabelStyle);
             int step = FormNavSide();
             if (step == 0 && FormNavConfirmed()) step = 1;
@@ -359,7 +364,13 @@ namespace AzureDreamsReimagined
             if (HudFormButton(right, "›", confirmSound: false)) step = 1;
             GUI.enabled = enabled;
             _formNavInChoice = false;
-            DrawInventoryFittedText(new Rect(left.xMax + 4f, rect.y, right.x - left.xMax - 8f, rect.height), value, SeedValueStyle);
+            var valueBox = new Rect(left.xMax + 4f, rect.y + 2f, Mathf.Max(1f, right.x - left.xMax - 8f), Mathf.Max(1f, rect.height - 4f));
+            if (Event.current.type == EventType.Repaint)
+            {
+                DrawHudFill(valueBox, HudDim(HudFillDark));
+                DrawHudBorder(valueBox, HudDim(hovered || _formRowFocused ? HudGoldBright : new Color(HudGold.r, HudGold.g, HudGold.b, 0.42f)), 1f);
+            }
+            DrawInventoryFittedText(valueBox, value, SeedValueStyle);
             if (step < 0 && !less || step > 0 && !more) return 0;
             if (step != 0) PlayRetailSound(RetailSfx.Cursor);
             return step;
@@ -384,6 +395,9 @@ namespace AzureDreamsReimagined
         private GUIStyle _seedValueStyle;
         private GUIStyle SeedValueStyle => _seedValueStyle ??= new GUIStyle(_bodyStyle)
             { alignment = TextAnchor.MiddleCenter, wordWrap = false, normal = { textColor = HudGoldBright } };
+
+        private float SeedNoticeHeight(float width) =>
+            Mathf.Max(46f, CachedTextHeight(_seedHelpStyle, _seedNotice, width - 20f) + 14f);
 
         private void DrawSeedHelp(Rect rect, string idle)
         {
@@ -535,7 +549,7 @@ namespace AzureDreamsReimagined
         private void DrawSavedSeeds(Rect body)
         {
             var back = new Rect(body.x, body.yMax - SeedFooterHeight, body.width, SeedFooterHeight);
-            var viewport = new Rect(body.x + 14f, body.y, body.width - 14f, back.y - 6f - body.y - (_seedNotice != null ? 52f : 0f));
+            var viewport = new Rect(body.x + 14f, body.y, body.width - 14f, back.y - 6f - body.y - (_seedNotice != null ? SeedNoticeHeight(body.width) + 6f : 0f));
             SavedSeeds.Entry picked = null;
             _seedEntries ??= SavedSeeds.Load();
             BeginSeedForm(viewport);
@@ -550,7 +564,7 @@ namespace AzureDreamsReimagined
             EndSeedList();
             bool leave = SeedFooterDoor(back);
             EndSeedForm(SeedPage.Saved, viewport.height);
-            if (_seedNotice != null) DrawSeedHelp(new Rect(body.x, back.y - 52f, body.width, 46f), null);
+            if (_seedNotice != null) DrawSeedHelp(new Rect(body.x, back.y - 6f, body.width, 0f), null);
             if (import) EditSeedText(SeedTextUse.Import);
             else if (picked != null)
             {
@@ -568,8 +582,9 @@ namespace AzureDreamsReimagined
             float codeHeight = CachedTextHeight(_seedHelpStyle, _seedShownCode, HudFormWidth - 24f) + 20f;
             if (HudFormRow(codeHeight, out var code))
             {
-                DrawHudFill(code, HudFillDark);
-                DrawHudBorder(code, HudGold, 1f);
+                bool copied = !string.IsNullOrEmpty(_seedNotice);
+                DrawHudFill(code, copied ? new Color(0.10f, 0.16f, 0.28f, 0.94f) : HudFillDark);
+                DrawHudBorder(code, copied ? HudGoldBright : HudGold, copied ? 2f : 1f);
                 DrawHudText(new Rect(code.x + 12f, code.y + 10f, code.width - 24f, code.height - 20f), _seedShownCode, _seedHelpStyle);
             }
             string note = _seedNotice ?? FileText("Send this code to other players: choosing New Game and typing it starts the game with these rules.",
@@ -581,9 +596,16 @@ namespace AzureDreamsReimagined
             if (HudFormRow(noteHeight, out var noteRow)) DrawHudText(noteRow, note, _seedHelpStyle);
             bool copy = SeedRow(string.Empty, out var copyRow) && HudFormButton(copyRow, FileText("Copy code", "Copiar código", "Copiar código", "Code kopieren", "Copier le code"), confirmSound: false);
             bool edit = SeedRow(string.Empty, out var editRow) && HudFormButton(editRow, FileText("Edit a copy", "Editar uma cópia", "Editar una copia", "Kopie bearbeiten", "Modifier une copie"));
-            bool delete = saved && SeedRow(string.Empty, out var deleteRow) && HudFormButton(deleteRow, _seedDeleteArmed
+            Rect deleteRow = default;
+            bool delete = saved && SeedRow(string.Empty, out deleteRow) && HudFormButton(deleteRow, _seedDeleteArmed
                 ? FileText("Delete? Press again to confirm.", "Apagar? Aperte de novo para confirmar.", "¿Borrar? Pulsa otra vez.", "Löschen? Zum Bestätigen erneut drücken.", "Supprimer ? Appuyez encore.")
                 : FileText("Delete", "Apagar", "Borrar", "Löschen", "Supprimer"), confirmSound: false);
+            if (saved && _seedDeleteArmed && deleteRow.width > 0f && Event.current.type == EventType.Repaint)
+            {
+                var danger = new Color(0.95f, 0.34f, 0.30f, 0.92f);
+                DrawHudBorder(deleteRow, danger, 2f);
+                DrawHudFill(new Rect(deleteRow.x + 1f, deleteRow.y + 2f, 4f, deleteRow.height - 4f), danger);
+            }
             bool leave = SeedRow(string.Empty, out var backRow) && HudFormButton(backRow, string.Empty, confirmSound: false);
             if (backRow.width > 0f) DrawDoorIcon(backRow);
             EndSeedList();
@@ -650,10 +672,15 @@ namespace AzureDreamsReimagined
                 bool leave = HudFormButton(back, string.Empty, confirmSound: false);
                 DrawDoorIcon(back);
                 if (leave) { SeedBack(); return; }
-                if (_seedNotice != null) DrawSeedHelp(new Rect(body.x, y + 50f, body.width, 46f), null);
+                if (_seedNotice != null) DrawSeedHelp(new Rect(body.x, y + 50f, body.width, SeedNoticeHeight(body.width)), null);
             }
-            else DrawNameKeyboard(width, height);
-            if (NameKeyboardOpen && _seedNotice != null) DrawSeedHelp(new Rect(body.x, body.yMax - 46f, body.width, 46f), null);
+            else
+            {
+                // The keys give the notice its room; typing anything clears it.
+                float notice = _seedNotice != null ? SeedNoticeHeight(body.width) : 0f;
+                DrawNameKeyboard(width, height - notice);
+                if (notice > 0f) DrawSeedHelp(new Rect(body.x, height - notice - 4f, body.width, notice), null);
+            }
         }
 
         private GUIStyle _seedFieldStyle;

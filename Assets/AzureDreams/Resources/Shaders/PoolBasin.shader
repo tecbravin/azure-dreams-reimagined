@@ -8,6 +8,7 @@ Shader "AzureDreams/PoolBasin"
    #pragma vertex vert
    #pragma fragment frag
    #include "Assets/AzureDreams/Shaders/AzureURP.hlsl"
+   #include "Assets/AzureDreams/Shaders/AzureNoise.hlsl"
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    CBUFFER_START(UnityPerMaterial)
    float4 _MainTex_ST; float4 _TileRect; float _SurfaceHeight,_Depth;
@@ -17,17 +18,18 @@ Shader "AzureDreams/PoolBasin"
    struct AzPixel {float4 vertex:SV_POSITION;float2 uv:TEXCOORD0;float3 world:TEXCOORD1;};
    AzPixel vert(AzVertex v){AzPixel o;o.vertex=TransformObjectToHClip(v.vertex.xyz);o.uv=v.uv;o.world=TransformObjectToWorld(v.vertex.xyz);return o;}
    // Animated cellular (Voronoi F1) layer: distance to the nearest drifting feature point.
-   float2 CausticHash(float2 p){p=float2(dot(p,float2(127.1,311.7)),dot(p,float2(269.5,183.3)));return frac(sin(p)*43758.5453);}
+   float2 CausticHash(float2 cell) { return AZURE_NOISE_TAP((cell+.5)/256.0).rg; }
    float CausticLayer(float2 p,float t)
    {
-       float2 cell=floor(p),f=frac(p);float best=8;
+       float2 cell=floor(p),f=frac(p);float best2=64;
        [unroll] for(int y=-1;y<=1;y++) [unroll] for(int x=-1;x<=1;x++)
        {
            float2 o=float2(x,y);float2 h=CausticHash(cell+o);
            float2 feature=o+0.5+0.4*sin(t*(0.6+h*0.5)+6.2831*h);
-           best=min(best,length(feature-f));
+           float2 d=feature-f;
+           best2=min(best2,dot(d,d));
        }
-       return best;
+       return sqrt(best2);
    }
    half4 frag(AzPixel i):SV_Target
    {
@@ -42,7 +44,9 @@ Shader "AzureDreams/PoolBasin"
            float2 p=i.world.xz+float2(0,i.world.y*0.6);
            float a=CausticLayer(p*1.7+float2(t*0.11,t*0.07),t);
            float b=CausticLayer(p*2.3-float2(t*0.09,-t*0.12)+3.7,t*1.3);
-           float seam=pow(saturate(1.0-min(a,b)*1.6),6.0);
+           float s=saturate(1.0-min(a,b)*1.6);
+           float s2=s*s;
+           float seam=s2*s2*s2;
            color+=seam*half3(.75,.95,1.0)*0.32*(1.0-depth*0.6);
        }
        return half4(color,1);

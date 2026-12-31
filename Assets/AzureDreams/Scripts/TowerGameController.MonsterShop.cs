@@ -479,9 +479,9 @@ namespace AzureDreamsReimagined
                     if (ShopBackButton(MonsterShopBackRect)) SetMonsterShopPage(MonsterShopPage.Services);
                     break;
                 case MonsterShopPage.ConfirmBuy:
-                    if (ShopButton(MonsterShopChoiceRect(0), WithInteractHint("Buy", "Comprar"))) BuySelectedEgg();
-                    if (CrispButton(MonsterShopChoiceRect(1), WithCancelHint("Cancel", "Cancelar")))
-                    { _monsterShopPage = MonsterShopPage.Buy; _shopPurchaseMessage = null; }
+                    if (ShopButton(MonsterShopChoiceRect(0), WithInteractHint("Buy", "Comprar"), selected: true)) BuySelectedEgg();
+                    if (ShopButton(MonsterShopChoiceRect(1), WithCancelHint("Cancel", "Cancelar")))
+                    { PlayRetailSound(RetailSfx.Cancel); _monsterShopPage = MonsterShopPage.Buy; _shopPurchaseMessage = null; }
                     break;
                 case MonsterShopPage.Sell:
                     int start = _monsterShopSelection / ShopPageSize * ShopPageSize;
@@ -494,8 +494,9 @@ namespace AzureDreamsReimagined
                     if (ShopBackButton(MonsterShopBackRect)) SetMonsterShopPage(MonsterShopPage.Services);
                     break;
                 case MonsterShopPage.Confirm:
-                    if (ShopButton(MonsterShopChoiceRect(0), WithInteractHint("I'll sell.", "Aceito."))) SellSelectedEgg();
-                    if (CrispButton(MonsterShopChoiceRect(1), WithCancelHint("My mistake.", "Cancelar"))) DeclineEggSale();
+                    if (ShopButton(MonsterShopChoiceRect(0), WithInteractHint("I'll sell.", "Aceito."), selected: true)) SellSelectedEgg();
+                    if (ShopButton(MonsterShopChoiceRect(1), WithCancelHint("My mistake.", "Cancelar")))
+                    { PlayRetailSound(RetailSfx.Cancel); DeclineEggSale(); }
                     break;
             }
         }
@@ -504,9 +505,9 @@ namespace AzureDreamsReimagined
         private const float MonsterShopX = 60f, MonsterShopWidth = 520f, MonsterShopRowPitch = 32f;
         private float _monsterShopListY, _monsterShopFooterY;
         private Rect MonsterShopBackRect => new(MonsterShopX + MonsterShopWidth - 119f, _monsterShopFooterY, 119f, 28f);
-        private Rect MonsterShopArrowRect(int index) => new(MonsterShopX + index * 114f, _monsterShopFooterY, 110f, 28f);
+        private Rect MonsterShopArrowRect(int index) => new(MonsterShopX + index * 115f, _monsterShopFooterY, 110f, 28f);
         private Rect MonsterShopChoiceRect(int index) =>
-            new(MonsterShopX + index * (MonsterShopWidth * 0.5f + 1f), _monsterShopListY, MonsterShopWidth * 0.5f - 2f, 32f);
+            new(MonsterShopX + index * ((MonsterShopWidth - 4f) * 0.5f + 4f), _monsterShopListY, (MonsterShopWidth - 4f) * 0.5f, 32f);
 
         // Title, the whole speech, the rows of this page and the footer: the panel grows with the text.
         private void LayoutMonsterShop(string dialogue)
@@ -530,7 +531,16 @@ namespace AzureDreamsReimagined
             float y = (480f - height) * 0.5f;
             DrawHudPanel(new Rect(MonsterShopX - 18f, y, MonsterShopWidth + 36f, height));
             y += top;
-            ShopTitle(new Rect(MonsterShopX, y, MonsterShopWidth, title), T("Monster Shop - Master", "Loja de Monstros - Master"));
+            string shopTitle = T("Monster Shop - Master", "Loja de Monstros - Master");
+            int shopTotal = _monsterShopPage == MonsterShopPage.Buy ? _eggsForSale.Count
+                : _monsterShopPage == MonsterShopPage.Sell ? _eggOffers.Count : 0;
+            if (shopTotal > ShopPageSize)
+            {
+                int page = _monsterShopSelection / ShopPageSize + 1;
+                int totalPages = (shopTotal + ShopPageSize - 1) / ShopPageSize;
+                shopTitle += $" ({page}/{totalPages})";
+            }
+            ShopTitle(new Rect(MonsterShopX, y, MonsterShopWidth, title), shopTitle);
             y += title + gap;
             ShopDialogue(new Rect(MonsterShopX, y, MonsterShopWidth, speech), dialogue, _shopDialogueStyle);
             _monsterShopListY = y + speech + gap;
@@ -546,7 +556,7 @@ namespace AzureDreamsReimagined
         {
             var rect = new Rect(MonsterShopX, _monsterShopListY + row * MonsterShopRowPitch, MonsterShopWidth, MonsterShopRowPitch - 2f);
             if (spell > 0 && EffectHovered(rect)) _hoverEffect = SpellEffect(spell);
-            return ShopButton(rect, index == _monsterShopSelection ? "> " + label : label);
+            return ShopButton(rect, label, selected: index == _monsterShopSelection);
         }
     }
 }

@@ -96,6 +96,7 @@ namespace AzureDreamsReimagined
                     material.SetTexture("_MainTex", texture);
                     material.SetTextureScale("_MainTex", Vector2.one);
                     material.SetTextureOffset("_MainTex", Vector2.zero);
+                    material.SetVector(HdPageCrops.Id, HdPageCrops.Whole); // its own texture, not a page
                 }
                 if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
                 if (_interiorObjectBaseTextures[i])

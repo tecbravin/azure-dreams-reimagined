@@ -76,8 +76,10 @@ namespace AzureDreamsReimagined
             Vector3 normalScale, float progress)
         {
             float t = Mathf.Clamp01(progress);
-            familiar.position = Vector3.Lerp(start, bag, t) + Vector3.up * (.25f * 4f * t * (1f - t));
-            familiar.localScale = normalScale * Mathf.Lerp(1f, .05f, t);
+            float horiz = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, t) : t;
+            float shrink = AssetMode.IsReimagined ? t * t : t;
+            familiar.position = Vector3.Lerp(start, bag, horiz) + Vector3.up * (.25f * 4f * t * (1f - t));
+            familiar.localScale = normalScale * Mathf.Lerp(1f, .05f, shrink);
         }
     }
 }

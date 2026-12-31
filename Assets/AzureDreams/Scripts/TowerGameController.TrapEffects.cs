@@ -68,24 +68,36 @@ namespace AzureDreamsReimagined
 
         private IEnumerator PresentBlastTrap(Vector2Int center)
         {
-            var fire = AssetMode.IsReimagined ? AssetMode.Load<GameObject>("FX/FX_Fire") : null;
+            // With Particles off the orbs below draw the blast: it shows which tiles were hit.
+            var fire = AssetMode.IsReimagined && ParticlesEnabled ? AssetMode.Load<GameObject>("FX/FX_Fire") : null;
             if (fire)
             {
-                // Remake: a particle explosion (fire and smoke) on each tile of the cross, same duration.
+                // Remake: a particle explosion (fire and smoke) on each tile of the cross. As in the original, the arms
+                // run outwards one tile per tick (30 per second).
+                var tiles = new List<(int Ring, Vector3 Position)>(4 * BombArmLength + 1);
                 foreach (var (cell, _) in BombTrapCells(center))
-                    if (InsideMap(cell) && !_walls.Contains(cell)) SpawnFx(fire, CellPosition(cell), TrapAnimationSpeed);
-                for (float elapsed = 0f; elapsed < .7f; elapsed += Time.deltaTime * TrapAnimationSpeed)
+                    if (InsideMap(cell) && !_walls.Contains(cell))
+                        tiles.Add((Mathf.Abs(cell.x - center.x) + Mathf.Abs(cell.y - center.y), CellPosition(cell)));
+                tiles.Sort((a, b) => a.Ring.CompareTo(b.Ring));
+                ReserveBlastFx(tiles.Count);
+                var layout = _towerFloorLayout;
+                int next = 0;
+                for (float elapsed = 0f; next < tiles.Count; elapsed += Time.deltaTime * TrapAnimationSpeed)
+                {
+                    if (_area != Area.Tower || _towerFloorLayout != layout) yield break;
+                    for (; next < tiles.Count && tiles[next].Ring <= elapsed * 30f; next++)
+                        SpawnFx(fire, tiles[next].Position, TrapAnimationSpeed);
                     yield return null;
+                }
                 yield break;
             }
-            var puffs = new List<(SpriteRenderer View, Vector3 Origin, float Angle)>();
+            var puffs = _blastBuffers.Count > 0 ? _blastBuffers.Pop() : new List<(SpriteRenderer View, Vector3 Origin, float Angle)>(32);
             foreach (var (cell, centre) in BombTrapCells(center))
             {
                 if (!InsideMap(cell) || _walls.Contains(cell)) continue;
                 for (int i = 0; i < (centre ? 6 : 3); i++)
                 {
-                    var puff = CreateSpellOrb(Color.white);
-                    puff.name = "Blast trap - fire and smoke";
+                    var puff = RentOrb(Color.white, CellPosition(cell));
                     puff.sortingOrder = 8;
                     puffs.Add((puff, CellPosition(cell) - Vector3.up*.3f, centre && i == 5 ? float.NaN : i*Mathf.PI*2f/(centre ? 5f : 3f)));
                 }
@@ -116,8 +128,12 @@ namespace AzureDreamsReimagined
             }
             finally
             {
-                foreach (var puff in puffs) if (puff.View) RemoveGenerated(puff.View.gameObject);
+                foreach (var puff in puffs) if (puff.View) ReturnOrb(puff.View);
+                puffs.Clear();
+                if (_blastBuffers.Count < 4) _blastBuffers.Push(puffs);
             }
         }
+
+        private readonly Stack<List<(SpriteRenderer View, Vector3 Origin, float Angle)>> _blastBuffers = new(4);
     }
 }

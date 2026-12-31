@@ -22,13 +22,20 @@ Shader "AzureDreams/FlameFireHD"
             float4 _FlameMotion, _FlameSockets, _FlameJets, _FlameBodyUv, _FlameBodyBounds;
             sampler2D _FlameBody;
             struct Attributes { float4 position : POSITION; };
-            struct Varyings { float4 position : SV_POSITION; float2 local : TEXCOORD0; };
+            struct Varyings { float4 position : SV_POSITION; float2 local : TEXCOORD0; float4 params : TEXCOORD1; float2 scale : TEXCOORD2; };
 
             Varyings vert(Attributes input)
             {
                 Varyings output;
                 output.position = UnityObjectToClipPos(input.position);
                 output.local = input.position.xy;
+                float extinguish = _FlameMotion.w;
+                float awake = 1.0 - extinguish;
+                float flameHeight = lerp(1.0, 0.24, extinguish);
+                float time = (_FlameMotion.x * 13.0 + _FlameMotion.z) * lerp(1.0, 0.45, extinguish);
+                float headroom = (0.712 - _FlameSockets.w) / 0.21;
+                output.params = float4(time, flameHeight, awake, extinguish);
+                output.scale = lerp(float2(1.0, 1.0), float2(1.68, min(1.75, headroom)), awake);
                 return output;
             }
 
@@ -66,6 +73,7 @@ Shader "AzureDreams/FlameFireHD"
                 float2 fire = Ribbon(p, float2(0.0, -0.014), 0.051, height, time, lean);
                 fire = max(fire, Ribbon(p, float2(-0.016, 0.008), 0.032, height * 0.67, time + 2.8, lean - 0.039));
                 fire = max(fire, Ribbon(p, float2(0.015, 0.017), 0.028, height * 0.78, time + 4.5, lean + 0.032));
+                if (_FlameMotion.w == 1.0) return max(fire, float2(0, 0));
                 float sparks = max(Ember(p, time * 0.102, lean + 0.029),
                     Ember(p, time * 0.083 + 0.67, lean - 0.044));
                 // Sleeping (w): no rising sparks, only the low smouldering flames.
@@ -83,6 +91,7 @@ Shader "AzureDreams/FlameFireHD"
             {
                 if (boot.y < 0.01) return 0;
                 float2 local = (p - boot) * float2(1.0, -1.0);
+                if (abs(local.x) > 0.12 || local.y < -0.025 || local.y > 0.21) return 0;
                 float mouth = SoftEllipse(local + float2(0.0, 0.004), float2(0.041, 0.021));
                 float2 jet = Plume(local, 0.164 * lerp(1.0, 0.24, _FlameMotion.w), lean, time);
                 jet.x *= max(exposed, mouth * darkMetal);
@@ -99,11 +108,10 @@ Shader "AzureDreams/FlameFireHD"
             half4 frag(Varyings input) : SV_Target
             {
                 float2 pos = input.local;
-                float time = _FlameMotion.x * 13.0 + _FlameMotion.z;
-                // Extinguish (w): flames shrink to low embers and burn slower and cooler while asleep.
-                float extinguish = _FlameMotion.w;
-                float flameHeight = lerp(1.0, 0.24, extinguish);
-                time *= lerp(1.0, 0.45, extinguish);
+                float time = input.params.x;
+                float flameHeight = input.params.y;
+                float awake = input.params.z;
+                float extinguish = input.params.w;
                 float2 inside = step(_FlameBodyBounds.xy, pos) * step(pos, _FlameBodyBounds.zw);
                 float2 samplePoint = clamp(pos, _FlameBodyBounds.xy, _FlameBodyBounds.zw);
                 half4 body = tex2D(_FlameBody, samplePoint * _FlameBodyUv.xy + _FlameBodyUv.zw);
@@ -116,18 +124,19 @@ Shader "AzureDreams/FlameFireHD"
 
                 // Widen the rising column behind the rim. Leave room for the tallest
                 // attack pose and drifting sparks inside the quad (top at 0.72).
-                float awake = 1.0 - extinguish;
                 float2 chimney = pos - _FlameSockets.zw;
-                float headroom = (0.712 - _FlameSockets.w) / 0.21;
-                float2 scale = lerp(float2(1.0, 1.0), float2(1.68, min(1.75, headroom)), awake);
-                float2 crown = Plume(chimney / scale, 0.161 * flameHeight, 0.029, time);
+                float2 crown = Plume(chimney / input.scale, 0.161 * flameHeight, 0.029, time);
                 crown.x *= exposed;
                 float2 visor = pos - _FlameSockets.xy;
                 float visorMask = SoftEllipse(visor - float2(0.0, 0.023), float2(0.065, 0.036)) *
                     smoothstep(0.62, 0.96, coverage) * darkMetal * step(0.02, _FlameSockets.y);
-                float2 eyes = Ribbon(visor, float2(-0.018, 0.005), 0.035, 0.060 * flameHeight, time + 0.7, 0.010);
-                eyes = max(eyes, Ribbon(visor, float2(0.019, 0.002), 0.037, 0.067 * flameHeight, time + 3.5, 0.003));
-                eyes.x *= visorMask;
+                float2 eyes = 0;
+                if (visorMask > 0.001)
+                {
+                    eyes = Ribbon(visor, float2(-0.018, 0.005), 0.035, 0.060 * flameHeight, time + 0.7, 0.010);
+                    eyes = max(eyes, Ribbon(visor, float2(0.019, 0.002), 0.037, 0.067 * flameHeight, time + 3.5, 0.003));
+                    eyes.x *= visorMask;
+                }
 
                 // Hot gas vents through the open slit and curls up on either side.
                 // The visor socket is absent on rear views. Keep the steel brow visible.

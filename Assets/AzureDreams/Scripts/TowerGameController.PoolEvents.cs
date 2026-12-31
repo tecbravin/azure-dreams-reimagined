@@ -126,7 +126,8 @@ namespace AzureDreamsReimagined
             float duration = Mathf.Max(.15f, direction.magnitude / 3.5f);
             for (float elapsed = 0f; npc && InRestoredPool && elapsed < duration; elapsed += Time.unscaledDeltaTime)
             {
-                npc.transform.position = Vector3.Lerp(from, target, elapsed / duration);
+                float step = AssetMode.IsReimagined ? EaseCutsceneWalk(elapsed / duration) : elapsed / duration;
+                npc.transform.position = Vector3.Lerp(from, target, step);
                 view?.Present(direction, elapsed * 4f, true);
                 yield return null;
             }
@@ -209,10 +210,11 @@ namespace AzureDreamsReimagined
                     var direction = kohTo - kohFrom; direction.y = 0f;
                     for (float t = 0f; t < duration && _player; t += Time.unscaledDeltaTime)
                     {
-                        _player.transform.position = Vector3.Lerp(kohFrom, kohTo, t / duration);
+                        float step = AssetMode.IsReimagined ? EaseCutsceneWalk(t / duration) : t / duration;
+                        _player.transform.position = Vector3.Lerp(kohFrom, kohTo, step);
                         if (mia)
                         {
-                            mia.transform.position = Vector3.Lerp(miaFrom, miaTo, t / duration);
+                            mia.transform.position = Vector3.Lerp(miaFrom, miaTo, step);
                             miaLocomotion?.Present(Vector3.right, t * 4f, true);
                         }
                         _playerLocomotion?.Present(direction, t * 4f, true);

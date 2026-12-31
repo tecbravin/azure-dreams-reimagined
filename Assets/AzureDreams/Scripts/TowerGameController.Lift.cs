@@ -187,8 +187,11 @@ namespace AzureDreamsReimagined
         private Vector3 ThrowLandingPosition(Vector2Int cell, bool actor) =>
             actor ? CellPosition(cell) : new Vector3(cell.x, WorldItemHeight + TowerGroundY(cell), cell.y);
 
-        private static Vector3 ReleaseArc(Vector3 from, Vector3 to, float progress, bool throwing) =>
-            Vector3.Lerp(from, to, progress) + Vector3.up * (throwing ? Mathf.Sin(progress * Mathf.PI) * 0.9f : 0f);
+        private static Vector3 ReleaseArc(Vector3 from, Vector3 to, float progress, bool throwing)
+        {
+            float t = !throwing && AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, progress) : progress;
+            return Vector3.Lerp(from, to, t) + Vector3.up * (throwing ? Mathf.Sin(progress * Mathf.PI) * 0.9f : 0f);
+        }
 
         private const int PlayerThrowRange = 8;
 
@@ -418,9 +421,15 @@ namespace AzureDreamsReimagined
                 if (_releaseImpact is Vector3 contact)
                 {
                     const float hitTime = .72f;
-                    _releasedView.transform.position = progress < hitTime
-                        ? ReleaseArc(_releaseFrom, contact, progress / hitTime, true)
-                        : Vector3.Lerp(contact, _releaseTo, (progress - hitTime) / (1f - hitTime));
+                    if (progress < hitTime)
+                        _releasedView.transform.position = ReleaseArc(_releaseFrom, contact, progress / hitTime, true);
+                    else
+                    {
+                        float u = Mathf.Clamp01((progress - hitTime) / (1f - hitTime));
+                        float horiz = AssetMode.IsReimagined ? 1f - (1f - u) * (1f - u) : u;
+                        float bounce = AssetMode.IsReimagined ? Mathf.Sin(u * Mathf.PI) * 0.32f : 0f;
+                        _releasedView.transform.position = Vector3.Lerp(contact, _releaseTo, horiz) + Vector3.up * bounce;
+                    }
                 }
                 else _releasedView.transform.position = ReleaseArc(_releaseFrom, _releaseTo, progress, _releaseThrown);
                 if (progress >= 1f) _releasedView = null;

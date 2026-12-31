@@ -14,10 +14,12 @@ namespace AzureDreamsReimagined
             Vector3 normalScale, float progress)
         {
             float t = Mathf.Clamp01(progress);
+            float horiz = AssetMode.IsReimagined ? Mathf.Lerp(t, Mathf.SmoothStep(0f, 1f, t), 0.35f) : t;
+            float scaleT = AssetMode.IsReimagined ? Mathf.Sin(t * Mathf.PI * 0.5f) : t;
             // Endpoint/half-scale staging comes from retail case3; curvature and growth
             // interpolation adapt the original fixed-point actor motion to Unity presentation.
-            familiar.position = FamiliarBagArc(launch, landing, t);
-            familiar.localScale = normalScale * Mathf.Lerp(.5f, 1f, t);
+            familiar.position = Vector3.Lerp(launch, landing, horiz) + Vector3.up * (.65f * 4f * t * (1f - t));
+            familiar.localScale = normalScale * Mathf.Lerp(.5f, 1f, scaleT);
         }
     }
 }

@@ -240,6 +240,7 @@ namespace AzureDreamsReimagined
 
         private static void DrawRetailHudPlaque(Rect rect)
         {
+            if (Event.current.type != EventType.Repaint) return;
             if (!HasRetailHudFrames)
             {
                 DrawHudPanel(rect);
@@ -255,16 +256,21 @@ namespace AzureDreamsReimagined
 
         private GUIStyle _compactGoldStyle;
         private float _compactGoldWidth;
+        private string _compactGoldCachedText;
 
         private void DrawRetailTowerHud(float width, float height)
         {
             DrawPartyVitalsHud(width);
-            var safeBottom = GUI.matrix.inverse.MultiplyPoint(new Vector3(0f, Screen.height - Screen.safeArea.yMin));
-            float footerY = Mathf.Min(height, safeBottom.y) - 43f;
+            var matrix = GUI.matrix;
+            float safeBottomY = matrix.m11 > 0.001f ? (Screen.height - Screen.safeArea.yMin - matrix.m13) / matrix.m11 : height;
+            float footerY = Mathf.Min(height, safeBottomY) - 43f;
             if (_compactGoldStyle == null)
-            {
                 _compactGoldStyle = new GUIStyle(_bodyStyle) { padding = new RectOffset(), margin = new RectOffset(), wordWrap = false };
-                _compactGoldWidth = Mathf.Max(96f, _compactGoldStyle.CalcSize(new GUIContent("888888")).x + 30f);
+            string lootText = HudLootText();
+            if (_compactGoldCachedText != lootText || _compactGoldWidth <= 0f)
+            {
+                _compactGoldCachedText = lootText;
+                _compactGoldWidth = Mathf.Max(96f, Mathf.Ceil(CachedTextSize(_compactGoldStyle, lootText).x) + 34f);
             }
             float goldWidth = _compactGoldWidth;
             float groupWidth = 74f + 6f + goldWidth;
@@ -273,14 +279,18 @@ namespace AzureDreamsReimagined
             var floor = new Rect(groupX, footerY, 74f, 35f);
             var gold = new Rect(floor.xMax + 6f, footerY, goldWidth, 35f);
             DrawRetailHudPlaque(floor);
-            DrawFloorHudText(new Rect(floor.x + 12f, floor.y, 55f, floor.height));
+            if (Event.current.type == EventType.Repaint)
+                DrawFloorHudText(new Rect(floor.x + 12f, floor.y, 55f, floor.height));
             DrawRetailHudPlaque(gold);
             if (!_mobileControls || !OnScreenButtonsEnabled)
                 DrawCornerSettingsButton(new Rect(gold.xMax + 8f, footerY - 17.5f, 52.5f, 52.5f), HudCoveredByMenu);
-            LoadCornerHudIcons();
-            if (_hudGoldIcon)
-                GUI.DrawTexture(new Rect(gold.x + 6f, gold.center.y - 9f, 18f, 18f), _hudGoldIcon, ScaleMode.ScaleToFit, true);
-            DrawInventoryFittedText(new Rect(gold.x + 27f, gold.y, gold.width - 30f, gold.height), HudLootText(), _compactGoldStyle);
+            if (Event.current.type == EventType.Repaint)
+            {
+                LoadCornerHudIcons();
+                if (_hudGoldIcon)
+                    GUI.DrawTexture(new Rect(gold.x + 6f, gold.center.y - 9f, 18f, 18f), _hudGoldIcon, ScaleMode.ScaleToFit, true);
+                DrawInventoryFittedText(new Rect(gold.x + 27f, gold.y, gold.width - 30f, gold.height), lootText, _compactGoldStyle);
+            }
         }
 
         private static void DrawTowerHpFill(Rect gauge, float fraction, Color color)

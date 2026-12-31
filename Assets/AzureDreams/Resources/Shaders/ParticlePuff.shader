@@ -20,6 +20,7 @@ Shader "AzureDreams/ParticlePuff"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "Assets/AzureDreams/Shaders/AzureNoise.hlsl"
 
             struct Attributes { float4 vertex : POSITION; fixed4 color : COLOR; float4 data : TEXCOORD0; };
             struct Varyings { float4 pos : SV_POSITION; fixed4 color : COLOR; float4 data : TEXCOORD0; };
@@ -34,29 +35,17 @@ Shader "AzureDreams/ParticlePuff"
                 return output;
             }
 
-            float Hash(float2 p)
-            {
-                p = frac(p * float2(123.34, 456.21));
-                p += dot(p, p + 45.32);
-                return frac(p.x * p.y);
-            }
-
-            float ValueNoise(float2 p)
-            {
-                float2 cell = floor(p), f = frac(p);
-                f = f * f * (3.0 - 2.0 * f);
-                float bottom = lerp(Hash(cell), Hash(cell + float2(1, 0)), f.x);
-                float top = lerp(Hash(cell + float2(0, 1)), Hash(cell + float2(1, 1)), f.x);
-                return lerp(bottom, top, f.y);
-            }
+            float ValueNoise(float2 p) { return AzureNoiseTap(p).r; }
 
             float4 frag(Varyings input) : SV_Target
             {
                 float2 q = input.data.xy * 2.0 - 1.0;
-                float r = length(q);
+                float r2 = dot(q, q);
+                if (r2 >= 1.0) return float4(0, 0, 0, 0);
+                float r = sqrt(r2);
                 if (_Dot > 0.5)
                 {
-                    float soft = saturate(1.0 - r);
+                    float soft = 1.0 - r;
                     return float4(input.color.rgb * _Boost, soft * soft * input.color.a);
                 }
                 float age = input.data.w;

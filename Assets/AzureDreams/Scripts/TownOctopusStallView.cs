@@ -8,30 +8,36 @@ namespace AzureDreamsReimagined
     {
         private const string Folder="Town/Retail/OctopusStall/";
         private static readonly string[] Textures={"CounterFront","CounterTimber","Fascia","Wall","Timber","Food"};
-        private Material[] _materials;
-        private readonly List<Mesh> _meshes=new();
+        private Material _material;
+        private readonly Texture2D[] _boundTextures = new Texture2D[Textures.Length];
+        private Mesh _mesh;
         private bool _subscribed;
-        private void OnEnable(){if(!_subscribed){AssetMode.Changed+=Refresh;StreamedTextures.Ready+=Ready;_subscribed=true;}if(_materials!=null)Refresh();}
+        private void OnEnable(){if(!_subscribed){AssetMode.Changed+=Refresh;StreamedTextures.Ready+=Ready;_subscribed=true;}if(_material!=null)Refresh();}
         private void OnDisable(){AssetMode.Changed-=Refresh;StreamedTextures.Ready-=Ready;_subscribed=false;}
-        private void Ready(string path){if(path.StartsWith(Folder,System.StringComparison.Ordinal))Refresh();}
+        private void Ready(string path)
+        {
+            if (!path.StartsWith(Folder, System.StringComparison.Ordinal)) return;
+            for (int i = 0; i < Textures.Length; i++)
+                if (path == Folder + Textures[i]) { BindTexture(i); return; }
+        }
         public void Configure()
         {
-            if(_materials==null)
+            if(_material==null)
             {
-                var shader=Shader.Find("AzureDreams/TownCaptured");if(!shader)return;
-                _materials=new Material[Textures.Length];for(int i=0;i<Textures.Length;i++)_materials[i]=new Material(shader){name="Shin kiosk "+Textures[i]};
-                Part("Counter",TownSouvenirStallView.CounterMesh(),new[]{_materials[0],_materials[1]});
-                Part("Kiosk",KioskMesh(),new[]{_materials[2],_materials[3],_materials[4]});
-                Part("Three octopus dumpling trays",FoodMesh(),new[]{_materials[5]});
+                var shader=AssetMode.Load<Shader>("Shaders/Stall");if(!shader)return;
+                _material = new Material(shader) { name = "Shin kiosk" };
+                _mesh = TownSouvenirStallView.CombineParts(transform, _material, TownSouvenirStallView.CounterMesh(), KioskMesh(), FoodMesh());
             }
             Refresh();
         }
-        private void Part(string label,Mesh mesh,Material[] materials)
+        private void Refresh(){if(_material==null)return;for(int i=0;i<Textures.Length;i++)BindTexture(i);}
+        private void BindTexture(int slot)
         {
-            _meshes.Add(mesh);var go=new GameObject(label);go.transform.SetParent(transform,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;
-            var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterials=materials;renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            var texture = AssetMode.Load<Texture2D>(Folder + Textures[slot]);
+            if (_boundTextures[slot] == texture) return;
+            _boundTextures[slot] = texture;
+            _material.SetTexture(TownSouvenirStallView.Slots[slot], texture);
         }
-        private void Refresh(){if(_materials==null)return;for(int i=0;i<_materials.Length;i++)_materials[i].mainTexture=AssetMode.Load<Texture2D>(Folder+Textures[i]);}
         private static Mesh KioskMesh()
         {
             var v=new List<Vector3>();var uv=new List<Vector2>();var groups=new[]{new List<int>(),new List<int>(),new List<int>()};
@@ -64,7 +70,7 @@ namespace AzureDreamsReimagined
             }
             var mesh=new Mesh{name="Three displayed takoyaki trays",vertices=v,uv=uv,triangles=indices};mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
         }
-        private void OnDestroy(){OnDisable();if(_materials!=null)foreach(var m in _materials)Release(m);foreach(var mesh in _meshes)Release(mesh);}
+        private void OnDestroy(){OnDisable();Release(_material);Release(_mesh);}
         private static void Release(Object value){if(!value)return;if(Application.isPlaying)Destroy(value);else DestroyImmediate(value);}
     }
 }

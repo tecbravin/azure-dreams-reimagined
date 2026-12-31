@@ -1,4 +1,6 @@
 using AzureDreamsReimagined.Rendering;
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace AzureDreamsReimagined
@@ -18,11 +20,26 @@ namespace AzureDreamsReimagined
         }
 
         private const float PixelsPerUnit = 32f;
-        private Texture2D _texture;
         private Sprite _sprite;
+        private AttireKey _attireKey;
+        private bool _hasAttireKey;
+        private sealed class SharedAttire { internal Texture2D Texture; internal Sprite Sprite; internal int References; }
+        private readonly struct AttireKey : IEquatable<AttireKey>
+        {
+            internal readonly Style Style; internal readonly Color32 Primary, Accent;
+            internal AttireKey(Style style, Color primary, Color accent) { Style = style; Primary = primary; Accent = accent; }
+            public bool Equals(AttireKey other) => Style == other.Style && Primary.Equals(other.Primary) && Accent.Equals(other.Accent);
+            public override bool Equals(object obj) => obj is AttireKey other && Equals(other);
+            public override int GetHashCode()
+            {
+                unchecked { int hash = (int)Style; hash = hash * 397 ^ Primary.GetHashCode(); return hash * 397 ^ Accent.GetHashCode(); }
+            }
+        }
+        private static readonly Dictionary<AttireKey, SharedAttire> Attires = new();
         private Transform _visual;
-        private Texture2D _waterTexture;
         private Sprite _waterSprite;
+        private bool _hasWaterline;
+        private static SharedAttire Waterline;
         private Transform _waterVisual;
         private float _scale = 1f;
 
@@ -64,42 +81,13 @@ namespace AzureDreamsReimagined
         private void Rebuild(Style style, Color primary, Color accent, float scale)
         {
             _scale = Mathf.Max(0.1f, scale);
-            if (_sprite) Destroy(_sprite);
-            if (_texture) Destroy(_texture);
-
-            _texture = new Texture2D(16, 16, TextureFormat.RGBA32, false)
-            {
-                name = "Pool attire",
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp
-            };
-            var clear = new Color(0f, 0f, 0f, 0f);
-            var pixels = new Color[16 * 16];
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = clear;
-
-            if (style == Style.OnePiece)
-            {
-                // Straps, a high-cut one-piece and a thin contrasting belt.
-                Paint(pixels, 5, 13, 2, 3, primary);
-                Paint(pixels, 9, 13, 2, 3, primary);
-                Paint(pixels, 4, 5, 8, 8, primary);
-                Paint(pixels, 5, 3, 2, 2, primary);
-                Paint(pixels, 9, 3, 2, 2, primary);
-                Paint(pixels, 4, 8, 8, 1, accent);
-            }
-            else
-            {
-                // Wotta and the anonymous swimmer wear short swimming trunks.
-                Paint(pixels, 3, 4, 10, 5, primary);
-                Paint(pixels, 4, 2, 3, 2, primary);
-                Paint(pixels, 9, 2, 3, 2, primary);
-                Paint(pixels, 3, 8, 10, 1, accent);
-            }
-
-            _texture.SetPixels(pixels);
-            _texture.Apply(false, true);
-            _sprite = Sprite.Create(_texture, new Rect(0f, 0f, 16f, 16f), new Vector2(0.5f, 0f), PixelsPerUnit, 0,
-                SpriteMeshType.FullRect);
+            ReleaseAttire();
+            _attireKey = new AttireKey(style, primary, accent);
+            if (!Attires.TryGetValue(_attireKey, out var shared) || !shared.Sprite)
+                Attires[_attireKey] = shared = BuildAttire(style, primary, accent);
+            shared.References++;
+            _sprite = shared.Sprite;
+            _hasAttireKey = true;
 
             if (!_visual)
             {
@@ -119,6 +107,37 @@ namespace AzureDreamsReimagined
             _visual.localScale = style == Style.OnePiece
                 ? new Vector3(1.12f * _scale, 1.12f * _scale, 1f)
                 : new Vector3(1.18f * _scale, 0.78f * _scale, 1f);
+        }
+
+        private static SharedAttire BuildAttire(Style style, Color primary, Color accent)
+        {
+            var texture = new Texture2D(16, 16, TextureFormat.RGBA32, false)
+            { name = "Shared pool attire", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color[16 * 16];
+            if (style == Style.OnePiece)
+            {
+                Paint(pixels, 5, 13, 2, 3, primary); Paint(pixels, 9, 13, 2, 3, primary);
+                Paint(pixels, 4, 5, 8, 8, primary); Paint(pixels, 5, 3, 2, 2, primary);
+                Paint(pixels, 9, 3, 2, 2, primary); Paint(pixels, 4, 8, 8, 1, accent);
+            }
+            else
+            {
+                Paint(pixels, 3, 4, 10, 5, primary); Paint(pixels, 4, 2, 3, 2, primary);
+                Paint(pixels, 9, 2, 3, 2, primary); Paint(pixels, 3, 8, 10, 1, accent);
+            }
+            texture.SetPixels(pixels); texture.Apply(false, true);
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, 16f, 16f), new Vector2(0.5f, 0f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+            return new SharedAttire { Texture = texture, Sprite = sprite };
+        }
+
+        private void ReleaseAttire()
+        {
+            if (!_hasAttireKey) return;
+            _hasAttireKey = false; _sprite = null;
+            if (!Attires.TryGetValue(_attireKey, out var shared) || --shared.References > 0) return;
+            Attires.Remove(_attireKey);
+            if (shared.Sprite) { if (Application.isPlaying) Destroy(shared.Sprite); else DestroyImmediate(shared.Sprite); }
+            if (shared.Texture) { if (Application.isPlaying) Destroy(shared.Texture); else DestroyImmediate(shared.Texture); }
         }
 
         private void PresentWaterline(bool swimming)
@@ -148,28 +167,26 @@ namespace AzureDreamsReimagined
 
         private void BuildWaterline()
         {
-            _waterTexture = new Texture2D(24, 8, TextureFormat.RGBA32, false)
+            if (!Waterline?.Sprite)
             {
-                name = "Pool waterline",
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp
-            };
-            var clear = new Color(0f, 0f, 0f, 0f);
-            var pixels = new Color[24 * 8];
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = clear;
-
-            Color dark = new(0.05f, 0.35f, 0.74f, 0.88f);
-            Color light = new(0.34f, 0.86f, 1f, 0.94f);
-            for (int x = 0; x < 24; x++)
-            {
-                int crest = 4 + ((x + 1) % 6 < 3 ? 1 : 0);
-                for (int y = 0; y <= crest; y++) pixels[y * 24 + x] = dark;
-                pixels[crest * 24 + x] = light;
+                var texture = new Texture2D(24, 8, TextureFormat.RGBA32, false)
+                { name = "Shared pool waterline", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                var pixels = new Color[24 * 8];
+                Color dark = new(0.05f, 0.35f, 0.74f, 0.88f);
+                Color light = new(0.34f, 0.86f, 1f, 0.94f);
+                for (int x = 0; x < 24; x++)
+                {
+                    int crest = 4 + ((x + 1) % 6 < 3 ? 1 : 0);
+                    for (int y = 0; y <= crest; y++) pixels[y * 24 + x] = dark;
+                    pixels[crest * 24 + x] = light;
+                }
+                texture.SetPixels(pixels); texture.Apply(false, true);
+                var sprite = Sprite.Create(texture, new Rect(0f, 0f, 24f, 8f), new Vector2(0.5f, 0f), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+                Waterline = new SharedAttire { Texture = texture, Sprite = sprite };
             }
-            _waterTexture.SetPixels(pixels);
-            _waterTexture.Apply(false, true);
-            _waterSprite = Sprite.Create(_waterTexture, new Rect(0f, 0f, 24f, 8f), new Vector2(0.5f, 0f), PixelsPerUnit,
-                0, SpriteMeshType.FullRect);
+            Waterline.References++;
+            _hasWaterline = true;
+            _waterSprite = Waterline.Sprite;
         }
 
         private static void Paint(Color[] pixels, int x, int y, int width, int height, Color color)
@@ -181,10 +198,15 @@ namespace AzureDreamsReimagined
 
         private void OnDestroy()
         {
-            if (_sprite) Destroy(_sprite);
-            if (_texture) Destroy(_texture);
-            if (_waterSprite) Destroy(_waterSprite);
-            if (_waterTexture) Destroy(_waterTexture);
+            ReleaseAttire();
+            if (!_hasWaterline) return;
+            _hasWaterline = false;
+            if (Waterline != null && --Waterline.References <= 0)
+            {
+                var waterline = Waterline; Waterline = null;
+                if (waterline.Sprite) { if (Application.isPlaying) Destroy(waterline.Sprite); else DestroyImmediate(waterline.Sprite); }
+                if (waterline.Texture) { if (Application.isPlaying) Destroy(waterline.Texture); else DestroyImmediate(waterline.Texture); }
+            }
         }
     }
 }

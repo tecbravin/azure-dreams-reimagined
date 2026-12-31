@@ -125,8 +125,16 @@ namespace AzureDreamsReimagined
                     e.Use();
                     break;
                 case EventType.Repaint:
+                    bool thumbActive = GUIUtility.hotControl == id || track.Contains(e.mousePosition);
                     DrawHudFill(track, HudTrack);
-                    DrawHudFill(new Rect(track.x + 2f, thumbY, track.width - 4f, thumbHeight), HudGold);
+                    DrawHudBorder(track, new Color(HudGold.r, HudGold.g, HudGold.b, thumbActive ? 0.55f : 0.30f), 1f);
+                    var thumb = new Rect(track.x + 2f, thumbY, track.width - 4f, thumbHeight);
+                    DrawHudFill(thumb, thumbActive ? HudGoldBright : HudGold);
+                    DrawHudFill(new Rect(thumb.x, thumb.y, thumb.width, 2f), new Color(1f, 0.96f, 0.82f, thumbActive ? 0.55f : 0.25f));
+                    if (scroll > 2f)
+                        DrawHudFill(new Rect(track.x + 2f, track.y - 3f, track.width - 4f, 2f), HudGoldBright);
+                    if (scroll < max - 2f)
+                        DrawHudFill(new Rect(track.x + 2f, track.yMax + 1f, track.width - 4f, 2f), HudGoldBright);
                     break;
             }
             return scroll;
@@ -178,7 +186,7 @@ namespace AzureDreamsReimagined
                     return accept;
                 }
             }
-            return label == null ? CrispButton(rect, GUIContent.none, GUIStyle.none) : CrispButton(rect, label);
+            return label == null ? CrispButton(rect, GUIContent.none, GUIStyle.none) : DrawInventoryButton(rect, label);
         }
 
         private bool HudFormButton(Rect rect, string text, bool selected = false, bool confirmSound = true)
@@ -199,9 +207,16 @@ namespace AzureDreamsReimagined
             var box = new Rect(rect.x + 2f, rect.y + (rect.height - size) * 0.5f, size, size);
             if (Event.current.type == EventType.Repaint)
             {
+                bool hovered = GUI.enabled && rect.Contains(Event.current.mousePosition);
+                if (hovered) DrawHudFill(rect, new Color(0.16f, 0.26f, 0.52f, 0.24f));
                 DrawHudFill(box, HudDim(HudFillDark));
-                DrawHudBorder(box, HudDim(HudGold), 1f);
-                if (value) DrawHudFill(new Rect(box.x + 4f, box.y + 4f, box.width - 8f, box.height - 8f), HudDim(HudGoldBright));
+                DrawHudBorder(box, HudDim(value || hovered || _formRowFocused ? HudGoldBright : HudGold), 1f);
+                if (value)
+                {
+                    var inner = new Rect(box.x + 4f, box.y + 4f, box.width - 8f, box.height - 8f);
+                    DrawHudFill(inner, HudDim(HudGoldBright));
+                    DrawHudFill(new Rect(inner.x, inner.y, inner.width, 2f), HudDim(new Color(1f, 0.98f, 0.88f, 0.65f)));
+                }
             }
             HudFormLabel(new Rect(box.xMax + 10f, rect.y, rect.xMax - box.xMax - 10f, rect.height), label, _formRowFocused);
             if (PointerButton(rect, GUIContent.none, GUIStyle.none) | (FormNavConfirmed() || FormNavSide() != 0))
@@ -255,11 +270,15 @@ namespace AzureDreamsReimagined
                     e.Use();
                     break;
                 case EventType.Repaint:
+                    bool hovered = GUI.enabled && (GUIUtility.hotControl == id || rect.Contains(e.mousePosition));
+                    if (hovered) DrawHudFill(rect, new Color(0.16f, 0.26f, 0.52f, 0.22f));
                     float t = Mathf.Approximately(max, min) ? 0f : Mathf.Clamp01((value - min) / (max - min));
                     DrawHudFill(track, HudDim(HudTrack));
-                    DrawHudFill(new Rect(track.x, track.y, track.width * t, track.height), HudDim(HudGold));
+                    DrawHudBorder(track, HudDim(new Color(HudGold.r, HudGold.g, HudGold.b, hovered ? 0.55f : 0.32f)), 1f);
+                    DrawHudFill(new Rect(track.x, track.y, track.width * t, track.height), HudDim(hovered ? HudGoldBright : HudGold));
                     var knob = new Rect(track.x + track.width * t - 5f, rect.y + rect.height * 0.5f - 9f, 10f, 18f);
-                    DrawHudFill(knob, HudDim(HudGoldBright));
+                    DrawHudFill(knob, HudDim(hovered ? Color.Lerp(HudGoldBright, Color.white, 0.25f) : HudGoldBright));
+                    DrawHudBorder(knob, HudDim(new Color(0.06f, 0.08f, 0.18f, 0.9f)), 1f);
                     break;
             }
             HudFormLabel(new Rect(track.xMax + 8f, rect.y, valueWidth, rect.height), valueText);
@@ -276,6 +295,8 @@ namespace AzureDreamsReimagined
 
         private int HudFormChoice(Rect rect, string label, float labelWidth, bool focused, string[] options, int selected)
         {
+            if (Event.current.type == EventType.Repaint && GUI.enabled && rect.Contains(Event.current.mousePosition))
+                DrawHudFill(rect, new Color(0.16f, 0.26f, 0.52f, 0.20f));
             labelWidth = HudFormLabelWidth(labelWidth, rect.width, options.Length);
             HudFormLabel(new Rect(rect.x, rect.y, labelWidth, rect.height), label, focused || _formRowFocused);
             float x = rect.x + labelWidth + 6f;
@@ -314,7 +335,7 @@ namespace AzureDreamsReimagined
 
         private void BeginHudPanelMenu(string key, Rect panel)
         {
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             _hudMenuStates.TryGetValue(key, out var state);
             _hudMenuKey = key;
             BeginHudForm(WindowDesignSystem.Content(panel, footer: true), state.Scroll, state.Height);

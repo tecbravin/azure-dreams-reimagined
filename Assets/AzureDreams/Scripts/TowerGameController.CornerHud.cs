@@ -34,12 +34,14 @@ namespace AzureDreamsReimagined
         {
             if (!ShowMoneyHud) return;
             LoadCornerHudIcons();
-            const float moneyWidth=159f*.6f;
-            var plaque = new Rect(width-50f-moneyWidth,24f,moneyWidth,34f);
+            string goldText = HudGoldText();
+            var goldStyle = InventoryEmphasisStyle(_bodyStyle);
+            float moneyWidth = Mathf.Max(159f * .6f, Mathf.Ceil(CachedTextSize(goldStyle, goldText).x) + 34f);
+            var plaque = new Rect(width - 50f - moneyWidth, 24f, moneyWidth, 34f);
             DrawRetailHudPlaque(plaque);
-            if (_hudGoldIcon)
-                GUI.DrawTexture(new Rect(plaque.x+5f,plaque.y+9f,16f,16f),_hudGoldIcon,ScaleMode.ScaleToFit,true);
-            DrawInventoryFittedText(new Rect(plaque.x+24f,plaque.y+3f,plaque.width-29f,28f),HudGoldText(),InventoryEmphasisStyle(_bodyStyle));
+            if (_hudGoldIcon && Event.current.type == EventType.Repaint)
+                GUI.DrawTexture(new Rect(plaque.x + 5f, plaque.y + 9f, 16f, 16f), _hudGoldIcon, ScaleMode.ScaleToFit, true);
+            DrawInventoryFittedText(new Rect(plaque.x + 24f, plaque.y + 3f, plaque.width - 29f, 28f), goldText, goldStyle);
         }
 
         private static Rect CornerSettingsButton(float width,bool town) =>
@@ -99,19 +101,38 @@ namespace AzureDreamsReimagined
             bool wasEnabled = GUI.enabled;
             GUI.enabled = wasEnabled && !covered; // under a menu: the menu gets the click
             bool hovered = GUI.enabled && button.Contains(Event.current.mousePosition);
-            bool clicked = CrispButton(button,_cornerSettingsContent,GUIStyle.none);
+            bool clicked = CrispButton(button,_cornerSettingsContent,RoundIconButton);
             GUI.enabled = wasEnabled;
             if (clicked)
             {
                 PlayRetailSound(RetailSfx.Confirm);
                 OpenSettings();
             }
-            if (_hudGearIcon)
+            if (hovered && Event.current.type == EventType.Repaint && (!_mobileControls || !OnScreenButtonsEnabled))
+            {
+                var ring = new Rect(button.x - 2f, button.y - 2f, button.width + 4f, button.height + 4f);
+                GUI.DrawTexture(ring, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
+                    new Color(1f, 0.86f, 0.36f, 0.85f), 2f, ring.width * 0.5f);
+            }
+            if (_hudGearIcon && Event.current.type == EventType.Repaint)
             {
                 Color previous = GUI.color;
                 GUI.color = previous * SettingsGearVisual.Tint(hovered, false);
                 GUI.DrawTexture(button,_hudGearIcon,ScaleMode.ScaleToFit,true);
                 GUI.color = previous;
+            }
+            if (hovered && Event.current.type == EventType.Repaint && (!_mobileControls || !OnScreenButtonsEnabled) &&
+                _cornerSettingsContent != null && !string.IsNullOrEmpty(_cornerSettingsContent.tooltip))
+            {
+                string tip = _cornerSettingsContent.tooltip;
+                var style = InventoryFitStyle(_messageStyle, Mathf.Max(MinTextSize, _messageStyle.fontSize - 2), false);
+                float tipW = Mathf.Clamp(CachedTextSize(style, tip).x + 18f, 110f, 240f);
+                float tipX = Mathf.Max(8f, button.xMax - tipW);
+                float tipY = button.y > 40f ? button.y - 30f : button.yMax + 4f;
+                var tipRect = new Rect(tipX, tipY, tipW, 26f);
+                DrawHudFill(tipRect, new Color(0.04f, 0.06f, 0.14f, 0.90f));
+                DrawHudBorder(tipRect, new Color(0.76f, 0.61f, 0.32f, 0.70f), 1f);
+                DrawHudText(new Rect(tipRect.x + 8f, tipRect.y + 3f, tipRect.width - 16f, tipRect.height - 6f), tip, style, dialogue: true);
             }
         }
     }

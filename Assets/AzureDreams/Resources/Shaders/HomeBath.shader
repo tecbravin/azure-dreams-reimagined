@@ -44,7 +44,7 @@ Shader "AzureDreams/HomeBath"
             half4 frag(AzPixel input) : SV_Target
             {
                 half4 texel = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
-                texel.rgb *= lerp(1.0h, texel.a, _StraightAlpha);
+                if (_StraightAlpha > 0.5h) texel.rgb *= texel.a;
                 return half4(texel.rgb * input.color.rgb, texel.a);
             }
             ENDHLSL
@@ -82,7 +82,7 @@ Shader "AzureDreams/HomeBath"
             fixed4 frag(Varyings input) : SV_Target
             {
                 fixed4 texel = tex2D(_MainTex, input.uv);
-                texel.rgb *= lerp(1.0, texel.a, _StraightAlpha);
+                if (_StraightAlpha > 0.5) texel.rgb *= texel.a;
                 return fixed4(texel.rgb * input.color.rgb, texel.a);
             }
             ENDCG

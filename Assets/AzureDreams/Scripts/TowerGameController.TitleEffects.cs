@@ -13,6 +13,24 @@ namespace AzureDreamsReimagined
         private RetailTitleEffects _retailTitleEffects;
         private readonly Texture2D[] _retailTitleLens = new Texture2D[10];
         private Texture2D _retailTitleCrystals;
+        private Texture2D _flareAtlas;
+
+        private void PackTitleFlares()
+        {
+            var first = _retailTitleLens[0];
+            if (!first || (SystemInfo.copyTextureSupport & UnityEngine.Rendering.CopyTextureSupport.Basic) == 0) return;
+            foreach (var t in _retailTitleLens)
+                if (!t || t.width != 64 || t.height != 64 || t.mipmapCount != 1 ||
+                    t.filterMode != FilterMode.Point || t.graphicsFormat != first.graphicsFormat ||
+                    t.format != TextureFormat.RGBA32) return;
+
+            _flareAtlas = new Texture2D(320, 128, first.graphicsFormat, UnityEngine.Experimental.Rendering.TextureCreationFlags.None)
+                { name = "Title flares", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            _flareAtlas.Apply(false, true);
+            for (int i = 0; i < 10; i++)
+                Graphics.CopyTexture(_retailTitleLens[i], 0, 0, 0, 0, 64, 64, _flareAtlas, 0, 0, i % 5 * 64, i / 5 * 64);
+        }
+
         private Material _retailTitleLensMaterial;
         private int _titleConfirmRow = -1;
         private float _titleConfirmStarted;
@@ -31,6 +49,7 @@ namespace AzureDreamsReimagined
             _retailTitleEffects = JsonUtility.FromJson<RetailTitleEffects>(data.text);
             _retailTitleCrystals = AssetMode.Load<Texture2D>("Title/RetailEffects/Crystals");
             for (int i=0;i<10;i++) _retailTitleLens[i] = AssetMode.Load<Texture2D>("Title/RetailEffects/Flare"+i);
+            PackTitleFlares();
             var shader = AssetMode.Load<Shader>("Title/RetailEffects/TitleLens");
             if (shader) _retailTitleLensMaterial = new Material(shader) { hideFlags=HideFlags.HideAndDontSave };
         }
@@ -86,6 +105,13 @@ namespace AzureDreamsReimagined
             float angle=(_retailTitleEffects.initialAngle+_retailTitleEffects.angleStep*ticks)*2f*Mathf.PI/4096f;
             GL.PushMatrix();
             GL.LoadPixelMatrix(0f,targetWidth,targetHeight,0f);
+            bool packed = _flareAtlas;
+            if (packed)
+            {
+                _retailTitleLensMaterial.mainTexture = _flareAtlas;
+                _retailTitleLensMaterial.SetPass(0);
+                GL.Begin(GL.QUADS);
+            }
             for(int i=9;i>=0;i--)
             {
                 var texture=_retailTitleLens[i]; if(!texture)continue;
@@ -93,19 +119,30 @@ namespace AzureDreamsReimagined
                 Vector2 center=new((160f+Mathf.Cos(angle)*offset*.5f)*screen.width/320f,(120f+Mathf.Sin(angle)*offset*1.25f)*screen.height/240f);
                 int mask=_retailTitleEffects.masks[i];
                 Color color=new((mask&255)/255f,((mask>>8)&255)/255f,((mask>>16)&255)/255f,intensity);
-                _retailTitleLensMaterial.mainTexture=texture;
-                _retailTitleLensMaterial.SetPass(0);
+                if (!packed)
+                {
+                    _retailTitleLensMaterial.mainTexture = texture;
+                    _retailTitleLensMaterial.SetPass(0);
+                    GL.Begin(GL.QUADS);
+                }
                 float rotation=i==0 ? angle : i==1 ? -angle : 0f;
                 float cosine=Mathf.Cos(rotation),sine=Mathf.Sin(rotation);
-                GL.Begin(GL.QUADS);GL.Color(color);
+                GL.Color(color);
                 Vertex(-32f,-32f,0f,1f);Vertex(32f,-32f,1f,1f);Vertex(32f,32f,1f,0f);Vertex(-32f,32f,0f,0f);
-                GL.End();
+                if (!packed) GL.End();
                 void Vertex(float x,float y,float u,float v)
                 {
                     Vector3 point=new(center.x+(x*cosine-y*sine)*screen.width/320f,center.y+(x*sine+y*cosine)*screen.height/240f,0f);
+                    // Point-filtered, no mips. Keep the outer edge inside its cell even after rotation.
+                    if (packed)
+                    {
+                        u = (i % 5 + .00001f + u * .99998f) / 5f;
+                        v = (i / 5 + .00001f + v * .99998f) / 2f;
+                    }
                     GL.TexCoord2(u,v);GL.Vertex(matrix.MultiplyPoint3x4(point));
                 }
             }
+            if (packed) GL.End();
             GL.PopMatrix();
         }
     }

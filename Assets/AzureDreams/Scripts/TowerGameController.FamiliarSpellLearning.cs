@@ -15,17 +15,17 @@ namespace AzureDreamsReimagined
     {
         private const int MaxFamiliarSpells = 3;
         private const int BallLearnCharges = 10;
-        private const int AcidRainBallSubtype = 17; // and every later orb: only Koh uses them
+        private const int AcidRainBallSubtype = 17;
+        private const int GoldenOrbSubtype = 18;
 
         private static int SpellSlotOffset(int slot) => 8 + slot * 3;
 
-        private static bool IsAcidRainBall(DungeonItemEntry item) =>
-            item != null && item.Kind == ItemKind.Ball && item.Subtype >= AcidRainBallSubtype;
+        private static bool CanGiveBallToFamiliar(DungeonItemEntry item) =>
+            item != null && item.Kind == ItemKind.Ball &&
+            (item.Subtype is > 0 and < AcidRainBallSubtype || item.Subtype == GoldenOrbSubtype);
 
         private static bool TeachesFamiliar(DungeonItemEntry item) =>
-            item != null && item.Kind == ItemKind.Ball && !IsAcidRainBall(item) &&
-            !SecondTowerItems.IsUnknown(item) && item.Param >= BallLearnCharges &&
-            item.Subtype > 0 && item.Subtype < BallSpellIds.Length;
+            CanGiveBallToFamiliar(item) && !SecondTowerItems.IsUnknown(item) && item.Param >= BallLearnCharges;
 
         /// <summary>Spells a familiar can cast, in slot order (native spell when no slot is filled).</summary>
         private List<(int Spell, int Level)> FamiliarSpellList(ActorRecord actor)

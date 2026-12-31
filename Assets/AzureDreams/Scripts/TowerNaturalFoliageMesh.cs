@@ -246,10 +246,20 @@ namespace AzureDreamsReimagined
                             if (!ice)
                             {
                                 int stone = set=="tiles_v02" ? 6 : 7;
-                                Band(o,7,0,r,h*.41f,r*1.17f,rock,stone);
+                                bool volcanic = set == "tiles_volcanic";
+                                if (volcanic && i == 0)
+                                {
+                                    // Glowing magma fissure ring at the base of volcanic stalagmites (finish 5 = pulsing embers).
+                                    Band(o,7,0,r*1.04f,h*.14f,r*1.12f,new Color(1f,.42f,.08f),5);
+                                    Band(o,7,h*.14f,r*1.12f,h*.41f,r*1.17f,rock,stone);
+                                }
+                                else
+                                {
+                                    Band(o,7,0,r,h*.41f,r*1.17f,rock,stone);
+                                }
                                 Band(o,7,h*.41f,r*1.17f,h*.83f,r*.93f,rock,stone);
                                 Band(o,7,h*.83f,r*.93f,h,r*.56f,rock*1.1f,stone);
-                                Band(o,7,h,r*.56f,h+.013f,.001f,rock*1.2f,stone);
+                                Band(o,7,h,r*.56f,h+.013f,.001f,volcanic && i==0 ? new Color(1f,.52f,.14f) : rock*1.2f, volcanic && i==0 ? 5 : stone);
                                 continue;
                             }
                             Band(o,6,0,r,h*.75f,r*1.05f,rock,4);
@@ -316,6 +326,14 @@ namespace AzureDreamsReimagined
                         Color green = Color.Lerp(new Color(.105f,.21f,.055f), canopy,
                             .18f + leaf * .12f + (float)random.NextDouble() * .23f);
                         AddLeaf(vertices, colors, uv, triangles, leafBase, direction, length, width, green);
+                    }
+                    // Deep Forest: small luminous emerald-gold blossom buds on the 3 tall stems (constant topology per plant).
+                    if (set == "tiles_deep_forest" && stem % 2 == 0)
+                    {
+                        Color bud = (stem == 0 && (random.Next(3) == 0))
+                            ? new Color(0.95f, 0.96f, 0.56f, 1f)
+                            : new Color(0.56f, 0.95f, 0.48f, 1f);
+                        AddLeaf(vertices, colors, uv, triangles, end - Vector3.up * 0.04f, radial, 0.22f, 0.11f, bud);
                     }
                 }
             }

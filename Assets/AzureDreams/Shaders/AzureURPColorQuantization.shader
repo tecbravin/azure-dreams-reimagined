@@ -21,10 +21,10 @@ Shader "Hidden/AzureDreams/URP/PSX Color Quantization"
             float4 _Retro; // Color bits (zero disables), dither, scanline strength, scanline count
 
             static const float Bayer4x4[16] = {
-                0, 8, 2, 10,
-                12, 4, 14, 6,
-                3, 11, 1, 9,
-                15, 7, 13, 5
+                -0.46875,  0.03125, -0.34375,  0.15625,
+                 0.28125, -0.21875,  0.40625, -0.09375,
+                -0.28125,  0.21875, -0.40625,  0.09375,
+                 0.46875, -0.03125,  0.34375, -0.15625
             };
 
             float4 frag(Varyings i) : SV_Target
@@ -36,14 +36,15 @@ Shader "Hidden/AzureDreams/URP/PSX Color Quantization"
                 {
                     int2 pixel = (int2)floor(uv * _AzureSourceTexelSize.zw);
                     int pattern = (pixel.y & 3) * 4 + (pixel.x & 3);
-                    float offset = ((Bayer4x4[pattern] + 0.5) / 16.0 - 0.5) * _Retro.y;
+                    float offset = Bayer4x4[pattern] * _Retro.y;
                     float levels = exp2(_Retro.x) - 1.0;
                     color.rgb = floor(saturate(color.rgb) * levels + 0.5 + offset) / levels;
                 }
                 if (_Retro.z > 0)
                 {
-                    float rowPhase = frac(uv.y * _Retro.w);
-                    float visibility = saturate(1.0 - fwidth(uv.y * _Retro.w));
+                    float rowCoord = uv.y * _Retro.w;
+                    float rowPhase = frac(rowCoord);
+                    float visibility = saturate(1.0 - abs(ddy(rowCoord)));
                     color.rgb *= 1.0 - _Retro.z * visibility * smoothstep(0.2, 0.5, abs(rowPhase - 0.5));
                 }
                 return color;

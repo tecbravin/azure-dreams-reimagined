@@ -1,0 +1,49 @@
+// UV box really sampled of every interior HD page, from the finished rooms (Edit Mode, Reimagined). Writes roomuv.txt: path minU minV maxU maxV reason
+using System; using System.IO; using System.Linq; using System.Reflection; using System.Collections.Generic; using System.Globalization; using UnityEngine; using UnityEditor; using AzureDreamsReimagined;
+if (EditorApplication.isPlayingOrWillChangePlaymode) throw new Exception("Edit Mode only"); const BindingFlags F = (BindingFlags)60; var old = AssetMode.Current; var T = typeof(TownInteriorScene); var box = new Dictionary<string, float[]>(); var keep = new Dictionary<string, string>(); var log = new System.Text.StringBuilder(); var clock = System.Diagnostics.Stopwatch.StartNew(); int rooms = 0, others = 0, captured = 0;
+try
+{
+    AssetMode.Select(ArtStyle.Reimagined, false);
+    foreach (var file in Directory.GetFiles("Assets/AzureDreams/Scenes/Interiors", "*.unity"))
+    {
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene(file.Replace('\\', '/'));
+        try
+        {
+            var room = scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<TownInteriorScene>(true)).FirstOrDefault(r => r); if (!room) { log.Append("no room " + file + "\n"); continue; } rooms++;
+            var mats = (Material[])T.GetField("_runtimeMaterials", F).GetValue(room); var natives = (Texture2D[])T.GetField("_interiorObjectBaseTextures", F).GetValue(room); if (mats == null) { log.Append("not built " + file + "\n"); continue; }
+            var path = new Dictionary<Texture, string>(); string art = (string)T.GetMethod("ArtRoom", F).Invoke(null, new object[] { room.interiorId });
+            foreach (var line in File.ReadLines("Assets/AzureDreams/Resources/Reimagined/hd_streamed.txt")) { var p = line.Split('\t')[0]; if (!p.StartsWith("Town/InteriorObjects/" + art + "/")) continue; if (!natives.Any(n => n && p.EndsWith("/" + n.name)) && !p.EndsWith("page_6_clut_29508")) continue; var t = AssetMode.LoadForOwner<Texture2D>(p, room); if (t) path[t] = p; }
+            foreach (var r in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Renderer>(true)))
+            {
+                var ms = r.sharedMaterials; var mesh = r.GetComponent<MeshFilter>()?.sharedMesh; var uv = mesh ? mesh.uv : null;
+                for (int i = 0; i < ms.Length; i++)
+                {
+                    var m = ms[i]; if (!m) continue;
+                    foreach (var prop in m.GetTexturePropertyNames())
+                    {
+                        var t = m.GetTexture(prop); if (!t || !path.TryGetValue(t, out var p)) continue;
+                        if (m.shader.name != "AzureDreams/InteriorObjectSurface" || prop != "_MainTex") { keep[p] = "shader " + m.shader.name + " " + prop; continue; }
+                        if (m.GetFloat("_KeySheetBackground") > .5f) keep[p] = "key"; if (uv == null || uv.Length == 0) { keep[p] = "no uv"; continue; }
+                        if (r.gameObject != room.gameObject) others++;
+                        var s = m.GetTextureScale("_MainTex"); var o = m.GetTextureOffset("_MainTex"); if (!box.TryGetValue(p, out var b)) box[p] = b = new[] { 9f, 9f, -9f, -9f };
+                        var tris = i < mesh.subMeshCount ? mesh.GetTriangles(i) : new int[0]; foreach (var q in tris) { float u = uv[q].x * s.x + o.x, v = uv[q].y * s.y + o.y; b[0] = Math.Min(b[0], u); b[1] = Math.Min(b[1], v); b[2] = Math.Max(b[2], u); b[3] = Math.Max(b[3], v); }
+                    }
+                }
+            }
+            // The captured UVs too: a page shows them until the wood or plant atlas that replaces it has arrived.
+            var data = JsonUtility.FromJson<TownInteriorScene.Geometry>(room.geometry.text);
+            for (int i = 0; i < data.surfaces.Length && i < natives.Length; i++)
+            {
+                if (!natives[i]) continue; string p = $"Town/InteriorObjects/{art}/{natives[i].name}"; if (!path.Values.Contains(p) || data.surfaces[i].triangles == null || data.surfaces[i].triangles.Length == 0) continue; if (!box.TryGetValue(p, out var b)) { box[p] = b = new[] { 9f, 9f, -9f, -9f }; captured++; }
+                foreach (var q in data.surfaces[i].triangles) { var c = data.uv[q]; b[0] = Math.Min(b[0], c.x); b[1] = Math.Min(b[1], c.y); b[2] = Math.Max(b[2], c.x); b[3] = Math.Max(b[3], c.y); }
+            }
+            if (room.interiorId.Contains("theater") && mats.Length > 19) { var t = mats[19].GetTexture("_MainTex"); if (t && path.TryGetValue(t, out var p)) keep[p] = "theater entrance wall repeats it"; }
+            foreach (var p in path.Values) if (p.Contains("page_134")) keep[p] = "slot reels read the page";
+        }
+        finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
+    }
+    File.WriteAllLines("Tools/interior_pages/uv.txt", box.Keys.Union(keep.Keys).OrderBy(k => k, StringComparer.Ordinal).Select(k => { box.TryGetValue(k, out var b); b ??= new[] { 0f, 0f, 1f, 1f }; return k + "\t" + string.Join("\t", b.Select(x => x.ToString("R", CultureInfo.InvariantCulture))) + "\t" + (keep.TryGetValue(k, out var why) ? why : ""); }));
+    log.Append($"rooms {rooms}, pages {box.Count}, other renderers {others}, only in the captured UVs {captured}, kept {keep.Count}: {string.Join("; ", keep.Values.GroupBy(v => v).Select(g => g.Key + " x" + g.Count()))}, outside 0..1 {box.Values.Count(b => b[0] < -.001f || b[1] < -.001f || b[2] > 1.001f || b[3] > 1.001f)}, {clock.Elapsed.TotalSeconds:0} s");
+}
+finally { AssetMode.Select(old, false); Resources.UnloadUnusedAssets(); }
+return log.ToString();

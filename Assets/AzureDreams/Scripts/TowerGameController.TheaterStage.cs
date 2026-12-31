@@ -209,6 +209,7 @@ namespace AzureDreamsReimagined
             var fixture = new GameObject("Dance spotlight");
             fixture.transform.SetParent(transform, false);
             var light = fixture.AddComponent<Light>();
+            _lightPoolRescan = 0;
             light.type = LightType.Spot;
             light.range = 10f;
             light.spotAngle = 34f;

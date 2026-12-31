@@ -58,11 +58,15 @@ namespace AzureDreamsReimagined
         private void DrawGiveRecipientPicker(float width,float height)
         {
             if(_giveRecipientAction==null) return;
-            var panel=new Rect((width-360f)*.5f,(height-230f)*.5f,360f,230f);
-            DrawDialogueFrame(panel);
-            DrawInventoryFittedText(new Rect(panel.x+10,panel.y+6,340,28),T("Choose a familiar","Escolha um familiar"),_bodyStyle);
+            float panelWidth = Mathf.Min(360f, width - 24f);
+            float panelHeight = Mathf.Min(238f, height - 24f);
+            float inner = panelWidth - 20f;
+            var panel=new Rect((width-panelWidth)*.5f,(height-panelHeight)*.5f,panelWidth,panelHeight);
+            DrawDialogueFrame(panel, pageCorner: false);
+            DrawInventoryFittedText(new Rect(panel.x+10f,panel.y+8f,inner,26f),T("Choose a familiar","Escolha um familiar"),_bodyStyle);
             // Own row list instead of GUI.BeginScrollView, so the names stay crisp (HudForm.cs).
-            BeginHudForm(new Rect(panel.x+10,panel.y+40,340,160),_giveRecipientScroll.y,_giveRecipients.Count*32f);
+            float listHeight = Mathf.Max(40f, panelHeight - 80f);
+            BeginHudForm(new Rect(panel.x+10f,panel.y+38f,inner,listHeight),_giveRecipientScroll.y,_giveRecipients.Count*32f);
             int clicked=-1;
             for(int i=0;i<_giveRecipients.Count;i++)
             {
@@ -71,7 +75,11 @@ namespace AzureDreamsReimagined
                 if(DrawInventoryFittedButton(row,_giveRecipients[i].Name,i==_giveRecipientIndex)) clicked=i;
             }
             _giveRecipientScroll.y=EndHudForm(out _,32f);
-            if(DrawInventoryFittedButton(new Rect(panel.x+10,panel.y+202,340,24),WithCancelHint("Back","Voltar"))) _giveRecipientAction=null;
+            if(DrawInventoryFittedButton(new Rect(panel.x+10f,panel.yMax-36f,inner,30f),WithCancelHint("Back","Voltar")))
+            {
+                PlayRetailSound(RetailSfx.Cancel);
+                _giveRecipientAction=null;
+            }
             if(clicked>=0) ConfirmGiveRecipient(clicked);
         }
 

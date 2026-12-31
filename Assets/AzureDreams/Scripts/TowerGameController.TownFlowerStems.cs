@@ -105,15 +105,24 @@ namespace AzureDreamsReimagined
                 if (!blocks.TryGetValue(key, out var members)) blocks[key] = members = new();
                 members.Add(plant);
             }
+            var local = transform.worldToLocalMatrix;
             foreach (var members in blocks.Values)
             {
-                var mesh = GardenMesh(members, ground, transform.worldToLocalMatrix);
+                ulong key = MeshKey(MeshKeyStart, ground.GetHashCode());
+                for (int i = 0; i < 16; i++) key = MeshKey(key, local[i].GetHashCode());
+                foreach (var (point, flower, leaf) in members)
+                    key = MeshKey(MeshKey(MeshKey(MeshKey(key, point.x.GetHashCode()), point.y.GetHashCode()), point.z.GetHashCode()), flower * 31 + leaf);
+                if (!KeptTownMesh(key, out var mesh))
+                {
+                    mesh = GardenMesh(members, ground, local);
+                    KeepTownMesh(key, mesh);
+                }
                 var block = new GameObject("Garden block");
                 block.transform.SetParent(root.transform, false);
                 block.AddComponent<MeshFilter>().sharedMesh = mesh;
-                block.AddComponent<MeshRenderer>().sharedMaterial = material;
-                mesh.UploadMeshData(true); // only drawn: no copy in RAM
-                _constructionGeometry.Add(mesh);
+                var renderer = block.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = material;
+                ConfigureStaticMeshRenderer(renderer);
             }
 
         }

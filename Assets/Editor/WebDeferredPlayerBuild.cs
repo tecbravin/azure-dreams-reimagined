@@ -28,6 +28,8 @@ namespace AzureDreamsReimagined.Editor
         {
             public string OriginalPath;
             public string StagedPath;
+            public string PackedGeometry;
+            public string GeometryGuid;
         }
 
         [Serializable]
@@ -57,6 +59,12 @@ namespace AzureDreamsReimagined.Editor
             if (string.IsNullOrEmpty(destination)) return;
             Build(destination, detailed: true);
         }
+
+        // Old copies of the main scene that only the Editor's numpad 5 menu can open.
+        private static readonly string[] EditorOnlyScenes = { "Assets/AzureDreams/Scenes/Monsbaiya.unity", "Assets/AzureDreams/Scenes/MonsterTower.unity" };
+
+        internal static string[] PlayerScenes() => EditorBuildSettings.scenes
+            .Where(scene => scene.enabled && Array.IndexOf(EditorOnlyScenes, scene.path) < 0).Select(scene => scene.path).ToArray();
 
 #if UNITY_WEBGL
         [MenuItem("Azure Dreams/WebGL/Unity Play/Quick Build")]
@@ -139,8 +147,47 @@ namespace AzureDreamsReimagined.Editor
         }
 
 
+        // Unity Play signs its addresses again on every visit, so the browser never recognised a file it already had:
+        // 280 MB were downloaded each time. The loader keeps them under a name made from this stamp of the whole player;
+        // another stamp throws the old copies away. A loader still stamped with zeros keeps nothing.
+        private const string KeepScript = "Tools/webgl/keep_between_visits.js";
+        private static readonly System.Text.RegularExpressions.Regex KeepStamp = new("(?<=stamp=\")[0-9a-f]{32}(?=\",name=\"AzureDreams-)");
+        private static readonly System.Text.RegularExpressions.Regex KeepPlace =
+            new(@"return new Promise\(function\(\w+,\w+\)\{var \w+;(\w+)\.SystemInfo\.hasWeb");
+
+        private static void KeepBetweenVisits(string root)
+        {
+            foreach (string loader in Directory.GetFiles(Path.Combine(root, "Build"), "*.loader.js"))
+            {
+                string code = File.ReadAllText(loader);
+                if (KeepStamp.IsMatch(code)) continue;
+                var place = KeepPlace.Matches(code);
+                if (place.Count != 1)
+                {
+                    Debug.LogWarning("[WebGL build] Unity's loader changed: Unity Play will download the whole game on every visit.");
+                    continue;
+                }
+                string script = File.ReadAllText(KeepScript).Trim().Replace("(M);", "(" + place[0].Groups[1].Value + ");");
+                File.WriteAllText(loader, code.Insert(place[0].Index, script), new System.Text.UTF8Encoding(false));
+            }
+        }
+
+        private static void StampPlayer(string root)
+        {
+            var player = new DirectoryInfo(Path.Combine(root, "Build")).GetFiles()
+                .Where(file => !file.Name.EndsWith(".loader.js", StringComparison.Ordinal))
+                .Concat(new DirectoryInfo(Path.Combine(root, "StreamingAssets")).GetFiles("*", SearchOption.AllDirectories));
+            string stamp = Measure("Stamp player", () => FilesKey(player));
+            foreach (string loader in Directory.GetFiles(Path.Combine(root, "Build"), "*.loader.js"))
+            {
+                string code = File.ReadAllText(loader), stamped = KeepStamp.Replace(code, stamp);
+                if (stamped != code) File.WriteAllText(loader, stamped, new System.Text.UTF8Encoding(false));
+            }
+        }
+
         private static void SelectPlayOutput(string destination)
         {
+            StampPlayer(destination);
             EditorUserBuildSettings.SetBuildLocation(BuildTarget.WebGL, destination);
             // An already open Publish window retains its own selection. Never advance its workflow.
             if (Application.isBatchMode) return;
@@ -197,7 +244,7 @@ namespace AzureDreamsReimagined.Editor
                 throw new InvalidOperationException("Finish compiling scripts before running Quick Build.");
             var options = new BuildPlayerOptions
             {
-                scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
+                scenes = PlayerScenes(),
                 locationPathName = destination, target = BuildTarget.WebGL, targetGroup = BuildTargetGroup.WebGL,
                 options = BuildOptions.DetailedBuildReport
             };
@@ -523,6 +570,7 @@ namespace AzureDreamsReimagined.Editor
         private static bool HasPlayBundle(string root)
         {
             UseNativeGzip(root);
+            KeepBetweenVisits(root);
             return Measure("Verify Unity Play payload", () =>
             {
                 var info = new ProcessStartInfo
@@ -574,8 +622,12 @@ namespace AzureDreamsReimagined.Editor
                 File.ReadAllBytes(file.FullName).SequenceEqual(File.ReadAllBytes(projectVersion.FullName));
             var other = directory.GetFiles().Where(file => !IsPublishCopy(file)).Concat(directory.GetDirectories()
                 .Where(d => d.Name != "StreamingAssets")
-                .SelectMany(d => d.GetFiles("*", SearchOption.AllDirectories)));
-            return string.Join("\n", inputs, streamKey, FilesKey(other), products, "");
+                .SelectMany(d => d.GetFiles("*", SearchOption.AllDirectories))).ToArray();
+            // The stamp is written after this signature: the loader counts without it.
+            static bool IsLoader(FileInfo file) => file.Name.EndsWith(".loader.js", StringComparison.Ordinal);
+            string loaders = string.Concat(other.Where(IsLoader).Select(file => KeepStamp.Replace(File.ReadAllText(file.FullName), "")));
+            string player = Hash128.Compute(FilesKey(other.Where(file => !IsLoader(file))) + loaders).ToString();
+            return string.Join("\n", inputs, streamKey, player, products, "");
         }
 
         private static string PlayerInputs(BuildPlayerOptions options, string settings)
@@ -649,7 +701,7 @@ namespace AzureDreamsReimagined.Editor
             key.AppendLine(ScanOrderedFiles(metadata, null, true));
             foreach (string file in Directory.GetFiles("Tools", "*.cjs")
                          .Where(path => Path.GetFileName(path) != Path.GetFileName(PlayValidator))
-                         .Concat(new[] {"Tools/webgl_hd_texture_worker.js"})
+                         .Concat(new[] {"Tools/webgl_hd_texture_worker.js", KeepScript})
                          .OrderBy(x => x, StringComparer.Ordinal))
                 key.AppendLine(file).AppendLine(FileHash(file));
             return Hash128.Compute(key.ToString()).ToString();
@@ -908,8 +960,7 @@ namespace AzureDreamsReimagined.Editor
             if (string.IsNullOrWhiteSpace(destination))
                 throw new ArgumentException("A WebGL build destination is required.", nameof(destination));
 
-            string[] scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled)
-                .Select(scene => scene.path).ToArray();
+            string[] scenes = PlayerScenes();
             if (scenes.Length == 0) throw new InvalidOperationException("No enabled scenes are configured for the player build.");
 
             var options = new BuildPlayerOptions
@@ -1068,7 +1119,32 @@ namespace AzureDreamsReimagined.Editor
                 MoveAssetFiles(source, destination);
                 stagedAssets.Add(new StagedAsset { OriginalPath = source, StagedPath = destination });
             }
+            StageGeometry(stagedAssets, ResourceRoot + "Town/Interiors", StagedRoot);
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            foreach (var staged in stagedAssets)
+                if (staged.PackedGeometry != null &&
+                    (!AssetDatabase.LoadAssetAtPath<TextAsset>(staged.PackedGeometry) ||
+                     AssetDatabase.AssetPathToGUID(staged.PackedGeometry) != staged.GeometryGuid))
+                    throw new IOException("Interior reference changed: " + staged.PackedGeometry);
+        }
+
+        // Keep the original file and meta together outside Unity import until the build finally restores them.
+        private static void StageGeometry(List<StagedAsset> stagedAssets, string root, string staging)
+        {
+            foreach (string file in Directory.GetFiles(root, "geometry.json", SearchOption.AllDirectories))
+            {
+                string source = file.Replace('\\', '/');
+                string packed = Path.ChangeExtension(source, ".bytes");
+                if (File.Exists(packed) || File.Exists(packed + ".meta"))
+                    throw new IOException("Refusing to replace " + packed);
+                byte[] data = TownInteriorScene.PackGeometry(File.ReadAllText(source));
+                var item = new StagedAsset { OriginalPath = source, GeometryGuid = AssetDatabase.AssetPathToGUID(source),
+                    StagedPath = staging + "/Geometry~" + source[root.Length..], PackedGeometry = packed };
+                MoveAssetFiles(source, item.StagedPath);
+                stagedAssets.Add(item);
+                File.WriteAllBytes(packed, data);
+                File.Copy(item.StagedPath + ".meta", packed + ".meta");
+            }
         }
 
         private static IEnumerable<string> StageUnits(IEnumerable<string> sources)
@@ -1114,7 +1190,15 @@ namespace AzureDreamsReimagined.Editor
             for (int index = stagedAssets.Count - 1; index >= 0; index--)
             {
                 var staged = stagedAssets[index];
-                try { MoveAssetFiles(staged.StagedPath, staged.OriginalPath); }
+                try
+                {
+                    if (staged.PackedGeometry != null)
+                    {
+                        File.Delete(staged.PackedGeometry);
+                        File.Delete(staged.PackedGeometry + ".meta");
+                    }
+                    MoveAssetFiles(staged.StagedPath, staged.OriginalPath);
+                }
                 catch (Exception error) { errors.Add(error); }
             }
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);

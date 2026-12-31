@@ -30,7 +30,7 @@ namespace AzureDreamsReimagined
             if (_templeFloors.Count != 0) return;
             var source = AssetMode.Load<TextAsset>("Town/Interiors/" + TempleTwoRoom + "/geometry");
             if (!source) return;
-            var geometry = JsonUtility.FromJson<TownInteriorScene.Geometry>(source.text);
+            var geometry = TownInteriorScene.ReadGeometry(source);
             // Positions come directly from the captured temple2 geometry. Ignore
             // winding: the capture includes double-sided faces and mirrored sides.
             foreach (var surface in geometry.surfaces)
@@ -149,7 +149,7 @@ namespace AzureDreamsReimagined
             LoadTempleCollision();
             var source = AssetMode.Load<TextAsset>("Town/Interiors/" + TempleTwoRoom + "/geometry");
             if (!source) return;
-            var geometry = JsonUtility.FromJson<TownInteriorScene.Geometry>(source.text);
+            var geometry = TownInteriorScene.ReadGeometry(source);
             var triangles = new List<int>();
             foreach (var surface in geometry.surfaces) triangles.AddRange(surface.triangles);
             var mesh = new Mesh { name = "Temple2 captured collision", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };

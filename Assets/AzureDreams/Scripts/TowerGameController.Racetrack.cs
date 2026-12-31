@@ -516,7 +516,7 @@ namespace AzureDreamsReimagined
             int lap = Mathf.Min(horse.Laps + 1, NyuelRaceSimulation.LapCount);
             int rows = (_raceSpectating ? 3 : 2 + NyuelRaceSimulation.LapCount) + 1;
             var panel = new Rect(18f, 18f, Mathf.Min(width - 36f, 360f), padding * 2f + rows * row);
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             var line = WindowDesignSystem.Content(panel);
             line.height = row;
             void Row(string text, GUIStyle style)
@@ -533,17 +533,41 @@ namespace AzureDreamsReimagined
                 for (int i = 0; i < NyuelRaceSimulation.LapCount; i++)
                     Row(RaceLapText(i, horse.LapTimes[i]), _messageStyle);
             Row(_raceSkipText, _messageStyle);
-            if (_raceSkipHeld > 0f)
-                DrawHudText(new Rect(panel.xMax + 8f, panel.y, 100f, 44f), $"{Mathf.Clamp01(_raceSkipHeld / 3f):P0}", _messageStyle);
+            if (_raceSkipHeld > 0f && Event.current.type == EventType.Repaint)
+            {
+                float frac = Mathf.Clamp01(_raceSkipHeld / 3f);
+                int pct = Mathf.RoundToInt(frac * 100f);
+                var skipKey = (pct, GameLanguage.CurrentCode);
+                if (_raceSkipPctText == null || _raceSkipPctKey != skipKey)
+                {
+                    _raceSkipPctKey = skipKey;
+                    _raceSkipPctText = T("Skip ", "Pular ") + pct + "%";
+                }
+                var skipBox = new Rect(panel.xMax + 8f, panel.y + 4f, 112f, 28f);
+                DrawHudFill(skipBox, new Color(0.03f, 0.06f, 0.16f, 0.88f));
+                DrawHudBorder(skipBox, new Color(0.38f, 0.78f, 1f, 0.80f), 1f);
+                var bar = new Rect(skipBox.x + 6f, skipBox.yMax - 9f, skipBox.width - 12f, 4f);
+                DrawHudFill(bar, new Color(0.08f, 0.14f, 0.28f, 0.9f));
+                DrawHudFill(new Rect(bar.x, bar.y, bar.width * frac, bar.height), new Color(0.52f, 0.86f, 1f, 1f));
+                DrawHudText(new Rect(skipBox.x + 4f, skipBox.y + 1f, skipBox.width - 8f, 18f),
+                    _raceSkipPctText, InventoryFitStyle(_messageStyle, 12, false), dialogue: true);
+            }
             if (_raceScreen == RaceScreen.Countdown)
             {
                 int seconds = Mathf.Max(1, Mathf.CeilToInt(_race.CountdownTicks / (float)NyuelRaceSimulation.TicksPerSecond));
-                string countdownText = T($"Ready… {seconds}", $"Preparar… {seconds}");
+                var cdKey = (seconds, GameLanguage.CurrentCode);
+                if (_raceCountdownText == null || _raceCountdownKey != cdKey)
+                {
+                    _raceCountdownKey = cdKey;
+                    _raceCountdownText = T($"Ready… {seconds}", $"Preparar… {seconds}");
+                }
+                _raceCountdownStyle ??= new GUIStyle(_bodyStyle)
+                    { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.68f, 0.90f, 1f, 1f) } };
                 float countdownWidth = Mathf.Min(width - 32f, 320f);
-                float countdownHeight = Mathf.Max(76f, CachedTextHeight(_bodyStyle, countdownText, countdownWidth - padding * 2f) + padding * 2f + 16f);
+                float countdownHeight = Mathf.Max(76f, CachedTextHeight(_raceCountdownStyle, _raceCountdownText, countdownWidth - padding * 2f) + padding * 2f + 16f);
                 var count = new Rect((width - countdownWidth) * 0.5f, height * 0.18f, countdownWidth, countdownHeight);
-                DrawDialogueFrame(count);
-                DrawHudText(WindowDesignSystem.Content(count), countdownText, _bodyStyle);
+                DrawDialogueFrame(count, pageCorner: false);
+                DrawHudText(WindowDesignSystem.Content(count), _raceCountdownText, _raceCountdownStyle);
             }
             if (_raceSpectating || (_raceScreen == RaceScreen.Racing && Time.unscaledTime >= _raceHintUntil)) return;
             string hint = RaceControlsText();
@@ -551,7 +575,7 @@ namespace AzureDreamsReimagined
             float textHeight = CachedTextHeight(_messageStyle, hint, boxWidth - padding * 2f);
             var box = new Rect((width - boxWidth) * 0.5f, height - textHeight - padding * 2f - 18f,
                 boxWidth, textHeight + padding * 2f);
-            DrawDialogueFrame(box);
+            DrawDialogueFrame(box, pageCorner: false);
             DrawHudText(WindowDesignSystem.Content(box), hint, _messageStyle, dialogue: true);
         }
 
@@ -575,17 +599,32 @@ namespace AzureDreamsReimagined
                 if (koh.Laps >= NyuelRaceSimulation.LapCount)
                     HudMenuLabel(T($"Your time: {RaceTime(koh.TotalTicks)}", $"Seu tempo: {RaceTime(koh.TotalTicks)}"));
                 if (_race.NewRecord)
+                {
+                    var prevCol = GUI.color;
+                    GUI.color = prevCol * new Color(1f, 0.90f, 0.42f, 1f);
                     HudMenuLabel(T($"New lap record: {RaceTime(_race.BestLapTicks)}",
                         $"Novo recorde de volta: {RaceTime(_race.BestLapTicks)}"));
+                    GUI.color = prevCol;
+                }
             }
-            HudMenuLabel(_racePrize > 0 ? T($"Winning ticket: +{_racePrize} G", $"Bilhete vencedor: +{_racePrize} G") :
-                T("No prize.", "Sem prêmio."));
-            if (HudMenuButton(WithInteractHint("Return to the lobby", "Voltar à bilheteria")) &&
+            {
+                var prevCol = GUI.color;
+                if (_racePrize > 0) GUI.color = prevCol * new Color(1f, 0.90f, 0.42f, 1f);
+                HudMenuLabel(_racePrize > 0 ? T($"Winning ticket: +{_racePrize} G", $"Bilhete vencedor: +{_racePrize} G") :
+                    T("No prize.", "Sem prêmio."));
+                GUI.color = prevCol;
+            }
+            if (HudMenuButton(WithInteractHint("Return to the lobby", "Voltar à bilheteria"), selected: true) &&
                 Time.unscaledTime >= _raceResultsReadyAt) ReturnFromRace();
             EndHudPanelMenu();
-            DrawWindowPageCorner(panel);
             DrawSpeakerWindow(panel, T("Race attendant", "Atendente da pista"));
         }
+
+        private (int Pct, string Lang) _raceSkipPctKey;
+        private string _raceSkipPctText;
+        private (int Seconds, string Lang) _raceCountdownKey;
+        private string _raceCountdownText;
+        private GUIStyle _raceCountdownStyle;
 
         private void DrawRaceTickets(float width, float height)
         {
@@ -621,20 +660,35 @@ namespace AzureDreamsReimagined
                 }
                 if (HudFormRow(28f, out var count))
                 {
+                    bool prevEn = GUI.enabled;
+                    GUI.enabled = prevEn && _raceTickets > 1;
                     if (HudFormButton(new Rect(count.x, count.y, 40f, count.height), "−", confirmSound: false))
+                    {
                         _raceTickets = Mathf.Max(1, _raceTickets - 1);
+                        PlayRetailSound(RetailSfx.Cursor);
+                    }
+                    GUI.enabled = prevEn;
                     DrawInventoryText(new Rect(count.x + 48f, count.y, count.width - 96f, count.height),
                         T($"Tickets: {_raceTickets} · {_raceTickets * RaceTicketPrice} G",
                             $"Bilhetes: {_raceTickets} · {_raceTickets * RaceTicketPrice} G"), _messageStyle);
+                    GUI.enabled = prevEn && _raceTickets < RaceTicketLimit;
                     if (HudFormButton(new Rect(count.xMax - 40f, count.y, 40f, count.height), "+", confirmSound: false))
+                    {
                         _raceTickets = Mathf.Min(RaceTicketLimit, _raceTickets + 1);
+                        PlayRetailSound(RetailSfx.Cursor);
+                    }
+                    GUI.enabled = prevEn;
                 }
                 if (_gold >= _raceTickets * RaceTicketPrice)
                 {
-                    if (HudMenuButton(WithInteractHint("Buy tickets", "Comprar bilhetes"))) ConfirmRaceMenu();
+                    if (HudMenuButton(WithInteractHint("Buy tickets", "Comprar bilhetes"), selected: true)) ConfirmRaceMenu();
                 }
                 else HudMenuLabel(T("Not enough gold.", "Ouro insuficiente."));
-                if (HudMenuButton(WithCancelHint("Leave", "Sair"))) _raceScreen = RaceScreen.Closed;
+                if (HudMenuButton(WithCancelHint("Leave", "Sair")))
+                {
+                    PlayRetailSound(RetailSfx.Cancel);
+                    _raceScreen = RaceScreen.Closed;
+                }
             }
             EndHudPanelMenu();
             if (BoughtRaceTickets == 0)

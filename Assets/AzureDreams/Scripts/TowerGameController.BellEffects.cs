@@ -38,6 +38,7 @@ namespace AzureDreamsReimagined
             float tick = (Time.time - _bellFlashStart) * 30f;
             if (tick >= 48f) return;
             float weight = tick < 32f ? tick / 32f : (48f - tick) / 16f;
+            if (AssetMode.IsReimagined) weight = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(weight));
             _bellTint.SetVector("_Gain", Vector3.Lerp(Vector3.one, _bellPeak, weight));
             Graphics.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture, _bellTint);
         }

@@ -29,7 +29,15 @@ namespace AzureDreamsReimagined
         {
             if (Event.current.type != EventType.Repaint || window.width < 64f || window.height < 48f) return;
             if (!_pageCornerIcon) _pageCornerIcon = BuildPageCornerIcon();
-            GUI.DrawTexture(WindowDesignSystem.PageCorner(window), _pageCornerIcon, ScaleMode.ScaleToFit, true);
+            var rect = WindowDesignSystem.PageCorner(window);
+            float lift = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5.2f);
+            float grow = lift * 2.5f;
+            // Anchor the page-turn curl at the bottom-right corner so it lifts up-left like a turned page.
+            var animated = new Rect(rect.x - grow, rect.y - grow, rect.width + grow, rect.height + grow);
+            var previous = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, 0.82f + 0.18f * lift);
+            GUI.DrawTexture(animated, _pageCornerIcon, ScaleMode.ScaleToFit, true);
+            GUI.color = previous;
         }
     }
 }

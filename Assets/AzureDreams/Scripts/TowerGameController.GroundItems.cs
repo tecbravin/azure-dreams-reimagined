@@ -410,13 +410,13 @@ namespace AzureDreamsReimagined
             _groundItemActionsTop = inset + titleHeight + descriptionHeight + 10f;
             float panelHeight = _groundItemActionsTop + rows * 44f + inset;
             var panel = new Rect((width - panelWidth) * .5f, Mathf.Max(12f, (height - panelHeight) * .5f), panelWidth, panelHeight);
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             var title = DrawEquipmentCurseIcon(new Rect(panel.x + inset, panel.y + inset, panel.width - inset * 2f, titleHeight), item);
             DrawHudText(title, name, _groundItemTitleStyle);
             DrawInventoryParagraph(new Rect(panel.x + inset, title.yMax + 4f, innerWidth, descriptionHeight), description, 12);
             if (!_groundItemActionsOpen)
             {
-                if (CrispButton(new Rect(panel.x + inset, panel.y + _groundItemActionsTop, panel.width - inset * 2f, 40f), WithInteractHint("Actions", "Ações")))
+                if (DrawInventoryButton(new Rect(panel.x + inset, panel.y + _groundItemActionsTop, panel.width - inset * 2f, 40f), WithInteractHint("Actions", "Ações"), selected: true))
                     _groundItemActionsOpen = true;
                 return;
             }
@@ -435,8 +435,9 @@ namespace AzureDreamsReimagined
         private void DrawGroundItemAction(Rect panel, GroundItemAction action, string label)
         {
             if (!_groundItemPrompt.HasValue) return;
-            if (CrispButton(new Rect(panel.x + 14f, panel.y + _groundItemActionsTop + (int)action * 44f, panel.width - 28f, 40f),
-                (_groundItemSelection == action ? "> " : "") + label))
+            bool selected = _groundItemSelection == action;
+            if (DrawInventoryButton(new Rect(panel.x + 14f, panel.y + _groundItemActionsTop + (int)action * 44f, panel.width - 28f, 40f),
+                label, selected: selected))
                 ExecuteGroundItemAction(action);
         }
     }

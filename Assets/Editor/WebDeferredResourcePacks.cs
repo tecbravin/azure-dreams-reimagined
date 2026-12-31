@@ -119,6 +119,7 @@ namespace AzureDreamsReimagined.Editor
             public Type MainType;
             public string[] LoadableTypes;
             public string Address;
+            public bool Unused; // listed (so it stays out of the player too) but not shipped
             public string SharedAddress; // the identical sheet of the same pack that is shipped instead of this one
         }
 
@@ -186,10 +187,26 @@ namespace AzureDreamsReimagined.Editor
         private static bool IsRepacked(Candidate candidate) => candidate.Extension == ".bytes" &&
             candidate.ResourcePath.StartsWith("BaseGameData/", StringComparison.Ordinal);
 
-        private static bool IsCopied(Candidate candidate) => IsPackedAsPng(candidate) || IsRepacked(candidate);
+        private static bool IsCatalogJson(Candidate candidate) => candidate.Extension == ".json" &&
+            candidate.ResourcePath.StartsWith("Localization/", StringComparison.Ordinal);
+
+        internal static string CompactCatalog(string json)
+        {
+            // Dates in dialogue are text. Preserve spelling, order and speaker variants.
+            using var reader = new Newtonsoft.Json.JsonTextReader(new StringReader(json))
+                { DateParseHandling = Newtonsoft.Json.DateParseHandling.None };
+            var catalog = Newtonsoft.Json.Linq.JObject.Load(reader);
+            catalog.Remove("provenance");
+            foreach (Newtonsoft.Json.Linq.JObject entry in catalog["entries"]) entry.Remove("source");
+            return catalog.ToString(Newtonsoft.Json.Formatting.None);
+        }
+
+        private static bool IsCopied(Candidate candidate) => IsCatalogJson(candidate) || IsPackedAsPng(candidate) || IsRepacked(candidate) || IsExteriorCatalog(candidate);
+
+        private static bool IsExteriorCatalog(Candidate candidate) => candidate.ResourcePath == "Town/BuildingExteriors/Catalog.asset";
 
         private static string PngBytesPath(Candidate candidate) =>
-            PngBytesFolder + "/" + candidate.ResourcePath.Replace('/', '_') + (candidate.Extension == ".bytes" ? "" : ".bytes");
+            PngBytesFolder + "/" + candidate.ResourcePath.Replace('/', '_') + (IsPackedAsPng(candidate) ? ".bytes" : "");
 
         private static void WritePngBytes(List<Candidate> candidates)
         {
@@ -200,12 +217,41 @@ namespace AzureDreamsReimagined.Editor
             foreach (var candidate in candidates.Where(c => IsCopied(c) && c.SharedAddress == null))
             {
                 string path = PngBytesPath(candidate);
-                if (IsPackedAsPng(candidate)) File.Copy(candidate.AssetPath, path);
+                if (IsExteriorCatalog(candidate))
+                {
+                    WritePackCatalog(candidate, candidates, path);
+                    continue;
+                }
+                if (IsCatalogJson(candidate))
+                    File.WriteAllText(path, CompactCatalog(File.ReadAllText(candidate.AssetPath)), new System.Text.UTF8Encoding(false));
+                else if (IsPackedAsPng(candidate)) File.Copy(candidate.AssetPath, path);
                 // A fixed GUID: an unchanged pack keeps its hash, and players keep it in the browser cache.
                 File.WriteAllText(path + ".meta", "fileFormatVersion: 2\nguid: " + Hash128.Compute("web-png:" + candidate.ResourcePath) +
                     "\nTextScriptImporter:\n  externalObjects: {}\n");
             }
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        }
+
+        // The catalog recognises a texture by identity, so it pulled every captured page into the pack. Only the pages that
+        // other packed assets use (the buildings of the carpenter) can ever match a texture of the pack: the ones of the
+        // city come with the scene, which has its own table (WriteExteriorCopies). The other 251 only took memory.
+        private static void WritePackCatalog(Candidate catalog, List<Candidate> candidates, string path)
+        {
+            var used = new HashSet<string>(AssetDatabase.GetDependencies(candidates.Where(c => c != catalog && !c.Unused)
+                .Select(c => c.AssetPath).ToArray(), true).Select(AssetDatabase.AssetPathToGUID), StringComparer.Ordinal);
+            int kept = 0, dropped = 0;
+            string text = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(catalog.AssetPath),
+                @"^  - native: \{fileID: \d+, guid: (\w+), type: 3\}\r?\n    resource: .*\r?\n", match =>
+                {
+                    bool keep = used.Contains(match.Groups[1].Value);
+                    if (keep) kept++; else dropped++;
+                    return keep ? match.Value : string.Empty;
+                }, System.Text.RegularExpressions.RegexOptions.Multiline);
+            if (kept == 0 || dropped == 0) throw new InvalidOperationException($"Exterior catalog for the pack: {kept} kept, {dropped} dropped.");
+            File.WriteAllText(path, text);
+            File.WriteAllText(path + ".meta", "fileFormatVersion: 2\nguid: " + Hash128.Compute("web-catalog:" + catalog.ResourcePath) +
+                "\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n");
+            Debug.Log($"[WebGL packs] Exterior catalog: {kept} textures kept, {dropped} left out.");
         }
 
         // Several residents use the same sheet under their own name: one copy travels, every name finds it.
@@ -251,7 +297,7 @@ namespace AzureDreamsReimagined.Editor
 
         internal static string DependencyKey()
         {
-            var key = new System.Text.StringBuilder("tiles as png v4 - route GuyAttack to tower pack - base sheets as brotli, shared\n");
+            var key = new System.Text.StringBuilder("tiles as png v4 - route GuyAttack to tower pack - base sheets as brotli, shared - one copy of the interiors, no old floor sheets - small exterior catalog\n");
             foreach (var candidate in DiscoverCandidates())
                 key.AppendLine(candidate.AssetPath).AppendLine(candidate.Address).AppendLine(candidate.Pack)
                     .AppendLine(string.Join(",", candidate.LoadableTypes))
@@ -349,6 +395,22 @@ namespace AzureDreamsReimagined.Editor
                 foreach (string dependency in AssetDatabase.GetDependencies(path, true)) embedded.Add(dependency);
             }
             candidates.RemoveAll(candidate => embedded.Contains(candidate.AssetPath));
+
+            // The interior scenes already carry their own materials, geometry and heights in the player: a second copy in
+            // boot_shared was only dead weight. Left in Resources, they are still found by path.
+            var inScenes = new HashSet<string>(AssetDatabase.GetDependencies(WebDeferredPlayerBuild.PlayerScenes(), true), StringComparer.Ordinal);
+            candidates.RemoveAll(candidate => candidate.ResourcePath.StartsWith("Town/Interiors/Interior_", StringComparison.Ordinal) &&
+                inScenes.Contains(candidate.AssetPath));
+
+            // Sheets of the old floor mesh, only for a floor without its retail map, which the generator no longer produces
+            // (0 in 12,880). Floors 1-2 are still used by the entrance and the ice rocks.
+            foreach (var candidate in candidates)
+                // Raw VRAM diagnostics used only by TownRetailVramTests.
+                candidate.Unused = candidate.ResourcePath is "Town/Retail/town_vram_variant_0.bytes"
+                    or "Town/Retail/town_vram_variant_0_written.bytes"
+                    or "Town/Retail/town_vram_variant_0_metadata.json" ||
+                    candidate.ResourcePath.StartsWith("Tower/FloorTiles/", StringComparison.Ordinal) &&
+                    candidate.ResourcePath != "Tower/FloorTiles/TowerFloor_Monster_Tower_1F-2F.mat";
             candidates.Sort((a, b) => string.CompareOrdinal(a.ResourcePath, b.ResourcePath));
             var duplicateAddresses = candidates.GroupBy(c => c.Pack + "/" + c.Address, StringComparer.Ordinal)
                 .Where(group => group.Count() > 1).Select(group => group.Key).ToArray();
@@ -420,7 +482,7 @@ namespace AzureDreamsReimagined.Editor
 
         private static AssetBundleBuild BuildDefinition(string packName, List<Candidate> candidates)
         {
-            var assets = candidates.Where(candidate => candidate.Pack == packName && candidate.SharedAddress == null).ToArray();
+            var assets = candidates.Where(candidate => candidate.Pack == packName && candidate.SharedAddress == null && !candidate.Unused).ToArray();
             return new AssetBundleBuild
             {
                 assetBundleName = packName,
@@ -457,11 +519,11 @@ namespace AzureDreamsReimagined.Editor
                     name = packName,
                     hash = builtManifest.GetAssetBundleHash(packName).ToString(),
                     dependencies = dependencies,
-                    assetCount = candidates.Count(candidate => candidate.Pack == packName && candidate.SharedAddress == null)
+                    assetCount = candidates.Count(candidate => candidate.Pack == packName && candidate.SharedAddress == null && !candidate.Unused)
                 });
             }
 
-            string json = JsonUtility.ToJson(manifest, true) + "\n";
+            string json = JsonUtility.ToJson(manifest) + "\n";
             File.WriteAllText(Path.Combine(outputDirectory, ManifestFileName), json);
         }
 

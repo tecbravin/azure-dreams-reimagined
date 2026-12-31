@@ -97,7 +97,7 @@ namespace AzureDreamsReimagined
         private bool _ridingBike;
         private Transform _bikeAnchor;
         private int _onFootOrder;
-        private bool _seatedHd;
+        private bool _seatedOnBike;
         internal void PresentBike(bool riding, Transform bike = null)
         {
             if (riding && !_ridingBike && _renderer) _onFootOrder = _renderer.sortingOrder;
@@ -118,18 +118,19 @@ namespace AzureDreamsReimagined
             int direction = (6 - octant) & 7;
             // One fixed seat per heading. The moving bike supplies the engine motion.
             var seated = HdPoseFrame("rider", direction * 2, 8, 2, 96, RetailPixelsPerUnit, new Vector2(48f, 27f));
+            // The bike is the HD one in both styles: the Classic rider also sits on top of it, fixed to its wheels.
+            _seatedOnBike = _bikeAnchor;
             if (seated && _bikeAnchor)
             {
-                _seatedHd = true;
                 _renderer.sprite = seated;
                 _renderer.flipX = direction is >= 3 and <= 5;
                 return true;
             }
             if (_bikeRiderFrames == null)
             {
-                var image=Resources.Load<TextAsset>("Town/AuraBike/Rider");
+                var image=AssetMode.LoadLocal<TextAsset>("Town/AuraBike/Rider");
                 // Separate names for the two TextAssets avoid Resources ambiguity.
-                var data=Resources.Load<TextAsset>("Town/AuraBike/RiderTimings");
+                var data=AssetMode.LoadLocal<TextAsset>("Town/AuraBike/RiderTimings");
                 if(!image || !data) return false;
                 _bikeBank=JsonUtility.FromJson<BikeRiderBank>(data.text);
                 _bikeRiderAtlas=new Texture2D(2,2,TextureFormat.RGBA32,false){filterMode=FilterMode.Point};
@@ -153,8 +154,8 @@ namespace AzureDreamsReimagined
             if (phase < 0) { _bathPose = null; _bathPoseIndex = -1; return 0f; }
             if (_bathFrames == null)
             {
-                var image = Resources.Load<TextAsset>("Town/Retail/koh-bath");
-                var json = Resources.Load<TextAsset>("Town/Retail/koh-bath-timings");
+                var image = AssetMode.LoadLocal<TextAsset>("Town/Retail/koh-bath");
+                var json = AssetMode.LoadLocal<TextAsset>("Town/Retail/koh-bath-timings");
                 if (!image || !json) return 0f;
                 _bathTimings = JsonUtility.FromJson<BathTimings>(json.text);
                 _bathAtlas = new Texture2D(2, 2, TextureFormat.RGBA32, false)
@@ -416,14 +417,13 @@ namespace AzureDreamsReimagined
 
             var atlas = new Texture2D(2, 2, TextureFormat.RGBA32, false)
                 { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            if (!atlas.LoadImage(image.bytes) || atlas.width != data.columns * CellSize ||
+            if (!atlas.LoadImage(image.bytes, markNonReadable: true) || atlas.width != data.columns * CellSize ||
                 atlas.height != AtlasRows * CellSize)
             {
                 Destroy(atlas);
                 return;
             }
 
-            atlas.Apply(false, true);
             _swimTimings = data;
             _swimmingAtlas = atlas;
             _swimmingFrames = new Sprite[AtlasRows * data.columns];
@@ -694,11 +694,12 @@ namespace AzureDreamsReimagined
             int rows = layout != null && layout.rows > 0 ? layout.rows : AtlasRows;
             int count = rows * AtlasColumns;
             if (layout == null || layout.cellSize <= 0 || layout.pixelsPerUnit <= 0f ||
-                atlas.width != AtlasColumns * layout.cellSize || atlas.height != rows * layout.cellSize ||
                 layout.pivotX == null || layout.pivotX.Length != count) return;
             if (rows != AtlasRows && (rows != 8 || layout.rowByOctant == null || layout.rowByOctant.Length != 8)) return;
             if (layout.rowByOctant != null)
                 foreach (int row in layout.rowByOctant) if ((uint)row >= rows) return;
+            var pack = ResidentAtlasPack.Load("Tower/KohLocomotion", atlas, layout.cellSize, AtlasColumns, count);
+            if (pack == null && (atlas.width != AtlasColumns * layout.cellSize || atlas.height != rows * layout.cellSize)) return;
             layout.rows = rows;
             _reimaginedLocomotionAtlas = atlas;
             _reimaginedLocomotionLayout = layout;
@@ -710,8 +711,7 @@ namespace AzureDreamsReimagined
                 var rect = new Rect(column * layout.cellSize, (rows - row - 1) * layout.cellSize,
                     layout.cellSize, layout.cellSize);
                 var pivot = new Vector2(layout.pivotX[index], layout.pivotY) / layout.cellSize;
-                _reimaginedLocomotionFrames[index] = Sprite.Create(atlas, rect, pivot,
-                    layout.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                _reimaginedLocomotionFrames[index] = ResidentAtlasPack.Cut(atlas, pack, index, rect, pivot, layout.pixelsPerUnit);
             }
         }
 
@@ -761,7 +761,7 @@ namespace AzureDreamsReimagined
                 var grounding = AssetMode.Load<TextAsset>("Tower/koh-retail-grounding");
                 if (grounding) _grounding = JsonUtility.FromJson<RetailGrounding>(grounding.text);
                 _retailFrames = new Sprite[AtlasRows * AtlasColumns];
-                _equipmentAtlas = AssetMode.Load<Texture2D>("Tower/KohEquipment");
+                if (!AssetMode.IsReimagined) _equipmentAtlas = AssetMode.Load<Texture2D>("Tower/KohEquipment");
                 float runClearance = 0f;
                 for (int row = 0; row < AtlasRows; row++)
                 {
@@ -819,17 +819,36 @@ namespace AzureDreamsReimagined
             }
             _renderer.sprite = _frames[0];
         }
-        internal void PresentStatusTint(bool paralyzed, bool greenFlash, bool burning = false)
+        internal void PresentStatusTint(bool paralyzed, bool greenFlash, bool burning = false, bool poisoned = false, bool confused = false)
         {
             if (!_renderer) return;
             if (paralyzed || greenFlash || burning)
             {
                 Color normal = _colorBeforeStatusTint ??= _renderer.color;
                 float phase = Mathf.Repeat(Time.unscaledTime * 4f, 1f);
-                _renderer.color = burning ? normal * Color.Lerp(new Color(1f, .30f, .24f), new Color(1f, .48f, .36f),
-                        .5f + .5f * Mathf.Sin(Time.unscaledTime * 7f)) :
-                    paralyzed ? normal * TowerStatusColors.Paralysis :
-                    phase < 0.5f ? normal * new Color(0.45f, 1f, 0.42f, 1f) : normal;
+                if (burning)
+                {
+                    _renderer.color = normal * Color.Lerp(new Color(1f, .30f, .24f), new Color(1f, .48f, .36f),
+                        .5f + .5f * Mathf.Sin(Time.unscaledTime * 7f));
+                }
+                else if (paralyzed)
+                {
+                    _renderer.color = normal * TowerStatusColors.Paralysis;
+                }
+                else if (AssetMode.IsReimagined && (poisoned || confused))
+                {
+                    float pulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * 6f);
+                    Color poisonTint = new(0.68f, 0.44f, 1f, 1f);
+                    Color confuseTint = new(1f, 0.56f, 0.94f, 1f);
+                    Color target = poisoned && confused
+                        ? (phase < 0.5f ? poisonTint : confuseTint)
+                        : poisoned ? poisonTint : confuseTint;
+                    _renderer.color = Color.Lerp(normal, normal * target, 0.65f * pulse);
+                }
+                else
+                {
+                    _renderer.color = phase < 0.5f ? normal * new Color(0.45f, 1f, 0.42f, 1f) : normal;
+                }
             }
             else if (_colorBeforeStatusTint is { } original)
             {
@@ -868,26 +887,28 @@ namespace AzureDreamsReimagined
             if (index < 0) return null;
             if (_wandEquipmentFrames == null)
             {
-                _wandEquipmentAtlas = AssetMode.Load<Texture2D>("Tower/KohWandEquipment");
                 var offsets = AssetMode.Load<TextAsset>("Tower/KohWandEquipment");
                 _wandHandOffsets = offsets ? JsonUtility.FromJson<WandHandOffsets>(offsets.text)?.offsets : null;
-                if (!_wandEquipmentAtlas || _wandEquipmentAtlas.width != WandPoseColumns * WandCellSize ||
-                    _wandEquipmentAtlas.height != EquipmentWands * AtlasRows * WandCellSize ||
-                    _wandHandOffsets?.Length != EquipmentWands * AtlasRows * WandPoseColumns) return null;
+                if (_wandHandOffsets?.Length != EquipmentWands * AtlasRows * WandPoseColumns) return null;
                 _wandEquipmentFrames = new Sprite[_wandHandOffsets.Length];
             }
             if (TryGetHdWandMotionFrame(index, out var hdFrame)) return hdFrame;
+            if (!_wandEquipmentAtlas) _wandEquipmentAtlas = AssetMode.Load<Texture2D>("Tower/KohWandEquipment");
+            if (!_wandEquipmentAtlas || _wandEquipmentAtlas.width != WandPoseColumns * WandCellSize ||
+                _wandEquipmentAtlas.height != EquipmentWands * AtlasRows * WandCellSize) return null;
             int row = index / WandPoseColumns, column = index % WandPoseColumns;
             return _wandEquipmentFrames[index] ??= Sprite.Create(_wandEquipmentAtlas,
                 new Rect(column * WandCellSize, _wandEquipmentAtlas.height - (row + 1) * WandCellSize, WandCellSize, WandCellSize),
                 new Vector2(.5f, .5f), RetailPixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
 
-        internal void SetEquipment(byte weaponKind, byte weaponSubtype, Sprite weaponIcon, byte shieldSubtype, Sprite shieldIcon)
+        internal void SetEquipment(byte weaponKind, byte weaponSubtype, Sprite weaponIcon, byte shieldSubtype, Sprite shieldIcon, int weaponElement = 0)
         {
             _weaponIcon = weaponIcon;
             _shieldIcon = shieldIcon;
             _equippedWeaponIsSword = weaponKind == ItemKind.Sword;
+            _swordTrailElement = weaponKind == ItemKind.Sword ? weaponElement : 0;
+            _swordTrailSubtype = weaponKind == ItemKind.Sword ? weaponSubtype : (byte)0;
             _archmageWandEquipped = weaponKind == ItemKind.Wand && weaponSubtype == TowerGameController.ArchmageWandSubtype;
             if (_archmageWandEquipped) weaponSubtype = ItemSystem.Id.TrainedWand;
             _weaponRow = (weaponKind, weaponSubtype) switch
@@ -917,7 +938,10 @@ namespace AzureDreamsReimagined
         {
             if (row <= -2) return CustomShieldFrame(-2 - row, facingRow);
             if (TryGetHdStaticEquipmentFrame(row, facingRow, out var hdFrame)) return hdFrame;
-            if (row < 0 || !_equipmentAtlas || _equipmentAtlas.width != AtlasRows * CellSize ||
+            if (row < 0) return null;
+            // Redesigned: only when a drawing of its own is missing.
+            if (!_equipmentAtlas) _equipmentAtlas = AssetMode.Load<Texture2D>("Tower/KohEquipment");
+            if (!_equipmentAtlas || _equipmentAtlas.width != AtlasRows * CellSize ||
                 _equipmentAtlas.height != EquipmentRows * CellSize) return null;
             _equipmentFrames ??= new Sprite[EquipmentRows, AtlasRows];
             return _equipmentFrames[row, facingRow] ??= Sprite.Create(_equipmentAtlas,
@@ -968,7 +992,7 @@ namespace AzureDreamsReimagined
             bool follow = _shownAttack % 3 == 2;
             var point = AttackShieldGloves[row, follow ? 1 : 0];
             point.y = 192 - point.y;
-            var anchor = point / (RetailPixelsPerUnit * 3f) - _renderer.sprite.pivot / _renderer.sprite.pixelsPerUnit;
+            var anchor = point / (RetailPixelsPerUnit * 3f) - Rendering.SpriteCells.Pivot(_renderer.sprite) / _renderer.sprite.pixelsPerUnit;
             var grip = ShieldGrip[facingRow];
             grip.y = HdStaticWeaponCellSize - grip.y;
             var handle = grip / HdKohWeaponPixelsPerUnit - hand.sprite.pivot / hand.sprite.pixelsPerUnit;
@@ -988,7 +1012,7 @@ namespace AzureDreamsReimagined
             var glove = AttackGloves[row, followThrough ? 1 : 0];
             var body = _renderer.sprite;
             glove.y = 192 - glove.y;
-            var anchor = glove / (RetailPixelsPerUnit * 3f) - body.pivot / body.pixelsPerUnit;
+            var anchor = glove / (RetailPixelsPerUnit * 3f) - Rendering.SpriteCells.Pivot(body) / body.pixelsPerUnit;
 
             // Rotate the side view around its handle, never around the feet pivot.
             var grip = wand ? WandGrip[2, 0] : new Vector2(113, 153);
@@ -1014,6 +1038,9 @@ namespace AzureDreamsReimagined
         private Material _swordSwingTrailMaterial;
         private Sprite _swordSwingTrailSprite;
         private Vector3 _swordSwingTrailLocalTip;
+        private int _swordTrailElement;
+        private byte _swordTrailSubtype;
+        private int _appliedSwordTrailKey = -1;
 
         private void PresentSwordSwingTrail(SpriteRenderer hand, bool active)
         {
@@ -1024,6 +1051,7 @@ namespace AzureDreamsReimagined
             }
 
             if (!_swordSwingTrail && !CreateSwordSwingTrail(hand)) return;
+            ApplySwordSwingTrailGradient();
             if (_swordSwingTrailSprite != hand.sprite)
             {
                 _swordSwingTrailSprite = hand.sprite;
@@ -1038,6 +1066,43 @@ namespace AzureDreamsReimagined
             _swordSwingTrail.sortingLayerID = hand.sortingLayerID;
             _swordSwingTrail.sortingOrder = hand.sortingOrder + 1;
             _swordSwingTrail.emitting = true;
+        }
+
+        private int SwordTrailStyleKey()
+        {
+            if (_swordTrailSubtype == TowerGameController.DarkSword) return 4;
+            if (_swordTrailSubtype is 10 or 11 or 12) return 5; // Holy Sword / Seraphim
+            if ((_swordTrailElement & Element.Fire) != 0) return 1;
+            if ((_swordTrailElement & Element.Water) != 0) return 2;
+            if ((_swordTrailElement & Element.Wind) != 0) return 3;
+            return 0;
+        }
+
+        private void ApplySwordSwingTrailGradient()
+        {
+            if (!_swordSwingTrail) return;
+            int key = SwordTrailStyleKey();
+            if (_appliedSwordTrailKey == key) return;
+            _appliedSwordTrailKey = key;
+            var (head, tail, peakAlpha) = key switch
+            {
+                1 => (new Color(1f, 0.86f, 0.36f), new Color(1f, 0.24f, 0.06f), 0.56f), // Fire
+                2 => (new Color(0.80f, 0.97f, 1f), new Color(0.18f, 0.58f, 1f), 0.56f), // Water / Ice
+                3 => (new Color(0.86f, 1f, 0.78f), new Color(0.22f, 0.92f, 0.48f), 0.56f), // Wind
+                4 => (new Color(0.88f, 0.62f, 1f), new Color(0.42f, 0.12f, 0.68f), 0.58f), // Dark Sword
+                5 => (new Color(1f, 1f, 0.92f), new Color(1f, 0.88f, 0.35f), 0.60f), // Holy / Seraphim
+                _ => (new Color(1f, 0.96f, 0.72f), new Color(1f, 0.73f, 0.24f), 0.48f)
+            };
+            var gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(head, 0f), new GradientColorKey(tail, 1f) },
+                new[]
+                {
+                    new GradientAlphaKey(peakAlpha, 0f),
+                    new GradientAlphaKey(peakAlpha * 0.42f, 0.55f),
+                    new GradientAlphaKey(0f, 1f)
+                });
+            _swordSwingTrail.colorGradient = gradient;
         }
 
         private bool CreateSwordSwingTrail(SpriteRenderer hand)
@@ -1063,20 +1128,8 @@ namespace AzureDreamsReimagined
             _swordSwingTrail.receiveShadows = false;
             _swordSwingTrail.autodestruct = false;
 
-            var gradient = new Gradient();
-            gradient.SetKeys(
-                new[]
-                {
-                    new GradientColorKey(new Color(1f, 0.96f, 0.72f), 0f),
-                    new GradientColorKey(new Color(1f, 0.73f, 0.24f), 1f)
-                },
-                new[]
-                {
-                    new GradientAlphaKey(0.48f, 0f),
-                    new GradientAlphaKey(0.2f, 0.55f),
-                    new GradientAlphaKey(0f, 1f)
-                });
-            _swordSwingTrail.colorGradient = gradient;
+            _appliedSwordTrailKey = -1;
+            ApplySwordSwingTrailGradient();
             _swordSwingTrail.emitting = false;
             CacheSwordSwingTrailTip(hand.sprite);
             return true;
@@ -1153,7 +1206,7 @@ namespace AzureDreamsReimagined
                     // 48-PPU equipment space before subtracting it. Locomotion above
                     // already resolves its native anchor and stays unchanged.
                     Vector2 bodyPivot = bodyFrame
-                        ? bodyFrame.pivot * (RetailPixelsPerUnit / bodyFrame.pixelsPerUnit)
+                        ? Rendering.SpriteCells.Pivot(bodyFrame) * (RetailPixelsPerUnit / bodyFrame.pixelsPerUnit)
                         : new Vector2(32f, 11f);
                     Vector2 equipmentPivot = hand.sprite.pivot;
                     if (IsHdKohWeaponSprite(hand.sprite)) equipmentPivot *= 0.25f;
@@ -1200,12 +1253,21 @@ namespace AzureDreamsReimagined
             }
         }
 
+        private float _landingSquashAt = float.NegativeInfinity;
+        private const float LandingSquashDuration = 0.12f;
+
+        internal void TriggerLandingSquash()
+        {
+            if (AssetMode.IsReimagined) _landingSquashAt = Time.time;
+        }
+
         private void OnDisable()
         {
             AssetMode.Changed -= LoadReimaginedLocomotion;
             AssetMode.Changed -= ResetHdKohEquipmentCache;
             StreamedTextures.Ready -= OnHdKohEquipmentStreamReady;
             if (_swordSwingTrail) { _swordSwingTrail.emitting = false; _swordSwingTrail.Clear(); }
+            _landingSquashAt = float.NegativeInfinity;
             PresentStatusTint(false, false);
         }
 
@@ -1232,32 +1294,25 @@ namespace AzureDreamsReimagined
             bool breathing = !_swimming && !_dining && !_sleeping && !_paralyzed && !walking && _hopCel == 0 &&
                 !_airborne && !LiftPoseActive && _pushEffort == 0f && _attackProgress < 0f && _strikeCel == 0 && _levelUpProgress < 0f;
             float breathScale = breathing ? 1f + Mathf.Sin(Time.time * PlaybackSpeed * 1.3f) * 0.012f : 1f;
+            float squashY = 1f;
+            float squashAge = (Time.time - _landingSquashAt) / LandingSquashDuration;
+            if (AssetMode.IsReimagined && squashAge >= 0f && squashAge < 1f)
+                squashY = 1f - 0.065f * Mathf.Sin(squashAge * Mathf.PI) * (1f - squashAge * 0.35f);
             if (_baseVisualScale.HasValue)
             {
                 var scale = _baseVisualScale.Value * _framingScale;
-                scale.y *= breathScale;
-                visual.localScale = scale;
+                scale.y *= breathScale * squashY;
+                if (squashY < 0.999f) scale.x /= Mathf.Sqrt(squashY);
+                if (visual.localScale != scale) visual.localScale = scale;
             }
+            Vector3 facingNorm = _pushEffort > 0f ? facing.normalized : Vector3.zero;
             if (camera)
             {
                 angle -= camera.transform.eulerAngles.y;
-                float lean = -12f * _pushEffort * Vector3.Dot(facing.normalized, camera.transform.right);
-                // Full camera-facing billboard (yaw AND pitch), same technique as
-                // Rendering.CameraFacingSprite (used by every NPC/monster sprite:
-                // "transform.rotation = camera.transform.rotation"). This used to be
-                // yaw-only ("Quaternion.Euler(0, camera.eulerAngles.y, 0)") to keep the
-                // sprite upright regardless of camera pitch, but an upright billboard is
-                // genuinely foreshortened the more the camera looks down at it - and the
-                // town (35 degree pitch), interior (55 degree) and tower (56.25 degree)
-                // cameras all pitch differently, so Koh ended up a different, flatter
-                // proportion indoors/in the tower than in the town exterior, while every
-                // NPC standing right next to him (full billboard, zero foreshortening at
-                // any pitch) stayed consistent. Matching their technique keeps Koh's
-                // proportions identical everywhere, same as the rest of the cast.
+                float lean = _pushEffort > 0f ? -12f * _pushEffort * Vector3.Dot(facingNorm, camera.transform.right) : 0f;
                 var billboard = Rendering.CameraFacingSprite.Billboard(camera);
-                // Billboarding normally cancels the camera's roll on screen.
-                // Reversal must turn Koh too; his equipment shares this transform.
-                visual.rotation = billboard * Quaternion.Euler(0f, 0f, lean);
+                var targetRot = lean != 0f ? billboard * Quaternion.Euler(0f, 0f, lean) : billboard;
+                if (visual.rotation != targetRot) visual.rotation = targetRot;
             }
             int octant = ApplySandOctant(Mathf.RoundToInt(angle / 45f) & 7);
             float jump = 0f;
@@ -1270,10 +1325,10 @@ namespace AzureDreamsReimagined
                 idleBob = 0f;
                 jump = LevelUpHop();
             }
-            _seatedHd = false;
+            _seatedOnBike = false;
             PresentBody(octant, walking, running);
-            if (_ridingBike) _renderer.sortingOrder = _seatedHd ? Mathf.Max(1, _onFootOrder) : _onFootOrder;
-            var poseOffset = facing.normalized * (_pushEffort * 0.14f) + Vector3.up * (idleBob + jump - WadeDepth) + dodge;
+            if (_ridingBike) _renderer.sortingOrder = _seatedOnBike ? Mathf.Max(1, _onFootOrder) : _onFootOrder;
+            var poseOffset = facingNorm * (_pushEffort * 0.14f) + Vector3.up * (idleBob + jump - WadeDepth) + dodge;
             var offset = visual.parent.InverseTransformVector(poseOffset);
             bool swimsuitOnLand = _wearingSwimsuit && !_swimming && !_sleeping && !LiftPoseActive &&
                 _renderer.sprite && _swimsuitFrames != null;
@@ -1288,8 +1343,9 @@ namespace AzureDreamsReimagined
                 else if (BikeShakeOdd)
                     offset.y += BikeShakeKohReduction * _visualUnitsPerPixel;
             }
-            visual.localPosition = (_baseVisualPosition ??= visual.localPosition) + offset;
-            if (_seatedHd)
+            var targetLocalPos = (_baseVisualPosition ??= visual.localPosition) + offset;
+            if (visual.localPosition != targetLocalPos) visual.localPosition = targetLocalPos;
+            if (_seatedOnBike)
             {
                 // Both cards use the same wheel contact point even on slopes and during jumps.
                 visual.position = _bikeAnchor.position;
@@ -1306,8 +1362,8 @@ namespace AzureDreamsReimagined
             if (_swimming && _swimmingFrames != null && !_sleeping && !LiftPoseActive)
             {
                 int row = AtlasRowByOctant[octant];
-                float cellScale = _renderer.sprite.rect.width / CellSize;
-                float neckY = (CellSize - SwimmingWaterlineBounds[row].yMax) * cellScale - _renderer.sprite.pivot.y;
+                float cellScale = Rendering.SpriteCells.Texels(_renderer.sprite).width / CellSize;
+                float neckY = (CellSize - SwimmingWaterlineBounds[row].yMax) * cellScale - Rendering.SpriteCells.Pivot(_renderer.sprite).y;
                 float neckWorldY = visual.TransformPoint(Vector3.up * (neckY / _renderer.sprite.pixelsPerUnit)).y;
                 visual.position += Vector3.up * (_swimmingWaterHeight + 0.015f + idleBob - neckWorldY);
             }
@@ -1369,7 +1425,7 @@ namespace AzureDreamsReimagined
                 _renderer.flipX = octant is >= 1 and <= 3;
                 int index = AtlasRowByOctant[octant] * AtlasColumns + pose;
                 _renderer.sprite = HdPoseFrame("swimsuit", index, AtlasColumns, AtlasRows, CellSize,
-                    RetailPixelsPerUnit, new Vector2(CellSize * 0.5f, 11f), _swimsuitFrames) ?? _swimsuitFrames[index];
+                    RetailPixelsPerUnit, new Vector2(CellSize * 0.5f, 11f), null) ?? _swimsuitFrames[index];
                 return;
             }
             if (_sleeping && _sleepFrames != null)
@@ -1496,7 +1552,7 @@ namespace AzureDreamsReimagined
             StreamedTextures.Ready -= OnHdKohEquipmentStreamReady;
             ResetHdKohEquipmentCache();
             if (_reimaginedLocomotionFrames != null)
-                foreach (var frame in _reimaginedLocomotionFrames) if (frame) Destroy(frame);
+                foreach (var frame in _reimaginedLocomotionFrames) if (frame) { Rendering.SpriteCells.Remove(frame); Destroy(frame); }
             if(_swimmingFrames!=null)foreach(var frame in _swimmingFrames)if(frame)Destroy(frame);
             if(_swimmingAtlas)Destroy(_swimmingAtlas);
             if (_bikeRiderFrames != null)

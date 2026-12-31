@@ -1,0 +1,114 @@
+﻿Arquivo,SHA256,Citado no histórico da triagem GPU ou novo no inventário,Linhas,Passes compilados,Passes ativos,Mensagens Unity,Consumidores locais do include,Amostras,Derivadas,Matemática,Laços,Descartes,Variantes
+Assets/AzureDreams/Resources/AcidRainOverlay.shader,3d89838c34b757c02cdf775cfc2b616f16169c4706648c2fe2fada3f6f6ad520,sim,26,1,1,0,,,,,,,
+Assets/AzureDreams/Resources/Shaders/ActorGroundShadow.shader,f1ee57a048c22d09994805c7b685f2680deb819a2226f7f6eccfe0f1aa4cbe7c,sim,107,1,1,0,,49 54 96 98,,59 98,,62 100,
+Assets/AzureDreams/Resources/Shaders/ActorSpriteDepth.shader,e5b1d2fc747d53bb2b5343a10d22abde3dfc3ed993e8ab57caf025adc05a89f4,sim,446,2,2,0,,80 84 85 88 95 118 120 131 177 255 263 425 430,104,170 237 238 304 329 431,258,26 283 295 300 304 319 324 329 331 431 440,
+Assets/AzureDreams/Resources/Shaders/AuraBikeDust.shader,6e41c3f6ccf6245ac46848e825db88ac919941b2e1c3846a4f4c4a284a2baab0,sim,59,1,1,0,,,,23 24 25 50 51 52,,22 27 49 54,
+Assets/AzureDreams/Resources/Shaders/BellTint.shader,f98ab8535c05941e56158a3db92bd44d3061646038adfb8286d9d37c88895866,sim,38,1,1,0,,,,29,,,
+Assets/AzureDreams/Resources/Shaders/DeathVortex.shader,8b873158be1567bd4b9bb5b31b51af7481f54ecd64b1b7c19e8587607e55b4fa,sim,52,1,1,0,,,,35 36 37 38 41 43,,,
+Assets/AzureDreams/Resources/Shaders/DustMote.shader,870a8fc59c474e68432639e7ec55f91444433569bf6a678ac896f0b6ce86fdd6,sim,77,1,1,0,,,,33 39 73,,,
+Assets/AzureDreams/Resources/Shaders/ElementalWall.shader,074d11c38d7b003ec62fd56fd3538e08b8fb03fdf2b2c6d4c3e0a3cdafb165f4,sim,71,1,1,0,,,,31 45 47 52 59 60,,,
+Assets/AzureDreams/Resources/Shaders/FlameFireHD.shader,9ea2157558e106aab18f384f922cbe3bc87249877a20d8bd966790586caeba07,sim,168,1,1,0,,116,,46 48 61 144 160,,,
+Assets/AzureDreams/Resources/Shaders/FractalBake.shader,dd10c312354b5e59ea7f69dabdd38b4e958c6bcf1676812ed9915493bcd6f8c2,sim,55,1,1,0,,,,35 37 38 39,,,
+Assets/AzureDreams/Resources/Shaders/FusionGlow.shader,7463cc395ff8372078df995d39467fd61b2b8abac98dbeec6e1bce39cf1bf09a,sim,113,1,1,0,,48 50 100 105,,,,,
+Assets/AzureDreams/Resources/Shaders/HolyBeam.shader,2b1f2b0d0ddafa601b7535e266e8590053c9268da252a06c2c658cee4bf3f031,sim,51,1,1,0,,40 44,,,,,
+Assets/AzureDreams/Resources/Shaders/HomeBath.shader,0ec2b4f856299ba29335152ec4ebb825cf0a5765337113ec4bccd6cbda9f40d6,sim,91,1,1,0,,46 84,,,,,
+Assets/AzureDreams/Resources/Shaders/IfritAsh.shader,29b010ecd744b28e48614ac27843b620e550769ff6d7af9df148c5187718455d,sim,109,1,1,0,,38 42 43 46 76,,64 92 97 101,,,
+Assets/AzureDreams/Resources/Shaders/InteriorObjectSurface.shader,379fb36d4072a0f3f9311ad571f388f5305360ff0153d37649d672384b127c80,sim,371,1,1,0,,47 277,110 142 309 312 330,82 89 227 235 237 246 333 348 349,,271 278 293 297,
+Assets/AzureDreams/Resources/Shaders/KohForegroundWall.shader,9753f823986e49b6f1f665dbf8c4227dea2c43a920b121ddfc28b5a7f76be8f4,sim,65,1,1,0,,30 58,,,,31 59,
+Assets/AzureDreams/Resources/Shaders/LostPortrait.shader,e4fae803df38407e3a27750210883ea193acdd8e9778e94eeca5469342acf4ad,novo,28,1,1,0,,17,,,,,
+Assets/AzureDreams/Resources/Shaders/MonsterVariantRecolor.shader,2be00664897016438dc7cdc2b6c970090e889705a130f083f107f46be2942b65,sim,71,1,1,0,,47 51 55,,,,,
+Assets/AzureDreams/Resources/Shaders/NativeAdditiveSprite.shader,8e54bdb8873127e5a5f76ec3e0e028f73e3f20a038817c58ef5d8e5552d75fe3,sim,37,1,1,0,,31,,,,,
+Assets/AzureDreams/Resources/Shaders/NyuelTongue.shader,a461d68013b1567b79fddf77e9f60243e3d6e08339ffe0bb63930d33a962a384,sim,49,1,1,0,,,,37,,,
+Assets/AzureDreams/Resources/Shaders/OpeningAngelAura.shader,68ffa6fa004db67eb96066c62232e2a5a30d823ac1038745136bfc46f4a695bf,sim,29,1,1,0,,16,,,,,
+Assets/AzureDreams/Resources/Shaders/ParticlePuff.shader,600ccc95d7b48a01b77656cd6d092f0fc8c8f1f0e51a21f6852d750a63ea953f,sim,68,1,1,0,,,,45,,,
+Assets/AzureDreams/Resources/Shaders/PoolBasin.shader,ec8afa1e86e3566928bb1e017509ded49441af5fe7f58e02236afd39ea581666,sim,69,1,1,0,,37 66,,28 32,25,,
+Assets/AzureDreams/Resources/Shaders/PoolResident.shader,c76909b2e7cfa47719acc0dd01d28e4cd125617e95949c9d70388f1702e86cec,sim,103,1,1,0,,35 37,,,,57 95,
+Assets/AzureDreams/Resources/Shaders/RareGlow.shader,69eff0e2ce12d6fc0f405684f2d8bbd2beeee782284887bad21450776af6d9c4,sim,97,1,1,0,,63,,70 71 81,56,,
+Assets/AzureDreams/Resources/Shaders/RetailTowerBackdrop.shader,1f672928a5a8b9bc6d996c8f647ae6c9e8690c1b69eb5e367c4b3cde1068155b,sim,159,1,1,0,,76 77 149 150,,,,,
+Assets/AzureDreams/Resources/Shaders/RetailTowerTile.shader,1c2b6f78569e658a0a47cef8019c6e6721f04f352b6b48a014106e6faeac8b9e,sim,212,1,1,4,,126 202,40,51 78 94,,127 203,
+Assets/AzureDreams/Resources/Shaders/RetailTowerTranslucent.shader,753c8b002cc48b872cb222ecb3d4c0094e7689c63cb6c2e390a646401a076947,sim,138,1,1,0,,53 129,,,,54 130,
+Assets/AzureDreams/Resources/Shaders/ReturnMagic.shader,68ed33ca8cd8c36c834a985583f244ec41afeadcddca1fd5642c13cabc951d82,sim,81,1,1,0,,47 48 73 74,,,,47 49 73 75,
+Assets/AzureDreams/Resources/Shaders/SapphireIce.shader,2c1b108450901542110406664cdfacdef45ab80cd2d7029cf044e1e1e11152da,sim,149,1,1,0,,60 131,,52 72 75 123 140 141,,,
+Assets/AzureDreams/Resources/Shaders/ScreenDissolve.shader,7b02b245d74fa91f7d38468a623322da5ee5add27680246f7888116887b5a008,sim,50,1,1,0,,,,36,,,
+Assets/AzureDreams/Resources/Shaders/SnowmanPuddle.shader,ae56bc39836f053003fc01b1720d857d348ef8b2e65b909adf206c6e0bf638b5,sim,66,1,1,0,,53,,39 40 45 48 52,,,
+Assets/AzureDreams/Resources/Shaders/SpellEnchantment.shader,b059f4872d4f47bf20794cee95194951f7c898ef50854cbed241f560543607c6,sim,178,1,1,0,,,35,23 28 33 43 44 45 52 99 100 101 110 111 113 114 115 126 127 130 131 132 135 142 148 158 170,,,
+Assets/AzureDreams/Resources/Shaders/SpellField.shader,7d14ead79fd77bf9f5cf71fcb4fcba674adae900eec7f644bcfa09debc10d3b7,sim,183,1,1,0,,,,39 53 56 70 72 78 88 91 110 115 130 133 139 148 155 166 169,,30 38,
+Assets/AzureDreams/Resources/Shaders/SpellFire.shader,83dcb0a82b71413a8b0726903770e9f682de976ad52d4b301a01c0fe822ae661,sim,112,1,1,0,,,,46 49 63 82 99,,,
+Assets/AzureDreams/Resources/Shaders/Stall.shader,52c7abadf5824693ebbaf7a3eb6d65bd0442003d11e4a1b9892d7016dabef7f5,novo,81,1,1,0,,50 54 58 62 66 70,,,,73,
+Assets/AzureDreams/Resources/Shaders/Steam.shader,c1bd8e0c9fe589e8b6d61dd81ea861084edfd7806a2469310196674992019b87,sim,72,1,1,0,,,,34 63,,,
+Assets/AzureDreams/Resources/Shaders/TowerBrazierParticle.shader,a782544fa0756616a56be81e34f37892b0496b1f175bd60236acd394a97502f1,sim,142,1,1,0,,,,42 59 61 62 109 124 126 127,,136,
+Assets/AzureDreams/Resources/Shaders/TowerMist.shader,5ee412d2a401b8f8a3b549c300683f327411f8dbe23ab9b0e2aac2131b32efdf,sim,63,1,1,0,,32,,43,,42,
+Assets/AzureDreams/Resources/Shaders/TowerNaturalFoliage.shader,907864ad7ce243b83ea99433f17f53ea17c482b9c3d1f7c9fb6d809a41246393,sim,44,1,1,0,,,,20 39,,,
+Assets/AzureDreams/Resources/Shaders/TowerObstacleSurface.shader,d9bdea3f0a8004c98130be5224673d98f8e99107b7c0976c5ab056abb060ceac,sim,70,1,1,0,,41,,47,,,
+Assets/AzureDreams/Resources/Shaders/TownCanopyShadow.shader,3aaaa2e34b830ba7080da8229a40eaa35773cebfec9391f9bc591e7c732c6af3,sim,28,1,1,0,,,,,,,
+Assets/AzureDreams/Resources/Shaders/TownLeaf.shader,0251d154a5f9fe80553445496b70f598a56c56fb80ac277efe248384a8e42b8f,sim,49,1,1,0,,,34,33,,,
+Assets/AzureDreams/Resources/Shaders/TownNaturalSurface.shader,6cd9e409e3d8028affe16cd450eaba0f27bc29b0908c8affdf9c99d60739253e,sim,116,1,1,0,,56 61 99 104,,41 42,,,
+Assets/AzureDreams/Resources/Shaders/UBoatSubmerged.shader,764ec90cf9fd2731f1b3c8ef252e3e200829c467f8b1b82fadb958e55f566d7f,sim,79,1,1,0,,,,38 41 43 44 46 65 72,,,
+Assets/AzureDreams/Resources/Shaders/VolcanicLava.shader,2e8c1853dc1f8f2220a9dc7c9b0a4bdcd6482cac81285e87aac2dbe3141867a9,sim,161,1,1,0,,74 75 150 151,,49 66 80 81 127 143 154 155,,,
+Assets/AzureDreams/Resources/Shaders/WaterCrystal.shader,2317dc66f288f609b4528d54d885a60425e8cf44ae0d09981337373373037510,sim,66,1,1,0,,60,56,48 49 54 56 58,51,31,
+Assets/AzureDreams/Resources/Title/RetailEffects/TitleLens.shader,024702e0c7d53558aa2c9ef77af7cac6518ace5927e3d3221abd6c390810d280,não,16,1,1,0,,13,,,,,
+Assets/AzureDreams/Resources/Town/Arcade/Creature.shader,a86ff72d90d85811b62198c82b4b17612504087823dfe8bec3f8497f0b35e19d,não,58,1,1,0,,,,,,,
+Assets/AzureDreams/Resources/Town/Arcade/SoilclawSprite.shader,8e8ffcd1d2594838ef5b51ac578ae80b97813500cecb944f63925cf5498b7ba5,sim,26,1,1,0,,22,,,,,
+Assets/AzureDreams/Shaders/AzureHdBodyHue.hlsl,f838f4887c2c6ab60fda9ce8a62068aac17ba52a896ab681c6a8505fdb66c764,sim,51,,,,ActorSpriteDepth.shader,,,,,,
+Assets/AzureDreams/Shaders/AzureLightPools.hlsl,eda5086422ae84dff59bf0b596a78e091e5dc127f44abafa6b569a6afbf3e877,sim,47,,,,"ActorSpriteDepth.shader,InteriorObjectSurface.shader,KohForegroundWall.shader,RetailTowerTile.shader,SapphireIce.shader,Stall.shader,TowerNaturalFoliage.shader,TowerObstacleSurface.shader,TownCaptured.shader",,,,16,,
+Assets/AzureDreams/Shaders/AzureMonsterPalette.hlsl,9e1ca98422b8df583f2f93d2d16155d2eaebd6295d4b68661ff8a0962b819a82,sim,21,,,,"ActorSpriteDepth.shader,FusionGlow.shader",17,,,,,
+Assets/AzureDreams/Shaders/AzureNoise.hlsl,4f3815abcc7ad7ab7a7423b57f203da37a4f2cd2d7968e4d8b076101fe90bdce,sim,20,,,,"ActorSpriteDepth.shader,InteriorObjectSurface.shader,KohForegroundWall.shader,ParticlePuff.shader,PoolBasin.shader,RetailTowerTile.shader,RetailTowerTranslucent.shader,SapphireIce.shader,ScreenDissolve.shader,SpellField.shader,SpellFire.shader,Stall.shader,Steam.shader,TowerNaturalFoliage.shader,TowerObstacleSurface.shader,TownCaptured.shader,TownNaturalSurface.shader,TownWater.shader",9 12,,,,,
+Assets/AzureDreams/Shaders/AzureSharpSample.hlsl,1d654b20c62f7f4e885932881ba0184951388841975bc9859c33cae316469675,sim,79,,,,"ActorSpriteDepth.shader,RetailTowerTile.shader,Stall.shader,TownCaptured.shader",14 55,58 73,,,,
+Assets/AzureDreams/Shaders/AzureURP.hlsl,a907ff517d00486da49adf35399e55815ee64fd9e0ef92d99045776b041df299,não,30,,,,"ActorGroundShadow.shader,ActorSpriteDepth.shader,AuraBikeDust.shader,Creature.shader,DeathVortex.shader,FusionGlow.shader,HomeBath.shader,IfritAsh.shader,InteriorObjectSurface.shader,KohColorKey.shader,KohForegroundWall.shader,MonsterVariantRecolor.shader,NyuelTongue.shader,PoolBasin.shader,PoolResident.shader,PsxIndexed.shader,PsxVertexLit.shader,PsxVertexSnapAffine.shader,RetailTowerBackdrop.shader,RetailTowerTile.shader,RetailTowerTranslucent.shader,SnowmanPuddle.shader,SoilclawSprite.shader,Stall.shader,TowerEntrancePortal.shader,TowerObstacleSurface.shader,TownCanopyShadow.shader,TownCaptured.shader,TownInteriorUnlit.shader,TownWater.shader",,,,,,
+Assets/AzureDreams/Shaders/AzureURPColorQuantization.shader,9261ebb1e3593db55f1641f093f82b266786dd97a4411ec8f0126f725ff35103,sim,56,1,1,0,,34,47,40,,,
+Assets/AzureDreams/Shaders/AzureURPPostProcess.shader,df69e2fa8814128dbedf559d97f6385f5654d51e83a6094af81f5ed86604494b,sim,575,12,12,0,,54 57 138 154 160 235 292 492 530 537,,98 194 331,137 153 333 357 360 407 420 431 443 451 452 461 462 486 489 528 529,,
+Assets/AzureDreams/Shaders/AzureWater.hlsl,b01a24f37c80545f4712df86f80b22d2c83325c2a2769a012e6ca5f2f9de91cc,sim,151,,,,"RetailTowerTranslucent.shader,TownWater.shader",,,24 25 88 89 110 111 127,,,
+Assets/AzureDreams/Shaders/BuiltinPostProcess.shader,8646b12163d50925a6129b5e99d17cf9c06e4195e3d4b4f40c9274c0e907092e,sim,110,1,1,0,,22 104,,100 102,72 73,,
+Assets/AzureDreams/Shaders/CapturedFaces.hlsl,2b48dad306e393e0af06e77377ac4d300dad6dadac0d7ed8e005b4275ff5be04,sim,15,,,,"InteriorObjectSurface.shader,TownCaptured.shader",,,,,8 12 13,
+Assets/AzureDreams/Shaders/FractalBackdropFlow.hlsl,0d17f600bbb30076a02ea5b30f05b08fb1d3d541f0028c789dca9aba51a41a93,sim,95,,,,"FractalBake.shader,RetailTowerBackdrop.shader",,,59 67 69 70 84 88 89 90,32 45,,
+Assets/AzureDreams/Shaders/KohColorKey.shader,2919703585f0e151fe2fb983b5978770bdf543be3396c18f4ece6b12370a9c3d,não,57,1,1,0,,25 26 49 50,,27 51,,27 51,
+Assets/AzureDreams/Shaders/KohWallFade.cginc,1c11eb1c752ba49e181f6ef25dba6dbfb95ff34ec7f0c56c6ded8105e04abd1a,sim,74,,,,"InteriorObjectSurface.shader,KohForegroundWall.shader,RetailTowerTile.shader,RetailTowerTranslucent.shader,Stall.shader,TownCaptured.shader",,41,36,44,72,
+Assets/AzureDreams/Shaders/PsxColorQuantization.shader,3622a2218d34f3fe627794798509901d18b30c6f22f40b9cdcdc4984765b5228,não,49,1,1,0,,28,40,34,,,
+Assets/AzureDreams/Shaders/PsxIndexed.shader,40d301259f8ddcc73304e8be393f248489ca3d09805acc0b37bfde1c7dd6ebb5,sim,210,2,2,0,,53 57 152 156,,,,54 59 72 79 153 158 172 179,
+Assets/AzureDreams/Shaders/PsxVertexLit.shader,d072ac3778e20b456ea17f8c2c98ab1f184e0a96732535e418316692b4097a5e,sim,137,1,1,0,,47 128,,,,,
+Assets/AzureDreams/Shaders/PsxVertexSnapAffine.shader,593e04367f94151f6a2555170fa34d4be7912aee8e24cd5337cebc16691dcbc1,sim,137,1,1,0,,47 130,,,,,
+Assets/AzureDreams/Shaders/StoredFamiliarAura.shader,7465a411ff1474262fb30677ed1023699a5c88ab70265c6a65c47bd0a81d824f,sim,78,1,1,0,,,,36 57 59 63 65 68,,,
+Assets/AzureDreams/Shaders/TowerEntrancePortal.shader,ccd490608858759d1a9d3a0f3285cfdef8e1e92988c3d0b8b0eedfe714e025bb,sim,84,1,1,0,,68,,58,,,
+Assets/AzureDreams/Shaders/TowerNaturalFoliage.cginc,a0370f1c8bcd4032cb0c45f3ca176bcff6b163e557c5c33dd2fa6686b4b2de29,sim,195,,,,TowerNaturalFoliage.shader,25,,19 42 53 82 103 105 106 131 156 166 183 184 193,51,157,
+Assets/AzureDreams/Shaders/TowerTileRelief.hlsl,859cb4076fa9728702e9cf71f144fef2ec8f06b27b2c3fdcd3b1dd9775bcf060,sim,77,,,,RetailTowerTile.shader,36 37 38 39,28,,58,,
+Assets/AzureDreams/Shaders/TownCaptured.shader,cc646b84dc29d53a1cfcb79422354dd65579346bfccd4c63925538e65abbe5c5,sim,208,1,1,0,,32 57 84 91 96 102 106 115 144 169 173 180 185 189 198,80 102 169,,,92 111 112 116 181 194 195 199,
+Assets/AzureDreams/Shaders/TownFlowerDetail.cginc,9d1e284cd0d5780772c8d319204fa3ff636a77e1bf69c9a927f32f2ebe71af07,sim,49,,,,TownCaptured.shader,,,29 30 31 33,,,
+Assets/AzureDreams/Shaders/TownGroundDetail.cginc,54a594eba059e34b9139e950c554fd6d84b24fa783a203f0b4072603851fc67c,sim,126,,,,TownCaptured.shader,,72 79,48 85 102,31 32,,
+Assets/AzureDreams/Shaders/TownInteriorUnlit.shader,ab2562403e325e0aa790e3bfe1631ccfb460b12a8d6f4faf3a65a97d755ded21,não,89,1,1,0,,41 84,,,,,
+Assets/AzureDreams/Shaders/TownNaturalSurface.cginc,8d179f0686b2e423c135953ee7b901aaf501d4928657430cbadf8290aa4c4051,sim,59,,,,TownNaturalSurface.shader,,,13 25,,,
+Assets/AzureDreams/Shaders/TownWater.shader,a9f3ffa52611e5981ef5946a0d2828e19ad7efc55b71e8e08a3049b8dedbd517,sim,208,1,1,0,,42 179 186 195 196 197 198,,55 57 83 84,,,
+Assets/AzureDreams/Shaders/UBoatPropeller.hlsl,22b7f5b3ea1c646203d288d267f9ede7e14b6210a66622bd585a71c5ca77b7e9,sim,41,,,,ActorSpriteDepth.shader,,20,10 13 33,,,
+Assets/TextMesh Pro/Shaders/SDFFunctions.hlsl,8b19e7b8a811f10d2cc8e725928a950e72074ba7b9ac7873830049b54a2c7385,não,178,,,,"TMP_SDF-HDRP LIT.shadergraph,TMP_SDF-HDRP UNLIT.shadergraph,TMP_SDF-URP Lit.shadergraph,TMP_SDF-URP Unlit.shadergraph",31 32 33 34,104 105 111,21 48 63,,,
+Assets/TextMesh Pro/Shaders/TMP_Bitmap-Custom-Atlas.shader,4fde41f9b01df2f31d54c5ddfa7703ca63ec89bba6615ea439c63e76f84f7b4b,não,145,1,1,0,,126,,,,135,53 54
+Assets/TextMesh Pro/Shaders/TMP_Bitmap-Mobile.shader,d90e395a82303e7c048fe708f8cc76d2c4b304d723c942e8c1c85c30a28acdff,não,155,1,1,0,,120,,,,129,53 54
+Assets/TextMesh Pro/Shaders/TMP_Bitmap.shader,1d88cbc0fd9f6d1189e6883b6a41433397a8d7fa2c6c267664af89f87687f050,não,145,1,1,0,,125 126,,,,135,52 53
+Assets/TextMesh Pro/Shaders/TMP_SDF Overlay.shader,09602d3dd3834e7495fa233ee09a32c0af2e072db6f832b882c2b72014c56d6d,não,326,1,1,0,,250 269 270 278 294 299,,282,,253 315,118 119 120 122 123
+Assets/TextMesh Pro/Shaders/TMP_SDF SpaceWarp.shader,f6156e7c6ed7146efdb49728a44474f3fad1ea1a848ada09858c7f761a182a86,não,523,2,2,0,,252 271 272 280 296 301 469 491 496,,284,,255 317 472 505,120 121 122 124 125 335 336 338 339
+Assets/TextMesh Pro/Shaders/TMP_SDF SSD SpaceWarp.shader,3819a806df61e6edd0835d26f4915c78726a7d563ff5b453e0af4c15302856ad,não,491,2,2,0,,237 255 256 264 286 291 432 457 462,239 434,170 268,,308 473,120 121 122 123 125 126 326 328 329
+Assets/TextMesh Pro/Shaders/TMP_SDF SSD.shader,02651d722125000a33ef3eedb32773038f878f6d8563b3e2b45af1e38859cdf4,não,321,1,1,0,,238 256 257 265 287 292,240,169 269,,310,118 119 120 121 123 124
+Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP LIT.shadergraph,5d6bc7a7e8c31cf498e54c9828435815f18e044b898139eb9b491f08461f80a1,não,12074,1,1,0,,,,,,,
+Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP UNLIT.shadergraph,2506122540a83f3fbd7fecc073ca4eb6ed43a58a9d8b59caa135e66580b0c956,não,11759,1,1,0,,,,,,,
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Masking.shader,b3eae5be517f376299ed9152d78fbd6879e2c9a8f35a4b9a133b65bb9254ce18,não,258,1,1,0,,212 221 227 237,,174,,248,91 92 94 95
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Overlay.shader,2ab40b8067e36d4b6f262bb3485203788b6b0e9c7521bae69cc47b2a05fb2b0a,não,252,1,1,0,,212 221 227,,175,,242,86 87 89 90
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SpaceWarp.shader,fbbbc2317b558715d38078406ba28f769028fd7f150af0d5d4a85d0abe05e671,não,448,2,2,0,,211 220 226 399 408 414,,173 361,,241 428,88 89 91 92 257 258 260 261
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SSD SpaceWarp.shader,a32152240e638bd72b16f15ea61d02d852e203bcb78ae2099dff49441f04a768,não,483,2,2,0,,206 229 236 241 409 432 439 444,208 411,130 223 327 426,,260 463 466,92 93 95 96 276 277 279 280
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SSD.shader,c8de13a7886eddfc4f6994ea40b4042721f1238eee89a0ff4c29e32d33faefa2,não,106,1,1,0,,,,,,,89 90 92 93
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile-2-Pass.shader,e8cb1c858b51ef6e304e0d5b6b3197ea1ff8cfcc70c3ab89ee7d0d7bd499404f,não,388,2,2,0,,207 215 221 367,,,,236 377,89 90 92 93 276 277
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile.shader,09d089321114e37ccce4e221df9dd63def8dd192bdaa84b93b1e132fb5bafa3a,não,249,1,1,0,,209 218 224,,171,,239,86 87 89 90
+Assets/TextMesh Pro/Shaders/TMP_SDF-Surface-Mobile.shader,0c2db2ea36e79e533e52ab847bc39bebab06285246955a4b2ff6ea546ee7a1b3,não,139,2,2,0,,130,,,,131,64 99
+Assets/TextMesh Pro/Shaders/TMP_SDF-Surface.shader,f10ece0fce4433a45f601fd84b79b74ae82b275910be8d9aa7c09390aa58a668,não,159,3,3,0,,149,,,,150,78 118
+Assets/TextMesh Pro/Shaders/TMP_SDF-URP Lit.shadergraph,d7816ac9c8e4c6bfb579b3101c1826c46f333279c96f69f5734160fc8f68e80a,não,11932,9,9,0,,,,,,,
+Assets/TextMesh Pro/Shaders/TMP_SDF-URP Unlit.shadergraph,73c1cc198de82cb5b7522618d29ffc47a307f0dfb5cb34ab9c86bf9a84d26e4d,não,11629,7,7,0,,,,,,,
+Assets/TextMesh Pro/Shaders/TMP_SDF.shader,142c6e313f6731976cad18cfb5b283b3942cce97dd6345ac4fe5a7cf572e7fd5,não,326,1,1,0,,250 269 270 278 294 299,,282,,253 315,118 119 120 122 123
+Assets/TextMesh Pro/Shaders/TMP_Sprite.shader,b8606378647fc693029a0ad8ea7c3d162e1bfe1ff54f2f53f4ab158c9ddb6199,não,131,1,1,0,,115,,,,123,59 60
+Assets/TextMesh Pro/Shaders/TMPro.cginc,7b5e42e957e80ddac2c42cd49d15dc48c50b97a0e263248be8a074d1b3c79543,não,84,,,,"TMP_SDF Overlay.shader,TMP_SDF SSD SpaceWarp.shader,TMP_SDF SSD.shader,TMP_SDF SpaceWarp.shader,TMP_SDF-Surface-Mobile.shader,TMP_SDF-Surface.shader,TMP_SDF.shader",52 53 54 55,,13 39 62 71 72,,,
+Assets/TextMesh Pro/Shaders/TMPro_Mobile.cginc,e3d42e5e7c32dad5b41ffb4f03d4e7d9382924aff35d470f46e31d291230385a,não,165,,,,TMP_SDF-Mobile SSD.shader,106 129 136 141,108,29 123,,161,
+Assets/TextMesh Pro/Shaders/TMPro_Properties.cginc,18d4fa11c9b205459b6bc217b703c5fdea9875d7a022f6394a0dd18ac3cd0be4,não,80,,,,"TMP_SDF Overlay.shader,TMP_SDF SSD SpaceWarp.shader,TMP_SDF SSD.shader,TMP_SDF SpaceWarp.shader,TMP_SDF-Mobile Masking.shader,TMP_SDF-Mobile Overlay.shader,TMP_SDF-Mobile SSD SpaceWarp.shader,TMP_SDF-Mobile SSD.shader,TMP_SDF-Mobile SpaceWarp.shader,TMP_SDF-Mobile-2-Pass.shader,TMP_SDF-Mobile.shader,TMP_SDF-Surface-Mobile.shader,TMP_SDF-Surface.shader,TMP_SDF.shader",,,,,,
+Assets/TextMesh Pro/Shaders/TMPro_Surface.cginc,3441f62bfb1f6f186118296f5cfd73e84f84776d0551b5195f18542e459b8f4b,não,99,,,,"TMP_SDF-Surface-Mobile.shader,TMP_SDF-Surface.shader",44 54 55 62 63 64 65 71,36,,,,
+Packages/com.unity.inputsystem/Samples~/InGameHints/SimpleLit.shader,637c47114229bf6d8ee8bf0ef96dd59e192589c08a5a44022fadce9a165778d9,novo,184,,,,,71 174,,,,,23 24 25 26 105
+Packages/com.unity.inputsystem/Samples~/ProjectWideActions/SimpleLit.shader,09d4e9a47cdeae36790e7469f725ab8cf05a83b25f28a62f141ed35be55f17e9,novo,184,,,,,71 174,,,,,23 24 25 26 105
+Packages/com.unity.inputsystem/Samples~/RebindingUI/SimpleLit.shader,1b80eeb6e70bdf9e3b9228cd5d736d44afbecf7c9be3f6b2b1df1baff2ec1ec7,novo,184,,,,,71 174,,,,,23 24 25 26 105
+Packages/com.unity.inputsystem/Samples~/SimpleDemo/SimpleLit.shader,41325fd79d955491b5aa24e1f44296bfb51e9ea08c8802a55cd2e193df097849,novo,184,,,,,71 174,,,,,23 24 25 26 105
+Packages/com.unity.inputsystem/Samples~/SimpleMultiplayer/SimpleLit.shader,a733fb39dfb525ebdcd04f6b738a847df20470ca716cb12c4037767c97192f5a,novo,184,,,,,71 174,,,,,23 24 25 26 105
+Packages/com.unity.inputsystem/Samples~/UIvsGameInput/SimpleLit.shader,821b64ea7878497264ac089b75ed8e93a73181f89a34f27d84ed7add6e69dfea,novo,184,,,,,71 174,,,,,23 24 25 26 105
+Packages/com.unity.inputsystem/Samples~/UnityRemote/SimpleLit.shader,50fb3245d4bdad4089e09aa2c3494f4ba9f643fd429235a763d0df7c22cc527e,novo,184,,,,,71 174,,,,,23 24 25 26 105

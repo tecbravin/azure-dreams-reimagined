@@ -121,8 +121,6 @@ namespace AzureDreamsReimagined
                 _player.SetActive(false);
                 UpdateCameraFollow(snap: true);
                 yield return new WaitForSecondsRealtime(2.5f);
-                // CompleteBeldoVictory supplies the reward notice after starting the return.
-                if (!string.IsNullOrEmpty(_message)) _homecomingReturnMessage = _message;
             }
             yield return FadeHomecoming(1f);
             _homecomingScene = HomecomingScene.Loading;
@@ -150,7 +148,7 @@ namespace AzureDreamsReimagined
             const float arrivalSeconds = 1.1f;
             for (float elapsed = 0; elapsed < arrivalSeconds; elapsed += Time.unscaledDeltaTime)
             {
-                _player.transform.position = Vector3.Lerp(_homecomingEntry, _homecomingLanding, elapsed / arrivalSeconds);
+                _player.transform.position = Vector3.Lerp(_homecomingEntry, _homecomingLanding, EaseCutsceneWalk(elapsed / arrivalSeconds));
                 _playerLocomotion?.Present(direction, elapsed * 5f, true);
                 yield return null;
             }
@@ -171,8 +169,8 @@ namespace AzureDreamsReimagined
             TownSaveVariables.SetBool(BeldoHomecomingSeenKey, true);
             TownSaveVariables.SetInt(WreathHomecomingKey, (int)WreathHomecoming.Seen);
             PlayAreaMusic("KohHouseTheme.mp3");
-            _message = _homecomingReturnMessage ?? T("Welcome home, {name}.", "Bem-vindo a casa, {name}.");
-            _message = ResolveHeroName(_message);
+            // One assignment: each one adds a line to the log.
+            _message = ResolveHeroName(_homecomingReturnMessage ?? T("Welcome home, {name}.", "Bem-vindo a casa, {name}."));
             PersistTownProgress();
             yield return FadeHomecoming(0f);
             _homecomingRoutine = null;
@@ -359,14 +357,18 @@ namespace AzureDreamsReimagined
                 return;
             }
             DrawHudFill(screen, new Color(.035f, .055f, .12f, _homecomingScene == HomecomingScene.Exterior ? .40f : .10f));
-            if (_homecomingScene == HomecomingScene.Exterior)
-                for (int i = 0; i < 110; i++)
+            if (_homecomingScene == HomecomingScene.Exterior && Event.current.type == EventType.Repaint)
+            {
+                float age = Time.unscaledTime - _homecomingStarted;
+                int drops = MobileProfile.Active ? 65 : 110;
+                var rainColor = new Color(.6f, .7f, .9f, .5f);
+                for (int i = 0; i < drops; i++)
                 {
-                    float age = Time.unscaledTime - _homecomingStarted;
                     float x = Mathf.Repeat(i * 137.53f - age * 105f, width);
                     float y = Mathf.Repeat(i * 83.21f + age * 380f, height);
-                    DrawHudFill(new Rect(x, y, 1f, 12f + i % 8), new Color(.6f, .7f, .9f, .5f));
+                    DrawHudFill(new Rect(x, y, 1f, 12f + i % 8), rainColor);
                 }
+            }
             if (_homecomingScene is HomecomingScene.Waiting or HomecomingScene.Reunion)
             {
                 var lines = _homecomingScene == HomecomingScene.Waiting ? HomecomingWaitingLines : HomecomingReunion;

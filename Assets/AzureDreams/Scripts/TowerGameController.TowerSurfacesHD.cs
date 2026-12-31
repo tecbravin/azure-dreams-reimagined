@@ -54,6 +54,7 @@ namespace AzureDreamsReimagined
                 texture.wrapMode = water ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 if (entry.Value.mainTexture && entry.Value.mainTexture != texture) replaced.Add(entry.Value.mainTexture);
                 entry.Value.mainTexture = texture;
+                if (entry.Value.HasProperty("_SmoothSheet")) entry.Value.SetFloat("_SmoothSheet", texture.filterMode == FilterMode.Bilinear ? 1f : 0f);
             }
             foreach (var entry in _retailTileMaterials.Values)
                 if (entry && entry.HasProperty("_MainTex") && entry.mainTexture) replaced.Remove(entry.mainTexture);

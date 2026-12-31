@@ -18,6 +18,7 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
     //   7 Area downsample exact box average for any ratio below 4:1 (1440p -> 480 is 3:1)
     //   8 Gather          the first half of 0 (no bloom or grading), on the grid
     //   9 Finish          enlarges 8 with hard pixels and adds the bloom smoothly + the second half of 0
+    //  10 Quad down       exact 4:1 box average in one step
     // Per-pass values (_AzureSourceTexelSize, _AzurePassParams, the extra textures) are command
     // buffer globals so passes recorded in the same frame never share the last value.
     SubShader
@@ -42,7 +43,7 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
         float4 _AzureFog;             // start, end (eye distance), max amount, on
         float4 _AzureDialogueDof;     // story dialogue depth of field: amount, focus eye distance (Reimagined)
         float4 _AzureFogColor;        // rgb colour, a = amount over the far background
-        float4 _AzureAreaGrade;       // exposure, saturation, contrast, lamp flicker
+        float4 _AzureAreaGrade;       // exposure, saturation, contrast, area transform enabled
         float4 _AzureAreaShadow;      // rgb shadow tint, a = extra vignette
         float4 _AzureAreaHighlight;   // rgb highlight tint
         TEXTURE2D_X(_AzureBloomTex);
@@ -50,7 +51,7 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
         TEXTURE2D_X(_AzureAOTex);
 
         float Luma(float3 c) { return dot(c, float3(0.299,0.587,0.114)); }
-        float4 SampleSource(float2 uv) { return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv); }
+        float4 SampleSource(float2 uv) { return SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0); }
         float3 SampleColor(float2 uv) { return SampleSource(uv).rgb; }
         // URP's scene depth already shares the blit UV orientation, so no manual flip.
         float2 DepthSample(float2 uv) { return SAMPLE_TEXTURE2D_X_LOD(_AzureSceneDepth, sampler_PointClamp, UnityStereoTransformScreenSpaceTex(uv), 0).rg; }
@@ -68,10 +69,9 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
         }
         float GradientNoise(float2 p) { return frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715)))); }
 
-            float3 Fxaa(float2 uv)
+            float3 Fxaa(float2 uv, float3 center)
             {
                 float2 px = abs(_AzureSourceTexelSize.xy);
-                float3 center = SampleColor(uv);
                 float3 nw = SampleColor(uv + px * float2(-1,-1));
                 float3 ne = SampleColor(uv + px * float2(1,-1));
                 float3 sw = SampleColor(uv + px * float2(-1,1));
@@ -95,16 +95,30 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
             {
                 float m = max(c.r, max(c.g, c.b));
                 if (m <= 0.8) return c;
-                float t = 0.8 + 0.2 * (1.0 - exp(-(m - 0.8) / 0.2));
+                float t = 0.8 + 0.2 * (1.0 - exp2(-(m - 0.8) * 7.2134752));
                 return c * (t / m);
             }
 
+            static const float2 DofRing[8] = {
+                float2( 1.0000000,  0.0000000), float2( 0.7071068,  0.7071068),
+                float2( 0.0000000,  1.0000000), float2(-0.7071068,  0.7071068),
+                float2(-1.0000000,  0.0000000), float2(-0.7071068, -0.7071068),
+                float2( 0.0000000, -1.0000000), float2( 0.7071068, -0.7071068)
+            };
+            static const float2 DialogDofRing[8] = {
+                float2( 0.9249091,  0.3801884), float2( 0.3852336,  0.9228191),
+                float2(-0.3801884,  0.9249091), float2(-0.9228191,  0.3852336),
+                float2(-0.9249091, -0.3801884), float2(-0.3852336, -0.9228191),
+                float2( 0.3801884, -0.9249091), float2( 0.9228191, -0.3852336)
+            };
+
             // Scene colour with everything that depends on depth or on neighbouring pixels.
-            float3 Gather(float2 uv, float2 px)
+            float4 Gather(float2 uv, float2 px)
             {
                 // FXAA only when the frame was not supersampled (the box downsample already
                 // anti-aliases); the feature clears _AzureEffectFlags.x otherwise.
-                float3 c=(_AAAndBloom.x>0.5 && _AzureEffectFlags.x>0.5) ? Fxaa(uv) : SampleColor(uv);
+                float4 source=SampleSource(uv);
+                float3 c=(_AAAndBloom.x>0.5 && _AzureEffectFlags.x>0.5) ? Fxaa(uv,source.rgb) : source.rgb;
                 if (_Balance.z>0)
                 {
                     float2 shift=(uv-0.5)*_Balance.z*0.025;
@@ -116,13 +130,14 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                     // Radius in pixels of a 480-line image, scaled to this one.
                     float depth=EyeDepth(uv);
                     float blur=saturate(abs(depth-_Depth.y)/max(_Depth.y,0.1))*4*max(_AzureSourceTexelSize.w/480.0,0.5);
-                    float3 b=0;
-                    [unroll] for (int k=0;k<8;k++)
+                    [branch] if (blur>0)
                     {
-                        float a=k*0.785398;
-                        b+=SampleColor(uv+px*float2(cos(a),sin(a))*blur);
+                        float3 b=0;
+                        float2 stepPx=px*blur;
+                        [unroll] for (int k=0;k<8;k++)
+                            b+=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv+stepPx*DofRing[k], 0).rgb;
+                        c=lerp(c,b*0.125,saturate(blur));
                     }
-                    c=lerp(c,b*0.125,saturate(blur));
                 }
                 else if (_AzureDialogueDof.x>0.01)
                 {
@@ -131,14 +146,14 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                     float depth=EyeDepth(uv);
                     float focus=max(_AzureDialogueDof.y,0.1);
                     float coc=saturate((abs(depth-focus)-1.6)/(focus*0.8))*_AzureDialogueDof.x;
-                    float radius=coc*3.5*max(_AzureSourceTexelSize.w/480.0,0.5);
-                    float3 b=0;
-                    [unroll] for (int k=0;k<8;k++)
+                    [branch] if (coc>0)
                     {
-                        float a=k*0.785398+0.39;
-                        b+=SampleColor(uv+px*float2(cos(a),sin(a))*radius);
+                        float2 stepPx=px*(coc*3.5*max(_AzureSourceTexelSize.w/480.0,0.5));
+                        float3 b=0;
+                        [unroll] for (int k=0;k<8;k++)
+                            b+=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv+stepPx*DialogDofRing[k], 0).rgb;
+                        c=lerp(c,b*0.125,saturate(coc*1.2));
                     }
-                    c=lerp(c,b*0.125,saturate(coc*1.2));
                 }
                 if (_AzureEffectFlags.z>0.5)
                 {
@@ -147,24 +162,23 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 }
                 if (_AzureFog.w>0.5)
                 {
-                    float amount=_AzureDepthReduced>0.5 ? DepthSample(uv).y : FogAmount(EyeDepth(uv));
+                    // Reduced: x = depth, y = fog. 2 = nothing else needs the depth, so a one-channel texture holds the fog.
+                    float amount=_AzureDepthReduced>1.5 ? DepthSample(uv).x : _AzureDepthReduced>0.5 ? DepthSample(uv).y : FogAmount(EyeDepth(uv));
                     c=lerp(c,_AzureFogColor.rgb,amount);
                 }
-                return c;
+                return float4(c,source.a);
             }
 
             // Grading, highlight shoulder, vignette, grain and the output dither.
             float3 Finish(float3 c, float2 uv, float2 px, float2 ditherPixel)
             {
-                if (_AzureAreaGrade.x>0)
+                [branch] if (_AzureAreaGrade.w>0.5)
                 {
                     // Area mood: exposure, split toning (shadow tint -> highlight tint by luminance),
                     // saturation and contrast around mid grey, and an optional lamp flicker.
                     float lum=Luma(c);
                     c*=lerp(_AzureAreaShadow.rgb,_AzureAreaHighlight.rgb,smoothstep(0.04,0.7,lum));
-                    float t=_Balance.w;
-                    float flicker=sin(t*7.3)*0.5+sin(t*13.1+1.3)*0.3+sin(t*23.7+0.4)*0.2;
-                    c*=_AzureAreaGrade.x*(1+_AzureAreaGrade.w*flicker);
+                    c*=_AzureAreaGrade.x;
                     c=lerp(Luma(c).xxx,c,_AzureAreaGrade.y);
                     c=(c-0.45)*_AzureAreaGrade.z+0.45;
                 }
@@ -174,11 +188,17 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 c=lerp(Luma(c).xxx,c,_Grade.x);
                 c=(c-0.5)*_Grade.y+0.5;
                 c=Shoulder(max(c,0));
-                float2 edge=uv*(1-uv);
-                float vignette=pow(saturate(edge.x*edge.y*16),0.4);
-                c*=lerp(1,vignette,saturate(_Grade.z+_AzureAreaShadow.a));
-                float noise=frac(sin(dot(floor(uv/px),float2(12.9898,78.233))+_Balance.w)*43758.5453)-0.5;
-                c+=noise*_Grade.w*0.1;
+                [branch] if (_Grade.z+_AzureAreaShadow.a>0)
+                {
+                    float2 edge=uv*(1-uv);
+                    float vignette=pow(saturate(edge.x*edge.y*16),0.4);
+                    c*=lerp(1,vignette,saturate(_Grade.z+_AzureAreaShadow.a));
+                }
+                [branch] if (_Grade.w!=0)
+                {
+                    float noise=GradientNoise(ditherPixel+_Balance.w*float2(17.3,31.7))-0.5;
+                    c+=noise*_Grade.w*0.1;
+                }
                 // HDR -> 8-bit: a triangular +-1/255 dither breaks the bands in dark gradients (tower
                 // backdrop, fades). Skipped when the retro pass quantizes with its own Bayer dither.
                 if (_AzureEffectFlags.w>0.5)
@@ -188,6 +208,16 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 }
                 // The colour quantization pass after this one expects 0..1.
                 return saturate(c);
+            }
+            float3 BloomUpsample(float2 uv)
+            {
+                float2 h=abs(_AzureSourceTexelSize.xy);
+                float3 up=SampleColor(uv+float2(-2*h.x,0))+SampleColor(uv+float2(2*h.x,0))+
+                          SampleColor(uv+float2(0,-2*h.y))+SampleColor(uv+float2(0,2*h.y))+
+                          (SampleColor(uv+float2(-h.x,h.y))+SampleColor(uv+float2(h.x,h.y))+
+                           SampleColor(uv+float2(h.x,-h.y))+SampleColor(uv+float2(-h.x,-h.y)))*2;
+                up*=(1.0/12.0);
+                return up;
             }
         ENDHLSL
 
@@ -200,10 +230,10 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
             float4 frag(Varyings i) : SV_Target
             {
                 float2 uv=i.texcoord, px=abs(_AzureSourceTexelSize.xy);
-                float3 c=Gather(uv,px);
+                float3 c=Gather(uv,px).rgb;
                 if (_AzureEffectFlags.y>0.5)
-                    c+=SAMPLE_TEXTURE2D_X(_AzureBloomTex, sampler_LinearClamp, uv).rgb*_AAAndBloom.z;
-                return float4(Finish(c,uv,px,floor(uv*_AzureSourceTexelSize.zw)),SampleSource(uv).a);
+                    c+=SAMPLE_TEXTURE2D_X_LOD(_AzureBloomTex, sampler_LinearClamp, uv, 0).rgb*_AAAndBloom.z;
+                return float4(Finish(c,uv,px,floor(uv*_AzureSourceTexelSize.zw)),1.0);
             }
             ENDHLSL
         }
@@ -217,8 +247,11 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
             float4 frag(Varyings i) : SV_Target
             {
                 float2 uv=i.texcoord, px=abs(_AzureSourceTexelSize.xy);
-                float3 c=(SampleColor(uv+px*float2(-0.5,-0.5))+SampleColor(uv+px*float2(0.5,-0.5))+
-                          SampleColor(uv+px*float2(-0.5,0.5))+SampleColor(uv+px*float2(0.5,0.5)))*0.25;
+                float3 c;
+                // Even source: this pixel sits exactly between its four texels, and one bilinear read averages them.
+                [branch] if (all(frac(_AzureSourceTexelSize.zw*0.5)<0.25)) c=SampleColor(uv);
+                else c=(SampleColor(uv+px*float2(-0.5,-0.5))+SampleColor(uv+px*float2(0.5,-0.5))+
+                        SampleColor(uv+px*float2(-0.5,0.5))+SampleColor(uv+px*float2(0.5,0.5)))*0.25;
                 c=min(c,16); // no single-pixel fireflies
                 float threshold=_AAAndBloom.w, knee=max(threshold*0.5,1e-4);
                 float brightness=max(c.r,max(c.g,c.b));
@@ -254,13 +287,9 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
             #pragma fragment frag
             float4 frag(Varyings i) : SV_Target
             {
-                float2 uv=i.texcoord, h=abs(_AzureSourceTexelSize.xy);
-                float3 up=SampleColor(uv+float2(-2*h.x,0))+SampleColor(uv+float2(2*h.x,0))+
-                          SampleColor(uv+float2(0,-2*h.y))+SampleColor(uv+float2(0,2*h.y))+
-                          (SampleColor(uv+float2(-h.x,h.y))+SampleColor(uv+float2(h.x,h.y))+
-                           SampleColor(uv+float2(h.x,-h.y))+SampleColor(uv+float2(-h.x,-h.y)))*2;
-                up/=12;
-                float3 level=SAMPLE_TEXTURE2D_X(_AzureBloomLevel, sampler_LinearClamp, uv).rgb;
+                float2 uv=i.texcoord;
+                float3 up=BloomUpsample(uv);
+                float3 level=SAMPLE_TEXTURE2D_X_LOD(_AzureBloomLevel, sampler_LinearClamp, uv, 0).rgb;
                 return float4(lerp(level,up,0.7),1); // scatter: energy-preserving blend
             }
             ENDHLSL
@@ -285,12 +314,26 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 float gy=abs(zu-z)<abs(z-zd) ? zu-z : z-zd;
                 float radius=_AzurePassParams.x, range=_AzurePassParams.y;
                 float tolerance=0.004*z+0.004;
+                static const float2 spiral[10] = {
+                    float2( 0.2236068,  0.0000000),
+                    float2(-0.2855817,  0.2616163),
+                    float2( 0.0437128, -0.4980855),
+                    float2( 0.3599573,  0.4695005),
+                    float2(-0.6605659, -0.1168447),
+                    float2( 0.6257456, -0.3980483),
+                    float2(-0.2092995,  0.7785844),
+                    float2(-0.3991574, -0.7685528),
+                    float2( 0.8660115,  0.3162658),
+                    float2(-0.9009405,  0.3718954)
+                };
                 float angle=GradientNoise(uv*_AzureSourceTexelSize.zw)*6.2831853;
+                float sa, ca;
+                sincos(angle, sa, ca);
                 float occlusion=0;
                 [unroll] for (int k=0;k<10;k++)
                 {
-                    float a=angle+k*2.3999632;
-                    float2 o=float2(cos(a),sin(a))*(sqrt((k+0.5)/10.0)*radius);
+                    float2 v=spiral[k];
+                    float2 o=float2(v.x*ca - v.y*sa, v.x*sa + v.y*ca)*radius;
                     float dz=(z+gx*o.x+gy*o.y)-EyeDepth(uv+o*px); // > 0: in front of the local plane
                     occlusion+=smoothstep(tolerance,tolerance+range*0.2,dz)*(1-smoothstep(range*0.6,range,dz));
                 }
@@ -339,15 +382,81 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
             float4 frag(Varyings i) : SV_Target
             {
                 int n=(int)clamp(_AzurePassParams.x,1,4);
+                bool needsDepth=_AzurePassParams.y>0.5;
+                bool needsFog=_AzurePassParams.z>0.5;
                 float2 cell=abs(_AzureSourceTexelSize.xy)/n, first=i.texcoord-cell*(n-1)*0.5;
+                if (n == 2)
+                {
+                    float4 z4;
+                    z4.x=LinearEyeDepth(DepthSample(first).x, _ZBufferParams);
+                    z4.y=LinearEyeDepth(DepthSample(first+float2(cell.x,0)).x, _ZBufferParams);
+                    z4.z=LinearEyeDepth(DepthSample(first+float2(0,cell.y)).x, _ZBufferParams);
+                    z4.w=LinearEyeDepth(DepthSample(first+cell).x, _ZBufferParams);
+                    float fog=needsFog ? (FogAmount(z4.x)+FogAmount(z4.y)+FogAmount(z4.z)+FogAmount(z4.w))*0.25 : 0;
+                    if (!needsDepth) return float4(fog,fog,0,1);
+                    float nearest=min(min(z4.x,z4.y),min(z4.z,z4.w));
+                    float limit=nearest*1.06+0.1;
+                    float4 w=float4(z4<=limit);
+                    return float4(dot(z4,w)/max(dot(w,1),1),fog,0,1);
+                }
+                [branch] if (n == 4)
+                {
+                    // The usual case (1080p and 4K): each of the 16 depths is read once and kept for both steps.
+                    float4 row[4];
+                    float4 fogRow=0;
+                    [unroll] for (int r=0;r<4;r++)
+                    {
+                        float2 at=first+float2(0,cell.y*r);
+                        row[r]=float4(LinearEyeDepth(DepthSample(at).x, _ZBufferParams),
+                                      LinearEyeDepth(DepthSample(at+float2(cell.x,0)).x, _ZBufferParams),
+                                      LinearEyeDepth(DepthSample(at+float2(cell.x*2,0)).x, _ZBufferParams),
+                                      LinearEyeDepth(DepthSample(at+float2(cell.x*3,0)).x, _ZBufferParams));
+                        if (needsFog) fogRow+=float4(FogAmount(row[r].x),FogAmount(row[r].y),FogAmount(row[r].z),FogAmount(row[r].w));
+                    }
+                    float cellFog=dot(fogRow,0.0625);
+                    if (!needsDepth) return float4(cellFog,cellFog,0,1);
+                    float4 least=min(min(row[0],row[1]),min(row[2],row[3]));
+                    float far=min(min(least.x,least.y),min(least.z,least.w))*1.06+0.1, total=0, hits=0;
+                    [unroll] for (int q=0;q<4;q++)
+                    {
+                        float4 w=float4(row[q]<=far);
+                        total+=dot(row[q],w); hits+=dot(w,1);
+                    }
+                    return float4(total/max(hits,1),cellFog,0,1);
+                }
+                [branch] if (n == 3)
+                {
+                    float3 row3[3];
+                    float3 fog3=0;
+                    [unroll] for (int r3=0;r3<3;r3++)
+                    {
+                        float2 at3=first+float2(0,cell.y*r3);
+                        row3[r3]=float3(LinearEyeDepth(DepthSample(at3).x, _ZBufferParams),
+                                        LinearEyeDepth(DepthSample(at3+float2(cell.x,0)).x, _ZBufferParams),
+                                        LinearEyeDepth(DepthSample(at3+float2(cell.x*2,0)).x, _ZBufferParams));
+                        if (needsFog) fog3+=float3(FogAmount(row3[r3].x),FogAmount(row3[r3].y),FogAmount(row3[r3].z));
+                    }
+                    float mean3=dot(fog3,1.0/9.0);
+                    if (!needsDepth) return float4(mean3,mean3,0,1);
+                    float3 least3=min(min(row3[0],row3[1]),row3[2]);
+                    float far3=min(least3.x,min(least3.y,least3.z))*1.06+0.1, total3=0, hits3=0;
+                    [unroll] for (int q3=0;q3<3;q3++)
+                    {
+                        float3 w3=float3(row3[q3]<=far3);
+                        total3+=dot(row3[q3],w3); hits3+=dot(w3,1);
+                    }
+                    return float4(total3/max(hits3,1),mean3,0,1);
+                }
                 float nearest=1e9, fog=0;
                 [loop] for (int y=0;y<n;y++)
                     [loop] for (int x=0;x<n;x++)
                     {
                         float z=LinearEyeDepth(DepthSample(first+cell*float2(x,y)).x, _ZBufferParams);
-                        nearest=min(nearest,z);
-                        fog+=FogAmount(z);
+                        if (needsDepth) nearest=min(nearest,z);
+                        if (needsFog) fog+=FogAmount(z);
                     }
+                float meanFog=needsFog ? fog/(n*n) : 0;
+                if (!needsDepth) return float4(meanFog,meanFog,0,1);
                 float limit=nearest*1.06+0.1, sum=0, count=0;
                 [loop] for (int v=0;v<n;v++)
                     [loop] for (int u=0;u<n;u++)
@@ -356,7 +465,7 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                         float w=z<=limit ? 1 : 0;
                         sum+=z*w; count+=w;
                     }
-                return float4(sum/max(count,1),fog/(n*n),0,1);
+                return float4(sum/max(count,1),meanFog,0,1);
             }
             ENDHLSL
         }
@@ -397,7 +506,7 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
             #pragma fragment frag
             float4 frag(Varyings i) : SV_Target
             {
-                return float4(Gather(i.texcoord,abs(_AzureSourceTexelSize.xy)),SampleSource(i.texcoord).a);
+                return Gather(i.texcoord,abs(_AzureSourceTexelSize.xy));
             }
             ENDHLSL
         }
@@ -429,6 +538,35 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 float3 c=source.rgb;
                 if (_AzureEffectFlags.y>0.5) c+=SmoothBloom(i.texcoord)*_AAAndBloom.z;
                 return float4(Finish(c,(cell+0.5)*px,px,floor(i.positionCS.xy)),source.a);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "AzureDreams Quad Down"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            // The target pixel covers 4x4 texels: four taps on texel corners, each the average of 2x2.
+            float4 frag(Varyings i) : SV_Target
+            {
+                float2 uv=i.texcoord, px=abs(_AzureSourceTexelSize.xy), qx=float2(px.x,-px.y);
+                return (SampleSource(uv-px)+SampleSource(uv+px)+SampleSource(uv-qx)+SampleSource(uv+qx))*0.25;
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "AzureDreams Bloom Blend"
+            Blend SrcAlpha OneMinusSrcAlpha, One Zero
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment frag
+            float4 frag(Varyings i) : SV_Target
+            {
+                return float4(BloomUpsample(i.texcoord),0.7);
             }
             ENDHLSL
         }

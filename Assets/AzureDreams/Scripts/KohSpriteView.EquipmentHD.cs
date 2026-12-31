@@ -43,7 +43,7 @@ namespace AzureDreamsReimagined
             var pose = hop ? HopGlove(row) : TowerGloves[row, column];
             var point = shield ? new Vector2(pose.z, pose.w) : new Vector2(pose.x, pose.y);
             point.y = _reimaginedLocomotionLayout.cellSize - point.y;
-            var glove = (point - _renderer.sprite.pivot) / _renderer.sprite.pixelsPerUnit;
+            var glove = (point - Rendering.SpriteCells.Pivot(_renderer.sprite)) / _renderer.sprite.pixelsPerUnit;
 
             var grip = shield ? ShieldGrip[facingRow] : wand ? WandGrip[facingRow, hop ? 0 : column] : SwordGrip[facingRow];
             grip.y = (wand ? HdWandMotionCellSize : HdStaticWeaponCellSize) - grip.y;

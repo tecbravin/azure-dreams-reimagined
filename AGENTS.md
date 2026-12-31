@@ -45,3 +45,7 @@ This file is the shared entry point. **Read it first, then follow the links.** R
 4. After adding or renaming scripts, re-run `python Tools/build_code_index.py`.
 5. Name things after the original game (Koh, Kewne, Nico, Cherrl, Selfi, Wreath...) and cite the source of any original
    value (decomp file/function, TOWN.BIN offset, SLUS address) in a comment next to it.
+
+## Installed HD sheets are packed
+- Monsters: `Tools/pack_monster_atlases.py`; townspeople: `Tools/pack_resident_atlases.py`. Reading an installed sheet needs `--unpack` first; after installing art run `--install`.
+- Interior and facade pages (`Town/InteriorObjects`, `Town/BuildingExteriors`) hold only the box the game uses: `Tools/crop_interior_pages.py` (`--restore` before editing a page or a room's UVs, then rescan and `--install`).

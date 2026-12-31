@@ -66,7 +66,7 @@ public sealed partial class PostProcessingController
     private static readonly int AreaShadow = Shader.PropertyToID("_AzureAreaShadow");
     private static readonly int AreaHighlight = Shader.PropertyToID("_AzureAreaHighlight");
 
-    private bool FogActive => atmosphereFog.enabled && atmosphereFog.density > 0.001f;
+    public bool FogActive => atmosphereFog.enabled && atmosphereFog.density > 0.001f;
 
     private void ApplyAtmosphereParameters(Material material)
     {
@@ -76,7 +76,18 @@ public sealed partial class PostProcessingController
         material.SetColor(FogColor, new Color(fog.color.r, fog.color.g, fog.color.b, fog.background));
         // The area grade is part of "Color grading": off means a neutral image.
         var grade = colorGrading ? areaGrade : AreaGrade.Neutral;
-        material.SetVector(AreaGradeParams, new Vector4(Mathf.Max(grade.exposure, 0.01f), grade.saturation, grade.contrast, grade.flicker));
+        // The vignette is independent of the area colour transform.
+        float exposure = Mathf.Max(grade.exposure, 0.01f);
+        if (grade.flicker != 0f)
+        {
+            float t = Time.unscaledTime;
+            float wave = Mathf.Sin(t * 7.3f) * 0.5f + Mathf.Sin(t * 13.1f + 1.3f) * 0.3f
+                + Mathf.Sin(t * 23.7f + 0.4f) * 0.2f;
+            exposure *= 1f + grade.flicker * wave;
+        }
+        bool neutral = exposure == 1f && grade.saturation == 1f && grade.contrast == 1f
+            && grade.shadowTint.Equals(Color.white) && grade.highlightTint.Equals(Color.white);
+        material.SetVector(AreaGradeParams, new Vector4(exposure, grade.saturation, grade.contrast, neutral ? 0f : 1f));
         material.SetColor(AreaShadow, new Color(grade.shadowTint.r, grade.shadowTint.g, grade.shadowTint.b, grade.vignette));
         material.SetColor(AreaHighlight, grade.highlightTint);
         material.SetVector(DialogueDofId, new Vector4(dialogueDof, dialogueFocus, 0f, 0f));

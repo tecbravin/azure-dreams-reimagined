@@ -48,6 +48,7 @@ namespace AzureDreamsReimagined
         private void BeginKillerPresentation(GameObject actor, Vector2Int direction)
         {
             if (!actor) return;
+            if (_planningEarly) { DeferKiller(actor, direction); return; }
             var view = actor.GetComponentInChildren<MonsterTurnSpriteView>();
             if (!view) return;
             float duration = view.BeginKillerSpecial(direction);
@@ -59,6 +60,7 @@ namespace AzureDreamsReimagined
         private void BeginGolemPresentation(GameObject actor, Vector2Int from, Vector2Int direction)
         {
             if (!actor) return;
+            if (_planningEarly) { DeferGolem(actor, from, direction); return; }
             var source = actor.GetComponentInChildren<MonsterTurnSpriteView>();
             if (!source) return;
             var target = from;

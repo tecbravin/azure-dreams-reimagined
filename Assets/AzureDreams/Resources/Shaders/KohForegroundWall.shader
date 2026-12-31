@@ -26,9 +26,9 @@ Shader "AzureDreams/KohForegroundWall"
    AzPixel vert(AzVertex input) { AzPixel o; o.position=TransformObjectToHClip(input.position.xyz); o.uv=TRANSFORM_TEX(input.uv,_MainTex); o.world=TransformObjectToWorld(input.position.xyz); return o; }
    half4 frag(AzPixel input):SV_Target
    {
+    ClipKohWall(input.world,input.position.xy);
     half4 c=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,input.uv)*_Color;
     clip(c.a-0.01);
-    ClipKohWall(input.world,input.position.xy);
     c.rgb = AzureApplyLightPools(c.rgb, input.world);
     return c;
    }
@@ -54,9 +54,9 @@ Shader "AzureDreams/KohForegroundWall"
    Pixel vert(Vertex input) { Pixel o; o.position=UnityObjectToClipPos(input.position); o.uv=TRANSFORM_TEX(input.uv,_MainTex); o.world=mul(unity_ObjectToWorld,input.position).xyz; return o; }
    fixed4 frag(Pixel input):SV_Target
    {
+    ClipKohWall(input.world,input.position.xy);
     fixed4 c=tex2D(_MainTex,input.uv)*_Color;
     clip(c.a-0.01);
-    ClipKohWall(input.world,input.position.xy);
     return c;
    }
    ENDCG

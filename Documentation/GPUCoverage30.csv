@@ -1,0 +1,772 @@
+﻿Arquivo,Nome citado antes,Sinais por linhas e primeiras ocorrências
+Assets/AzureDreams/Resources/AcidRainOverlay.shader,sim,blend 1 @9
+Assets/AzureDreams/Resources/Shaders/ActorGroundShadow.shader,sim,"sample 4 @49,54,96,98 / blend 2 @20,73 / clip 2 @62,100"
+Assets/AzureDreams/Resources/Shaders/ActorSpriteDepth.shader,sim,"sample 13 @80,84,85,88 / blend 3 @45,350,360 / math 4 @144,170,237,238 / loop 1 @258 / clip 10 @283,295,300,304"
+Assets/AzureDreams/Resources/Shaders/AuraBikeDust.shader,sim,"blend 2 @7,35 / math 6 @23,24,25,50 / clip 4 @22,27,49,54"
+Assets/AzureDreams/Resources/Shaders/BellTint.shader,sim,blend 1 @13 / math 1 @29
+Assets/AzureDreams/Resources/Shaders/DeathVortex.shader,sim,"blend 1 @11 / math 6 @35,36,37,38"
+Assets/AzureDreams/Resources/Shaders/DustMote.shader,sim,"blend 2 @8,62 / math 3 @33,39,73"
+Assets/AzureDreams/Resources/Shaders/ElementalWall.shader,sim,"blend 1 @11 / math 3 @31,45,60"
+Assets/AzureDreams/Resources/Shaders/FlameFireHD.shader,sim,"sample 1 @116 / blend 1 @13 / math 5 @46,48,61,144"
+Assets/AzureDreams/Resources/Shaders/FractalBake.shader,sim,"math 4 @35,37,38,39"
+Assets/AzureDreams/Resources/Shaders/FusionGlow.shader,sim,"sample 4 @48,50,100,105 / blend 2 @18,62"
+Assets/AzureDreams/Resources/Shaders/HolyBeam.shader,sim,"sample 2 @40,44 / blend 1 @11"
+Assets/AzureDreams/Resources/Shaders/HomeBath.shader,sim,"sample 2 @46,84 / blend 2 @17,59"
+Assets/AzureDreams/Resources/Shaders/IfritAsh.shader,sim,"sample 5 @38,42,43,46 / blend 1 @11 / math 4 @64,92,97,101"
+Assets/AzureDreams/Resources/Shaders/InteriorObjectSurface.shader,sim,"sample 2 @47,277 / math 18 @71,72,82,89 / clip 4 @271,278,293,297"
+Assets/AzureDreams/Resources/Shaders/KohForegroundWall.shader,sim,"sample 2 @30,58 / clip 2 @31,59"
+Assets/AzureDreams/Resources/Shaders/MonsterVariantRecolor.shader,sim,"sample 3 @47,51,55 / blend 1 @20"
+Assets/AzureDreams/Resources/Shaders/NativeAdditiveSprite.shader,sim,sample 1 @31 / blend 1 @8
+Assets/AzureDreams/Resources/Shaders/NyuelTongue.shader,sim,blend 1 @11 / math 1 @37
+Assets/AzureDreams/Resources/Shaders/OpeningAngelAura.shader,sim,sample 1 @16
+Assets/AzureDreams/Resources/Shaders/ParticlePuff.shader,sim,blend 1 @16 / math 1 @45
+Assets/AzureDreams/Resources/Shaders/PoolBasin.shader,sim,"sample 2 @37,66 / math 2 @28,32 / loop 1 @25"
+Assets/AzureDreams/Resources/Shaders/PoolResident.shader,sim,"sample 2 @35,37 / blend 2 @17,68 / clip 2 @57,95"
+Assets/AzureDreams/Resources/Shaders/RareGlow.shader,sim,"sample 1 @63 / blend 1 @15 / math 3 @70,71,81 / loop 1 @56"
+Assets/AzureDreams/Resources/Shaders/RetailTowerBackdrop.shader,sim,"sample 4 @76,77,149,150"
+Assets/AzureDreams/Resources/Shaders/RetailTowerTile.shader,sim,"sample 2 @126,202 / math 3 @51,78,94 / clip 2 @127,203"
+Assets/AzureDreams/Resources/Shaders/RetailTowerTranslucent.shader,sim,"sample 2 @53,129 / blend 2 @16,69 / clip 2 @54,130"
+Assets/AzureDreams/Resources/Shaders/ReturnMagic.shader,sim,"sample 4 @47,48,73,74 / blend 2 @19,58 / clip 4 @47,49,73,75"
+Assets/AzureDreams/Resources/Shaders/SapphireIce.shader,sim,"sample 2 @60,131 / math 12 @52,61,62,65"
+Assets/AzureDreams/Resources/Shaders/ScreenDissolve.shader,sim,blend 1 @10 / math 1 @36
+Assets/AzureDreams/Resources/Shaders/SnowmanPuddle.shader,sim,"sample 1 @53 / blend 1 @13 / math 5 @39,40,45,48"
+Assets/AzureDreams/Resources/Shaders/SpellEnchantment.shader,sim,"blend 1 @6 / math 25 @23,28,33,43"
+Assets/AzureDreams/Resources/Shaders/SpellField.shader,sim,"blend 1 @6 / math 15 @39,53,56,70 / clip 2 @30,38"
+Assets/AzureDreams/Resources/Shaders/SpellFire.shader,sim,"blend 1 @6 / math 4 @46,63,82,99"
+Assets/AzureDreams/Resources/Shaders/Steam.shader,sim,"blend 2 @9,46 / math 2 @34,63"
+Assets/AzureDreams/Resources/Shaders/TowerBrazierParticle.shader,sim,"blend 2 @14,82 / math 8 @42,59,61,62 / clip 1 @136"
+Assets/AzureDreams/Resources/Shaders/TowerMist.shader,sim,sample 1 @32 / blend 1 @9 / math 1 @43 / clip 1 @42
+Assets/AzureDreams/Resources/Shaders/TowerNaturalFoliage.shader,sim,"math 2 @20,39"
+Assets/AzureDreams/Resources/Shaders/TowerObstacleSurface.shader,sim,"sample 1 @41 / math 4 @39,47,56,59"
+Assets/AzureDreams/Resources/Shaders/TownCanopyShadow.shader,sim,blend 1 @8
+Assets/AzureDreams/Resources/Shaders/TownLeaf.shader,sim,blend 1 @7 / math 1 @33
+Assets/AzureDreams/Resources/Shaders/TownNaturalSurface.shader,sim,"sample 4 @56,61,99,104 / math 4 @41,42,49,93"
+Assets/AzureDreams/Resources/Shaders/UBoatSubmerged.shader,sim,"blend 1 @12 / math 10 @38,41,43,44"
+Assets/AzureDreams/Resources/Shaders/VolcanicLava.shader,sim,"sample 4 @74,75,150,151 / math 8 @49,66,80,81"
+Assets/AzureDreams/Resources/Shaders/WaterCrystal.shader,sim,"sample 1 @60 / blend 1 @7 / math 4 @48,49,54,56 / loop 1 @51 / clip 1 @31"
+Assets/AzureDreams/Resources/Title/RetailEffects/TitleLens.shader,não,sample 1 @13 / blend 1 @4
+Assets/AzureDreams/Resources/Town/Arcade/Creature.shader,não,"math 4 @25,26,50,51"
+Assets/AzureDreams/Resources/Town/Arcade/SoilclawSprite.shader,sim,sample 1 @22 / blend 1 @7
+Assets/AzureDreams/Scripts/ActorDefinition.cs,não,-
+Assets/AzureDreams/Scripts/ActorLocomotionView.cs,sim,"scene 5 @100,131,137,148"
+Assets/AzureDreams/Scripts/ActorView.cs,não,scene 1 @31
+Assets/AzureDreams/Scripts/Actors/PulunpaSpawn.cs,não,-
+Assets/AzureDreams/Scripts/ArcadeCreatureView.cs,não,scene 1 @72
+Assets/AzureDreams/Scripts/ArcadeOriginalSpriteView.cs,não,"scene 3 @20,71,73"
+Assets/AzureDreams/Scripts/ArcadeVisitorArtView.cs,sim,-
+Assets/AzureDreams/Scripts/AssetMode.cs,sim,-
+Assets/AzureDreams/Scripts/AuraBikeDust.cs,sim,"scene 13 @27,35,37,38"
+Assets/AzureDreams/Scripts/AuraBikeSpriteView.cs,sim,"scene 5 @27,33,39,40"
+Assets/AzureDreams/Scripts/BeldoSealView.cs,sim,"upload 1 @87 / scene 5 @26,34,45,96"
+Assets/AzureDreams/Scripts/BowlingBallHdView.cs,não,"scene 3 @11,12,13"
+Assets/AzureDreams/Scripts/BuildingExteriorArtCatalog.cs,não,-
+Assets/AzureDreams/Scripts/CarpenterFenceUv.cs,sim,"upload 2 @123,125 / scene 2 @12,91"
+Assets/AzureDreams/Scripts/DxtSoftwareDecoder.cs,sim,-
+Assets/AzureDreams/Scripts/EggFamiliarPrefabs.cs,não,-
+Assets/AzureDreams/Scripts/EventTrigger.cs,não,-
+Assets/AzureDreams/Scripts/GameLanguage.Chinese.cs,sim,-
+Assets/AzureDreams/Scripts/GameLanguage.ItalianRussian.cs,sim,-
+Assets/AzureDreams/Scripts/GameLanguage.Japanese.cs,sim,-
+Assets/AzureDreams/Scripts/GameLanguage.Spanish.cs,sim,-
+Assets/AzureDreams/Scripts/GameLanguage.cs,sim,-
+Assets/AzureDreams/Scripts/GarudaAbductionPresentation.cs,sim,-
+Assets/AzureDreams/Scripts/GlacierIceArtView.cs,não,-
+Assets/AzureDreams/Scripts/GolemRocketPunchView.cs,não,"scene 6 @26,65,71,120"
+Assets/AzureDreams/Scripts/GymSpinner.cs,não,-
+Assets/AzureDreams/Scripts/Haptics.cs,sim,-
+Assets/AzureDreams/Scripts/HdAtlasPack.cs,sim,-
+Assets/AzureDreams/Scripts/HdPageCrops.cs,sim,scene 1 @14
+Assets/AzureDreams/Scripts/HolyScrollCircleView.cs,não,"scene 7 @31,33,35,73"
+Assets/AzureDreams/Scripts/HomeBathRoom.cs,sim,"upload 7 @354,357,468,471 / scene 5 @75,177,232,384"
+Assets/AzureDreams/Scripts/Inventory.cs,sim,-
+Assets/AzureDreams/Scripts/InventoryHolder.cs,não,-
+Assets/AzureDreams/Scripts/InventoryText.cs,não,-
+Assets/AzureDreams/Scripts/ItemDefinition.cs,não,-
+Assets/AzureDreams/Scripts/ItemPickup.cs,não,-
+Assets/AzureDreams/Scripts/KewneSpriteView.Reimagined.cs,sim,"scene 2 @36,140"
+Assets/AzureDreams/Scripts/KewneSpriteView.cs,sim,"scene 2 @44,88"
+Assets/AzureDreams/Scripts/KohHomeGoodsView.cs,sim,"scene 2 @25,37"
+Assets/AzureDreams/Scripts/KohSpriteView.ActionsHD.cs,sim,-
+Assets/AzureDreams/Scripts/KohSpriteView.ArchmageWand.cs,não,"scene 3 @8,10,17"
+Assets/AzureDreams/Scripts/KohSpriteView.DodgeHop.cs,sim,-
+Assets/AzureDreams/Scripts/KohSpriteView.EquipmentHD.cs,sim,scene 1 @34
+Assets/AzureDreams/Scripts/KohSpriteView.LiftAttempt.cs,não,-
+Assets/AzureDreams/Scripts/KohSpriteView.ReturnPose.cs,sim,upload 1 @39
+Assets/AzureDreams/Scripts/KohSpriteView.SandPose.cs,sim,"scene 3 @20,65,170"
+Assets/AzureDreams/Scripts/KohSpriteView.SeraphimStrike.cs,sim,scene 1 @14
+Assets/AzureDreams/Scripts/KohSpriteView.cs,sim,"upload 1 @226 / scene 17 @43,109,628,750"
+Assets/AzureDreams/Scripts/LoadingWorkBudget.cs,não,-
+Assets/AzureDreams/Scripts/MinigameTextureBinding.cs,não,"scene 2 @7,8"
+Assets/AzureDreams/Scripts/MobileCoinFlip.cs,sim,-
+Assets/AzureDreams/Scripts/MobileControlPreferences.cs,não,-
+Assets/AzureDreams/Scripts/MobileControlsOverlay.BoundsCache.cs,não,-
+Assets/AzureDreams/Scripts/MobileControlsOverlay.MenuCover.cs,sim,-
+Assets/AzureDreams/Scripts/MobileControlsOverlay.Preferences.cs,não,-
+Assets/AzureDreams/Scripts/MobileControlsOverlay.Visibility.cs,não,-
+Assets/AzureDreams/Scripts/MobileControlsOverlay.cs,sim,-
+Assets/AzureDreams/Scripts/MobileGameInputDevice.cs,não,-
+Assets/AzureDreams/Scripts/MobileProfile.cs,não,-
+Assets/AzureDreams/Scripts/MobileTouchGestures.cs,sim,-
+Assets/AzureDreams/Scripts/MonsterDefeatPresenter.Falls.cs,sim,"scene 5 @12,23,31,39"
+Assets/AzureDreams/Scripts/MonsterDefeatPresenter.cs,sim,"scene 16 @36,71,144,148"
+Assets/AzureDreams/Scripts/MonsterEgg.cs,não,scene 1 @8
+Assets/AzureDreams/Scripts/MonsterExhaustedView.cs,sim,"scene 8 @13,14,21,37"
+Assets/AzureDreams/Scripts/MonsterPalettes.cs,não,"RT 14 @182,183,184,188 / upload 11 @113,114,144,145 / scene 6 @37,38,39,292"
+Assets/AzureDreams/Scripts/MonsterStatusPortraitCatalog.cs,sim,-
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.Beldo.cs,sim,scene 1 @89
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.CollarJack.cs,não,-
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.Curl.cs,não,-
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.DreaminWatch.cs,sim,"upload 2 @112,113 / scene 2 @20,35"
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.FlameFire.cs,sim,"scene 10 @8,9,10,11"
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.Idle.cs,sim,-
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.KillerNative.cs,não,-
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.KillerSpecial.cs,não,-
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.Palette.cs,sim,"scene 3 @72,95,98"
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.Reimagined.cs,sim,"scene 16 @36,37,38,42"
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.Rest.cs,sim,-
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.Wings.cs,sim,-
+Assets/AzureDreams/Scripts/MonsterTurnSpriteView.cs,sim,"upload 2 @375,477 / scene 10 @11,36,138,222"
+Assets/AzureDreams/Scripts/MouseMenuInputDevice.cs,sim,-
+Assets/AzureDreams/Scripts/NPCDialogue.cs,não,-
+Assets/AzureDreams/Scripts/Narration.cs,sim,-
+Assets/AzureDreams/Scripts/NativeSizedSpriteBinding.cs,não,"scene 2 @9,16"
+Assets/AzureDreams/Scripts/NicoSpriteView.cs,sim,"scene 5 @29,30,41,80"
+Assets/AzureDreams/Scripts/NyuelRaceSimulation.cs,sim,-
+Assets/AzureDreams/Scripts/OriginalTownSpriteView.cs,não,scene 1 @54
+Assets/AzureDreams/Scripts/ParticleFxLibrary.cs,sim,"scene 48 @20,22,23,43"
+Assets/AzureDreams/Scripts/PlayerInputMapping.cs,não,-
+Assets/AzureDreams/Scripts/PoolAttireView.cs,não,"upload 4 @99,100,169,170 / scene 3 @111,112,139"
+Assets/AzureDreams/Scripts/PoolSwimmerView.cs,não,-
+Assets/AzureDreams/Scripts/PostProcessingController.Atmosphere.cs,sim,"scene 6 @60,63,64,65"
+Assets/AzureDreams/Scripts/PostProcessingController.Parameters.cs,sim,-
+Assets/AzureDreams/Scripts/PostProcessingController.cs,sim,"RT 7 @180,184,190,197 / scene 13 @64,65,66,67"
+Assets/AzureDreams/Scripts/RacetrackResidentSpriteView.cs,sim,"scene 2 @21,80"
+Assets/AzureDreams/Scripts/Rendering/ActorGroundShadow.cs,sim,"upload 2 @413,414 / scene 13 @53,54,55,57"
+Assets/AzureDreams/Scripts/Rendering/ActorHierarchyDirtyRelay.cs,não,-
+Assets/AzureDreams/Scripts/Rendering/ActorSpriteDepth.Properties.cs,sim,"scene 3 @21,25,26"
+Assets/AzureDreams/Scripts/Rendering/ActorSpriteDepth.cs,sim,"scene 16 @10,11,12,13"
+Assets/AzureDreams/Scripts/Rendering/ActorVisualBudget.cs,sim,-
+Assets/AzureDreams/Scripts/Rendering/AuraBikeGroundContact.cs,não,"upload 2 @44,45 / scene 6 @9,12,20,31"
+Assets/AzureDreams/Scripts/Rendering/AzureNoiseTable.cs,sim,"upload 2 @33,34 / scene 2 @12,19"
+Assets/AzureDreams/Scripts/Rendering/BuiltinPostProcessProfile.cs,não,-
+Assets/AzureDreams/Scripts/Rendering/CameraFacingSprite.cs,sim,"scene 4 @32,33,39,40"
+Assets/AzureDreams/Scripts/Rendering/CameraStacking.cs,não,-
+Assets/AzureDreams/Scripts/Rendering/GlowHalo.cs,sim,"upload 2 @163,164 / scene 5 @18,76,148,149"
+Assets/AzureDreams/Scripts/Rendering/PsxFogSetup.cs,não,-
+Assets/AzureDreams/Scripts/Rendering/PsxIndexedMaterial.cs,não,"upload 2 @36,37 / scene 10 @13,14,15,16"
+Assets/AzureDreams/Scripts/Rendering/PsxLowResRender.cs,não,"RT 10 @79,89,91,101"
+Assets/AzureDreams/Scripts/Rendering/PsxSpriteRenderer.cs,sim,"upload 2 @381,382 / scene 17 @24,25,48,64"
+Assets/AzureDreams/Scripts/Rendering/SpriteCells.cs,não,scene 1 @39
+Assets/AzureDreams/Scripts/RetailBrazierFlame.cs,sim,"scene 2 @9,23"
+Assets/AzureDreams/Scripts/RetailResidentBanks.cs,sim,-
+Assets/AzureDreams/Scripts/RetailTowerFloor.cs,sim,-
+Assets/AzureDreams/Scripts/RetailTownResidentSpriteView.BankCache.cs,não,-
+Assets/AzureDreams/Scripts/RetailTownResidentSpriteView.Reimagined.cs,não,scene 1 @63
+Assets/AzureDreams/Scripts/RetailTownResidentSpriteView.TheaterCostume.cs,não,"scene 5 @7,12,13,18"
+Assets/AzureDreams/Scripts/RetailTownResidentSpriteView.cs,sim,"scene 5 @52,143,277,388"
+Assets/AzureDreams/Scripts/RuntimeDeviceProfile.cs,não,-
+Assets/AzureDreams/Scripts/SalamanderSpriteView.cs,não,"scene 3 @9,45,49"
+Assets/AzureDreams/Scripts/SaveFilePicker.cs,não,-
+Assets/AzureDreams/Scripts/SaveFilePickerReceiver.cs,não,-
+Assets/AzureDreams/Scripts/SaveSystem.cs,não,-
+Assets/AzureDreams/Scripts/SecondTowerItems.cs,sim,-
+Assets/AzureDreams/Scripts/SeedRules.cs,sim,-
+Assets/AzureDreams/Scripts/SettingsGearVisual.cs,sim,-
+Assets/AzureDreams/Scripts/SilverSpriteView.cs,não,"scene 2 @14,23"
+Assets/AzureDreams/Scripts/SpellRockView.cs,sim,"scene 5 @30,31,49,63"
+Assets/AzureDreams/Scripts/SpineVineView.cs,sim,"upload 3 @171,212,214 / scene 7 @24,25,32,37"
+Assets/AzureDreams/Scripts/SteamPlume.cs,sim,"upload 2 @107,178 / scene 3 @33,69,113"
+Assets/AzureDreams/Scripts/StoredFamiliarAura.cs,sim,"upload 2 @49,85 / scene 2 @11,25"
+Assets/AzureDreams/Scripts/StreamedArtWait.cs,sim,-
+Assets/AzureDreams/Scripts/StreamedTextures.cs,sim,upload 1 @1698
+Assets/AzureDreams/Scripts/TowerActorEligibility.cs,não,-
+Assets/AzureDreams/Scripts/TowerBrazierFire.cs,sim,"upload 1 @167 / scene 27 @11,12,71,80"
+Assets/AzureDreams/Scripts/TowerDamageLedger.cs,não,-
+Assets/AzureDreams/Scripts/TowerEncounterTable.cs,não,-
+Assets/AzureDreams/Scripts/TowerEventNpc.cs,não,-
+Assets/AzureDreams/Scripts/TowerFloorManager.cs,sim,-
+Assets/AzureDreams/Scripts/TowerFloorRules.cs,não,-
+Assets/AzureDreams/Scripts/TowerFloorTheme.cs,não,-
+Assets/AzureDreams/Scripts/TowerFloorThemeApplier.cs,sim,"scene 4 @19,64,70,78"
+Assets/AzureDreams/Scripts/TowerGameController.ActionBuffer.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.ActionHints.cs,sim,"draw 2 @39,41"
+Assets/AzureDreams/Scripts/TowerGameController.Actions.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.ActorAI.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.AmbientSound.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.AmbientTown.cs,sim,scene 1 @74
+Assets/AzureDreams/Scripts/TowerGameController.Arcade.cs,sim,scene 1 @135
+Assets/AzureDreams/Scripts/TowerGameController.ArcadeResidents.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.ArchmageWand.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.ArrivalWalk.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.AssetMode.cs,sim,scene 1 @50
+Assets/AzureDreams/Scripts/TowerGameController.AssetUnload.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Atmosphere.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.AuraBike.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.AuraBikePots.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.BarryShop.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.BarryTemper.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Beldo.cs,sim,draw 1 @510
+Assets/AzureDreams/Scripts/TowerGameController.BeldoArena.cs,sim,"scene 3 @65,106,113"
+Assets/AzureDreams/Scripts/TowerGameController.BeldoCredits.cs,sim,"RT 4 @11,38,40,47"
+Assets/AzureDreams/Scripts/TowerGameController.BeldoFinalStrike.cs,sim,"scene 6 @87,109,125,132"
+Assets/AzureDreams/Scripts/TowerGameController.BeldoHomecoming.cs,sim,upload 1 @286
+Assets/AzureDreams/Scripts/TowerGameController.BeldoKewneApproach.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.BeldoPrewarm.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.BeldoScript.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.BellEffects.cs,não,draw 1 @43 / scene 1 @28
+Assets/AzureDreams/Scripts/TowerGameController.BetGift.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.BossAbilities.cs,sim,scene 1 @152
+Assets/AzureDreams/Scripts/TowerGameController.Bosses.cs,sim,"scene 3 @83,319,325"
+Assets/AzureDreams/Scripts/TowerGameController.Bowling.cs,sim,scene 1 @151
+Assets/AzureDreams/Scripts/TowerGameController.ButtonFeedback.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.Camera.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Casino.cs,sim,"upload 2 @693,694 / scene 2 @148,166"
+Assets/AzureDreams/Scripts/TowerGameController.CasinoCamera.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.CasinoHdArt.cs,sim,"RT 7 @112,113,114,118 / upload 4 @99,100,121,122"
+Assets/AzureDreams/Scripts/TowerGameController.CasinoRamp.cs,não,upload 1 @67
+Assets/AzureDreams/Scripts/TowerGameController.CatAndBirds.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.ChaosBoss.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Checkpoints.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.CheroConcert.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.CherrlFacade.cs,sim,"upload 4 @78,132,134,229 / scene 7 @65,66,89,90"
+Assets/AzureDreams/Scripts/TowerGameController.CherrlWalk.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.CherrlWindow.cs,sim,scene 1 @109
+Assets/AzureDreams/Scripts/TowerGameController.CollarJack.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.CombatFeedback.cs,sim,"scene 2 @170,172"
+Assets/AzureDreams/Scripts/TowerGameController.CombatOutcomes.cs,sim,"upload 3 @79,80,203 / draw 5 @101,102,103,104 / scene 11 @39,227,228,229"
+Assets/AzureDreams/Scripts/TowerGameController.Construction.cs,sim,"upload 5 @1522,1527,1566,1662 / scene 8 @1427,1470,1484,1533"
+Assets/AzureDreams/Scripts/TowerGameController.CornerHud.cs,sim,"draw 3 @43,114,121"
+Assets/AzureDreams/Scripts/TowerGameController.CrispStyleCache.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.CrispText.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.CrystalBiome.cs,sim,"upload 2 @114,117 / scene 4 @124,129,154,156"
+Assets/AzureDreams/Scripts/TowerGameController.DamageNumbers.cs,sim,draw 1 @234 / scene 1 @27
+Assets/AzureDreams/Scripts/TowerGameController.DebugItems.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.DebugQuests.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.DecorPots.cs,sim,"scene 3 @62,84,97"
+Assets/AzureDreams/Scripts/TowerGameController.DeepForestBiome.cs,sim,"upload 4 @89,91,155,158 / scene 6 @96,97,101,115"
+Assets/AzureDreams/Scripts/TowerGameController.DestinationPreload.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.DialogueHalt.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.DoorTransition.cs,sim,draw 1 @80
+Assets/AzureDreams/Scripts/TowerGameController.DrHal.cs,sim,scene 1 @157
+Assets/AzureDreams/Scripts/TowerGameController.DrHalClutter.cs,sim,"upload 2 @90,93 / scene 3 @51,100,109"
+Assets/AzureDreams/Scripts/TowerGameController.DustMotes.cs,sim,"upload 1 @157 / scene 19 @23,28,86,87"
+Assets/AzureDreams/Scripts/TowerGameController.EffectHelp.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Eggs.cs,sim,"scene 3 @67,173,353"
+Assets/AzureDreams/Scripts/TowerGameController.Elevator.cs,sim,"scene 6 @19,345,351,362"
+Assets/AzureDreams/Scripts/TowerGameController.Enchantments.cs,não,scene 1 @25
+Assets/AzureDreams/Scripts/TowerGameController.EnemyTheft.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Entrance.cs,sim,"draw 1 @556 / scene 6 @37,49,59,102"
+Assets/AzureDreams/Scripts/TowerGameController.EntryCollars.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.EquipmentChange.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.EquipmentSets.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.EventFloor.cs,sim,"upload 1 @183 / scene 2 @137,138"
+Assets/AzureDreams/Scripts/TowerGameController.EventFollowups.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.EvilEye.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.EvolutionPresentation.cs,sim,"upload 2 @197,198 / scene 12 @72,93,185,195"
+Assets/AzureDreams/Scripts/TowerGameController.Experience.cs,sim,scene 1 @379
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarAiQuickMenu.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarAiRules.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarCollarButtons.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarConditions.cs,sim,draw 1 @86
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarCrystal.cs,sim,"upload 2 @92,95 / scene 3 @98,99,107"
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarEquipment.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarInventory.cs,sim,scene 1 @422
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarMenuLayout.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarOrders.cs,sim,"draw 2 @389,393"
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarRest.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarSpellCommands.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarSpellLearning.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FamiliarStoring.cs,sim,"scene 2 @37,43"
+Assets/AzureDreams/Scripts/TowerGameController.FirstFloorPreload.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.FlameRush.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FlashAndTumna.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FlexWindow.cs,sim,"draw 2 @137,147"
+Assets/AzureDreams/Scripts/TowerGameController.Floor.cs,sim,"scene 2 @383,423"
+Assets/AzureDreams/Scripts/TowerGameController.FloorLog.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FloorMesh.cs,sim,"upload 3 @103,505,506 / scene 4 @38,490,514,516"
+Assets/AzureDreams/Scripts/TowerGameController.FloorRay.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Footsteps.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.ForgottenResidents.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FormNavigation.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FortuneHouse.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Fountain.cs,não,"upload 2 @81,82 / scene 1 @40"
+Assets/AzureDreams/Scripts/TowerGameController.FountainTownspeople.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.FramePacing.cs,sim,"RT 2 @138,168 / upload 2 @133,137 / draw 1 @155 / scene 9 @101,120,216,218"
+Assets/AzureDreams/Scripts/TowerGameController.Fusion.cs,sim,upload 1 @345 / scene 1 @314
+Assets/AzureDreams/Scripts/TowerGameController.FusionPresentation.cs,sim,"upload 2 @417,418 / scene 19 @74,75,194,261"
+Assets/AzureDreams/Scripts/TowerGameController.Gallery.cs,sim,"RT 6 @198,199,202,203 / upload 2 @205,206 / draw 1 @95"
+Assets/AzureDreams/Scripts/TowerGameController.GamepadFeel.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.GarudaBoss.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.GeneralStore.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.GhoshStory.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.GiveFamiliar.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Graphics.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.GroundItemIcons.cs,não,"scene 8 @21,23,27,98"
+Assets/AzureDreams/Scripts/TowerGameController.GroundItems.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.GroundShadows.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.GroupBoosts.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.GuestAbilities.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.GuestMonsters.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.GuestOrbs.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.GuyBoss.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.GuySpells.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.GuyStory.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.Gym.cs,sim,"scene 5 @113,124,127,138"
+Assets/AzureDreams/Scripts/TowerGameController.HalWell.cs,sim,"upload 3 @76,112,113 / scene 1 @117"
+Assets/AzureDreams/Scripts/TowerGameController.HdArt.cs,sim,draw 1 @31
+Assets/AzureDreams/Scripts/TowerGameController.HeroineGifts.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.HitchPreload.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.HolyScroll.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.HomeBath.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.HomeGirlfriends.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.HomeGoods.cs,sim,"upload 1 @197 / scene 5 @167,222,248,338"
+Assets/AzureDreams/Scripts/TowerGameController.HomeGoodsHdArt.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.HomeResidents.cs,sim,draw 1 @672
+Assets/AzureDreams/Scripts/TowerGameController.HomeRoof.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.HomeStorage.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.HudForm.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.HudTextCache.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.HutGift.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.IfritBoss.cs,não,"scene 4 @12,13,92,104"
+Assets/AzureDreams/Scripts/TowerGameController.ImageStreaming.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.InputBindings.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.InteriorColliders.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.InteriorMonsters.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.Interiors.cs,sim,"upload 1 @555 / scene 3 @599,600,611"
+Assets/AzureDreams/Scripts/TowerGameController.InternalResolution.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Inventory.cs,sim,"draw 14 @151,448,568,732"
+Assets/AzureDreams/Scripts/TowerGameController.InventoryLayout.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.InventoryMenu.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.ItemCommands.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.ItemEffects.cs,sim,upload 1 @394
+Assets/AzureDreams/Scripts/TowerGameController.JordaControls.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.JordaPrologue.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.KeptTownMeshes.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.KewneGateDialogue.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.KewnePortraits.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.KewneReturn.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.KohHome.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.KohHomeDecor.cs,sim,scene 1 @159
+Assets/AzureDreams/Scripts/TowerGameController.Language.cs,sim,draw 1 @94
+Assets/AzureDreams/Scripts/TowerGameController.LavaFeet.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.LearnedSkills.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.LevelUpPopup.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.LibraryMemoir.cs,sim,scene 1 @97
+Assets/AzureDreams/Scripts/TowerGameController.Lift.cs,sim,scene 1 @445
+Assets/AzureDreams/Scripts/TowerGameController.LiftFeedback.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.LightPools.cs,sim,"scene 12 @18,19,20,21"
+Assets/AzureDreams/Scripts/TowerGameController.LoadingBudget.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.MagicInfusion.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.ManoevaForm.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MemoryTrim.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MenuWheel.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MiaStalker.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MiaWalkOut.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MiniMap.cs,sim,"upload 6 @135,253,254,303 / draw 5 @149,449,453,472"
+Assets/AzureDreams/Scripts/TowerGameController.MinimapBudget.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MobileGestures.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.MobileInput.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MobileLifecycle.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MobileListDrag.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.MobilePreferences.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.MobileTextInput.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MonsterBook.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MonsterDen.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.MonsterShop.cs,sim,upload 1 @152
+Assets/AzureDreams/Scripts/TowerGameController.MonsterSpecials.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MonsterTraits.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.MouseConfirm.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Movement.cs,sim,"scene 5 @62,2000,2078,2082"
+Assets/AzureDreams/Scripts/TowerGameController.Music.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.NameKeyboard.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Narration.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.NativeInteriorProps.cs,não,scene 1 @30
+Assets/AzureDreams/Scripts/TowerGameController.NativeMinigameArt.cs,não,"upload 1 @55 / scene 3 @32,59,61"
+Assets/AzureDreams/Scripts/TowerGameController.NicoFountainStaging.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.NicoMorningWake.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.NicoPoses.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.NicoStory.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.NyuelBoss.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.OctopusDumplingStall.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.OkamiBar.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Oleem.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.OnScreenJoystick.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.ParticlesSetting.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.PartyGaugeAnimation.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.PartyVitalsHud.cs,sim,"upload 3 @124,134,135 / draw 4 @82,241,244,248"
+Assets/AzureDreams/Scripts/TowerGameController.Pool.cs,não,"upload 9 @234,238,242,246"
+Assets/AzureDreams/Scripts/TowerGameController.PoolEvents.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.PoolResidents.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.PoolSlide.cs,não,scene 1 @201
+Assets/AzureDreams/Scripts/TowerGameController.PriestBlessing.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Prologue.cs,sim,"RT 8 @19,62,311,318 / upload 6 @593,597,1099,1100 / draw 5 @955,1102,1117,1141 / scene 10 @65,66,537,543"
+Assets/AzureDreams/Scripts/TowerGameController.PrologueAudio.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.PrologueChoreography.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.ProloguePages.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.ProloguePreload.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.ProximityPreload.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.Push.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.Racetrack.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.RacetrackResidents.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.ResidentDialoguePoses.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Restaurant.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.RestaurantArt.cs,não,"scene 2 @17,42"
+Assets/AzureDreams/Scripts/TowerGameController.RestaurantBillScenes.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.RestaurantCollision.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.RestaurantSign.cs,não,"upload 2 @28,39 / scene 2 @44,54"
+Assets/AzureDreams/Scripts/TowerGameController.RestaurantTables.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.RetailArt.cs,sim,"draw 2 @238,291 / scene 1 @205"
+Assets/AzureDreams/Scripts/TowerGameController.RetailBraziers.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.RetailFeeding.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.RetailFloorLoot.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.RetailFloorMesh.cs,sim,"RT 8 @1040,1041,1123,1125 / upload 7 @697,705,852,897 / draw 9 @1156,1157,1159,1160 / scene 28 @30,31,32,33"
+Assets/AzureDreams/Scripts/TowerGameController.RetailFoliage.cs,sim,"upload 1 @144 / scene 4 @105,161,204,206"
+Assets/AzureDreams/Scripts/TowerGameController.RetailTown.cs,sim,"scene 12 @228,229,230,232"
+Assets/AzureDreams/Scripts/TowerGameController.RetailVisitors.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.ReturnMagic.cs,sim,"upload 7 @164,276,277,337 / scene 7 @114,152,188,201"
+Assets/AzureDreams/Scripts/TowerGameController.RhodesButler.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.RhodesSleepingPulunpa.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Roost.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.RoostBlume.cs,sim,"scene 4 @123,124,125,131"
+Assets/AzureDreams/Scripts/TowerGameController.RoostSnowman.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.RouletteSurface.cs,não,upload 1 @47
+Assets/AzureDreams/Scripts/TowerGameController.Run.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Sand.cs,sim,"upload 2 @203,206 / scene 2 @126,131"
+Assets/AzureDreams/Scripts/TowerGameController.SaveSummary.cs,sim,draw 1 @259
+Assets/AzureDreams/Scripts/TowerGameController.SaveTransfer.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.ScreenTransition.cs,não,draw 1 @28 / scene 1 @21
+Assets/AzureDreams/Scripts/TowerGameController.ScrollEffects.cs,não,draw 1 @105 / scene 1 @91
+Assets/AzureDreams/Scripts/TowerGameController.SealRelease.cs,não,"scene 2 @18,27"
+Assets/AzureDreams/Scripts/TowerGameController.SecondTower.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SecondTowerElevator.cs,sim,scene 1 @20
+Assets/AzureDreams/Scripts/TowerGameController.SecondTowerExit.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SecondTowerMonsters.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SeedGame.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SeedMenu.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SeedTexts.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.SelfiStory.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SelfiUBoatChase.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SequentialTurns.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Settings.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Shiela.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.ShielaCharge.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.ShopText.cs,sim,"draw 2 @75,108"
+Assets/AzureDreams/Scripts/TowerGameController.SkipTutorialGear.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SnowBoss.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.SoulStrike.cs,sim,"scene 4 @13,111,148,151"
+Assets/AzureDreams/Scripts/TowerGameController.SoundEffects.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SpatialSound.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SpecialEffectPresentation.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.SpeciesAbilities.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SpeciesActions.cs,sim,scene 1 @383
+Assets/AzureDreams/Scripts/TowerGameController.SpellFields.cs,sim,scene 1 @21
+Assets/AzureDreams/Scripts/TowerGameController.SpellFire.cs,sim,scene 1 @23
+Assets/AzureDreams/Scripts/TowerGameController.SpellFlourishes.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SpellPresentation.cs,sim,"upload 10 @555,557,893,894 / draw 4 @558,561,562,564 / scene 7 @86,87,100,511"
+Assets/AzureDreams/Scripts/TowerGameController.SpellRules.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SpellShapes.cs,sim,"upload 2 @225,228 / scene 4 @39,75,77,143"
+Assets/AzureDreams/Scripts/TowerGameController.SpellSound.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.SpellVfx.cs,sim,"scene 64 @58,59,61,63"
+Assets/AzureDreams/Scripts/TowerGameController.StatusResistance.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.StoryActors.cs,sim,"upload 2 @48,101 / scene 1 @51"
+Assets/AzureDreams/Scripts/TowerGameController.StreamFailureNotice.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.StreamWading.cs,sim,"scene 3 @118,119,191"
+Assets/AzureDreams/Scripts/TowerGameController.StreamedMedia.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.StyleChoice.cs,sim,draw 1 @71
+Assets/AzureDreams/Scripts/TowerGameController.Summoning.cs,sim,"scene 8 @78,79,83,92"
+Assets/AzureDreams/Scripts/TowerGameController.SummoningJump.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.TempleCollision.cs,sim,upload 1 @156
+Assets/AzureDreams/Scripts/TowerGameController.Theater.cs,sim,"upload 4 @665,666,687,688 / draw 3 @717,729,884"
+Assets/AzureDreams/Scripts/TowerGameController.TheaterStage.cs,sim,"upload 1 @174 / draw 1 @279 / scene 2 @154,180"
+Assets/AzureDreams/Scripts/TowerGameController.TilePack.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.TileRelief.cs,sim,"scene 3 @14,20,30"
+Assets/AzureDreams/Scripts/TowerGameController.Title.cs,sim,"draw 5 @412,426,440,678"
+Assets/AzureDreams/Scripts/TowerGameController.TitleEffects.cs,não,"draw 7 @69,87,88,100 / scene 1 @35"
+Assets/AzureDreams/Scripts/TowerGameController.TitleExit.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.TowerAmbience.cs,sim,"scene 36 @36,41,137,149"
+Assets/AzureDreams/Scripts/TowerGameController.TowerSurfacesHD.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.TowerTileMaterials.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.TowerTopMovie.cs,sim,"RT 4 @16,50,51,58"
+Assets/AzureDreams/Scripts/TowerGameController.TowerTree.cs,sim,scene 1 @41
+Assets/AzureDreams/Scripts/TowerGameController.Town.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.TownCollisionBudget.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.TownDoorCollisionBudget.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.TownFlowerStems.cs,sim,"upload 3 @83,237,240 / scene 3 @29,123,125"
+Assets/AzureDreams/Scripts/TowerGameController.TownGroundItems.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.TownItemPool.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.TownMirror.cs,sim,"draw 3 @57,63,68"
+Assets/AzureDreams/Scripts/TowerGameController.TownNaturalVegetation.cs,sim,"upload 4 @63,65,126,145 / scene 9 @13,66,72,74"
+Assets/AzureDreams/Scripts/TowerGameController.TownPlanterSoil.cs,não,"upload 1 @70 / scene 2 @78,80"
+Assets/AzureDreams/Scripts/TowerGameController.TownPots.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.TownPropDetails.cs,não,"upload 1 @95 / scene 3 @14,41,43"
+Assets/AzureDreams/Scripts/TowerGameController.TownStories.cs,sim,upload 1 @1499
+Assets/AzureDreams/Scripts/TowerGameController.TownStoryServices.cs,sim,scene 1 @1392
+Assets/AzureDreams/Scripts/TowerGameController.TownWind.cs,sim,"scene 38 @36,121,122,130"
+Assets/AzureDreams/Scripts/TowerGameController.TrapEffects.cs,não,"scene 3 @29,81,124"
+Assets/AzureDreams/Scripts/TowerGameController.TrapSounds.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Traps.cs,sim,"scene 3 @183,191,240"
+Assets/AzureDreams/Scripts/TowerGameController.TshirtStall.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.TurnQueries.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.Tutorial.cs,sim,draw 1 @199
+Assets/AzureDreams/Scripts/TowerGameController.UpgradeAmount.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.VideoInput.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.ViperEggs.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.VisitorArgument.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.Vitals.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.VivianPoolDate.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.VivianWalk.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.VolcanicBiome.cs,sim,"upload 2 @113,116 / scene 5 @122,127,150,152"
+Assets/AzureDreams/Scripts/TowerGameController.WakeUp.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.WakeUpCompanion.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.Wall.cs,sim,"scene 6 @10,11,12,52"
+Assets/AzureDreams/Scripts/TowerGameController.WallFade.cs,sim,"scene 17 @19,20,21,22"
+Assets/AzureDreams/Scripts/TowerGameController.WaterCrystal.cs,não,"upload 1 @83 / scene 2 @68,84"
+Assets/AzureDreams/Scripts/TowerGameController.WaterRipples.cs,sim,"upload 2 @159,162 / scene 3 @18,146,153"
+Assets/AzureDreams/Scripts/TowerGameController.WaterView.cs,sim,"scene 4 @45,74,75,80"
+Assets/AzureDreams/Scripts/TowerGameController.WebPacks.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.WeedyBookIndex.cs,sim,draw 1 @115
+Assets/AzureDreams/Scripts/TowerGameController.WindCrystalCharge.cs,não,-
+Assets/AzureDreams/Scripts/TowerGameController.WindowDesign.cs,sim,draw 1 @39
+Assets/AzureDreams/Scripts/TowerGameController.WottaPool.cs,sim,-
+Assets/AzureDreams/Scripts/TowerGameController.cs,sim,"upload 7 @1438,1443,1449,1476 / draw 6 @238,255,1760,1806 / scene 4 @58,414,1413,1426"
+Assets/AzureDreams/Scripts/TowerItemTrapManager.cs,sim,-
+Assets/AzureDreams/Scripts/TowerNaturalFoliageMesh.cs,sim,"upload 2 @344,345"
+Assets/AzureDreams/Scripts/TowerObstacleArtView.cs,não,"upload 1 @67 / scene 2 @28,70"
+Assets/AzureDreams/Scripts/TowerPlantSector.cs,sim,"upload 2 @163,164"
+Assets/AzureDreams/Scripts/TowerRunManager.cs,não,-
+Assets/AzureDreams/Scripts/TowerTilemapGenerator.cs,não,-
+Assets/AzureDreams/Scripts/TowerTreeMesh.cs,sim,"upload 2 @61,62"
+Assets/AzureDreams/Scripts/TownBridgeUv.cs,sim,"upload 5 @115,125,126,234 / scene 4 @26,27,128,139"
+Assets/AzureDreams/Scripts/TownCatAndBirds.cs,sim,"scene 4 @38,46,255,259"
+Assets/AzureDreams/Scripts/TownCharacterSpriteView.cs,não,"scene 3 @21,49,107"
+Assets/AzureDreams/Scripts/TownDialogueProgress.cs,não,-
+Assets/AzureDreams/Scripts/TownDisplayMonster.cs,não,-
+Assets/AzureDreams/Scripts/TownEventBus.cs,não,-
+Assets/AzureDreams/Scripts/TownEventController.cs,não,-
+Assets/AzureDreams/Scripts/TownExteriorArtView.cs,não,"scene 6 @22,23,24,41"
+Assets/AzureDreams/Scripts/TownGameState.cs,não,-
+Assets/AzureDreams/Scripts/TownGateDoor.cs,sim,-
+Assets/AzureDreams/Scripts/TownHeroineGifts.cs,não,-
+Assets/AzureDreams/Scripts/TownHomeDialogueSelector.cs,não,-
+Assets/AzureDreams/Scripts/TownHouseDoor.cs,não,"scene 2 @85,116"
+Assets/AzureDreams/Scripts/TownHumanoidView.cs,sim,"scene 3 @67,75,76"
+Assets/AzureDreams/Scripts/TownInteriorScene.ClinicPlants.cs,sim,scene 1 @23
+Assets/AzureDreams/Scripts/TownInteriorScene.GenericFurniture.cs,sim,-
+Assets/AzureDreams/Scripts/TownInteriorScene.GhoshTable.cs,sim,-
+Assets/AzureDreams/Scripts/TownInteriorScene.HdObjects.cs,sim,scene 1 @187
+Assets/AzureDreams/Scripts/TownInteriorScene.KohFurnitureUv.cs,sim,scene 1 @84
+Assets/AzureDreams/Scripts/TownInteriorScene.Obstacles.cs,sim,-
+Assets/AzureDreams/Scripts/TownInteriorScene.PoolWater.cs,não,"upload 1 @123 / scene 2 @125,135"
+Assets/AzureDreams/Scripts/TownInteriorScene.RedPlants.cs,sim,"upload 9 @182,184,234,236 / scene 6 @140,186,238,259"
+Assets/AzureDreams/Scripts/TownInteriorScene.cs,sim,"upload 7 @64,129,348,415 / scene 12 @264,267,270,424"
+Assets/AzureDreams/Scripts/TownMeshScratch.cs,não,-
+Assets/AzureDreams/Scripts/TownMovementController.cs,não,-
+Assets/AzureDreams/Scripts/TownNaturalTreeMesh.cs,não,"upload 3 @78,82,83"
+Assets/AzureDreams/Scripts/TownObject.cs,não,-
+Assets/AzureDreams/Scripts/TownObjectSpriteView.cs,não,"scene 2 @8,18"
+Assets/AzureDreams/Scripts/TownOctopusStallView.cs,não,"upload 1 @54 / scene 3 @21,22,32"
+Assets/AzureDreams/Scripts/TownPotView.cs,não,"scene 3 @47,66,67"
+Assets/AzureDreams/Scripts/TownReputation.cs,não,-
+Assets/AzureDreams/Scripts/TownResidentPlacementCatalog.cs,não,-
+Assets/AzureDreams/Scripts/TownRestaurantPigSign.cs,não,-
+Assets/AzureDreams/Scripts/TownRetailAudioState.cs,não,-
+Assets/AzureDreams/Scripts/TownRetailEventScheduler.cs,não,-
+Assets/AzureDreams/Scripts/TownRetailGeometry.cs,não,-
+Assets/AzureDreams/Scripts/TownRetailOriginalObjectLayout.cs,sim,-
+Assets/AzureDreams/Scripts/TownRetailScriptFlags.cs,não,-
+Assets/AzureDreams/Scripts/TownRetailStoryDispatcher.cs,não,-
+Assets/AzureDreams/Scripts/TownRetailStoryEventSelector.cs,não,-
+Assets/AzureDreams/Scripts/TownRetailTileGrid.cs,não,-
+Assets/AzureDreams/Scripts/TownRetailVram.cs,não,-
+Assets/AzureDreams/Scripts/TownRoute.cs,não,-
+Assets/AzureDreams/Scripts/TownSaveVariables.cs,não,-
+Assets/AzureDreams/Scripts/TownSouvenirStallView.cs,não,"upload 1 @79 / scene 5 @23,25,26,27"
+Assets/AzureDreams/Scripts/TownStaticPreparationCache.cs,sim,-
+Assets/AzureDreams/Scripts/TownSurfaceCulling.cs,sim,"scene 3 @21,42,126"
+Assets/AzureDreams/Scripts/TownTreeBirds.cs,sim,"scene 2 @33,71"
+Assets/AzureDreams/Scripts/TownUvPatches.cs,não,-
+Assets/AzureDreams/Scripts/TownWellRimUv.cs,não,-
+Assets/AzureDreams/Scripts/TownWindmillRotor.cs,sim,-
+Assets/AzureDreams/Scripts/TrollEquipmentView.cs,não,-
+Assets/AzureDreams/Scripts/UBoatPuddleView.cs,sim,"upload 5 @89,156,158,219 / scene 7 @54,80,81,108"
+Assets/AzureDreams/Scripts/URP/AdaptiveSupersampling.cs,sim,-
+Assets/AzureDreams/Scripts/URP/AzurePostProcessFeature.cs,sim,"RT 3 @450,476,617 / draw 2 @498,503 / scene 26 @36,37,61,62"
+Assets/AzureDreams/Scripts/URP/UrpCameraStacking.cs,não,-
+Assets/AzureDreams/Scripts/URP/UrpRenderScale.cs,sim,"scene 3 @45,49,127"
+Assets/AzureDreams/Scripts/WaterFountain.cs,não,-
+Assets/AzureDreams/Scripts/WebDeferredResources.cs,não,-
+Assets/AzureDreams/Scripts/WeedyIdleAnimation.cs,não,-
+Assets/AzureDreams/Scripts/WindowDesignSystem.cs,não,-
+Assets/AzureDreams/Shaders/AzureHdBodyHue.hlsl,sim,-
+Assets/AzureDreams/Shaders/AzureLightPools.hlsl,sim,loop 1 @16
+Assets/AzureDreams/Shaders/AzureMonsterPalette.hlsl,sim,sample 1 @17
+Assets/AzureDreams/Shaders/AzureNoise.hlsl,sim,"sample 2 @9,12"
+Assets/AzureDreams/Shaders/AzureSharpSample.hlsl,sim,"sample 2 @14,55"
+Assets/AzureDreams/Shaders/AzureURP.hlsl,não,-
+Assets/AzureDreams/Shaders/AzureURPColorQuantization.shader,sim,sample 1 @34
+Assets/AzureDreams/Shaders/AzureURPPostProcess.shader,sim,"sample 10 @54,57,138,154 / blend 1 @563 / math 1 @194 / loop 17 @137,153,333,357"
+Assets/AzureDreams/Shaders/AzureWater.hlsl,sim,"math 7 @24,25,88,89"
+Assets/AzureDreams/Shaders/BuiltinPostProcess.shader,sim,"sample 2 @22,104 / math 2 @100,102 / loop 2 @72,73"
+Assets/AzureDreams/Shaders/CapturedFaces.hlsl,sim,-
+Assets/AzureDreams/Shaders/FractalBackdropFlow.hlsl,sim,"math 8 @59,67,69,70 / loop 2 @32,45"
+Assets/AzureDreams/Shaders/KohColorKey.shader,não,"sample 4 @25,26,49,50 / blend 2 @8,36 / clip 2 @27,51"
+Assets/AzureDreams/Shaders/KohWallFade.cginc,sim,"math 2 @36,41 / loop 1 @44 / clip 1 @72"
+Assets/AzureDreams/Shaders/PsxColorQuantization.shader,não,sample 1 @28
+Assets/AzureDreams/Shaders/PsxIndexed.shader,sim,"sample 4 @53,57,152,156 / blend 5 @15,89,101,188 / clip 8 @54,59,72,79"
+Assets/AzureDreams/Shaders/PsxVertexLit.shader,sim,"sample 2 @47,128 / math 2 @40,119"
+Assets/AzureDreams/Shaders/PsxVertexSnapAffine.shader,sim,"sample 2 @47,130"
+Assets/AzureDreams/Shaders/StoredFamiliarAura.shader,sim,"blend 1 @17 / math 6 @36,57,59,63"
+Assets/AzureDreams/Shaders/TowerEntrancePortal.shader,sim,sample 1 @68 / blend 1 @17
+Assets/AzureDreams/Shaders/TowerNaturalFoliage.cginc,sim,"sample 1 @25 / math 17 @19,42,53,71 / loop 1 @51 / clip 1 @157"
+Assets/AzureDreams/Shaders/TowerTileRelief.hlsl,sim,"sample 4 @36,37,38,39 / loop 1 @58"
+Assets/AzureDreams/Shaders/TownCaptured.shader,sim,"sample 15 @32,57,84,91 / clip 8 @92,111,112,116"
+Assets/AzureDreams/Shaders/TownFlowerDetail.cginc,sim,"math 5 @29,30,31,33"
+Assets/AzureDreams/Shaders/TownGroundDetail.cginc,sim,"math 3 @48,85,102 / loop 2 @31,32"
+Assets/AzureDreams/Shaders/TownInteriorUnlit.shader,não,"sample 2 @41,84"
+Assets/AzureDreams/Shaders/TownNaturalSurface.cginc,sim,"math 3 @8,13,25"
+Assets/AzureDreams/Shaders/TownWater.shader,sim,"sample 7 @42,179,186,195 / blend 2 @24,136 / math 4 @55,57,83,84"
+Assets/AzureDreams/Shaders/UBoatPropeller.hlsl,sim,"math 2 @10,33"
+Assets/CoderTests/CoderGeneratedLifecycleTests.cs,não,-
+Assets/CoderTests/CoderInventoryRecordTests.cs,não,-
+Assets/CoderTests/CoderMonsterLifecycleTests.cs,não,-
+Assets/CoderTests/CoderNpcStartupTests.cs,não,-
+Assets/CoderTests/PlayableTowerSceneSmokeTests.cs,não,"RT 3 @104,105,109 / upload 1 @105 / draw 1 @105 / scene 2 @35,59"
+Assets/CoderTests/TowerEventFloorTests.cs,não,-
+Assets/CoderTests/TowerSpawnRulesTests.cs,não,-
+Assets/Editor/AudioImportPostprocessor.cs,não,-
+Assets/Editor/AzureDreamsProjectGenerator.cs,não,"upload 2 @154,155 / scene 3 @178,179,180"
+Assets/Editor/BuildConfigurator.cs,não,"draw 2 @24,35"
+Assets/Editor/CloudflareWebBuild.cs,sim,"draw 12 @76,77,78,79"
+Assets/Editor/CommunityAssetImporter.cs,não,-
+Assets/Editor/CommunityMonsterAnimations.cs,sim,scene 1 @73
+Assets/Editor/ConfirmedSceneVisuals.cs,não,"scene 3 @16,18,25"
+Assets/Editor/CppExtractedAssetImporter.cs,não,-
+Assets/Editor/FractalGeneratorWindow.cs,não,"upload 2 @93,94 / draw 1 @55"
+Assets/Editor/GalleryFileIndex.cs,não,-
+Assets/Editor/PlayableTowerSceneSetup.cs,não,-
+Assets/Editor/ProfilerSessionCapture.cs,sim,-
+Assets/Editor/PsxAnimationBuilder.cs,não,-
+Assets/Editor/PsxDataTextureImporter.cs,não,-
+Assets/Editor/PsxEnvironmentPropBuilder.cs,não,-
+Assets/Editor/PsxFullPipelineSetup.cs,não,-
+Assets/Editor/PsxFxPrefabBuilder.cs,não,"scene 64 @44,45,46,58"
+Assets/Editor/PsxGroundAndTilemapBuilder.cs,não,"scene 4 @38,39,40,83"
+Assets/Editor/PsxGroundAssetBuilder.cs,não,"scene 2 @30,31"
+Assets/Editor/PsxIndexedShaderGUI.cs,não,-
+Assets/Editor/PsxIndexedShowcaseBuilder.cs,não,"RT 5 @245,247,253,264 / upload 2 @255,256 / draw 1 @252 / scene 2 @119,220"
+Assets/Editor/PsxItemPrefabBuilder.cs,não,-
+Assets/Editor/PsxMasterAssetBuilder.cs,não,-
+Assets/Editor/PsxMonsterPrefabBuilder.cs,não,"scene 4 @49,66,111,125"
+Assets/Editor/PsxNpcObjectPrefabBuilder.cs,não,-
+Assets/Editor/PsxQuarantinedMonsterPrefabBuilder.cs,não,scene 1 @43
+Assets/Editor/PsxQuarantinedSpritesImporter.cs,não,scene 1 @80
+Assets/Editor/PsxRenderPipelineOptimizer.cs,não,-
+Assets/Editor/PsxShaderIntegration.cs,não,"RT 7 @184,185,189,191 / upload 2 @193,194 / draw 1 @190 / scene 1 @92"
+Assets/Editor/PsxShaderTestRunner.cs,não,-
+Assets/Editor/PsxSplitSpritesheetImporter.cs,não,scene 1 @50
+Assets/Editor/PsxSpritersResourceImporter.cs,não,"scene 5 @54,55,56,82"
+Assets/Editor/PsxSpritersResourceIntegrator.cs,não,"scene 8 @81,82,116,117"
+Assets/Editor/PsxTowerAssetBuilder.cs,não,"scene 6 @67,68,80,81"
+Assets/Editor/PsxTowerThemeBuilder.cs,não,"scene 6 @44,45,46,58"
+Assets/Editor/QuarantinedTextureRepair.cs,não,-
+Assets/Editor/ReimaginedMediaManifest.cs,não,-
+Assets/Editor/StreamAsyncToggle.cs,sim,-
+Assets/Editor/TextureImportPostprocessor.cs,não,"upload 2 @110,111"
+Assets/Editor/TilemapData.cs,não,-
+Assets/Editor/TownAssetPrefabBuilder.cs,não,"upload 2 @246,247 / scene 8 @68,311,312,329"
+Assets/Editor/WebDeferredPlayerBuild.cs,sim,"draw 35 @64,68,70,87"
+Assets/Editor/WebDeferredResourcePacks.cs,sim,-
+Assets/Editor/WebDeferredSceneAssets.cs,sim,-
+Assets/Editor/WebOptimizer.cs,sim,"draw 3 @32,37,38"
+Assets/Editor/WebStreamedTextureDeduplication.cs,sim,-
+Assets/Scripts/CharacterStats.cs,não,-
+Assets/Scripts/DialogueManager.cs,não,-
+Assets/Scripts/Interactable.cs,não,-
+Assets/Scripts/MonsterAI.cs,não,-
+Assets/Scripts/NPCController.cs,não,"scene 2 @49,129"
+Assets/Scripts/PlayerController.cs,não,"scene 2 @35,36"
+Assets/Scripts/PsxAnimationController.cs,não,"scene 2 @14,21"
+Assets/Tests/ActorDefinitionTests.cs,não,-
+Assets/Tests/ActorViewTests.cs,não,"scene 3 @8,16,17"
+Assets/Tests/ArchitectTowerPlayMode/ArchitectTowerLifecyclePlayModeTests.cs,não,-
+Assets/Tests/CharacterStatsTests.cs,não,-
+Assets/Tests/DemoSceneMovementSmokeTests.cs,não,"RT 4 @22,64,75,93 / upload 2 @76,77 / draw 1 @73 / scene 2 @43,46"
+Assets/Tests/DialogueManagerTests.cs,não,-
+Assets/Tests/Editor/ActorViewIntegrationTests.cs,não,"scene 2 @12,13"
+Assets/Tests/Editor/ArchitectTowerInvariantTests.cs,não,-
+Assets/Tests/Editor/AssetImportValidationTests.cs,não,-
+Assets/Tests/Editor/AssetModeTests.cs,não,-
+Assets/Tests/Editor/BeldoHomecomingTests.cs,não,-
+Assets/Tests/Editor/BuildConfiguratorTests.cs,não,"draw 6 @12,13,20,21"
+Assets/Tests/Editor/CasinoRampTests.cs,não,-
+Assets/Tests/Editor/CreatureTurnOriginTests.cs,não,-
+Assets/Tests/Editor/DamageNumberTests.cs,não,scene 1 @39
+Assets/Tests/Editor/DialogueChoiceCloseRegressionTests.cs,não,-
+Assets/Tests/Editor/FamiliarTurnSequenceTests.cs,não,-
+Assets/Tests/Editor/GameLanguageTests.cs,sim,-
+Assets/Tests/Editor/GhoshDirectionTests.cs,não,scene 1 @31
+Assets/Tests/Editor/KewneGateDialogueTests.cs,não,-
+Assets/Tests/Editor/PipelineDisconnectedResponseTests.cs,sim,-
+Assets/Tests/Editor/PoolChangingRoomTests.cs,não,scene 1 @28
+Assets/Tests/Editor/PoolPresentationRegressionTests.cs,não,scene 1 @162
+Assets/Tests/Editor/PsxDataTextureImporterTests.cs,não,"RT 7 @93,94,95,101 / upload 6 @26,27,45,46"
+Assets/Tests/Editor/PsxIndexedGpuRenderTests.cs,não,"RT 9 @21,68,69,70 / upload 3 @35,78,79 / draw 1 @74 / scene 13 @26,41,42,107"
+Assets/Tests/Editor/PsxIndexedMaterialTests.cs,não,"scene 4 @20,22,122,130"
+Assets/Tests/Editor/PsxLowResLifecycleTests.cs,não,"RT 6 @16,19,23,28 / upload 1 @29 / draw 2 @23,27"
+Assets/Tests/Editor/PsxSpriteRendererEditorTests.cs,não,"scene 6 @6,28,34,39"
+Assets/Tests/Editor/PsxSpriteResourceLifetimeTests.cs,não,"RT 8 @49,50,54,62 / upload 4 @17,18,55,89 / scene 16 @22,25,29,31"
+Assets/Tests/Editor/PulunpaSpawnTests.cs,não,-
+Assets/Tests/Editor/TowerActorEligibilityTests.cs,não,-
+Assets/Tests/Editor/TowerDamageLedgerTests.cs,não,-
+Assets/Tests/Editor/TowerFloorManagerTests.cs,não,-
+Assets/Tests/Editor/TowerItemTrapManagerTests.cs,não,-
+Assets/Tests/Editor/TowerPresentationPerformanceTests.cs,não,-
+Assets/Tests/Editor/TowerRunManagerTests.cs,não,-
+Assets/Tests/Editor/TownHeroineGiftTests.cs,não,-
+Assets/Tests/Editor/TrapPresentationTests.cs,não,-
+Assets/Tests/Editor/ViperEggTests.cs,não,-
+Assets/Tests/Editor/WebGLBuildReadinessTests.cs,não,-
+Assets/Tests/Editor/WindowDesignSystemTests.cs,não,-
+Assets/Tests/InteractableTests.cs,não,-
+Assets/Tests/InventoryTests.cs,não,-
+Assets/Tests/MonsterAITests.cs,não,-
+Assets/Tests/NPCControllerTests.cs,não,-
+Assets/Tests/PlayerControllerTests.cs,não,-
+Assets/Tests/PsxSpriteRuntimeRegressionTests.cs,não,"upload 4 @25,26,78,79 / scene 7 @16,18,35,43"
+Assets/Tests/PulunpaSpawnRuntimeTests.cs,não,-
+Assets/Tests/SaveSystemTests.cs,não,-
+Assets/Tests/TowerActorActionsIntegrationTests.cs,não,-
+Assets/Tests/TowerGameControllerTests.cs,não,"scene 5 @40,41,42,128"
+Assets/Tests/TowerGeneratedFloorIntegrationTests.cs,não,-
+Assets/Tests/TowerMovementIntegrationTests.cs,não,-
+Assets/Tests/TownHomeDialogueSelectorTests.cs,não,-
+Assets/Tests/TownInteractionIntegrationTests.cs,não,"upload 5 @774,780,783,793"
+Assets/Tests/TownRetailGeometryTests.cs,não,-
+Assets/Tests/TownRetailVramTests.cs,não,-
+Assets/TextMesh Pro/Shaders/SDFFunctions.hlsl,não,"sample 4 @31,32,33,34 / math 5 @21,48,52,53"
+Assets/TextMesh Pro/Shaders/TMP_Bitmap-Custom-Atlas.shader,não,sample 1 @126 / blend 1 @45 / clip 1 @135
+Assets/TextMesh Pro/Shaders/TMP_Bitmap-Mobile.shader,não,"sample 1 @120 / blend 2 @44,141 / clip 1 @129"
+Assets/TextMesh Pro/Shaders/TMP_Bitmap.shader,não,"sample 2 @125,126 / blend 1 @44 / clip 1 @135"
+Assets/TextMesh Pro/Shaders/TMP_SDF Overlay.shader,não,"sample 6 @250,269,270,278 / blend 1 @110 / math 3 @187,280,282 / clip 2 @253,315"
+Assets/TextMesh Pro/Shaders/TMP_SDF SSD SpaceWarp.shader,não,"sample 9 @237,255,256,264 / blend 1 @111 / math 3 @170,266,268 / clip 2 @308,473"
+Assets/TextMesh Pro/Shaders/TMP_SDF SSD.shader,não,"sample 6 @238,256,257,265 / blend 1 @109 / math 3 @169,267,269 / clip 1 @310"
+Assets/TextMesh Pro/Shaders/TMP_SDF SpaceWarp.shader,não,"sample 9 @252,271,272,280 / blend 1 @112 / math 4 @189,282,284,417 / clip 4 @255,317,472,505"
+Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP LIT.shadergraph,não,"sample 15 @3016,3605,3718,5104"
+Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP UNLIT.shadergraph,não,"sample 15 @2971,3532,3645,5148"
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Masking.shader,não,"sample 4 @212,221,227,237 / blend 1 @84 / math 2 @148,174 / clip 1 @248"
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Overlay.shader,não,"sample 3 @212,221,227 / blend 1 @79 / math 2 @149,175 / clip 1 @242"
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SSD SpaceWarp.shader,não,"sample 8 @206,229,236,241 / blend 1 @85 / math 4 @130,223,327,426 / clip 3 @260,463,466"
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SSD.shader,não,blend 1 @82
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SpaceWarp.shader,não,"sample 6 @211,220,226,399 / blend 1 @81 / math 4 @147,173,335,361 / clip 2 @241,428"
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile-2-Pass.shader,não,"sample 4 @207,215,221,367 / blend 2 @82,268 / math 2 @147,328 / clip 2 @236,377"
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile.shader,não,"sample 3 @209,218,224 / blend 1 @79 / math 2 @145,171 / clip 1 @239"
+Assets/TextMesh Pro/Shaders/TMP_SDF-Surface-Mobile.shader,não,sample 1 @130 / clip 1 @131
+Assets/TextMesh Pro/Shaders/TMP_SDF-Surface.shader,não,sample 1 @149 / clip 1 @150
+Assets/TextMesh Pro/Shaders/TMP_SDF-URP Lit.shadergraph,não,"sample 15 @3039,3561,3674,5075"
+Assets/TextMesh Pro/Shaders/TMP_SDF-URP Unlit.shadergraph,não,"sample 15 @2966,3488,3601,5021"
+Assets/TextMesh Pro/Shaders/TMP_SDF.shader,não,"sample 6 @250,269,270,278 / blend 1 @110 / math 3 @187,280,282 / clip 2 @253,315"
+Assets/TextMesh Pro/Shaders/TMP_Sprite.shader,não,sample 1 @115 / blend 1 @45
+Assets/TextMesh Pro/Shaders/TMPro.cginc,não,"sample 4 @52,53,54,55 / math 7 @13,39,43,44"
+Assets/TextMesh Pro/Shaders/TMPro_Mobile.cginc,não,"sample 4 @106,129,136,141 / math 2 @29,123 / clip 1 @161"
+Assets/TextMesh Pro/Shaders/TMPro_Properties.cginc,não,-
+Assets/TextMesh Pro/Shaders/TMPro_Surface.cginc,não,"sample 8 @44,54,55,62 / math 2 @24,74"

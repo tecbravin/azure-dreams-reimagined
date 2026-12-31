@@ -127,7 +127,7 @@ namespace AzureDreamsReimagined
             if (vivian) StartCoroutine(PlayStoryWalk(vivian, VivianWalkGroundPosition(vivianTo), duration));
             for (float t = 0f; t < duration && _player; t += Time.unscaledDeltaTime)
             {
-                _player.transform.position = Vector3.Lerp(kohFrom, kohTo, t / duration);
+                _player.transform.position = Vector3.Lerp(kohFrom, kohTo, EaseCutsceneWalk(t / duration));
                 _playerLocomotion?.Present(offset, t * 4f, true);
                 UpdateCameraFollow(snap: false);
                 yield return null;

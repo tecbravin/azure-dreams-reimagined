@@ -38,7 +38,8 @@ namespace AzureDreamsReimagined
             if (tick < LaunchTicks)
             {
                 float t = tick / LaunchTicks;
-                _carrier.position = Vector3.Lerp(_carrierFrom, _passengerFrom + Vector3.up * grip, t);
+                float eased = AssetMode.IsReimagined ? Mathf.Sin(t * Mathf.PI * 0.5f) : t;
+                _carrier.position = Vector3.Lerp(_carrierFrom, _passengerFrom + Vector3.up * grip, eased);
                 _passenger.position = _passengerFrom;
             }
             else if (tick < LaunchTicks + AscentTicks)
@@ -51,14 +52,16 @@ namespace AzureDreamsReimagined
             else if (tick < LaunchTicks + AscentTicks + ArrivalTicks)
             {
                 float t = (tick - LaunchTicks - AscentTicks) / ArrivalTicks;
-                _passenger.position = _passengerTo + Vector3.up * (lift * (1f - t));
-                _carrier.position = _passenger.position + Vector3.up * (grip * (1f - t));
+                float drop = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, t) : t;
+                _passenger.position = _passengerTo + Vector3.up * (lift * (1f - drop));
+                _carrier.position = _passenger.position + Vector3.up * (grip * (1f - drop));
             }
             else
             {
                 float t = (tick - LaunchTicks - AscentTicks - ArrivalTicks) / SeparationTicks;
+                float eased = AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, t) : t;
                 _passenger.position = _passengerTo;
-                _carrier.position = Vector3.Lerp(_passengerTo, _carrierTo, t);
+                _carrier.position = Vector3.Lerp(_passengerTo, _carrierTo, eased);
             }
         }
 

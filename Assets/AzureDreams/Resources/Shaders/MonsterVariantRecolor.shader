@@ -44,17 +44,23 @@ Shader "AzureDreams/MonsterVariantRecolor"
    half3 RampLookup(half luminance,float row)
    {
     // Row 0 is the TOP row of the PNG; Unity's v=0 is the bottom, so row r sits at v = 1 - (r + 0.5) / 4.
-    return SAMPLE_TEXTURE2D(_VariantLut,sampler_VariantLut,float2(luminance*255.0/256.0+0.5/256.0,1.0-(row+0.5)/4.0)).rgb;
+    return SAMPLE_TEXTURE2D_LOD(_VariantLut,sampler_VariantLut,float2(luminance*255.0/256.0+0.5/256.0,1.0-(row+0.5)/4.0),0).rgb;
    }
    half4 frag(AzPixel input):SV_Target
    {
     half4 color=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,input.texcoord);
-    half4 mask=SAMPLE_TEXTURE2D(_VariantMask,sampler_VariantMask,input.texcoord);
-    half luminance=saturate(dot(color.rgb,half3(0.2126,0.7152,0.0722)));
-    half a=mask.r*_VariantAmount, b=mask.g*_VariantAmount;
-    color.rgb=lerp(color.rgb,RampLookup(luminance,0),a);
-    color.rgb=lerp(color.rgb,RampLookup(luminance,1),b);
-    if(mask.b>.001) color.rgb=lerp(color.rgb,RampLookup(luminance,2),mask.b*_VariantAmount);
+    if(color.a<=.001h) return half4(0,0,0,0);
+    if(_VariantAmount>.001)
+    {
+     half4 mask=SAMPLE_TEXTURE2D(_VariantMask,sampler_VariantMask,input.texcoord);
+     if(max(mask.r,max(mask.g,mask.b))>.001h)
+     {
+      half luminance=saturate(dot(color.rgb,half3(0.2126,0.7152,0.0722)));
+      if(mask.r>.001h) color.rgb=lerp(color.rgb,RampLookup(luminance,0),mask.r*_VariantAmount);
+      if(mask.g>.001h) color.rgb=lerp(color.rgb,RampLookup(luminance,1),mask.g*_VariantAmount);
+      if(mask.b>.001h) color.rgb=lerp(color.rgb,RampLookup(luminance,2),mask.b*_VariantAmount);
+     }
+    }
     color*=input.color;
     color.rgb*=color.a;
     return color;

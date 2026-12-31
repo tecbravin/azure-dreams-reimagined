@@ -34,6 +34,17 @@ namespace AzureDreamsReimagined.Rendering
         /// scene against the window instead. Set by TowerGameController.InternalResolution.
         /// </summary>
         public bool nativeResolution;
+        /// <summary>
+        /// The title or a film covers the whole window with an opaque picture: the scene behind it is drawn tiny and
+        /// without effects (it was still cleared, reduced and bloomed at 4K every frame).
+        /// </summary>
+        public static bool SceneHidden { get; set; }
+
+        /// <summary>Particles with an "AzureGridParticles" pass (the tower mist) are on: AzurePostProcessFeature draws
+        /// them into the reduced picture. Only while this component reduces it (ReducesPicture).</summary>
+        public static bool GridParticles { get; set; }
+        public bool ReducesPicture => isActiveAndEnabled && !nativeResolution &&
+            UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
         /// <summary>Grid width follows the window aspect (square pixels) instead of a stretched 4:3 grid.</summary>
         public bool squarePixels = true;
         /// <summary>

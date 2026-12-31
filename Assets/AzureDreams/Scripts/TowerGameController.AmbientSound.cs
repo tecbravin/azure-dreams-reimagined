@@ -57,7 +57,7 @@ namespace AzureDreamsReimagined
                 }
                 else if (town)
                 {
-                    if (NearestTownWater(8, out var water)) AimBed(_riverBed, water, 8.5f, 0.6f);
+                    if (NearestTownWater(out var water)) AimBed(_riverBed, water, 8.5f, 0.6f);
                     if (_fountainCollisionRoot) AimBed(_fountainBed, new Vector3(64f, 1.5f, 72f), 13f, 0.7f);
                 }
                 else if (indoors)
@@ -99,6 +99,7 @@ namespace AzureDreamsReimagined
 
         private void TickBed(AmbientBed bed, float step)
         {
+            if (bed.Level == 0f && bed.Target == 0f && bed.Pan == bed.PanTarget && !bed.Source) return;
             bed.Level = Mathf.MoveTowards(bed.Level, bed.Target, step * 0.7f);
             bed.Pan = Mathf.MoveTowards(bed.Pan, bed.PanTarget, step * 1.5f);
             if (bed.Level <= 0.001f)
@@ -229,15 +230,36 @@ namespace AzureDreamsReimagined
             foreach (var fire in TowerBrazierFire.Lit)
             {
                 if (!fire) continue;
-                float distance = (fire.transform.position - koh).sqrMagnitude;
+                var pos = fire.transform.position;
+                float distance = (pos - koh).sqrMagnitude;
                 if (distance >= best) continue;
                 best = distance;
-                nearest = fire.transform.position;
+                nearest = pos;
             }
             return best < float.MaxValue;
         }
 
-        private bool NearestTownWater(int radius, out Vector3 nearest)
+        // Preserve the z/x tie-break of the original square scan, stopping at the first hit.
+        private static readonly Vector2Int[] WaterOffsets = BuildWaterOffsets();
+
+        private static Vector2Int[] BuildWaterOffsets()
+        {
+            const int radius = 8, side = 2 * radius + 1;
+            var offsets = new Vector2Int[side * side];
+            int i = 0;
+            for (int z = -radius; z <= radius; z++)
+            for (int x = -radius; x <= radius; x++)
+                offsets[i++] = new Vector2Int(x, z);
+            System.Array.Sort(offsets, static (a, b) =>
+            {
+                int d = a.sqrMagnitude.CompareTo(b.sqrMagnitude);
+                if (d != 0) return d;
+                return a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x);
+            });
+            return offsets;
+        }
+
+        private bool NearestTownWater(out Vector3 nearest)
         {
             var koh = _player.transform.position;
             int cx = Mathf.RoundToInt(koh.x), cz = Mathf.RoundToInt(koh.z);
@@ -247,20 +269,19 @@ namespace AzureDreamsReimagined
                 return _cachedWaterFound;
             }
             nearest = default;
-            int best = int.MaxValue;
-            for (int z = -radius; z <= radius; z++)
-            for (int x = -radius; x <= radius; x++)
+            _cachedWaterFound = false;
+            foreach (var offset in WaterOffsets)
             {
-                int distance = x * x + z * z;
-                if (distance >= best || cx + x < 0 || cx + x >= RetailTownSize) continue;
-                if (!_townWaterSurface.TryGetValue((cz + z) * RetailTownSize + cx + x, out float surface)) continue;
-                best = distance;
-                nearest = new Vector3(cx + x, surface, cz + z);
+                int x = cx + offset.x, z = cz + offset.y;
+                if (x < 0 || x >= RetailTownSize) continue;
+                if (!_townWaterSurface.TryGetValue(z * RetailTownSize + x, out float surface)) continue;
+                nearest = new Vector3(x, surface, z);
+                _cachedWaterFound = true;
+                break;
             }
             _cachedWaterCx = cx;
             _cachedWaterCz = cz;
             _cachedWaterScanCount = _townWaterScanCount;
-            _cachedWaterFound = best < int.MaxValue;
             _cachedWaterPos = nearest;
             return _cachedWaterFound;
         }

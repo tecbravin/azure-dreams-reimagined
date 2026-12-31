@@ -69,12 +69,15 @@ namespace AzureDreamsReimagined
             var soil = new Mesh { name = "HD planter soil and roots" };
             soil.SetVertices(points); soil.SetUVs(0, uv); soil.SetTriangles(indices, 0);
             soil.RecalculateNormals(); soil.RecalculateBounds();
+            soil.UploadMeshData(true);
             _constructionGeometry.Add(soil);
             var material = NewTownSurface("HD planter soil", 4, Color.white);
             var root = new GameObject("Redesigned - planter soil and roots");
             root.transform.SetParent(transform, false);
             root.AddComponent<MeshFilter>().sharedMesh = soil;
-            root.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var soilRenderer = root.AddComponent<MeshRenderer>();
+            soilRenderer.sharedMaterial = material;
+            ConfigureStaticMeshRenderer(soilRenderer);
             _generated.Add(root);
             return pots;
         }

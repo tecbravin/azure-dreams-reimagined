@@ -82,7 +82,7 @@ namespace AzureDreamsReimagined
         private static int HomeGoodsScale(KohGoodsSprite art, Texture2D selected)
         {
             if (!selected || art == null || string.IsNullOrEmpty(art.texture)) return 1;
-            var native = Resources.Load<Texture2D>(HomeGoodsArtPrefix + art.texture);
+            var native = AssetMode.LoadLocal<Texture2D>(HomeGoodsArtPrefix + art.texture);
             if (!native || native == selected) return 1;
             int sx = selected.width / native.width, sy = selected.height / native.height;
             if (sx < 1 || sy != sx || selected.width != native.width * sx || selected.height != native.height * sy)

@@ -72,7 +72,7 @@ namespace AzureDreamsReimagined
             // Speak only after both have reached the kitchen. Closing this page
             // starts Patty's return; the washing dialogue waits for that return.
             if (patty)
-                PattyTalk(patty, 1, "Father. He hasn't got enough money to pay.",
+                _storyRequiresConfirm = PattyTalk(patty, 1, "Father. He hasn't got enough money to pay.",
                     "Pai, ele não tem dinheiro para pagar.", () =>
                         StartCoroutine(PlayRestaurantPattyReturn(patty, originalPosition, originalFacing, after)));
             else after?.Invoke();
@@ -156,7 +156,7 @@ namespace AzureDreamsReimagined
             var duration = direction.magnitude / speed;
             for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
             {
-                _player.transform.position = RestaurantFloorPosition(Vector3.Lerp(origin, target, elapsed / duration));
+                _player.transform.position = RestaurantFloorPosition(Vector3.Lerp(origin, target, EaseCutsceneWalk(elapsed / duration)));
                 _townFacing = new Vector2(direction.x, direction.z).normalized;
                 _kohSprite?.SetFacing(_townFacing);
                 _playerLocomotion?.Present(direction, elapsed * speed, true, running);

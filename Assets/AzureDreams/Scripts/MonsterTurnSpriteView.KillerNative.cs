@@ -23,7 +23,7 @@ namespace AzureDreamsReimagined
             // RetailActions uses origin (48,84) within a 96px canvas, padded to
             // FrameSize. Match its actor anchor instead of grounding each special
             // cel separately, which would erase the native jump/spin motion.
-            float bodyAnchor = FrameSize - (84f + (FrameSize - 96f) * .5f) - _frames[0].pivot.y;
+            float bodyAnchor = FrameSize - (84f + (FrameSize - 96f) * .5f) - Rendering.SpriteCells.Pivot(_frames[0]).y;
             float pivot = (cell - originY - bodyAnchor) / cell;
             if (_killerNativeAtlas == atlas && _killerNativePivot == pivot && _killerNativeFrames != null) return;
             ReleaseKillerNativeFrames();

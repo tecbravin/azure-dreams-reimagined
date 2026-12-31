@@ -1,5 +1,5 @@
 using System;
-using System.Collections;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -39,12 +39,9 @@ namespace AzureDreamsReimagined
         private bool _communityLoadStarted;
         private MonsterPaletteVariant _paletteVariant;
         private int _columns;
-        private bool UsesRetailLayout => _atlas && IsRetailAtlas(_atlas);
-        private static bool IsRetailAtlas(Texture2D atlas) => atlas &&
-            (atlas.height == Rows * IndexedCellSize || atlas.height == Rows * 128) &&
-            (atlas.width == IndexedHitColumn * (atlas.height / Rows) ||
-             atlas.width == (IndexedHitColumn + 1) * (atlas.height / Rows));
-        private int FrameSize => UsesRetailLayout ? _atlas.height / Rows : CellSize;
+        private bool UsesRetailLayout => Sheet.Cell > 0;
+        private static bool IsRetailAtlas(Texture2D atlas) => ShapeOf(atlas).Cell > 0;
+        private int FrameSize => UsesRetailLayout ? Sheet.Cell : CellSize;
         private int SleepColumn => UsesRetailLayout ? IndexedSleepStart : SleepStart;
         private Vector2 _direction = Vector2.down;
         private bool _walking, _partyStrideActive;
@@ -93,7 +90,20 @@ namespace AzureDreamsReimagined
             public int[] frame_counts;
         }
 
-        private static readonly Dictionary<string, Texture2D> CommunitySourceAtlases = new(StringComparer.Ordinal);
+        private const string CommunityRoot = "Monsters/Community/";
+        private const long AtlasBudget = 24L * 1024 * 1024;
+        private sealed class CommunitySheet
+        {
+            public Task<Texture2D> Download;
+            public int Users;
+            public long LastUse, Bytes;
+        }
+
+        private static readonly Dictionary<string, CommunitySheet> CommunitySourceAtlases = new(StringComparer.Ordinal);
+        private static Task<Dictionary<int, CommunityMonster>> _communityIndex;
+        private static long _sheetClock, _sheetBytes;
+        private readonly List<CommunitySheet> _sheetLeases = new();
+        private int _communityGeneration;
 
         private void Awake()
         {
@@ -132,8 +142,8 @@ namespace AzureDreamsReimagined
                     _usingCommunityAtlas = true;
                 }
             }
-            if (!_atlas || _atlas.height != Rows * FrameSize || _atlas.width % FrameSize != 0) return;
-            _columns = _atlas.width / FrameSize;
+            if (!_atlas || !UsesRetailLayout && (_atlas.height != Rows * FrameSize || _atlas.width % FrameSize != 0)) return;
+            _columns = UsesRetailLayout ? Sheet.Columns : _atlas.width / FrameSize;
             if (!UsesRetailLayout && _columns != CastStart && _columns != SleepStart && _columns != SleepStart + 2) return;
             _renderer = GetComponent<SpriteRenderer>();
             var position = transform.localPosition;
@@ -212,8 +222,7 @@ namespace AzureDreamsReimagined
         {
             if (!atlas || atlas.height != 5 * 64 || atlas.width != 16 * 64) return;
             StopAllCoroutines();
-            ClearCommunityFrames();
-            _communitySourceActions.Clear();
+            ReleaseCommunitySources();
             _communityLoadStarted = true;
             _usingCommunityAtlas = false;
             _indexedSpecies = 0;
@@ -232,10 +241,11 @@ namespace AzureDreamsReimagined
         {
             if (!atlas) return;
             // Same acceptance rules as Awake for a serialized sheet.
-            int frameSize = IsRetailAtlas(atlas) ? atlas.height / Rows : CellSize;
-            if (atlas.height != Rows * frameSize || atlas.width % frameSize != 0) return;
-            int columns = atlas.width / frameSize;
-            if (!IsRetailAtlas(atlas) && columns != CastStart && columns != SleepStart && columns != SleepStart + 2) return;
+            var shape = ShapeOf(atlas);
+            if (shape.Cell == 0 && (atlas.height != Rows * CellSize || atlas.width % CellSize != 0)) return;
+            int columns = shape.Cell > 0 ? shape.Columns : atlas.width / CellSize;
+            if (shape.Cell == 0 && columns != CastStart && columns != SleepStart && columns != SleepStart + 2) return;
+            ReleaseCommunitySources();
             _atlas = atlas;
             _indexedSpecies = 0;
             _usingCommunityAtlas = false;
@@ -254,12 +264,11 @@ namespace AzureDreamsReimagined
         {
             if (!IsRetailAtlas(atlas)) return;
             StopAllCoroutines();
-            ClearCommunityFrames();
-            _communitySourceActions.Clear();
+            ReleaseCommunitySources();
             _usingCommunityAtlas = false;
             _atlas = atlas;
             _indexedSpecies = species;
-            _columns = atlas.width / FrameSize;
+            _columns = Sheet.Columns;
             _renderer = GetComponent<SpriteRenderer>();
             var position = transform.localPosition;
             position.y = -0.55f;
@@ -283,15 +292,17 @@ namespace AzureDreamsReimagined
                 ((_atlas.width == 16 * CellSize && _atlas.height == Rows * CellSize) ||
                  (species == 34 && _atlas.width == 20 * IndexedCellSize && _atlas.height == Rows * IndexedCellSize)))
             {
+                ReleaseCommunitySources();
                 _indexedSpecies = species == 34 ? species : 0;
                 _usingCommunityAtlas = false;
                 return;
             }
+            if (!_usingCommunityAtlas || _indexedSpecies != species) ReleaseCommunitySources();
             _atlas = atlas;
             _indexedSpecies = species;
             _usingCommunityAtlas = true;
             _renderer = GetComponent<SpriteRenderer>();
-            _columns = atlas.width / IndexedCellSize;
+            _columns = UsesRetailLayout ? Sheet.Columns : atlas.width / IndexedCellSize;
             var position = transform.localPosition;
             position.y = -0.55f;
             transform.localPosition = position;
@@ -321,67 +332,137 @@ namespace AzureDreamsReimagined
         private void StartCommunityActionLoad()
         {
             if (_communityLoadStarted) return;
-            // The Redesigned sheet covers every action: the Classic set (up to 10 MB per species, kept for good) was
+            // The Redesigned sheet covers every action: the Classic set (up to 10 MB per species) was
             // downloaded and never shown. OnMonsterArtStyleChanged asks again when the player switches style.
             if (AssetMode.IsReimagined && HdSpeciesName(_indexedSpecies) != null) return;
             _communityLoadStarted = true;
-            StartCoroutine(LoadCommunityActions());
+            LoadCommunityActions(_communityGeneration, _indexedSpecies);
         }
 
-        private IEnumerator LoadCommunityActions()
+        // Share Tasks, not Unity Awaitables (single-consumer). Downloads outlive the first view.
+        private static async Task<Dictionary<int, CommunityMonster>> LoadCommunityIndex()
         {
-            const string relativeRoot = "Monsters/Community/";
-            using var manifestRequest = UnityWebRequest.Get(StreamingUrl(relativeRoot + "manifest.json"));
-            yield return manifestRequest.SendWebRequest();
-            if (manifestRequest.result != UnityWebRequest.Result.Success)
-            {
-                Debug.LogWarning($"Could not load community monster animation manifest: {manifestRequest.error}", this);
-                yield break;
-            }
+            using var request = UnityWebRequest.Get(StreamingUrl(CommunityRoot + "manifest.json"));
+            request.timeout = 30;
+            await request.SendWebRequest();
+            if (request.result != UnityWebRequest.Result.Success) throw new IOException(request.error);
+            var manifest = JsonUtility.FromJson<CommunityManifest>(request.downloadHandler.text);
+            if (manifest?.monsters == null) throw new InvalidDataException("Missing community monsters");
+            var index = new Dictionary<int, CommunityMonster>();
+            foreach (var entry in manifest.monsters)
+                if (entry != null) index.TryAdd(entry.species, entry);
+            return index;
+        }
 
-            CommunityManifest manifest;
-            try { manifest = JsonUtility.FromJson<CommunityManifest>(manifestRequest.downloadHandler.text); }
-            catch (Exception exception)
+        private static async Task<Texture2D> DownloadSheet(string file, CommunitySheet sheet)
+        {
+            Texture2D texture = null;
+            try
             {
-                Debug.LogWarning($"Community monster animation manifest is invalid: {exception.Message}", this);
-                yield break;
+                using var request = UnityWebRequestTexture.GetTexture(StreamingUrl(CommunityRoot + file), false);
+                request.timeout = 30;
+                await request.SendWebRequest();
+                if (request.result != UnityWebRequest.Result.Success) throw new IOException(request.error);
+                texture = DownloadHandlerTexture.GetContent(request);
+                texture.filterMode = FilterMode.Point;
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.Apply(false, true);
+                sheet.Bytes = 4L * texture.width * texture.height;
+                _sheetBytes += sheet.Bytes;
+                return texture;
             }
-            CommunityMonster monster = null;
-            if (manifest?.monsters != null)
-                foreach (var entry in manifest.monsters)
-                    if (entry != null && entry.species == _indexedSpecies) { monster = entry; break; }
-            if (monster?.actions == null || monster.cell_size != IndexedCellSize) yield break;
-
-            var loaded = new List<(CommunityAction action, Texture2D texture)>();
-            foreach (var action in monster.actions)
+            catch (Exception error)
             {
-                if (action == null || string.IsNullOrEmpty(action.name) || string.IsNullOrEmpty(action.file)) continue;
-                string key = _indexedSpecies + ":" + action.file;
-                if (!CommunitySourceAtlases.TryGetValue(key, out var texture) || !texture)
+                CommunitySourceAtlases.Remove(file);
+                if (texture) Destroy(texture);
+                Debug.LogWarning($"Could not load {file}: {error.Message}");
+                return null;
+            }
+        }
+
+        private CommunitySheet AcquireSheet(string file)
+        {
+            if (CommunitySourceAtlases.TryGetValue(file, out var sheet) &&
+                sheet.Download.IsCompleted && !sheet.Download.Result)
+            {
+                _sheetBytes -= sheet.Bytes;
+                CommunitySourceAtlases.Remove(file);
+                sheet = null;
+            }
+            if (sheet == null)
+            {
+                CommunitySourceAtlases.Add(file, sheet = new CommunitySheet());
+                sheet.Download = DownloadSheet(file, sheet);
+            }
+            sheet.Users++;
+            _sheetLeases.Add(sheet);
+            return sheet;
+        }
+
+        // Soft limit: live sprites and palette rebuilds always take precedence.
+        private static void TrimCommunitySheets()
+        {
+            while (_sheetBytes > AtlasBudget)
+            {
+                string oldest = null;
+                long stamp = long.MaxValue;
+                foreach (var pair in CommunitySourceAtlases)
                 {
-                    // Indexed sheets (red = palette index); read on the GPU by the palette shader.
-                    using var request = UnityWebRequestTexture.GetTexture(StreamingUrl(relativeRoot + action.file), false);
-                    yield return request.SendWebRequest();
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        Debug.LogWarning($"Could not load {action.file}: {request.error}", this);
-                        continue;
-                    }
-                    texture = DownloadHandlerTexture.GetContent(request);
-                    texture.filterMode = FilterMode.Point;
-                    texture.wrapMode = TextureWrapMode.Clamp;
-                    // Drop the CPU copy: the shader palette path draws it directly and the CPU
-                    // recolour fallback reads it back from the GPU (MonsterPalettes.ReadPixels).
-                    texture.Apply(false, true);
-                    CommunitySourceAtlases[key] = texture;
+                    var sheet = pair.Value;
+                    if (sheet.Users != 0 || !sheet.Download.IsCompleted || sheet.LastUse >= stamp) continue;
+                    oldest = pair.Key;
+                    stamp = sheet.LastUse;
                 }
-                loaded.Add((action, texture));
+                if (oldest == null) break;
+                var victim = CommunitySourceAtlases[oldest];
+                CommunitySourceAtlases.Remove(oldest);
+                _sheetBytes -= victim.Bytes;
+                var texture = victim.Download.Result;
+                if (!texture) continue;
+                if (Application.isPlaying) Destroy(texture); else DestroyImmediate(texture);
             }
+        }
 
-            if (loaded.Count == 0) yield break;
+        private void ReleaseCommunitySources()
+        {
+            ++_communityGeneration;
+            _communityLoadStarted = false;
+            ClearCommunityFrames();
             _communitySourceActions.Clear();
-            foreach (var entry in loaded) _communitySourceActions[entry.action.name] = (entry.action, entry.texture);
-            BuildCommunityFrames(_paletteVariant);
+            foreach (var sheet in _sheetLeases)
+                if (--sheet.Users == 0) sheet.LastUse = ++_sheetClock;
+            _sheetLeases.Clear();
+            TrimCommunitySheets();
+        }
+
+        private async void LoadCommunityActions(int generation, int species)
+        {
+            try
+            {
+                if (_communityIndex == null || _communityIndex.IsFaulted || _communityIndex.IsCanceled)
+                    _communityIndex = LoadCommunityIndex();
+                var index = await _communityIndex;
+                if (!this || generation != _communityGeneration) return;
+                if (!index.TryGetValue(species, out var monster) || monster.actions == null ||
+                    monster.cell_size != IndexedCellSize) return;
+
+                foreach (var action in monster.actions)
+                {
+                    if (action == null || string.IsNullOrEmpty(action.name) || string.IsNullOrEmpty(action.file)) continue;
+                    var texture = await AcquireSheet(action.file).Download;
+                    TrimCommunitySheets();
+                    if (!this || generation != _communityGeneration) return;
+                    if (texture) _communitySourceActions[action.name] = (action, texture);
+                }
+                if (_communitySourceActions.Count > 0) BuildCommunityFrames(_paletteVariant);
+                else ReleaseCommunitySources();
+            }
+            catch (Exception error)
+            {
+                if (!this || generation != _communityGeneration) return;
+                ReleaseCommunitySources();
+                Debug.LogWarning($"Community animation {species}: {error.Message}", this);
+            }
         }
 
         private readonly Dictionary<string, (CommunityAction action, Texture2D texture)> _communitySourceActions = new(StringComparer.Ordinal);
@@ -453,12 +534,12 @@ namespace AzureDreamsReimagined
             // Indexed sheets have no CPU copy (shader palette path); their alpha is read back once and cached.
             if (GroundedIdle) pivotPixels = GroundedIdlePivot(size, pivotPixels);
             float pivotY = (float)pivotPixels / size;
+            var pack = Sheet.Pack; // a recoloured copy has the same shape as its source
             _frames = new Sprite[Rows * _columns];
             for (int row = 0; row < Rows; row++)
                 for (int column = 0; column < _columns; column++)
-                    _frames[row * _columns + column] = Sprite.Create(atlas,
-                        new Rect(column * size, (Rows - 1 - row) * size, size, size),
-                        new Vector2(0.5f, pivotY), 64f, 0, SpriteMeshType.FullRect);
+                    _frames[row * _columns + column] = ResidentAtlasPack.Cut(atlas, pack, row * _columns + column,
+                        new Rect(column * size, (Rows - 1 - row) * size, size, size), new Vector2(0.5f, pivotY), 64f);
             _renderer.sprite = _frames[0];
         }
 
@@ -469,8 +550,25 @@ namespace AzureDreamsReimagined
             // The retail Nyuel frames carry 6-8 px of empty rows under the hooves (pivot 0 left them
             // floating about 0.2 units at actor scale), so its scan is not capped by the default pivot.
             int limit = _indexedSpecies == 14 && UsesRetailLayout ? size / 4 : pivotPixels;
-            var key = (_atlas, size, limit);
+            var key = (_atlas.name, size, limit);
             if (GroundedPivots.TryGetValue(key, out int cached)) return cached;
+            if (Sheet.Pack is { } pack)
+            {
+                // The whole packed sheet is smaller than the strip below.
+                var texels = MonsterPalettes.ReadPixels(_atlas);
+                int lowest = limit;
+                for (int row = 0; row < Rows; row++)
+                    for (int column = 0; column < 2; column++)
+                    {
+                        int index = row * Sheet.Columns + column;
+                        var rect = pack.Frames[index];
+                        for (int y = 0; y < rect.height && (int)pack.Offsets[index].y + y < lowest; y++)
+                            for (int x = 0; x < rect.width; x++)
+                                if (texels[((int)rect.y + y) * _atlas.width + (int)rect.x + x].a > 0)
+                                { lowest = (int)pack.Offsets[index].y + y; break; }
+                    }
+                return GroundedPivots[key] = lowest < limit ? lowest : pivotPixels;
+            }
             // Only the two idle columns are scanned: read back just that strip (was the whole 2560x640 sheet,
             // 210 ms deep-profiled when the racetrack Nyuels spawned).
             int stripWidth = Mathf.Min(2 * size, _atlas.width);
@@ -484,7 +582,7 @@ namespace AzureDreamsReimagined
             return result;
         }
 
-        private static readonly Dictionary<(Texture2D, int, int), int> GroundedPivots = new();
+        private static readonly Dictionary<(string, int, int), int> GroundedPivots = new();
 
         internal void PresentMovement(Vector3 direction, float progress, bool walking, bool running = false)
         {
@@ -544,7 +642,7 @@ namespace AzureDreamsReimagined
         {
             if (!_recoveringStrike) return;
             float t = interrupted ? 1f : Mathf.Clamp01((now - _strikeContactTime) / StrikeRecoverySeconds);
-            _progress = Mathf.Lerp(StrikeContact, 1f, t);
+            _progress = Mathf.Lerp(StrikeContact, 1f, AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, t) : t);
             if (t >= 1f) _recoveringStrike = _weightedStrike = false;
         }
 
@@ -626,7 +724,8 @@ namespace AzureDreamsReimagined
             int row = Mathf.Abs(4 - octant);
             // Weadog stores its complete retail banks back-to-front.
             if (!_usingCommunityAtlas && _indexedSpecies == 34) row = 4 - row;
-            _renderer.flipX = octant is >= 1 and <= 3;
+            bool flip = octant is >= 1 and <= 3;
+            if (_renderer.flipX != flip) _renderer.flipX = flip;
             if (_locomotion && _locomotion.PartyWalking && !_defeated && !_sleeping && _progress >= 1f)
             {
                 _walking = true;
@@ -642,18 +741,22 @@ namespace AzureDreamsReimagined
                 _tinted = true;
             }
             if (_paralyzed)
-                _renderer.color = _awakeColor * TowerStatusColors.Paralysis;
+            {
+                var targetColor = _awakeColor * TowerStatusColors.Paralysis;
+                if (_renderer.color != targetColor) _renderer.color = targetColor;
+            }
             else if (_exhausted)
                 _renderer.color = Color.Lerp(_awakeColor, new Color(0.28f, 0.55f, 1f, _awakeColor.a),
                     0.48f + 0.45f * Mathf.Sin(sleepTime * 12f));
             else if (_tinted)
             {
-                _renderer.color = _awakeColor;
+                if (_renderer.color != _awakeColor) _renderer.color = _awakeColor;
                 _tinted = false;
             }
             if (_renderer && (_ghost < 1f || _ghostApplied))
             {
-                var ghostColor = _renderer.color; ghostColor.a = _ghost; _renderer.color = ghostColor;
+                var ghostColor = _renderer.color; ghostColor.a = _ghost;
+                if (_renderer.color != ghostColor) _renderer.color = ghostColor;
                 _awakeColor.a = _ghost; _ghostApplied = _ghost < 1f;
             }
             if (_beldoSprites != null)
@@ -665,8 +768,12 @@ namespace AzureDreamsReimagined
             {
                 var localPosition = transform.localPosition;
                 float hop = _walking && !_running ? Mathf.Sin(Mathf.Clamp01(_walkProgress) * Mathf.PI) * 0.16f * HopScale : 0f;
-                localPosition.y = _baseLocalY + hop;
-                transform.localPosition = localPosition;
+                float targetY = _baseLocalY + hop;
+                if (localPosition.y != targetY)
+                {
+                    localPosition.y = targetY;
+                    transform.localPosition = localPosition;
+                }
             }
             bool hit = _locomotion && _locomotion.HitProgress < 1f;
             int presentationOctant = CycloneAttacking ? (octant + Mathf.FloorToInt(_progress * 16f)) & 7 : octant;
@@ -678,7 +785,10 @@ namespace AzureDreamsReimagined
                     _progress < 1f ? (_casting ? "magic" : "attack") : _walking ? "walk" : resting ? "rest" : "idle";
                 Sprite[] frames = CommunityFrames(action, row) ?? CommunityFrames("idle", row);
                 if (frames is { Length: > 0 })
-                    _renderer.sprite = frames[FallenFlame ? 0 : CommunityFrameIndex(action, frames.Length, sleepTime)];
+                {
+                    var nextSprite = frames[FallenFlame ? 0 : CommunityFrameIndex(action, frames.Length, sleepTime)];
+                    if (_renderer.sprite != nextSprite) _renderer.sprite = nextSprite;
+                }
             }
             else if (!reimagined)
             {
@@ -733,7 +843,7 @@ namespace AzureDreamsReimagined
             if (_attackLunge > 0f || UsesRetailLayout || IsCyclone)
             {
                 float distance = hit || _sleeping || _casting || _progress >= 1f ? 0f : _attackLunge *
-                    (_weightedStrike ? StrikeReach(_progress) : Mathf.Sin(_progress * Mathf.PI));
+                    (_weightedStrike || AssetMode.IsReimagined ? StrikeReach(_progress) : Mathf.Sin(_progress * Mathf.PI));
                 if (CycloneAttacking) distance = CycloneDashOffset(_progress);
                 Vector3 worldOffset = new Vector3(_direction.x, 0f, _direction.y).normalized * distance;
                 // Some retail directions hold one pose. Keep the body alive during those holds.
@@ -797,7 +907,7 @@ namespace AzureDreamsReimagined
             if (_whirls == null) return;
             var source = _renderer.sprite;
             float t = (_progress - 0.3f) / 0.7f;
-            float centre = source ? source.bounds.center.y : 0.3f;
+            float centre = source ? Rendering.SpriteCells.Of(source).center.y : 0.3f;
             for (int i = 0; i < _whirls.Length; i++)
             {
                 var whirl = _whirls[i];
@@ -811,7 +921,7 @@ namespace AzureDreamsReimagined
                 float scale = 1.05f + 0.25f * t + 0.12f * i;
                 whirl.transform.localScale = Vector3.one * scale;
                 var rotation = Quaternion.Euler(0f, 0f, (i == 0 ? -1f : 1f) * t * 1080f + i * 45f);
-                var bodyCentre = source ? source.bounds.center : Vector3.zero;
+                var bodyCentre = source ? Rendering.SpriteCells.Of(source).center : Vector3.zero;
                 if (whirl.flipX) bodyCentre.x = -bodyCentre.x;
                 whirl.transform.localPosition = new Vector3(0f, centre, -0.01f * (i + 1)) - rotation * (bodyCentre * scale);
                 whirl.transform.localRotation = rotation;
@@ -881,7 +991,7 @@ namespace AzureDreamsReimagined
             ReleaseRetailBeldo();
             if (_whirlSprite) ReleaseSprite(_whirlSprite);
             ClearFrames();
-            ClearCommunityFrames();
+            ReleaseCommunitySources();
         }
 
         private void ClearFrames()
@@ -908,6 +1018,7 @@ namespace AzureDreamsReimagined
         private static void ReleaseSprite(Sprite sprite)
         {
             if (!sprite) return;
+            Rendering.SpriteCells.Remove(sprite);
             if (Application.isPlaying) Destroy(sprite); else DestroyImmediate(sprite);
         }
     }

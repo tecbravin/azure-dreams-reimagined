@@ -33,7 +33,7 @@ Shader "AzureDreams/ActorGroundShadow"
    CBUFFER_END
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    struct AzVertex { float4 vertex:POSITION; float4 color:COLOR; float2 texcoord:TEXCOORD0; };
-   struct AzPixel { float4 vertex:SV_POSITION; half4 color:COLOR; float2 texcoord:TEXCOORD0; };
+   struct AzPixel { float4 vertex:SV_POSITION; half4 color:COLOR; float2 texcoord:TEXCOORD0; nointerpolation half3 key:TEXCOORD1; };
    AzPixel vert(AzVertex input)
    {
     AzPixel output;
@@ -44,6 +44,9 @@ Shader "AzureDreams/ActorGroundShadow"
      : TransformObjectToHClip(position);
     output.texcoord=input.texcoord;
     output.color=input.color*unity_SpriteColor;
+    // The key is one fixed texel: read it once per corner, not in every pixel.
+    output.key=0;
+    if(_ColorKey>.5) output.key=SAMPLE_TEXTURE2D_LOD(_MainTex,sampler_MainTex,float2(.0005,.0005),0).rgb;
     return output;
    }
    half4 frag(AzPixel input):SV_Target
@@ -53,8 +56,7 @@ Shader "AzureDreams/ActorGroundShadow"
     if(_ColorKey>.5)
     {
      // Same rule as ActorSpriteDepth: the original Koh sheets key out their corner colour.
-     half3 key=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,float2(.0005,.0005)).rgb;
-     alpha*=step(.002,distance(color.rgb,key));
+     alpha*=step(.002,distance(color.rgb,input.key));
     }
     alpha*=input.color.a*_Strength;
     clip(alpha-.004); // skip fully transparent texels

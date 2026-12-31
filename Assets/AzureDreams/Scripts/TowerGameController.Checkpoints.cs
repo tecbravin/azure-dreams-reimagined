@@ -347,14 +347,33 @@ namespace AzureDreamsReimagined
                     _checkpointSlots, _checkpointSelection, false, SelectCheckpoint, CancelCheckpointMenu);
                 return;
             }
-            float panelWidth = Mathf.Min(width - 24f, 500f);
-            float panelHeight = Mathf.Min(height - 24f, 248f);
+            string question = _checkpointMenu switch
+            {
+                CheckpointMenu.Ascend => T("Do you want to go up?", "Quer subir?"),
+                CheckpointMenu.SaveBeforeAscend => T("Save before going up?", "Quer salvar antes de subir?"),
+                _ => T("Overwrite this saved game?", "Quer substituir este jogo salvo?"),
+            };
+            bool elevator = _checkpointMenu is CheckpointMenu.Ascend or CheckpointMenu.SaveBeforeAscend;
+            float panelWidth = Mathf.Min(width - 24f, elevator ? 640f : 500f);
+            float buttonHeight = elevator ? 46f : 38f;
+            float contentWidth = panelWidth - WindowDesignSystem.Padding * 2f;
+            _checkpointQuestionStyle ??= new GUIStyle(_bodyStyle)
+                { wordWrap = true, alignment = TextAnchor.MiddleCenter };
+            _checkpointQuestionContent ??= new GUIContent();
+            _checkpointQuestionContent.text = question;
+            float questionHeight = Mathf.Max(38f, _checkpointQuestionStyle.CalcHeight(_checkpointQuestionContent, contentWidth) + 8f);
+            int buttonCount = _checkpointMenu == CheckpointMenu.SaveBeforeAscend ? 3 : 2;
+            float panelHeight = Mathf.Min(height - 24f,
+                WindowDesignSystem.Padding * 2f + WindowDesignSystem.Footer + questionHeight + 10f + buttonCount * buttonHeight + (buttonCount - 1) * 8f);
             var rect = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f,
                 panelWidth, panelHeight);
-            DrawDialogueFrame(rect);
+            DrawDialogueFrame(rect, pageCorner: false);
             // HUD controls in place of a GUILayout area (its clip kept the text stretched/blurry).
             var content = WindowDesignSystem.Content(rect, footer: true);
-            var row = new Rect(content.x, content.y, content.width, 40f);
+            var row = new Rect(content.x, content.y, content.width, questionHeight);
+            DrawInventoryText(row, question, _checkpointQuestionStyle);
+            row.y += row.height + 10f;
+            row.height = buttonHeight;
             int drawn = 0;
             // The confirm button's name (E, Cross, A...) is shown on the selected row only.
             bool Button(string label)
@@ -367,20 +386,6 @@ namespace AzureDreamsReimagined
                 row.y += row.height + 8f;
                 return clicked;
             }
-            string question = _checkpointMenu switch
-            {
-                CheckpointMenu.Ascend => T("Do you want to go up?", "Quer subir?"),
-                CheckpointMenu.SaveBeforeAscend => T("Save before going up?", "Quer salvar antes de subir?"),
-                _ => T("Overwrite this saved game?", "Quer substituir este jogo salvo?"),
-            };
-            _checkpointQuestionStyle ??= new GUIStyle(_bodyStyle)
-                { wordWrap = true, alignment = TextAnchor.MiddleCenter };
-            _checkpointQuestionContent ??= new GUIContent();
-            _checkpointQuestionContent.text = question;
-            row.height = Mathf.Max(38f, _checkpointQuestionStyle.CalcHeight(_checkpointQuestionContent, row.width) + 8f);
-            DrawInventoryText(row, question, _checkpointQuestionStyle);
-            row.y += row.height + 10f;
-            row.height = 38f;
             switch (_checkpointMenu)
             {
                 case CheckpointMenu.Ascend:

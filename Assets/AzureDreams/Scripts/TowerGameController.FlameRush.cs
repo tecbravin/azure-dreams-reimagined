@@ -19,6 +19,7 @@ namespace AzureDreamsReimagined
             public Vector3 From, To;
             public int Flames;
             public bool Plain; // no flames: a unit dragged by Death Vacuum
+            public bool ImpactShown;
 
             public void Sample(TowerGameController owner, float progress)
             {
@@ -27,9 +28,20 @@ namespace AzureDreamsReimagined
                 Runner.position = Vector3.Lerp(From, To, run * run * (3f - 2f * run));
                 if (Plain) return;
                 // Flames on the body as it goes, left behind as a trail.
-                int due = 1 + Mathf.FloorToInt(run * 5f);
+                int due = 1 + Mathf.FloorToInt(run * (MobileProfile.Active ? 3f : 5f));
                 for (; Flames < due; Flames++)
-                    owner.SpawnFx(AssetMode.Load<GameObject>("FX/FX_Fire"), Runner.position + Vector3.up * 0.15f);
+                    owner.SpawnFx(owner.ImpactPrefab("FX_Fire"), Runner.position + Vector3.up * 0.15f);
+                if (!ImpactShown && run >= 1f)
+                {
+                    ImpactShown = true;
+                    if (AssetMode.IsReimagined)
+                    {
+                        var pos = To + Vector3.up * 0.45f;
+                        owner.SpellImpactVfx(pos, 0, Element.Fire, new Color(1f, 0.42f, 0.10f));
+                        if (owner.isActiveAndEnabled) owner.StartCoroutine(owner.SpellLightFlash(pos, new Color(1f, 0.45f, 0.12f), 2.1f));
+                        owner.ShakeCamera(0.08f, 0.18f);
+                    }
+                }
             }
 
             public void Cancel() { if (Runner) Runner.position = From; }

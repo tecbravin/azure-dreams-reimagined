@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -93,11 +92,9 @@ namespace AzureDreamsReimagined
                 {
                     T("Welcome to the bowling center. Do you want to try Bowling?",
                         "Bem-vindo ao salão de boliche. Quer jogar?")
-                } : gambler ? new[]
-                {
+                } : gambler ? BowlingGamblerLines(
                     T("I've done this game enough to know it inside out.", "Já joguei tanto que conheço o jogo de trás para frente."),
-                    T("I'm pretty good when it comes to placing bets.", "Sou muito bom quando o assunto é apostar.")
-                }.Concat(BowlingBetBoast()).ToArray() : new[]
+                    T("I'm pretty good when it comes to placing bets.", "Sou muito bom quando o assunto é apostar.")) : new[]
                 {
                     T($"{HeroName}, this bowling center is really fun, isn't it?", $"{HeroName}, este boliche é bem divertido, não acha?"),
                     npc.npcId == "hush"
@@ -325,12 +322,15 @@ namespace AzureDreamsReimagined
 
         private const string BowlingBestKey = "bowling.best";
 
-        private static IEnumerable<string> BowlingBetBoast()
+        private static string[] BowlingGamblerLines(params string[] prefix)
         {
             int best = TownSaveVariables.GetInt(BowlingBestKey);
-            return BetBoast(($"My record is {BetBowlingRecord} pins, yours is {best}.",
-                $"O meu recorde são {BetBowlingRecord} pinos, o seu é {best}."), best > BetBowlingRecord)
-                .Select(line => T(line.English, line.Portuguese));
+            var boast = BetBoast(($"My record is {BetBowlingRecord} pins, yours is {best}.",
+                $"O meu recorde são {BetBowlingRecord} pinos, o seu é {best}."), best > BetBowlingRecord);
+            var result = new List<string>(prefix.Length + 4);
+            for (int i = 0; i < prefix.Length; i++) result.Add(prefix[i]);
+            foreach (var line in boast) result.Add(T(line.English, line.Portuguese));
+            return result.ToArray();
         }
 
         private void ShowBowlingResults()
@@ -349,7 +349,7 @@ namespace AzureDreamsReimagined
                     : _bowlingScore >= 32
                         ? T($"{_bowlingScore} pins! Not bad at all.", $"{_bowlingScore} pinos! Nada mal.")
                         : T("Well, good try. But you've got promise.", "Boa tentativa. Você tem potencial.");
-                gambler.dialogueLines = new[] { reaction }.Concat(BowlingBetBoast()).ToArray();
+                gambler.dialogueLines = BowlingGamblerLines(reaction);
             }
             SetBowlingPhase(BowlingPhase.Results);
         }
@@ -523,7 +523,7 @@ namespace AzureDreamsReimagined
                 }
                 else
                 {
-                    if (HudMenuButton(WithInteractHint("Back", "Voltar"), height: 44f)) AdvanceBowling();
+                    if (HudMenuButton(WithInteractHint("Back", "Voltar"), selected: true, height: 44f)) AdvanceBowling();
                 }
                 EndHudPanelMenu();
                 return true;
@@ -545,26 +545,29 @@ namespace AzureDreamsReimagined
             float actionHeight = Mathf.Max(44f, CachedTextHeight(message, action, hudWidth - 24f - 24f) + 16f);
             float spinHeight = _bowlingPhase == BowlingPhase.Spin ? 28f : 0f;
             var hud = new Rect(16f, 18f, hudWidth, scoreHeight + actionHeight + spinHeight + 32f);
-            DrawDialogueFrame(hud);
+            DrawDialogueFrame(hud, pageCorner: false);
             var content = WindowDesignSystem.Content(hud);
             DrawHudText(new Rect(content.x, content.y, content.width, scoreHeight), score, body);
-            if (_bowlingPhase == BowlingPhase.Spin)
+            if (_bowlingPhase == BowlingPhase.Spin && Event.current.type == EventType.Repaint)
             {
                 var bar = new Rect(content.x, content.y + scoreHeight + 6f, content.width, 10f);
-                DrawHudFill(bar, new Color(0.17f, 0.24f, 0.35f));
-                DrawHudFill(new Rect(bar.center.x + _bowlingSpin * (bar.width * 0.5f - 5f) - 3f, bar.y - 2f, 6f, 14f),
-                    new Color(0.98f, 0.76f, 0.31f));
+                DrawHudFill(bar, new Color(0.06f, 0.12f, 0.24f, 0.92f));
+                DrawHudBorder(bar, new Color(0.38f, 0.78f, 1f, 0.78f), 1f);
+                DrawHudFill(new Rect(bar.center.x - 1f, bar.y + 1f, 2f, bar.height - 2f), new Color(0.76f, 0.92f, 1f, 0.45f));
+                var pointer = new Rect(bar.center.x + _bowlingSpin * (bar.width * 0.5f - 5f) - 3f, bar.y - 2f, 6f, 14f);
+                DrawHudFill(pointer, new Color(0.56f, 0.88f, 1f, 1f));
+                DrawHudBorder(pointer, new Color(0.92f, 0.98f, 1f, 0.95f), 1f);
             }
             if (_bowlingPhase == BowlingPhase.Rolling)
                 DrawHudText(new Rect(content.x, content.y + scoreHeight + spinHeight + 8f, content.width, actionHeight), action, message);
-            else if (CrispButton(new Rect(content.x, content.y + scoreHeight + spinHeight + 8f, content.width, actionHeight), action, _bowlingActionStyle))
+            else if (DrawInventoryButton(new Rect(content.x, content.y + scoreHeight + spinHeight + 8f, content.width, actionHeight), action, true, _bowlingActionStyle))
                 AdvanceBowling();
             return true;
         }
 
         private void DrawBowlingChoice(int index, string label)
         {
-            if (!HudMenuButton((_bowlingMenuChoice == index ? "› " : "") + label, _bowlingMenuChoice == index, 44f)) return;
+            if (!HudMenuButton(label, _bowlingMenuChoice == index, 44f)) return;
             _bowlingMenuChoice = index;
             AdvanceBowling();
         }

@@ -81,6 +81,7 @@ namespace AzureDreamsReimagined
 
         private bool HandleInventoryRoot(Keyboard keyboard, bool switchingWindows)
         {
+            CloseAiMenuFromCoin();
             if (!_inventoryOpen && InventoryPressed(switchingWindows))
             {
                 PlayRetailSound(_inventoryMenu == InventoryMenu.Closed ? RetailSfx.Confirm : RetailSfx.Cancel);
@@ -128,7 +129,14 @@ namespace AzureDreamsReimagined
                 }
                 var direction = ReadMovementDirection();
                 if (direction.sqrMagnitude >= 0.5f)
-                    _commandDirection = Vector2Int.RoundToInt(direction.normalized);
+                {
+                    var next = Vector2Int.RoundToInt(direction.normalized);
+                    if (next != _commandDirection)
+                    {
+                        _commandDirection = next;
+                        PlayRetailSound(RetailSfx.Cursor);
+                    }
+                }
                 if (_interact?.WasPressedThisFrame() == true) ConfirmManualOrder();
                 return true;
             }
@@ -366,6 +374,7 @@ namespace AzureDreamsReimagined
 
         private bool DrawInventoryRoot(float width, float height)
         {
+            CloseAiMenuFromCoin();
             if (_inventoryMenu == InventoryMenu.Closed) return false;
             if (_inventoryMenu == InventoryMenu.Direction)
             {
@@ -381,16 +390,27 @@ namespace AzureDreamsReimagined
             int count = InventoryMenuRowCount();
             bool choosingCommand = _inventoryMenu == InventoryMenu.Commands;
             float headerHeight = choosingCommand ? 28f : 0f;
-            var panel = new Rect(18f, height * 0.20f, choosingCommand ? Mathf.Min(390f, width - 36f) : 185f,
-                count == 0 ? 62f : 16f + headerHeight + count * 30f);
+            string emptyText = count == 0 ? T("Nothing to use here.", "Não há nada para usar aqui.") : null;
+            float panelWidth = choosingCommand ? Mathf.Min(390f, width - 36f) : count == 0 ? 220f : 185f;
+            var panel = new Rect(18f, height * 0.20f, panelWidth,
+                count == 0 ? CachedTextHeight(_messageStyle, emptyText, panelWidth - 24f) + 24f : 16f + headerHeight + count * 30f);
             if (_familiarOrderPicker is FamiliarOrderPicker.Formation or FamiliarOrderPicker.Fusion)
                 panel.height = Mathf.Max(panel.height, 200f);
             else if (_familiarOrderPicker == FamiliarOrderPicker.Ai)
                 panel.height = Mathf.Max(panel.height, FamiliarAiPanelHeight);
-            DrawDialogueFrame(panel);
+            DrawDialogueFrame(panel, pageCorner: false);
             if (choosingCommand && CommandableFamiliar(_commandCollar) != null)
-                DrawInventoryFittedText(new Rect(panel.x + 8f, panel.y + 6f, panel.width - 16f, 24f),
+            {
+                DrawInventoryFittedText(new Rect(panel.x + 8f, panel.y + 6f, panel.width - 16f, 22f),
                     CommandFamiliarLabel(), _bodyStyle);
+                if (Event.current.type == EventType.Repaint)
+                {
+                    var collarColor = _commandCollar == 1
+                        ? new Color(0.95f, 0.38f, 0.32f, 0.85f)
+                        : new Color(0.36f, 0.74f, 0.98f, 0.85f);
+                    DrawHudFill(new Rect(panel.x + 8f, panel.y + 30f, panel.width - 16f, 2f), collarColor);
+                }
+            }
             // A familiar's page also lists its traits: it is wider and starts near the top of the screen.
             bool familiarPage = InventoryActorRow(choosingCommand ? _commandCollar : _inventoryActorSlot) <= FamiliarInventoryRow;
             float statusWidth = Mathf.Min(familiarPage ? 430f : 320f, width - panel.xMax - 36f);
@@ -404,7 +424,7 @@ namespace AzureDreamsReimagined
                 float statusTop = familiarPage ? Mathf.Min(18f, panel.y) : panel.y;
                 var status = new Rect(width - statusWidth - 18f, statusTop, statusWidth,
                     Mathf.Min(familiarPage ? 420f : 380f, Mathf.Max(0f, height - statusTop - helpHeight - 22f)));
-                DrawDialogueFrame(status);
+                DrawDialogueFrame(status, pageCorner: false);
                 if (RootFamiliar is { } familiar && _familiarOrderPicker != FamiliarOrderPicker.None)
                 {
                     DrawInventoryCollarOrders(panel, status, familiar);
@@ -416,8 +436,7 @@ namespace AzureDreamsReimagined
                     DrawFamiliarMenuHelp(new Rect(status.x + 10f, status.yMax + 3f, status.width - 20f, helpHeight), controlsHelp);
             }
             if (count == 0)
-                DrawInventoryText(new Rect(panel.x + 8f, panel.y + 8f, panel.width - 16f, 46f),
-                    T("Nothing to use here.", "Não há nada para usar aqui."), _messageStyle);
+                DrawInventoryText(new Rect(panel.x + 12f, panel.y + 10f, panel.width - 24f, panel.height - 20f), emptyText, _messageStyle);
             string selectedCommandEffect = null;
             for (int row = 0; row < count; row++)
             {
@@ -473,7 +492,20 @@ namespace AzureDreamsReimagined
                     if (point.z <= 0f) continue;
                     var tile = new Rect(point.x * width / Screen.width - 13f,
                         (1f - point.y / Screen.height) * height - 10f, 26f, 20f);
-                    DrawHudFill(tile, step == _commandDirection ? new Color(1f, 0.82f, 0.23f, 0.9f) : new Color(0.4f, 0.8f, 1f, 0.45f));
+                    if (Event.current.type == EventType.Repaint)
+                    {
+                        bool active = step == _commandDirection;
+                        bool hovered = tile.Contains(Event.current.mousePosition);
+                        DrawHudFill(tile, active ? new Color(0.28f, 0.72f, 1f, 0.92f)
+                            : hovered ? new Color(0.45f, 0.84f, 1f, 0.72f)
+                            : new Color(0.24f, 0.56f, 0.88f, 0.45f));
+                        DrawHudBorder(tile, active ? new Color(0.76f, 0.95f, 1f, 1f)
+                            : hovered ? new Color(0.68f, 0.92f, 1f, 0.95f)
+                            : new Color(0.38f, 0.72f, 0.96f, 0.70f), 1.5f);
+                        if (active || hovered)
+                            DrawHudFill(new Rect(tile.center.x - 3f, tile.center.y - 3f, 6f, 6f),
+                                active ? new Color(0.92f, 0.98f, 1f, 1f) : new Color(0.85f, 0.96f, 1f, 0.85f));
+                    }
                     if (CrispButton(tile, GUIContent.none, GUIStyle.none))
                     {
                         _commandDirection = step;
@@ -487,7 +519,7 @@ namespace AzureDreamsReimagined
             float hintWidth = Mathf.Min(390f, width - 36f);
             float controlsHeight = !_mobileControls ? FamiliarMenuHelpHeight(controls, hintWidth - 16f) : 0f;
             var hint = new Rect(18f, 76f, hintWidth, 36f + controlsHeight);
-            DrawDialogueFrame(hint);
+            DrawDialogueFrame(hint, pageCorner: false);
             DrawInventoryFittedText(new Rect(hint.x + 8f, hint.y + 5f, hint.width - 16f, 24f),
                 CommandFamiliarLabel(), _bodyStyle);
             if (!_mobileControls) DrawFamiliarMenuHelp(new Rect(hint.x + 8f, hint.y + 31f, hint.width - 16f, controlsHeight), controls);

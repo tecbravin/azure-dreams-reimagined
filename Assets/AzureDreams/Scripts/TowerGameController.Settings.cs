@@ -481,7 +481,7 @@ namespace AzureDreamsReimagined
             var panel = new Rect(0f, 0f, width, height);
             DrawHudPanel(panel);
             var closeDoor = new Rect(panel.xMax - 31f, panel.y + 4f, 27f, 26f);
-            bool closeClicked = CrispButton(closeDoor, new GUIContent(string.Empty, T("Close", "Fechar")));
+            bool closeClicked = DrawInventoryButton(closeDoor, string.Empty);
             DrawDoorIcon(closeDoor); // the shops' animated door instead of an "X"
             if (closeClicked)
             {
@@ -499,12 +499,28 @@ namespace AzureDreamsReimagined
             _settingsLineStyle ??= new GUIStyle(_bodyStyle) { wordWrap = false, alignment = TextAnchor.MiddleLeft };
             _settingsContentWidth = area.width;
             DrawHudText(new Rect(area.x, area.y, area.width, 30f), heading, _settingsHeadingStyle, dialogue: true);
-            var body = new Rect(area.x, area.y + 36f, area.width, area.height - 36f - (UseCompactMobileHud ? 82f : 0f));
+            string activeSeed = _titlePage == TitlePage.Closed && !_mappingOpen && !_graphicsSettingsOpen
+                ? TownSaveVariables.GetString(SeedRules.CodeKey) : null;
+            float headerBottom = area.y + 31f;
+            if (!string.IsNullOrEmpty(activeSeed))
+            {
+                var seedRow = new Rect(area.x, area.y + 30f, area.width, 22f);
+                if (Event.current.type == EventType.Repaint)
+                    DrawSaveSeedIcon(new Rect(seedRow.x, seedRow.y + 1f, 20f, 20f));
+                DrawInventoryFittedText(new Rect(seedRow.x + 24f, seedRow.y, seedRow.width - 24f, seedRow.height),
+                    $"Seed: {activeSeed}", _settingsLineStyle);
+                headerBottom = seedRow.yMax + 2f;
+            }
+            if (Event.current.type == EventType.Repaint)
+                DrawHudFill(new Rect(area.x, headerBottom, area.width, 1f), new Color(0.38f, 0.78f, 1f, 0.55f));
+            var body = new Rect(area.x, headerBottom + 5f, area.width, area.yMax - (headerBottom + 5f) - (UseCompactMobileHud ? 82f : 0f));
             if (_mappingOpen) DrawInputMappingRows(body);
             else if (_graphicsSettingsOpen)
             {
                 var back = new Rect(body.x, body.yMax - SettingsRowHeight, body.width, SettingsRowHeight);
-                DrawGraphicsSettings(new Rect(body.x, body.y, body.width, body.height - SettingsRowHeight - 6f));
+                DrawGraphicsSettings(new Rect(body.x, body.y, body.width, body.height - SettingsRowHeight - 8f));
+                if (Event.current.type == EventType.Repaint)
+                    DrawHudFill(new Rect(body.x, back.y - 4f, body.width, 1f), new Color(0.38f, 0.78f, 1f, 0.45f));
                 bool backClicked = HudFormButton(back, string.Empty, confirmSound: false);
                 DrawDoorIcon(back);
                 if (backClicked)
@@ -519,10 +535,24 @@ namespace AzureDreamsReimagined
 
         private bool SettingsOfferReturnToTitle => _titlePage == TitlePage.Closed;
 
+        private void DrawSettingsSectionHeader(string title)
+        {
+            if (!HudFormRow(22f, out var row)) return;
+            if (Event.current.type == EventType.Repaint)
+                DrawHudFill(new Rect(row.x, row.yMax - 2f, row.width, 1f), new Color(0.76f, 0.61f, 0.32f, 0.55f));
+            var prev = GUI.color;
+            GUI.color = prev * new Color(0.96f, 0.84f, 0.50f, 1f);
+            DrawInventoryFittedText(new Rect(row.x, row.y, row.width, row.height - 2f), title, _bodyStyle);
+            GUI.color = prev;
+        }
+
+        private readonly string[] _singleLanguageChoice = new string[1];
+
         private void DrawMainSettings(Rect viewport)
         {
             KeepSettingsRowVisible(viewport.height);
             BeginHudForm(viewport, _settingsScroll.y, _settingsContentHeight);
+            DrawSettingsSectionHeader(T("Audio", "Áudio"));
             if (HudFormRow(SettingsRowHeight, out var row))
                 SetAudioSettings(DrawVolumeSlider(row, 0, T("BGM", "Música"), _bgmVolume), _sfxVolume);
             if (HudFormRow(SettingsRowHeight, out row))
@@ -530,10 +560,12 @@ namespace AzureDreamsReimagined
                 SetAudioSettings(_bgmVolume, DrawVolumeSlider(row, 1, T("SFX", "Efeitos sonoros"), _sfxVolume));
                 HudFormTooltip(row,T("Sound effect volume.", "Volume dos efeitos sonoros."));
             }
+            DrawSettingsSectionHeader(T("Display & Style", "Idioma e estilo"));
             if (HudFormRow(SettingsRowHeight, out row))
             {
+                _singleLanguageChoice[0] = GameLanguage.DisplayName;
                 int pick = HudFormChoice(row, T("Language", "Idioma"), 180f, _settingsRow == 2,
-                    new[] { GameLanguage.DisplayName }, 0);
+                    _singleLanguageChoice, 0);
                 HudFormTooltip(row, T("Choose the language used by menus and dialogue.", "Escolhe o idioma dos menus e diálogos."));
                 if (pick >= 0) { _settingsRow = 2; OpenLanguageList(); }
             }
@@ -545,6 +577,7 @@ namespace AzureDreamsReimagined
                 HudFormTooltip(row, SettingsArtTooltip);
                 if (pick >= 0) { _settingsRow = 3; AssetMode.Select(pick == 0 ? ArtStyle.Reimagined : ArtStyle.Classic); }
             }
+            DrawSettingsSectionHeader(T("Controls", "Controles"));
             if (HudFormRow(SettingsRowHeight, out row))
             {
                 int pick = HudFormChoice(row, T("Autorun", "Correr automático"), 180f, _settingsRow == 4,
@@ -580,6 +613,7 @@ namespace AzureDreamsReimagined
                     "Mostra o direcional de movimento independentemente dos outros botões de toque."));
                 if (pick >= 0) { _settingsRow = 9; SetOnScreenJoystick(pick == 0); }
             }
+            DrawSettingsSectionHeader(T("Combat & Comfort", "Combate e conforto"));
             DrawCombatVisualOption(LowHealthRow, T("Low HP border", "Borda de vida baixa"),
                 T("Pulse the screen border red below 25% HP.", "A borda pisca em vermelho quando Koh tem menos de 25% de vida."), _lowHealthBorderEnabled);
             DrawCombatVisualOption(CriticalFlashesRow, T("Critical flashes", "Flashes de crítico"),
@@ -612,8 +646,8 @@ namespace AzureDreamsReimagined
             {
                 int pick = HudFormChoice(row, T("Footsteps", "Passos"), 180f, _settingsRow == FootstepsRow,
                     new[] { T("On", "Ligado"), T("Off", "Desligado") }, _footstepsEnabled ? 0 : 1);
-                HudFormTooltip(row, T("Subtle surface footsteps (stone, wood, grass) in the Redesigned style.",
-                    "Passos discretos conforme o piso (pedra, madeira, grama) no estilo Redesenhado."));
+                HudFormTooltip(row, T("Swimming strokes and hoofbeats at the racetrack in the Redesigned style.",
+                    "Som das braçadas e dos cascos na pista de corrida no estilo Redesenhado."));
                 if (pick >= 0) { _settingsRow = FootstepsRow; SetFootsteps(pick == 0); }
             }
             if (HudFormRow(SettingsRowHeight, out row))
@@ -624,6 +658,7 @@ namespace AzureDreamsReimagined
                     "Os personagens falam com as vozes em japonês do jogo original."));
                 if (pick >= 0) { _settingsRow = NarrationRow; SetNarration(pick == 0); }
             }
+            DrawSettingsSectionHeader(T("System", "Sistema"));
             if (HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row, TransferTitle, _settingsRow == TransferRow))
                 OpenTransfer();
             if (HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row, SeedCreateLabel, _settingsRow == SeedMenuRow))
@@ -654,8 +689,14 @@ namespace AzureDreamsReimagined
             if (_settingsRowShown == _settingsRow) return;
             _settingsRowShown = _settingsRow;
             const float step = SettingsRowHeight + HudRowGap;
+            const float headerStep = 22f + HudRowGap;
             int visual = _settingsRow > ReturnTitleRow && !SettingsOfferReturnToTitle ? _settingsRow - 1 : _settingsRow;
-            float top = visual * step, bottom = top + SettingsRowHeight;
+            int headersAbove = 1
+                + (_settingsRow >= 2 ? 1 : 0)
+                + (_settingsRow >= 4 ? 1 : 0)
+                + (_settingsRow >= LowHealthRow ? 1 : 0)
+                + (_settingsRow >= TransferRow ? 1 : 0);
+            float top = visual * step + headersAbove * headerStep, bottom = top + SettingsRowHeight;
             float scroll = Mathf.Clamp(_settingsScroll.y, Mathf.Max(0f, bottom - viewportHeight), top);
             float max = Mathf.Max(0f, _settingsContentHeight - viewportHeight);
             _settingsScroll.y = Mathf.Clamp(scroll, 0f, max);
@@ -687,8 +728,9 @@ namespace AzureDreamsReimagined
         {
             FlexBegin(T("Return to title screen?", "Voltar à tela de título?"));
             FlexText(T("Unsaved progress may be lost.", "Progresso não salvo pode ser perdido."));
-            FlexPair(0, (_returnTitleChoice == 0 ? "› " : "") + T("Yes", "Sim"), 1, (_returnTitleChoice == 1 ? "› " : "") + T("No", "Não"));
-            int picked = FlexShow((width - 500f) * .5f, 500f, height);
+            FlexPair(0, T("Yes", "Sim"), 1, T("No", "Não"), selectedIndex: _returnTitleChoice);
+            float panelWidth = Mathf.Min(500f, width - 24f);
+            int picked = FlexShow((width - panelWidth) * .5f, panelWidth, height);
             if (picked >= 0) ResolveReturnTitleConfirmation(picked == 0);
         }
 
@@ -749,17 +791,26 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < count; i++)
             {
                 if (!HudFormRow(MappingRowHeight - HudRowGap, out var row)) continue;
+                if (Event.current.type == EventType.Repaint && GUI.enabled && row.Contains(Event.current.mousePosition))
+                    DrawHudFill(row, new Color(0.16f, 0.26f, 0.52f, 0.20f));
                 var entry = _inputMapping.Entries[i];
                 float slotWidth = Mathf.Min(120f, row.width * .25f);
                 float labelWidth = row.width - slotWidth * 2f - 12f;
                 HudFormLabel(new Rect(row.x, row.y, labelWidth, row.height), T(entry.English, entry.Portuguese), i == _mappingRow);
                 for (int slot = 0; slot < 2; slot++)
                 {
-                    string binding = i == _rebindingRow && slot == _rebindingSlot ? "…" : _inputMapping.Display(entry, _mappingDevice, slot);
+                    bool capturing = i == _rebindingRow && slot == _rebindingSlot;
+                    string binding = capturing ? "…" : _inputMapping.Display(entry, _mappingDevice, slot);
+                    var slotRect = new Rect(row.x + labelWidth + 6f + slot * (slotWidth + 6f), row.y, slotWidth, row.height);
                     GUI.enabled = _rebindingRow < 0;
-                    if (HudFormButton(new Rect(row.x + labelWidth + 6f + slot * (slotWidth + 6f), row.y, slotWidth, row.height),
-                        (slot + 1) + ": " + binding, i == _mappingRow && slot == _mappingSlot)) BeginRebinding(i, slot);
+                    if (HudFormButton(slotRect, (slot + 1) + ": " + binding, i == _mappingRow && slot == _mappingSlot))
+                        BeginRebinding(i, slot);
                     GUI.enabled = true;
+                    if (capturing && Event.current.type == EventType.Repaint)
+                    {
+                        float pulse = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 8f);
+                        DrawHudBorder(slotRect, new Color(1f, 0.88f, 0.35f, pulse), 2f);
+                    }
                 }
             }
             GUI.enabled = _rebindingRow < 0;

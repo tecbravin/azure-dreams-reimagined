@@ -46,10 +46,10 @@ namespace AzureDreamsReimagined
         private void SetVoice(AudioSource voice, float pan, float volume)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            if (!_soundListener) _soundListener = FindFirstObjectByType<AudioListener>();
+            if (!_soundListener) _soundListener = FindAnyObjectByType<AudioListener>();
             if (pan == 0f || !_soundListener)
             {
-                voice.spatialBlend = 0f;
+                if (voice.spatialBlend != 0f) voice.spatialBlend = 0f;
                 voice.volume = volume;
                 return;
             }
@@ -63,8 +63,9 @@ namespace AzureDreamsReimagined
             voice.spatialBlend = SpatialWidth;
             voice.volume = Mathf.Min(1f, volume * SpatialMakeup(pan));
 #else
-            voice.spatialBlend = 0f;
-            voice.panStereo = pan * SpatialWidth;
+            if (voice.spatialBlend != 0f) voice.spatialBlend = 0f;
+            float targetPan = pan * SpatialWidth;
+            if (voice.panStereo != targetPan) voice.panStereo = targetPan;
             voice.volume = volume;
 #endif
         }

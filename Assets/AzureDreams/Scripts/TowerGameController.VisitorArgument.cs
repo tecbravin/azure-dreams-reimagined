@@ -38,8 +38,12 @@ namespace AzureDreamsReimagined
             if (!ArgumentCanBeSkipped) return;
             DrawDialogueSkipPrompt(width, _argumentSkipHeld / KewneSkipHoldSeconds);
             // The touch buttons are hidden during a dialogue: the prompt itself is the button there.
-            if (_mobileControls && CrispButton(new Rect(width - 190f, 14f, 190f, 58f), GUIContent.none, GUIStyle.none))
+            float hitW = Mathf.Min(width - 24f, 220f);
+            if (_mobileControls && CrispButton(new Rect(width - hitW - 12f, 10f, hitW, 58f), GUIContent.none, GUIStyle.none))
+            {
+                PlayRetailSound(RetailSfx.Cancel);
                 SkipVisitorArgument();
+            }
         }
 
         private void DropArgumentMoney()

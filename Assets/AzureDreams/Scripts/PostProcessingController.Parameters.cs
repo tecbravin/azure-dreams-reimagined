@@ -8,7 +8,7 @@ public sealed partial class PostProcessingController
     public bool RetroActive => lowResolution || colorQuantization || crtScanlines;
 
     /// <summary>Ambient occlusion and depth of field read the camera depth texture.</summary>
-    public bool NeedsDepth => enablePostProcessing && (ambientOcclusion || depthOfField || FogActive || dialogueDof > 0.01f);
+    public bool NeedsDepth => enablePostProcessing && ((ambientOcclusion && aoIntensity > 0f) || depthOfField || FogActive || dialogueDof > 0.01f);
 
     public void ApplyEffectParameters(Material material)
     {

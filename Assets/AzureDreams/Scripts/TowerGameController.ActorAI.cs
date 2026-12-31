@@ -158,11 +158,38 @@ namespace AzureDreamsReimagined
 
         // Doorways: the corridor tile just outside the room, as pick_relative_room_edge_point records them (x = width or
         // -1). Aiming at the last tile inside made every monster turn to another door instead of leaving.
+        private CoreDungeon _indexedDungeon;
+        private int _indexedRoomCount;
+        private readonly Dictionary<Vector2Int, int> _roomByCell = new();
+        private readonly Dictionary<int, List<Vector2Int>> _exitsByRoom = new();
+
+        private void EnsureRoomIndex(CoreDungeon dungeon)
+        {
+            if (_indexedDungeon == dungeon && _indexedRoomCount == dungeon.RoomCount) return;
+            _indexedDungeon = dungeon;
+            _indexedRoomCount = dungeon.RoomCount;
+            _roomByCell.Clear();
+            _exitsByRoom.Clear();
+            for (int i = 0; i < dungeon.RoomCount; i++)
+            {
+                var area = dungeon.Rooms[i];
+                for (int y = area.Y; y < area.Y + area.Height; y++)
+                    for (int x = area.X; x < area.X + area.Width; x++)
+                        _roomByCell.TryAdd(new Vector2Int(x, y), i); // First rectangle wins.
+            }
+        }
+
         private void CollectRoomExits(int room)
         {
             _roomExits.Clear();
             var dungeon = _towerFloorLayout?.Dungeon;
             if (dungeon == null || room < 0 || room >= dungeon.RoomCount) return;
+            EnsureRoomIndex(dungeon);
+            if (_exitsByRoom.TryGetValue(room, out var exits))
+            {
+                _roomExits.AddRange(exits);
+                return;
+            }
             var area = dungeon.Rooms[room];
             for (int y = area.Y; y < area.Y + area.Height; y++)
                 for (int x = area.X; x < area.X + area.Width; x++)
@@ -177,6 +204,8 @@ namespace AzureDreamsReimagined
                         break;
                     }
                 }
+            // The caller filters the working list in place.
+            _exitsByRoom.Add(room, new List<Vector2Int>(_roomExits));
         }
 
         private const int StalledRouteTurns = 24;
@@ -288,11 +317,100 @@ namespace AzureDreamsReimagined
         {
             _turnIntents.Clear();
             _turnIntentIndex.Clear();
+            _creatures.ClaimsDirty = true;
+            _claimByActor.Clear();
+        }
+
+        // Keep mutation tracking on the collection, including writes through IList.
+        private sealed class CreatureRoster : System.Collections.ObjectModel.Collection<CreatureState>
+        {
+            private List<CreatureState> Entries => (List<CreatureState>)Items;
+            public new List<CreatureState>.Enumerator GetEnumerator() => Entries.GetEnumerator();
+            public bool Exists(System.Predicate<CreatureState> predicate) => Entries.Exists(predicate);
+            public int FindIndex(System.Predicate<CreatureState> predicate) => Entries.FindIndex(predicate);
+            public CreatureState Find(System.Predicate<CreatureState> predicate) => Entries.Find(predicate);
+            public bool ClaimsDirty = true;
+            // Moving a creature changes its claim, but preserves its roster index.
+            private readonly Dictionary<ActorRecord, int> _actorIndices = new();
+            private bool _indicesDirty = true;
+
+            public int IndexOfActor(ActorRecord actor)
+            {
+                var entries = Entries;
+                if (actor == null || entries.Count <= 4)
+                {
+                    for (int i = 0; i < entries.Count; ++i)
+                        if (entries[i].Actor == actor) return i;
+                    return -1;
+                }
+                if (_indicesDirty)
+                {
+                    for (int i = 0; i < entries.Count; ++i)
+                    {
+                        var key = entries[i].Actor;
+                        if (key != null) _actorIndices.TryAdd(key, i); // first match, like FindIndex
+                    }
+                    _indicesDirty = false;
+                }
+                return _actorIndices.TryGetValue(actor, out int index) ? index : -1;
+            }
+
+            private void InvalidateIndices()
+            {
+                ClaimsDirty = true;
+                if (!_indicesDirty) _actorIndices.Clear();
+                _indicesDirty = true;
+            }
+
+            protected override void ClearItems() { InvalidateIndices(); base.ClearItems(); }
+            protected override void InsertItem(int index, CreatureState item) { InvalidateIndices(); base.InsertItem(index, item); }
+            protected override void RemoveItem(int index) { InvalidateIndices(); base.RemoveItem(index); }
+            protected override void SetItem(int index, CreatureState item)
+            {
+                var old = Entries[index];
+                if (old.Actor != item.Actor) InvalidateIndices();
+                else if (old.Cell != item.Cell) ClaimsDirty = true;
+                base.SetItem(index, item);
+            }
+        }
+
+        private readonly Dictionary<Vector2Int, int> _claimCounts = new();
+        private readonly Dictionary<ActorRecord, Vector2Int> _claimByActor = new();
+
+        private bool BuildClaims()
+        {
+            _claimCounts.Clear();
+            _claimByActor.Clear();
+            foreach (var creature in _creatures)
+            {
+                var cell = PlannedCell(creature.Actor, creature.Cell);
+                // Unbound or duplicate records need the original identity comparison.
+                if (creature.Actor == null || !_claimByActor.TryAdd(creature.Actor, cell)) return false;
+                _claimCounts.TryGetValue(cell, out int count);
+                _claimCounts[cell] = count + 1;
+            }
+            _creatures.ClaimsDirty = false;
+            return true;
+        }
+
+        private void MoveClaim(ActorRecord actor, Vector2Int step)
+        {
+            if (_creatures.ClaimsDirty || step == Vector2Int.zero || !_claimByActor.TryGetValue(actor, out var cell)) return;
+            _claimCounts[cell]--;
+            cell += step;
+            _claimByActor[actor] = cell;
+            _claimCounts.TryGetValue(cell, out int count);
+            _claimCounts[cell] = count + 1;
         }
 
         // Taken this turn: planned destinations, plus the tile of every actor still undecided.
         private bool CreatureClaims(Vector2Int cell, ActorRecord self = null)
         {
+            if (_planningTurn && (!_creatures.ClaimsDirty || BuildClaims()))
+            {
+                if (!_claimCounts.TryGetValue(cell, out int count) || count == 0) return false;
+                return count > 1 || self == null || !_claimByActor.TryGetValue(self, out var own) || own != cell;
+            }
             for (int i = 0; i < _creatures.Count; i++)
                 if (_creatures[i].Actor != self && PlannedCell(_creatures[i].Actor, _creatures[i].Cell) == cell) return true;
             return false;
@@ -503,10 +621,23 @@ namespace AzureDreamsReimagined
             if (_planningTurn) AddIntent(actor, Vector2Int.zero, CoreTurns.PriorityMonster);
         }
 
+        private readonly HashSet<Vector2Int> _intentOrigins = new();
+
         // The turn resolver refuses two actors on one tile, which would stop the game on every following turn.
         // Nothing should cause it; if something does, the later one is moved to a free tile beside it.
         private void SeparateSharedTiles()
         {
+            _intentOrigins.Clear();
+            bool overlap = false;
+            for (int i = 0; i < _turnIntents.Count; i++)
+            {
+                var actor = _turnIntents[i].Actor;
+                if (actor == null || _intentOrigins.Add(new Vector2Int(actor.TileX, actor.TileY))) continue;
+                overlap = true;
+                break;
+            }
+            if (!overlap) return;
+
             for (int i = 1; i < _turnIntents.Count; i++)
             {
                 var actor = _turnIntents[i].Actor;
@@ -525,6 +656,7 @@ namespace AzureDreamsReimagined
                     SetActorCell(actor, free);
                     if (state.View) state.View.transform.position = CellPosition(free);
                     _creatureFroms[actor] = CellPosition(free);
+                    _creatureFromCells[actor] = free;
                     break;
                 }
             }

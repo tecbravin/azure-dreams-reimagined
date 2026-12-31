@@ -297,6 +297,7 @@ namespace AzureDreamsReimagined
                 fixture.transform.position = target + new Vector3(0f, 5f, 2f);
                 fixture.transform.LookAt(target + Vector3.up * .6f);
                 var light = fixture.AddComponent<Light>();
+                _lightPoolRescan = 0;
                 light.type = LightType.Spot;
                 light.range = 10f;
                 light.spotAngle = 38f;
@@ -825,15 +826,33 @@ namespace AzureDreamsReimagined
                 DrawDialoguePortrait(ComedyKohPortrait(2), box, rightAligned: true);
             string bonks = T($"Bonks: {_comedyMistakes}/3", $"Pancadas: {_comedyMistakes}/3");
             var counterStyle = InventoryFitStyle(_bodyStyle, MinTextSize, true);
-            float counterWidth = Mathf.Min(width - 24f, 240f);
-            DrawHudText(new Rect(width - counterWidth - 12f, 12f, counterWidth,
-                Mathf.Max(40f, CachedTextHeight(counterStyle, bonks, counterWidth) + 8f)), bonks, counterStyle);
+            float counterWidth = Mathf.Min(width - 24f, Mathf.Max(150f, CachedTextSize(counterStyle, bonks).x + 26f));
+            float counterHeight = Mathf.Max(34f, CachedTextHeight(counterStyle, bonks, counterWidth - 16f) + 10f);
+            var counterRect = new Rect(width - counterWidth - 12f, 12f, counterWidth, counterHeight);
+            if (Event.current.type == EventType.Repaint)
+            {
+                DrawHudFill(counterRect, new Color(0.06f, 0.12f, 0.24f, 0.86f));
+                DrawHudBorder(counterRect, _comedyMistakes >= 2
+                    ? new Color(0.95f, 0.36f, 0.36f, 0.85f)
+                    : new Color(0.38f, 0.78f, 1f, 0.78f), 1f);
+            }
+            DrawHudText(new Rect(counterRect.x + 8f, counterRect.y + 3f, counterRect.width - 16f, counterRect.height - 6f),
+                bonks, counterStyle);
             if (answerButtons)
             {
                 float timeLeft = Mathf.Clamp01(1f - (Time.unscaledTime - _comedyBeatStarted) / _comedyBeatLength);
                 float buttonY = content.yMax - buttonHeight;
-                DrawHudFill(new Rect(content.x, buttonY - 11f, content.width * timeLeft, 3f),
-                    new Color(0.9f, 0.67f, 0.25f));
+                if (Event.current.type == EventType.Repaint)
+                {
+                    var timerTrack = new Rect(content.x, buttonY - 12f, content.width, 6f);
+                    DrawHudFill(timerTrack, new Color(0.06f, 0.12f, 0.24f, 0.90f));
+                    DrawHudBorder(timerTrack, new Color(0.38f, 0.78f, 1f, 0.72f), 1f);
+                    Color barFill = timeLeft < 0.30f
+                        ? new Color(0.95f, 0.38f, 0.32f, 0.95f)
+                        : new Color(0.38f, 0.82f, 1f, 0.95f);
+                    if (timeLeft > 0.005f)
+                        DrawHudFill(new Rect(timerTrack.x + 1f, timerTrack.y + 1f, (timerTrack.width - 2f) * timeLeft, timerTrack.height - 2f), barFill);
+                }
                 if (DrawInventoryButton(new Rect(content.x, buttonY, buttonWidth, buttonHeight), agree,
                     textStyle: choiceStyle, fitText: false))
                     AnswerComedyLine(true, true);

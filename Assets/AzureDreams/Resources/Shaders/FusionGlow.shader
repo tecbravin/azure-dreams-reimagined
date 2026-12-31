@@ -41,10 +41,13 @@ Shader "AzureDreams/FusionGlow"
             }
             half4 frag(AzPixel i) : SV_Target
             {
+                if (i.color.a <= 0.001h) return half4(0, 0, 0, 0);
                 // Indexed sheets: top mip only, so palette indices are never averaged.
-                half4 texel = _MonsterIndexed > 0.5 ? SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv, 0)
-                    : SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
-                if (_MonsterIndexed > 0.5) texel = AzMonsterPaletteTexel(texel, _MonsterPaletteRow);
+                half4 texel;
+                if (_MonsterIndexed > 0.5)
+                    texel = AzMonsterPaletteTexel(SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, i.uv, 0), _MonsterPaletteRow);
+                else
+                    texel = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
                 return texel * i.color;
             }
             ENDHLSL
