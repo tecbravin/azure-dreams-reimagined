@@ -22,6 +22,7 @@ namespace AzureDreamsReimagined
             public float pivotX, pivotY, pixelsPerUnit;
             public bool[] flipX;
             public HdFrameRect[] frameRects;
+            public float[] frameScales;
             public Vector4[] propellerFrames;
             public HdAction[] actions;
             [NonSerialized] public bool packed; // rects already moved to the packed sheet
@@ -350,8 +351,11 @@ namespace AzureDreamsReimagined
             for (int index = 0; index < entry.Frames.Length; index++)
             {
                 var rect = layout.frameRects[index];
+                // Optional HD cel calibration, applied once at creation. Unlisted actions retain their pose.
+                float scale = layout.frameScales != null && index < layout.frameScales.Length &&
+                    layout.frameScales[index] > 0f ? layout.frameScales[index] : 1f;
                 entry.Frames[index] = Sprite.Create(texture, new Rect(rect.x, rect.y, rect.width, rect.height),
-                    new Vector2(rect.pivotX, rect.pivotY), layout.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                    new Vector2(rect.pivotX, rect.pivotY), layout.pixelsPerUnit / scale, 0, SpriteMeshType.FullRect);
                 entry.Frames[index].name = speciesName + " HD " + index;
             }
             SharedHd[speciesName] = entry;
@@ -615,13 +619,20 @@ namespace AzureDreamsReimagined
                 4 => sleepTime * CommunityFramesPerSecond / sequence.frames.Length,
                 _ => AnimationTime * CommunityFramesPerSecond / sequence.frames.Length
             };
+            // Ambient walking loops can start on different beats. Keep the party's
+            // shared stride and all attack, hit and defeat timing unchanged.
+            if (action == 1 && !_partyStrideActive)
+            {
+                loop = true;
+                progress += _gaitOffset;
+            }
             // Human Beldo: play the complete idle/walk cycle using the sheet's own tick clock.
             // A fast turn must not squeeze a whole walking cycle into a single short tile step.
             // Univern and Kid keep beating their wings at the original pace, standing or moving.
             if ((_hdSpecies is 5 or 56 || BeatsWings(_hdSpecies)) && action is 0 or 1)
             {
                 loop = true;
-                progress = AnimationTime * _hdLayout.ticksPerSecond / Mathf.Max(1, sequence.totalTicks);
+                progress = AnimationTime * _hdLayout.ticksPerSecond / Mathf.Max(1, sequence.totalTicks) + _gaitOffset;
             }
             if (_hdSpecies == MetalbeeSpecies && action is 0 or 1)
             {

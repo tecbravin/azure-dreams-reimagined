@@ -26,6 +26,7 @@ namespace AzureDreamsReimagined
 
         private void LateUpdate()
         {
+            if (!Rendering.ActorVisualBudget.IsVisible(new Bounds(transform.position, Vector3.one * 3f))) return;
             _elapsed = (_elapsed + Time.deltaTime) % HopPeriod;
             float flight = Mathf.InverseLerp(GroundedFraction * HopPeriod, HopPeriod, _elapsed);
             float lift = 4f * flight * (1f - flight);

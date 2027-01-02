@@ -7,7 +7,7 @@ namespace AzureDreamsReimagined
     // instead of being clipped. Dialogue/labels wrap and shrink by height; button rows shrink by width.
     public sealed partial class TowerGameController
     {
-        private readonly Dictionary<(GUIStyle Source, string Value, int Width, int Height), GUIStyle> _shopWrapStyles = new();
+        private readonly HudMeasurementCache<(GUIStyle Source, string Value, int Width, int Height), GUIStyle> _shopWrapStyles = new();
 
         private GUIStyle ShopWrapStyle(Rect rect, string value, GUIStyle source)
         {
@@ -15,18 +15,23 @@ namespace AzureDreamsReimagined
             value ??= string.Empty;
             var key = (source, value, Mathf.RoundToInt(rect.width * 4f), Mathf.RoundToInt(rect.height * 4f));
             if (_shopWrapStyles.TryGetValue(key, out var cached)) return cached;
-            int size = Mathf.Max(MinTextSize, source.fontSize > 0 ? source.fontSize : MinTextSize);
-            GUIStyle fitted;
+            int maxSize = Mathf.Max(MinTextSize, source.fontSize > 0 ? source.fontSize : MinTextSize);
             _fitMeasureContent.text = value;
-            while (true)
+            bool Fits(GUIStyle candidate, int size) => candidate.CalcHeight(_fitMeasureContent, rect.width) <=
+                rect.height + (size <= MinTextSize ? candidate.lineHeight * .5f : 0f);
+            GUIStyle fitted = InventoryFitStyle(source, maxSize, true);
+            if (!Fits(fitted, maxSize) && maxSize > LastResortTextSize)
             {
-                fitted = InventoryFitStyle(source, size, true);
-                if (size <= LastResortTextSize || fitted.CalcHeight(_fitMeasureContent, rect.width) <=
-                    rect.height + (size <= MinTextSize ? fitted.lineHeight * .5f : 0f)) break;
-                size--;
+                int lo = LastResortTextSize, hi = maxSize - 1;
+                while (lo < hi)
+                {
+                    int mid = (lo + hi + 1) >> 1;
+                    if (Fits(InventoryFitStyle(source, mid, true), mid)) lo = mid;
+                    else hi = mid - 1;
+                }
+                fitted = InventoryFitStyle(source, lo, true);
             }
-            if (_shopWrapStyles.Count >= MaxFittedStyleCacheEntries) _shopWrapStyles.Clear();
-            _shopWrapStyles[key] = fitted;
+            _shopWrapStyles.Add(key, fitted);
             return fitted;
         }
 

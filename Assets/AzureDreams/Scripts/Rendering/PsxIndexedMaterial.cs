@@ -10,6 +10,7 @@ namespace AzureDreamsReimagined.Rendering
     public static class PsxIndexedMaterial
     {
         public const string ShaderName = "AzureDreams/PSX Indexed CLUT";
+        private static Shader s_indexedShader;
         public static readonly int IndexTex = Shader.PropertyToID("_IndexTex");
         public static readonly int ClutTex = Shader.PropertyToID("_ClutTex");
         public static readonly int PaletteRow = Shader.PropertyToID("_PaletteRow");
@@ -41,8 +42,14 @@ namespace AzureDreamsReimagined.Rendering
         public static void Configure(Material material, Texture indices, Texture clut, int palette,
             bool semiTransparency = false, PsxAbrMode abrMode = PsxAbrMode.Half)
         {
-            if (!material || !material.shader || material.shader.name != ShaderName)
+            if (!material || !material.shader)
                 throw new ArgumentException("Expected a PSX Indexed CLUT material.", nameof(material));
+            if (material.shader != s_indexedShader)
+            {
+                if (material.shader.name != ShaderName)
+                    throw new ArgumentException("Expected a PSX Indexed CLUT material.", nameof(material));
+                s_indexedShader = material.shader;
+            }
             if (!indices || !clut || clut.width != 16 || clut.height != 16)
                 throw new ArgumentException("Index atlas and a 16x16 raw-word CLUT texture are required.");
             if (palette < 0 || palette > 15) throw new ArgumentOutOfRangeException(nameof(palette));

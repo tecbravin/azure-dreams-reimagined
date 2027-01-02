@@ -97,10 +97,20 @@ namespace AzureDreamsReimagined
                 GUI.matrix = matrix * Matrix4x4.Scale(new Vector3(1f / scale, 1f / scale, 1f));
                 try
                 {
-                    GUI.contentColor = shadow;
+                    GUI.contentColor = HighContrastTextEnabled ? new Color(shadow.r, shadow.g, shadow.b, Mathf.Max(shadow.a, 0.94f)) : shadow;
                     CrispContent.text = WithoutColors(text);
-                    crisp.Draw(new Rect(screenRect.x + offset, screenRect.y + offset, screenRect.width, screenRect.height),
-                        CrispContent, false, false, false, false);
+                    if (HighContrastTextEnabled)
+                    {
+                        crisp.Draw(new Rect(screenRect.x - offset, screenRect.y, screenRect.width, screenRect.height), CrispContent, false, false, false, false);
+                        crisp.Draw(new Rect(screenRect.x + offset, screenRect.y, screenRect.width, screenRect.height), CrispContent, false, false, false, false);
+                        crisp.Draw(new Rect(screenRect.x, screenRect.y - offset, screenRect.width, screenRect.height), CrispContent, false, false, false, false);
+                        crisp.Draw(new Rect(screenRect.x, screenRect.y + offset, screenRect.width, screenRect.height), CrispContent, false, false, false, false);
+                    }
+                    else
+                    {
+                        crisp.Draw(new Rect(screenRect.x + offset, screenRect.y + offset, screenRect.width, screenRect.height),
+                            CrispContent, false, false, false, false);
+                    }
                     GUI.contentColor = previous;
                     CrispContent.text = text;
                     crisp.Draw(screenRect, CrispContent, false, false, false, false);

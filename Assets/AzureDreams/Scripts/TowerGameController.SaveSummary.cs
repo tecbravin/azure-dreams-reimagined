@@ -96,7 +96,8 @@ namespace AzureDreamsReimagined
         }
 
         private void DrawSaveSlotList(float width, float height, string title, SaveSystem.Checkpoint[] slots,
-            int selection, bool loading, Action<int> select, Action cancel, SaveSystem.Checkpoint automatic = null)
+            int selection, bool loading, Action<int> select, Action cancel, SaveSystem.Checkpoint automatic = null,
+            Action openTransfer = null)
         {
             int count = slots.Length + (automatic != null ? 1 : 0);
             float panelWidth = Mathf.Min(width - 16f, 508f);
@@ -137,6 +138,20 @@ namespace AzureDreamsReimagined
             _saveListScroll.y = EndHudForm(out _, SaveSlotPitch);
 
             if (clicked != int.MinValue) select(clicked);
+            else if (openTransfer != null)
+            {
+                const float gap = 8f;
+                float inner = panel.width - 20f;
+                float transferW = Mathf.Floor((inner - gap) * 0.62f);
+                float backW = inner - gap - transferW;
+                string skipKey = _skipAction != null ? BindingLabel(_skipAction) : null;
+                string transferLabel = _mobileControls && !_usingGamepad || string.IsNullOrEmpty(skipKey)
+                    ? TransferTitle : $"{TransferTitle} [{skipKey}]";
+                if (DrawInventoryFittedButton(new Rect(panel.x + 10f, panel.yMax - 35f, transferW, 30f), transferLabel))
+                    openTransfer();
+                else if (DrawInventoryButton(new Rect(panel.x + 10f + transferW + gap, panel.yMax - 35f, backW, 30f),
+                    WithCancelHint("Back", "Voltar"))) cancel();
+            }
             else if (DrawInventoryButton(new Rect(panel.x + 10f, panel.yMax - 35f, panel.width - 20f, 30f),
                 WithCancelHint("Back", "Voltar"))) cancel();
         }

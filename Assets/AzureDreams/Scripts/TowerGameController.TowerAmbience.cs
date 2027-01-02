@@ -18,6 +18,7 @@ namespace AzureDreamsReimagined
         private static readonly Gradient DustCrystalGradient = MakeAlphaGradient(Color.white, new Color(.75f, .92f, 1f), .62f, .25f, .75f, .55f);
         private static readonly Gradient DustForestGradient = MakeAlphaGradient(Color.white, Color.white, .72f, .25f, .75f, .68f);
         private static readonly Gradient DustDefaultGradient = MakeAlphaGradient(Color.white, Color.white, .4f, .25f, .75f, .4f);
+        private static readonly Gradient ForegroundDriftGradient = MakeAlphaGradient(Color.white, Color.white, .19f, .25f, .75f, .16f);
         private static readonly AnimationCurve CrystalTwinkleCurve = new(
             new Keyframe(0f, 0.45f), new Keyframe(0.25f, 1.15f), new Keyframe(0.5f, 0.65f),
             new Keyframe(0.75f, 1.2f), new Keyframe(1f, 0.35f));
@@ -38,10 +39,12 @@ namespace AzureDreamsReimagined
         private Camera _mistGridCamera, _mistUnsupportedCamera;
         private bool _mistShaderUnsupported, _mistUnsupportedReimagined;
 
-        private ParticleSystem _towerMist, _towerDust;
+        private ParticleSystem _towerMist, _towerDust, _towerForegroundDrift;
 
         private void ReleaseTowerAmbienceResources()
         {
+            ReleaseSunAndDepth();
+            ReleaseRoomLight();
             ParticleFxLibrary.Release();
             SteamPlume.ReleaseSharedResources();
             TowerBrazierFire.ReleaseSharedResources();
@@ -79,6 +82,7 @@ namespace AzureDreamsReimagined
                     _mistRenderer.sharedMaterial = _ambienceMaterial;
                 if (_towerMist && _towerMist.gameObject.activeSelf) _towerMist.gameObject.SetActive(false);
                 if (_towerDust && _towerDust.gameObject.activeSelf) _towerDust.gameObject.SetActive(false);
+                if (_towerForegroundDrift && _towerForegroundDrift.gameObject.activeSelf) _towerForegroundDrift.gameObject.SetActive(false);
                 return;
             }
             bool createdMist = !_towerMist;
@@ -111,6 +115,42 @@ namespace AzureDreamsReimagined
             };
             FollowTowerAmbience(_towerMist, new Vector3(p.x, ground + .15f, p.z));
             FollowTowerAmbience(_towerDust, new Vector3(p.x, ground + dustHeight, p.z));
+            UpdateTowerForegroundDrift(p, biome);
+        }
+
+        private void UpdateTowerForegroundDrift(Vector3 playerPos, AmbienceBiome biome)
+        {
+            bool wantNear = _gameCamera && !ReduceMotionEnabled;
+            if (!wantNear)
+            {
+                if (_towerForegroundDrift && _towerForegroundDrift.gameObject.activeSelf)
+                    _towerForegroundDrift.gameObject.SetActive(false);
+                return;
+            }
+            if (!_towerForegroundDrift)
+            {
+                _towerForegroundDrift = CreateTowerAmbience("Tower foreground drift", mist: false);
+                if (!_towerForegroundDrift) return;
+                var main = _towerForegroundDrift.main;
+                main.maxParticles = MobileProfile.Active ? 4 : 10;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.22f, 0.44f);
+                main.startLifetime = new ParticleSystem.MinMaxCurve(3.6f, 6.2f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.15f, 0.35f);
+                var emission = _towerForegroundDrift.emission;
+                emission.rateOverTime = MobileProfile.Active ? 0.9f : 2.1f;
+                var col = _towerForegroundDrift.colorOverLifetime;
+                col.color = ForegroundDriftGradient;
+            }
+            var mainColor = _towerForegroundDrift.main;
+            mainColor.startColor = biome switch
+            {
+                AmbienceBiome.Volcanic => new Color(1f, 0.62f, 0.28f, 1f),
+                AmbienceBiome.Crystal => new Color(0.65f, 0.86f, 1f, 1f),
+                AmbienceBiome.DeepForest => new Color(0.72f, 1f, 0.64f, 1f),
+                _ => new Color(0.82f, 0.86f, 1f, 1f),
+            };
+            Vector3 nearPos = Vector3.Lerp(playerPos + Vector3.up * 0.8f, _gameCamera.transform.position, 0.44f);
+            FollowTowerAmbience(_towerForegroundDrift, nearPos);
         }
 
         // The mist is drawn into the reduced picture (a third of the cost, the same look). At native resolution there

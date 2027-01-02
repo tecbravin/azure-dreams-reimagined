@@ -46,7 +46,7 @@ Assets/AzureDreams/Resources/BaseGameData/Media/Reimagined/Portraits/Dialogue/Wr
 Assets/AzureDreams/Resources/BaseGameData/Media/Reimagined/Portraits/Dialogue/Wreath_variant2_frame0.bytes,conferido,,,"folha inteira em uso, agua ou retrato",bd79edd940b0700764e482418e97d35aff75c66fe7ee5123e297bf4df87060c9,2026-12-30
 Assets/AzureDreams/Resources/BaseGameData/Media/Reimagined/Portraits/Dialogue/Wreath_variant3_frame0.bytes,conferido,,,"folha inteira em uso, agua ou retrato",37ecfaebfb0e92054e2e671441a8c3970eb1b37ce99e0592112c891a3d09819f,2026-12-30
 Assets/AzureDreams/Resources/BaseGameData/Monsters/HD/Kewne.bytes,otimizado,,,quadros juntos (_Pack.txt),2dc73a66663e3539d2e471b25404f93894e4c1bef85d647e5212e711b0cd600a,2026-12-30
-Assets/AzureDreams/Resources/BaseGameData/Town/AuraBike/Bike.png,pendente,11.18,6.25,DXT,98277d82d736ffc0906fc7a89b3d5ee7e2d9224ff2f33115bc07a69c4f553e42,2026-12-30
+Assets/AzureDreams/Resources/BaseGameData/Town/AuraBike/Bike.png,pendente,5.59,2.55,DXT,6ece424d2d5293b63da7d2506909b4f1d9155a39676c73eb08a8eb52e680bd2e,2026-12-31
 Assets/AzureDreams/Resources/BaseGameData/Town/BuildingExteriors/005e4c22f9b4e3bfed907d523dfa00415df8186e98bf553afdec94ae4aace6b4.bytes,otimizado,,,pagina recortada (page_crops.txt),a522f8a9dd0e1debb4ef632c401f07aaa80f2071f219b321c57a259222990d17,2026-12-30
 Assets/AzureDreams/Resources/BaseGameData/Town/BuildingExteriors/0cf30dbe4c4e22b299f4da644dd176c4884c476854b3858ca2155f1dcac5e447.bytes,otimizado,,,pagina recortada (page_crops.txt),49fa443f6a26dd33ea9a80e070096b9bb43a7c9966447f15b8e62945aa595d18,2026-12-30
 Assets/AzureDreams/Resources/BaseGameData/Town/BuildingExteriors/0d8348f21e24bde33c6d116f66543ff372afccfdca8dab1cfe8e4ffffbc9f989.bytes,otimizado,,,pagina recortada (page_crops.txt),3b616ce0706874282707aa0ef1046b09d0c7c24ef19600224a84e19b240c5f45,2026-12-30
@@ -252,11 +252,11 @@ Assets/AzureDreams/Resources/BaseGameData/Town/Residents/RouletteAttendant.bytes
 Assets/AzureDreams/Resources/BaseGameData/Town/Residents/SlotAttendant.bytes,otimizado,,,quadros juntos (_Pack.txt),45326c6bd4406eafd9626e8dfd29f129687205d656ee49444d3faf7740109485,2026-12-30
 Assets/AzureDreams/Resources/BaseGameMedia/Title/Newborn.png,conferido,0.01,0.00,RGBA,0052bebdaf7265a4546dddf7b636958d5c1e1f74308cfc344603894c1073037b,2026-12-30
 Assets/AzureDreams/Resources/BaseGameMedia/Title/WreathResting.png,conferido,0.02,0.00,RGBA,2f35f9daa6cf61093a1d952926ac8eb0a4a595a8eacbfd337182f3a2d8c3ac2f,2026-12-30
-Assets/AzureDreams/Resources/Monsters/Authored/BeldoActions.png,pendente,3.69,2.88,RGBA,c0e5298b16da3b21b5934de935253f401dffc2dfb1b5cabb2f770f59665b90cd,2026-12-30
+Assets/AzureDreams/Resources/Monsters/Authored/BeldoActions.png,otimizado,1.20,0.32,RGBA; quadros juntos (pack_sheets.py),8c9637110b89e5cd26d13704c99c9c79f2aa46019c7c5b908987235de93de769,2026-12-31
 Assets/AzureDreams/Resources/Monsters/Authored/CycloneActions.png,pendente,1.31,0.80,RGBA,bb36323319dec43d8490f409d8b48fb5cbd1a00396f564a0dc1892f80bd54849,2026-12-30
-Assets/AzureDreams/Resources/Monsters/Authored/FrogActions.png,pendente,3.69,3.18,RGBA,a976d8f0873b052153a522a20e283d3ea84adbddc7145244f4baa830e46998ab,2026-12-30
-Assets/AzureDreams/Resources/Monsters/Authored/GhoshActions.png,pendente,3.69,2.87,RGBA,8794006ec4deb28432561a09e1664047fec7084347d0c041002612ddf545c0c3,2026-12-30
-Assets/AzureDreams/Resources/Monsters/Authored/KewneIndexedActions.png,pendente,3.69,3.09,RGBA,02be19dfa617e97878ae5b2694d4ac8ef6e7fbd79fdad9734ab2f22a2b6e7eb2,2026-12-30
+Assets/AzureDreams/Resources/Monsters/Authored/FrogActions.png,otimizado,0.73,0.17,RGBA; quadros juntos (pack_sheets.py),ddd11d3fa2379776de953f76e771eebdc7db564fec29acbee3d5aa2229bf0603,2026-12-31
+Assets/AzureDreams/Resources/Monsters/Authored/GhoshActions.png,otimizado,1.13,0.35,RGBA; quadros juntos (pack_sheets.py),6de7f28e7ed9cd461fce00ee7f970cefb55d402dea2146d9f008c6288f3e3ec8,2026-12-31
+Assets/AzureDreams/Resources/Monsters/Authored/KewneIndexedActions.png,otimizado,0.88,0.32,RGBA; quadros juntos (pack_sheets.py),a6ce5b554c7bc47f55bee4726c832f7334fcc0e000d631450d40e76185858826,2026-12-31
 Assets/AzureDreams/Resources/Monsters/Authored/NoiseActions.png,pendente,1.31,0.50,RGBA,821b77cd8c94d908528566c89e8a6e4f0b6b51c168bb67ea3bce0e480a2c393b,2026-12-30
 Assets/AzureDreams/Resources/Monsters/Community/monster_02.png,otimizado,0.23,0.07,R8; quadros juntos (pack_sheets.py),7b0d6d66d3b2b005bb899ce0fee88210b7a96e9cebe10a74222143b53a5008d6,2026-12-30
 Assets/AzureDreams/Resources/Monsters/Community/monster_06.png,otimizado,0.25,0.06,R8; quadros juntos (pack_sheets.py),dba27616f709473751a30eef1d4e9961007f5e20a9b62c7cec08a23d20cbc811,2026-12-30
@@ -264,9 +264,9 @@ Assets/AzureDreams/Resources/Monsters/Community/monster_15.png,otimizado,0.25,0.
 Assets/AzureDreams/Resources/Monsters/Community/monster_16.png,otimizado,0.25,0.05,R8; quadros juntos (pack_sheets.py),1fd453ed7ae14ea4a71235df033240671d40ae89eb66255a723c1293a29b36e7,2026-12-30
 Assets/AzureDreams/Resources/Monsters/Community/monster_17.png,otimizado,0.34,0.09,R8; quadros juntos (pack_sheets.py),b74a76321669f60f411e7ddfd1b27e0f3af07b24219679234ee79818a38fb7c2,2026-12-30
 Assets/AzureDreams/Resources/Monsters/Community/monster_1d.png,otimizado,0.33,0.09,R8; quadros juntos (pack_sheets.py),78dfd2d03acd20922232367c97209fa2dc5dbe3f804fd98eae1a7216e38b295d,2026-12-30
-Assets/AzureDreams/Resources/Monsters/NativeEffects/GolemRocketPunch.png,pendente,0.59,0.52,RGBA,f49719b4b7564119d48c1c3edcf66938f4e8689caf293b0fb557443b68c18c69,2026-12-30
-Assets/AzureDreams/Resources/Monsters/NativeEffects/KillerSpecial.png,pendente,1.97,1.56,RGBA,d027f816d3a680678a6893665cbe7a16b3263892f1703d7b3efcfb610c02f513,2026-12-30
-Assets/AzureDreams/Resources/Monsters/NativeEffects/PulunpaCollarJack.png,pendente,2.29,2.04,RGBA,bc1d5f0313bbd06c1d99025de59bf30931749261b7e6eb68e047581966ea8fbe,2026-12-30
+Assets/AzureDreams/Resources/Monsters/NativeEffects/GolemRocketPunch.png,otimizado,0.07,0.00,RGBA; quadros juntos (pack_sheets.py),d100522da92b5fdf766f07a5950f670afc6da7a3f31691719b5db6e48f4b60ec,2026-12-31
+Assets/AzureDreams/Resources/Monsters/NativeEffects/KillerSpecial.png,otimizado,0.67,0.26,RGBA; quadros juntos (pack_sheets.py),9c2681804037915a5501b963077f290af03fe557149b6084d40e5d75b54be136,2026-12-31
+Assets/AzureDreams/Resources/Monsters/NativeEffects/PulunpaCollarJack.png,otimizado,0.42,0.13,RGBA; quadros juntos (pack_sheets.py),3873acb82703b78f90be8dd97531c26cd204017b60a2bed6302e3e9c184fd38f,2026-12-31
 Assets/AzureDreams/Resources/Monsters/RetailActions/monster_01.png,otimizado,0.30,0.10,R8; quadros juntos (pack_sheets.py),1de76898db3cdaba039836e71771013af72fb7ff3c739bfb1efd41613cf00801,2026-12-30
 Assets/AzureDreams/Resources/Monsters/RetailActions/monster_03.png,otimizado,0.36,0.11,R8; quadros juntos (pack_sheets.py),97c59f043628cc5c2759a27f1e103fa12e68e4fa954f50c398e793a2f925f522,2026-12-30
 Assets/AzureDreams/Resources/Monsters/RetailActions/monster_04.png,otimizado,0.25,0.07,R8; quadros juntos (pack_sheets.py),c39fe4bb477d47686b4d0c401030e7f89b1017e23081a8b88ba970e9f104ddac,2026-12-30
@@ -657,7 +657,7 @@ Assets/AzureDreams/Resources/Reimagined/Monsters/HD/Zu_Lut_fire.png,conferido,0.
 Assets/AzureDreams/Resources/Reimagined/Monsters/HD/Zu_Lut_water.png,conferido,0.00,0.00,RGBA,a9686b8e14738c651d46c8f4066629a1757241b2f337861b11d375cd7284c9fe,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Monsters/HD/Zu_Lut_wind.png,conferido,0.00,0.00,RGBA,05fbfdb287dfb390c6540efca0b5b56aa185837e47d3084d00da9d1d7116667d,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Monsters/NativeEffects/GolemRocketPunch.png,conferido,0.35,0.07,DXT,cc2e0a76620ca6983fb2ec3c699e1fd22bbb0935bf2058e53811b66a541e55e0,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Monsters/NativeEffects/PulunpaCollarJack.png,otimizado,1.92,1.21,DXT; quadros juntos (pack_sheets.py),c0ca9201193d3ad4ec326dc19ff6cd16e1dbe00df24496818c0515fef1b211b5,2026-12-30
+Assets/AzureDreams/Resources/Reimagined/Monsters/NativeEffects/PulunpaCollarJack.png,otimizado,2.80,2.08,DXT; quadros juntos (pack_sheets.py),2b5db91cbade8ced9a5bffd70b08e6a4393bb3feb8d8ecea4188643da292d2a6,2026-12-31
 Assets/AzureDreams/Resources/Reimagined/Monsters/Salamander/Atlas.png,conferido,1.32,0.17,DXT,20def3d871dbc75fdd9a563343b39d0f91c1012f2876af00a1945a95ba4457cd,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Monsters/Salamander/Sleep.png,conferido,0.18,0.07,DXT,2ee4a166c8b436c749456d1e336e977590d95b63e4a7c89f876fc6e85b6cbc52,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Music/LevelUp.mp3,conferido,,,audio: comprimido na memoria ou tocado pelo navegador,73bd5a89a6734dffa1f2dd7db01cb3e7ed794ec335266ec2957b4b34e4cdd24b,2026-12-30
@@ -699,7 +699,7 @@ Assets/AzureDreams/Resources/Reimagined/Sfx/TowerRoom/Trap615.ogg,conferido,,,au
 Assets/AzureDreams/Resources/Reimagined/Sfx/TowerRoom/Trap701.ogg,conferido,,,audio: comprimido na memoria ou tocado pelo navegador,2937e934a41733bfe8110a4f9bf10a4e1cb9f531ec568f1436f83a8214e1d123,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Sfx/TowerRoom/Trap705.ogg,conferido,,,audio: comprimido na memoria ou tocado pelo navegador,80fac1a30ea183ce50b4750d3427929aca41359c3d372550353554e0bf85f831,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Sfx/TowerRoom/Trap70A.ogg,conferido,,,audio: comprimido na memoria ou tocado pelo navegador,f04bd63b6939eb42861ef4f162849f90478f945e1328c5c2cfc6e0534ccece73,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Title/RetailEffects/Crystals.png,pendente,3.67,3.52,DXT,70da48921d70e4d63fa602a6c0b9cf18f0bc95c22235454dd2ae0e8c6e94c3cc,2026-12-30
+Assets/AzureDreams/Resources/Reimagined/Title/RetailEffects/Crystals.png,otimizado,0.24,0.10,DXT; quadros juntos (pack_sheets.py),7c17d369f5673f068a59e3dad438908d931a1033b6271adea049a2dc19927d58,2026-12-31
 Assets/AzureDreams/Resources/Reimagined/Tower/Entrance/Door.png,conferido,2.80,0.00,DXT,82f06c768dc2d10c89c1ac50b1392e0371084ef260aa1e70cb80b6a8fc279147,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Tower/Entrance/FloorTitle.png,pendente,1.82,1.18,DXT,97fe6d93b06b02a95e109fde0f1c405647af71098d03fb7f4000717f83e4cf50,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Tower/Entrance/IconGlow.png,conferido,1.05,0.00,DXT,41caa6d2076e956ba3d7ebda0d4166a16f140c54555b9ed74e970c8d69f7786e,2026-12-30
@@ -712,7 +712,7 @@ Assets/AzureDreams/Resources/Reimagined/Tower/Familiar_genus_water.png,conferido
 Assets/AzureDreams/Resources/Reimagined/Tower/Familiar_genus_wind.png,conferido,0.02,0.01,DXT,da09f88a935c29d19834ef6692c3f86e25301705c1a29ced23d192ece4e5eb24,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Tower/Familiar_hp.png,conferido,0.00,0.00,DXT,efb9d0985c925fc55a3d9605a4dbdeb48d3b189ab4c4218d5714261c659e2643,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Tower/Familiar_mp.png,conferido,0.00,0.00,DXT,f9c0ec7f95478226aac28b3f2ca22cd7191115aa3dc83f8bdb0590ef51875f1a,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/GuyAttack.png,pendente,1.57,1.32,DXT,65c4de91c373d08e2b233a948da985ef829dc61b1e51d205c26fbe146f813758,2026-12-30
+Assets/AzureDreams/Resources/Reimagined/Tower/GuyAttack.png,otimizado,0.45,0.20,DXT; quadros juntos (pack_sheets.py),4e663f53d9f7273c08aa0a4762f06b5c1185266e5dad93f6ae8663aa60707409,2026-12-31
 Assets/AzureDreams/Resources/Reimagined/Tower/KohActionsHD/attack.png,otimizado,0.20,0.07,DXT; quadros juntos (pack_sheets.py),74456719bcc9401ff0d7a628847cf2d0c799c4a28b06be35f2fa824e94665451,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Tower/KohActionsHD/bag.png,otimizado,0.21,0.06,DXT; quadros juntos (pack_sheets.py),38b930bfc51bee5e93458331d1f884e7d1e4709cbeaed928d87b70a46463c383,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Tower/KohActionsHD/bath.png,pendente,0.50,0.46,DXT,f43e973c8565a774d035feb0a3a30adc392806479405ef230d419ace09c730c5,2026-12-30
@@ -728,48 +728,48 @@ Assets/AzureDreams/Resources/Reimagined/Tower/KohActionsHD/swimsuit.png,otimizad
 Assets/AzureDreams/Resources/Reimagined/Tower/KohActionsHD/warming.png,otimizado,0.64,0.25,DXT; quadros juntos (pack_sheets.py),6094b442cad586164f428306c2ef85cac715d140d074a333f65934bdfdc2e773,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Tower/KohLocomotion.png,otimizado,1.88,0.55,DXT; quadros juntos (pack_sheets.py),222b76e26977329867af98092be3de071a6ce8c0dd6f78a92b8b450c78a92b50,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Tower/KohStatusFaces.png,conferido,0.66,0.01,DXT,2bf01d565ba0766ac6bd0ed7e6f1e250da322e1b7b0ed4b9590155451d79151c,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/CustomShield01.png,pendente,0.33,0.31,DXT,2926c77170ee0b9aef39c051f5763e737ed88248f3c3741d4691f4fbe653326b,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/CustomShield02.png,pendente,0.33,0.31,DXT,02af93b41aff80dd0b07a29718d63dd7165c2cfc2fac8f0e781562e99f8fa953,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/CustomShield03.png,pendente,0.33,0.31,DXT,22f96419a35b2de35f5e247ba3f73ed01843bca638ae951a07bbab8abeeb04ba,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/CustomShield04.png,pendente,0.33,0.31,DXT,9c61ea69c6c48b383be6361dec7798509ecb6fc3fae46d512f2d9c9694c0a191,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield01.png,pendente,0.33,0.31,DXT,c61deff0e2f5a6602d487027f031e3599dda3814b64698cb746117b88690760f,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield02.png,pendente,0.33,0.31,DXT,f4ceba87998626c228cbed06b6d893c880769a9fc9f8191a545858f22dd7441b,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield03.png,pendente,0.33,0.31,DXT,10d4ab41ae017924554c016d4294063d63452bf56a79ece8c4beea2048f41a28,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield04.png,pendente,0.33,0.31,DXT,84766c384bcf286304a029131ee9d3d9fde9f2e267edbe882b86aaf370a21bd1,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield05.png,pendente,0.33,0.31,DXT,55327248c6f58a121e9d987124f0c656aeeabb32f9cf06deb3b603b878a6e790,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield06.png,pendente,0.33,0.31,DXT,63b4dd9b6834ecd083567f53414d679a78c3739e3f31d893e7915b8e4d91572b,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield07.png,pendente,0.33,0.31,DXT,a1b217cff0d44026ffca6b42b5e3cb962e2c648c3eae71b999f8c86b5858c8b0,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield08.png,pendente,0.33,0.31,DXT,ecb31ce42109290319ae6a53d8666b0fbf49089713a343232430f0a8604ff29f,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield09.png,pendente,0.33,0.31,DXT,20ed0411b5e61d169e11fa81f833c958d522bb0e4dc87e3dca12fee4e6dde3ab,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield10.png,pendente,0.33,0.31,DXT,091f0fbb5177a4932b6f6dfebd882e2443d70ef309e03dd4101d17701dd61134,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield11.png,pendente,0.33,0.31,DXT,add660de7c1535ea38038f9d24a8f4cf03d946a24b9cb2f475a85c5feb931f24,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword01.png,pendente,0.33,0.31,DXT,954d87edbc74e5aedf36344f752d94dba4fe31299c34c8d4c24f74e635248890,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword02.png,pendente,0.33,0.31,DXT,34b503b52ef7bd456f02fada0713a2895194e8efdcecea15d125dee345de5a46,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword03.png,pendente,0.33,0.31,DXT,a769a0710a9d152faf37b1a5b2ddf2e0579af739725555b7221982addeb64a31,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword04.png,pendente,0.33,0.31,DXT,81943c7ce7356b3a3f435fbb25fbae46ce717959275bbe2ea97446d2afd1ed06,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword05.png,pendente,0.33,0.31,DXT,3619cf76ba15dbab573eef2cbce4b57ea66a53237f47f437c60ee01b9a7ca8a2,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword06.png,pendente,0.33,0.31,DXT,265a3c8cd147d9ac7ce269cbdd11aead452cc103f73f3e6044d3329d81fceb7c,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword07.png,pendente,0.33,0.31,DXT,a303c4db38c28bd9497efc5e2dd48052c183486b0d93135c86b3898974b2f855,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword08.png,pendente,0.33,0.31,DXT,0741e05f3fe83291d20892fced11871795c42b967b21601e3ea12bfb995d3ce3,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword09.png,pendente,0.33,0.31,DXT,f04629695d7a6551b89a662f5547c36142c8d18bd61d699ca760d2ee24ae0d31,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword10.png,pendente,0.33,0.31,DXT,44034dab992d100e031db241e43ae07532e158e651aa9837806d07b1fdf33633,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword11.png,pendente,0.33,0.31,DXT,d4d246d012ca6a089f06de9fec1a477c281d106dcdab4dca716b3d055c0f545c,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion01.png,pendente,1.64,1.41,DXT,c3c8553d332bf1caea434693d80459213129093e1c1b519c181652ba60f62718,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion02.png,pendente,1.64,1.42,DXT,15f7573545ebd862ff4fa9b124e6db0991768a1111be939dcab088c489e9650b,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion03.png,pendente,1.64,1.43,DXT,1bfa9047c60198cbd2a56480cc47470884f8dea3b45812260f9bf01bf6f6a9de,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion04.png,pendente,1.64,1.41,DXT,88f85c79b6d0d1c39670482ee292623ed1b7006134026797831bd1197080e9be,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion05.png,pendente,1.64,1.42,DXT,193f6b4994ef3ac8958dd0a78bbd581739c07b170ec96711fb3867c7c23ecb8b,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion07.png,pendente,1.64,1.41,DXT,780153762f9c496ba5231ddeed12c5c2426bb0b08f5fc9e33c66cc825f99c75d,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion08.png,pendente,1.64,1.41,DXT,d636492e40ff8f346f44d02ce27c97bf08cf25771022a334733d41b7108242ee,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion09.png,pendente,1.64,1.42,DXT,921c0bad16cba4c61612ddb2aa8a2b90e6f4f9c554bd6a9a94e2ecf7ccdc59a4,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic01.png,pendente,0.33,0.32,DXT,83e5294b97e2e21779298d1fec1a3693d30496d1993ac72d43dc5d777496073c,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic02.png,pendente,0.33,0.32,DXT,aba86a17acbcf1087094350949a1b69de7ffe880262fd442772ae2696331b586,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic03.png,pendente,0.33,0.32,DXT,58c34d3c1ac1c10965518a82140583b5eb86e89e6ed0919695f11958c0db1b3a,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic04.png,pendente,0.33,0.32,DXT,0114dc7aee0407097d2dfe8610c8b1b322b327a13913e746da8357b23d76cdfd,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic05.png,pendente,0.33,0.32,DXT,8d29eed8be15d0bec705fe1ad27b0ac7a4a54441c6232984ce2a21de014673aa,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic07.png,pendente,0.33,0.32,DXT,8182a9edd68ad6270912161180bfa2327f996c18437ffca8db5ce1d4ca70487c,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic08.png,pendente,0.33,0.32,DXT,0e01b1c0650f1631336dfd901dde7e666a8a8d7ed469d67eb701e25f35c99da3,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic09.png,pendente,0.33,0.32,DXT,c55c19e09c8540b47754148548b3f2fdc67ac163101dbc10059a4787114f3df0,2026-12-30
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/CustomShield01.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),c782403e8f195b0714cd0a0a4e94b1e8252cd1e84b03142c8fef57925ae8e67b,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/CustomShield02.png,otimizado,0.03,0.01,DXT; quadros juntos (pack_sheets.py),3cf4cf669d6308fdfc873f22b75551cde84ffdac5d9b7859d594e685d5b22fe3,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/CustomShield03.png,otimizado,0.03,0.01,DXT; quadros juntos (pack_sheets.py),51c749f446fb4b8a97ebdcbf71c41e03da1f7a22036d9ba5f06950a8b24ea981,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/CustomShield04.png,otimizado,0.02,0.00,DXT; quadros juntos (pack_sheets.py),5e6de3b13c6379e1dd9eba39d1819cd5372bae9eeafe533c7ea4f7311370347e,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield01.png,otimizado,0.02,0.00,DXT; quadros juntos (pack_sheets.py),b85a3c49b297ecc6b86400b14f2d992aa046184dd91f15c1f0adbe73b341f6b6,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield02.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),936a015b17a77dd7ff76e313f853a1e5fbde9fc0c713d37fc71d750fcd37bf78,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield03.png,otimizado,0.02,0.00,DXT; quadros juntos (pack_sheets.py),05bbde8a2a3fd290ebd02ac80468b2b1d79f0045ffd9dc55fce613a190f3516b,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield04.png,otimizado,0.02,0.00,DXT; quadros juntos (pack_sheets.py),069e182d9ad0713e3593d3d17eb927efca39c3fb3b9d0c73bf156192c19487f9,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield05.png,otimizado,0.03,0.00,DXT; quadros juntos (pack_sheets.py),7c839b59d2074f5a68d7423e051fd01360c0fae726ae0731d98411e89477cc70,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield06.png,otimizado,0.02,0.00,DXT; quadros juntos (pack_sheets.py),718336fb6174ccf96ec060736f67100cd0bd92b4e5cdee14172f2dbf89df041a,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield07.png,otimizado,0.02,0.00,DXT; quadros juntos (pack_sheets.py),97da6556dbf790ce18b0cec78656a49a4712b931b3c9552a11d30116fcbc5c01,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield08.png,otimizado,0.03,0.01,DXT; quadros juntos (pack_sheets.py),9dab398c51a8aafc34a615302015f00a37ef430f9f53a6b26c1710676db7fe6a,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield09.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),d3297bf8b09585e079ede7551dcb882471b0e120af4d2dbcc3e8df7e0a7645d4,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield10.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),c62b2e262dc80fc7b1998bca94ca37c1da6dc87e89e4285090ee2c4a5f1a20ac,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Shield11.png,otimizado,0.02,0.00,DXT; quadros juntos (pack_sheets.py),470211d710d28d43514bfe93f194df052f962f7c9cb0df67d0edfd9c14ceac22,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword01.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),c9a8fb640a3b45e415f17a640ffe26fc1faead2a2f109be8b2fd156098f69b52,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword02.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),19104719212759f64f0e73271b2bad19b6fd883ebed63023e6f7ec7a5cd8b4f3,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword03.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),2c4bf3af9d51bdd17098610ae6485e3e2c1c9178e153dd0216b457fa44f8f72a,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword04.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),871c0d92f85b0fff2c3557e817411101b8a285f4167a059e3607058c7857e73c,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword05.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),4b0181551d5554f54eb1fc7ce5f74c3f1959edc2e71ad10b2caefbbeeffa9863,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword06.png,otimizado,0.02,0.00,DXT; quadros juntos (pack_sheets.py),bee062296e2433fb3af3e3b297b6e78771df48b6b9c95eac442afa3ab9ac1ce1,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword07.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),bf93ecdcfc7d6b517572db3b1927700c288867007624af6358ae66eaebb36c02,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword08.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),a9290df429f23bc60c332498245b6c0aa46a59df2d8621c8b9a5fb30e3f62a00,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword09.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),5f052e1e66962732186709fee99967f51002dbd5211764f855b31075c493513b,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword10.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),ec733ae3d77cf55e8a3434bb176663c233ed66b2cd4db775bfb186cab23c4a0c,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/Sword11.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),0421152855d4e35c5152bfd4374fb51b2864a98413b97ae2f0be9a250631bf18,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion01.png,otimizado,0.32,0.11,DXT; quadros juntos (pack_sheets.py),e72ebea02f44b740dc9fdaa6decc5033674dcf403adf59a5d2a81e54c3034854,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion02.png,otimizado,0.32,0.10,DXT; quadros juntos (pack_sheets.py),a5a3a1847849d61d58d47a87da9c466884cfc8b78f38ed3c7954c0fe031c66aa,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion03.png,otimizado,0.31,0.11,DXT; quadros juntos (pack_sheets.py),bda3c1e835ad5a99f2c06646e33d00937c102074339efa47888a7add2b8fde92,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion04.png,otimizado,0.31,0.09,DXT; quadros juntos (pack_sheets.py),9306fcd6836962621b0aaf0cfe3e68ca4ceeded99a79bf6520513618c3c76240,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion05.png,otimizado,0.31,0.10,DXT; quadros juntos (pack_sheets.py),e3731f4682f27a7f5a1c1e5174fb1271e425fad3688c33e3eb1fa0f5836fbabb,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion07.png,otimizado,0.33,0.10,DXT; quadros juntos (pack_sheets.py),52bf1a77262567a0540bd54b523b8c5345e1c8d3adff48770f3c334e59f461d8,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion08.png,otimizado,0.33,0.09,DXT; quadros juntos (pack_sheets.py),4a602d78c5e790bd3569cc6d6b448bd8898d2de95333ade9bdcf1d9e5081393b,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandMotion09.png,otimizado,0.32,0.08,DXT; quadros juntos (pack_sheets.py),cd2a219a3028c9fc9556cbe010a26b759228a6396ad0d83ca1571b66129bd610,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic01.png,otimizado,0.01,0.00,DXT; quadros juntos (pack_sheets.py),c108a2f27abfb2e0239e4e716c2d0939906b772bb01dbf43f24709c6d638b054,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic02.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),f2a96635d2656e2694b05ae2813e57096f881f7702d10cde6bdad35650e326de,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic03.png,otimizado,0.01,0.00,DXT; quadros juntos (pack_sheets.py),bdd2a1ec63318ec7386d80d46bf100f6c9a54e82410872a86d8bc8b93e563669,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic04.png,otimizado,0.01,0.00,DXT; quadros juntos (pack_sheets.py),e0716eb84a0e8d7243f2e77e0d21406e28ad820d0e9bafb35edbd17bb68089d5,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic05.png,otimizado,0.01,0.00,DXT; quadros juntos (pack_sheets.py),2ba466e6a08bd47c4088133d2629336a10d46156db2be4fe6709dd3fc153d634,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic07.png,otimizado,0.01,0.00,DXT; quadros juntos (pack_sheets.py),824e2f5b12abd3eff67898ba05d419c8bc27b0918792d41dbd0d0e66e2375ae4,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic08.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),4a2f79afb456ad40f53aef9d9f8290f5aa1a460d08106584518ac107b8d1baab,2026-12-31
+Assets/AzureDreams/Resources/Reimagined/Tower/KohWeaponsHD/WandStatic09.png,otimizado,0.01,0.00,DXT; quadros juntos (pack_sheets.py),e75523232a1f21247e07c5c42e51c8e5a1be692418b722f6eac734cdaced364f,2026-12-31
 Assets/AzureDreams/Resources/Reimagined/Tower/MusicBox.png,conferido,0.07,0.02,DXT,8543830c9e13cba0561d2de506bda2e5cc5bf8449a9e9e027f12a3b3df8c63f3,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Tower/Obstacles/Ice.png,conferido,1.40,0.00,DXT,a6011a82e0f71400a32a35fbf34bd3949baee00aa81866eee39387f25d167bee,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Tower/Obstacles/Rock.png,conferido,8.39,0.00,RGBA; compressao pedida mas o tamanho nao e multiplo de 4,ef46c9e18c7deb75b3825c3b4898b243f26069d90b00c4f292e55108cc646777,2026-12-30
@@ -1113,7 +1113,7 @@ Assets/AzureDreams/Resources/Reimagined/Tower/Traps/Warp_trap.png,conferido,0.09
 Assets/AzureDreams/Resources/Reimagined/Tower/portrait_koh_frog.png,conferido,0.07,0.01,DXT,a5dc6a9b187556ad4471d9acd654b1295a8637e6e0003fff28c8677eccddbbaf,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Tower/portrait_monster_frog.png,conferido,0.07,0.01,DXT,03c53bc318b8f4ec0782b49e84486dbba7b34f93be814c00032d8716ca8815e5,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Town/BridgeMasonry.png,conferido,0.09,0.00,DXT,0418fd31c31d0dcef50fd651bbbeeae91f38a813ef0cd5352253290c3a0afa5a,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Town/Critters/CatBird.png,pendente,1.41,1.22,DXT,9e8a630444f3b2138071668322dab32d0295ebbe79780d31e41deb5443ad325f,2026-12-30
+Assets/AzureDreams/Resources/Reimagined/Town/Critters/CatBird.png,otimizado,0.32,0.13,DXT; quadros juntos (pack_sheets.py),faa1852c350537c561e6481e790c7ab2b935ed1448f8ebe5ee1d9f9383dd65f2,2026-12-31
 Assets/AzureDreams/Resources/Reimagined/Town/Critters/KohCat.png,conferido,0.39,0.25,DXT,fce98b1a4dd5945d149e8e3c0cd1419cdf12b52f9b56c69904ef96a00a3e870d,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Town/Details/WindmillCanvas.png,conferido,0.35,0.00,DXT,c01e66de047b7336703889f3800b1fd606fc7c273ad0bafcaae9547a616a4229,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Town/Details/WindmillTimber.png,conferido,0.35,0.00,DXT,dde354a20d0013d304666120406c8bcb203515a2b1ba850bebe8ea879c1cd30d,2026-12-30
@@ -1130,7 +1130,7 @@ Assets/AzureDreams/Resources/Reimagined/Town/Home/Goods/goods_05_Plant.png,confe
 Assets/AzureDreams/Resources/Reimagined/Town/Home/Goods/goods_09_Tiger_Fur.png,conferido,0.08,0.03,DXT,9508538055bc89032e6ab272a3ed725fb36e23628aee753148b0f9e02b821a99,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Town/Home/Goods/goods_10_Stuffed_D.png,conferido,0.02,0.01,DXT,57c18075129b62667d4d3ab745ed0a67879936ff0e178cafabd30c0e16bab4b5,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Town/Home/Goods/goods_17_Sculpture.png,conferido,0.02,0.01,DXT,c9913d083a2e9c37288c783806de318516dd4c2a8ad05084b9e60e545b905905,2026-12-30
-Assets/AzureDreams/Resources/Reimagined/Town/Home/Goods/goods_18_Something.png,pendente,3.26,2.86,DXT,390a51adbb745fbc31c4b71ef4fca6890d3f916bdb17cd2f3317946d84c15fc2,2026-12-30
+Assets/AzureDreams/Resources/Reimagined/Town/Home/Goods/goods_18_Something.png,otimizado,0.55,0.16,DXT; quadros juntos (pack_sheets.py),09020166fd996e21e1c77210e493dc0a51524483a443af170be97995f9361885,2026-12-31
 Assets/AzureDreams/Resources/Reimagined/Town/Home/Goods/goods_19_TV.png,conferido,0.28,0.11,DXT,feb9512f5f3917905d7605ffa25fddca0dbd3fb7b0d695b0f7d9f45fd8eb3668,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Town/Home/Goods/goods_20_Fridge.png,conferido,0.04,0.01,DXT,61057f032f768b13ebe9e6794b26e18cff50c72ba32cebd467c70d7efcc6e84d,2026-12-30
 Assets/AzureDreams/Resources/Reimagined/Town/Home/Goods/goods_21_W_Machine.png,conferido,0.11,0.06,DXT,df70945349bc4ee02454c558079b3540d50994eb9fc7ac8b7c8a7e9b20545c55,2026-12-30
@@ -1387,19 +1387,19 @@ Assets/AzureDreams/Resources/Tower/GroundItemIcons.png,pendente,3.98,1.74,RGBA,a
 Assets/AzureDreams/Resources/Tower/KewneStatusSheet.png,conferido,3.14,0.00,RGBA,cf3c7c20ca2b9dc59fc371974f3b2d6c525cc3493efd644a20911c202954fd93,2026-12-30
 Assets/AzureDreams/Resources/Tower/KohDarkShield.png,conferido,0.08,0.07,RGBA,f61c57581d8cd056020221a90a8f703ed5d95424872e14c6b2137805ab71b6b3,2026-12-30
 Assets/AzureDreams/Resources/Tower/KohDemonHunterShield.png,conferido,0.08,0.07,RGBA,edbc8c0c6068b9da511c43363954290bfa7912c826c66925579df38ea6e9068d,2026-12-30
-Assets/AzureDreams/Resources/Tower/KohEquipment.png,pendente,2.62,2.28,RGBA,94665ad69aaca7a80a0b557fa39b0dbfddebeda13dcec9e774b7bff4747fe1ab,2026-12-30
+Assets/AzureDreams/Resources/Tower/KohEquipment.png,otimizado,0.60,0.18,RGBA; quadros juntos (pack_sheets.py),5f5cc3bc8519c336f39e4d992c67d9b1223087373d0cf5adf7f195dc795347ab,2026-12-31
 Assets/AzureDreams/Resources/Tower/KohGoldShield.png,conferido,0.08,0.07,RGBA,8a12bc1a75958886889fbea596d42e79fb77f5de749c4410795c582064601b0d,2026-12-30
 Assets/AzureDreams/Resources/Tower/KohHopPose.png,conferido,0.04,0.02,DXT,2c4d3e9a24e5c24bf4cb5fdec27d8b8378b2e8187f3c1ebb94d1c9061962bfc2,2026-12-30
 Assets/AzureDreams/Resources/Tower/KohReturnPose.png,conferido,0.12,0.07,DXT,a6f82850b2b4dc675680e7a19eaacce64038cd110c28e6569d1b160ffe71c40c,2026-12-30
 Assets/AzureDreams/Resources/Tower/KohSandPose.png,conferido,0.13,0.07,RGBA,af768bd25e739a997eff9512f5030e5d1de604c0260fa1621a9c7369f4bd6aa0,2026-12-30
-Assets/AzureDreams/Resources/Tower/KohSandShields.png,pendente,1.44,1.26,RGBA,ff0609622ea7208ca67341c50d03d3181388ba8b494b5d564c3901a5621b47ca,2026-12-30
-Assets/AzureDreams/Resources/Tower/KohSandWeapons.png,pendente,2.75,2.33,RGBA,2a14d3bbb20dee22885d13c708e7cc8dcc71adec32432a69f77a01d7b738b55c,2026-12-30
+Assets/AzureDreams/Resources/Tower/KohSandShields.png,otimizado,0.37,0.09,RGBA; quadros juntos (pack_sheets.py),8eb1eda35a7c66b801355531a884b2e1a6c8e2d2c51517215669963bad4c6cdf,2026-12-31
+Assets/AzureDreams/Resources/Tower/KohSandWeapons.png,otimizado,0.66,0.19,RGBA; quadros juntos (pack_sheets.py),1ecdb60eab93ab54c72138f7d73fe942757f66569927a584347eb017f6f9dd49,2026-12-31
 Assets/AzureDreams/Resources/Tower/KohSpikeShield.png,conferido,0.08,0.07,RGBA,bdb81cc35e08307a5f9528db8ef9db77cf7a18f06122c64c43ee39f75aff366e,2026-12-30
 Assets/AzureDreams/Resources/Tower/KohStrikePose.png,conferido,0.18,0.10,DXT,a3bd995fe811e58a4a22d188b86bdd32402cd47564ebf5448d93831fc4297c4d,2026-12-30
-Assets/AzureDreams/Resources/Tower/KohWandEquipment.png,pendente,3.69,2.45,RGBA,99ea1c3a5f917e38b1c841b32ffa0a796305e67bc661a3f7ba2836d40b20eb2d,2026-12-30
+Assets/AzureDreams/Resources/Tower/KohWandEquipment.png,otimizado,2.47,0.56,RGBA; quadros juntos (pack_sheets.py),d90e415c1355d614c7bf7fd579e9d1f0c6db01ae153e9b588f2be54e4d4a41ce,2026-12-31
 Assets/AzureDreams/Resources/Tower/MonsterPortraits.png,conferido,0.51,0.00,RGBA,c63df58fa3e21b7f926e64067a2497b7ebf1b3da52ba9a9073155c695bbe1d09,2026-12-30
 Assets/AzureDreams/Resources/Tower/MusicBox.png,conferido,0.00,0.00,RGBA,448cca2a79dc4b8e242bbf78dcd63f20fcb1b6d2b3a8a1db66089f036d3256a3,2026-12-30
-Assets/AzureDreams/Resources/Tower/Retail/Beldo/Boss.png,pendente,4.19,2.30,RGBA,5acd29aef5f7abc8e1b107e557e9cc63b46aad71cdcac4bb40b7c0acd854b850,2026-12-30
+Assets/AzureDreams/Resources/Tower/Retail/Beldo/Boss.png,conferido,2.14,0.11,RGBA,0018c09fc221184393570e01512de583fba6e1f78c17b138a3c4fadefaa39e60,2026-12-31
 Assets/AzureDreams/Resources/Tower/Retail/Beldo/Scene00.png,conferido,0.07,0.00,RGBA,db6e53c15a87e7d1fda600f19a72bec7aa0995c628400270c22521d1ed9cb137,2026-12-30
 Assets/AzureDreams/Resources/Tower/Retail/Beldo/Scene01.png,conferido,0.07,0.00,RGBA,237da893fd63d39c841c6529be341500ed693bd47875d994597f7776a9ad6602,2026-12-30
 Assets/AzureDreams/Resources/Tower/Retail/Beldo/Scene02.png,conferido,0.07,0.00,RGBA,bb2df124711449acb6c8ced336b135d826d21954840354e69de2a613277e0bac,2026-12-30
@@ -1624,7 +1624,7 @@ Assets/AzureDreams/Resources/Town/Home/Goods/goods_05_Plant.png,conferido,0.03,0
 Assets/AzureDreams/Resources/Town/Home/Goods/goods_09_Tiger_Fur.png,conferido,0.02,0.01,RGBA,6384ee564bfeaf41758f1f69ec55c322cdc61563e76b7bb24751f771f231345f,2026-12-30
 Assets/AzureDreams/Resources/Town/Home/Goods/goods_10_Stuffed_D.png,conferido,0.01,0.00,RGBA,713742d4b3cbe61a90db84b8ee8d388266dde917b648dea4b4bfdb72f2714e81,2026-12-30
 Assets/AzureDreams/Resources/Town/Home/Goods/goods_17_Sculpture.png,conferido,0.01,0.00,RGBA,6b3e36ca23949a1a802df2c7a143affc14d38c2d0e02337849fb070b789c85f6,2026-12-30
-Assets/AzureDreams/Resources/Town/Home/Goods/goods_18_Something.png,pendente,0.82,0.55,RGBA,ac32fe6601ad394f454a7405bae4d143e2f5a960382ee33c40adfb4e73ab4400,2026-12-30
+Assets/AzureDreams/Resources/Town/Home/Goods/goods_18_Something.png,otimizado,0.38,0.12,RGBA; quadros juntos (pack_sheets.py),0dd5e926cc11a996c955ce2744667885927636899984d69b4a58686842063f8b,2026-12-31
 Assets/AzureDreams/Resources/Town/Home/Goods/goods_19_TV.png,conferido,0.07,0.02,RGBA,b4a3b30c4aa378940e1eed3a200720409e5676cbbdce112c510e5f60ade0741d,2026-12-30
 Assets/AzureDreams/Resources/Town/Home/Goods/goods_20_Fridge.png,conferido,0.01,0.00,RGBA,486bd5e429636cb8cd272d9a3f8d2eb27692397faae374e722f65a697202a4db,2026-12-30
 Assets/AzureDreams/Resources/Town/Home/Goods/goods_21_W_Machine.png,conferido,0.03,0.00,RGBA,0e6cb81a96bead0ab205173036ede34ab73d220601921a5f442bc6a1746615e1,2026-12-30
@@ -1764,16 +1764,16 @@ Assets/AzureDreams/Resources/Town/Props/Pots/small_3_f9aec.png,conferido,0.00,0.
 Assets/AzureDreams/Resources/Town/Props/Pots/small_4_f9b04.png,conferido,0.00,0.00,DXT,14ffcfeeeca5849e72ebab8a1f89a56e4a2355636994dfd94b44306707cc989a,2026-12-30
 Assets/AzureDreams/Resources/Town/Props/Pots/small_5_f9b1c.png,conferido,0.00,0.00,DXT,d0d39ba9b2132624e45a22d0c2624bd454d25cbb2bebe9ccd270185f324f559f,2026-12-30
 Assets/AzureDreams/Resources/Town/Racetrack/NyuelIndexed.png,otimizado,0.37,0.10,DXT; quadros juntos (pack_sheets.py),2a06c69ebbe1e93bf5a35d59a3b86c28100b661e1c6925c6e931bcbe42e5fabd,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/ArcadeBoy.png,pendente,1.57,1.44,RGBA,c48c65882994226162a600f9f6dda292c8b93db2fd9fd2450c9782ff1fd9e4a8,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/ArcadeGirl.png,pendente,1.57,1.44,RGBA,d4da301c649002128a9cbe0880c4c2bfbf19b82775ee425515c443391099cf11,2026-12-30
+Assets/AzureDreams/Resources/Town/Residents/ArcadeBoy.png,otimizado,0.19,0.07,RGBA; quadros juntos (pack_sheets.py),da28e3bbf7c391c82cd6074faef4cfac0ef97b0869849ce8ba523d835087e210,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/ArcadeGirl.png,otimizado,0.19,0.07,RGBA; quadros juntos (pack_sheets.py),adec326c3de94e215b90df2897ae07bfb13b1de807102e2e8f5d912eb2a2e259,2026-12-31
 Assets/AzureDreams/Resources/Town/Residents/Barten.png,conferido,0.01,0.00,RGBA,ee92bbb964c6b58a662e3f92c2bfd15de59896b47045cc69329aa5bcd42f54d4,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/CasinoBroke.png,pendente,1.57,1.40,RGBA,ae8895dae8e16d58a61e8e046e21e699a40c02e48797446c5fad4621644e9b05,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/CasinoGambler.png,pendente,1.57,1.40,RGBA,93846f78bcc9f2e28560e39a473b8124d2584bdbdf9299727d4f613e1db942a7,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/CasinoLoser.png,pendente,1.57,1.40,RGBA,e3fbba0af22c31460d2f3213ca4e887f97dceef56920a42e0cb94531f4d87a86,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/CasinoOldMan.png,pendente,1.57,1.44,RGBA,d623a4f3e1f75bc2ed8af66682d360a8b111b15d1eae1fba4897a6b83d6be985,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/CasinoWoman.png,pendente,1.57,1.40,RGBA,83c9005389386ffdd9532d3763a4b21764d29a689ff3daefbadb36472bc207cb,2026-12-30
+Assets/AzureDreams/Resources/Town/Residents/CasinoBroke.png,otimizado,0.21,0.06,RGBA; quadros juntos (pack_sheets.py),3ab73736d6144fc058f60bd5bf939907228ce9893842ef0282203bd10c0a3bf2,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/CasinoGambler.png,otimizado,0.25,0.06,RGBA; quadros juntos (pack_sheets.py),e38d30558d6d393b12f4b5783b8f4623f3343485ad8158296a451aa680c6097d,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/CasinoLoser.png,otimizado,0.20,0.05,RGBA; quadros juntos (pack_sheets.py),60388753ac2f7641b2fbf944779288a7ccbef876c962d5721c0f899c39e046e9,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/CasinoOldMan.png,otimizado,0.20,0.06,RGBA; quadros juntos (pack_sheets.py),5a858dddd4435ef58470b03a958f076e5ea9dc673245e467f3ea8f703f081ce5,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/CasinoWoman.png,otimizado,0.23,0.08,RGBA; quadros juntos (pack_sheets.py),52b9f90b10f45e7c6dc331727f4aad65f763972330fffc388d8bbc2fdc380caf,2026-12-31
 Assets/AzureDreams/Resources/Town/Residents/Kim.png,pendente,1.57,1.40,RGBA,4cb88569d008119cf890d4ebd817b59467536d90dd44335d9a11845e160837ac,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/KimBig.png,pendente,1.57,1.40,RGBA,4cb88569d008119cf890d4ebd817b59467536d90dd44335d9a11845e160837ac,2026-12-30
+Assets/AzureDreams/Resources/Town/Residents/KimBig.png,otimizado,0.25,0.08,RGBA; quadros juntos (pack_sheets.py),2df63ddddf8eda57b37956b269aee77f499e8215eaffb9656ec7f58e6ac17e20,2026-12-31
 Assets/AzureDreams/Resources/Town/Residents/Models/Barten.png,conferido,0.07,0.00,RGBA,2d40f6fec031d93300cb6981dec659a4f8464b8202ec61aaa1aade05aee9d57f,2026-12-30
 Assets/AzureDreams/Resources/Town/Residents/Models/Bet.png,conferido,0.07,0.00,RGBA,76bd43653ab5dc8af7aa865f056e3a6f7c08191c3414fd1fe9bbd1a128d343b2,2026-12-30
 Assets/AzureDreams/Resources/Town/Residents/Models/Coppe.png,conferido,0.07,0.00,RGBA,3efe065e44a097d31f5de5565e9f0209d7657c851bbbbb2fd8d272f1050487eb,2026-12-30
@@ -1785,86 +1785,86 @@ Assets/AzureDreams/Resources/Town/Residents/OriginalSprites/Town_Barry.png,confe
 Assets/AzureDreams/Resources/Town/Residents/OriginalSprites/Town_Bet.png,conferido,0.01,0.00,RGBA,08bcc125eb341ead18fcc0b6c83edb4bb5597d7273e0ea9fcc13258155db2191,2026-12-30
 Assets/AzureDreams/Resources/Town/Residents/OriginalSprites/Town_Coppe.png,conferido,0.01,0.00,RGBA,99d10857c77008e73384446ad38fb4507fe3c390a8d8e2e6dc66efb103d8def8,2026-12-30
 Assets/AzureDreams/Resources/Town/Residents/OriginalSprites/Town_Tonka.png,conferido,0.00,0.00,RGBA,4f3dbff3f8f3f7e3d209ef7b2845a8d103272905899030cbec7c87f1e39b747e,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Prologue/YoungKoh.png,conferido,0.29,0.22,RGBA,763ad3b851e168aee06dd38fe3828c0e9994b5fb6614563182947eca8328acb9,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Prologue/YoungNico.png,pendente,0.59,0.48,RGBA,d8e092a604dd9931fa6e7c28825e859badb8262a59112529c48101f15e823365,2026-12-30
+Assets/AzureDreams/Resources/Town/Residents/Prologue/YoungKoh.png,otimizado,0.08,0.04,RGBA; quadros juntos (pack_sheets.py),41890e69bc3d1e58200430d0db7e742defe2ff2532e01b6ca1b51bd5dff0e65c,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Prologue/YoungNico.png,otimizado,0.14,0.04,RGBA; quadros juntos (pack_sheets.py),0ee4f89c12b818887f3d66f665b901050d52b9b986fb6403cab962d2b5ff257e,2026-12-31
 Assets/AzureDreams/Resources/Town/Residents/Retail/Chappy.png,conferido,0.00,0.00,RGBA,f5efc2feb37df7d94e96818c10f2eb56e0b4f5c17da8d49f999c12762341867d,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/aniki.png,conferido,0.39,0.25,RGBA,57c55584e9037bef126770e0068054d7db81fc42095f3942e751c17c0ff258c4,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/baba.png,conferido,0.39,0.26,RGBA,acb8f24acdefb6ba9a98c9f1be8f15b9e0f1c7a3de18b7bc07cdf64cce7f5cd8,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/bary.png,conferido,0.39,0.26,RGBA,cb2556b66140f23febe35ef174dabb290eebe21b00997ed71ba17283cf1bb8b6,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/bet.png,conferido,0.39,0.26,RGBA,e17d7cb391e984b8b031be3e665549424a26e913db400f24fd794c410fd57cbd,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/brten.png,conferido,0.39,0.26,RGBA,fbd42280e665aa4bacb09d96c842d7bcfd6dca63ea7edd8a910d296b4ff5016f,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/cheril.png,pendente,0.66,0.32,RGBA,9ac428d60ac75301c585097bd24a729d11d0160f0b74a36067c7c396eda922a5,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/cheril_bed.png,conferido,0.39,0.26,RGBA,b18d802d104305b77a9256b4e5794bf9eec3f80d3fc5f9eee4a3e3b97b1a400d,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/cheril_recovery.png,pendente,0.52,0.40,RGBA,b0f069965d5fdad7f255c50ffd807237b8d915e318f94675cf156d9ed16bdc28,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/cheril_window.png,conferido,0.39,0.26,RGBA,b8e5644a14ad2a0083ecccdbf5c65fb06bc966e9ff636bc24bdd7c20f3773a14,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/dai.png,conferido,0.39,0.26,RGBA,c1804be7c9278b90e1cdc86fe8f50d106037a65ec30ceb4eca6e87fd38fa37de,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/der.png,conferido,0.39,0.26,RGBA,4b764893fb5ec27bcbaa4fc34bf8eb7e0e3a25023cadd8737c512f55dde4ca4e,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/ett.png,conferido,0.39,0.26,RGBA,504acf6f9973282f6357b36d7667c0cd4d0e47aea355239a4e8a91414549d2c3,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/far.png,conferido,0.52,0.29,RGBA,8eb8d344c5ab60ab455a2b899004f97847c40099dd396b361659712cc45ebdf7,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/fon.png,pendente,0.66,0.37,RGBA,bdfd9c960fe06edf1836542776362bd58667e0f691e3bd0395b80c1cd9ff0bfc,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/gigi.png,conferido,0.39,0.26,RGBA,6fb059d28d8b39aecbbd69f0f411e4fecb52bc6e7a0f96dedcbbad84e309e9ec,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/gosh.png,pendente,0.79,0.42,RGBA,1031b7f0da76e669c43e802e1ff510cfbc5058ca779e3f4921ba118ae2f976aa,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/gy.png,pendente,2.36,1.85,RGBA,7d23d672056e764ba42b273caf136217b741b1cf7d08bba02379dc0d2d9e9ad0,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/gy_kneel.png,conferido,0.18,0.15,RGBA,3bdf817b648852adc0991ca4b5237235c2c1afabcfbc595f27017067de1ab06a,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/hal.png,conferido,0.39,0.26,RGBA,f09618751aa3c7cab4be78f4c2be3e7832b3f82bf77ae781b9a34a108fe6b7ec,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/hunter1.png,conferido,0.39,0.26,RGBA,619dfb063c19c42a6c682bd2a0069362625dc829e8bbc55095629581579b97d3,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/hush.png,conferido,0.39,0.25,RGBA,5476b899223670b79c175739105568888debbf56105c5be80afbc9471a9415b8,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/kei.png,pendente,0.66,0.39,RGBA,99c552310fe3a1c66c5e1eedc919ba3ccb01aa7c0d287a20435adceed855b7c2,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/kicca.png,conferido,0.39,0.26,RGBA,ba5c3a1b56e22383066bdec407300bfc8fffa367f9b164081888b9267d396a76,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/kiku.png,conferido,0.39,0.27,RGBA,9efc13f5c18a3fbaece6a061e4eb946c29cc1a2555c83a73f7336e82a782a2c8,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/kimani.png,conferido,0.39,0.26,RGBA,9253d63249ffbc259a431df12cd0198b93d4ba9667c6a5e8f4108253fc0d4429,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/koppe.png,conferido,0.39,0.22,RGBA,e7742a617cf2bbb314dcbbe508a5853925011efe197c943819f59c954ce83886,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/mia.png,pendente,0.66,0.43,RGBA,ecb0dc0ed7e8e7b80a95395b94798fed1a586fdb604a4ee0114dc86e432e4e74,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/mie.png,pendente,0.66,0.39,RGBA,de993aa8c46dff64b44ca63665f358760478153c9226a913139ea5301ed66310,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/min.png,conferido,0.39,0.26,RGBA,cc61e5bbcc58aa6bd2e3856d1809ed75c44b7eac6e6b4887bf763d2a2a11cb39,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/miru.png,conferido,0.39,0.27,RGBA,80e899d7afe241d6ee4a2d8ebb4eff774ee9b07e2fb77e9e23b04be8fe94b5f8,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/nako.png,conferido,0.39,0.26,RGBA,7fb36c84967a6be5a29cb3b3ed8430ad0ff04c65460ffdc8fb71ca72b3aa7b77,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/narder.png,conferido,0.39,0.26,RGBA,5ca1ea6446eb3df05e0dced3508938a63357f5275c3ac2fa9b3f3da86521e1d6,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/neko.png,conferido,0.26,0.22,RGBA,2e53d59fae228a8871647fca396c14ed2d2df408a96d669d59778a76353c22fc,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/nerdia.png,conferido,0.39,0.26,RGBA,98367c081bd244f4b81dde46b442a87e8a441e9ca0774ced8bfe8c3479e4ba34,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/niko.png,pendente,0.79,0.41,RGBA,7ee36b6db9d8071361abe8b7fce8cd0ee65162d55c7c8831932e0133473f6495,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/nikotiti.png,conferido,0.39,0.26,RGBA,9851173f98ce4b7d1dc53f8171e784f03dd400a57a047d37f73bb1de9391b5e7,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/obasan.png,conferido,0.39,0.26,RGBA,c604244c04f3be6499f7a6d58b75fe68de2ae205a33e27dbbaadc92f20383cea,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/obasan2.png,conferido,0.39,0.26,RGBA,e2334e240d27c735d3be96904261dde6f469bcec851f6300161d17a2bea13988,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/odori1.png,pendente,0.66,0.39,RGBA,1b175b8ae66048c1e915b5516669aefb6698ae850f066afb0addb39c458e4ecf,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/okami.png,conferido,0.39,0.26,RGBA,55c7d94d4fcb1ee020d3a57dbf458c218ba849f713fd474b3132a9e9b09c41a5,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/otouto.png,conferido,0.39,0.26,RGBA,bd31959055c9574dacfa6cc68e5c7b2fe4608bccb80fd9ded8954f83452f2fc8,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/paty.png,pendente,0.66,0.39,RGBA,e36532f094786b8a156472fa979d9f1f955ebc670b9490be147f9cbc9610a872,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_aniki.png,conferido,0.26,0.16,RGBA,73541d6c899fe6cdbc4aa9520d31f14de9c049bdc8a7025214f3baf57d7889f1,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_baba.png,conferido,0.26,0.17,RGBA,3a0372ac44c25c5553bdef4ebefbaf2af8fb724372a25ad736d9fb3416b19017,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_bary.png,conferido,0.26,0.17,RGBA,8ca3e42d33e2722707ad5627d6f63267b1a21ddb9ab94f5ef91bffef00dc2245,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_cheril.png,conferido,0.39,0.26,RGBA,8b1ec5392922f2c1d93a69124a23c0401aacbf74e0163b2a1a5e09cca1c36ee5,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_far.png,conferido,0.26,0.14,RGBA,ac15817f98656690fef7ad01e1c8d98577b447b815a9b447ebc409a95ea1a708,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_gigi.png,conferido,0.26,0.17,RGBA,0306aab25034c0f83ac54f179e5fe25e9fbbc95470ef392c5841158c196851ba,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_gosh.png,conferido,0.26,0.14,RGBA,f730b5a4e2317296cd4cdc01840522e40d7b98a43b18028fa76028a7174546cb,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_hunter1.png,conferido,0.26,0.17,RGBA,20685af9e27fab52491d3796d8ed699c9d7a06533d687828f483919a42e3e27b,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_kiku.png,conferido,0.26,0.17,RGBA,6862d707641acf0fd79237f7b21f710609c793cd952a61ee4d76f77314ce2a1e,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_kimani.png,conferido,0.26,0.17,RGBA,13e5b08f6e4de0c7d9e1c6b32355e06f700a7cb1b0aad52345ccf569e19c9f7e,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_mia.png,conferido,0.26,0.16,RGBA,ed14ec8a565771f8d2e6a760de3dfc457696b891e8b29da866c49923ed7d4f9c,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_miru.png,conferido,0.26,0.17,RGBA,bc14da710cce21cfbfe13c4dbd6cbc1f555efef7627d40d4182ec1358e46b26a,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_niko.png,conferido,0.26,0.14,RGBA,8f02ec6d57f604ce7f18a27e0a6928434cc103fc1ef9cdaad848efb3b096e710,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_obasan.png,conferido,0.26,0.17,RGBA,593fa46fe01059ec18748972887c35c426d92b44d348d1b45330ebd44a4ecdf0,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_otouto.png,conferido,0.26,0.17,RGBA,c483500fef654a7f4ec62396eb54b44927c3a17f85b0954798debc5f20d5f868,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_paty.png,conferido,0.26,0.13,RGBA,f35b299e6e966d73391be2c5f9b112f5536fe2bfae76478c555b5319880dee91,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_selfy.png,conferido,0.26,0.15,RGBA,69c7a81c0fda1d622082f264be8d8731267ce765215b69834ce7fd4cbdde0de0,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_slot83.png,conferido,0.26,0.17,RGBA,2829cb59f61cc896ddfb0e263d18ab0144a335ae1a1773ce2fcaab51bc3d1692,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/pool_vivian.png,conferido,0.26,0.16,RGBA,0863638eb1dd39aafb274a9f3da262637582bfc264b70324251e7cef10e302a4,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/ran.png,conferido,0.39,0.26,RGBA,384bee444413193c48ff60b568a28eb875972d9998f02cacc76ace416a6ca526,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/rees.png,conferido,0.39,0.20,RGBA,4d8b380fd1a0891e4d958a6969f53b79cd90f0f303357dcd7fd26c1d3e9abbe2,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/romi.png,conferido,0.39,0.26,RGBA,da2fd3f1126e46d1611c179c56903d4cb970b34488dd8e2d7fcc35fc3d140344,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/roost.png,conferido,0.02,0.01,DXT,bd5f522eb74c8130be5a445cce2010d09cd27887a2068e85048f40b66587cb51,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/selfy.png,pendente,0.66,0.45,RGBA,dc204d9e6da05dffdf1e6eff7f621c31bd06487b26ad23001dec7b71956945ac,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/selfy_equipped.png,pendente,1.77,1.27,RGBA,dd855f554efbaaf0045f034bc02d298a5ca258e8a612d96a902bcf56db34ed46,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/serohiki.png,conferido,0.52,0.27,RGBA,349e27485344313390dc662bf837b6448a0978981e1cf2b6c5375a472fc17fa4,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/silver.png,conferido,0.39,0.26,RGBA,0453fc1cc747a9b5ac18ea9d615089a73798e08b303683d1e0d3f65b50515d70,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/slot79.png,conferido,0.39,0.26,RGBA,cb5dec3b4bf1d8577d1fccb6dc4733aed90a209beb093b46b31102487c5609bc,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/slot81.png,conferido,0.26,0.14,RGBA,7b9df6d93f8d6dfe44dafafa9a329c62d0bb3b0fb5d56bd1a7f6cf2475428430,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/sun.png,conferido,0.39,0.26,RGBA,32e240b0eeeb8598e6c12c5944481340cd5f61227b06b0df290744399f4b1f0e,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/vivian.png,pendente,0.66,0.37,RGBA,5d63d344ca891240ffd421049294bdcb52d52b348f9e744010f387e210ebf176,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/wedy.png,pendente,0.79,0.47,RGBA,13792ca0aa01e20dd7145781723c7d6bd85616e43d73da674467cccbd7151a3b,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/Retail/yoda.png,pendente,0.66,0.35,RGBA,b4bb3fffb0e9df5ed8a8c3411875f37916dad6c8196a3ac5f95e2506c77a0bbe,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/RouletteAttendant.png,pendente,1.57,1.44,RGBA,3205e4b68bab8a518a4b45139588e536b93378346358a26a97d296b7f7111872,2026-12-30
-Assets/AzureDreams/Resources/Town/Residents/SlotAttendant.png,pendente,1.05,0.92,RGBA,ce6d19d0426632d3dfce81b77e08359be9de1e22053324e42f64813481000bef,2026-12-30
+Assets/AzureDreams/Resources/Town/Residents/Retail/aniki.png,otimizado,0.24,0.07,RGBA; quadros juntos (pack_sheets.py),812e9d7854e4be82de03cb3aa998581c0ac29547f578186e0c88862637f30a01,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/baba.png,otimizado,0.19,0.05,RGBA; quadros juntos (pack_sheets.py),1e98a7678249ff09a8a8a4a6298395ec0da5e730e0811733caf982983b5d05f9,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/bary.png,otimizado,0.22,0.07,RGBA; quadros juntos (pack_sheets.py),81a2279b99d4c6151fe8912ff1805418c7918a621c64c06b7d9316233659316b,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/bet.png,otimizado,0.23,0.05,RGBA; quadros juntos (pack_sheets.py),a76c575cf91966dc5b68818dff23388afd57faf9ba08157acdf832296f619b01,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/brten.png,otimizado,0.23,0.08,RGBA; quadros juntos (pack_sheets.py),e74bbaffd63b58559af75557b848ade3181d1c82412c6775c369df8868069eb8,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/cheril.png,otimizado,0.46,0.18,RGBA; quadros juntos (pack_sheets.py),c58dbbe15e48e055d6b41eec0454e24027ce3ebab35e911662fba86815ec1207,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/cheril_bed.png,otimizado,0.19,0.07,RGBA; quadros juntos (pack_sheets.py),763ed5f74a63fbf52109afff8d8966f144d0f3f3f2321bbadb6705565757c9b9,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/cheril_recovery.png,otimizado,0.24,0.06,RGBA; quadros juntos (pack_sheets.py),ab3709962e465b2729e3cba6cbb47031872a3cd44d319638c21599325c2fa280,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/cheril_window.png,otimizado,0.19,0.08,RGBA; quadros juntos (pack_sheets.py),35c5db57c43ceba3291269913d523d38250c5aafb6485f94809d85f07bc9edce,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/dai.png,otimizado,0.19,0.04,RGBA; quadros juntos (pack_sheets.py),d981284233d1fa83e1134d74b44c50da444df8292e55d31a28c4600be4dbc2a7,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/der.png,otimizado,0.18,0.04,RGBA; quadros juntos (pack_sheets.py),f0bda92fa6d5e10e798467b63e88ba72ed40f09500672245bcac21a097671524,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/ett.png,otimizado,0.19,0.05,RGBA; quadros juntos (pack_sheets.py),fc92c3686d13c535f039a40bb8bf2d03cac7bf9c9b8c7df67ffe01815a4e4228,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/far.png,otimizado,0.32,0.08,RGBA; quadros juntos (pack_sheets.py),e9a1c2117bb61930dd734d8999ddb21e542b67b8326ad0fa5ca89c7ac8115f3e,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/fon.png,otimizado,0.37,0.07,RGBA; quadros juntos (pack_sheets.py),ea76b3e52bcaf3eb28cdd19363a74f51a50e5e311d958f5844f1ba70870bd6f1,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/gigi.png,otimizado,0.17,0.06,RGBA; quadros juntos (pack_sheets.py),7cb7d82ca2cd73e2a3c974048dffcb4602195170f597ce5c0cd49af84b9d0af0,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/gosh.png,otimizado,0.49,0.11,RGBA; quadros juntos (pack_sheets.py),688502a179279d75c46df013f2771c0dc5a3bf5cd6b5517593d75b4433f63b67,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/gy.png,otimizado,0.72,0.27,RGBA; quadros juntos (pack_sheets.py),9b10409616d929a412b3fa519dec4b39e4bea6e7df1a6cf26804d0c3dd0f0a74,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/gy_kneel.png,otimizado,0.05,0.02,RGBA; quadros juntos (pack_sheets.py),c8e355fbb4559732975c898f81f11284f56c9adc1bd2efe475485bb6d45b598e,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/hal.png,otimizado,0.17,0.06,RGBA; quadros juntos (pack_sheets.py),e55c38ce0cf9bc7ca9f394d031adfd42bdf95ad99c0b3a76a0e1df9db0f1a6ed,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/hunter1.png,otimizado,0.23,0.05,RGBA; quadros juntos (pack_sheets.py),d03b4e70e30e7d352b1d31294417fe8b0d034ef20935c96fe29fa1557ce340eb,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/hush.png,otimizado,0.24,0.07,RGBA; quadros juntos (pack_sheets.py),4261ade80ad9da393cfff7864666dd71d4624ebff897882f78cfc3e8d49d4b65,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/kei.png,otimizado,0.38,0.09,RGBA; quadros juntos (pack_sheets.py),a600f6b91baed430db042eaf879553213236463de75ee37d67710322e8455ddd,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/kicca.png,otimizado,0.22,0.08,RGBA; quadros juntos (pack_sheets.py),9750abeddd86bbbeb346382c7ea69bdcc076c576563f75484e8301482be3f8fd,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/kiku.png,otimizado,0.17,0.05,RGBA; quadros juntos (pack_sheets.py),9959d3c9425ab13c7e4806e640c32136b2d19fc417a1b007d91f125ecfeedfba,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/kimani.png,otimizado,0.23,0.09,RGBA; quadros juntos (pack_sheets.py),c998fcc7730eecdf9f5835b692a33ddae2f1945ecbea68af21ad8eb9ab708849,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/koppe.png,otimizado,0.26,0.11,RGBA; quadros juntos (pack_sheets.py),2555a165a38cf25cd8f6792f3761bed6fa4c418a9ea8de77fcb923fc95f0813b,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/mia.png,otimizado,0.34,0.07,RGBA; quadros juntos (pack_sheets.py),c59916cbabb7f542617f5469320eb6f0d4de8c257811dc64e9882f26a0cbd4fd,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/mie.png,otimizado,0.38,0.09,RGBA; quadros juntos (pack_sheets.py),b07bc19765a4e9c1385bc5aaa579b7d0f7908e28e821d83c9621a73e69f42b16,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/min.png,otimizado,0.22,0.08,RGBA; quadros juntos (pack_sheets.py),836e2511603e2d97c063e818be9bf14ef4e983a6368bfc361b01b291a77abc56,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/miru.png,otimizado,0.17,0.05,RGBA; quadros juntos (pack_sheets.py),02d7da4c2b1d771cf8f7b301871fdce55c1e05b5a4c522475e36f130b952d662,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/nako.png,otimizado,0.21,0.07,RGBA; quadros juntos (pack_sheets.py),ce0e5b8f2917c533f95a35d354a61b2513cf182dd6a0e116a2c5669d32ced05d,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/narder.png,otimizado,0.20,0.05,RGBA; quadros juntos (pack_sheets.py),dcee2d730da4dc7f5bfc2710f8b41dd3967f366000a89335a25fdc602635676c,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/neko.png,otimizado,0.06,0.01,RGBA; quadros juntos (pack_sheets.py),7310901f71ac46fff481651b3b754ba5b33ab9eb0db6c8c33b25eb5367d94c32,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/nerdia.png,otimizado,0.21,0.07,RGBA; quadros juntos (pack_sheets.py),f7e601663903c66c0ef40e890776dfed592898ce56e915d3f47e690829641b75,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/niko.png,otimizado,0.56,0.14,RGBA; quadros juntos (pack_sheets.py),525f99f5eccb4438273ed1b7fb920cf5cb04f0e415b8ce29fcbd6feceae05b70,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/nikotiti.png,otimizado,0.23,0.05,RGBA; quadros juntos (pack_sheets.py),092eeb0415e8e97ed4cb2432d099ccfba9c115be45d55603c524f91b9d12b88c,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/obasan.png,otimizado,0.20,0.05,RGBA; quadros juntos (pack_sheets.py),725c27a1b407f24b34a97b634cfe324555d1953e38e73955e6c7ba8aaf9e9a7a,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/obasan2.png,otimizado,0.20,0.05,RGBA; quadros juntos (pack_sheets.py),35bc20e565c9828039f05fdfbd6b5234ae0ea14727cd2372158f365b143742e0,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/odori1.png,otimizado,0.38,0.09,RGBA; quadros juntos (pack_sheets.py),3bd8a8dfc009f93a870692306abae46b366e423660c80b95a9c61eb71720a8a1,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/okami.png,otimizado,0.23,0.09,RGBA; quadros juntos (pack_sheets.py),29b62fc11d862a8e67a4cf1b4dab34900f04f8cda7ed4721a68c664cab5b37ee,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/otouto.png,otimizado,0.19,0.08,RGBA; quadros juntos (pack_sheets.py),3ee2c2c6f224d71b61c450b6edcf3c50ad6cad8d962e403126ec4c4dd53e8c9e,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/paty.png,otimizado,0.37,0.11,RGBA; quadros juntos (pack_sheets.py),22ef1d0bfe620343d1e3f4c009d9ea615b860314ff354688b99d7cbe06c61f83,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_aniki.png,otimizado,0.16,0.05,RGBA; quadros juntos (pack_sheets.py),a359cad94837e814752a871349e187083dff35daed348cc25175b6e6fa349259,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_baba.png,otimizado,0.12,0.05,RGBA; quadros juntos (pack_sheets.py),c07e3fbe59adab9e764f3ed0034ff6836fed359e52779c3215eecbd828392bbd,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_bary.png,otimizado,0.15,0.05,RGBA; quadros juntos (pack_sheets.py),5f647e325a469af9b02606ef271d039c0678150fea9e072517ecf5440fbf074a,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_cheril.png,otimizado,0.21,0.07,RGBA; quadros juntos (pack_sheets.py),e64f129c427ad1c16ace9b60776d0db24083dc8e798d7cc3bb13353f47b068af,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_far.png,otimizado,0.15,0.05,RGBA; quadros juntos (pack_sheets.py),842720ae83a8b90dcab3ecc86faff7d21177ec0d9264ddea693cd6e4d4e6ca72,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_gigi.png,otimizado,0.13,0.06,RGBA; quadros juntos (pack_sheets.py),8e439dcabc88557bb6ff6a6a0b35b2d33ce7a8d74243792116eb31c5683e8c69,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_gosh.png,otimizado,0.15,0.03,RGBA; quadros juntos (pack_sheets.py),5d626e721ebacae213f588cf59c517708fbdafe88a0749352b23cc40f85c196c,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_hunter1.png,otimizado,0.15,0.03,RGBA; quadros juntos (pack_sheets.py),e117be23b1647bcdadb3c0861c40aae7309091c798bfa002eb006d11bbe22d63,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_kiku.png,otimizado,0.11,0.02,RGBA; quadros juntos (pack_sheets.py),2e009f978b51d50fa2cd7b4a90bc76aa888c2e1a226477e1677ef9d62f5abfc0,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_kimani.png,otimizado,0.15,0.04,RGBA; quadros juntos (pack_sheets.py),7d7d787e6488f33ff1ea9431663f6aa76fabfd60618f8a22473a209c9a4c1460,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_mia.png,otimizado,0.15,0.04,RGBA; quadros juntos (pack_sheets.py),c26fd37708dfb95aa202ce3adf76451ec7c3324c886e6951973f997ff682e43f,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_miru.png,otimizado,0.11,0.02,RGBA; quadros juntos (pack_sheets.py),52b1d81b1c19e2adcebdf994b1c5c79dbe3dc9984072e25c7a4b8bcdf46fac25,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_niko.png,otimizado,0.18,0.06,RGBA; quadros juntos (pack_sheets.py),b6209c87012d362e8ad166de298abbd1098f58bd032362c17d83258cfb20bfbb,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_obasan.png,otimizado,0.14,0.03,RGBA; quadros juntos (pack_sheets.py),05eb1148e1fef42d70ffce18d83d3125dcb3b1a3729351c6204ea792acf405df,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_otouto.png,otimizado,0.13,0.05,RGBA; quadros juntos (pack_sheets.py),50cd54f0f66f03dfce068d8c9b03370f0731426afa70b8a4b8bbf659df392fed,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_paty.png,otimizado,0.16,0.03,RGBA; quadros juntos (pack_sheets.py),9b5239476ab5c418cadbb3b4c5f557da32a896a91947d2c955bc2ab5c1d1b340,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_selfy.png,otimizado,0.16,0.06,RGBA; quadros juntos (pack_sheets.py),b0553b25ae31419ca3333f31aac53b8e728d6e8337ff9ec5b4c6e75dad5eaf9e,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_slot83.png,otimizado,0.12,0.04,RGBA; quadros juntos (pack_sheets.py),165bc34d577b43b8d128f15e05fa244787309c6910983b1f781981d8ac418bbe,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/pool_vivian.png,otimizado,0.17,0.05,RGBA; quadros juntos (pack_sheets.py),8dbc401410940c7355356fbd28f1f430015a25bec1db4e84977b142104745fdd,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/ran.png,otimizado,0.22,0.08,RGBA; quadros juntos (pack_sheets.py),c165cb40f9c28cea4d9533e69e93ebe5fae137e89dc38e22dc0821a1ade0c3e7,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/rees.png,otimizado,0.25,0.07,RGBA; quadros juntos (pack_sheets.py),0b50e60462ab8c9bc8789e76fadeb9f0897884b6c660bbf0c5e7b4859b145969,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/romi.png,otimizado,0.18,0.04,RGBA; quadros juntos (pack_sheets.py),a8d012825169513b75502d4c83c7e0dded3e57daf401bba7ce364f246953d898,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/roost.png,otimizado,0.02,0.01,DXT; quadros juntos (pack_sheets.py),fd1f2ff6060a6083c90c4e27beba02dcc61f03befa73dfc660aafc2210748b17,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/selfy.png,otimizado,0.36,0.09,RGBA; quadros juntos (pack_sheets.py),c6069712ed3587492bc0640ae2d997a06474b5dc95aed868333672b950c09e0b,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/selfy_equipped.png,otimizado,0.77,0.29,RGBA; quadros juntos (pack_sheets.py),492b94fc861ebe041be2fb9bf117c6200831ce899571fec13c684cde5c0d4fc2,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/serohiki.png,otimizado,0.38,0.15,RGBA; quadros juntos (pack_sheets.py),50859f8c43412ddbc75d5de7c7a32cf9b63596c25e5c6c30ac797a3c354e71c9,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/silver.png,otimizado,0.18,0.04,RGBA; quadros juntos (pack_sheets.py),aae2d79fbc8f8bdf4d63ce6d25ede07a70d845c54187759276774809f3e98340,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/slot79.png,otimizado,0.20,0.05,RGBA; quadros juntos (pack_sheets.py),19e1920c53e4f55fb0dbd7a57617319e50cd14ac2540a49be96fcff5c964d441,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/slot81.png,otimizado,0.17,0.07,RGBA; quadros juntos (pack_sheets.py),9c37deba16000d1d2d8a42c3d1eff111d7f87033c41dbaa5947353127de368de,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/sun.png,otimizado,0.22,0.08,RGBA; quadros juntos (pack_sheets.py),507c448b2b491954818a713feff8c3ef36e5a0df5f9d245b749a997ced99267b,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/vivian.png,otimizado,0.43,0.10,RGBA; quadros juntos (pack_sheets.py),25ba898fa69e393d0a062f74815b24bbfe42f2ffffc35000d2abdafbcee72cea,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/wedy.png,otimizado,0.51,0.23,RGBA; quadros juntos (pack_sheets.py),cd991d8cd7162035ecf17fd62418d6df96e14bdcabb49effbfa0d74cc6d26f58,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/Retail/yoda.png,otimizado,0.49,0.21,RGBA; quadros juntos (pack_sheets.py),1646fad3e51a6085cba42a961cec9577ed3cf7026de0aa51dd5029d5cf15db30,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/RouletteAttendant.png,otimizado,0.20,0.06,RGBA; quadros juntos (pack_sheets.py),23597503f96d60a9cbc6b291a6ffeb40808630a49be8db6ea125685a9f9d13d1,2026-12-31
+Assets/AzureDreams/Resources/Town/Residents/SlotAttendant.png,otimizado,0.16,0.04,RGBA; quadros juntos (pack_sheets.py),dcce3b402498de496cc43c924f91ecf246084c03529b2179fc88a645395ea5fa,2026-12-31
 Assets/AzureDreams/Resources/Town/Residents/Vivian.png,pendente,0.66,0.34,RGBA,6710123d00697efcaedc7431a2ad0e9fe0dc4cee5d2389d11b71a88003e16dcd,2026-12-30
 Assets/AzureDreams/Resources/Town/Restaurant/Dishes/Dish00.png,conferido,0.02,0.01,RGBA,0280636911583c2436d96ba3bea4f9642107d9d5eb17628cd587d1e65bb35c9d,2026-12-30
 Assets/AzureDreams/Resources/Town/Restaurant/Dishes/Dish01.png,conferido,0.02,0.01,RGBA,c83a57cb93bc271e0092a4259eb700410a46600181cfe907e4f3a4aa944e3e66,2026-12-30

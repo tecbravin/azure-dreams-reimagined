@@ -2,6 +2,7 @@
 #define AZURE_TOWER_NATURAL_FOLIAGE
 #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
 float4 _TowerPropFocus;
+float4 _AzureShockwave;
 #ifdef UNIVERSAL_PIPELINE_CORE_INCLUDED
 CBUFFER_START(UnityPerMaterial)
 float _GroundFinish;
@@ -17,6 +18,16 @@ float3 PropWind(float3 world,float2 uv,float leaf)
     {
         float phase=dot(world.xz,float2(1.13,.67))+_Time.y*1.83;
         world.xz+=float2(.028,.014)*uv.y*uv.y*(sin(phase)+.35*sin(phase*2.13));
+        if (_AzureShockwave.w > 0.001)
+        {
+            float2 toLeaf = world.xz - _AzureShockwave.xz;
+            float dist2 = dot(toLeaf, toLeaf);
+            if (dist2 > 0.0001 && dist2 < 12.25)
+            {
+                float falloff = saturate(1.0 - sqrt(dist2) * (1.0 / 3.5));
+                world.xz += normalize(toLeaf) * (0.14 * falloff * falloff * _AzureShockwave.w * uv.y * uv.y);
+            }
+        }
     }
     return world;
 }
@@ -135,7 +146,9 @@ half4 TowerLeafColor(float4 color, float2 uv, float3 normal)
         }
         static const float3 leafLight = float3(-0.3577709, 0.8944272, -0.2683282); // normalize((-0.4, 1, -0.3))
         float light = .71+.33*abs(dot(normalize(normal),leafLight));
-        result = half4(surface*light,1);
+        // Subtle backlit translucency toward thin leaf tips when catching overhead light.
+        float backlit = saturate(uv.y) * saturate(1.0 - abs(uv.x - .5) * 1.15) * color.a;
+        result = half4(surface * light + surface * float3(.20, .24, .07) * backlit, 1);
     }
     return result;
 }

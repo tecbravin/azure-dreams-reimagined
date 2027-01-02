@@ -182,8 +182,9 @@ namespace AzureDreamsReimagined
                 if (!waypoint) { _currentWaypointIndex = (_currentWaypointIndex + 1) % count; return; }
                 target = new Vector2Int(Mathf.RoundToInt(waypoint.position.x), Mathf.RoundToInt(waypoint.position.z));
             }
-            Vector3 destination = new Vector3(target.x, transform.position.y, target.y);
-            if (Vector3.Distance(transform.position, destination) < 0.05f)
+            var before = transform.position;
+            Vector3 destination = new Vector3(target.x, before.y, target.y);
+            if ((before - destination).sqrMagnitude < 0.0025f)
             {
                 PresentPatrol(Vector3.zero);
                 _waitTimer -= deltaTime;
@@ -200,19 +201,19 @@ namespace AzureDreamsReimagined
             if (_path == null || _pathDestination != target)
             {
                 _pathDestination = target;
-                var from = new Vector2Int(Mathf.RoundToInt(transform.position.x), Mathf.RoundToInt(transform.position.z));
+                var from = new Vector2Int(Mathf.RoundToInt(before.x), Mathf.RoundToInt(before.z));
                 _path = TownPathfinder.FindPath(_navigationWalls, from, target, _mapSize);
                 _pathIndex = _path.Length > 1 ? 1 : 0;
             }
             if (_path.Length == 0) { PresentPatrol(Vector3.zero); return; }
             var cell = _path.Waypoints[_pathIndex];
-            var next = new Vector3(cell.x, transform.position.y, cell.y);
-            Vector3 delta = next - transform.position;
+            var next = new Vector3(cell.x, before.y, cell.y);
+            Vector3 delta = next - before;
             _movement.Speed = patrolSpeed;
-            Vector3 before = transform.position;
-            transform.position = _movement.Move(before, new Vector2(delta.x, delta.z), Mathf.Min(deltaTime, delta.magnitude / _movement.Speed), _mapSize);
-            PresentPatrol(transform.position - before);
-            if (Vector3.Distance(transform.position, next) < 0.01f && _pathIndex < _path.Length - 1) _pathIndex++;
+            Vector3 after = _movement.Move(before, new Vector2(delta.x, delta.z), Mathf.Min(deltaTime, delta.magnitude / _movement.Speed), _mapSize);
+            transform.position = after;
+            PresentPatrol(after - before);
+            if ((after - next).sqrMagnitude < 0.0001f && _pathIndex < _path.Length - 1) _pathIndex++;
         }
 
         /// <summary>Run a fixed shared-phase circle, preserving the normal wall/building collision and presentation path.</summary>

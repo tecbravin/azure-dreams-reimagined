@@ -58,6 +58,7 @@ namespace AzureDreamsReimagined
                     DeepForestTextureSet => 1f,
                     VolcanicTextureSet => 2f,
                     CrystalTextureSet => 3f,
+                    "tiles_t1" or "tiles_t2" or "tiles_v00" => 4f,
                     _ => 0f
                 });
             _retailTileMaterials[key] = material;
@@ -92,10 +93,12 @@ namespace AzureDreamsReimagined
             public readonly List<int> Indices = new();
             public readonly List<Vector4> Rects = new();   // TEXCOORD1: face texel rectangle (atlas UV)
             public readonly List<Vector4> Locals = new();  // TEXCOORD2: face u, v, edge mask
+            public List<Vector3> Exact;                    // the points before DilateRetailFace (SoftTower), only where kept
+            public Vector3[] Undilated;                    // those of the face being added
 
             public void Clear()
             {
-                Vertices.Clear(); Uvs.Clear(); Colors.Clear(); Indices.Clear(); Rects.Clear(); Locals.Clear();
+                Vertices.Clear(); Uvs.Clear(); Colors.Clear(); Indices.Clear(); Rects.Clear(); Locals.Clear(); Exact?.Clear();
             }
         }
 
@@ -223,6 +226,7 @@ namespace AzureDreamsReimagined
 
         private void BuildRetailFloorMeshes(bool includeBackdrop)
         {
+            MarkSceneryMapsStale();
             foreach (var surface in _retailSurfaces)
             {
                 if (!surface) continue;
@@ -232,8 +236,12 @@ namespace AzureDreamsReimagined
                 {
                     var filter = _retailFilterScratch[i];
                     if (!filter.sharedMesh) continue;
+                    if (KeepSoftChunk(filter)) continue;
                     _ownedManagedFloorMeshes.Remove(filter.sharedMesh);
                     DestroyGenerated(filter.sharedMesh);
+                    if (!filter.TryGetComponent<MeshCollider>(out var collider) || !collider.sharedMesh) continue;
+                    _ownedManagedFloorMeshes.Remove(collider.sharedMesh);
+                    DestroyGenerated(collider.sharedMesh);
                 }
                 surface.SetActive(false);
                 RemoveGenerated(surface);
@@ -260,6 +268,7 @@ namespace AzureDreamsReimagined
             var water = _retailWater;
             foreach (var buffer in water.Values) buffer.Clear();
             BuildRetailFloorChunks(retail, set, combos, opaque, translucent, naturalFoliage);
+            DropKeptSoftChunks();
             // Translucent faces keep their map order: it decides how they blend over each other.
             if (_retailOtherFaces)
                 for (int y = 0; y < retail.SideLength; y++)
@@ -320,17 +329,22 @@ namespace AzureDreamsReimagined
             bool pools = set == DeepForestTextureSet;
             var solid = _retailSolid;
             solid.Clear();
+            BeginSoftChunk(solid);
             for (int y = bottom; y < top; y++)
                 for (int x = left; x < right; x++)
                 {
                     EmitRetailCell(retail, set, combos, x, y, solid, translucent, naturalFoliage);
                     var cell = new Vector2Int(x, y);
                     if (pools && retail.ForestWaterCells.Contains(cell)) AppendDeepForestPool(retail, combos, cell, null, solid);
+                    NoteSoftCell(retail, x, y, solid);
                 }
             var instance = _retailChunks[chunk];
             var filter = instance ? instance.GetComponent<MeshFilter>() : null;
+            var oldSharp = instance ? instance.GetComponent<MeshCollider>().sharedMesh : null; // its own when the edges are round
+            if (filter && oldSharp == filter.sharedMesh) oldSharp = null;
             if (filter && filter.sharedMesh)
             {
+                _softKeys.Remove(filter.sharedMesh);
                 _ownedManagedFloorMeshes.Remove(filter.sharedMesh);
                 DestroyGenerated(filter.sharedMesh);
             }
@@ -339,7 +353,14 @@ namespace AzureDreamsReimagined
                 if (instance) instance.SetActive(false);
                 return;
             }
-            var mesh = RetailMeshFrom("Retail Tower Floor", solid);
+            // The clicks and the see-through walls keep the original blocks.
+            ulong key = SoftChunkKey(retail, set, left, bottom, right, top, solid);
+            if (!TakeKeptSoftChunk(key, out var mesh, out var sharp))
+            {
+                sharp = SoftenRetailChunk(retail, set, combos, left, bottom, right, top, translucent, naturalFoliage, solid);
+                mesh = RetailMeshFrom("Retail Tower Floor", sharp ? _retailSoft : solid);
+                if (sharp) _softKeys[mesh] = key;
+            }
             if (!instance)
             {
                 _retailChunks[chunk] = instance = new GameObject("Retail Tower Floor block");
@@ -352,9 +373,16 @@ namespace AzureDreamsReimagined
             }
             instance.SetActive(true);
             filter.sharedMesh = mesh;
-            instance.GetComponent<MeshCollider>().sharedMesh = mesh;
+            var collider = instance.GetComponent<MeshCollider>();
+            if (oldSharp)
+            {
+                _ownedManagedFloorMeshes.Remove(oldSharp);
+                DestroyGenerated(oldSharp);
+            }
+            collider.sharedMesh = sharp ? sharp : mesh;
+            if (Application.isPlaying && sharp && sharp.isReadable && instance.activeInHierarchy) sharp.UploadMeshData(true);
             // The collider has its own copy by now (Validation/Perf30/Collider.cs): free the one in RAM.
-            if (Application.isPlaying && instance.activeInHierarchy) mesh.UploadMeshData(true);
+            if (Application.isPlaying && mesh.isReadable && instance.activeInHierarchy) mesh.UploadMeshData(true);
         }
 
         /// <summary>
@@ -393,6 +421,7 @@ namespace AzureDreamsReimagined
             foreach (int chunk in _dirtyRetailChunks)
                 BuildRetailFloorChunk(chunk, retail, set, combos, opaque, translucent, naturalFoliage);
             _wallOccluderRescan = 0;
+            MarkSceneryMapsStale();
             return true;
         }
 
@@ -444,8 +473,32 @@ namespace AzureDreamsReimagined
                 }
                 uvs[0] = face.Uv0; uvs[1] = face.Uv1; uvs[2] = face.Uv2; uvs[3] = face.Uv3;
                 int edges = RetailFaceEdgeMask(retail, points, face.UnitNormal);
+                Vector4 floorRect = face.Rect;
+                // Bit 8 travels separately from the eight edge bits in TEXCOORD2.w.
+                if (kind is >= 19 and <= 38 && face.UnitNormal.y > .99f && AssetMode.IsReimagined &&
+                    FloorPainting(set) == FloorLook.Continuous)
+                {
+                    edges |= 256;
+                    // These floors alternate two paintings (of different brightness on the ice). Project one island across both.
+                    if (set is "tiles_v20" or "tiles_v07" or DeepForestTextureSet or VolcanicTextureSet)
+                    {
+                        foreach (var plain in RetailFacesOf(geometry, set, 19, combos))
+                            if (plain.UnitNormal.y > .99f)
+                            {
+                                floorRect = plain.Rect;
+                                break;
+                            }
+                    }
+                }
+                if (AssetMode.IsReimagined && kind is >= 19 and <= 38 && face.UnitNormal.y > .99f && FloorPainting(set) == FloorLook.TurnedTiles)
+                    TurnFloorTile(uvs, face, x, y);
+                KeepExact(points);
                 DilateRetailFace(points);
-                AppendRetailQuad(solid ?? _retailGlass, points, uvs, face.Color, face.Normal, face.Rect, edges);
+                if (!other && !face.Leaf && (kind is >= 19 and <= 38 || Mathf.Abs(face.UnitNormal.y) < .3f) && AssetMode.IsReimagined)
+                    edges |= RetailTintCorner;
+                if (solid != null) solid.Undilated = _retailExact;
+                AppendRetailQuad(solid ?? _retailGlass, points, uvs, face.Color, face.Normal, floorRect, edges);
+                if (solid != null) solid.Undilated = null;
             }
             if (!naturalFoliage && solid != null && kind is >= 99 and <= 103 && retail.IsPlantBed(index) && !retail.HasPlant(index))
                 AppendCutPlantNeighborFloor(retail, geometry, set, combos, x, y, index, solid);
@@ -477,8 +530,17 @@ namespace AzureDreamsReimagined
             points[3] = new Vector3(x - 0.5f + floorFace.X3 * RetailUnit, topY, y - 0.5f + floorFace.Y3 * RetailUnit);
             uvs[0] = floorFace.Uv0; uvs[1] = floorFace.Uv1; uvs[2] = floorFace.Uv2; uvs[3] = floorFace.Uv3;
             int edges = RetailFaceEdgeMask(retail, points, floorFace.UnitNormal);
+            KeepExact(points);
             DilateRetailFace(points);
+            if (AssetMode.IsReimagined)
+            {
+                edges |= RetailTintCorner;
+                if (FloorPainting(set) == FloorLook.Continuous && floorFace.UnitNormal.y > .99f) edges |= 256;
+                else if (FloorPainting(set) == FloorLook.TurnedTiles) TurnFloorTile(uvs, floorFace, x, y);
+            }
+            solid.Undilated = _retailExact;
             AppendRetailQuad(solid, points, uvs, floorFace.Color, floorFace.Normal, floorFace.Rect, edges);
+            solid.Undilated = null;
         }
 
         private bool TryFindCutPlantFloorFace(RetailTowerFloor retail, RetailTowerGeometry geometry, string set,
@@ -648,15 +710,31 @@ namespace AzureDreamsReimagined
             buffer.Indices.Add(start); buffer.Indices.Add(start + 1); buffer.Indices.Add(start + 2);
         }
 
+        // CPU-only flag above the edge and projection bits. Shared corners keep the same tint across chunks.
+        private const int RetailTintCorner = 512;
+
+        private static Color32 RetailStoneTint(Vector3 p, Color32 color)
+        {
+            uint h = unchecked((uint)(Mathf.RoundToInt(p.x * 2f) * 73856093 ^
+                Mathf.RoundToInt(p.y * 2f) * 19349663 ^ Mathf.RoundToInt(p.z * 2f) * 83492791));
+            h = unchecked((h ^ (h >> 16)) * 0x7feb352du);
+            h ^= h >> 15;
+            float light = .94f + (h & 255) * (.12f / 255f);
+            float warmth = ((h >> 8 & 255) - 127.5f) * (.05f / 255f);
+            static byte Tint(byte channel, float scale) => (byte)Mathf.Min(255, Mathf.RoundToInt(channel * scale));
+            return new Color32(Tint(color.r, light + warmth), Tint(color.g, light), Tint(color.b, light - warmth), color.a);
+        }
+
         private static void AddRetailCorner(RetailMeshBuffer buffer, Vector3[] points, Vector2[] uvs, Color32 color,
             Vector4 rect, int edges, int corner)
         {
             buffer.Vertices.Add(points[corner]);
+            buffer.Exact?.Add(buffer.Undilated != null ? buffer.Undilated[corner] : points[corner]);
             buffer.Uvs.Add(uvs[corner]);
-            buffer.Colors.Add(color);
+            buffer.Colors.Add((edges & RetailTintCorner) != 0 ? RetailStoneTint(points[corner], color) : color);
             buffer.Rects.Add(rect);
             var local = RetailCornerLocal[corner];
-            buffer.Locals.Add(new Vector4(local.x, local.y, edges, 0f));
+            buffer.Locals.Add(new Vector4(local.x, local.y, edges & 255, (edges & 256) != 0 ? 1f : 0f));
         }
 
         private Mesh RetailMeshFrom(string objectName, RetailMeshBuffer buffer)

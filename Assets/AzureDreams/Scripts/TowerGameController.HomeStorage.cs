@@ -207,6 +207,7 @@ namespace AzureDreamsReimagined
             float panelHeight = fixedHeight + perPage * (rowHeight + 4f);
             var panel = new Rect((width - panelWidth) / 2f, (height - panelHeight) / 2f, panelWidth, panelHeight);
             DrawDialogueFrame(panel, pageCorner: false);
+            _storageReveal.Paint(panel, 0);
             float left = panel.x + 14f, right = left + column + 10f;
             DrawInventoryFittedText(new Rect(left, panel.y + 8f, string.IsNullOrEmpty(_storageFeedback) ? innerWidth : column, 34f), T("Koh's item storage", "Depósito de itens do Koh"), _bodyStyle);
             if (!string.IsNullOrEmpty(_storageFeedback))

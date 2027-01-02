@@ -36,12 +36,12 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
         float4 _AzureSourceTexelSize; // 1/w, 1/h, w, h of the source
         float4 _AzurePassParams;      // per pass (AO: radius px, range, blur dir xy)
         float4 _AzureEffectFlags;     // x FXAA allowed, y bloom texture valid, z AO texture valid, w output dither
-        float4 _AAAndBloom;           // FXAA, bloom on, intensity, threshold
+        float4 _AAAndBloom;           // FXAA, bloom (0 off, 1 classic, 2 HD), intensity, threshold
         float4 _Grade;                // saturation, contrast, vignette, grain
         float4 _Balance;              // temperature, tint, chromatic shift, time
         float4 _Depth;                // AO strength, focal distance, DOF on, AO on
         float4 _AzureFog;             // start, end (eye distance), max amount, on
-        float4 _AzureDialogueDof;     // story dialogue depth of field: amount, focus eye distance (Reimagined)
+        float4 _AzureDialogueDof;     // HD strength, eye depth, near and far offsets
         float4 _AzureFogColor;        // rgb colour, a = amount over the far background
         float4 _AzureAreaGrade;       // exposure, saturation, contrast, area transform enabled
         float4 _AzureAreaShadow;      // rgb shadow tint, a = extra vignette
@@ -62,10 +62,14 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
         }
         // Depth fog (the game's shaders ignore Unity fog). The backdrop writes no depth, so the far
         // plane gets its own amount (_AzureFogColor.a).
+        float _AzureSharpPixels;
+        float _AzureActorRim; // HD fine lighting budget (zero on phones)
         float FogAmount(float z)
         {
-            return z>=_ProjectionParams.z*0.98 ? _AzureFogColor.a
-                : saturate((z-_AzureFog.x)/(_AzureFog.y-_AzureFog.x))*_AzureFog.z;
+            float t=saturate((z-_AzureFog.x)/(_AzureFog.y-_AzureFog.x));
+            // Ease into haze beyond the focus band, before depth downsampling.
+            if (_AzureSharpPixels>0.5) t=t*t*(3.0-2.0*t);
+            return z>=_ProjectionParams.z*0.98 ? _AzureFogColor.a : t*_AzureFog.z;
         }
         float GradientNoise(float2 p) { return frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715)))); }
 
@@ -86,15 +90,47 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 float3 a=0.5*(SampleColor(uv+dir*(-1.0/6.0))+SampleColor(uv+dir*(1.0/6.0)));
                 float3 b=a*0.5+0.25*(SampleColor(uv-dir*0.5)+SampleColor(uv+dir*0.5));
                 float lb=Luma(b);
-                return lb<low || lb>high ? a : b;
+                float3 filtered=(lb<low || lb>high) ? a : b;
+                // A thin stroke can be darker or brighter than every diagonal.
+                // Preserve some of its centre without sharpening ordinary edges.
+                if (_AzureSharpPixels>0.5)
+                {
+                    float gap=max(min(min(lnw,lne),min(lsw,lse))-lm,
+                                  lm-max(max(lnw,lne),max(lsw,lse)));
+                    float detail=smoothstep(0.12,0.76,gap/(high-low));
+                    filtered=lerp(filtered,center,0.42*detail);
+                }
+                return filtered;
             }
 
             // Leaves everything below 0.8 untouched and rolls HDR highlights (bloom, additive FX)
             // smoothly into 1.0 instead of clipping them to flat white.
+            float3 GradeSaturation(float3 c, float saturation)
+            {
+                float y=Luma(c);
+                if (_AzureSharpPixels>0.5 && saturation>1.0)
+                {
+                    // Ease extra chroma toward the first channel that would clip to black.
+                    // Scaling all channels around luma keeps the hue of saturated sprites.
+                    float room=max(0.0,min(c.r,min(c.g,c.b)));
+                    float extra=saturation-1.0;
+                    float drop=extra*max(0.0,y-room);
+                    saturation=1.0+extra*room/max(room+drop,1e-6);
+                }
+                return lerp(y.xxx,c,saturation);
+            }
+
             float3 Shoulder(float3 c)
             {
                 float m = max(c.r, max(c.g, c.b));
                 if (m <= 0.8) return c;
+                // A longer highlight roll-off retains separation in HDR spell cores.
+                // Unit slope at 0.8, one shared scale to preserve RGB ratios.
+                if (_AzureSharpPixels>0.5)
+                {
+                    float knee=1.0+2.5*(m-0.8);
+                    return c*((1.0-0.2/(knee*knee))/m);
+                }
                 float t = 0.8 + 0.2 * (1.0 - exp2(-(m - 0.8) * 7.2134752));
                 return c * (t / m);
             }
@@ -125,7 +161,7 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                     c.r=SampleColor(uv+shift).r;
                     c.b=SampleColor(uv-shift).b;
                 }
-                if (_Depth.z>0.5)
+                if (_Depth.z>0.5 && _AzureDialogueDof.x<=0.01)
                 {
                     // Radius in pixels of a 480-line image, scaled to this one.
                     float depth=EyeDepth(uv);
@@ -141,29 +177,67 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 }
                 else if (_AzureDialogueDof.x>0.01)
                 {
-                    // Story dialogue: the speakers (around the focus distance) stay sharp, the room behind
-                    // and the foreground soften. Radius in pixels of a 480-line image, scaled to this one.
-                    float depth=EyeDepth(uv);
-                    float focus=max(_AzureDialogueDof.y,0.1);
-                    float coc=saturate((abs(depth-focus)-1.6)/(focus*0.8))*_AzureDialogueDof.x;
-                    [branch] if (coc>0)
+                    // Keep nearby sprites sharp. Foreground softens only during conversations.
+                    float dz=EyeDepth(uv)-_AzureDialogueDof.y;
+                    float background=smoothstep(0,5.5,dz-_AzureDialogueDof.w);
+                    float foreground=smoothstep(0,4,_AzureDialogueDof.z-dz)*smoothstep(.42,.86,_AzureDialogueDof.x);
+                    float coc=max(background,foreground)*_AzureDialogueDof.x;
+                    [branch] if (coc>.015)
                     {
                         float2 stepPx=px*(coc*3.5*max(_AzureSourceTexelSize.w/480.0,0.5));
-                        float3 b=0;
+                        // Reject taps across the focused actors only during the dialogue fade.
+                        float guard=smoothstep(.42,.75,_AzureDialogueDof.x);
+                        float3 sum=0;
+                        float weight=0;
                         [unroll] for (int k=0;k<8;k++)
-                            b+=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv+stepPx*DialogDofRing[k], 0).rgb;
-                        c=lerp(c,b*0.125,saturate(coc*1.2));
+                        {
+                            float2 tap=uv+stepPx*DialogDofRing[k];
+                            float w=1;
+                            [branch] if (guard>0)
+                            {
+                                float offset=EyeDepth(tap)-_AzureDialogueDof.y;
+                                float outside=background>0 ? offset-_AzureDialogueDof.w : _AzureDialogueDof.z-offset;
+                                w=lerp(1.0,smoothstep(0.0,1.0,outside),guard);
+                            }
+                            sum+=SampleColor(tap)*w;
+                            weight+=w;
+                        }
+                        // Fall back to the centre for thin silhouettes with few valid taps.
+                        float centerWeight=max(0.0,2.0-weight);
+                        float3 blurred=(sum+c*centerWeight)/(weight+centerWeight);
+                        c=lerp(c,blurred,saturate(coc*1.2));
                     }
                 }
                 if (_AzureEffectFlags.z>0.5)
                 {
                     float ao=SAMPLE_TEXTURE2D_X(_AzureAOTex, sampler_LinearClamp, uv).r;
                     c*=1-saturate(ao*_Depth.x*1.6);
+                    // Screen-space diffuse bounce confined to nearby receivers. No history or extra targets.
+                    [branch] if (_AzureSharpPixels>.5 && _AzureActorRim>.001 && ao>.012)
+                    {
+                        float z0=EyeDepth(uv);
+                        float2 span=px*clamp(_AzureSourceTexelSize.w*.009,2.,14.);
+                        float3 bounce=0;
+                        [unroll] for(int j=0;j<4;j++)
+                        {
+                            float2 offset=j<2 ? float2(span.x,0) : float2(0,span.y);
+                            float2 q=saturate(uv+offset*((j==0 || j==2) ? 1. : -1.));
+                            float separation=abs(EyeDepth(q)-z0);
+                            float proximity=1.-smoothstep(.16,.72,separation);
+                            bounce+=saturate(SampleColor(q))*proximity;
+                        }
+                        // Painted albedo approximates reflectance. Bound emissive leakage and keep blacks.
+                        float amount=smoothstep(.012,.24,ao)*saturate(_Depth.x*2.);
+                        c+=.25*bounce*amount*min(.095,max(c,0.)*.28);
+                    }
                 }
                 if (_AzureFog.w>0.5)
                 {
                     // Reduced: x = depth, y = fog. 2 = nothing else needs the depth, so a one-channel texture holds the fog.
                     float amount=_AzureDepthReduced>1.5 ? DepthSample(uv).x : _AzureDepthReduced>0.5 ? DepthSample(uv).y : FogAmount(EyeDepth(uv));
+                    // Let distant scenery lose chroma without dimming its highlights.
+                    if (_AzureSharpPixels>0.5)
+                        c=lerp(c,dot(c,float3(.2126,.7152,.0722)).xxx,amount*.45);
                     c=lerp(c,_AzureFogColor.rgb,amount);
                 }
                 return float4(c,source.a);
@@ -176,17 +250,38 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 {
                     // Area mood: exposure, split toning (shadow tint -> highlight tint by luminance),
                     // saturation and contrast around mid grey, and an optional lamp flicker.
+                    float3 areaSource=c;
                     float lum=Luma(c);
                     c*=lerp(_AzureAreaShadow.rgb,_AzureAreaHighlight.rgb,smoothstep(0.04,0.7,lum));
                     c*=_AzureAreaGrade.x;
-                    c=lerp(Luma(c).xxx,c,_AzureAreaGrade.y);
-                    c=(c-0.45)*_AzureAreaGrade.z+0.45;
+                    c=GradeSaturation(c,_AzureAreaGrade.y);
+                    [branch] if (_AzureAreaGrade.w>1.5)
+                    {
+                        // Contrast by luminance with fixed black and white points.
+                        // Fade back to the source near peak intensity to retain bright detail.
+                        float y=saturate(Luma(c));
+                        float contrastDelta=_AzureAreaGrade.z-1.0;
+                        if (contrastDelta>0.0) contrastDelta*=lerp(0.45,1.0,smoothstep(0.0,0.25,y));
+                        c*=1.0+4.0*contrastDelta*(y-0.45)*(1.0-y);
+                        float3 gain=max(c-areaSource,0.0);
+                        c-=gain*saturate(areaSource*areaSource);
+                    }
+                    else c=(c-0.45)*_AzureAreaGrade.z+0.45;
                 }
                 c*=max(float3(0.1,0.1,0.1),float3(1+_Balance.x*0.12+_Balance.y*0.05,
                                                               1-_Balance.y*0.10,
                                                               1-_Balance.x*0.12+_Balance.y*0.05));
-                c=lerp(Luma(c).xxx,c,_Grade.x);
-                c=(c-0.5)*_Grade.y+0.5;
+                c=GradeSaturation(c,_Grade.x);
+                if (_AzureSharpPixels>0.5 && _Grade.y>1.0)
+                {
+                    // Join linear contrast tangentially above the shadows. The toe
+                    // starts at black with a positive slope even at high contrast.
+                    float bias=0.5*(_Grade.y-1.0);
+                    float join=max(0.18,2.5*bias/_Grade.y);
+                    float3 toe=saturate(1.0-c/join);
+                    c=c*_Grade.y-bias*(1.0-toe*toe);
+                }
+                else c=(c-0.5)*_Grade.y+0.5;
                 c=Shoulder(max(c,0));
                 [branch] if (_Grade.z+_AzureAreaShadow.a>0)
                 {
@@ -208,6 +303,17 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 }
                 // The colour quantization pass after this one expects 0..1.
                 return saturate(c);
+            }
+            float3 ApplyBloom(float3 scene, float3 glow)
+            {
+                glow *= _AAAndBloom.z;
+                if (_AAAndBloom.y>1.5)
+                {
+                    // Retain a halo in shadow without washing out dark sprite outlines.
+                    float weight=lerp(0.46,1.0,smoothstep(0.015,0.38,Luma(scene)));
+                    glow*=weight;
+                }
+                return scene+glow;
             }
             float3 BloomUpsample(float2 uv)
             {
@@ -232,7 +338,7 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 float2 uv=i.texcoord, px=abs(_AzureSourceTexelSize.xy);
                 float3 c=Gather(uv,px).rgb;
                 if (_AzureEffectFlags.y>0.5)
-                    c+=SAMPLE_TEXTURE2D_X_LOD(_AzureBloomTex, sampler_LinearClamp, uv, 0).rgb*_AAAndBloom.z;
+                    c=ApplyBloom(c,SAMPLE_TEXTURE2D_X_LOD(_AzureBloomTex, sampler_LinearClamp, uv, 0).rgb);
                 return float4(Finish(c,uv,px,floor(uv*_AzureSourceTexelSize.zw)),1.0);
             }
             ENDHLSL
@@ -253,7 +359,7 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 else c=(SampleColor(uv+px*float2(-0.5,-0.5))+SampleColor(uv+px*float2(0.5,-0.5))+
                         SampleColor(uv+px*float2(-0.5,0.5))+SampleColor(uv+px*float2(0.5,0.5)))*0.25;
                 c=min(c,16); // no single-pixel fireflies
-                float threshold=_AAAndBloom.w, knee=max(threshold*0.5,1e-4);
+                float threshold=_AAAndBloom.w, knee=max(threshold*(_AAAndBloom.y>1.5 ? 0.34 : 0.5),1e-4);
                 float brightness=max(c.r,max(c.g,c.b));
                 float soft=clamp(brightness-threshold+knee,0,2*knee);
                 soft=soft*soft/(4*knee);
@@ -330,12 +436,24 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 float sa, ca;
                 sincos(angle, sa, ca);
                 float occlusion=0;
+                // Short-range contact from the residual against the same tilted floor plane.
+                // Reject far silhouettes and soften the threshold with camera distance.
+                if (_AzureSharpPixels>.5)
+                {
+                    float4 gap=z+float4(gx,-gx,gy,-gy)-float4(zr,zl,zu,zd);
+                    float bias=min(.045, .002*z+.004);
+                    float4 touch=smoothstep(bias,bias+.075,gap)*(1-smoothstep(.18,.46,gap));
+                    occlusion=1.8*saturate(dot(touch,float4(.55,.55,.55,.55)));
+                }
                 [unroll] for (int k=0;k<10;k++)
                 {
                     float2 v=spiral[k];
                     float2 o=float2(v.x*ca - v.y*sa, v.x*sa + v.y*ca)*radius;
                     float dz=(z+gx*o.x+gy*o.y)-EyeDepth(uv+o*px); // > 0: in front of the local plane
-                    occlusion+=smoothstep(tolerance,tolerance+range*0.2,dz)*(1-smoothstep(range*0.6,range,dz));
+                    // Spiral radii squared are (k + .5) / 10. Bias toward contact at unit mean.
+                    float contribution=smoothstep(tolerance,tolerance+range*0.2,dz)*(1-smoothstep(range*0.6,range,dz));
+                    if (_AzureSharpPixels>0.5) contribution*=1.45-0.1*k;
+                    occlusion+=contribution;
                 }
                 return float4((occlusion*0.1).xxx,1);
             }
@@ -360,7 +478,12 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                     [unroll] for (int s=-1;s<=1;s+=2)
                     {
                         float2 p=uv+dir*(k*s);
-                        float wk=w*saturate(1-abs(EyeDepth(p)-z)/(0.05*z+0.02));
+                        float delta=abs(EyeDepth(p)-z);
+                        // Limit cross-silhouette blur at distant zooms while allowing shallow slopes.
+                        float affinity=_AzureSharpPixels>0.5
+                            ? 1.0-smoothstep(0.02,min(0.38,0.025*z+0.04),delta)
+                            : saturate(1-delta/(0.05*z+0.02));
+                        float wk=w*affinity;
                         sum+=SampleSource(p).r*wk;
                         weights+=wk;
                     }
@@ -536,7 +659,7 @@ Shader "Hidden/AzureDreams/URP/PostProcess"
                 float2 cell=floor(i.texcoord*_AzureSourceTexelSize.zw), px=abs(_AzureSourceTexelSize.xy);
                 float4 source=LOAD_TEXTURE2D_X(_BlitTexture, (int2)cell);
                 float3 c=source.rgb;
-                if (_AzureEffectFlags.y>0.5) c+=SmoothBloom(i.texcoord)*_AAAndBloom.z;
+                if (_AzureEffectFlags.y>0.5) c=ApplyBloom(c,SmoothBloom(i.texcoord));
                 return float4(Finish(c,(cell+0.5)*px,px,floor(i.positionCS.xy)),source.a);
             }
             ENDHLSL

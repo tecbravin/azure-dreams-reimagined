@@ -260,6 +260,27 @@ namespace AzureDreamsReimagined
                     DrawPartyResourceBar(new Rect(left, card.y + 44f, barWidth, 10f), cache, actor, true, actor.CurrentMp, actor.MaxMp,
                         actor.CurrentMp >= Mathf.Max(1, (int)actor.MaxMp) ? new Color(.12f, .36f, .86f) : new Color(.35f, .80f, 1f)); // darker when full
                 // Experience towards the next level, below MP (Koh has no MP, so it takes that place).
+                if (AssetMode.IsReimagined)
+                {
+                    ref var gauge = ref _partyGaugeStates[cache * 2];
+                    float age = Time.unscaledTime - gauge.Started;
+                    bool hurt = gauge.From > gauge.Target;
+                    if (age >= 0 && age < .36f && gauge.From != gauge.Target && gauge.Actor == actor)
+                    {
+                        float fade = 1f - age / .36f;
+                        var accent = hurt ? new Color(1f,.43f,.32f,fade) : new Color(.36f,1f,.72f,fade);
+                        Rect reactivePortrait = portrait;
+                        if (hurt && !ReduceMotionEnabled && age < .18f)
+                        {
+                            float shake = (1f - age / .18f) * 2.5f;
+                            reactivePortrait.x += Mathf.Sin(age * 95f) * shake;
+                            reactivePortrait.y += Mathf.Cos(age * 78f) * (shake * 0.6f);
+                        }
+                        DrawHudBorder(reactivePortrait, accent, 2f);
+                        float w = reactivePortrait.width * fade;
+                        DrawHudFill(new Rect(reactivePortrait.center.x-w*.5f,reactivePortrait.yMax-3f,w,3f),accent);
+                    }
+                }
                 DrawPartyVitalsBar(new Rect(left, card.y + (koh ? 44f : 60f), barWidth, 8f),
                     PartyExperienceFraction(cache, actor, Time.unscaledTime), new Color(.78f, .80f, .84f)); // silver
             }
@@ -287,20 +308,38 @@ namespace AzureDreamsReimagined
             ? new Color(.15f, .82f, .25f) : (long)hp * 5 <= maxHp
                 ? new Color(.94f, .12f, .10f) : new Color(1f, .80f, .10f);
 
-        private static void DrawPartyVitalsBar(Rect bar, float fraction, Color color)
+        private static void DrawPartyVitalsBar(Rect bar, float fraction, Color color, float ghostFraction = 0f, bool showSegments = true)
         {
             DrawHudFill(bar, new Color(.02f, .03f, .05f, .55f));
             DrawHudBorder(bar, color, 1f);
-            float fill = Mathf.Max(0f, bar.width - 4f) * Mathf.Clamp01(fraction);
-            if (fill <= 0f) return;
-            var fillRect = new Rect(bar.x + 2f, bar.y + 2f, fill, bar.height - 4f);
-            DrawHudFill(fillRect, color);
-            if (AssetMode.IsReimagined && fillRect.height >= 4f)
+            float innerW = Mathf.Max(0f, bar.width - 4f);
+            float clamped = Mathf.Clamp01(fraction);
+            if (AssetMode.IsReimagined && ghostFraction > clamped + 0.002f)
             {
-                DrawHudFill(new Rect(fillRect.x, fillRect.y, fillRect.width, Mathf.Min(2f, fillRect.height * 0.4f)),
-                    new Color(1f, 1f, 1f, .36f));
-                DrawHudFill(new Rect(fillRect.x, fillRect.yMax - 1f, fillRect.width, 1f),
-                    color * new Color(0.60f, 0.60f, 0.60f, 1f));
+                float ghostW = innerW * Mathf.Clamp01(ghostFraction);
+                DrawHudFill(new Rect(bar.x + 2f, bar.y + 2f, ghostW, bar.height - 4f), new Color(1f, 0.92f, 0.74f, 0.72f));
+            }
+            float fill = innerW * clamped;
+            if (fill > 0f)
+            {
+                var fillRect = new Rect(bar.x + 2f, bar.y + 2f, fill, bar.height - 4f);
+                DrawHudFill(fillRect, color);
+                if (AssetMode.IsReimagined && fillRect.height >= 4f)
+                {
+                    DrawHudFill(new Rect(fillRect.x, fillRect.y, fillRect.width, Mathf.Min(2f, fillRect.height * 0.4f)),
+                        new Color(1f, 1f, 1f, .36f));
+                    DrawHudFill(new Rect(fillRect.x, fillRect.yMax - 1f, fillRect.width, 1f),
+                        color * new Color(0.60f, 0.60f, 0.60f, 1f));
+                }
+            }
+            if (AssetMode.IsReimagined && showSegments && bar.height >= 10f && innerW >= 24f)
+            {
+                var pipColor = new Color(0.02f, 0.04f, 0.08f, 0.42f);
+                for (int i = 1; i <= 3; i++)
+                {
+                    float px = Mathf.Round(bar.x + 2f + innerW * (i * 0.25f));
+                    DrawHudFill(new Rect(px, bar.y + 2f, 1f, bar.height - 4f), pipColor);
+                }
             }
         }
     }

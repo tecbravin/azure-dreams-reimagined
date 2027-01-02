@@ -212,6 +212,11 @@ namespace AzureDreamsReimagined
             if (_titlePage == TitlePage.Closed) return false;
             if (_returnToTitleOnSceneLoad) return true;
             if (_titleConfirmRow >= 0) { TickTitleConfirmation(); return true; }
+            if (_titlePage == TitlePage.Continue && _transfer != TransferPage.Closed)
+            {
+                HandleTransferInput();
+                return true;
+            }
             bool confirm = ConfirmPressed;
             bool back = (_cancel?.WasPressedThisFrame() == true);
             if (_titlePage == TitlePage.LanguageChoice) { HandleLanguageListInput(confirm); return true; }
@@ -258,7 +263,8 @@ namespace AzureDreamsReimagined
                     while (!CanLoadTitleEntry(_titleSubSelection));
                 }
                 if (_titleSubSelection != previous) PlayRetailSound(RetailSfx.Cursor);
-                if (confirm) LoadTitleEntry(_titleSubSelection);
+                if (_skipAction?.WasPressedThisFrame() == true) { PlayRetailSound(RetailSfx.Confirm); OpenTransfer(); }
+                else if (confirm) LoadTitleEntry(_titleSubSelection);
             }
             else if (_titlePage == TitlePage.NewGame && confirm)
             {
@@ -443,6 +449,11 @@ namespace AzureDreamsReimagined
                 if (!main || _settingsOpen)
                     DrawHudFill(screen, new Color(0.025f, 0.035f, 0.06f, 0.76f));
             }
+            if (_titlePage == TitlePage.Continue && _transfer != TransferPage.Closed)
+            {
+                DrawTransfer(width, height);
+                return;
+            }
             if (_settingsOpen) { DrawSettingsPanel(width, height); return; }
             if (main) { DrawTitleMenu(screen); return; }
             if (_titlePage == TitlePage.Seed) { DrawSeedMenu(width, height); return; }
@@ -456,7 +467,8 @@ namespace AzureDreamsReimagined
             if (_titlePage == TitlePage.Continue)
             {
                 DrawSaveSlotList(width, height, T("Continue", "Continuar"), _titleSlots, _titleSubSelection - 1,
-                    loading: true, index => LoadTitleEntry(index + 1), BackFromTitlePage, _titleAutomaticSummary);
+                    loading: true, index => LoadTitleEntry(index + 1), BackFromTitlePage, _titleAutomaticSummary,
+                    openTransfer: () => { PlayRetailSound(RetailSfx.Confirm); OpenTransfer(); });
                 return;
             }
 

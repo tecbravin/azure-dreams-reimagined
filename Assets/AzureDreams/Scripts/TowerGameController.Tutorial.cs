@@ -200,21 +200,60 @@ namespace AzureDreamsReimagined
             DrawHudText(labelRect, label, _dialogueSkipStyle);
             GUI.color = previousColor;
 
-            const int segments = 64;
-            const float thickness = 2.8f;
-            float radius = iconSize * 0.5f + 2f;
-            int filled = Mathf.FloorToInt(progress * segments);
-            var trackGold = new Color(1f, 0.76f, 0.26f, 0.22f * opacity);
-            var gold = new Color(1f, 0.76f, 0.26f, opacity);
-            for (int i = 0; i < segments; i++)
+            if (Event.current.type != EventType.Repaint) return;
+            UpdateSkipRing(progress);
+            GUI.color = new Color(1f, .76f, .26f, previousColor.a * opacity);
+            GUI.DrawTexture(new Rect(center.x - 28f, center.y - 28f, 56f, 56f), _skipRing);
+            GUI.color = previousColor;
+        }
+
+        private Texture2D _skipRing;
+        private float _skipRingProgress;
+        private (int pixel, float angle, float coverage)[] _skipBand;
+
+        private void UpdateSkipRing(float progress)
+        {
+            const int size = 168;
+            const float radius = 78f, halfWidth = 4.2f;
+            if (!_skipRing)
             {
-                // Place the arc directly in the icon's UI coordinates so HUD
-                // scaling cannot move its rotation pivot toward the label.
-                float angle = i * (Mathf.PI * 2f / segments) - Mathf.PI * 0.5f;
-                Vector2 point = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-                DrawHudFill(new Rect(point.x - thickness * 0.5f, point.y - thickness * 0.5f,
-                    thickness, thickness), i < filled ? gold : trackGold);
+                _skipRing = new Texture2D(size, size, TextureFormat.Alpha8, false)
+                {
+                    filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp,
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+                _skipRingProgress = -1f;
+                var data = _skipRing.GetRawTextureData<byte>();
+                for (int i = 0; i < data.Length; i++) data[i] = 0;
+                if (_skipBand == null)
+                {
+                    var band = new System.Collections.Generic.List<(int, float, float)>(5400);
+                    for (int i = 0; i < data.Length; i++)
+                    {
+                        float x = i % size + .5f - size / 2f;
+                        float y = i / size + .5f - size / 2f;
+                        float distance = Mathf.Abs(Mathf.Sqrt(x*x + y*y) - radius);
+                        float coverage = Mathf.Clamp01(.5f + (halfWidth - distance) / 2.4f);
+                        if (coverage == 0f) continue;
+                        float angle = Mathf.Atan2(x, y);
+                        band.Add((i, angle < 0f ? angle + 2f * Mathf.PI : angle, coverage));
+                    }
+                    _skipBand = band.ToArray();
+                }
             }
+            if (_skipRingProgress == progress) return;
+            var pixels = _skipRing.GetRawTextureData<byte>();
+            float end = progress * 2f * Mathf.PI;
+            foreach (var (pixel, angle, coverage) in _skipBand)
+            {
+                // Signed arc distance, including the wrap at twelve o'clock.
+                float d = angle <= end ? Mathf.Min(angle, end - angle)
+                    : -Mathf.Min(angle - end, 2f * Mathf.PI - angle);
+                float fill = progress <= 0f || progress >= 1f ? progress : Mathf.Clamp01(.5f + d * radius / 3f);
+                pixels[pixel] = (byte)Mathf.RoundToInt(255f * coverage * (.22f + .78f * fill));
+            }
+            _skipRing.Apply(false, false);
+            _skipRingProgress = progress;
         }
 
         private void AdvanceKewneMeeting(int selection)

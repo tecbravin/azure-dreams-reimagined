@@ -82,4 +82,5 @@ def main():
     print("%s %d masks, identical colours, %.1f -> %.1f MB" % ("converted" if apply else "dry run", done, before / 1e6, after / 1e6))
 
 
-main()
+if __name__ == "__main__":
+    main()

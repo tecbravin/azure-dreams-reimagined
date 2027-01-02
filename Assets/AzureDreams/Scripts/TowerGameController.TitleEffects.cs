@@ -20,20 +20,24 @@ namespace AzureDreamsReimagined
             var first = _retailTitleLens[0];
             if (!first || (SystemInfo.copyTextureSupport & UnityEngine.Rendering.CopyTextureSupport.Basic) == 0) return;
             foreach (var t in _retailTitleLens)
-                if (!t || t.width != 64 || t.height != 64 || t.mipmapCount != 1 ||
-                    t.filterMode != FilterMode.Point || t.graphicsFormat != first.graphicsFormat ||
+                if (!t || t.width != first.width || t.height != first.width || t.mipmapCount != 1 ||
+                    t.filterMode != first.filterMode || t.graphicsFormat != first.graphicsFormat ||
                     t.format != TextureFormat.RGBA32) return;
 
-            _flareAtlas = new Texture2D(320, 128, first.graphicsFormat, UnityEngine.Experimental.Rendering.TextureCreationFlags.None)
-                { name = "Title flares", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            int side = first.width; // 64, or 256 in the redesigned art
+            _flareAtlas = new Texture2D(side * 5, side * 2, first.graphicsFormat, UnityEngine.Experimental.Rendering.TextureCreationFlags.None)
+                { name = "Title flares", filterMode = first.filterMode, wrapMode = TextureWrapMode.Clamp };
             _flareAtlas.Apply(false, true);
             for (int i = 0; i < 10; i++)
-                Graphics.CopyTexture(_retailTitleLens[i], 0, 0, 0, 0, 64, 64, _flareAtlas, 0, 0, i % 5 * 64, i / 5 * 64);
+                Graphics.CopyTexture(_retailTitleLens[i], 0, 0, 0, 0, side, side, _flareAtlas, 0, 0, i % 5 * side, i / 5 * side);
         }
 
         private Material _retailTitleLensMaterial;
         private int _titleConfirmRow = -1;
         private float _titleConfirmStarted;
+
+        private Texture2D _titleCrystalPackSheet;
+        private ResidentAtlasPack _titleCrystalPack;
 
         private void RefreshTitleCrystalStyle()
         {
@@ -80,13 +84,27 @@ namespace AzureDreamsReimagined
             float phase=Mathf.Repeat(ticks,duration); int frame=0;
             while(frame+1<_retailTitleEffects.crystalTicks.Length && phase>=_retailTitleEffects.crystalTicks[frame])phase-=_retailTitleEffects.crystalTicks[frame++];
             float size=row.height*4f; // Each native 64px cell contains a 16px crystal.
+            if(_titleCrystalPackSheet!=_retailTitleCrystals) // Tools/pack_sheets.py
+            {
+                _titleCrystalPackSheet=_retailTitleCrystals;
+                _titleCrystalPack=ResidentAtlasPack.Load("Title/RetailEffects/Crystals",_retailTitleCrystals);
+            }
             for(int side=0;side<2;side++)
             {
                 bool left=side==0;
                 Vector2 center=new(left ? band.x-row.height*.5f : band.xMax+row.height*.5f,row.center.y);
                 if(_titleConfirmRow>=0)center+=TitleCrystalFlight((Time.unscaledTime-_titleConfirmStarted)*60f,left)*(row.height/16f);
-                GUI.DrawTextureWithTexCoords(new Rect(center.x-size*.5f,center.y-size*.5f,size,size),_retailTitleCrystals,
-                    new Rect(frame/7f,left ? .5f : 0f,1f/7f,.5f));
+                var cell=new Rect(center.x-size*.5f,center.y-size*.5f,size,size);
+                var uv=new Rect(frame/7f,left ? .5f : 0f,1f/7f,.5f);
+                if(_titleCrystalPack!=null)
+                {
+                    int cel=left ? frame : 7+frame;
+                    var drawn=_titleCrystalPack.Frames[cel]; var from=_titleCrystalPack.Offsets[cel]; float k=size/_titleCrystalPack.Cell;
+                    cell=new Rect(cell.x+from.x*k,cell.yMax-(from.y+drawn.height)*k,drawn.width*k,drawn.height*k);
+                    uv=new Rect(drawn.x/_retailTitleCrystals.width,drawn.y/_retailTitleCrystals.height,
+                        drawn.width/_retailTitleCrystals.width,drawn.height/_retailTitleCrystals.height);
+                }
+                GUI.DrawTextureWithTexCoords(cell,_retailTitleCrystals,uv);
             }
         }
 

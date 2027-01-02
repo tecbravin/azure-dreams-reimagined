@@ -47,6 +47,8 @@ namespace AzureDreamsReimagined
         internal Vector2 Facing => new(_facing.x, _facing.z);
         private Vector3 _previousPosition;
         private float _phase;
+        private float _townWingPhase;
+        private float _townWingRate = 8f;
         private bool _carried;
         private Transform _visual;
         private float _attackProgress = -1f;
@@ -111,7 +113,9 @@ namespace AzureDreamsReimagined
             // Loaded on first use instead of through the prefab, so the main scene does not hold it from startup.
             if (_renderer && !_retailActionsAtlas)
                 _retailActionsAtlas = AssetMode.LoadLocal<Texture2D>("Monsters/Authored/KewneIndexedActions");
-            if (!_renderer || !_retailActionsAtlas || _retailActionsAtlas.width != 1920 || _retailActionsAtlas.height != 480) return;
+            if (!_renderer || !_retailActionsAtlas) return;
+            var pack = ResidentAtlasPack.Load("Monsters/Authored/KewneIndexedActions", _retailActionsAtlas, 96, 20, 100);
+            if (pack == null && (_retailActionsAtlas.width != 1920 || _retailActionsAtlas.height != 480)) return;
             var atlas = deferClassic ? _retailActionsAtlas : MonsterPalettes.Recolor(_retailActionsAtlas, species, variant, indexed: true);
             if (_retailFrameAtlas == atlas) return;
             ClearRetailFrames();
@@ -120,9 +124,8 @@ namespace AzureDreamsReimagined
             _retailActions = new Sprite[100];
             for (int row = 0; row < 5; row++)
                 for (int i = 0; i < 20; i++)
-                    _retailActions[row * 20 + i] = Sprite.Create(atlas,
-                        new Rect(i * 96, (4 - row) * 96, 96, 96),
-                        new Vector2(0.5f, 0.125f), 54f, 0, SpriteMeshType.FullRect);
+                    _retailActions[row * 20 + i] = ResidentAtlasPack.Cut(atlas, pack, row * 20 + i,
+                        new Rect(i * 96, (4 - row) * 96, 96, 96), new Vector2(0.5f, 0.125f), 54f);
         }
 
         private void BuildFrames(Texture2D atlas, Texture2D actions)
@@ -152,6 +155,21 @@ namespace AzureDreamsReimagined
 
         private float _stationarySeconds;
         private float _idleBobWeight;
+        private float _presentedFacingAngle;
+        private bool _presentedFacingReady;
+        private float _secondaryScaleY = 1f;
+        private float _secondaryScaleVel;
+        private Vector3 _baseVisualScale;
+        private bool _baseVisualScaleCaptured;
+        private float _victoryHopStarted = -10f;
+        private const float VictoryHopDuration = 0.48f;
+
+        internal void TriggerVictoryHop()
+        {
+            if (!AssetMode.IsReimagined) return;
+            _victoryHopStarted = Time.time;
+            _secondaryScaleVel += 2.8f;
+        }
 
         private void LateUpdate()
         {
@@ -179,7 +197,20 @@ namespace AzureDreamsReimagined
             bool groundedIdle = _stationarySeconds >= 31f;
             var camera = Rendering.ActorVisualBudget.Camera;
             if (!camera) camera = _viewCamera ? _viewCamera : _viewCamera = Camera.main;
-            float angle = Mathf.Atan2(_facing.x, _facing.z) * Mathf.Rad2Deg;
+            float targetAngle = Mathf.Atan2(_facing.x, _facing.z) * Mathf.Rad2Deg;
+            float angle;
+            if (AssetMode.IsReimagined && _presentedFacingReady)
+            {
+                float turnSpeed = _attackProgress >= 0f ? 2200f : 1500f;
+                _presentedFacingAngle = Mathf.MoveTowardsAngle(_presentedFacingAngle, targetAngle, turnSpeed * Time.deltaTime);
+                angle = _presentedFacingAngle;
+            }
+            else
+            {
+                _presentedFacingAngle = targetAngle;
+                _presentedFacingReady = true;
+                angle = targetAngle;
+            }
             if (camera)
             {
                 _renderer.transform.rotation = Rendering.CameraFacingSprite.Billboard(camera);
@@ -188,12 +219,68 @@ namespace AzureDreamsReimagined
             int octant = Mathf.RoundToInt(angle / 45f) & 7;
             _renderer.flipX = octant >= 1 && octant <= 3;
             float lunge = 0f;
+            float strikeScaleY = 1f;
             if (!_carried && _attackProgress >= 0f)
             {
                 float p = Mathf.Clamp01(_attackProgress);
-                lunge = AssetMode.IsReimagined
-                    ? (p < 0.35f ? Mathf.Sin(p / 0.35f * Mathf.PI * 0.5f) : Mathf.Cos((p - 0.35f) / 0.65f * Mathf.PI * 0.5f))
-                    : Mathf.Sin(p * Mathf.PI);
+                if (AssetMode.IsReimagined)
+                {
+                    if (p < 0.20f)
+                    {
+                        float w = Mathf.SmoothStep(0f, 1f, p / 0.20f);
+                        lunge = -0.18f * w;
+                        strikeScaleY = Mathf.Lerp(1f, 0.92f, w);
+                    }
+                    else if (p < 0.48f)
+                    {
+                        float s = Mathf.SmoothStep(0f, 1f, (p - 0.20f) / 0.28f);
+                        lunge = Mathf.Lerp(-0.18f, 1.08f, s);
+                        strikeScaleY = Mathf.Lerp(0.92f, 1.09f, s);
+                    }
+                    else
+                    {
+                        float r = (p - 0.48f) / 0.52f;
+                        float smooth = Mathf.SmoothStep(0f, 1f, r);
+                        lunge = Mathf.Lerp(1.08f, 0f, smooth);
+                        strikeScaleY = Mathf.Lerp(1.09f, 1f, smooth) - Mathf.Sin(r * Mathf.PI) * 0.035f;
+                    }
+                }
+                else
+                {
+                    lunge = Mathf.Sin(p * Mathf.PI);
+                }
+            }
+            if (_visual)
+            {
+                if (AssetMode.IsReimagined && !TowerGameController.ReduceMotionEnabled)
+                {
+                    float targetScaleY = strikeScaleY;
+                    if (_attackProgress < 0f && !_sleeping && !_downed && !_carried)
+                        targetScaleY *= 1f + Mathf.Sin(AnimationTime * (moving ? 14f : 4f)) * (moving ? 0.025f : 0.015f);
+                    float hopElapsed = Time.time - _victoryHopStarted;
+                    if (hopElapsed >= 0f && hopElapsed < VictoryHopDuration)
+                        targetScaleY *= 1f + Mathf.Sin(hopElapsed / VictoryHopDuration * Mathf.PI * 2f) * 0.11f;
+                    if (!_baseVisualScaleCaptured)
+                    {
+                        _baseVisualScale = _visual.localScale;
+                        _baseVisualScaleCaptured = true;
+                    }
+                    float dt = Mathf.Min(Time.deltaTime, 0.05f);
+                    float force = (targetScaleY - _secondaryScaleY) * 320f - _secondaryScaleVel * 28f;
+                    _secondaryScaleVel += force * dt;
+                    _secondaryScaleY = Mathf.Clamp(_secondaryScaleY + _secondaryScaleVel * dt, 0.85f, 1.18f);
+                    Vector3 s = _baseVisualScale;
+                    s.y *= _secondaryScaleY;
+                    s.x /= Mathf.Sqrt(Mathf.Max(0.5f, _secondaryScaleY));
+                    if (_visual.localScale != s) _visual.localScale = s;
+                }
+                else if (_baseVisualScaleCaptured)
+                {
+                    _visual.localScale = _baseVisualScale;
+                    _baseVisualScaleCaptured = false;
+                    _secondaryScaleY = 1f;
+                    _secondaryScaleVel = 0f;
+                }
             }
             bool wantIdleBob = !_downed && !landingIdle && !moving && !_carried && _attackProgress < 0f;
             _idleBobWeight = Mathf.MoveTowards(_idleBobWeight, wantIdleBob ? 1f : 0f, Time.deltaTime * 6f);
@@ -202,7 +289,12 @@ namespace AzureDreamsReimagined
             int heightAttackColumn = _attackHeightOffset >= 32 ? 0 : _attackHeightOffset < -16 ? 6 : -1;
             float attackRise = heightAttackColumn < 0 ? 0f : Mathf.Clamp(_attackHeightOffset, -64, 64) / 128f;
             if (_townFlight)
+            {
+                // Integrate the wing rate so changing speed never jumps the wing pose.
+                _townWingRate = Mathf.MoveTowards(_townWingRate, moving ? 5.04f : 8f, Time.deltaTime * 12f);
+                _townWingPhase = Mathf.Repeat(_townWingPhase + Time.deltaTime * PlaybackSpeed * _townWingRate, 8f);
                 _visual.position = transform.position + Vector3.up * (Mathf.Lerp(Mathf.Sin(AnimationTime * 6f) * 0.06f, -0.55f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_stationarySeconds - 30f))));
+            }
             else if (_visual)
                 _visual.position = transform.position + Vector3.up * (-0.55f + 0.08f * _visual.localScale.y)
                     + _facing.normalized * lunge * 0.32f + Vector3.up * (lunge * (0.12f + attackRise) + idleBob)
@@ -245,7 +337,7 @@ namespace AzureDreamsReimagined
             }
             int frame = groundedIdle ? Mathf.FloorToInt(Mathf.Repeat((_stationarySeconds - 31f) * 5f, 2f)) :
                 landingIdle ? 0 :
-                _townFlight ? Mathf.FloorToInt(Mathf.Repeat(AnimationTime * (moving ? 5.04f : 8f), 8f)) :
+                _townFlight ? Mathf.FloorToInt(_townWingPhase) :
                 _attackProgress >= 0f ? Mathf.Clamp(Mathf.FloorToInt(_attackProgress * 8f), 0, 7) :
                 Mathf.Clamp(Mathf.FloorToInt(_phase), 0, 7);
             int frameIndex = row * 8 + frame;
@@ -286,6 +378,7 @@ namespace AzureDreamsReimagined
         private static void ReleaseSprite(Sprite sprite)
         {
             if (!sprite) return;
+            Rendering.SpriteCells.Remove(sprite);
             if (Application.isPlaying) Destroy(sprite); else DestroyImmediate(sprite);
         }
     }

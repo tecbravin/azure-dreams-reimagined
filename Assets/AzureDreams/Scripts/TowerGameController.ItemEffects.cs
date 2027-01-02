@@ -1446,6 +1446,7 @@ namespace AzureDreamsReimagined
             // central sprite plus eleven pulsing lights around the affected tile.
             var circle = view.AddComponent<HolyScrollCircleView>();
             if (malicious) circle.SetMalicious();
+            SpellGlow.Attach(view, malicious ? new Color(.62f, .24f, 1f) : new Color(1f, .9f, .58f), .42f, 2.8f, flicker: .06f);
             _generated.Add(view);
             tiles.Add(cell, (view, 20));
         }
@@ -1638,6 +1639,9 @@ namespace AzureDreamsReimagined
             // DeaRock raises a wall of fire, DeRock an iceberg and DeoRock a tornado.
             if (iceberg) view.AddComponent<TowerObstacleArtView>().Initialize(true, .195f);
             SpellRockView.Attach(view, iceberg ? "Iceberg" : variant == 0 ? "HotRock" : "Tornado", .18f, classicOnly: iceberg);
+            if (iceberg) SpellGlow.Attach(view, new Color(.36f, .74f, 1f), .28f, 2.6f);
+            else if (variant == 0) SpellGlow.Attach(view, new Color(1f, .45f, .12f), .8f, 3.6f, flicker: .16f);
+            else SpellGlow.Attach(view, new Color(.45f, 1f, .62f), .38f, 3f, flicker: .08f);
             _iceBlocks.Add((ice, view, SpellRockHealth(level)));
         }
 

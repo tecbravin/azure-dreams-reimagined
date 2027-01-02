@@ -182,6 +182,7 @@ namespace AzureDreamsReimagined
             // Lever (mesh 0x2C at 0x440, 0x2C0) and the switch in front of it.
             _slotLever = CreateNativeMinigameObject("SlotLever", "Slot lever — retail mesh 0x2C");
             _slotLever.transform.position = CasinoFloor(SlotLever, 0f);
+            // It lies inside the captured pedestal (top at .25): the gold top of that one is the button one sees.
             CasinoPart(PrimitiveType.Cylinder, "Slot switch", CasinoFloor(SlotSwitch, 0.03f),
                 new Vector3(0.62f, 0.03f, 0.62f), new Color(1f, 0.8f, 0.2f));
         }

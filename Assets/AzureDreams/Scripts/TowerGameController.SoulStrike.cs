@@ -24,6 +24,7 @@ namespace AzureDreamsReimagined
                 _soulStrikeFacing = foe.Cell - guy.Cell;
                 _soulStrikeTurn = _completedTowerTurns;
                 SpawnSoulStrikeMarkers(guy.Cell, _soulStrikeFacing);
+                PresentBossSkillWindup(guy.Actor, guy.View, new Color(0.32f, 0.84f, 1f));
                 AddSpeciesMessage(T("Guy is charging SoulStrike!", "Guy está carregando SoulStrike!"));
                 if (AssetMode.IsReimagined && guy.View &&
                     PresentGuySwordPose(guy.View, _soulStrikeFacing, casting: false, fixedColumn: 0, hold: true))
@@ -145,6 +146,7 @@ namespace AzureDreamsReimagined
             if (!glow) yield break;
             var root = _soulCharge = new GameObject("SoulStrike");
             root.transform.SetParent(guy, true);
+            SpellGlow.Attach(root, new Color(.36f, .78f, 1f), .9f, 3.8f, 0f, .15f);
             var lights = new SpriteRenderer[ParticlesEnabled ? 17 : 5];
             for (int i = 0; i < lights.Length; i++)
             {

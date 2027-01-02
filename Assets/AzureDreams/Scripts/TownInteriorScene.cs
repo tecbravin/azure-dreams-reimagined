@@ -318,21 +318,26 @@ namespace AzureDreamsReimagined
             foreach (var footprint in furnitureFootprints) yield return MapLayoutFootprint(footprint);
         }
 
+        private static Shader s_capturedFallbackShader, s_townWaterShader, s_fusionGlowShader;
+        private static bool s_fallbackSearched, s_waterSearched, s_fusionSearched;
+
         private static Shader FindCapturedFallbackShader(Shader preferred)
         {
             // Captured interior surfaces use opaque, per-surface texture crops.
             // An alpha-test shader can discard the whole surface when an import
             // or platform alpha channel is absent, leaving the room white/empty.
             if (preferred && preferred.isSupported) return preferred;
+            if (s_fallbackSearched && s_capturedFallbackShader) return s_capturedFallbackShader;
+            s_fallbackSearched = true;
 
             var shader = Shader.Find("AzureDreams/TownInteriorUnlit");
-            if (shader && shader.isSupported) return shader;
+            if (shader && shader.isSupported) return s_capturedFallbackShader = shader;
 
             shader = Shader.Find("Unlit/Texture");
-            if (shader && shader.isSupported) return shader;
+            if (shader && shader.isSupported) return s_capturedFallbackShader = shader;
 
             shader = Shader.Find("AzureDreams/TownCaptured");
-            return shader && shader.isSupported ? shader : null;
+            return s_capturedFallbackShader = shader && shader.isSupported ? shader : null;
         }
 
         internal float FurnitureTop(Vector3 position, float radius)
@@ -481,6 +486,7 @@ namespace AzureDreamsReimagined
                 }
                 _mesh.SetTriangles(FilterHiddenTriangles(_capturedTriangles[s], hidden), s, false);
             }
+            SoftenRoom();
         }
 
         private const HideFlags GeneratedGeometryFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
@@ -510,6 +516,46 @@ namespace AzureDreamsReimagined
             return up == down || shared * 100 > triangles.Length / 3 ? 0f : up > down ? 1f : -1f;
         }
 
+        private int[] _clinicOriginal, _clinicLit;
+        private int _clinicSurface;
+
+        // Copy the captured wall fixtures on page_21_clut_29134, retaining the atlas UVs.
+        private void PrepareClinicLamps(Geometry data)
+        {
+            bool large = interiorId == "Interior_10_hospital_2";
+            if (!large && interiorId != "Interior_0f_hospital") return;
+            _clinicSurface = large ? 12 : 9;
+            _clinicOriginal = data.surfaces[_clinicSurface].triangles;
+            var indices = new List<int>(_clinicOriginal);
+            var vertices = new List<Vector3>(data.vertices);
+            var uv = new List<Vector2>(data.uv);
+            for (int i = 0; i < _clinicOriginal.Length; i += 3)
+            {
+                bool left = data.vertices[_clinicOriginal[i]].x < 10f;
+                bool InLamp(Vector3 v) => v.y >= (large ? 3.7f : 2.95f) && Mathf.Abs(v.z - 10.5f) < .3f &&
+                    Mathf.Abs(v.x - (left ? 9f : large ? 30f : 18f)) < .8f;
+                if (!InLamp(data.vertices[_clinicOriginal[i]]) || !InLamp(data.vertices[_clinicOriginal[i+1]]) ||
+                    !InLamp(data.vertices[_clinicOriginal[i+2]])) continue;
+                Copy(large ? 7f : 4f);
+                if (large || !left) Copy(2f);
+
+                void Copy(float dz)
+                {
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int source = _clinicOriginal[i+k];
+                        indices.Add(vertices.Count);
+                        vertices.Add(data.vertices[source] + Vector3.forward * dz);
+                        uv.Add(data.uv[source]);
+                    }
+                }
+            }
+            data.vertices = vertices.ToArray();
+            data.uv = uv.ToArray();
+            _clinicLit = indices.ToArray();
+            data.surfaces[_clinicSurface].triangles = _clinicLit;
+        }
+
         private void OnEnable()
         {
             if (_mesh || !geometry) return;
@@ -520,6 +566,8 @@ namespace AzureDreamsReimagined
             if (UsesMirroredCoordinateFrame && data.vertices != null)
                 for (int i = 0; i < data.vertices.Length; i++)
                     data.vertices[i] = MapLayoutPosition(data.vertices[i]);
+            PrepareClinicLamps(data);
+            PrepareRoundedParts(data);
             PreparePoolGeometry(data);
             SeparateFortuneLampGlow(data);
             PrepareRestaurantTableUv(data);
@@ -537,6 +585,7 @@ namespace AzureDreamsReimagined
             for (int i = 0; i < data.surfaces.Length; i++) _mesh.SetTriangles(data.surfaces[i].triangles, i, false);
             _mesh.RecalculateBounds(); _mesh.RecalculateNormals();
             float faceSide = CapturedFaceSide(_mesh);
+            FinishRoundedParts();
             if (!TryGetComponent<MeshFilter>(out var filter))
             {
                 filter = gameObject.AddComponent<MeshFilter>();
@@ -563,10 +612,18 @@ namespace AzureDreamsReimagined
                 // can make them disappear on platforms that import no alpha.
                 var shader = FindCapturedFallbackShader(surfaceShader);
                 // Retail glow cards use additive black, not an opaque black backdrop.
-                if (i == _fortuneGlowSurface) shader = Resources.Load<Shader>("Shaders/FusionGlow");
+                if (i == _fortuneGlowSurface)
+                {
+                    if (!s_fusionSearched) { s_fusionSearched = true; s_fusionGlowShader = Resources.Load<Shader>("Shaders/FusionGlow"); }
+                    shader = s_fusionGlowShader;
+                }
                 if (!shader && source && source.shader && source.shader.isSupported) shader = source.shader;
                 if (!shader && surfaceShader && surfaceShader.isSupported) shader = surfaceShader;
-                if (IsPoolWaterSurface(i) && Shader.Find("AzureDreams/TownWater") is { } waterShader) shader = waterShader;
+                if (IsPoolWaterSurface(i))
+                {
+                    if (!s_waterSearched) { s_waterSearched = true; s_townWaterShader = Shader.Find("AzureDreams/TownWater"); }
+                    if (s_townWaterShader) shader = s_townWaterShader;
+                }
                 if (!shader) continue;
 
                 var useSourceMaterial = source && source.shader == shader && source.shader.isSupported;
@@ -640,6 +697,7 @@ namespace AzureDreamsReimagined
             _interiorObjectBaseTexturePropertyValues = null;
             _capturedTriangles = null;
             _lastHiddenGroups = null;
+            ReleaseSoftRoom();
             if (!_mesh) return;
             if (Application.isPlaying) Destroy(_mesh); else DestroyImmediate(_mesh);
             _mesh = null;

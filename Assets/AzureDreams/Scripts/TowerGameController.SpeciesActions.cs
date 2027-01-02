@@ -358,6 +358,7 @@ namespace AzureDreamsReimagined
                 var view = CreateMarker(cell, "Volcano Rock", _wallMaterial, PrimitiveType.Sphere, 0.78f, 0.39f);
                 view.AddComponent<TowerObstacleArtView>().Initialize(false, heat: true);
                 SpellRockView.Attach(view, "VolcanoRock", .39f, classicOnly: true);
+                SpellGlow.Attach(view, new Color(1f, .36f, .1f), .5f, 2.8f, flicker: .1f);
                 _creatures.Add(new CreatureState { Actor = actor, Cell = cell, Health = actor.Hp, View = view });
                 SpawnFx(AssetMode.Load<GameObject>("FX/FX_Smoke"), CellPosition(cell) + Vector3.up * 0.4f);
                 AddSpeciesMessage(T($"{name} created a rock.", $"{name} criou uma pedra."));
@@ -387,6 +388,7 @@ namespace AzureDreamsReimagined
             view.GetComponent<Renderer>().SetPropertyBlock(tint);
             // CellPosition includes Koh's .55 foot offset; ground the HD mesh only.
             view.AddComponent<TowerObstacleArtView>().Initialize(true, -0.55f);
+            SpellGlow.Attach(view, new Color(.36f, .74f, 1f), .28f, 2.6f);
             return view;
         }
 

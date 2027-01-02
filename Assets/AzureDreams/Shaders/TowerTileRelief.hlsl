@@ -11,12 +11,15 @@
 //    wall foot: a contact shadow). Edge order: v = 0, v = 1, u = 0, u = 1.
 
 float _AzureTileRelief;
+float4 _AzureStonePatina;
+float _AzureReliefLight;       // 0 = off (Classic, phones), otherwise how much the relief turns towards the light pools
+static float2 azTileSlope = 0; // left by AzureTileRelief: brighter = higher, per texel of the sheet
 
 float AzureTileLuma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
 
 float AzureTileBit(uint mask, uint bit) { return (float)((mask >> bit) & 1u); }
 
-float3 AzureTileRelief(TEXTURE2D_PARAM(tex, samp), float4 texelSize, float2 uv, float4 rect, float4 local, float3 color)
+float3 AzureTileRelief(TEXTURE2D_PARAM(tex, samp), float4 texelSize, float2 uv, float4 rect, float4 local, float3 color, float3 world)
 {
     float strength = _AzureTileRelief;
     if (strength <= 0.0) return color;
@@ -43,6 +46,7 @@ float3 AzureTileRelief(TEXTURE2D_PARAM(tex, samp), float4 texelSize, float2 uv, 
         float lc = c.a > 0.5 ? AzureTileLuma(c.rgb) : center;
         float ld = d.a > 0.5 ? AzureTileLuma(d.rgb) : center;
         float2 gradient = float2(la - lb, lc - ld);
+        azTileSlope = gradient * detail;
         float bump = clamp(dot(gradient, float2(-0.6, 0.8)) * 1.3, -0.28, 0.28);
         color *= 1.0 + bump * strength * detail;
     }
@@ -67,6 +71,16 @@ float3 AzureTileRelief(TEXTURE2D_PARAM(tex, samp), float4 texelSize, float2 uv, 
                 {
                     concave = max(concave, 1.0 - smoothstep(0.0, 0.28, distance[k]));
                 }
+            }
+            // Stable world-space patches. Catch dark seams in the stone instead of stamping a decal per tile.
+            if (concave > 0.0)
+            {
+                float2 p = world.xz + world.y * float2(.61, .83);
+                float patch = sin(dot(p,float2(3.2,1.7))) * sin(dot(p,float2(-1.9,4.1)));
+                float seam = saturate(.6 - AzureTileLuma(color) + length(azTileSlope));
+                float wear = smoothstep(-.18,.63,patch + seam * .36) * concave * strength;
+                color *= 1.0 + wear * (_AzureStonePatina.rgb - 1.0) * _AzureStonePatina.a;
+                concave *= .9 + .2 * patch;
             }
             color *= (1.0 + 0.2 * convex * strength) * (1.0 - 0.3 * concave * strength);
         }

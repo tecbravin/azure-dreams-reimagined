@@ -11,6 +11,30 @@ namespace AzureDreamsReimagined
         private MeshRenderer _renderer;
         private Mesh _mesh;
         private Mesh _classicMesh;
+        private MeshRenderer _pad; // Redesigned: the star of the pad glows under the monster
+        private Mesh _padMesh;
+        private static Material s_padMaterial;
+
+        private void BuildPad(Transform column)
+        {
+            var shader = AssetMode.Load<Shader>("Shaders/StoredFamiliarPad");
+            if (!shader) return;
+            if (!s_padMaterial || s_padMaterial.shader != shader) s_padMaterial = new Material(shader) { name = "Stored familiar pad glow" };
+            // The camera looks towards -Z: the star's upper point is at the back.
+            _padMesh = new Mesh { name = "Stored familiar pad" };
+            _padMesh.vertices = new[] { new Vector3(-1f, 0f, 1f), new Vector3(1f, 0f, 1f), new Vector3(1f, 0f, -1f), new Vector3(-1f, 0f, -1f) };
+            _padMesh.uv = new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(1f, 1f), new Vector2(-1f, 1f) };
+            _padMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            _padMesh.RecalculateBounds();
+            var pad = new GameObject("HD pad glow");
+            pad.transform.SetParent(column, false);
+            pad.AddComponent<MeshFilter>().sharedMesh = _padMesh;
+            _pad = pad.AddComponent<MeshRenderer>();
+            _pad.sharedMaterial = s_padMaterial;
+            _pad.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            _pad.receiveShadows = false;
+            _pad.sortingOrder = -3; // under the monster and the column
+        }
 
         private void OnEnable() { AssetMode.Changed += Refresh; Refresh(); }
         private void OnDisable() => AssetMode.Changed -= Refresh;
@@ -50,6 +74,7 @@ namespace AzureDreamsReimagined
                 _mesh.RecalculateBounds();
                 filter.sharedMesh = _mesh;
                 _classicMesh = BuildClassicRing();
+                BuildPad(column.transform);
             }
             Refresh();
         }
@@ -105,6 +130,7 @@ namespace AzureDreamsReimagined
             var filter = _renderer.GetComponent<MeshFilter>();
             if (filter) filter.sharedMesh = AssetMode.IsReimagined ? _mesh : _classicMesh;
             _renderer.enabled = material;
+            if (_pad) _pad.enabled = AssetMode.IsReimagined;
             _renderer.sortingOrder = AssetMode.IsReimagined ? 0 : -2;
         }
 
@@ -114,6 +140,7 @@ namespace AzureDreamsReimagined
             {
                 if (Application.isPlaying) Destroy(_renderer.gameObject); else DestroyImmediate(_renderer.gameObject);
             }
+            if (_padMesh) { if (Application.isPlaying) Destroy(_padMesh); else DestroyImmediate(_padMesh); }
             if (!_mesh) return;
             if (Application.isPlaying) Destroy(_mesh); else DestroyImmediate(_mesh);
             if (_classicMesh)

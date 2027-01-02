@@ -10,6 +10,8 @@ namespace AzureDreamsReimagined
         private Quaternion _initialRotation;
         private bool _wasRotating;
         private float _currentSpeed;
+        private float _nextFlagCheck;
+        private bool _questComplete;
 
         internal void Initialize(int completionFlag)
         {
@@ -19,18 +21,26 @@ namespace AzureDreamsReimagined
             _questMask = 1 << (completionFlag % 32);
             _initialRotation = transform.localRotation;
             _currentSpeed = 0f;
+            _nextFlagCheck = 0f;
         }
 
         private void Update()
         {
             if (_questWordKey == null) return;
-            if ((TownSaveVariables.GetInt(_questWordKey) & _questMask) == 0)
+            float now = Time.unscaledTime;
+            if (now >= _nextFlagCheck)
+            {
+                _nextFlagCheck = now + 0.5f;
+                _questComplete = (TownSaveVariables.GetInt(_questWordKey) & _questMask) != 0;
+            }
+            if (!_questComplete)
             {
                 if (_wasRotating) transform.localRotation = _initialRotation;
                 _wasRotating = false;
                 _currentSpeed = 0f;
                 return;
             }
+            if (!Rendering.ActorVisualBudget.IsVisible(new Bounds(transform.position, Vector3.one * 6f))) return;
             _wasRotating = true;
             float targetSpeed = _degreesPerSecond;
             if (AssetMode.IsReimagined)

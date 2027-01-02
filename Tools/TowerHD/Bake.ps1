@@ -47,6 +47,9 @@ public static class TowerMaterials {
         if(b>g*1.14)return r>g*1.1?7:b>145?6:1;
         return g>150?5:g<65?15:0;
     }
+    // Mirrored addressing keeps the material continuous across swatch boundaries.
+    static int Fold(int x) { x &= 255; return Math.Min(x,255-x); }
+    static float Grain(int m,int x,int y)=>detail[m,Fold(y)*128+Fold(x)];
     public static void Build(string line,string src,string dst){
         var fields=line.Split(' ');
         int w,h;
@@ -58,6 +61,8 @@ public static class TowerMaterials {
         }
         if(w!=512||h!=2*int.Parse(fields[2]))throw new Exception(src+" requires packed 2x source");
         if(h%128==0)throw new Exception("Packed atlas ambiguous with Classic grid: "+src);
+        int phase=0;
+        foreach(char ch in fields[0])phase=(phase*31+ch)&65535;
         var output=new byte[w*h*16];
         Parallel.For(3,fields.Length,index=>{
             var p=Array.ConvertAll(fields[index].Split(','),int.Parse);
@@ -94,13 +99,24 @@ public static class TowerMaterials {
                 float l=smooth[a+3];
                 float edge=Math.Min(1f,Math.Min(Math.Min(x,2*nx-1-x),Math.Min(y,2*ny-1-y))/10f);
                 int material=Material(fields[0],smooth[a+2],smooth[a+1],smooth[a]);
-                float grain=detail[material,((y+4*p[1])&127)*128+((x+4*p[0])&127)];
+                int X=x+4*p[0]+(phase&255), Y=y+4*p[1]+(phase>>8);
+                // Broad mineral veins and a finer, cross-oriented layer of surface wear.
+                int sx=2*X+Y, sy=2*Y-X;
+                int bx=sx>>2, by=sy>>2;
+                float fx=(sx&3)*.25f, fy=(sy&3)*.25f;
+                float vein=(1-fy)*((1-fx)*Grain(material,bx,by)+fx*Grain(material,bx+1,by))
+                          +fy*((1-fx)*Grain(material,bx,by+1)+fx*Grain(material,bx+1,by+1));
+                float glint=Grain(material,X-1,Y-1)-Grain(material,X+1,Y+1);
+                float grain=vein*6.5f+Grain(material,X,Y)*8f+glint*(material==10||material==12?4f:2f);
                 float relief=(smooth[right+3]-l)*du+(smooth[down+3]-l)*dv;
-                float sharp=edge<=0?0:l-(smooth[at(u-2,v)+3]+smooth[at(u+2,v)+3]+smooth[at(u,v-2)+3]+smooth[at(u,v+2)+3])*.25f;
-                float light=(Math.Clamp(sharp*.46f,-13,13)+grain*10f+Math.Clamp(relief*.28f,-10,10))*Math.Max(0,edge)*Math.Min(1,l/76);
+                float sample(int xx,int yy)=>s[offset(xx,yy)+3]==s[i+3]?smooth[at(xx,yy)+3]:l;
+                float sharp=edge<=0?0:l-(sample(u-2,v)+sample(u+2,v)+sample(u,v-2)+sample(u,v+2))*.25f;
+                // Warm raised edges, cooler recessed cuts, masked away from atlas borders.
+                float bevel=edge<=0?0:Math.Clamp((sample(u+3,v+3)-sample(u-3,v-3))*.13f,-10,10);
+                float light=(Math.Clamp(sharp*.68f,-17,17)+grain+bevel+Math.Clamp(relief*.28f,-10,10))*Math.Max(0,edge)*Math.Min(1,l/76);
                 for(int c=0;c<3;c++){
                     float baseColor=(9*smooth[a+c]+3*smooth[right+c]+3*smooth[down+c]+smooth[diag+c])/16;
-                    output[d+c]=(byte)Math.Clamp(baseColor+light*(.5f+.5f*baseColor/(l+1))+.5f,0,255);
+                    output[d+c]=(byte)Math.Clamp(baseColor+light*(1+(c-1)*.10f)*(.5f+.5f*baseColor/(l+1))+.5f,0,255);
                 }
             }
         });

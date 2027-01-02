@@ -34,12 +34,32 @@ Shader "AzureDreams/DustMote"
                 float alpha = saturate(1.0 - r); alpha *= alpha;
                 if (_Ring > 1.5)
                 {
-                    // Light shaft: soft sides, bright at the window (v = 1), fading to the floor, slow shimmer.
-                    float side = 1.0 - abs(p.x);
-                    alpha = side * side * smoothstep(0.0, 0.7, input.uv.y) * (0.85 + 0.15 * sin(_Time.y * 0.7 + input.uv.x * 5.0));
+                    // Keep the rays aligned with the window as the shaft fans out.
+                    float v = saturate(input.uv.y);
+                    float time = _Time.y * .32;
+                    float x = p.x + .035 * (1-v) * sin(time + 3*v);
+                    float broad = saturate(1 - p.x*p.x);
+                    float bands = .5 + .5 * sin(16*x + time);
+                    float threads = .5 + .5 * sin(37*x - time*.63);
+                    float scatter = .55 + .42*bands*bands + .26*threads*threads;
+                    float source = smoothstep(.68,1,v);
+                    // Architectural window-pane light mask: soft vertical mullions and upper transom bar.
+                    float mBar = abs(x) - .38;
+                    float mullion = 1.0 - .34 * exp(-mBar * mBar * 160.0) * smoothstep(.15, .75, v);
+                    float tBar = v - .74;
+                    float transom = 1.0 - .22 * exp(-tBar * tBar * 120.0);
+                    alpha = broad*broad * smoothstep(0,.48,v) * (.62 + .45*v + .23*source) * scatter * mullion * transom;
                 }
                 else if (_Ring > 0.5) alpha = saturate(1.0 - abs(r - 0.82) / 0.13);
                 half3 rgb = input.color.rgb;
+                if (_Ring < -.5)
+                {
+                    // Halo only. Soft skirt and a small hot centre, both zero at the rim.
+                    float skirt = saturate(1-r2);
+                    float core = alpha*alpha;
+                    alpha = .52*skirt*skirt/(1+6*r2) + .48*core;
+                    rgb = lerp(rgb, half3(1,.96,.83), .32*core);
+                }
                 if (_Core > 0.5)
                 {
                     // Hot centre + a four-point star: values above 1 so the HDR bloom spreads them.

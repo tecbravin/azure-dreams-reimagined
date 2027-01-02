@@ -48,11 +48,12 @@ namespace AzureDreamsReimagined
             _classicOnly = classicOnly;
             _model = GetComponent<MeshRenderer>();
             _frames = new Sprite[_data.ticks.Length];
+            int fine = Mathf.Max(1, sheet.height / _data.height); // the redesigned sheet has the same frames, drawn larger
             for (int i = 0; i < _frames.Length; i++)
             {
                 _length += _data.ticks[i];
-                _frames[i] = Sprite.Create(sheet, new Rect(i * _data.width, 0, _data.width, _data.height),
-                    new Vector2(-_data.x / (float)_data.width, 0f), RetailTownResidentSpriteView.TownPixelsPerUnit, 0,
+                _frames[i] = Sprite.Create(sheet, new Rect(i * _data.width * fine, 0, _data.width * fine, _data.height * fine),
+                    new Vector2(-_data.x / (float)_data.width, 0f), RetailTownResidentSpriteView.TownPixelsPerUnit * fine, 0,
                     SpriteMeshType.FullRect);
             }
             var child = new GameObject("Retail " + obstacle);

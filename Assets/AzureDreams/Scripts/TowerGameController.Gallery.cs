@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -125,20 +125,41 @@ namespace AzureDreamsReimagined
             }
         }
 
+        private static readonly char[] GalleryLineSeparators = { '\r', '\n' };
+
         private static string[][] ReadGalleryFiles()
         {
             var index = Resources.Load<TextAsset>("GalleryFiles");
-            var indexed = (index ? index.text : string.Empty).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-            return GalleryFolders.Select(folder =>
+            var indexed = (index ? index.text : string.Empty).Split(GalleryLineSeparators, StringSplitOptions.RemoveEmptyEntries);
+            var result = new string[GalleryFolders.Length][];
+            var buffer = new List<string>();
+            for (int f = 0; f < GalleryFolders.Length; f++)
             {
+                string folder = GalleryFolders[f];
+                buffer.Clear();
                 string directory = Path.Combine(Application.streamingAssetsPath, "Media", folder);
                 if (Directory.Exists(directory))
-                    return Directory.EnumerateFiles(directory).Where(path =>
-                            Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg")
-                        .Select(path => folder + "/" + Path.GetFileName(path))
-                        .OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
-                return indexed.Where(path => path.StartsWith(folder + "/", StringComparison.Ordinal)).ToArray();
-            }).ToArray();
+                {
+                    foreach (string path in Directory.EnumerateFiles(directory))
+                    {
+                        string ext = Path.GetExtension(path);
+                        if (string.Equals(ext, ".png", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(ext, ".jpg", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(ext, ".jpeg", StringComparison.OrdinalIgnoreCase))
+                            buffer.Add(folder + "/" + Path.GetFileName(path));
+                    }
+                    buffer.Sort(StringComparer.OrdinalIgnoreCase);
+                }
+                else
+                {
+                    string prefix = folder + "/";
+                    for (int i = 0; i < indexed.Length; i++)
+                        if (indexed[i].StartsWith(prefix, StringComparison.Ordinal))
+                            buffer.Add(indexed[i]);
+                }
+                result[f] = buffer.ToArray();
+            }
+            return result;
         }
 
         private IEnumerator DownloadGalleryFile(string path)

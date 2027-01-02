@@ -55,8 +55,15 @@ def install_windmills():
 
 def main():
  report=dict(windmills=install_windmills(),props=[])
- source=P/'Assets/AzureDreams/Resources/Town/Retail/RestaurantSign/pig_head.png';native=Image.open(source).convert('RGBA');art=Image.open(A/'pig-generated.png').convert('RGBA').resize((1024,512),Image.Resampling.LANCZOS);art.putalpha(native.getchannel('A').resize(art.size,Image.Resampling.NEAREST));target=R/'Town/Retail/RestaurantSign/pig_head.png';backup(target);target.parent.mkdir(parents=True,exist_ok=True);art.save(target)
- report['props'].append(dict(source=source.relative_to(P).as_posix(),output=target.relative_to(P).as_posix(),nativeSha256=sha(source),size=list(art.size)))
+ # The ceramic head uses its own UV layout. Always install both resources together.
+ source=P/'Assets/AzureDreams/Resources/Town/Retail/RestaurantSign/pig_head.png'
+ target=R/'Town/Retail/RestaurantSign/pig_head.png'
+ target.parent.mkdir(parents=True,exist_ok=True)
+ for name,path in [('pig-ceramic.png',target),('pig-ceramic.json',target.with_name('geometry.json'))]:
+  backup(path)
+  shutil.copyfile(A/name,path)
+ with Image.open(target) as art:
+  report['props'].append(dict(source=source.relative_to(P).as_posix(),output=target.relative_to(P).as_posix(),nativeSha256=sha(source),size=list(art.size)))
  sheet=Image.open(A/'sails-generated.png').convert('RGB')
  for i,name in enumerate(('WindmillTimber','WindmillCanvas')):
   art=sheet.crop((round(i*sheet.width/2),0,round((i+1)*sheet.width/2),sheet.height)).resize((512,512),Image.Resampling.LANCZOS);target=R/'Town/Details'/(name+'.png');backup(target);target.parent.mkdir(parents=True,exist_ok=True);art.save(target);report['props'].append(dict(output=target.relative_to(P).as_posix(),size=list(art.size)))

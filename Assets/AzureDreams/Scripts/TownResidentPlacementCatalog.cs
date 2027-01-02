@@ -130,7 +130,7 @@ namespace AzureDreamsReimagined
             new("Interior_20_bar", "okami", 0, 14, 10),
             new("Interior_20_bar", "bar_hunter_1", 0, 20, 12),
             new("Interior_20_bar", "bar_hunter_2", 0, 13, 13),
-            new("Interior_20_bar", "bar_hunter_3", 0, 19, 16),
+            new("Interior_20_bar", "bar_hunter_3", 0, 21, 13),
             new("Interior_21_rhodes_house", "rhodes_butler", 0, 18, 17),
             new("Interior_21_rhodes_house", "ghosh", 0, 19, 11), // behind the dining table (was 19,17)
             new("Interior_21_rhodes_house", "selfi", 0, 16, 17),

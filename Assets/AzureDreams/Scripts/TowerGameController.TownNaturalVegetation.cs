@@ -21,7 +21,7 @@ namespace AzureDreamsReimagined
         // Static overhead projection. A single mesh covers every ordinary tree left after construction.
         private void BuildCanopyShadows(Transform parent, List<(Vector3 at, Vector3 extent)> crowns)
         {
-            if (crowns.Count == 0) return;
+            if (crowns.Count == 0 || SunAvailable) return; // the sun's own map has the trees, slanted like the houses
             var shader = AssetMode.Load<Shader>("Shaders/TownCanopyShadow");
             if (!shader) return;
             bool mobile = MobileProfile.Active;

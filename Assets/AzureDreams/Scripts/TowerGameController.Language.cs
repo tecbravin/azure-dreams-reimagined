@@ -91,7 +91,7 @@ namespace AzureDreamsReimagined
             const float gap = 3f, statusHeight = 54f; // the message may take two lines
             float rowHeight = Mathf.Clamp((height - 114f) / Mathf.Max(1, GameLanguage.Count) - gap, 24f, 32f);
             bool first = _titlePage == TitlePage.LanguageChoice;
-            if (first) GUI.DrawTexture(new Rect(0, 0, width, height), Texture2D.blackTexture);
+            if (first && Event.current.type == EventType.Repaint) GUI.DrawTexture(new Rect(0, 0, width, height), Texture2D.blackTexture);
             string status = _languageLoading != null ? T("Loading game resources…", "Carregando recursos do jogo…")
                 : _languageFailed ? T("Download failed. Try again.", "O download falhou. Tente novamente.") : null;
             float panelWidth = Mathf.Min(360f, width - 24f), panelHeight = 14f + 30f + 6f + GameLanguage.Count * (rowHeight + gap) + statusHeight + 6f;

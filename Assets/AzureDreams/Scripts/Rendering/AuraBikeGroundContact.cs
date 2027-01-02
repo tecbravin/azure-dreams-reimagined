@@ -75,31 +75,39 @@ namespace AzureDreamsReimagined.Rendering
             if (_contacts == null) return;
             var direction = _camera ? _camera.transform.forward : Vector3.down;
             if (direction.y > -.05f) active = false;
-            float rootFloor = ActorGroundShadow.GroundSampler?.Invoke(transform.position) ?? transform.position.y - .04f;
-            float elevation = Mathf.Max(0f, transform.position.y - rootFloor - .04f);
+            var rootPos = transform.position;
+            float rootFloor = ActorGroundShadow.GroundSampler?.Invoke(rootPos) ?? rootPos.y - .04f;
+            float elevation = Mathf.Max(0f, rootPos.y - rootFloor - .04f);
             float strength = Mathf.Clamp01(1f - elevation * 2f);
+            float scaleFactor = 1f + elevation * .2f;
+            float sourceAlpha = _source ? _source.color.a : 1f;
+            Quaternion flatRot = _camera ? Quaternion.Euler(90f, _camera.transform.eulerAngles.y, 0f) : Quaternion.Euler(90f, 0f, 0f);
             for (int i = 0; i < _contacts.Length; i++)
             {
                 var renderer = _contacts[i];
                 if (i == 2)
                 {
                     // Soft body shadow under the whole trike: centred between the two tire contacts.
-                    renderer.enabled = active && _points.Length >= 4 && strength > .01f;
-                    if (!renderer.enabled) continue;
+                    bool show = active && _points.Length >= 4 && strength > .01f;
+                    if (renderer.enabled != show) renderer.enabled = show;
+                    if (!show) continue;
                     var middle = _source.transform.TransformPoint(new Vector3(
                         (_points[0] + _points[2]) * .5f, (_points[1] + _points[3]) * .5f, 0f));
                     var bodyRay = _camera.ScreenPointToRay(_camera.WorldToScreenPoint(middle));
                     var bodyPosition = ProjectToFloor(bodyRay.origin, bodyRay.direction, rootFloor + .010f);
                     float bodyFloor = ActorGroundShadow.GroundSampler?.Invoke(bodyPosition) ?? rootFloor;
                     bodyPosition = ProjectToFloor(bodyRay.origin, bodyRay.direction, bodyFloor + .010f);
-                    renderer.sortingOrder = -3;
-                    renderer.transform.SetPositionAndRotation(bodyPosition, Quaternion.Euler(90f, _camera.transform.eulerAngles.y, 0f));
-                    renderer.transform.localScale = new Vector3(1.05f, .55f, 1f) * (1f + elevation * .2f);
-                    renderer.color = new Color(0f, 0f, 0f, .42f * strength * _source.color.a);
+                    if (renderer.sortingOrder != -3) renderer.sortingOrder = -3;
+                    renderer.transform.SetPositionAndRotation(bodyPosition, flatRot);
+                    var bodyScale = new Vector3(1.05f * scaleFactor, .55f * scaleFactor, 1f);
+                    if (renderer.transform.localScale != bodyScale) renderer.transform.localScale = bodyScale;
+                    var bodyColor = new Color(0f, 0f, 0f, .42f * strength * sourceAlpha);
+                    if (renderer.color != bodyColor) renderer.color = bodyColor;
                     continue;
                 }
-                renderer.enabled = active && i * 2 + 1 < (_points?.Length ?? 0) && strength > .01f;
-                if (!renderer.enabled) continue;
+                bool showTire = active && i * 2 + 1 < (_points?.Length ?? 0) && strength > .01f;
+                if (renderer.enabled != showTire) renderer.enabled = showTire;
+                if (!showTire) continue;
                 // The bike is a camera-facing card: cast through the tire pixel
                 // onto the floor, so each contact stays directly beneath its tire
                 // on screen even while the camera turns or its pitch changes.
@@ -108,9 +116,11 @@ namespace AzureDreamsReimagined.Rendering
                 var position = ProjectToFloor(ray.origin, ray.direction, rootFloor + .012f);
                 float floor = ActorGroundShadow.GroundSampler?.Invoke(position) ?? rootFloor;
                 position = ProjectToFloor(ray.origin, ray.direction, floor + .012f);
-                renderer.transform.SetPositionAndRotation(position, Quaternion.Euler(90f, _camera.transform.eulerAngles.y, 0f));
-                renderer.transform.localScale = new Vector3(.32f, .22f, 1f) * (1f + elevation * .2f);
-                renderer.color = new Color(0f, 0f, 0f, .68f * strength * _source.color.a);
+                renderer.transform.SetPositionAndRotation(position, flatRot);
+                var tireScale = new Vector3(.32f * scaleFactor, .22f * scaleFactor, 1f);
+                if (renderer.transform.localScale != tireScale) renderer.transform.localScale = tireScale;
+                var tireColor = new Color(0f, 0f, 0f, .68f * strength * sourceAlpha);
+                if (renderer.color != tireColor) renderer.color = tireColor;
             }
         }
 

@@ -7,7 +7,7 @@ namespace AzureDreamsReimagined
     /// <summary>Native arcade sprite chains with the disc's frame timing.</summary>
     internal sealed class ArcadeOriginalSpriteView : MonoBehaviour
     {
-        [Serializable] private sealed class Clip { public string name; public int[] frames,ticks; public bool loop; }
+        [Serializable] private sealed class Clip { public string name; public int[] frames,ticks; public bool loop; [NonSerialized] internal int TotalTicks; }
         [Serializable] private sealed class Bank { public int cellSize,columns,frameCount,originX,originY,ticksPerSecond; public float pixelsPerUnit; public Clip[] clips; }
         private Bank _bank;
         private Clip _clip;
@@ -57,12 +57,18 @@ namespace AzureDreamsReimagined
             ReleaseFrames();
             _bank=bank;
             _soilclawFront=_soilclawBack=null;
-            if(_soilclaw)foreach(var clip in bank.clips)
+            foreach(var clip in bank.clips)
             {
+                int sum=0;
+                if(clip.ticks!=null) for(int t=0;t<clip.ticks.Length;t++) sum+=clip.ticks[t];
+                clip.TotalTicks=sum;
                 // Native TOWN.BIN chains: idle0x800f7dfc front, emerge0x800f7dd4 back;
                 // reaction0x800f7d64 raises the head after the hammer strike.
-                if(clip.name=="idle")_soilclawFront=clip;
-                else if(clip.name=="emerge")_soilclawBack=clip;
+                if(_soilclaw)
+                {
+                    if(clip.name=="idle")_soilclawFront=clip;
+                    else if(clip.name=="emerge")_soilclawBack=clip;
+                }
             }
             _sharedKey=(atlas,data);
             if(!Shared.TryGetValue(_sharedKey,out var shared) || Array.Exists(shared.Frames,frame=>!frame))
@@ -91,7 +97,14 @@ namespace AzureDreamsReimagined
         private void LateUpdate()
         {
             if(!_renderer || _clip==null)return;
-            if(_camera)_renderer.transform.rotation=_camera.transform.rotation;
+            if(!Rendering.ActorVisualBudget.IsVisible(_renderer,transform.position))return;
+            var cam=Rendering.ActorVisualBudget.Camera;
+            if(!cam) cam=_camera;
+            if(cam)
+            {
+                var billboard=Rendering.CameraFacingSprite.Billboard(cam);
+                if(_renderer.transform.rotation!=billboard)_renderer.transform.rotation=billboard;
+            }
             _ticks+=Time.unscaledDeltaTime*_bank.ticksPerSecond;
             PresentFrame();
         }
@@ -106,16 +119,21 @@ namespace AzureDreamsReimagined
                 // Keep green (1) mirrored as before; reaction frames still look upward.
                 if(_clip.name is "idle" or "emerge")
                     presented=_soilclawFront;
-                _renderer.flipX=_soilclawSlot==1;
+                bool flip=_soilclawSlot==1;
+                if(_renderer.flipX!=flip)_renderer.flipX=flip;
             }
             if(presented==null)return;
-            int total=0;foreach(int duration in presented.ticks)total+=duration;
+            int total=presented.TotalTicks;
             if(total<=0)return;
             if(!presented.loop && _ticks>=total){_clip=_bank.clips[0];_ticks=0;PresentFrame();return;}
             float tick=_ticks%total;
             int frame=presented.frames[0];
             for(int i=0;i<presented.frames.Length;i++){frame=presented.frames[i];tick-=presented.ticks[i];if(tick<0)break;}
-            if((uint)frame<(uint)_frames.Length)_renderer.sprite=_frames[frame];
+            if((uint)frame<(uint)_frames.Length)
+            {
+                var nextSprite=_frames[frame];
+                if(_renderer.sprite!=nextSprite)_renderer.sprite=nextSprite;
+            }
         }
         private void OnDestroy()
         {

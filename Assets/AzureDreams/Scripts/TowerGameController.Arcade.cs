@@ -140,6 +140,7 @@ namespace AzureDreamsReimagined
                     ball.name = "Arcade ink ball";
                     ball.transform.SetParent(transform,false);
                     ball.transform.localScale = Vector3.one * .27f;
+                    if (AssetMode.IsReimagined) ball.GetComponent<MeshFilter>().sharedMesh = InkDrop();
                     ball.GetComponent<Renderer>().sharedMaterial = _arcadeInkMaterial;
                     var collider = ball.GetComponent<Collider>();collider.enabled=false;
                     if(Application.isPlaying)Destroy(collider);else DestroyImmediate(collider);
@@ -372,7 +373,8 @@ namespace AzureDreamsReimagined
                 ink.Age+=dt;
                 if(!ink.Returning)ink.Speed+=ink.Acceleration*dt;
                 ink.X += (ink.Returning ? -8f : ink.Speed) * dt;
-                ink.View.transform.position = new Vector3(ink.X, .85f, ink.Z);
+                ink.View.transform.SetPositionAndRotation(new Vector3(ink.X, .85f, ink.Z),
+                    Quaternion.LookRotation(ink.Returning ? Vector3.left : Vector3.right)); // the drop trails behind
                 if (ink.Returning)
                 {
                     if (ink.X > ArcadeTakoX) continue;

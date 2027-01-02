@@ -13,6 +13,7 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
 float _AzureWaterDepth;
 float _AzureWaterRefraction;
+#include "Assets/AzureDreams/Shaders/AzureWaterReflection.hlsl"
 
 // Hash-based value noise: no visible grid or diagonal drift (sin*sin patterns repeat and slide).
 float AzureWaterHash(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
@@ -27,16 +28,17 @@ float2 AzureWaterRipple(float2 world, float time)
 
 // surface: the water texture colour (alpha = its usual opacity). Returns the final colour and alpha.
 // crystal = 1: the town fountain's clear, fast, splashing water (Reimagined, refraction only).
-half4 AzureWaterStyled(half4 surface, float2 world, float4 positionCS, float crystal, float2 surfaceRipple);
-half4 AzureWater(half4 surface, float2 world, float4 positionCS)
+half4 AzureWaterStyled(half4 surface, float3 world, float4 positionCS, float crystal, float2 surfaceRipple);
+half4 AzureWater(half4 surface, float3 world, float4 positionCS)
 {
     float2 ripple = 0;
-    if (_AzureWaterRefraction > 0.5) ripple = AzureWaterRipple(world, _Time.y);
+    if (_AzureWaterRefraction > 0.5 || _AzureWaterReflect > 0.5) ripple = AzureWaterRipple(world.xz, _Time.y);
     return AzureWaterStyled(surface, world, positionCS, 0, ripple);
 }
 
-half4 AzureWaterStyled(half4 surface, float2 world, float4 positionCS, float crystal, float2 surfaceRipple)
+half4 AzureWaterStyled(half4 surface, float3 position, float4 positionCS, float crystal, float2 surfaceRipple)
 {
+    float2 world = position.xz;
     float time = _Time.y;
     bool clear = crystal > 0.5 && _AzureWaterRefraction > 0.5;
     float2 uv = GetNormalizedScreenSpaceUV(positionCS);
@@ -51,6 +53,7 @@ half4 AzureWaterStyled(half4 surface, float2 world, float4 positionCS, float cry
     if (_AzureWaterRefraction > 0.5)
     {
         float2 ripple = clear ? AzureWaterRipple(world, time * 1.3) : surfaceRipple;
+        surfaceRipple = ripple;
         // Refraction: offset grows with depth (none at the shoreline, where it would tear the edge).
         float2 refractedUv;
         if (clear)
@@ -132,10 +135,11 @@ half4 AzureWaterStyled(half4 surface, float2 world, float4 positionCS, float cry
                 }
             }
             // crystal 0.6 = restored pool: the fountain's refraction, glints and splash rings over the pool's own blue.
-            if (crystal < 0.9) color = lerp(color, poolBase, 0.5);
+            if (crystal < 0.9) color = lerp(color, poolBase, 0.34);
         }
         alpha = 1.0;
     }
+    if (crystal < 1.5) AzureWaterReflect(color, alpha, position, uv, surfaceRipple); // the jet falls: no mirror
     if (_AzureWaterDepth > 0.5 && waterDepth < 0.25)
     {
         // Foam where the water is shallow (along the banks), broken up by moving noise.
@@ -143,6 +147,7 @@ half4 AzureWaterStyled(half4 surface, float2 world, float4 positionCS, float cry
         float edge = 1.0 - smoothstep(0.0, 0.25, waterDepth);
         float noise = AzureWaterNoise(world * 3.0 + float2(time * 0.35, -time * 0.25));
         float foam = edge * smoothstep(0.35, 0.75, noise + edge * 0.3);
+        if (crystal > 0.5 && crystal < 0.9) foam *= 0.3; // the pool: walls all round, no beach
         color = lerp(color, half3(0.92, 0.95, 0.97), foam * 0.75);
         alpha = max(alpha, foam * 0.85);
     }

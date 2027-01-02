@@ -129,6 +129,7 @@ namespace AzureDreamsReimagined
             };
             _poolBasinMaterial.SetFloat("_SurfaceHeight", data.vertices[water[0]].y);
             _poolBasinMaterial.SetFloat("_Depth", PoolBasinDepth);
+            _poolBasinMaterial.SetFloat("_Mosaic", AssetMode.IsReimagined ? 1f : 0f);
             _poolBasinObject = new GameObject("Pool underwater floor and walls") { hideFlags = GeneratedGeometryFlags };
             _poolBasinObject.transform.SetParent(transform, false);
             _poolBasinObject.AddComponent<MeshFilter>().sharedMesh = _poolBasinMesh;

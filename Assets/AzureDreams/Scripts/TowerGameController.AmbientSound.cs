@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AzureDreamsReimagined
 {
     /// <summary>
-    /// Quiet background sounds of the Redesigned style (the original has none): wind and braziers in the tower; stream,
+    /// Quiet background sounds of the Redesigned style (the original has none): braziers, lava and crystal in the tower (no wind, owner's request); stream,
     /// fountain, breeze and birds in the open town. Each follows its nearest source: louder up close, from its side of the
     /// screen. They use the sound effect volume. Sounds: Tools/build_ambience.py.
     /// </summary>
@@ -22,8 +22,8 @@ namespace AzureDreamsReimagined
             public bool Missing;
         }
 
-        private readonly AmbientBed _fireBed = new() { Name = "Fire" }, _towerWindBed = new() { Name = "TowerWind" },
-            _lavaBed = new() { Name = "Lava" }, _crystalBed = new() { Name = "Crystal" }, _forestBed = new() { Name = "Forest" },
+        private readonly AmbientBed _fireBed = new() { Name = "Fire" },
+            _lavaBed = new() { Name = "Lava" }, _crystalBed = new() { Name = "Crystal" },
             _riverBed = new() { Name = "River" }, _fountainBed = new() { Name = "Fountain" }, _breezeBed = new() { Name = "Breeze" },
             _barBed = new() { Name = "Bar" }, _smithyBed = new() { Name = "Smithy" }, _restaurantBed = new() { Name = "Restaurant" };
         private AmbientBed[] _ambientBeds;
@@ -41,7 +41,7 @@ namespace AzureDreamsReimagined
         {
             bool wanted = AmbientSoundWanted;
             if (!wanted && _ambientBeds == null) return;
-            _ambientBeds ??= new[] { _fireBed, _towerWindBed, _lavaBed, _crystalBed, _forestBed, _riverBed, _fountainBed, _breezeBed, _barBed, _smithyBed, _restaurantBed };
+            _ambientBeds ??= new[] { _fireBed, _lavaBed, _crystalBed, _riverBed, _fountainBed, _breezeBed, _barBed, _smithyBed, _restaurantBed };
             bool town = wanted && _area == Area.Town && !_interior;
             bool indoors = wanted && _area == Area.Town && _interior;
             if (Time.unscaledTime >= _nextAmbientScan)
@@ -53,7 +53,6 @@ namespace AzureDreamsReimagined
                     if (NearestBrazier(out var fire)) AimBed(_fireBed, fire, 9f, 0.75f);
                     if (InVolcanicFloor) _lavaBed.Target = 0.65f;
                     else if (InCrystalFloor) _crystalBed.Target = 0.55f;
-                    else if (InDeepForestFloor) _forestBed.Target = 0.60f;
                 }
                 else if (town)
                 {
@@ -70,8 +69,6 @@ namespace AzureDreamsReimagined
                 }
             }
             if (town) _breezeBed.Target = 0.65f * WindSoundLevel(_player.transform.position);
-            else if (wanted && _area == Area.Tower && !InVolcanicFloor && !InCrystalFloor && !InDeepForestFloor)
-                _towerWindBed.Target = 0.5f * WindSoundLevel(_player.transform.position);
             float step = Time.unscaledDeltaTime;
             foreach (var bed in _ambientBeds) TickBed(bed, step);
             if (town) TickBirdCalls();
@@ -124,7 +121,7 @@ namespace AzureDreamsReimagined
             SetVoice(bed.Source, directed && _spatialSound ? Mathf.Abs(bed.Pan) < 0.01f ? 0.01f : bed.Pan : 0f, bed.Level * _sfxVolume);
             if (bed.Source.isPlaying) return;
             // The wind comes and goes: each gust is heard from another point of the loop.
-            if (bed == _towerWindBed || bed == _breezeBed) bed.Source.time = bed.Source.clip.length * .99f * (float)_soundRandom.NextDouble();
+            if (bed == _breezeBed) bed.Source.time = bed.Source.clip.length * .99f * (float)_soundRandom.NextDouble();
             bed.Source.Play();
         }
 
@@ -135,10 +132,8 @@ namespace AzureDreamsReimagined
             if (area != Area.Tower) ReleaseRoomEchoes();
             if (!Application.isPlaying || !AssetMode.IsReimagined || _sfxVolume <= 0f) return;
             PrepareBed(_fireBed, area == Area.Tower);
-            PrepareBed(_towerWindBed, area == Area.Tower);
             PrepareBed(_lavaBed, false);
             PrepareBed(_crystalBed, false);
-            PrepareBed(_forestBed, false);
             PrepareBed(_riverBed, area == Area.Town);
             PrepareBed(_fountainBed, area == Area.Town);
             PrepareBed(_breezeBed, area == Area.Town);
@@ -204,10 +199,8 @@ namespace AzureDreamsReimagined
         private void ReleaseAmbientSound()
         {
             ReleaseBed(_fireBed);
-            ReleaseBed(_towerWindBed);
             ReleaseBed(_lavaBed);
             ReleaseBed(_crystalBed);
-            ReleaseBed(_forestBed);
             ReleaseBed(_riverBed);
             ReleaseBed(_fountainBed);
             ReleaseBed(_breezeBed);

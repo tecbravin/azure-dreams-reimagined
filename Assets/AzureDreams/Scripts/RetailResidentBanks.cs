@@ -225,7 +225,8 @@ namespace AzureDreamsReimagined
 
             if (!retail) retail = instance.AddComponent<RetailTownResidentSpriteView>();
             // Some residents are configured before ActorSpriteDepth.Awake creates their shadow.
-            bool paintedLighting = bank is "hunter1" or "hunter2" or "hunter3" or "hunter4" or "hunter5"
+            bool deepShadow = AssetMode.IsReimagined && bank is ("nerdia" or "okami" or "obasan2");
+            bool paintedLighting = deepShadow || bank is "hunter1" or "hunter2" or "hunter3" or "hunter4" or "hunter5"
                 or "pool_hunter1" or "obasan" or "obasan2" or "pool_obasan";
             if (paintedLighting)
             {
@@ -237,7 +238,8 @@ namespace AzureDreamsReimagined
             retail.ConfigureArt(atlas, data, RetailTownResidentSpriteView.TownPixelsPerUnit, path);
             if (instance.TryGetComponent<Rendering.ActorSpriteDepth>(out var depth))
             {
-                depth.SoftenFaceShadows = bank is "cheril_bed" or "cheril_window" or "cheril_recovery" or "nerdia" or "pool_obasan";
+                depth.StrongFaceFill = deepShadow;
+                depth.SoftenFaceShadows = deepShadow || bank is "cheril_bed" or "cheril_window" or "cheril_recovery" or "nerdia" or "pool_obasan";
                 depth.IgnoreCloudShadow = paintedLighting || depth.SoftenFaceShadows ||
                     bank is "cheril" or "pool_cheril" or "pool_gigi" or "pool_baba";
             }

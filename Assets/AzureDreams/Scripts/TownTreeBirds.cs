@@ -82,8 +82,10 @@ namespace AzureDreamsReimagined
 
         private static Sprite[] CreateFrames(Texture2D texture)
         {
-            float scaleX = (float)texture.width / NativeAtlasWidth;
-            float scaleY = (float)texture.height / NativeAtlasHeight;
+            // A packed sheet (Tools/pack_sheets.py: the 5 cat boxes, then the 8 birds) keeps its scale in the cell field.
+            var pack = ResidentAtlasPack.Load(Texture, texture);
+            float scaleX = pack != null ? pack.Cell : (float)texture.width / NativeAtlasWidth;
+            float scaleY = pack != null ? pack.Cell : (float)texture.height / NativeAtlasHeight;
             float scale = (scaleX + scaleY) * 0.5f;
             float ppu = RetailTownResidentSpriteView.TownPixelsPerUnit * scale;
             return Array.ConvertAll(Boxes, box =>
@@ -93,7 +95,7 @@ namespace AzureDreamsReimagined
                     (NativeAtlasHeight - 1 - box[3]) * scaleY,
                     (box[2] - box[0] + 1) * scaleX,
                     (box[3] - box[1] + 1) * scaleY);
-                return Sprite.Create(texture, rect, new Vector2(0.5f, 0.1f), ppu, 0, SpriteMeshType.FullRect);
+                return ResidentAtlasPack.Cut(texture, pack, 5 + Array.IndexOf(Boxes, box), rect, new Vector2(0.5f, 0.1f), ppu);
             });
         }
 
@@ -124,6 +126,7 @@ namespace AzureDreamsReimagined
             foreach (var frame in frames)
             {
                 if (!frame) continue;
+                Rendering.SpriteCells.Remove(frame);
                 if (Application.isPlaying) Destroy(frame);
                 else DestroyImmediate(frame);
             }

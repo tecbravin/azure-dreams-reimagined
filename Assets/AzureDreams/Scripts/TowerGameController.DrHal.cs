@@ -158,6 +158,7 @@ namespace AzureDreamsReimagined
                     tint.SetColor("_BaseColor", colors[i % colors.Length]);
                     tint.SetColor("_Color", colors[i % colors.Length]);
                     renderer.SetPropertyBlock(tint);
+                    DetailProp(book, "Book", new Vector3(.22f, .07f, .3f), Color.Lerp(colors[i % colors.Length], Color.white, .35f));
                     books.Add((book.transform, from, to, i * 0.05f, UnityEngine.Random.onUnitSphere * 540f));
                 }
                 for (float t = 0f; t < 1.1f; t += Time.unscaledDeltaTime)

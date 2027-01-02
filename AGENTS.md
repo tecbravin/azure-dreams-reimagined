@@ -15,7 +15,8 @@ This file is the shared entry point. **Read it first, then follow the links.** R
 
 | Need | File |
 |---|---|
-| Full rules, workspace map, and the history of every system (why it is the way it is) | `CLAUDE.md` (long: search it, don't read it all) |
+| Rules in force, workspace map, owner decisions | `CLAUDE.md` (short: read it all, keep it short) |
+| History of every system (why it is the way it is) | `Documentation/HISTORY.md` (1.5 MB: search it, never read it all) |
 | Which script owns a feature (one line per file + its methods) | `Documentation/CODE_INDEX.md` (generated: `python Tools/build_code_index.py`) |
 | Work in progress, pending items, hand-offs between agents | `HANDOFF.md` |
 | Topic notes (tower, town residents, render, WebGL...) | `Documentation/*.md` |
@@ -37,8 +38,8 @@ This file is the shared entry point. **Read it first, then follow the links.** R
 
 ## Hand-off protocol (so another agent can continue)
 
-1. **Before starting**, read `HANDOFF.md` and the matching section of `CLAUDE.md` (search the feature name).
-2. **When you finish a change**, append a dated section to `CLAUDE.md` (what changed, why, which files, what was
+1. **Before starting**, read `HANDOFF.md` and the matching sections of `Documentation/HISTORY.md` (search the feature name).
+2. **When you finish a change**, append a dated section to the end of `Documentation/HISTORY.md`, **not** to `CLAUDE.md` (what changed, why, which files, what was
    *not* tested, what is inference), and update `HANDOFF.md`: move the item to "Done recently" or update its status.
 3. **If you stop mid-task**, write in `HANDOFF.md` exactly where you stopped: files touched, the next step,
    addresses/offsets found, and commands to reproduce.

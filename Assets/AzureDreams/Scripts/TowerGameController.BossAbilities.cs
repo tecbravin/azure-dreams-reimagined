@@ -46,6 +46,7 @@ namespace AzureDreamsReimagined
             for (var cell = from; cell != targetCell; cell += direction)
                 if (!HasThrowPassage(cell, direction)) return false;
             if (!QueueSpeciesAbility(actor, view, direction, NativeSpellCost(SpineWallSpell) / 256, 0x80C, true, null)) return false;
+            PresentBossSkillWindup(actor, view, new Color(1f, 0.45f, 0.16f));
             _pendingSpineWalls.Add((actor, direction));
             return true;
         }
@@ -191,6 +192,7 @@ namespace AzureDreamsReimagined
             _chargeLength = length;
             for (int i = 0; i < length; i++)
                 _chargeWarnings[i] = RainMarker(boss.Cell + step * (i + 1));
+            PresentBossSkillWindup(boss.Actor, boss.View, new Color(1f, 0.52f, 0.18f));
             AddSpeciesMessage(T("Nyuel is preparing to charge!", "Nyuel está preparando uma investida!"));
             return true;
         }
@@ -265,12 +267,14 @@ namespace AzureDreamsReimagined
             if (!koh && !red && !blue) return false;
             _nextRoar = _completedTowerTurns + 7;
             QueueMonsterSpriteAction(boss.View, _playerCell - boss.Cell, casting: true);
+            PresentBossSkillWindup(boss.Actor, boss.View, new Color(1f, 0.72f, 0.24f));
             _pendingSpeciesEffects.Add((boss.Actor, () =>
             {
                 if (AssetMode.IsReimagined)
                 {
                     var roarPos = CellPosition(boss.Cell) + Vector3.up * 0.55f;
                     AddDetail(roarPos, Detail.Finisher, new Color(1f, 0.72f, 0.24f), 0.58f);
+                    PulseGlow(roarPos, new Color(1f, .72f, .24f), .7f);
                     ShakeCamera(0.07f, 0.18f);
                 }
                 AddSpeciesMessage(T("Pulunpa used Fierce Roar!", "Pulunpa usou Rugido Feroz!"));
@@ -330,6 +334,7 @@ namespace AzureDreamsReimagined
         {
             _pendingSpineWalls.Clear();
             ClearNyuelCharge();
+            ResetBossPresentation();
             _nextRoar = _nextSwap = 0;
             _bossCopies.Clear();
             _vines.Clear();

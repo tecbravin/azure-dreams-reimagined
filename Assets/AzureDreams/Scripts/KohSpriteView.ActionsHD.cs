@@ -64,6 +64,8 @@ namespace AzureDreamsReimagined
                 frames = new Sprite[columns * rows];
                 Vector2 pivot = new(nativePivotPixels.x / nativeCellSize, nativePivotPixels.y / nativeCellSize);
                 float ppu = nativePixelsPerUnit * KohActionHdPixelsPerUnitScale;
+                // Match the town silhouette around the sole pivot, with one scale across all 85 poses.
+                if (bank == "swimsuit") ppu /= 1.05f;
                 for (int row = 0; row < rows; row++)
                 for (int column = 0; column < columns; column++)
                 {

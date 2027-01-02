@@ -39,9 +39,10 @@ namespace AzureDreamsReimagined
         private void PrepareCollarJackFrames()
         {
             var sheet = AssetMode.Load<Texture2D>("Monsters/NativeEffects/PulunpaCollarJack");
-            // The painted sheet is packed (Tools/pack_sheets.py); the grid still works.
-            var pack = ResidentAtlasPack.Load("Monsters/NativeEffects/PulunpaCollarJack", sheet, CollarJackHdCell, CollarJackColumns, CollarJackColumns * 5);
-            int cell = pack != null ? CollarJackHdCell : sheet ? sheet.height / 5 : 0;
+            // Both sheets are packed (Tools/pack_sheets.py); a grid still works.
+            var pack = ResidentAtlasPack.Load("Monsters/NativeEffects/PulunpaCollarJack", sheet);
+            if (pack != null && pack.Frames.Length != CollarJackColumns * 5) pack = null;
+            int cell = pack != null ? pack.Cell : sheet ? sheet.height / 5 : 0;
             bool painted = cell > CollarJackCell;
             // The indexed Classic sheet cannot stand in for the painted body.
             if (cell == 0 || pack == null && (sheet.width != cell * CollarJackColumns || sheet.height != cell * 5) || !painted && _hdFrames != null)

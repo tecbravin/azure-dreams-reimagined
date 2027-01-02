@@ -17,6 +17,7 @@ namespace AzureDreamsReimagined.Rendering
         private Color _flashColor=HitFlash;
         private static readonly int BreathId=Shader.PropertyToID("_Breath");
         private static readonly int HdVolumeRectId = Shader.PropertyToID("_HdVolumeRect");
+        private static readonly int FinishId=Shader.PropertyToID("_ActorFinish");
         private static readonly int HdVolumeId=Shader.PropertyToID("_HdVolume");
         private static readonly int WaterClipId=Shader.PropertyToID("_WaterClip");
         private float _waterClip=-10000f;
@@ -151,10 +152,11 @@ namespace AzureDreamsReimagined.Rendering
         internal bool IgnoreCloudShadow { get; set; }
         internal bool SoftenFaceShadows { get; set; }
         // Where the shader finds the face: a height inside the whole art cell, also when the sheet is packed.
-        private static Vector4 FaceBand(Sprite frame)
+        internal bool StrongFaceFill { get; set; }
+        private Vector4 FaceBand(Sprite frame)
         {
             var cell = SpriteCells.Texels(frame);
-            return new Vector4(cell.y / frame.texture.height, frame.texture.height / cell.height, 1f, 0f);
+            return new Vector4(cell.y / frame.texture.height, frame.texture.height / cell.height, StrongFaceFill ? 1.55f : 1f, 0f);
         }
 
         private static readonly int FaceFillId = Shader.PropertyToID("_FaceFill");
@@ -377,6 +379,7 @@ namespace AzureDreamsReimagined.Rendering
                     anchor = anchor, normal = depthNormal, flash = flash, flashColor = flashColor,
                     water = _waterClip, ignoreCloud = IgnoreCloudShadow ? 1f : 0f,
                     breath = _monster && AssetMode.IsReimagined ? .03f : 0f,
+                    finish = _koh && AssetMode.IsReimagined ? _koh.SurfaceFinish(sprite) : 0f,
                     volume = _volume && !IgnoreCloudShadow && AssetMode.IsReimagined && !MobileProfile.Active ? 1f : 0f,
                     frame = frame, material = sprite.sharedMaterial, revision = stamp != null ? stamp.revision : 0,
                     face = SoftenFaceShadows ? FaceBand(frame) : Vector4.zero
@@ -393,8 +396,9 @@ namespace AzureDreamsReimagined.Rendering
                 _properties.SetColor(FlashColorId, inputs.flashColor);
                 _properties.SetFloat(WaterClipId, inputs.water);
                 _properties.SetFloat(BreathId, inputs.breath);
+                _properties.SetFloat(FinishId, inputs.finish);
                 _properties.SetFloat(HdVolumeId, inputs.volume);
-                if (inputs.volume > 0f && frame)
+                if (frame && AssetMode.IsReimagined && !MobileProfile.Active)
                 {
                     var boundsPx = frame.rect;
                     _properties.SetVector(HdVolumeRectId, new Vector4(boundsPx.xMin + .5f, boundsPx.yMin + .5f,

@@ -20,11 +20,13 @@ Shader "AzureDreams/ActorSpriteDepth"
   [PerRendererData] _ActorDepthNormal ("Facade depth normal",Vector)=(0,0,0,0)
   [PerRendererData] _Flash ("Hit flash",Float)=0
   [PerRendererData] _FlashColor ("Flash tint",Color)=(1,0.16,0.12,1)
+  [PerRendererData] _SeatHip ("Resident hip height",Float)=0
   [PerRendererData] _Breath ("Idle breathing",Float)=0
   [PerRendererData] _FaceFill ("Face fill",Vector)=(0,0,0,0)
   [PerRendererData] _IgnoreCloudShadow ("Ignore cloud shadow",Float)=0
   [PerRendererData] _WaterClip ("Water surface clip height",Float)=-10000
   [PerRendererData] _HdSprite ("Painted HD sprite",Float)=0
+  [PerRendererData] _ActorFinish ("Surface finish",Float)=0
   [PerRendererData] _HdVolumeRect ("Frame texel centres",Vector)=(0,0,65535,65535)
   [PerRendererData] _HdVolume ("Soft volume shading for HD monsters/familiars",Float)=0
   [PerRendererData] _ResidentCostumeFrame ("Theater sprite frame UV",Vector)=(0,0,1,1)
@@ -50,6 +52,7 @@ Shader "AzureDreams/ActorSpriteDepth"
    #include "Assets/AzureDreams/Shaders/AzureMonsterPalette.hlsl"
    #include "Assets/AzureDreams/Shaders/AzureHdBodyHue.hlsl"
    #include "Assets/AzureDreams/Shaders/UBoatPropeller.hlsl"
+   float _AzureActorRim;     // Reimagined, not on phones: a thin edge of light on the side of the sun or of a flame
    float _AzureActorLight;   // Reimagined: scene lights and cloud shadows also tint the characters
    float4 _MainTex_TexelSize;
    CBUFFER_START(UnityPerMaterial)
@@ -62,6 +65,21 @@ Shader "AzureDreams/ActorSpriteDepth"
    float _Flash, _Breath, _WaterClip, _IgnoreCloudShadow;
    float _HdSprite, _HdBodyHueShift, _HdVariantRecolor, _HdVolume;
    float4 _ResidentCostume, _ResidentCostumeFrame;
+   float _SeatHip;
+   // All six chairs face town +Z. Project the forward bend onto the camera
+   // right axis so the knees never invert behind the hips from a high angle.
+   float3 ChairPose(float3 p)
+   {
+    if (_SeatHip > 0)
+    {
+     float knee = .52 * _SeatHip;
+     float bend = saturate((_SeatHip-p.y)/(_SeatHip-knee));
+     p.x += UNITY_MATRIX_V[0].z * (.37 * bend + .045 * saturate(1-p.y/knee));
+     float hip = .54 * max(.52, UNITY_MATRIX_V[1].y);
+     p.y = max(0,p.y-_SeatHip) + hip * (1-.24*bend) * saturate(p.y/knee);
+    }
+    return p;
+   }
    float _MonsterIndexed, _MonsterPaletteRow;
    float4 _FlashColor;
    float4 _UBoatPropeller;
@@ -126,11 +144,12 @@ Shader "AzureDreams/ActorSpriteDepth"
    // Soft volume from the silhouette alone (no baked art change): a height field from the blurred alpha, light from
    // above (symmetric, so mirrored frames match) plus a gentle darkening toward the rim. Reimagined HD monsters/familiars.
    float4 _HdVolumeRect;
+   half _ActorFinish;
    float AzFrameAlpha(float2 uv, float4 limits)
    {
     return SAMPLE_TEXTURE2D_LOD(_MainTex,sampler_MainTex,clamp(uv,limits.xy,limits.zw),0).a;
    }
-   half3 AzHdVolume(half3 rgb,float2 uv)
+   half3 AzHdVolume(half3 rgb,float2 uv, float2 stepUV, half3 keyColor)
    {
     float2 t=_MainTex_TexelSize.xy;
     float4 limits=_HdVolumeRect*_MainTex_TexelSize.xyxy;
@@ -144,6 +163,9 @@ Shader "AzureDreams/ActorSpriteDepth"
     float3 n=normalize(float3(-gx*1.6,-gy*1.6,1.0));
     static const float3 l=float3(0.0,0.6178216,0.7863183); // normalize((0, 0.55, 0.70))
     float shade=1.0+.55*(dot(n,l)-l.z);
+    // Relight the existing two-scale silhouette normal without filtering RGB.
+    float2 keyXY=stepUV*_MainTex_TexelSize.zw*.2;
+    shade+=.18*dot(n.xy,keyXY)*saturate(max(keyColor.r,max(keyColor.g,keyColor.b)));
     float inside=(aR+aL+aU+aD+bR+bL+bU+bD)*.125;          // 1 deep inside the body, lower toward the rim
     shade-=.28*(1.0-inside)*(1.0-inside);
     return rgb*clamp(shade+.03,.80,1.12);
@@ -158,14 +180,89 @@ Shader "AzureDreams/ActorSpriteDepth"
     float face=smoothstep(.65,.71,y)*(1-smoothstep(.86,.91,y));
     half skin=smoothstep(.035,.14,rgb.r-rgb.b)*smoothstep(.008,.065,rgb.g-rgb.b);
     half mid=smoothstep(.075,.22,rgb.r)*(1-smoothstep(.74,.98,rgb.r));
-    return saturate(rgb + half3(.12,.11,.09)*(face*skin*mid));
+    return saturate(rgb + half3(.12,.11,.09)*(face*skin*mid*_FaceFill.z));
    }
    struct AzVertex { float4 vertex:POSITION; float4 color:COLOR; float2 texcoord:TEXCOORD0; };
-   struct AzPixel { float4 vertex:SV_POSITION; half4 color:COLOR; float2 texcoord:TEXCOORD0; float worldY:TEXCOORD1; nointerpolation half3 key:TEXCOORD2; };
+   struct AzPixel { float4 vertex:SV_POSITION; half4 color:COLOR; float2 texcoord:TEXCOORD0; float worldY:TEXCOORD1; nointerpolation half3 key:TEXCOORD2; nointerpolation float2 rimStep:TEXCOORD3; nointerpolation half3 rim:TEXCOORD4; };
+   // Where the light on this character comes from (one answer per character) and its colour.
+   void AzRimSource(inout AzPixel output, float2 lamp)
+   {
+    output.rimStep=0; output.rim=0;
+    if(_AzureActorRim<=.001 || _MonsterIndexed>.5 || _ColorKey>.5) return;
+    float3 body=_ActorDepthAnchor.xyz+float3(0,.55,0);
+    float sun=AzureSunReaches(body);
+    float3 from=_AzureSun.xyz*sun*.6;
+    float3 rim=float3(1.0,.88,.66)*(.6*sun);
+    float lampPower=saturate(length(lamp));
+    from+=float3(lamp.x,.65*lampPower,lamp.y);
+    rim+=float3(.54,.39,.21)*lampPower;
+    int count=min((int)_AzureLightCount,8);
+    [loop] for(int i=0;i<count;i++)
+    {
+     float3 d=_AzureLightPos[i].xyz-body;
+     float square=dot(d,d), falloff=saturate(1.0-square*_AzureLightPos[i].w);
+     float3 light=_AzureLightColor[i].rgb*(falloff*(2.0-falloff)*smoothstep(.02,.35,square)); // a light inside the body has no side
+     from+=d*(rsqrt(square+.01)*dot(light,float3(.4,.4,.2)));
+     rim+=light;
+    }
+    float2 side=mul((float3x3)UNITY_MATRIX_I_M,from).xy*unity_SpriteProps.xy;
+    float size=length(side);
+    if(size<.02) return;
+    output.rimStep=side/size*_MainTex_TexelSize.xy*(_HdVolume>.5 ? 5.0 : 3.0);
+    output.rim=rim/(1.0+.5*max(rim.r,max(rim.g,rim.b)))*(_AzureActorRim*saturate(size*4.0));
+   }
+   // Premultiplied colour in and out: lit where the silhouette ends towards the light.
+   // Reconstruct a tangent-space normal map from the current frame, before lighting or tint.
+   half AzReliefHeight(float2 uv,float4 limits,half center)
+   {
+    half4 c=SAMPLE_TEXTURE2D_LOD(_MainTex,sampler_MainTex,clamp(uv,limits.xy,limits.zw),0);
+    return lerp(center,dot(c.rgb,half3(.25h,.625h,.125h)),smoothstep(.6h,.98h,c.a));
+   }
+
+   half3 AzRim(half4 color,AzPixel input)
+   {
+    if(input.rim.r+input.rim.g+input.rim.b<.01h) return color.rgb;
+    half beyond=.45h*AzFrameAlpha(input.texcoord+input.rimStep,_HdVolumeRect*_MainTex_TexelSize.xyxy)
+              +.55h*AzFrameAlpha(input.texcoord+input.rimStep*2.2,_HdVolumeRect*_MainTex_TexelSize.xyxy);
+    half edge=saturate(1.0h-beyond)*color.a;
+    float4 bounds=_HdVolumeRect*_MainTex_TexelSize.xyxy;
+    float2 texel=_MainTex_TexelSize.xy;
+    float2 stepUV=texel*(_HdVolume>.5 ? 2.4 : 1.45);
+    float2 uv=input.texcoord;
+    half h=dot(color.rgb,half3(.25h,.625h,.125h));
+    half2 gradient;
+    gradient.x=AzReliefHeight(uv-float2(stepUV.x,0),bounds,h)-AzReliefHeight(uv+float2(stepUV.x,0),bounds,h);
+    gradient.y=AzReliefHeight(uv-float2(0,stepUV.y),bounds,h)-AzReliefHeight(uv+float2(0,stepUV.y),bounds,h);
+    half3 normalTS=normalize(half3(gradient*1.85h,1));
+    // rimStep already accounts for flipped frames. Subtract the flat response to preserve painted values.
+    half2 keyDir=normalize(input.rimStep/texel);
+    half slope=dot(gradient,keyDir);
+    half diffuseDelta=dot(normalTS,half3(keyDir*.8h,.6h))-.6h;
+    half relief=clamp(diffuseDelta,-.38h,.38h)*smoothstep(.75h,.99h,color.a);
+    // Reuse the directional samples. Only painted highlights catch a strong metallic glint.
+    half sheen=0;
+    half diffuse=1;
+    if(_ActorFinish>3.5h)
+    {
+     half facet=saturate(.5h+2.5h*slope);
+     sheen=.34h*facet*facet*facet*facet*smoothstep(.22h,.82h,h);
+     diffuse=1.14h;
+    }
+    else if(_ActorFinish>2.5h)
+    {
+     sheen=.105h*smoothstep(-.08h,.25h,slope)*smoothstep(.12h,.62h,h);
+     diffuse=.85h;
+    }
+    else if(_ActorFinish>1.5h) diffuse=.74h;
+    else if(_ActorFinish>.5h) diffuse=.58h;
+    // Contrast separation: boost rim slightly on dark silhouettes and soften on bright edges.
+    half contrastSep=lerp(1.26h,.92h,smoothstep(.18h,.75h,h));
+    return color.rgb+input.rim*(diffuse*(color.rgb*relief+edge*contrastSep*(.26h+1.2h*color.rgb))+sheen*color.a);
+   }
    AzPixel vert(AzVertex input)
    {
     AzPixel output;
-    float3 position=AzureFlipSprite(input.vertex.xyz);
+    float3 position=ChairPose(AzureFlipSprite(input.vertex.xyz));
     // Idle breathing (monsters, Reimagined): stretch up from the feet (sprite origin), phase per actor.
     if(_Breath>0) position.y*=1.0+_Breath*sin(_Time.y*2.4+_ActorDepthAnchor.x*1.7+_ActorDepthAnchor.z*2.3);
     float3 world=TransformObjectToWorld(position);
@@ -176,9 +273,21 @@ Shader "AzureDreams/ActorSpriteDepth"
     output.key=0;
     if(_ColorKey>.5) output.key=SAMPLE_TEXTURE2D_LOD(_MainTex,sampler_MainTex,float2(.0005,.0005),0).rgb;
     output.color=input.color*_Color*unity_SpriteColor;
+    float2 lamp=0;
     if(_AzureActorLight>.5)
     {
      // Same light pools and cloud shadows as the scenery, sampled at this corner of the sprite.
+     output.color.rgb=AzureSunOnActor(output.color.rgb,_ActorDepthAnchor.xyz+float3(0,.5,0));
+     float3 body=_ActorDepthAnchor.xyz+float3(0,.55,0);
+     float3 localLight=lerp(body,world,.48);
+     output.color.rgb=AzureRoomKey(output.color.rgb,localLight,lamp);
+     output.color.rgb*=AzureAmbientTint(1.0,.55);
+     // Ground bounce fades up the body, keeping facial features clear.
+     if(_AzureDepthShade.x>.001)
+     {
+      float contact=1.0-AzureDepthOf(body);
+      output.color.rgb*=1.0-.52*contact*saturate(1.0-(world.y-_ActorDepthAnchor.y)*1.6);
+     }
      if(_IgnoreCloudShadow<.5 && _AzureCloudShadow>.001) output.color.rgb*=1.0-AzureCloudShade(world)*.24*_AzureCloudShadow;
      if(_AzureLightCount>.5)
      {
@@ -188,6 +297,7 @@ Shader "AzureDreams/ActorSpriteDepth"
       output.color.rgb*=1.0+light*.96/(1.0+.24*light);
      }
     }
+    AzRimSource(output,lamp);
     #ifdef PIXELSNAP_ON
     float2 halfScreen=_ScreenParams.xy*0.5;
     output.vertex.xy=round(output.vertex.xy/output.vertex.w*halfScreen)/halfScreen*output.vertex.w;
@@ -292,6 +402,7 @@ Shader "AzureDreams/ActorSpriteDepth"
      color.rgb=AzureResidentCostume(color.rgb,_ResidentCostume,input.texcoord,_ResidentCostumeFrame);
      color.rgb=AzFaceFill(color.rgb,input.texcoord);
      color*=half4(input.color.rgb*input.color.a,input.color.a);
+     color.rgb=AzRim(color,input);
      color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
      return color;
     }
@@ -305,7 +416,7 @@ Shader "AzureDreams/ActorSpriteDepth"
     }
     if(_HdVariantRecolor>.5) color.rgb=AzHdVariantRecolor(color.rgb,input.texcoord);
     else color.rgb=AzureHdBodyHue(color.rgb,_HdBodyHueShift);
-    if(_HdVolume>.5 && _HdSprite>.5) color.rgb=AzHdVolume(color.rgb,input.texcoord);
+    if(_HdVolume>.5 && _HdSprite>.5) color.rgb=AzHdVolume(color.rgb,input.texcoord,input.rimStep,input.rim);
     if(_UBoatPropeller.z>0) color.rgb=DrawUBoatPropeller(color.rgb,input.texcoord,_UBoatPropeller,_UBoatPropellerTime);
     UNITY_BRANCH if(_MetalbeeRect.z!=0 && _HdSprite>.5)
      color=BeeFinish(color,beeSource,input.texcoord,input.worldY);
@@ -315,6 +426,7 @@ Shader "AzureDreams/ActorSpriteDepth"
      color.rgb=AzFaceFill(color.rgb,input.texcoord);
     color*=input.color;
     color.rgb*=color.a;
+    color.rgb=AzRim(color,input);
     color.rgb=lerp(color.rgb,color.aaa*_FlashColor.rgb,saturate(_Flash));
     clip(color.a-.01);
     return color;
@@ -368,6 +480,21 @@ Shader "AzureDreams/ActorSpriteDepth"
    #include "Assets/AzureDreams/Shaders/UBoatPropeller.hlsl"
    float _HdBodyHueShift;
    float4 _ResidentCostume, _ResidentCostumeFrame;
+   float _SeatHip;
+   // All six chairs face town +Z. Project the forward bend onto the camera
+   // right axis so the knees never invert behind the hips from a high angle.
+   float3 ChairPose(float3 p)
+   {
+    if (_SeatHip > 0)
+    {
+     float knee = .52 * _SeatHip;
+     float bend = saturate((_SeatHip-p.y)/(_SeatHip-knee));
+     p.x += UNITY_MATRIX_V[0].z * (.37 * bend + .045 * saturate(1-p.y/knee));
+     float hip = .54 * max(.52, UNITY_MATRIX_V[1].y);
+     p.y = max(0,p.y-_SeatHip) + hip * (1-.24*bend) * saturate(p.y/knee);
+    }
+    return p;
+   }
    float _MonsterIndexed, _MonsterPaletteRow;
    sampler2D _MonsterPaletteLut;
    float4 _ActorDepthAnchor;
@@ -377,6 +504,7 @@ Shader "AzureDreams/ActorSpriteDepth"
    float _UBoatPropellerTime;
    v2f vert(appdata_t input)
    {
+    if (_SeatHip > 0) input.vertex.xyz=ChairPose(input.vertex.xyz*float3(_Flip.xy,1))*float3(_Flip.xy,1);
     v2f output=SpriteVert(input);
     float4 world=mul(unity_ObjectToWorld,UnityFlipSprite(input.vertex.xyz,_Flip));
     float4 view=mul(UNITY_MATRIX_V,world);

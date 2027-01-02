@@ -37,6 +37,7 @@ namespace AzureDreamsReimagined
                 var crimson = new Color(1f, 0.26f, 0.08f);
                 AzureDreamsReimagined.Rendering.ActorSpriteDepth.Flash(view, crimson);
                 AddDetail(view.transform.position + Vector3.up * 0.5f, Detail.Fire, crimson, 0.65f);
+                PulseGlow(view.transform.position, crimson, .7f, .8f);
                 ShakeCamera(0.06f, 0.16f);
             }
             AddSpeciesMessage(T($"{TowerCombatName(actor)} went berserk!", $"{TowerCombatName(actor)} ficou furioso!"));

@@ -5,7 +5,7 @@
  float NaturalNoise(float2 p) { return AzureNoiseTap(p).g; }
  float3 NaturalSurface(float3 color, float3 normal, float3 world, float2 uv, float kind, float3 painted)
  {
-  float light = .72 + .38*saturate(dot(normalize(normal), float3(-0.4271788, 0.8543577, -0.2990252)));
+  float light = .72 + .38*saturate(dot(normalize(normal), float3(-0.4963,0.7434,0.4494)));
   if (kind > 4.5)
   {
    float along = uv.y, across = abs(uv.x * 2 - 1);

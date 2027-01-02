@@ -47,9 +47,9 @@ namespace AzureDreamsReimagined
         // onto the back wall (z 9, the windows) at x 10.5–14.5, with the room's own materials.
         private void AddHalBackWallBookcases()
         {
-            if (!_interior || !_interior.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh ||
+            if (!_interior || !_interior.CapturedMesh ||
                 !_interior.TryGetComponent<MeshRenderer>(out var roomRenderer)) return;
-            var source = filter.sharedMesh;
+            var source = _interior.CapturedMesh; // not the rounded copy on screen: the panels are found by their flat plane
             var vertices = source.vertices;
             var uvs = source.uv;
             var room = _interior.transform;

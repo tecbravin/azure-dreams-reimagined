@@ -14,6 +14,7 @@ Town/BuildingExteriors/10d67deaf067910edc9f76d61c6836a62f9d1979e3d490a75167e86eb
 Town/BuildingExteriors/14088ea742b0f2456232079707420b3859ef5dea30e30a49213759cb2dacc85f	192	448	256	256	1024
 Town/BuildingExteriors/1507a15e6bf768833a479e9361dc90ff45601ab3fdf9073b59bb8ff0b124187a	576	320	256	256	1024
 Town/BuildingExteriors/15447c767f70c4076c78f9e3564ed8b38012f117243f5ac7454b08479d7ea8e0	0	128	320	448	1024
+Town/BuildingExteriors/1918a15d5d36413fab5adcc4badeae12c6ea08754c98535c2c90318773b18442	704	0	320	320	1024
 Town/BuildingExteriors/19fde1f35ceea52636dad081be5212044da56dc46f384b80cd89e139b6168e47	832	576	192	256	1024
 Town/BuildingExteriors/1a2cf0500829c970dd3f668956d587e44b5077cad2f8c53cd1a2ec1d7dae3ed2	0	0	576	576	1024
 Town/BuildingExteriors/1c7743550c20d5d149d306ebc6f2afc3eaa849402eb1f96572b96b23299c952f	64	448	384	512	1024
@@ -25,6 +26,7 @@ Town/BuildingExteriors/266c1ec9655a9ef3337045da123a059b7a9109e096bcc1197259c5566
 Town/BuildingExteriors/282cee95b77f42f923b5317a63a8402dc9519e7d6a830c947db9af936e7234e0	832	64	192	256	1024
 Town/BuildingExteriors/29782e67fb0f3072a2f436b976e21d438415ce07a3a6eac2fa8cc12ae6e7d9ef	192	320	256	256	1024
 Town/BuildingExteriors/2f0a3a7150feafcc2e513d31c13b2f4ac07283fa816a9c75bb18bb72a9d634f4	192	320	256	256	1024
+Town/BuildingExteriors/2f54bd867c97dd1cc42766ab722b944ac7d15120e232b6b0b98ed59c2ec71eae	704	0	320	320	1024
 Town/BuildingExteriors/34c3a7d432f10c360c2a1806f290b9f89c4239a38a5dd63d78e595b942ea1ecb	192	192	256	256	1024
 Town/BuildingExteriors/3556457c15a07118ffaa3df5dc86cf567b478cef386a92f2970c713ccad58e0b	0	192	192	128	1024
 Town/BuildingExteriors/3602e3172360b3b7cc50aced6df4d31f36c2cd5ac22c223f64c8ce91eefc18e1	192	64	256	256	1024
@@ -56,6 +58,7 @@ Town/BuildingExteriors/5ea4775f3c00179e8871f217d3c984c2f3ee1d3ad0d8094e479138151
 Town/BuildingExteriors/5eac36eebfae52efcc75481cf48e1d828d02b59e9ab493d824837f501ab9904e	192	192	256	384	1024
 Town/BuildingExteriors/5f26ffe72554ae654e0ef264c1e3ab9e6b4ed73c2223be4a2080347feebc9881	704	704	320	256	1024
 Town/BuildingExteriors/61d8f9a94b0abf5df99313c17c86620b95ae72b2e27c301c1a4f87c40296ade2	832	448	192	256	1024
+Town/BuildingExteriors/64872a1e582abd40fbb68f7e2ad218e131edf79f75133a11ede9bd65cee24b48	448	576	256	256	1024
 Town/BuildingExteriors/64a6432c2352c4635dd8163a475faa597f696563b610e604c9a0aa4c625fd569	320	576	256	256	1024
 Town/BuildingExteriors/66a58f52e1e84bddca47661d7cdb60999d4f4e4a192fa1bf9d6149f4ba59d0fb	704	576	256	256	1024
 Town/BuildingExteriors/66cf6b28344ce9f04137963651210c698b1c1790189abdc0a451deec999d2268	320	832	256	192	1024
@@ -84,6 +87,7 @@ Town/BuildingExteriors/7a4fe02e4003d147ca6cba2e1d5d7e85385499637c8debf6b52c2ec0f
 Town/BuildingExteriors/7e43be5d514a305c02eb62d2e96b184ac6b9fb3e859fad8e94bac733347fabc5	64	448	256	576	1024
 Town/BuildingExteriors/7e57d14967a80a667017198345045ca5ca3ecaf791f3138569010893f98a0942	192	320	256	256	1024
 Town/BuildingExteriors/7f2771833a908d5aec4c31605bfb2eb9a6ce6b44478a4b017a9acaa00a47943c	832	448	192	384	1024
+Town/BuildingExteriors/81651744ecd2c05cc9a4a32e9dfae950c82a368469d62bc12da80724fee854cd	448	192	192	256	1024
 Town/BuildingExteriors/82ac87b2e138b65bebda66871c28676918c1e3f15e53565dd3fde2a0a068b428	448	256	256	320	1024
 Town/BuildingExteriors/85130bbe3591c56ac1ff125530fb5c95b70c5f66595d36d9a6a5132a7a59495b	64	0	512	448	1024
 Town/BuildingExteriors/865df2eed13e7864a4c463ec82a42d5cbe3ef7830530f063b3a9cbd3a16d89fa	0	576	448	448	1024
@@ -103,6 +107,7 @@ Town/BuildingExteriors/97832cbc2f833d065bd8c7c23183832b523d120daa8c1102c3b4905e0
 Town/BuildingExteriors/9ac16ec58515a778779e35c1bd528d2224708b8f76539569a9f03b13cfbdf599	192	832	256	192	1024
 Town/BuildingExteriors/9b7980c6d2c2648d119e6afc5a50d29e155321e7981bad6325365a12009046c9	0	448	448	576	1024
 Town/BuildingExteriors/9ca57f849e314ac8976228ec6196e69ddbb4e7687ff52d3ef4c63ffe8692485c	0	448	192	512	1024
+Town/BuildingExteriors/9e4a5e81e1c810835d1f062d6a5ce1f478c5009bac1a9b1f8e9515334f6695a5	704	0	320	320	1024
 Town/BuildingExteriors/9ef8c348392ea13f8003da3b13391cfb20eab4e49448c6686b1d57389d563e9d	0	192	320	384	1024
 Town/BuildingExteriors/a0c8df67f6829c483e6c219c11abecc14376149f649bbd5fc88b0bd3c2e4c42b	64	448	512	576	1024
 Town/BuildingExteriors/a1a7b298113c00861d90565363fe4c87282539602e5af827bd02ba8442891ade	704	320	256	256	1024
@@ -127,6 +132,7 @@ Town/BuildingExteriors/c68e255f29b0fe50fc36dbb150700754849414e2afdbecb0599e720da
 Town/BuildingExteriors/c91bca61862233f68f6848fea3c8cc6aba0894717951a927d058080d64ae928c	448	448	256	384	1024
 Town/BuildingExteriors/caf98593f34eadf998f66d8515f7f35fabcdf3b94228d3ba9b68fa298a970bd9	704	0	256	448	1024
 Town/BuildingExteriors/cdd3828c2147815b4c7f32d808f988a866eba14aec93da6e5231e4e6f551435a	448	576	256	384	1024
+Town/BuildingExteriors/d04d67393b89dd4198bbc2e398fd2c007939967c06d07200aabb9a62affb597f	448	448	384	576	1024
 Town/BuildingExteriors/d14beb7712d0c899a9b219cb381e21660b1f089c54a69560e2f6f24b0c2ef430	448	192	384	384	1024
 Town/BuildingExteriors/d28987c1b7c5ae1272edc897ea243def9f50ba76bc8a1afb28f6d30cad031447	576	576	256	256	1024
 Town/BuildingExteriors/d412fe1d1a0bc29895c89780288288ec0ac4f4a3fa6479a3737ad62c0608db17	576	448	256	384	1024
@@ -134,6 +140,7 @@ Town/BuildingExteriors/d46f587ffd5b04e69f39799323b210b3b17c2a980ecbb8c754fdd3c5a
 Town/BuildingExteriors/d5945d638e742b8f156cf6252815d4c8d56267ffffa060de5fc9105100fd2c35	0	0	192	192	1024
 Town/BuildingExteriors/d67980b9f1ff4c4f582643a96d2425f05aa367b493481a0c62e6dd4ddbd5bdcd	320	128	256	448	1024
 Town/BuildingExteriors/d7229466b2cd54ec610ca77209fd2140e8c5299ea78e29c80de25c0558f624d5	512	0	192	128	1024
+Town/BuildingExteriors/db2b7902fb59e09d8b742d1bc13850248c30b99984e4b348e2019f606ad6a34a	576	576	256	384	1024
 Town/BuildingExteriors/dbb8ede312e503986f08d3238d0ce540632b4d24cc18252fb61d6af88b68283e	384	192	192	256	1024
 Town/BuildingExteriors/dc938bd44d8d7bdb22c30f7a8e5b3d46dc56a1e75e5850b795e0c53b4763d5df	192	192	256	256	1024
 Town/BuildingExteriors/de78806eccbc521719e820fd4cdaf9f8f3eaa5af4715996d73c072b5b10d13ec	832	448	192	256	1024
@@ -349,6 +356,7 @@ Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_28746	64	64	192	192	768
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_28803	128	0	192	256	768
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_28804	64	0	192	128	768
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_28806	64	64	192	256	768
+Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_28810	64	64	256	384	1024
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_28815	256	128	192	192	768
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_28871	64	0	192	128	768
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_28872	128	128	192	192	768
@@ -370,6 +378,10 @@ Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_29058	448	256	192	192	768
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_29059	448	256	192	192	768
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_29060	448	256	192	192	768
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_29061	448	256	192	192	768
+Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_29062	192	192	256	256	1024
+Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_29063	192	192	256	256	1024
+Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_29064	192	192	256	256	1024
+Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_29065	192	192	256	256	1024
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_29067	128	128	192	192	768
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_29068	128	128	192	192	768
 Town/InteriorObjects/Interior_09_arcade_1/page_21_clut_29069	128	128	192	192	768
@@ -508,6 +520,7 @@ Town/InteriorObjects/Interior_0c_alley/page_22_clut_29509	704	576	256	256	1024
 Town/InteriorObjects/Interior_0c_alley/page_22_clut_29510	704	576	256	256	1024
 Town/InteriorObjects/Interior_0c_alley/page_22_clut_29511	704	576	256	256	1024
 Town/InteriorObjects/Interior_0c_alley/page_22_clut_29516	832	576	192	256	1024
+Town/InteriorObjects/Interior_0d_pool_quest_done/page_11_clut_28682	64	576	256	448	1024
 Town/InteriorObjects/Interior_0d_pool_quest_done/page_149_clut_28672	64	576	384	256	1024
 Town/InteriorObjects/Interior_0d_pool_quest_done/page_149_clut_28736	192	384	192	128	1024
 Town/InteriorObjects/Interior_0d_pool_quest_done/page_149_clut_28800	192	0	384	320	1024
@@ -524,6 +537,8 @@ Town/InteriorObjects/Interior_0d_pool_quest_done/page_22_clut_29064	192	64	256	2
 Town/InteriorObjects/Interior_0d_pool_quest_done/page_22_clut_29065	256	192	320	256	1024
 Town/InteriorObjects/Interior_0d_pool_quest_done/page_22_clut_29126	192	320	256	256	1024
 Town/InteriorObjects/Interior_0d_pool_quest_done/page_44_clut_32390	576	320	256	256	1024
+Town/InteriorObjects/Interior_0d_pool_quest_done/page_8_clut_29826	448	832	256	192	1024
+Town/InteriorObjects/Interior_0d_pool_quest_not_done/page_11_clut_28682	64	576	256	448	1024
 Town/InteriorObjects/Interior_0d_pool_quest_not_done/page_149_clut_28672	64	576	384	256	1024
 Town/InteriorObjects/Interior_0d_pool_quest_not_done/page_149_clut_28736	192	384	192	128	1024
 Town/InteriorObjects/Interior_0d_pool_quest_not_done/page_149_clut_28800	192	0	384	320	1024
@@ -539,12 +554,17 @@ Town/InteriorObjects/Interior_0d_pool_quest_not_done/page_22_clut_29063	384	320	
 Town/InteriorObjects/Interior_0d_pool_quest_not_done/page_22_clut_29064	192	64	256	256	1024
 Town/InteriorObjects/Interior_0d_pool_quest_not_done/page_22_clut_29065	256	192	320	256	1024
 Town/InteriorObjects/Interior_0d_pool_quest_not_done/page_22_clut_29126	192	320	256	256	1024
+Town/InteriorObjects/Interior_0d_pool_quest_not_done/page_44_clut_32390	576	320	256	256	1024
+Town/InteriorObjects/Interior_0d_pool_quest_not_done/page_8_clut_29826	448	832	256	192	1024
 Town/InteriorObjects/Interior_0e_restaurant/page_149_clut_28672	0	704	320	320	1024
 Town/InteriorObjects/Interior_0e_restaurant/page_149_clut_28736	64	704	256	192	1024
 Town/InteriorObjects/Interior_0e_restaurant/page_149_clut_28800	64	64	320	384	1024
 Town/InteriorObjects/Interior_0e_restaurant/page_150_clut_28800	0	704	320	320	1024
 Town/InteriorObjects/Interior_0e_restaurant/page_150_clut_28864	64	576	384	256	1024
 Town/InteriorObjects/Interior_0e_restaurant/page_150_clut_28928	128	704	448	320	1024
+Town/InteriorObjects/Interior_0e_restaurant/page_21_clut_28868	192	320	256	256	1024
+Town/InteriorObjects/Interior_0e_restaurant/page_21_clut_29000	192	0	384	320	1024
+Town/InteriorObjects/Interior_0e_restaurant/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_0e_restaurant/page_22_clut_28999	320	192	256	256	1024
 Town/InteriorObjects/Interior_0e_restaurant/page_44_clut_32390	576	320	256	256	1024
 Town/InteriorObjects/Interior_0e_restaurant/page_6_clut_29005	192	832	256	192	1024
@@ -586,6 +606,7 @@ Town/InteriorObjects/Interior_0f_hospital/page_149_clut_28672	0	448	320	576	1024
 Town/InteriorObjects/Interior_0f_hospital/page_149_clut_28736	192	832	256	192	1024
 Town/InteriorObjects/Interior_0f_hospital/page_149_clut_28800	192	576	256	256	1024
 Town/InteriorObjects/Interior_0f_hospital/page_149_clut_28928	128	704	448	320	1024
+Town/InteriorObjects/Interior_0f_hospital/page_21_clut_28864	0	0	320	320	1024
 Town/InteriorObjects/Interior_0f_hospital/page_21_clut_29000	192	0	384	320	1024
 Town/InteriorObjects/Interior_0f_hospital/page_21_clut_29131	576	64	256	256	1024
 Town/InteriorObjects/Interior_0f_hospital/page_21_clut_29134	576	64	256	256	1024
@@ -617,6 +638,8 @@ Town/InteriorObjects/Interior_10_hospital_2/page_149_clut_28928	128	704	448	320	
 Town/InteriorObjects/Interior_10_hospital_2/page_21_clut_28995	0	0	448	192	1024
 Town/InteriorObjects/Interior_10_hospital_2/page_21_clut_29000	192	0	384	320	1024
 Town/InteriorObjects/Interior_10_hospital_2/page_21_clut_29002	64	320	256	256	1024
+Town/InteriorObjects/Interior_10_hospital_2/page_21_clut_29131	576	64	256	256	1024
+Town/InteriorObjects/Interior_10_hospital_2/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_10_hospital_2/page_21_clut_29195	576	64	256	256	1024
 Town/InteriorObjects/Interior_10_hospital_2/page_22_clut_29005	192	832	256	192	1024
 Town/InteriorObjects/Interior_10_hospital_2/page_22_clut_29057	320	832	256	192	1024
@@ -754,6 +777,8 @@ Town/InteriorObjects/Interior_12_temple_2/page_22_clut_29251	576	64	384	256	1024
 Town/InteriorObjects/Interior_12_temple_2/page_22_clut_29252	576	64	384	256	1024
 Town/InteriorObjects/Interior_12_temple_2/page_22_clut_29253	576	64	384	256	1024
 Town/InteriorObjects/Interior_12_temple_2/page_22_clut_29254	576	64	384	256	1024
+Town/InteriorObjects/Interior_13_carpenter/page_11_clut_28672	64	832	192	192	1024
+Town/InteriorObjects/Interior_13_carpenter/page_11_clut_28682	64	576	256	448	1024
 Town/InteriorObjects/Interior_13_carpenter/page_149_clut_28672	64	704	256	256	1024
 Town/InteriorObjects/Interior_13_carpenter/page_149_clut_28736	128	832	192	192	1024
 Town/InteriorObjects/Interior_13_carpenter/page_149_clut_28800	192	832	256	192	1024
@@ -863,6 +888,7 @@ Town/InteriorObjects/Interior_16_general_store/page_149_clut_28928	320	832	256	1
 Town/InteriorObjects/Interior_16_general_store/page_149_clut_28992	128	704	448	320	1024
 Town/InteriorObjects/Interior_16_general_store/page_21_clut_29058	64	192	256	256	1024
 Town/InteriorObjects/Interior_16_general_store/page_21_clut_29062	320	320	256	256	1024
+Town/InteriorObjects/Interior_16_general_store/page_21_clut_29190	832	320	192	256	1024
 Town/InteriorObjects/Interior_16_general_store/page_22_clut_29120	704	0	256	192	1024
 Town/InteriorObjects/Interior_16_general_store/page_22_clut_29130	704	64	256	256	1024
 Town/InteriorObjects/Interior_16_general_store/page_22_clut_29255	448	832	256	192	1024
@@ -901,6 +927,8 @@ Town/InteriorObjects/Interior_18_cherrl_house/page_149_clut_28864	320	832	256	19
 Town/InteriorObjects/Interior_18_cherrl_house/page_149_clut_28928	128	704	448	320	1024
 Town/InteriorObjects/Interior_18_cherrl_house/page_21_clut_28995	0	0	448	192	1024
 Town/InteriorObjects/Interior_18_cherrl_house/page_21_clut_29000	192	0	384	320	1024
+Town/InteriorObjects/Interior_18_cherrl_house/page_21_clut_29131	576	64	256	256	1024
+Town/InteriorObjects/Interior_18_cherrl_house/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_18_cherrl_house/page_21_clut_29248	576	64	256	256	1024
 Town/InteriorObjects/Interior_18_cherrl_house/page_22_clut_29005	192	832	256	192	1024
 Town/InteriorObjects/Interior_18_cherrl_house/page_22_clut_29057	320	832	256	192	1024
@@ -943,6 +971,8 @@ Town/InteriorObjects/Interior_19_generic_building/page_149_clut_28864	256	640	19
 Town/InteriorObjects/Interior_19_generic_building/page_149_clut_28928	64	512	384	256	768
 Town/InteriorObjects/Interior_19_generic_building/page_21_clut_28995	0	0	320	128	768
 Town/InteriorObjects/Interior_19_generic_building/page_21_clut_29000	128	0	320	256	768
+Town/InteriorObjects/Interior_19_generic_building/page_21_clut_29131	576	64	256	256	1024
+Town/InteriorObjects/Interior_19_generic_building/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_19_generic_building/page_21_clut_29248	448	64	192	192	768
 Town/InteriorObjects/Interior_19_generic_building/page_22_clut_29005	128	640	192	128	768
 Town/InteriorObjects/Interior_19_generic_building/page_22_clut_29057	256	640	192	128	768
@@ -984,6 +1014,8 @@ Town/InteriorObjects/Interior_1a_generic_building/page_149_clut_28864	256	640	19
 Town/InteriorObjects/Interior_1a_generic_building/page_149_clut_28928	64	512	384	256	768
 Town/InteriorObjects/Interior_1a_generic_building/page_21_clut_28995	0	0	320	128	768
 Town/InteriorObjects/Interior_1a_generic_building/page_21_clut_29000	128	0	320	256	768
+Town/InteriorObjects/Interior_1a_generic_building/page_21_clut_29131	576	64	256	256	1024
+Town/InteriorObjects/Interior_1a_generic_building/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_1a_generic_building/page_21_clut_29248	448	64	192	192	768
 Town/InteriorObjects/Interior_1a_generic_building/page_22_clut_29005	128	640	192	128	768
 Town/InteriorObjects/Interior_1a_generic_building/page_22_clut_29057	256	640	192	128	768
@@ -1025,6 +1057,8 @@ Town/InteriorObjects/Interior_1b_generic_building/page_149_clut_28864	256	640	19
 Town/InteriorObjects/Interior_1b_generic_building/page_149_clut_28928	64	512	384	256	768
 Town/InteriorObjects/Interior_1b_generic_building/page_21_clut_28995	0	0	320	128	768
 Town/InteriorObjects/Interior_1b_generic_building/page_21_clut_29000	128	0	320	256	768
+Town/InteriorObjects/Interior_1b_generic_building/page_21_clut_29131	576	64	256	256	1024
+Town/InteriorObjects/Interior_1b_generic_building/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_1b_generic_building/page_21_clut_29248	448	64	192	192	768
 Town/InteriorObjects/Interior_1b_generic_building/page_22_clut_29005	128	640	192	128	768
 Town/InteriorObjects/Interior_1b_generic_building/page_22_clut_29057	256	640	192	128	768
@@ -1066,6 +1100,8 @@ Town/InteriorObjects/Interior_1c_generic_building/page_149_clut_28864	256	640	19
 Town/InteriorObjects/Interior_1c_generic_building/page_149_clut_28928	64	512	384	256	768
 Town/InteriorObjects/Interior_1c_generic_building/page_21_clut_28995	0	0	320	128	768
 Town/InteriorObjects/Interior_1c_generic_building/page_21_clut_29000	128	0	320	256	768
+Town/InteriorObjects/Interior_1c_generic_building/page_21_clut_29131	576	64	256	256	1024
+Town/InteriorObjects/Interior_1c_generic_building/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_1c_generic_building/page_21_clut_29248	448	64	192	192	768
 Town/InteriorObjects/Interior_1c_generic_building/page_22_clut_29005	128	640	192	128	768
 Town/InteriorObjects/Interior_1c_generic_building/page_22_clut_29057	256	640	192	128	768
@@ -1107,6 +1143,8 @@ Town/InteriorObjects/Interior_1d_generic_building/page_149_clut_28864	256	640	19
 Town/InteriorObjects/Interior_1d_generic_building/page_149_clut_28928	64	512	384	256	768
 Town/InteriorObjects/Interior_1d_generic_building/page_21_clut_28995	0	0	320	128	768
 Town/InteriorObjects/Interior_1d_generic_building/page_21_clut_29000	128	0	320	256	768
+Town/InteriorObjects/Interior_1d_generic_building/page_21_clut_29131	576	64	256	256	1024
+Town/InteriorObjects/Interior_1d_generic_building/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_1d_generic_building/page_21_clut_29248	448	64	192	192	768
 Town/InteriorObjects/Interior_1d_generic_building/page_22_clut_29005	128	640	192	128	768
 Town/InteriorObjects/Interior_1d_generic_building/page_22_clut_29057	256	640	192	128	768
@@ -1157,6 +1195,7 @@ Town/InteriorObjects/Interior_20_bar/page_22_clut_29004	64	896	192	128	1024
 Town/InteriorObjects/Interior_20_bar/page_22_clut_29057	0	0	704	1024	1024
 Town/InteriorObjects/Interior_20_bar/page_22_clut_29193	704	704	256	256	1024
 Town/InteriorObjects/Interior_20_bar/page_22_clut_29195	832	512	192	192	1024
+Town/InteriorObjects/Interior_20_bar/page_22_clut_29196	832	576	192	256	1024
 Town/InteriorObjects/Interior_20_bar/page_22_clut_29197	832	832	192	192	1024
 Town/InteriorObjects/Interior_20_bar/page_22_clut_29198	832	704	192	256	1024
 Town/InteriorObjects/Interior_20_bar/page_22_clut_29249	0	0	192	576	1024
@@ -1187,6 +1226,8 @@ Town/InteriorObjects/Interior_21_rhodes_house/page_149_clut_28736	192	832	256	19
 Town/InteriorObjects/Interior_21_rhodes_house/page_149_clut_28800	64	576	384	256	1024
 Town/InteriorObjects/Interior_21_rhodes_house/page_149_clut_28864	320	576	256	256	1024
 Town/InteriorObjects/Interior_21_rhodes_house/page_149_clut_28928	128	704	448	320	1024
+Town/InteriorObjects/Interior_21_rhodes_house/page_21_clut_28739	0	0	448	192	1024
+Town/InteriorObjects/Interior_21_rhodes_house/page_21_clut_28802	448	64	320	256	1024
 Town/InteriorObjects/Interior_21_rhodes_house/page_21_clut_29060	448	320	256	256	1024
 Town/InteriorObjects/Interior_21_rhodes_house/page_21_clut_29193	576	128	192	192	1024
 Town/InteriorObjects/Interior_21_rhodes_house/page_21_clut_29197	576	0	256	192	1024
@@ -1233,6 +1274,8 @@ Town/InteriorObjects/Interior_22_nico_house/page_149_clut_28864	320	832	256	192	
 Town/InteriorObjects/Interior_22_nico_house/page_149_clut_28928	128	704	448	320	1024
 Town/InteriorObjects/Interior_22_nico_house/page_21_clut_28995	0	0	448	192	1024
 Town/InteriorObjects/Interior_22_nico_house/page_21_clut_29000	192	0	384	320	1024
+Town/InteriorObjects/Interior_22_nico_house/page_21_clut_29131	576	64	256	256	1024
+Town/InteriorObjects/Interior_22_nico_house/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_22_nico_house/page_21_clut_29248	576	64	256	256	1024
 Town/InteriorObjects/Interior_22_nico_house/page_22_clut_29005	192	832	256	192	1024
 Town/InteriorObjects/Interior_22_nico_house/page_22_clut_29057	320	832	256	192	1024
@@ -1274,6 +1317,8 @@ Town/InteriorObjects/Interior_23_generic_house/page_149_clut_28864	320	832	256	1
 Town/InteriorObjects/Interior_23_generic_house/page_149_clut_28928	128	704	448	320	1024
 Town/InteriorObjects/Interior_23_generic_house/page_21_clut_28995	0	0	448	192	1024
 Town/InteriorObjects/Interior_23_generic_house/page_21_clut_29000	192	0	384	320	1024
+Town/InteriorObjects/Interior_23_generic_house/page_21_clut_29131	576	64	256	256	1024
+Town/InteriorObjects/Interior_23_generic_house/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_23_generic_house/page_21_clut_29248	576	64	256	256	1024
 Town/InteriorObjects/Interior_23_generic_house/page_22_clut_29005	192	832	256	192	1024
 Town/InteriorObjects/Interior_23_generic_house/page_22_clut_29057	320	832	256	192	1024
@@ -1311,6 +1356,7 @@ Town/InteriorObjects/Interior_23_generic_house/page_44_clut_32390	576	320	256	25
 Town/InteriorObjects/Interior_24_dr_hal_house/page_149_clut_28672	64	448	256	576	1024
 Town/InteriorObjects/Interior_24_dr_hal_house/page_149_clut_28800	192	576	256	256	1024
 Town/InteriorObjects/Interior_24_dr_hal_house/page_149_clut_28928	128	832	192	192	1024
+Town/InteriorObjects/Interior_24_dr_hal_house/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_24_dr_hal_house/page_22_clut_29312	448	832	256	192	1024
 Town/InteriorObjects/Interior_24_dr_hal_house/page_22_clut_29313	448	704	256	256	1024
 Town/InteriorObjects/Interior_24_dr_hal_house/page_22_clut_29314	448	576	256	256	1024
@@ -1409,7 +1455,9 @@ Town/InteriorObjects/Interior_2a_arcade_2/page_22_clut_29448	448	448	192	192	768
 Town/InteriorObjects/Interior_2a_arcade_2/page_22_clut_29449	320	512	192	192	768
 Town/InteriorObjects/Interior_2a_arcade_2/page_22_clut_29450	448	320	192	192	768
 Town/InteriorObjects/Interior_2a_arcade_2/page_44_clut_32390	448	256	192	192	768
+Town/InteriorObjects/Interior_2b_casino_1/page_13_clut_29259	64	384	256	192	1024
 Town/InteriorObjects/Interior_2b_casino_1/page_13_clut_29260	64	256	192	192	768
+Town/InteriorObjects/Interior_2b_casino_1/page_13_clut_32258	64	320	256	192	1024
 Town/InteriorObjects/Interior_2b_casino_1/page_149_clut_28672	128	512	320	192	768
 Town/InteriorObjects/Interior_2b_casino_1/page_149_clut_28736	64	128	256	512	768
 Town/InteriorObjects/Interior_2b_casino_1/page_149_clut_28800	64	128	384	640	768
@@ -1438,6 +1486,8 @@ Town/InteriorObjects/Interior_2c_silver_house/page_149_clut_28864	320	832	256	19
 Town/InteriorObjects/Interior_2c_silver_house/page_149_clut_28928	128	704	448	320	1024
 Town/InteriorObjects/Interior_2c_silver_house/page_21_clut_28995	0	0	448	192	1024
 Town/InteriorObjects/Interior_2c_silver_house/page_21_clut_29000	192	0	384	320	1024
+Town/InteriorObjects/Interior_2c_silver_house/page_21_clut_29131	576	64	256	256	1024
+Town/InteriorObjects/Interior_2c_silver_house/page_21_clut_29134	576	64	256	256	1024
 Town/InteriorObjects/Interior_2c_silver_house/page_21_clut_29248	576	64	256	256	1024
 Town/InteriorObjects/Interior_2c_silver_house/page_22_clut_29005	192	832	256	192	1024
 Town/InteriorObjects/Interior_2c_silver_house/page_22_clut_29057	320	832	256	192	1024

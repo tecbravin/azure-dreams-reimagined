@@ -13,6 +13,30 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private const int MaxLightPools = 8;
+        private static TowerGameController s_shadowLights;
+        private int _shadowLightCount;
+
+        // Same smoothed, bounded list as the sprite shader. Planar vector points away from each light.
+        internal static Vector3 LocalShadowPush(Vector3 floor)
+        {
+            var source = s_shadowLights;
+            Vector3 push = Vector3.zero;
+            if (!source) return push;
+            floor.y += .55f;
+            for (int i = 0; i < source._shadowLightCount; i++)
+            {
+                Vector4 p = source._lightPoolPositions[i];
+                Vector3 d = floor - (Vector3)p;
+                float falloff = 1f - d.sqrMagnitude * p.w;
+                if (falloff <= 0f) continue;
+                Vector4 c = source._lightPoolColors[i];
+                float power = (.4f*c.x + .4f*c.y + .2f*c.z) * falloff * (2f - falloff);
+                d.y = 0f;
+                push += d * (power / Mathf.Sqrt(.16f + d.sqrMagnitude));
+            }
+            return Vector3.ClampMagnitude(push, 1f);
+        }
+
         private const float LightPoolStrength = 0.35f;
         private const float LightPoolFadeSeconds = 0.2f;
         private static readonly int LightPosId = Shader.PropertyToID("_AzureLightPos");
@@ -21,6 +45,9 @@ namespace AzureDreamsReimagined
         private static readonly int CloudShadowId = Shader.PropertyToID("_AzureCloudShadow");
         private float _cloudShadow;
         private static readonly int ActorLightId = Shader.PropertyToID("_AzureActorLight");
+        private const float ReliefLight = 9f, ActorRim = 1.2f;
+        private static readonly int ReliefLightId = Shader.PropertyToID("_AzureReliefLight");
+        private static readonly int ActorRimId = Shader.PropertyToID("_AzureActorRim");
         private static readonly int SharpPixelsId = Shader.PropertyToID("_AzureSharpPixels");
 
         private sealed class SmoothLightPool
@@ -275,6 +302,8 @@ namespace AzureDreamsReimagined
             }
             int spells = _area == Area.Tower && AssetMode.IsReimagined && _spellCues.Count != 0
                 ? WriteSpellPools(MobileProfile.Active ? 2 : 4) : 0;
+            TickGlowPulses(Time.deltaTime);
+            spells = WriteGlowPools(spells, focus); // crystals, flashes and lasting magic (SpellGlows.cs)
             if (_lightPoolOrder.Count > MaxLightPools - spells)
                 _lightPoolOrder.Sort(LightDistanceComparison);
             int targetCount = Mathf.Min(MaxLightPools, spells + _lightPoolOrder.Count);
@@ -396,14 +425,22 @@ namespace AzureDreamsReimagined
                 Shader.SetGlobalVectorArray(LightColorId, _lightPoolColors);
             }
             Shader.SetGlobalFloat(LightCountId, outCount);
+            _shadowLightCount = outCount;
+            s_shadowLights = this;
             // Cloud shadows over the open town (Reimagined only), faded in and out, softening at dusk.
             float dusk = Mathf.SmoothStep(0f, 1f, (_timeOfDaySeconds / 60f - 10f) / 8f);
+            UpdateSunAndDepth(dusk);
+            UpdateRoomLight(); // lamps of the rooms (TowerGameController.RoomLight.cs)
             float cloudTarget = AssetMode.IsReimagined && !MobileProfile.Active && _area == Area.Town && !_interior
                 ? Mathf.Lerp(1f, 0.55f, dusk) : 0f;
             _cloudShadow = Mathf.MoveTowards(_cloudShadow, cloudTarget, Time.unscaledDeltaTime * 2f);
             Shader.SetGlobalFloat(CloudShadowId, _cloudShadow);
             // Reimagined: characters lit by the same pools/clouds; smooth texel seams on close zoom.
             Shader.SetGlobalFloat(ActorLightId, AssetMode.IsReimagined ? 1f : 0f);
+            // Relief turned towards the lights and the lit edge of the characters: not on phones (cost not measured there).
+            bool fine = AssetMode.IsReimagined && !MobileProfile.Active;
+            Shader.SetGlobalFloat(ReliefLightId, fine ? ReliefLight : 0f);
+            Shader.SetGlobalFloat(ActorRimId, fine ? ActorRim : 0f);
             Shader.SetGlobalFloat(SharpPixelsId, AssetMode.IsReimagined ? 1f : 0f);
         }
     }

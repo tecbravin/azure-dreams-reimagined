@@ -10,10 +10,13 @@ namespace AzureDreamsReimagined
 
         private Mesh _archMesh;
         private MeshRenderer _arches;
+        private Mesh _slatMesh;
+        private MeshRenderer _slats;
 
         internal void Configure(GameObject town, System.Func<Mesh, bool> generated = null)
         {
             if (_patches.Count != 0) return;
+            Material fenceWood = null;
             foreach (var filter in town.GetComponentsInChildren<MeshFilter>(true))
             {
                 var source = filter.sharedMesh;
@@ -36,7 +39,7 @@ namespace AzureDreamsReimagined
                                 BuildArchCorners(source, sub, vertices, native, toWorld, materials[sub]);
                             MapResidenceWalls(source, sub, vertices, native, toWorld, wood);
                             continue;
-                        case "page_8_clut_29769": origin = new Vector2(160.5f,64.5f); width = 15f; break;
+                        case "page_8_clut_29769": fenceWood ??= materials[sub]; origin = new Vector2(160.5f,64.5f); width = 15f; break;
                         case "page_8_clut_29771": origin = new Vector2(160.5f,32.5f); width = 15f; break;
                         case "page_8_clut_29772": origin = new Vector2(176.5f,32.5f); width = 15f; break;
                         default: continue;
@@ -64,7 +67,84 @@ namespace AzureDreamsReimagined
                 }
                 _patches.Add(filter, native, wood, " carpenter fence UV", generated);
             }
+            if (fenceWood) BuildFenceSlats(fenceWood);
             Refresh();
+        }
+
+        // Fill the long gaps between captured posts with visual wooden bars.
+        // The central entrance gaps stay open, and these bars have no collider.
+        private void BuildFenceSlats(Material material)
+        {
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var triangles = new List<int>();
+            var toLocal = transform.worldToLocalMatrix;
+            var normalMatrix = transform.localToWorldMatrix.transpose;
+
+            void RunX(float z, float from, float to)
+            {
+                for (float x = from + .25f; x < to - .1f; x += .5f)
+                    Box(x, .02f, z, .105f, 1.21f, .105f);
+            }
+            void RunZ(float x, float from, float to)
+            {
+                for (float z = from + .25f; z < to - .1f; z += .5f)
+                    Box(x, .02f, z, .105f, 1.21f, .105f);
+            }
+            void Box(float x, float y, float z, float w, float h, float d)
+            {
+                var a = new Vector3(x-w*.5f,y,z-d*.5f);
+                var b = new Vector3(x+w*.5f,y,z-d*.5f);
+                var c = new Vector3(x+w*.5f,y,z+d*.5f);
+                var e = new Vector3(x-w*.5f,y,z+d*.5f);
+                var up = Vector3.up*h;
+                Face(a+up,e+up,c+up,b+up);
+                Face(a,b,c,e);
+                Face(b,a,a+up,b+up);
+                Face(c,b,b+up,c+up);
+                Face(e,c,c+up,e+up);
+                Face(a,e,e+up,a+up);
+
+                void Face(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3)
+                {
+                    var n = Vector3.Cross(p1-p0,p2-p0).normalized;
+                    if (toLocal.determinant < 0f) (p1,p3) = (p3,p1);
+                    int start = vertices.Count;
+                    vertices.Add(toLocal.MultiplyPoint3x4(p0));
+                    vertices.Add(toLocal.MultiplyPoint3x4(p1));
+                    vertices.Add(toLocal.MultiplyPoint3x4(p2));
+                    vertices.Add(toLocal.MultiplyPoint3x4(p3));
+                    for (int i=0;i<4;i++) normals.Add(normalMatrix.MultiplyVector(n).normalized);
+                    uv.Add(new Vector2(36f,195f)/256f);
+                    uv.Add(new Vector2(59f,195f)/256f);
+                    uv.Add(new Vector2(59f,220f)/256f);
+                    uv.Add(new Vector2(36f,220f)/256f);
+                    triangles.Add(start); triangles.Add(start+1); triangles.Add(start+2);
+                    triangles.Add(start); triangles.Add(start+2); triangles.Add(start+3);
+                }
+            }
+
+            foreach (float z in new[] { 63.5f, 69.5f })
+            {
+                RunX(z, 79.5f, 82f);
+                RunX(z, 86f, 88.5f);
+            }
+            RunZ(79.5f, 64f, 69f);
+            RunZ(88.5f, 64f, 69f);
+            RunX(81.5f, 93.5f, 96f);
+            RunX(81.5f, 100f, 102.5f);
+
+            _slatMesh = new Mesh { name = "Redesigned wooden fence slats", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            _slatMesh.SetVertices(vertices);
+            _slatMesh.SetNormals(normals);
+            _slatMesh.SetUVs(0, uv);
+            _slatMesh.SetTriangles(triangles, 0, false);
+            var child = new GameObject("Redesigned wooden fence slats");
+            child.transform.SetParent(transform, false);
+            child.AddComponent<MeshFilter>().sharedMesh = _slatMesh;
+            _slats = child.AddComponent<MeshRenderer>();
+            _slats.sharedMaterial = material;
         }
 
         // Fill only the missing corners of the rectangular opening. Continue the
@@ -154,13 +234,21 @@ namespace AzureDreamsReimagined
         {
             _patches.Refresh();
             if (_arches) _arches.enabled = AssetMode.IsReimagined;
+            if (_slats) _slats.enabled = AssetMode.IsReimagined;
         }
         private void OnDestroy()
         {
             _patches.Release();
-            if (!_archMesh) return;
-            if (Application.isPlaying) Destroy(_archMesh);
-            else DestroyImmediate(_archMesh);
+            if (_archMesh)
+            {
+                if (Application.isPlaying) Destroy(_archMesh);
+                else DestroyImmediate(_archMesh);
+            }
+            if (_slatMesh)
+            {
+                if (Application.isPlaying) Destroy(_slatMesh);
+                else DestroyImmediate(_slatMesh);
+            }
         }
     }
 }

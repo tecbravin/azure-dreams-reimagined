@@ -54,12 +54,29 @@ namespace AzureDreamsReimagined
             return _hudGoldText;
         }
 
+        private int _lootFrom, _lootGoal, _lootFrame = -2;
+        private float _lootSince;
+
         private string HudLootText()
         {
-            if (_hudLootText == null || _runLoot != _hudLootValue)
+            int frame = UnityEngine.Time.frameCount;
+            float now = UnityEngine.Time.unscaledTime;
+            if (!AssetMode.IsReimagined || frame > _lootFrame + 1 || _runLoot < _lootGoal || _hudLootText == null)
+                _lootFrom = _lootGoal = _runLoot;
+            else if (_runLoot != _lootGoal)
             {
-                _hudLootValue = _runLoot;
-                _hudLootText = _runLoot.ToString();
+                _lootFrom = _hudLootValue;
+                _lootGoal = _runLoot;
+                _lootSince = now;
+            }
+            _lootFrame = frame;
+            float t = UnityEngine.Mathf.Clamp01((now - _lootSince) / .26f);
+            int shown = t >= 1f || _lootFrom == _lootGoal ? _lootGoal :
+                _lootGoal - UnityEngine.Mathf.RoundToInt((_lootGoal - _lootFrom) * (1f-t) * (1f-t));
+            if (_hudLootText == null || shown != _hudLootValue)
+            {
+                _hudLootValue = shown;
+                _hudLootText = shown.ToString();
             }
             return _hudLootText;
         }

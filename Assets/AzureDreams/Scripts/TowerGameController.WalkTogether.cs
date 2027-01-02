@@ -187,6 +187,7 @@ namespace AzureDreamsReimagined
 
         private void FlushDeferredShows()
         {
+            FlushDeferredGlows();
             _deferredAct = false;
             for (int i = 0; i < _deferredShows.Count; i++) _deferredShows[i]();
             _deferredShows.Clear();

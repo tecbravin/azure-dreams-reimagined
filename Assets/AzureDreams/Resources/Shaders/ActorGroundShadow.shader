@@ -33,7 +33,7 @@ Shader "AzureDreams/ActorGroundShadow"
    CBUFFER_END
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    struct AzVertex { float4 vertex:POSITION; float4 color:COLOR; float2 texcoord:TEXCOORD0; };
-   struct AzPixel { float4 vertex:SV_POSITION; half4 color:COLOR; float2 texcoord:TEXCOORD0; nointerpolation half3 key:TEXCOORD1; };
+   struct AzPixel { float4 vertex:SV_POSITION; half4 color:COLOR; float2 texcoord:TEXCOORD0; nointerpolation half3 key:TEXCOORD1; half reach:TEXCOORD2; };
    AzPixel vert(AzVertex input)
    {
     AzPixel output;
@@ -42,6 +42,8 @@ Shader "AzureDreams/ActorGroundShadow"
     output.vertex=_Baseline.w>.5
      ? TransformWorldToHClip(TransformObjectToWorld(float3(0,position.yz))+_Baseline.xyz*position.x)
      : TransformObjectToHClip(position);
+    // Distance along the floor projection, independent of sprite pivot and atlas.
+    output.reach=_Baseline.w>.5 ? max(0.0,position.y)*length(TransformObjectToWorldDir(float3(0,1,0),false)) : 0;
     output.texcoord=input.texcoord;
     output.color=input.color*unity_SpriteColor;
     // The key is one fixed texel: read it once per corner, not in every pixel.
@@ -58,7 +60,8 @@ Shader "AzureDreams/ActorGroundShadow"
      // Same rule as ActorSpriteDepth: the original Koh sheets key out their corner colour.
      alpha*=step(.002,distance(color.rgb,input.key));
     }
-    alpha*=input.color.a*_Strength;
+    half fade=smoothstep(0,.95h,input.reach);
+    alpha*=input.color.a*_Strength*(_Baseline.w>.5 ? lerp(1.08h,.42h,fade) : 1);
     clip(alpha-.004); // skip fully transparent texels
     return half4(0,0,0,alpha);
    }

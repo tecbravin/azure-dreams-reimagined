@@ -18,6 +18,7 @@ namespace AzureDreamsReimagined
 
         private void OpenInventoryRoot()
         {
+            TriggerPanelOpen();
             _redOrderDraft = null;
             _inventoryMenu = InventoryMenu.Main;
             _inventoryActorSlot = 0;
@@ -26,6 +27,7 @@ namespace AzureDreamsReimagined
 
         private void OpenInventoryItems()
         {
+            TriggerPanelOpen();
             _inventoryMenu = InventoryMenu.Closed;
             _inventoryOpen = true;
             _inventoryActorSlot = _inventoryPage = _inventoryOffset = 0;
@@ -372,6 +374,34 @@ namespace AzureDreamsReimagined
             ? T($"Red collar: {FamiliarDisplayName}", $"Colar vermelho: {FamiliarDisplayName}")
             : T($"Blue collar: {_blueCollarFamiliar?.Name}", $"Colar azul: {_blueCollarFamiliar?.Name}");
 
+        private struct MenuReveal
+        {
+            private int _last, _page;
+            private float _start;
+            private bool _shown;
+
+            internal void Paint(Rect panel, int page)
+            {
+                if (Event.current.type != EventType.Repaint || !AssetMode.IsReimagined) return;
+                int frame = Time.frameCount;
+                if (!_shown || frame > _last + 1 || page != _page)
+                {
+                    _shown = true;
+                    _page = page;
+                    _start = Time.unscaledTime;
+                }
+                _last = frame;
+                float t = (Time.unscaledTime - _start) / .18f;
+                if (t >= 1f || panel.width < 32f) return;
+                float width = (panel.width-20f) * (1f-(1f-t)*(1f-t));
+                var edge = new Color(.57f,.89f,1f,.85f*(1f-t));
+                DrawHudFill(new Rect(panel.center.x-width*.5f,panel.y+4f,width,2f),edge);
+                DrawHudFill(new Rect(panel.center.x-width*.5f,panel.yMax-6f,width,2f),edge);
+            }
+        }
+
+        private MenuReveal _commandReveal, _settingsReveal, _storageReveal;
+
         private bool DrawInventoryRoot(float width, float height)
         {
             CloseAiMenuFromCoin();
@@ -399,6 +429,7 @@ namespace AzureDreamsReimagined
             else if (_familiarOrderPicker == FamiliarOrderPicker.Ai)
                 panel.height = Mathf.Max(panel.height, FamiliarAiPanelHeight);
             DrawDialogueFrame(panel, pageCorner: false);
+            _commandReveal.Paint(panel, (int)_inventoryMenu);
             if (choosingCommand && CommandableFamiliar(_commandCollar) != null)
             {
                 DrawInventoryFittedText(new Rect(panel.x + 8f, panel.y + 6f, panel.width - 16f, 22f),
@@ -480,6 +511,7 @@ namespace AzureDreamsReimagined
             var actor = CommandableFamiliar(_commandCollar);
             if (actor == null || !_gameCamera) return;
             var from = CommandFamiliarCell;
+            DrawManualOrderAoEPreview(actor, from, width, height);
             for (int y = -1; y <= 1; y++)
                 for (int x = -1; x <= 1; x++)
                 {

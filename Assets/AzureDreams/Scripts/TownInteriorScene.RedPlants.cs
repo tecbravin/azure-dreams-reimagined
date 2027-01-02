@@ -83,6 +83,7 @@ namespace AzureDreamsReimagined
             if (data?.surfaces == null) return;
             if (!AssetMode.IsReimagined) { _indoorPlantData = data; return; }
             PrepareWallCabinets(data);
+            PrepareHedges(data);
             if (interiorId == "Interior_17_fortune_house") PrepareFortuneChandelier();
             int leaves = IndoorLeafSurface;
             if (leaves < 0 || leaves >= data.surfaces.Length) return;
@@ -206,29 +207,34 @@ namespace AzureDreamsReimagined
                 var rest = new int[src.Length-count];
                 System.Array.Copy(src,count,rest,0,rest.Length);
                 RecordIndoorFace(data,s,rest);
-                for (int i=0; i<count; i+=6)
-                {
-                    var a = data.vertices[src[i]];
-                    var b = data.vertices[src[i+1]];
-                    var c = data.vertices[src[i+2]];
-                    var n = Vector3.Cross(b-a,c-a).normalized;
-                    for (int j=0; j<6; j++)
-                    {
-                        var p = data.vertices[src[i+j]];
-                        var q = p-new Vector3(19,0,11);
-                        var uv = s switch
-                        {
-                            29 => new Vector2(q.x,(q.y-.5f)/.75f),
-                            27 => new Vector2(q.x,(q.z-.25f)/.75f),
-                            30 => new Vector2(Mathf.Abs(n.x)>.5f ? q.z : q.x,q.y*2f),
-                            _ => Mathf.Abs(n.y) > .5f ? new Vector2(q.x,.3f+q.z) :
-                                new Vector2(.3f+q.z,(q.y-.5f)/.75f)
-                        };
-                        indices.Add(points.Count);
-                        points.Add(p);
-                        coords.Add(uv);
-                    }
-                }
+            }
+            // Keep the carved panel on an open oak frame, seat at the captured height.
+            void Panel(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i=points.Count;
+                points.Add(a); points.Add(b); points.Add(c); points.Add(d);
+                coords.Add(Vector2.zero); coords.Add(Vector2.right); coords.Add(Vector2.one); coords.Add(Vector2.up);
+                indices.Add(i); indices.Add(i+1); indices.Add(i+2);
+                indices.Add(i); indices.Add(i+2); indices.Add(i+3);
+            }
+            void Rail(float x,float y,float z,float w,float h,float depth)
+            {
+                var a=new Vector3(19+x,y,11+z);
+                var b=a+Vector3.right*w; var c=b+Vector3.forward*depth; var d=a+Vector3.forward*depth;
+                var u=Vector3.up*h;
+                Panel(a,b,c,d); Panel(a+u,d+u,c+u,b+u);
+                Panel(a,a+u,b+u,b); Panel(b,b+u,c+u,c);
+                Panel(c,c+u,d+u,d); Panel(d,d+u,a+u,a);
+            }
+            Rail(0,.395f,.19f,1,.105f,.81f);
+            Rail(.09f,.82f,.06f,.82f,.36f,.1f);
+            Rail(0,1.16f,0,1,.09f,.22f);
+            for (int side=0;side<2;side++)
+            {
+                float x=.035f+.81f*side;
+                Rail(x,0,.035f,.12f,1.17f,.16f);
+                Rail(x,0,.815f,.12f,.395f,.13f);
+                Rail(x+.025f,.15f,.18f,.07f,.065f,.65f);
             }
             var chair = new Mesh();
             chair.SetVertices(points);

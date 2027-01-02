@@ -33,7 +33,7 @@ Shader "AzureDreams/RetailTowerTile"
             #define AZURE_SMOOTH_SHEET _SmoothSheet
             #include "Assets/AzureDreams/Shaders/TowerTileRelief.hlsl"
             #include "Assets/AzureDreams/Shaders/AzureSharpSample.hlsl"
-            #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
+            #include "Assets/AzureDreams/Shaders/AzureFloorMirror.hlsl"
             // World projection keeps the pattern continuous across atlas rectangles and mesh chunks.
             float3 TowerBiomeSurface(float3 c, float3 w)
             {
@@ -81,6 +81,25 @@ Shader "AzureDreams/RetailTowerTile"
                         c += glow * (float3(.36,.046,.003) * (1 - smoothstep(0,.12,d))
                                    + float3(1,.39,.045) * core * saturate(.038/aa));
                     }
+                    else if (_TowerBiome < 4.5)
+                    {
+                        // Weathered stone: sparse branching fissures, softly blended so the
+                        // native masonry remains legible. Projection is continuous across tiles.
+                        float2 vein = float2(p.x + .37*p.y, .82*p.y - .24*p.x);
+                        vein += (broad - .5) * float2(.38,.27) + (grain - .5) * .055;
+                        float2 gap = abs(frac(vein * .82) - .5);
+                        float bend = .045 * abs(sin(vein.x * 2.7 + vein.y * 1.9));
+                        float distanceToCrack = min(gap.x, gap.y + bend);
+                        float crack = (1 - smoothstep(.012, .012 + aa * 1.25, distanceToCrack))
+                                    * smoothstep(.59,.78,broad);
+                        float rim = (1 - smoothstep(.025, .025 + aa * 1.6, distanceToCrack)) * crack;
+                        c = lerp(c, c * float3(.42,.39,.36), crack * .40);
+                        c += rim * float3(.035,.027,.019);
+                        // Damp grime settles in the lower wall joints and stays faint on floors.
+                        float lower = 1 - smoothstep(.10, .75, frac(w.y * .38));
+                        float grime = smoothstep(.48,.76,broad) * lower * .11;
+                        c = lerp(c, c * float3(.67,.72,.53), grime);
+                    }
                     else
                     {
                         float seed = AzureCloudHash(floor(p));
@@ -124,15 +143,62 @@ Shader "AzureDreams/RetailTowerTile"
             }
             half4 frag(AzPixel i) : SV_Target
             {
+                float3 worldX = ddx(i.world), worldY = ddy(i.world);
+                float3 face = abs(cross(worldX, worldY));
                 ClipKohWall(i.world, i.pos.xy);
                 float2 uv = i.uv / AzureAffineFactor(i.w, _PSXAffineWarpStrength);
+                bool varied = i.local.w > .5 && _SmoothSheet > .5;
+                float2 other = uv;
+                if (varied)
+                {
+                    float2 p = i.world.xz;
+                    float2 a = abs(frac(float2(.39*p.x+.17*p.y, .39*p.y-.17*p.x))*2-1);
+                    float2 b = abs(frac(float2(.25*p.x-.49*p.y, .25*p.y+.49*p.x)+.37)*2-1);
+                    uv = lerp(i.rect.xy, i.rect.zw, .065+.87*a);
+                    other = lerp(i.rect.xy, i.rect.zw, .065+.87*b);
+                }
+                float4 tilt = float4(ddx(uv), ddy(uv)); // u and v per pixel to the right (xy) and up or down (zw)
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
+                if (varied) color.rgb = lerp(color.rgb, SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, other).rgb, .42);
                 clip(color.a - 0.5);
                 color.rgb = AzureSharpColor(TEXTURE2D_ARGS(_MainTex, sampler_MainTex), uv, _MainTex_TexelSize, i.rect, color.rgb);
-                color.rgb = AzureTileRelief(TEXTURE2D_ARGS(_MainTex, sampler_MainTex), _MainTex_TexelSize, uv, i.rect, i.local, color.rgb);
+                color.rgb = AzureTileRelief(TEXTURE2D_ARGS(_MainTex, sampler_MainTex), _MainTex_TexelSize, uv, i.rect, i.local, color.rgb, i.world);
                 color.rgb *= i.color.rgb;
+                // Vertical HD faces only. Project wear across chunks without tiling the atlas.
+                [branch] if (_SmoothSheet > .5 && _AzureTileRelief > 0 && face.y < .37 * max(face.x,face.z))
+                {
+                    float2 wall = float2(face.x > face.z ? i.world.z : i.world.x, i.world.y);
+                    float2 wear = AzureNoiseTap(wall * float2(1.7,.68));
+                    float4 dist = float4(i.local.y, 1-i.local.y, i.local.x, 1-i.local.x);
+                    uint mask = (uint)(i.local.z + .5);
+                    float4 exposed = float4(AzureTileBit(mask,0u), AzureTileBit(mask,1u),
+                                            AzureTileBit(mask,2u), AzureTileBit(mask,3u));
+                    float4 foot = float4(AzureTileBit(mask,4u), AzureTileBit(mask,5u),
+                                         AzureTileBit(mask,6u), AzureTileBit(mask,7u));
+                    float rim = saturate(dot(exposed,1-smoothstep(.005,.035+.045*wear.g,dist)));
+                    float shadow = saturate(dot(foot,1-smoothstep(0,.48,dist)));
+                    float patina = (wear.r-.5)*.29 + (wear.g-.5)*.12;
+                    float3 tint = lerp(float3(.96,1,1.06),float3(1.06,1,.95),wear.r);
+                    float3 stone = color.rgb * tint * (1+patina) * (1-shadow*float3(.32,.27,.20));
+                    stone += rim * (stone*.24 + float3(.022,.019,.014));
+                    color.rgb = lerp(color.rgb,stone,saturate(_AzureTileRelief));
+                }
                 if (_TowerBiome > .5) color.rgb = TowerBiomeSurface(color.rgb, i.world);
-                color.rgb = AzureApplyLightPools(color.rgb, i.world);
+                float3 relief = 0;
+                [branch] if (_AzureReliefLight > 0 && dot(azTileSlope, azTileSlope) > 0)
+                {
+                    // World directions of the sheet's u and v here (mirrored and turned floors included).
+                    float turn = tilt.x * tilt.w - tilt.y * tilt.z < 0 ? -1 : 1;
+                    float3 along = (worldX * tilt.w - worldY * tilt.y) * turn;
+                    float3 across = (worldY * tilt.x - worldX * tilt.z) * turn;
+                    relief = along * (azTileSlope.x * rsqrt(max(dot(along, along), 1e-20)))
+                           + across * (azTileSlope.y * rsqrt(max(dot(across, across), 1e-20)));
+                    relief *= -_AzureReliefLight;
+                    relief *= min(1, 1.3 * rsqrt(max(dot(relief, relief), 1e-6)));
+                }
+                color.rgb = AzureApplyLightPoolsOnRelief(color.rgb, i.world, relief);
+                [branch] if (_AzureFloorGloss > .01 && face.y > 12 * max(face.x, face.z)) // level ground only
+                    color.rgb = AzureFloorShine(color.rgb, i.world, _AzureFloorGloss);
                 color.a = 1;
                 return color;
             }

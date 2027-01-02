@@ -279,8 +279,8 @@ namespace AzureDreamsReimagined
             string speaker = file[..marker];
             if (speaker is not ("Nico" or "Selfi" or "Patty" or "Miya" or "Vivian" or "Cherrl" or "Fur")) return null;
             if (HasMediaOverlay(path)) return path;
-            // Cherrl variants 4 (holding the needle) and 5 (holding the trinket) were never redrawn in HD; they are
-            // the same pose as variant 3, so until supplied they use that HD portrait instead of the PSX pixel art.
+            // Older media packs lack the portraits for the needle and the Koh doll.
+            // Only substitute variant 3 in those packs.
             string aliasFile = file;
             if (speaker == "Cherrl")
             {

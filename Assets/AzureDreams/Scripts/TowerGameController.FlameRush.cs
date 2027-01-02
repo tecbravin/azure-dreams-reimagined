@@ -30,7 +30,10 @@ namespace AzureDreamsReimagined
                 // Flames on the body as it goes, left behind as a trail.
                 int due = 1 + Mathf.FloorToInt(run * (MobileProfile.Active ? 3f : 5f));
                 for (; Flames < due; Flames++)
+                {
+                    owner.PulseGlow(Runner.position + Vector3.up * .3f, new Color(1f, .45f, .12f), .7f, .4f);
                     owner.SpawnFx(owner.ImpactPrefab("FX_Fire"), Runner.position + Vector3.up * 0.15f);
+                }
                 if (!ImpactShown && run >= 1f)
                 {
                     ImpactShown = true;

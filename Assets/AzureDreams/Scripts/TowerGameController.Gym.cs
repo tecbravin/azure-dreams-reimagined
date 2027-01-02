@@ -115,6 +115,7 @@ namespace AzureDreamsReimagined
                 torso.transform.localPosition += Vector3.up * 0.32f;
                 var bench = GymPart(PrimitiveType.Cube, "Gym bench", barry.transform.position + new Vector3(0f, 0.22f, 0.34f),
                     new Vector3(0.95f, 0.44f, 0.42f), new Color(0.32f, 0.20f, 0.13f));
+                DetailProp(bench, "Bench", bench.transform.localScale, Color.white);
                 bench.transform.SetParent(barry.transform, true);
             }
         }

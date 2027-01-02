@@ -36,6 +36,7 @@ namespace AzureDreamsReimagined
         private void Update()
         {
             if (_points == null || !_locomotion) return;
+            if (!Rendering.ActorVisualBudget.IsVisible(new Bounds(transform.position, Vector3.one * 4f))) return;
             if (_wait > 0f)
             {
                 _wait -= Time.deltaTime;
@@ -43,17 +44,16 @@ namespace AzureDreamsReimagined
                 return;
             }
             Vector3 before = transform.position;
-            transform.position = Vector3.MoveTowards(before, _points[_target], 0.35f * Time.deltaTime);
+            Vector3 next = Vector3.MoveTowards(before, _points[_target], 0.35f * Time.deltaTime);
             if (GroundHeight != null)
-            {
-                var grounded = transform.position;
-                grounded.y = GroundHeight(grounded) + FootOffset;
-                transform.position = grounded;
-            }
-            Vector3 movement = transform.position - before;
-            _cycle += movement.magnitude;
-            _locomotion.Present(movement, _cycle, movement.sqrMagnitude > 0.00000001f);
-            if ((transform.position - _points[_target]).sqrMagnitude < 0.000001f)
+                next.y = GroundHeight(next) + FootOffset;
+            transform.position = next;
+            Vector3 movement = next - before;
+            float moveSq = movement.sqrMagnitude;
+            bool moving = moveSq > 0.00000001f;
+            if (moving) _cycle += Mathf.Sqrt(moveSq);
+            _locomotion.Present(movement, _cycle, moving);
+            if ((next - _points[_target]).sqrMagnitude < 0.000001f)
             {
                 _target = (_target + 1) % _points.Length;
                 _wait = 0.8f;

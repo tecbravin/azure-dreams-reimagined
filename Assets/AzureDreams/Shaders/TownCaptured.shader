@@ -7,7 +7,8 @@ Shader "AzureDreams/TownCaptured"
   _KeySheetBackground ("Key sheet background", Float) = 0
   _FaceSide ("Drawn side of the captured faces (CapturedFaces.hlsl)", Float) = 0
   _TownGrass ("Meadow", 2D) = "gray" {}
-  _TownGroundDetail ("Town ground detail", Range(0,9)) = 0
+  _TownSand ("Sand", 2D) = "gray" {}
+  _TownGroundDetail ("Town ground detail", Range(0,20)) = 0
   _TownFlowerAtlas ("Redesigned flower petals", 2D) = "white" {}
   _TownFlowerVariant ("Flower variant (0 original, 1 yellow, 2 pink, 3 white)", Float) = 0
   _TownWhiteFlowerTexture ("Redesigned white petals", 2D) = "white" {}
@@ -30,7 +31,10 @@ Shader "AzureDreams/TownCaptured"
    #include "Assets/AzureDreams/Shaders/KohWallFade.cginc"
    TEXTURE2D(_TownGrass); SAMPLER(sampler_TownGrass);
    #define SAMPLE_MEADOW(uv,dx,dy) SAMPLE_TEXTURE2D_GRAD(_TownGrass, sampler_TownGrass, uv, dx, dy)
+   TEXTURE2D(_TownSand); SAMPLER(sampler_TownSand);
+   #define SAMPLE_SAND(uv,dx,dy) SAMPLE_TEXTURE2D_GRAD(_TownSand, sampler_TownSand, uv, dx, dy)
    #include "Assets/AzureDreams/Shaders/TownGroundDetail.cginc"
+   #include "Assets/AzureDreams/Shaders/TownRoof.hlsl"
    #include "Assets/AzureDreams/Shaders/TownFlowerDetail.cginc"
    #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
    #include "Assets/AzureDreams/Shaders/AzureSharpSample.hlsl"
@@ -69,9 +73,35 @@ Shader "AzureDreams/TownCaptured"
                         lerp(GroundTap(i + float2(0, 1), cell, lod), GroundTap(i + 1.0, cell, lod), w.x), w.y);
     return lerp(smooth, plain, far);
    }
+   // Relief of the painted stones, planks and tiles (off in Classic and on phones): brighter = higher, turned to world
+   // space so the slopes follow the town's sun. The reads stay in the 32px cell of the page.
+   float _AzureReliefLight;
+   float ReliefTap(float2 uv, float2 lo, float lod, float middle)
+   {
+    half4 c = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, PAGE(clamp(uv, lo, lo + 31.0 / 256.0)), lod);
+    return c.a > .5 ? dot(c.rgb, half3(.299, .587, .114)) : middle;
+   }
+   float3 PageTilt(float2 uv, float3 world, half3 color)
+   {
+    float2 ux = ddx(uv), uy = ddy(uv);
+    float3 wx = ddx(world), wy = ddy(world);
+    float turn = ux.x * uy.y - ux.y * uy.x;
+    float texels = _MainTex_TexelSize.z / _PageCrop.x;
+    float reach = max(1.5 / texels, .7 * max(length(ux), length(uy)));
+    float fade = 1.0 - smoothstep(1.2 / 256.0, 3.0 / 256.0, reach);
+    if (abs(turn) < 1e-14 || fade <= 0.0) return 0;
+    float lod = max(log2(reach * texels) - .6, 0.0), middle = dot(color, half3(.299, .587, .114));
+    float2 lo = (floor(uv * 8.0) * 32.0 + .5) / 256.0;
+    float2 slope = float2(ReliefTap(uv + float2(reach, 0), lo, lod, middle) - ReliefTap(uv - float2(reach, 0), lo, lod, middle),
+                          ReliefTap(uv + float2(0, reach), lo, lod, middle) - ReliefTap(uv - float2(0, reach), lo, lod, middle));
+    float3 along = (wx * uy.y - wy * ux.y) * sign(turn), across = (wy * ux.x - wx * uy.x) * sign(turn);
+    // Against the local brightness: dark roofs get as much relief as pale walls.
+    return (along * (slope.x * rsqrt(max(dot(along, along), 1e-20))) + across * (slope.y * rsqrt(max(dot(across, across), 1e-20))))
+           * (_AzureReliefLight * .22 * fade / (middle + .12));
+   }
    struct AzVertex { float4 position:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; };
-   struct AzPixel { float4 position:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; };
-   AzPixel vert(AzVertex input) { AzPixel output; output.position=TransformObjectToHClip(input.position.xyz); output.uv=input.uv; output.world=TransformObjectToWorld(input.position.xyz);
+   struct AzPixel { float4 position:SV_POSITION; float2 uv:TEXCOORD0; float3 world:TEXCOORD1; float front:TEXCOORD2; };
+   AzPixel vert(AzVertex input) { AzPixel output; output.position=TransformObjectToHClip(input.position.xyz); output.uv=input.uv; output.front=AzureStepFront(output.uv); output.world=TransformObjectToWorld(input.position.xyz);
     output.position=AzureYieldBack(output.position,output.world,TransformObjectToWorldNormal(input.normal),_FaceSide); return output; }
    half4 frag(AzPixel input):SV_Target
    {
@@ -116,13 +146,36 @@ Shader "AzureDreams/TownCaptured"
      clip(dot(abs(color.rgb - key), float3(1, 1, 1)) - 0.001);
     }
     if (_KeySheetBackground < 0.5) ClipKohWall(input.world, input.position.xy);
-    [branch] if (_TownGroundDetail > .001 && input.world.y <= .42 && input.world.y >= -.14)
+    [branch] if (_TownGroundDetail > 15.0)
+    {
+     float2 texel = frac(input.uv) * 256.0, corner = floor(texel / 32.0) * 32.0;
+     float texels = _MainTex_TexelSize.z / _PageCrop.x; // of the whole page
+     float lod = max(log2(texels / 256.0) + 1.5, log2(max(pageStep.x, pageStep.y) * texels + .001));
+     half3 soft = input.uv.x < -.5 ? half3(.376, .238, .093) : GroundTap(texel, float4(corner + 2.0, corner + 30.0), lod);
+     float3 rise;
+     color.rgb = TownSandGround(color.rgb, soft, input.world, rise);
+     azSunTilt = rise;
+    }
+    else if (_TownGroundDetail > 12.5)
+    {
+     float3 rise;
+     color = TownRoof(color.rgb, input.world, rise);
+     clip(color.a - .5);
+     azSunTilt = rise;
+    }
+    else if (_TownGroundDetail > 11.0)
+     color.rgb = TownSlopeLawn(color.rgb, input.world, 1.0);
+    else if (_TownGroundDetail > .001 && input.world.y <= .42 && input.world.y >= -.14)
     {
      half3 soft = color.rgb;
      [branch] if (_TownGroundDetail < 1.9 || _TownGroundDetail > 7.9) soft = SoftGround(input.uv, pageStep, color.rgb);
      color.rgb = DetailTownGround(color.rgb, soft, input.world, _TownGroundDetail);
     }
-    color.rgb = AzureApplyLightPools(color.rgb, input.world);
+    else if (_TownGroundDetail > .001 && input.world.y <= 1.06 && input.world.y > -.14)
+     color.rgb = TownSlopeLawn(color.rgb, input.world, _TownGroundDetail);
+    else if (_AzureReliefLight > 0 && _AzureSun.w > .001 && input.uv.x > -.5 && _TownFlowerVariant < .5 && _TownPlantVariant < .5)
+     azSunTilt = PageTilt(input.uv, input.world, color.rgb);
+    color.rgb = AzureApplyLightPools(color.rgb * input.front, input.world);
     return color;
    }
    ENDHLSL

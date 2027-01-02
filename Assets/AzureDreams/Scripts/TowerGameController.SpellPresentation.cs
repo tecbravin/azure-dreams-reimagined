@@ -740,7 +740,8 @@ namespace AzureDreamsReimagined
                 bool landed = t >= 1f || (cue.From == cue.To && !cue.ReflectFrom.HasValue && elapsed >= charge);
                 if (cue.Family == MegaFlashArt)
                 {
-                    // One continuous envelope. No stacked point lights, HDR burst or camera shake.
+                    // One continuous envelope and one light at the caster. No stacked point lights, HDR burst or camera shake.
+                    cue.Illuminate(cue.From, elapsed / charge, elapsed >= charge ? (elapsed - charge) / (endTime - charge) : -1f);
                     PresentSpellShape(cue, cue.From, 1f, elapsed / endTime, 1f);
                     continue;
                 }

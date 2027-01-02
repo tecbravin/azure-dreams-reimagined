@@ -107,6 +107,7 @@ namespace AzureDreamsReimagined
                 ? new Color(1f, .015f, .02f, .78f)
                 : new Color(1f, .58f, .52f, .92f);
             renderer.sortingOrder = 1;
+            SpellGlow.Attach(go, new Color(1f, .16f, .08f), .22f, 1.8f, .15f, .2f);
             return renderer;
         }
 
@@ -170,6 +171,7 @@ namespace AzureDreamsReimagined
                 tile.sortingOrder = 0;
                 tile.color = Color.white;
                 tile.sprite = _lavaSprite;
+                SpellGlow.Attach(tile.gameObject, new Color(1f, .42f, .08f), .48f, 2.6f, .2f, .1f);
                 _rainLava.Add(cell, tile);
             }
             _rainMarks.Clear();

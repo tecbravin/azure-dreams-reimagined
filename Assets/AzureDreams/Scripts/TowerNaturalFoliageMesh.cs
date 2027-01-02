@@ -133,6 +133,20 @@ namespace AzureDreamsReimagined
                 Band(p,10,1.39f,.125f,1.435f,.002f,heart);
             }
 
+            // Embedded fragments share the parent sector, including its removal when the cell is cleared.
+            private void Footing(Vector3 p, Color tint, bool crystal)
+            {
+                int phase = Mathf.RoundToInt(p.x * 17 + p.z * 31) & 15;
+                for (int i = 0; i < 3; i++)
+                {
+                    var center = p + Radial(phase / 16f + i * .37f) * (crystal ? .376f : .428f);
+                    float h = (crystal ? .21f : .065f) * (1f - .22f * i);
+                    Band(center, 5, .002f, .072f - .009f * i, h, crystal ? .002f : .028f,
+                        tint * (.8f + i * .12f), crystal ? 4 : 6);
+                    if (!crystal) Band(center, 5, h, .028f, h+.012f, .001f, tint, 6);
+                }
+            }
+
             internal bool Add(Vector3 p,string set)
             {
                 switch(set)
@@ -155,6 +169,7 @@ namespace AzureDreamsReimagined
                     case "tiles_v08": case "tiles_v09":
                         bool dark=set=="tiles_v09";
                         Color gem=dark?new(.18f,.075f,.34f):new(.28f,.78f,.89f);
+                        Footing(p, gem, true);
                         Band(p,8,0,.34f,1.24f,.18f,gem,4);
                         Band(p,8,1.24f,.18f,1.54f,.001f,gem*1.5f,4);
                         for(int row=0;row<4;row++)
@@ -164,6 +179,7 @@ namespace AzureDreamsReimagined
                         return true;
                     case "tiles_v10":
                         Color moss=new(.51f,.52f,.24f);
+                        Footing(p, moss, false);
                         Band(p,8,0,.47f,.15f,.38f,moss,6);
                         Band(p,8,.15f,.38f,1.23f,.33f,moss,6);
                         Band(p,8,1.23f,.33f,1.41f,.46f,moss,6);

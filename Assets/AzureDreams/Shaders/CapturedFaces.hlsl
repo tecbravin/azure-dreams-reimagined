@@ -12,4 +12,11 @@ float4 AzureYieldBack(float4 clip, float3 world, float3 normal, float side)
         clip.z = dot(UNITY_MATRIX_VP[2], float4(eye + (world - eye) * 1.0005, 1.0)) * (1.0 / 1.0005); // same x, y and w
     return clip;
 }
+// Fronts of the steps made by SoftEdges.cs carry their page 512 further on: gives it back and returns their shade.
+float AzureStepFront(inout float2 uv)
+{
+    if (uv.x < 400.0) return 1.0;
+    uv.x -= 512.0;
+    return 0.62;
+}
 #endif

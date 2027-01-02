@@ -353,6 +353,7 @@ namespace AzureDreamsReimagined
         private Texture2D _swimmingAtlas;
         private Sprite[] _swimmingFrames;
         private float _swimmingStarted, _swimmingWaterHeight;
+        private float _swimBobPhase, _swimBobRate = 3.5f;
         // Neck reference in each 64-pixel cel, measured from its top-left corner.
         private static readonly RectInt[] SwimmingWaterlineBounds =
         {
@@ -402,6 +403,8 @@ namespace AzureDreamsReimagined
             {
                 if (_swimmingFrames == null) LoadSwimmingFrames();
                 _swimmingStarted = Time.time;
+                _swimBobPhase = 0f;
+                _swimBobRate = 3.5f;
             }
             _swimmingWaterHeight = waterHeight;
             _swimming = swimming;
@@ -859,6 +862,7 @@ namespace AzureDreamsReimagined
 
         private SpriteRenderer _rightWeapon, _leftShield;
         private Texture2D _equipmentAtlas;
+        private ResidentAtlasPack _equipmentPack, _wandEquipmentPack;
         private Sprite[,] _equipmentFrames;
         private Sprite _weaponIcon, _shieldIcon;
         private int _weaponRow = -1, _shieldRow = -1;
@@ -869,6 +873,16 @@ namespace AzureDreamsReimagined
         [System.Serializable] private class WandHandOffset { public int x, y, behind; }
         [System.Serializable] private class WandHandOffsets { public WandHandOffset[] offsets; }
         private WandHandOffset[] _wandHandOffsets;
+
+        // HD finishes: cloth base, wood, leather and polished equipment.
+        internal float SurfaceFinish(SpriteRenderer part)
+        {
+            if (part == _renderer && !RidingBike) return 1f;
+            if (part == _rightWeapon) return TowerWandEquipped && _weaponRow != EquipmentSwords + 4 ? 2f : 4f;
+            if (part != _leftShield) return 0f;
+            int shield = _shieldRow - EquipmentSwords - EquipmentWands + 1;
+            return shield == 1 ? 2f : shield == 2 ? 3f : 4f;
+        }
 
         private bool TowerWandEquipped => !_inTown &&
             _weaponRow >= EquipmentSwords && _weaponRow < EquipmentSwords + EquipmentWands;
@@ -894,12 +908,14 @@ namespace AzureDreamsReimagined
             }
             if (TryGetHdWandMotionFrame(index, out var hdFrame)) return hdFrame;
             if (!_wandEquipmentAtlas) _wandEquipmentAtlas = AssetMode.Load<Texture2D>("Tower/KohWandEquipment");
-            if (!_wandEquipmentAtlas || _wandEquipmentAtlas.width != WandPoseColumns * WandCellSize ||
-                _wandEquipmentAtlas.height != EquipmentWands * AtlasRows * WandCellSize) return null;
+            if (!_wandEquipmentAtlas) return null;
+            _wandEquipmentPack ??= ResidentAtlasPack.Load("Tower/KohWandEquipment", _wandEquipmentAtlas, WandCellSize, WandPoseColumns, _wandEquipmentFrames.Length);
+            if (_wandEquipmentPack == null && (_wandEquipmentAtlas.width != WandPoseColumns * WandCellSize ||
+                _wandEquipmentAtlas.height != EquipmentWands * AtlasRows * WandCellSize)) return null;
             int row = index / WandPoseColumns, column = index % WandPoseColumns;
-            return _wandEquipmentFrames[index] ??= Sprite.Create(_wandEquipmentAtlas,
+            return _wandEquipmentFrames[index] ??= ResidentAtlasPack.Cut(_wandEquipmentAtlas, _wandEquipmentPack, index,
                 new Rect(column * WandCellSize, _wandEquipmentAtlas.height - (row + 1) * WandCellSize, WandCellSize, WandCellSize),
-                new Vector2(.5f, .5f), RetailPixelsPerUnit, 0, SpriteMeshType.FullRect);
+                new Vector2(.5f, .5f), RetailPixelsPerUnit);
         }
 
         internal void SetEquipment(byte weaponKind, byte weaponSubtype, Sprite weaponIcon, byte shieldSubtype, Sprite shieldIcon, int weaponElement = 0)
@@ -941,12 +957,13 @@ namespace AzureDreamsReimagined
             if (row < 0) return null;
             // Redesigned: only when a drawing of its own is missing.
             if (!_equipmentAtlas) _equipmentAtlas = AssetMode.Load<Texture2D>("Tower/KohEquipment");
-            if (!_equipmentAtlas || _equipmentAtlas.width != AtlasRows * CellSize ||
-                _equipmentAtlas.height != EquipmentRows * CellSize) return null;
+            if (!_equipmentAtlas) return null;
+            _equipmentPack ??= ResidentAtlasPack.Load("Tower/KohEquipment", _equipmentAtlas, CellSize, AtlasRows, EquipmentRows * AtlasRows);
+            if (_equipmentPack == null && (_equipmentAtlas.width != AtlasRows * CellSize || _equipmentAtlas.height != EquipmentRows * CellSize)) return null;
             _equipmentFrames ??= new Sprite[EquipmentRows, AtlasRows];
-            return _equipmentFrames[row, facingRow] ??= Sprite.Create(_equipmentAtlas,
+            return _equipmentFrames[row, facingRow] ??= ResidentAtlasPack.Cut(_equipmentAtlas, _equipmentPack, row * AtlasRows + facingRow,
                 new Rect(facingRow * CellSize, (EquipmentRows - 1 - row) * CellSize, CellSize, CellSize),
-                new Vector2(0.5f, 11f / CellSize), 48f, 0, SpriteMeshType.FullRect);
+                new Vector2(0.5f, 11f / CellSize), 48f);
         }
 
         private void SetHandSprite(ref SpriteRenderer hand, Sprite sprite, string name)
@@ -995,7 +1012,7 @@ namespace AzureDreamsReimagined
             var anchor = point / (RetailPixelsPerUnit * 3f) - Rendering.SpriteCells.Pivot(_renderer.sprite) / _renderer.sprite.pixelsPerUnit;
             var grip = ShieldGrip[facingRow];
             grip.y = HdStaticWeaponCellSize - grip.y;
-            var handle = grip / HdKohWeaponPixelsPerUnit - hand.sprite.pivot / hand.sprite.pixelsPerUnit;
+            var handle = grip / HdKohWeaponPixelsPerUnit - Rendering.SpriteCells.Pivot(hand.sprite) / hand.sprite.pixelsPerUnit;
             hand.flipX = _renderer.flipX;
             if (hand.flipX) { anchor.x = -anchor.x; handle.x = -handle.x; }
             hand.transform.localRotation = Quaternion.identity;
@@ -1017,7 +1034,7 @@ namespace AzureDreamsReimagined
             // Rotate the side view around its handle, never around the feet pivot.
             var grip = wand ? WandGrip[2, 0] : new Vector2(113, 153);
             grip.y = (wand ? HdWandMotionCellSize : HdStaticWeaponCellSize) - grip.y;
-            var handle = grip / HdKohWeaponPixelsPerUnit - hand.sprite.pivot / hand.sprite.pixelsPerUnit;
+            var handle = grip / HdKohWeaponPixelsPerUnit - Rendering.SpriteCells.Pivot(hand.sprite) / hand.sprite.pixelsPerUnit;
             bool mirror = hand.flipX = _renderer.flipX;
             if (mirror) { anchor.x = -anchor.x; handle.x = -handle.x; }
             float arc = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.29f, .78f, _attackProgress));
@@ -1140,12 +1157,20 @@ namespace AzureDreamsReimagined
             if (!sprite) return;
             // Side row (2) of Sword01..11: opaque tips at x=62, y=146..152 from the top.
             var point = new Vector2(62f, HdStaticWeaponCellSize - 149f);
-            _swordSwingTrailLocalTip = point / HdKohWeaponPixelsPerUnit - sprite.pivot / sprite.pixelsPerUnit;
+            _swordSwingTrailLocalTip = point / HdKohWeaponPixelsPerUnit - Rendering.SpriteCells.Pivot(sprite) / sprite.pixelsPerUnit;
         }
 
 
         private void PresentEquipment(Vector3 facing, int octant, bool walking, bool running, Camera camera)
         {
+            if (_strikeCel > 0 && _usingSeraphimFrame)
+            {
+                if (_rightWeapon) _rightWeapon.enabled = false;
+                if (_leftShield) _leftShield.enabled = false;
+                if (_strikeSword) _strikeSword.enabled = false;
+                PresentSwordSwingTrail(_rightWeapon, false);
+                return;
+            }
             var right = camera ? _renderer.transform.right : Vector3.right;
             var forward = camera ? Vector3.Cross(right, Vector3.up) : Vector3.forward;
             float side = Vector3.Dot(facing, right);
@@ -1208,7 +1233,7 @@ namespace AzureDreamsReimagined
                     Vector2 bodyPivot = bodyFrame
                         ? Rendering.SpriteCells.Pivot(bodyFrame) * (RetailPixelsPerUnit / bodyFrame.pixelsPerUnit)
                         : new Vector2(32f, 11f);
-                    Vector2 equipmentPivot = hand.sprite.pivot;
+                    Vector2 equipmentPivot = Rendering.SpriteCells.Pivot(hand.sprite);
                     if (IsHdKohWeaponSprite(hand.sprite)) equipmentPivot *= 0.25f;
                     Vector2 pixelOffset = (equipmentPivot - bodyPivot) / RetailPixelsPerUnit;
                     if (shield) pixelOffset += HdShieldForearmOffset(facingRow, octant);
@@ -1283,7 +1308,13 @@ namespace AzureDreamsReimagined
             var dodge = TickDodge(walking, ref facing);
             float angle = Mathf.Atan2(facing.x, facing.z) * Mathf.Rad2Deg;
             var visual = _renderer.transform;
-            float idleBob = _swimming ? Mathf.Sin(Time.time * PlaybackSpeed * (walking ? 7f : 3.5f)) * 0.035f : 0f;
+            float idleBob = 0f;
+            if (_swimming)
+            {
+                _swimBobRate = Mathf.MoveTowards(_swimBobRate, walking ? 7f : 3.5f, Time.deltaTime * 8f);
+                _swimBobPhase = Mathf.Repeat(_swimBobPhase + Time.deltaTime * PlaybackSpeed * _swimBobRate, 2f * Mathf.PI);
+                idleBob = Mathf.Sin(_swimBobPhase) * 0.035f;
+            }
             // Standing-still breathing: a slow, tiny Y-axis stretch instead of moving the
             // whole sprite up and down (the old idleBob here made Koh look like he was
             // bobbing/floating in place). Koh's pivot sits near his feet (see pivotY in
@@ -1574,9 +1605,9 @@ namespace AzureDreamsReimagined
                 foreach (var frame in _hitFrames) if (frame) Destroy(frame);
             if (_hitAtlas) Destroy(_hitAtlas);
             if (_wandEquipmentFrames != null)
-                foreach (var frame in _wandEquipmentFrames) if (frame) Destroy(frame);
+                foreach (var frame in _wandEquipmentFrames) if (frame) { Rendering.SpriteCells.Remove(frame); Destroy(frame); }
             if (_equipmentFrames != null)
-                foreach (var frame in _equipmentFrames) if (frame) Destroy(frame);
+                foreach (var frame in _equipmentFrames) if (frame) { Rendering.SpriteCells.Remove(frame); Destroy(frame); }
             foreach (var shieldFrames in _customShieldFrames)
                 if (shieldFrames != null) foreach (var shieldFrame in shieldFrames) if (shieldFrame) Destroy(shieldFrame);
             if (_sleepFrames != null)

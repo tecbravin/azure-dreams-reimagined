@@ -40,7 +40,10 @@ Shader "AzureDreams/TownLeaf"
                 float shade = 0.86 + 0.18 * side; // one half catches the light
                 float vein = saturate(1.0 - ax * 20.0);
                 float ribs = saturate(1.0 - abs(frac((p.y - ax * 0.9) * 3.2) - 0.5) * (1.0 / 0.09)) * 0.35;
-                fixed3 rgb = input.color.rgb * shade * (1.0 + 0.32 * max(vein, ribs));
+                // Subtle backlit sun translucency: thin edges and blade tips glow warmly in sunlight.
+                float thinEdge = saturate(1.0 - abs(side) * 0.75) * (0.45 + 0.55 * along);
+                fixed3 translucency = input.color.rgb * fixed3(0.26, 0.30, 0.08) * thinEdge;
+                fixed3 rgb = input.color.rgb * shade * (1.0 + 0.32 * max(vein, ribs)) + translucency;
                 return fixed4(rgb, alpha * input.color.a);
             }
             ENDCG

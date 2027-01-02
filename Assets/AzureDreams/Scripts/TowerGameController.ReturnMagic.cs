@@ -207,6 +207,7 @@ namespace AzureDreamsReimagined
 
             internal void Tick(int tick)
             {
+                _lightTick = tick;
                 if (_circle.activeSelf && tick < CircleLastTick)
                 {
                     if (_waterHd) _waterHd.SetFloat(WaterTickId, tick);

@@ -77,6 +77,7 @@ namespace AzureDreamsReimagined
                     : elements == Element.Water ? new Color(0.45f, 0.88f, 1f)
                     : new Color(0.86f, 0.94f, 1f);
                 AddDetail(view.transform.position + Vector3.up * 0.5f, Detail.Mirror, mirrorColor, 0.65f);
+                PulseGlow(view.transform.position, mirrorColor, .5f);
             }
         }
 
@@ -206,6 +207,7 @@ namespace AzureDreamsReimagined
             if (!view || !view.activeInHierarchy) return;
             var debuffColor = new Color(1f, 0.42f, 0.24f);
             AddDetail(view.transform.position + Vector3.up * 0.62f, Detail.Debuff, debuffColor, 0.72f);
+            PulseGlow(view.transform.position, debuffColor, .5f);
             ShowCombatPopup(view, label, debuffColor, 0.9f);
         }
 

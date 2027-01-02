@@ -413,40 +413,10 @@ namespace AzureDreamsReimagined
 
         private IEnumerator SpellLightFlash(Vector3 position, Color color, float intensity)
         {
-            // Reuse idle flash lights instead of creating and destroying a GameObject per spell.
-            Light light = null;
-            while (_idleSpellLights.Count > 0 && !light) light = _idleSpellLights.Pop();
-            if (!light)
-            {
-                var created = new GameObject("Spell light");
-                created.transform.SetParent(transform, false);
-                light = created.AddComponent<Light>();
-                light.type = LightType.Point;
-                light.range = 4.5f;
-                light.shadows = LightShadows.None;
-            }
-            var go = light.gameObject;
-            go.transform.position = position;
-            light.color = color;
-            light.intensity = intensity;
-            go.SetActive(true);
-            // Register with the light pools directly (a full FindObjectsByType rescan per spell walked every light);
-            // a reused light may have dropped out of the list at the last periodic rescan while it was inactive.
-            _poolLights.RemoveAll(static l => !l);
-            if (!_poolLights.Contains(light)) _poolLights.Add(light);
-            const float duration = .45f;
-            for (float t = 0f; t < duration && go; t += Time.deltaTime)
-            {
-                light.intensity = intensity * (1f - t / duration);
-                yield return null;
-            }
-            if (!go) yield break;
-            go.SetActive(false);
-            if (_idleSpellLights.Count < 8) _idleSpellLights.Push(light);
-            else Destroy(go);
+            // Same strength, reach and length as the Light this used to switch on (SpellGlows.cs).
+            AddGlowPulse(position, color, intensity * LightPoolStrength, .45f, 4.5f);
+            yield break;
         }
-
-        private readonly Stack<Light> _idleSpellLights = new();
 
         private void ShakeCamera(float strength, float seconds, bool allowClassic = false)
         {

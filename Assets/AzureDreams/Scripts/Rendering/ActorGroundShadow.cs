@@ -13,7 +13,7 @@ namespace AzureDreamsReimagined.Rendering
     /// does this in the dungeon, so Classic shows it in the tower only (<see cref="ClassicShadowsAllowed"/>).
     /// Reimagined: a soft contact shadow at the feet plus the silhouette of the current sprite frame laid
     /// flat on the floor, so it follows the animation.
-    /// Shadows come from a fixed light in the world (<see cref="LightCast"/>); the silhouette starts at the drawn feet.
+    /// Local lights bend the default world projection (<see cref="LightCast"/>); the silhouette starts at the drawn feet.
     /// Actors drawn with a mesh quad instead of a SpriteRenderer (Wreath, Weedy, the hunters) and seated
     /// actors get the round/contact shadow only.
     /// The shadow objects are siblings of the actor (not children) so ActorSpriteDepth's child scan and
@@ -32,7 +32,7 @@ namespace AzureDreamsReimagined.Rendering
         /// Horizontal direction the shadows fall in (world space, fixed light). With the default camera
         /// (looking along +Z) it falls back and to the right of the actor, never in front of it.
         /// </summary>
-        public static readonly Vector3 LightCast = new Vector3(0.78f, 0f, 0.62f).normalized;
+        public static readonly Vector3 LightCast = new Vector3(0.74f, 0f, -0.67f).normalized;
         private static readonly Quaternion FlatRotation = Quaternion.LookRotation(Vector3.down, LightCast);
 
         private const float ClassicStrength = 0.5f;
@@ -64,6 +64,7 @@ namespace AzureDreamsReimagined.Rendering
         private int _rescan;
         private Vector3 _sampledRoot;
         private float? _sampledGround;
+        private Vector3 _push, _lastCast;
         private int _groundAge;
         // Last values written to the shadow renderers: most actors stand still, so almost every frame
         // would otherwise re-set identical transforms, colours, sprites and property blocks.
@@ -85,7 +86,7 @@ namespace AzureDreamsReimagined.Rendering
 
         private void OnDisable()
         {
-            _groundAge = 0;
+            _groundAge = 0; _push = Vector3.zero;
             SetVisible(false, false);
         }
 
@@ -158,6 +159,14 @@ namespace AzureDreamsReimagined.Rendering
                 return;
             }
 
+            var target = TowerGameController.LocalShadowPush(floor);
+            if (_push != target)
+                _push = Vector3.Lerp(_push, target, 1f - Mathf.Exp(-18f * Time.deltaTime));
+            else _push = target;
+            float influence = _push.magnitude;
+            // Retain a sun component so opposing lights cannot reverse the silhouette in one frame.
+            var direction = influence > .0001f ? (LightCast + _push * (.84f / (.3f + influence))).normalized : LightCast;
+            if (influence > .0001f) flat = Quaternion.LookRotation(Vector3.down, direction);
             // Contact shadow: slightly stretched along the light and nudged towards it.
             float contact = width * 0.6f * rise;
             if (_blob.sprite != s_softBlob) _blob.sprite = s_softBlob;
@@ -184,7 +193,7 @@ namespace AzureDreamsReimagined.Rendering
             }
             else
             {
-                var place = floor + LightCast * (contact * 0.12f);
+                var place = floor + direction * (contact * 0.12f);
                 var turn = flat;
                 var size = new Vector3(contact, contact * 1.15f, 1f);
                 var along = Vector3.right;
@@ -200,7 +209,7 @@ namespace AzureDreamsReimagined.Rendering
                     size = Vector3.Lerp(size, new Vector3(length, depth, 1f), wide);
                 }
                 PlaceBlob(place, turn, size);
-                SetBlobColor(new Color(0f, 0f, 0f, ContactStrength * fade * rise));
+                SetBlobColor(new Color(0f, 0f, 0f, ContactStrength * fade * rise * (1f + .16f * influence)));
             }
 
             // Mobile keeps Koh's cast shadow. Other actors retain the animated foot contact,
@@ -218,23 +227,29 @@ namespace AzureDreamsReimagined.Rendering
                 // shadow used to leave its front and rear paws.
                 var feetRow = _sprite.transform.right; feetRow.y = 0f;
                 feetRow = feetRow.sqrMagnitude > 0.0001f ? feetRow.normalized : Vector3.right;
-                var cast = SilhouetteCast(feetRow);
+                // Blend from the already constrained solar projection. Crossing the billboard
+                // baseline must not flip a stationary shadow as a projectile passes.
+                var solar = SilhouetteCast(feetRow);
+                var cast = (solar + direction - LightCast).normalized;
+                float edgeFade = Mathf.SmoothStep(0f, 1f, Mathf.Abs(Vector3.Dot(cast,
+                    Vector3.Cross(feetRow, Vector3.up))) / SilhouetteMinSine);
+                sy *= 1f + .25f * influence;
                 var silTurn = Quaternion.LookRotation(Vector3.down, cast);
                 if (!_kohContact) sy *= Mathf.Lerp(1f, SilhouetteTowardViewer, Vector3.Dot(cast, Vector3.Cross(Vector3.up, feetRow)) * 2f);
                 var silScale = new Vector3(sx, sy, 1f);
                 var baseline = new Vector4(feetRow.x * sx, 0f, feetRow.z * sx, 1f);
-                if (silPos != _silPos || silScale != _silScale || baseline != _silBaseline)
+                if (cast != _lastCast || silPos != _silPos || silScale != _silScale || baseline != _silBaseline)
                 {
                     _silhouette.transform.SetPositionAndRotation(silPos, silTurn);
                     _silhouette.transform.localScale = silScale;
-                    _silPos = silPos; _silScale = silScale;
+                    _lastCast = cast; _silPos = silPos; _silScale = silScale;
                 }
                 if (_silhouette.sprite != frame) _silhouette.sprite = frame;
                 bool flipX = _sprite.flipX ^ (scale.x < 0f);
                 if (_silhouette.flipX != flipX) _silhouette.flipX = flipX;
                 if (_silhouette.flipY != _sprite.flipY) _silhouette.flipY = _sprite.flipY;
                 // The silhouette thins out as the actor leaves the ground.
-                var silColor = new Color(0f, 0f, 0f, SilhouetteStrength * fade * rise);
+                var silColor = new Color(0f, 0f, 0f, SilhouetteStrength * edgeFade * fade * rise * (1f + .35f * influence));
                 if (silColor != _silColor) { _silhouette.color = silColor; _silColor = silColor; }
                 var sourceMaterial = _sprite.sharedMaterial;
                 float colorKey = sourceMaterial && sourceMaterial.HasProperty(ColorKeyId) ? sourceMaterial.GetFloat(ColorKeyId) : 0f;

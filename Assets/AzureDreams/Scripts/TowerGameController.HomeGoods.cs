@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using AzureDreamsReimagined.Rendering;
@@ -176,6 +176,8 @@ namespace AzureDreamsReimagined
             var view = root.AddComponent<KohHomeGoodsView>();
             float below = Mathf.Max(0, art.height - art.originY) / RetailTownResidentSpriteView.TownPixelsPerUnit;
             view.ShowSprite(spriteRenderer, frames, art.clips, below);
+            RefreshFurniture(view,goods.type);
+            if (goods.type == 17) RefreshVenus(view);
             AddHomeFurnishing(goods, view, anchor);
             return true;
         }
@@ -222,6 +224,9 @@ namespace AzureDreamsReimagined
             root.AddComponent<MeshRenderer>().sharedMaterial = material;
             var view = root.AddComponent<KohHomeGoodsView>();
             view.ShowMeshes(filter, meshes.ToArray());
+            view.Decoration=goods?.type ?? (keys[0]=="tiger_fur" ? 9 : 0);
+            view.WallNormal=new Vector3((rank==0 ? 1 : -1)*HomeWallStepY[quarterTurns],0,HomeWallStepX[quarterTurns]);
+            RefreshFurniture(view,view.Decoration);
             AddHomeFurnishing(goods, view, anchor);
             return true;
         }
@@ -309,15 +314,17 @@ namespace AzureDreamsReimagined
             if (HomeGoodsSprites.TryGetValue(cacheKey, out var cached) && cached != null && cached.Length > 0 && cached[0]) return cached;
             var texture = AssetMode.Load<Texture2D>(path);
             if (!texture) return null;
-            int scale = HomeGoodsScale(art, texture);
+            // goods_18 is packed (Tools/pack_sheets.py): the cell field holds the scale.
+            var pack = ResidentAtlasPack.Load(path, texture);
+            if (pack != null && pack.Frames.Length != art.frames.Length) pack = null;
+            int scale = pack != null ? pack.Cell : HomeGoodsScale(art, texture);
             var pivot = new Vector2(art.originX / (float)art.width, 1f - art.originY / (float)art.height);
             var frames = new Sprite[art.frames.Length];
             for (int i = 0; i < frames.Length; i++)
             {
                 var area = new Rect(art.frames[i].x * scale, texture.height - (art.frames[i].y + art.height) * scale,
                     art.width * scale, art.height * scale);
-                frames[i] = Sprite.Create(texture, area, pivot, RetailTownResidentSpriteView.TownPixelsPerUnit * scale, 0,
-                    SpriteMeshType.FullRect);
+                frames[i] = ResidentAtlasPack.Cut(texture, pack, i, area, pivot, RetailTownResidentSpriteView.TownPixelsPerUnit * scale);
                 frames[i].name = art.texture + " " + i;
             }
             HomeGoodsSprites[cacheKey] = frames;

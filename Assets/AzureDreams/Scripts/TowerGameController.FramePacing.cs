@@ -54,11 +54,11 @@ namespace AzureDreamsReimagined
             "Shaders/ActorSpriteDepth", "Shaders/AuraBikeDust", "Shaders/FusionGlow", "Shaders/KohForegroundWall",
             "Shaders/PoolBasin", "Shaders/PoolResident", "Shaders/RetailTowerBackdrop", "Shaders/RetailTowerTile",
             "Shaders/RetailTowerTranslucent", "Town/Arcade/Creature", "Shaders/ActorGroundShadow",
-            "Shaders/TowerBrazierParticle", "Shaders/TowerNaturalFoliage", "Shaders/TownNaturalSurface", "Shaders/DustMote", "Shaders/ScreenDissolve",
+            "Shaders/TowerBrazierParticle", "Shaders/TowerNaturalFoliage", "Shaders/TownNaturalSurface", "Shaders/TownDetail", "Shaders/StoredFamiliarPad", "Shaders/DustMote", "Shaders/ScreenDissolve",
             "Shaders/ReturnMagic", "Shaders/TowerObstacleSurface", "Shaders/NativeAdditiveSprite", "Shaders/ParticlePuff", "Shaders/RareGlow",
             "Shaders/TownLeaf", "Shaders/BellTint", "Shaders/DeathVortex", "Shaders/ElementalWall", "Shaders/FlameFireHD",
             "Shaders/HolyBeam", "Shaders/IfritAsh", "Shaders/InteriorObjectSurface", "Shaders/NyuelTongue",
-            "Shaders/SnowmanPuddle", "Shaders/Steam", "Shaders/TownCanopyShadow", "Shaders/UBoatSubmerged",
+            "Shaders/SnowmanPuddle", "Shaders/Steam", "Shaders/SceneryMaps", "Shaders/TownCanopyShadow", "Shaders/UBoatSubmerged",
             "Shaders/WaterCrystal", "Town/Arcade/SoilclawSprite", "Shaders/SpellFire", "Shaders/SpellField", "Shaders/SpellEnchantment",
             "Shaders/VolcanicLava", "Shaders/SapphireIce", "Shaders/TowerMist",
         };

@@ -30,6 +30,10 @@ namespace AzureDreamsReimagined
         private void ShowDamageNumber(GameObject unit, int damage, bool critical = false, int affinity = 0)
         {
             if (damage <= 0) return;
+            if (AssetMode.IsReimagined && !critical && affinity > 0)
+                BeginHitstop(Time.unscaledTimeAsDouble, 0.020);
+            if (AssetMode.IsReimagined && unit && (critical || damage >= 25))
+                TriggerFoliageShockwave(unit.transform.position, critical ? 1f : 0.6f);
             // The original pops the same red number for a critical; Reimagined makes it larger and golden.
             bool loud = critical && AssetMode.IsReimagined;
             ShowCombatPopup(unit, damage.ToString(), loud ? new Color(1f, .82f, .2f) : new Color(1f, .12f, .12f), loud ? 1.45f : 1f, 0f, affinity);
@@ -49,6 +53,7 @@ namespace AzureDreamsReimagined
         private void ShowCombatPopup(GameObject unit, string text, Color color, float scale, float horizontalOffset = 0f, int affinity = 0)
         {
             if (!unit || !_gameCamera) return;
+            scale *= DamageNumberScale;
             var feet = unit.transform.position - Vector3.up * TownActorFootOffset;
             var projectedFeet = _gameCamera.WorldToScreenPoint(feet);
             if (projectedFeet.z <= 0f) return;

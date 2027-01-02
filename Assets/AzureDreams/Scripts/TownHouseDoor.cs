@@ -21,9 +21,13 @@ namespace AzureDreamsReimagined
         private Renderer _styleRenderer;
 
         // Door centres with the page_8_clut_29957 arch in Monsbaiya.obj (entrance at z).
-        internal static bool HasStoneArch(int x, int z) => (x, z) is
-            (18, 40) or (30, 54) or (16, 56) or (42, 56) or (72, 56) or (98, 56) or
-            (112, 56) or (100, 68) or (16, 98) or (112, 98);
+        internal static readonly Vector2Int[] StoneArches =
+        {
+            new(18,40), new(30,54), new(16,56), new(42,56), new(72,56), new(98,56),
+            new(112,56), new(100,68), new(16,98), new(112,98)
+        };
+        internal static bool HasStoneArch(int x, int z) =>
+            System.Array.IndexOf(StoneArches, new Vector2Int(x, z)) >= 0;
 
         internal bool HasArchedLeaf => _archedLeaf;
         private MeshFilter _archFilter;
@@ -156,6 +160,7 @@ namespace AzureDreamsReimagined
         {
             if (!_hinge) return false;
             IsOpeningOrOpen = !IsOpeningOrOpen;
+            enabled = true;
             return true;
         }
 
@@ -165,15 +170,18 @@ namespace AzureDreamsReimagined
             IsOpeningOrOpen = true;
             _angle = 90f;
             if (_hinge) _hinge.localRotation = Quaternion.Euler(0f, -_angle, 0f);
+            enabled = false;
         }
 
         private void Update()
         {
-            if (!_hinge) return;
-            float angle = Mathf.MoveTowards(_angle, IsOpeningOrOpen ? 90f : 0f, _degreesPerSecond * Time.deltaTime);
-            if (angle == _angle) return;
+            if (!_hinge) { enabled = false; return; }
+            float target = IsOpeningOrOpen ? 90f : 0f;
+            float angle = Mathf.MoveTowards(_angle, target, _degreesPerSecond * Time.deltaTime);
+            if (angle == _angle) { enabled = false; return; }
             _angle = angle;
             _hinge.localRotation = Quaternion.Euler(0f, -_angle, 0f);
+            if (angle == target) enabled = false;
         }
     }
 }

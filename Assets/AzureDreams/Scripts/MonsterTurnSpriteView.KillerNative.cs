@@ -15,9 +15,11 @@ namespace AzureDreamsReimagined
             if (AssetMode.IsReimagined) return;
             const int cell = 128, originX = 63, originY = 90;
             var indexed = AssetMode.Load<Texture2D>("Monsters/NativeEffects/KillerSpecial");
-            if (!indexed || indexed.width % cell != 0 || indexed.height % cell != 0) return;
-            int columns = indexed.width / cell;
-            if (columns * (indexed.height / cell) < 30) return;
+            if (!indexed) return;
+            var pack = ResidentAtlasPack.Load("Monsters/NativeEffects/KillerSpecial", indexed, cell, 6, 30);
+            if (pack == null && (indexed.width % cell != 0 || indexed.height % cell != 0)) return;
+            int columns = pack != null ? 6 : indexed.width / cell;
+            if (pack == null && columns * (indexed.height / cell) < 30) return;
             var atlas = _gpuPalette ? indexed : MonsterPalettes.Recolor(indexed, 40, _paletteVariant, true);
             if (!atlas || _frames is not { Length: > 0 } || !_frames[0]) return;
             // RetailActions uses origin (48,84) within a 96px canvas, padded to
@@ -32,9 +34,9 @@ namespace AzureDreamsReimagined
             MonsterPalettes.Retain(atlas);
             _killerNativeFrames = new Sprite[30];
             for (int i = 0; i < _killerNativeFrames.Length; i++)
-                _killerNativeFrames[i] = Sprite.Create(atlas,
+                _killerNativeFrames[i] = ResidentAtlasPack.Cut(atlas, pack, i,
                     new Rect(i % columns * cell, atlas.height - (i / columns + 1) * cell, cell, cell),
-                    new Vector2(originX / (float)cell, pivot), 64f, 0, SpriteMeshType.FullRect);
+                    new Vector2(originX / (float)cell, pivot), 64f);
         }
 
         private bool PresentKillerNativeFrame(float progress, int row, int octant)
@@ -67,6 +69,7 @@ namespace AzureDreamsReimagined
                 {
                     var sprite = _killerNativeFrames[i];
                     if (!sprite) continue;
+                    Rendering.SpriteCells.Remove(sprite);
                     if (Application.isPlaying) Destroy(sprite); else DestroyImmediate(sprite);
                 }
             _killerNativeFrames = null;

@@ -11,13 +11,13 @@ namespace AzureDreamsReimagined.Rendering
             internal Vector3 anchor, normal;
             internal Vector4 face;
             internal Color flashColor;
-            internal float flash, water, breath, volume, ignoreCloud;
+            internal float flash, water, breath, finish, volume, ignoreCloud;
             internal int revision;
             internal Sprite frame;
             internal Material material;
             internal bool Same(in DepthProperties other) => anchor.Equals(other.anchor) && normal.Equals(other.normal) &&
                 revision == other.revision && face.Equals(other.face) && flashColor.Equals(other.flashColor) && flash == other.flash &&
-                water == other.water && breath == other.breath && volume == other.volume &&
+                water == other.water && breath == other.breath && finish == other.finish && volume == other.volume &&
                 ignoreCloud == other.ignoreCloud && frame == other.frame && material == other.material;
         }
         private sealed class PropertyStamp { internal int revision, owners; }

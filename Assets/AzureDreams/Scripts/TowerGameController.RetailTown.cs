@@ -167,6 +167,10 @@ namespace AzureDreamsReimagined
             var cherrlFacade = RepairCherrlWindowFacade(town);
             ApplyTownGroundDetail(town);
             BuildTownFlowerStems(town);
+            BuildTownDetails(town);
+            RoundTownParts(town); // before the UV repairs: they remember points of the mesh
+            BuildTownMeadow();
+            BuildTownHedges(town);
             ApplyTownFlowers(town); // after the 3D flowers: only for flat cards that are left, if any
             BuildNaturalTownVegetation(town);
             BuildTowerTree();
@@ -178,6 +182,7 @@ namespace AzureDreamsReimagined
             town.AddComponent<CarpenterFenceUv>().Configure(town, IsTownMeshCopy);
             town.AddComponent<TownWellRimUv>().Configure(town, IsTownMeshCopy);
             town.AddComponent<TownBridgeUv>().Configure(town, ReleaseTownMeshCopy);
+            SoftenTown(town); // after the UV repairs: it adds points at the end and divides faces
             if (_webExteriorNatives is { Length: > 0 }) BuildingExteriorArtCatalog.SetPlayerCopies(_webExteriorNatives, _webExteriorResources);
             town.AddComponent<TownExteriorArtView>().Configure(gameObject, cherrlFacade);
             _townCulling = town.AddComponent<TownSurfaceCulling>(); // last: it measures the finished mesh
@@ -185,6 +190,7 @@ namespace AzureDreamsReimagined
             ReleaseTownSourceMeshes(town);
             ReleaseUnusedTownMeshes();
             _gateCell = new Vector2Int(64, 25);
+            MarkSceneryMapsStale();
         }
 
         // The imported model is only the mould of the visible town, which is an edited copy: 102,000 vertices that stayed
@@ -321,8 +327,15 @@ namespace AzureDreamsReimagined
         }
 
         // The same paving continues across alternate pages at thresholds and under eaves.
-        private static float TownGroundLight(string textureName) => textureName switch
+        internal static float TownGroundLight(string textureName) => textureName switch
         {
+            // Sand, alone or with a border of grass or soil: one large painting (TownSandGround).
+            "page_11_clut_28674" or "page_11_clut_28675" or "page_11_clut_28680" or "page_11_clut_29255" or
+                "page_11_clut_29256" => 17f,
+            "page_8_clut_29955" => 13f, // the red tile roofs: rows of one height (TownRoof.hlsl)
+            // The same ground in the dark, around the rooms: paving with grass margins, lawn.
+            "page_13_clut_30080" or "page_13_clut_30082" or "page_10_clut_30082" => 8.55f,
+            "page_13_clut_30081" => 4.38f,
             "page_13_clut_30144" => 3f, // paving only: 1 (light) + 2, see TownGroundDetail.cginc
             "page_13_clut_30145" => 5f, // lawn only: 1 + 4
             "page_10_clut_30146" or "page_13_clut_30146" => 9f, // paving with grass margins: 1 + 8
@@ -335,6 +348,10 @@ namespace AzureDreamsReimagined
         private Texture2D _townGrass;
         private Texture2D TownGrass => _townGrass ? _townGrass :
             (_townGrass = AssetMode.Load<Texture2D>("Town/Vegetation/Meadow"));
+        private static readonly int TownSandId = Shader.PropertyToID("_TownSand");
+        private Texture2D _townSand;
+        private Texture2D TownSand => _townSand ? _townSand :
+            (_townSand = AssetMode.Load<Texture2D>("Town/Vegetation/Sand"));
 
         private void ApplyTownGroundDetail(GameObject town)
         {
@@ -349,11 +366,12 @@ namespace AzureDreamsReimagined
                     if (!material || !material.HasProperty(TownGroundDetailId) ||
                         !material.mainTexture) continue;
                     float light = TownGroundLight(material.mainTexture.name);
-                    if (light <= 0f) continue;
+                    if (light <= 0f || light > 15f && !TownSand) continue;
                     properties.Clear();
                     renderer.GetPropertyBlock(properties, i);
                     properties.SetFloat(TownGroundDetailId, light);
                     if (TownGrass) properties.SetTexture(TownGrassId, _townGrass);
+                    if (light > 15f) properties.SetTexture(TownSandId, _townSand);
                     renderer.SetPropertyBlock(properties, i);
                 }
             }
@@ -373,6 +391,14 @@ namespace AzureDreamsReimagined
                 var view = sand.AddComponent<MeshRenderer>();
                 view.sharedMaterial = material;
                 view.sortingOrder = 1; // after the town: most of it lies hidden behind the walls
+                if (AssetMode.IsReimagined && TownSand)
+                {
+                    var properties = new MaterialPropertyBlock();
+                    properties.SetFloat(TownGroundDetailId, 17f);
+                    properties.SetTexture(TownSandId, _townSand);
+                    if (TownGrass) properties.SetTexture(TownGrassId, _townGrass);
+                    view.SetPropertyBlock(properties, 0);
+                }
                 return;
             }
         }

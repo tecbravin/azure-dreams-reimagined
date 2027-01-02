@@ -56,7 +56,7 @@ public sealed partial class PostProcessingController
 
     [System.NonSerialized] public FogSettings atmosphereFog;
     /// <summary>Story-dialogue depth of field (Reimagined): amount 0..1 and the eye distance kept sharp.</summary>
-    [System.NonSerialized] public float dialogueDof, dialogueFocus = 8f;
+    [System.NonSerialized] public float dialogueDof, dialogueFocus = 8f, focusNear, focusFar;
     private static readonly int DialogueDofId = Shader.PropertyToID("_AzureDialogueDof");
     [System.NonSerialized] public AreaGrade areaGrade = AreaGrade.Neutral;
 
@@ -87,9 +87,9 @@ public sealed partial class PostProcessingController
         }
         bool neutral = exposure == 1f && grade.saturation == 1f && grade.contrast == 1f
             && grade.shadowTint.Equals(Color.white) && grade.highlightTint.Equals(Color.white);
-        material.SetVector(AreaGradeParams, new Vector4(exposure, grade.saturation, grade.contrast, neutral ? 0f : 1f));
+        material.SetVector(AreaGradeParams, new Vector4(exposure, grade.saturation, grade.contrast, neutral ? 0f : (AzureDreamsReimagined.AssetMode.IsReimagined ? 2f : 1f)));
         material.SetColor(AreaShadow, new Color(grade.shadowTint.r, grade.shadowTint.g, grade.shadowTint.b, grade.vignette));
         material.SetColor(AreaHighlight, grade.highlightTint);
-        material.SetVector(DialogueDofId, new Vector4(dialogueDof, dialogueFocus, 0f, 0f));
+        material.SetVector(DialogueDofId, new Vector4(dialogueDof, dialogueFocus, focusNear, focusFar));
     }
 }

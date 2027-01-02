@@ -13,7 +13,7 @@ namespace AzureDreamsReimagined
             [NonSerialized] public int totalTicks;
         }
         [Serializable] private sealed class Clip { public Sequence[] directions; }
-        [Serializable] private sealed class Frame { public float[] rect, pivot, contacts; }
+        [Serializable] private sealed class Frame { public float[] rect, pivot, contacts; public bool flip; }
         [Serializable] private sealed class Bank
         {
             public int frameCount, cellSize, columns;
@@ -60,8 +60,8 @@ namespace AzureDreamsReimagined
             int size = bank.cellSize > 0 ? bank.cellSize : 128;
             int columns = bank.columns > 0 ? bank.columns : 8;
             if (bank.frameCount <= 0 || bank.clips == null || bank.clips.Length != 2 ||
-                atlas.width % size != 0 || atlas.width / size != columns ||
-                bank.frameCount > columns * (atlas.height / size)) return;
+                !(bank.frames is { Length: > 0 } rects && rects.Length == bank.frameCount && rects[0].rect is { Length: 4 }) &&
+                (atlas.width % size != 0 || atlas.width / size != columns || bank.frameCount > columns * (atlas.height / size))) return;
             foreach (var clip in bank.clips)
             {
                 if (clip?.directions == null || clip.directions.Length != 8) return;
@@ -117,7 +117,8 @@ namespace AzureDreamsReimagined
             while (index + 1 < seq.frames.Length && phase >= Mathf.Max(1, seq.ticks[index])) phase -= Mathf.Max(1, seq.ticks[index++]);
             int frame = seq.frames[index];
             _renderer.sprite = _sprites[frame];
-            _renderer.flipX = !_bank.fullDirections && direction is >= 3 and <= 5;
+            // Three views are exact mirrors of three others, so the sheet holds only one of each pair (Tools/pack_aura_bike.py).
+            _renderer.flipX = _bank.fullDirections ? _bank.frames != null && _bank.frames[frame].flip : direction is >= 3 and <= 5;
             _groundContact.SetContacts(_bank.fullDirections && _bank.frames != null ? _bank.frames[frame].contacts : null);
         }
         private void ReleaseFrames()

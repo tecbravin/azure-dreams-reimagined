@@ -126,15 +126,9 @@ namespace AzureDreamsReimagined
                     break;
                 case EventType.Repaint:
                     bool thumbActive = GUIUtility.hotControl == id || track.Contains(e.mousePosition);
-                    DrawHudFill(track, HudTrack);
-                    DrawHudBorder(track, new Color(HudGold.r, HudGold.g, HudGold.b, thumbActive ? 0.55f : 0.30f), 1f);
+                    MenuPill(track, HudTrack, track.width*.5f);
                     var thumb = new Rect(track.x + 2f, thumbY, track.width - 4f, thumbHeight);
-                    DrawHudFill(thumb, thumbActive ? HudGoldBright : HudGold);
-                    DrawHudFill(new Rect(thumb.x, thumb.y, thumb.width, 2f), new Color(1f, 0.96f, 0.82f, thumbActive ? 0.55f : 0.25f));
-                    if (scroll > 2f)
-                        DrawHudFill(new Rect(track.x + 2f, track.y - 3f, track.width - 4f, 2f), HudGoldBright);
-                    if (scroll < max - 2f)
-                        DrawHudFill(new Rect(track.x + 2f, track.yMax + 1f, track.width - 4f, 2f), HudGoldBright);
+                    MenuPill(thumb, thumbActive ? HudGoldBright : MenuAzure, thumb.width*.5f);
                     break;
             }
             return scroll;
@@ -200,29 +194,59 @@ namespace AzureDreamsReimagined
             return clicked;
         }
 
-        /// <summary>Check box + label. Click anywhere on the row to toggle.</summary>
-        private bool HudFormToggle(Rect rect, string label, bool value)
+        private static readonly Color MenuAzure = new Color(.24f, .79f, .96f);
+        private static void MenuPill(Rect rect, Color tint, float radius)
         {
-            const float size = 18f;
-            var box = new Rect(rect.x + 2f, rect.y + (rect.height - size) * 0.5f, size, size);
+            if (rect.width <= 0 || rect.height <= 0) return;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
+                HudDim(tint), 0f, Mathf.Min(radius, rect.width * .5f));
+        }
+
+        private struct SwitchMotion
+        {
+            private float position;
+            private int frame;
+            public float Sample(bool active, int current, float delta, bool instant)
+            {
+                float target = active ? 1f : 0f;
+                if (instant || frame == 0 || current - frame > 1) position = target;
+                else if (current != frame) position = Mathf.MoveTowards(position, target, delta / .16f);
+                frame = current;
+                return Mathf.SmoothStep(0f, 1f, position);
+            }
+        }
+
+        private readonly System.Collections.Generic.Dictionary<string, SwitchMotion> _switches = new(64);
+
+        private int SettingsSwitch(Rect rect, string label, bool active, bool focused)
+        {
+            bool next = HudFormToggle(rect, label, active, focused, false);
+            return next == active ? -1 : next ? 0 : 1;
+        }
+
+        private bool HudFormToggle(Rect rect, string label, bool value, bool focused = false, bool useFormNav = true)
+        {
+            focused |= useFormNav && _formRowFocused;
             if (Event.current.type == EventType.Repaint)
             {
-                bool hovered = GUI.enabled && rect.Contains(Event.current.mousePosition);
-                if (hovered) DrawHudFill(rect, new Color(0.16f, 0.26f, 0.52f, 0.24f));
-                DrawHudFill(box, HudDim(HudFillDark));
-                DrawHudBorder(box, HudDim(value || hovered || _formRowFocused ? HudGoldBright : HudGold), 1f);
-                if (value)
-                {
-                    var inner = new Rect(box.x + 4f, box.y + 4f, box.width - 8f, box.height - 8f);
-                    DrawHudFill(inner, HudDim(HudGoldBright));
-                    DrawHudFill(new Rect(inner.x, inner.y, inner.width, 2f), HudDim(new Color(1f, 0.98f, 0.88f, 0.65f)));
-                }
+                bool hover = GUI.enabled && rect.Contains(Event.current.mousePosition);
+                MenuPill(rect, focused || hover ? new Color(.09f,.33f,.52f,.76f) : new Color(.07f,.17f,.32f,.48f), 5f);
+                _switches.TryGetValue(label, out var motion);
+                float t = motion.Sample(value, Time.frameCount, Time.unscaledDeltaTime, ReduceMotionEnabled);
+                _switches[label] = motion;
+                float h = Mathf.Min(23f, rect.height - 4f);
+                var track = new Rect(rect.xMax - 49f, rect.center.y - h*.5f, 42f, h);
+                if (focused || hover)
+                    MenuPill(new Rect(track.x-1, track.y-1, 44f, h+2), focused ? HudGoldBright : MenuAzure, h);
+                MenuPill(track, Color.Lerp(new Color(.49f,.51f,.55f), new Color(.31f,.72f,.23f), t), h*.5f);
+                MenuPill(new Rect(track.x+2+(42-h)*t, track.y+2, h-4, h-4), Color.white, (h-4)*.5f);
             }
-            HudFormLabel(new Rect(box.xMax + 10f, rect.y, rect.xMax - box.xMax - 10f, rect.height), label, _formRowFocused);
-            if (PointerButton(rect, GUIContent.none, GUIStyle.none) | (FormNavConfirmed() || FormNavSide() != 0))
+            HudFormLabel(new Rect(rect.x+6, rect.y, rect.width-60, rect.height), label, focused);
+            bool clicked = PointerButton(rect, GUIContent.none, GUIStyle.none);
+            if (GUI.enabled && (clicked || useFormNav && (FormNavConfirmed() || FormNavSide() != 0)))
             {
-                PlayRetailSound(RetailSfx.Cursor);
-                value = !value;
+                if (useFormNav) PlayRetailSound(RetailSfx.Cursor);
+                return !value;
             }
             return value;
         }
@@ -273,15 +297,17 @@ namespace AzureDreamsReimagined
                     bool hovered = GUI.enabled && (GUIUtility.hotControl == id || rect.Contains(e.mousePosition));
                     if (hovered) DrawHudFill(rect, new Color(0.16f, 0.26f, 0.52f, 0.22f));
                     float t = Mathf.Approximately(max, min) ? 0f : Mathf.Clamp01((value - min) / (max - min));
-                    DrawHudFill(track, HudDim(HudTrack));
-                    DrawHudBorder(track, HudDim(new Color(HudGold.r, HudGold.g, HudGold.b, hovered ? 0.55f : 0.32f)), 1f);
-                    DrawHudFill(new Rect(track.x, track.y, track.width * t, track.height), HudDim(hovered ? HudGoldBright : HudGold));
-                    var knob = new Rect(track.x + track.width * t - 5f, rect.y + rect.height * 0.5f - 9f, 10f, 18f);
-                    DrawHudFill(knob, HudDim(hovered ? Color.Lerp(HudGoldBright, Color.white, 0.25f) : HudGoldBright));
-                    DrawHudBorder(knob, HudDim(new Color(0.06f, 0.08f, 0.18f, 0.9f)), 1f);
+                    bool hot = hovered || focused || _formRowFocused;
+                    MenuPill(track, new Color(.18f,.26f,.38f), 4f);
+                    MenuPill(new Rect(track.x, track.y, track.width*t, track.height), hot ? MenuAzure : new Color(.16f,.61f,.86f), 4f);
+                    float x = track.x + track.width*t;
+                    float r = hot ? 10f : 8f;
+                    MenuPill(new Rect(x-r, rect.center.y-r, r*2, r*2), HudGoldBright, r);
+                    MenuPill(new Rect(x-r+2, rect.center.y-r+2, r*2-4, r*2-4), Color.white, r-2);
+                    MenuPill(new Rect(track.xMax+11, rect.y+2, valueWidth-3, rect.height-4), new Color(.08f,.28f,.45f,.86f), 6f);
                     break;
             }
-            HudFormLabel(new Rect(track.xMax + 8f, rect.y, valueWidth, rect.height), valueText);
+            HudFormLabel(new Rect(track.xMax + 14f, rect.y, valueWidth - 6f, rect.height), valueText);
             return value;
         }
 
@@ -307,10 +333,22 @@ namespace AzureDreamsReimagined
             else if (FormNavConfirmed()) clicked = (selected + 1) % options.Length;
             if (clicked >= 0) PlayRetailSound(RetailSfx.Confirm);
             _formNavInChoice = true;
-            for (int i = 0; i < options.Length; i++)
+            if (width < 98f && options.Length > 1)
+            {
+                // Keep long translated values legible in the half-width graphics panel.
+                float available = rect.xMax - x;
+                float arrow = Mathf.Min(32f, available * .22f);
+                if (HudFormButton(new Rect(x, rect.y, arrow, rect.height), "‹"))
+                    clicked = (selected + options.Length - 1) % options.Length;
+                var center = new Rect(x + arrow + 2, rect.y, available - 2*arrow - 4, rect.height);
+                if (HudFormButton(center, options[Mathf.Clamp(selected, 0, options.Length-1)], true)
+                    | HudFormButton(new Rect(rect.xMax-arrow, rect.y, arrow, rect.height), "›"))
+                    clicked = (selected + 1) % options.Length;
+            }
+            else for (int i = 0; i < options.Length; i++)
             {
                 var button = new Rect(x + i * (width + 6f), rect.y, width, rect.height);
-                if (HudFormButton(button, (i == selected ? "› " : "") + options[i], i == selected)) clicked = i;
+                if (HudFormButton(button, options[i], i == selected)) clicked = i;
             }
             _formNavInChoice = false;
             return clicked;

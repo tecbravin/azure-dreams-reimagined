@@ -73,16 +73,29 @@ namespace AzureDreamsReimagined
             }
         }
 
+        private bool _kohWoodShown;
+
+        // A page arrived. The rounded copy of the room is only made again when the wood just took its place:
+        // dozens of pages arrive one after the other.
+        private void RefreshKohFurnitureWood()
+        {
+            bool shown = _kohWoodShown;
+            ApplyKohFurnitureWood();
+            if (_kohWoodShown != shown) SoftenRoom();
+        }
+
         private void ApplyKohFurnitureWood()
         {
             if (!_mesh || _kohFurnitureOriginalUv == null) return;
             _mesh.uv = _kohFurnitureOriginalUv;
+            _kohWoodShown = false;
             if (!AssetMode.IsReimagined || _runtimeMaterials == null) return;
             var texture = AssetMode.LoadForOwner<Texture2D>(KohFurnitureWoodPath, this);
             if (!texture) return; // Keep original UVs until the local atlas is ready.
             if (!_interiorObjectHdShader) _interiorObjectHdShader = AssetMode.Load<Shader>("Shaders/InteriorObjectSurface");
             if (!_interiorObjectHdShader || !_interiorObjectHdShader.isSupported) return;
             _mesh.uv = _kohFurnitureWoodUv;
+            _kohWoodShown = true;
             for (int i = 0; i < _runtimeMaterials.Length && i < _kohFurnitureSurfaces.Length; i++)
             {
                 if (!_kohFurnitureSurfaces[i] || !_runtimeMaterials[i]) continue;

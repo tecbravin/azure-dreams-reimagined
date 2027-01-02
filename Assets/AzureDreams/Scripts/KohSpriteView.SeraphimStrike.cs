@@ -32,7 +32,11 @@ namespace AzureDreamsReimagined
             SetFacing(facing);
             _strikeCel = Mathf.Clamp(cel, 0, StrikeCels);
             if (_strikeCel > 0) _attackProgress = -1f;
-            else if (_strikeSword) _strikeSword.enabled = false;
+            else
+            {
+                _usingSeraphimFrame = false;
+                if (_strikeSword) _strikeSword.enabled = false;
+            }
         }
 
         private bool StrikeUsesHd(int row) => AssetMode.IsReimagined && _liftFrames != null && HdLiftRaised(row);
@@ -43,6 +47,7 @@ namespace AzureDreamsReimagined
         private bool PresentStrikeFrame(int octant)
         {
             if (_strikeCel <= 0) return false;
+            if (AssetMode.IsReimagined && PresentSeraphimHdFrame()) return true;
             int row = AtlasRowByOctant[octant];
             Sprite sprite;
             if (StrikeUsesHd(row))
@@ -93,7 +98,9 @@ namespace AzureDreamsReimagined
                 if (_strikeSwordSprite) Destroy(_strikeSwordSprite);
                 _strikeSwordSource = source;
                 // Pivot on the hilt so the blade turns around the hand.
-                _strikeSwordSprite = Sprite.Create(source.texture, source.rect, new Vector2(28.5f / 64f, 26.5f / 64f),
+                var cell = Rendering.SpriteCells.Texels(source); // the hilt is measured in the whole cell
+                var hilt = cell.position + Vector2.Scale(new Vector2(28.5f / 64f, 26.5f / 64f), cell.size) - source.rect.position;
+                _strikeSwordSprite = Sprite.Create(source.texture, source.rect, hilt / source.rect.size,
                     source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
             }
             SetHandSprite(ref _strikeSword, _strikeSwordSprite, "Koh raised sword");
@@ -117,6 +124,7 @@ namespace AzureDreamsReimagined
 
         private void ReleaseStrikeFrames()
         {
+            ReleaseSeraphimHdFrames();
             if (_strikeSwordSprite) Destroy(_strikeSwordSprite);
             if (_strikeFrames == null) return;
             foreach (var frame in _strikeFrames) if (frame) Destroy(frame);

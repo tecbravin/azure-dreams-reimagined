@@ -13,7 +13,7 @@ namespace AzureDreamsReimagined
     public sealed partial class TowerGameController
     {
         private const int TownLostItemPoolMax = 80;
-        private readonly List<DungeonItemEntry> _townLostItemPool = new();
+        private readonly LinkedList<DungeonItemEntry> _townLostItemPool = new();
 
         /// <summary>Called when the scene is torn down: every item still on the town ground goes into the pool.</summary>
         private void PoolTownDroppedItems()
@@ -26,19 +26,19 @@ namespace AzureDreamsReimagined
         private void AddToTownLostItemPool(DungeonItemEntry item)
         {
             if (item == null) return;
-            _townLostItemPool.Add(item);
-            while (_townLostItemPool.Count > TownLostItemPoolMax) _townLostItemPool.RemoveAt(0);
+            _townLostItemPool.AddLast(item);
+            while (_townLostItemPool.Count > TownLostItemPoolMax) _townLostItemPool.RemoveFirst();
         }
 
         /// <summary>A pot broke at <paramref name="position"/>: the next pooled item (if any) appears on the ground there.</summary>
         private void ReleasePooledTownItem(Vector3 position)
         {
             if (_area != Area.Town || _townLostItemPool.Count == 0) return;
-            var item = _townLostItemPool[0];
-            _townLostItemPool.RemoveAt(0);
+            var item = _townLostItemPool.First.Value;
+            _townLostItemPool.RemoveFirst();
             var cell = new Vector2Int(Mathf.RoundToInt(position.x), Mathf.RoundToInt(position.z));
             if (_walls.Contains(cell) || !PlaceInventoryItem(cell, item))
-                _townLostItemPool.Insert(0, item); // nowhere to put it here: keep it for the next pot
+                _townLostItemPool.AddFirst(item); // nowhere to put it here: keep it for the next pot
         }
     }
 }

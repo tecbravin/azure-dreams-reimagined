@@ -239,6 +239,12 @@ namespace AzureDreamsReimagined
             {
                 PlayRetailSound(RetailSfx.SandSparkle, gain: 0.45f, at: _player ? _player.transform.position : (Vector3?)null);
                 BenefitFlash(_playerActor);
+                TriggerRareTreasureGradePulse();
+                TriggerRareItemToast(item);
+            }
+            else if (AssetMode.IsReimagined && item.Kind == ItemKind.Egg)
+            {
+                TriggerRareItemToast(item);
             }
             if (IsBlueCollar(item))
             {

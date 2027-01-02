@@ -55,6 +55,7 @@ namespace AzureDreamsReimagined
                     _sandSpiral = new SandSpiral(_kohSprite.SandAnchor(cel, _gameCamera),
                         _sandShield ? new Color(.25f, .25f, 1f) : new Color(1f, .25f, .25f));
                     PlayRetailSound(RetailSfx.SandSparkle);
+                    if (_player) PulseGlow(_player.transform.position, _sandShield ? new Color(.4f, .56f, 1f) : new Color(1f, .5f, .4f), .8f, 2.3f, 3.4f);
                 }
                 if (_sandSpiral.Tick()) continue;
                 FinishSand();

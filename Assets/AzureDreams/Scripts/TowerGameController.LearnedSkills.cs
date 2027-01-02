@@ -70,6 +70,7 @@ namespace AzureDreamsReimagined
                     BenefitFlash(actor);
                     if (AssetMode.IsReimagined && view)
                         AddDetail(view.transform.position + Vector3.up * 0.55f, Detail.Buff, new Color(0.42f, 0.95f, 0.65f), 0.72f);
+                    if (view) PulseGlow(view.transform.position, new Color(.42f, .95f, .65f), .5f);
                     AddSpeciesMessage(T($"{TowerCombatName(actor)} covers Koh!", $"{TowerCombatName(actor)} está cobrindo Koh!"));
                     return true;
                 default:
@@ -116,6 +117,7 @@ namespace AzureDreamsReimagined
                         _jinxedActors[foe.Actor] = JinxTurns;
                         if (AssetMode.IsReimagined && !IsSubmerged(foe.Actor) && TowerViewOf(foe.Actor) is { } foeView && foeView.activeInHierarchy)
                             AddDetail(foeView.transform.position + Vector3.up * 0.62f, Detail.Debuff, new Color(0.72f, 0.25f, 0.95f), 0.78f);
+                        PulseGlow(CellPosition(foe.Cell), new Color(.72f, .25f, .95f), .5f);
                         AddSpeciesMessage(T($"{name} was jinxed!", $"{name} ficou azarado!"));
                     }
                 })) return false;

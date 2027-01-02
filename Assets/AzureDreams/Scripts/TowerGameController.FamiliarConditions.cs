@@ -84,6 +84,20 @@ namespace AzureDreamsReimagined
                     portrait.yMax - (1 + slot / columns) * size, size, size);
                 var uv = new Rect(cell % 8 / 8f, (3 - cell / 8) / 4f, 1f / 8, 1f / 4);
                 GUI.DrawTextureWithTexCoords(rect, _familiarConditions, uv);
+                if (AssetMode.IsReimagined && Event.current.type == EventType.Repaint)
+                {
+                    int remTurns = ConditionIconTurns((ConditionIcon)cell, actor);
+                    if (remTurns is > 0 and < 99)
+                    {
+                        var pill = new Rect(rect.xMax - 13f, rect.yMax - 12f, 13f, 12f);
+                        DrawHudFill(pill, new Color(0.04f, 0.08f, 0.16f, 0.85f));
+                        var numStyle = InventoryFitStyle(_messageStyle, 10, false);
+                        var prevAlign = numStyle.alignment;
+                        numStyle.alignment = TextAnchor.MiddleCenter;
+                        GUI.Label(pill, remTurns.ToString(), numStyle);
+                        numStyle.alignment = prevAlign;
+                    }
+                }
                 if (allowHover && rect.Contains(Event.current.mousePosition))
                 {
                     _hoveredConditionTip = ConditionIconLabel((ConditionIcon)cell, actor);
@@ -111,6 +125,20 @@ namespace AzureDreamsReimagined
                 if (actor.StatusId(i) == status) return Mathf.Abs(actor.StatusValue(i));
             return 0;
         }
+
+        private int ConditionIconTurns(ConditionIcon icon, ActorRecord actor) => icon switch
+        {
+            ConditionIcon.Sleep => StatusTurnsOf(actor, StatusId.SLEEP),
+            ConditionIcon.Paralysis => StatusTurnsOf(actor, StatusId.PARALYSIS),
+            ConditionIcon.Confusion => StatusTurnsOf(actor, StatusId.CONFUSION),
+            ConditionIcon.Brainwash => StatusTurnsOf(actor, StatusId.BRAINWASH),
+            ConditionIcon.Poison => StatusTurnsOf(actor, StatusId.POISON),
+            ConditionIcon.Blind => StatusTurnsOf(actor, StatusId.BLIND),
+            ConditionIcon.Curse => StatusTurnsOf(actor, StatusId.CURSE),
+            ConditionIcon.Anorexia => StatusTurnsOf(actor, StatusId.ANOREXIA),
+            ConditionIcon.Guard => SpellMirrorTurns(actor),
+            _ => 0
+        };
 
         private string ConditionIconLabel(ConditionIcon icon, ActorRecord actor)
         {

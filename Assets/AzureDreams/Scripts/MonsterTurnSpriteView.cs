@@ -45,6 +45,7 @@ namespace AzureDreamsReimagined
         private int SleepColumn => UsesRetailLayout ? IndexedSleepStart : SleepStart;
         private Vector2 _direction = Vector2.down;
         private bool _walking, _partyStrideActive;
+        private float _gaitOffset;
         private bool _running;
         private bool _frogAtlas;
         private float _walkProgress;
@@ -107,6 +108,8 @@ namespace AzureDreamsReimagined
 
         private void Awake()
         {
+            // Independent phase for ambient gait. Party movement stays synchronized.
+            _gaitOffset = (GetHashCode() & 1023) / 1024f;
             if (!_atlas && !string.IsNullOrEmpty(_atlasPath)) _atlas = AssetMode.Load<Texture2D>(_atlasPath);
             _frogAtlas = _atlas && string.Equals(_atlas.name, "FrogActions", StringComparison.Ordinal);
             int communitySpecies = _frogAtlas ? 0 : _indexedSpecies != 0 ? _indexedSpecies : SpeciesFromName(transform.root.name);
@@ -641,7 +644,7 @@ namespace AzureDreamsReimagined
         private void UpdateStrikeRecovery(float now, bool interrupted)
         {
             if (!_recoveringStrike) return;
-            float t = interrupted ? 1f : Mathf.Clamp01((now - _strikeContactTime) / StrikeRecoverySeconds);
+            float t = interrupted ? 1f : Mathf.Clamp01((now - _strikeContactTime) / StrikeRecoveryDuration);
             _progress = Mathf.Lerp(StrikeContact, 1f, AssetMode.IsReimagined ? Mathf.SmoothStep(0f, 1f, t) : t);
             if (t >= 1f) _recoveringStrike = _weightedStrike = false;
         }
@@ -718,7 +721,8 @@ namespace AzureDreamsReimagined
                     (_locomotion && _locomotion.HitProgress < 1f));
             if (!Rendering.ActorVisualBudget.IsVisible(_renderer, transform.position)) return;
             var camera = Rendering.ActorVisualBudget.Camera;
-            float angle = Mathf.Atan2(_direction.x, _direction.y) * Mathf.Rad2Deg;
+            float targetAngle = Mathf.Atan2(_direction.x, _direction.y) * Mathf.Rad2Deg;
+            float angle = SmoothDirectionalAngle(targetAngle, CycloneAttacking || _beldoSprites != null);
             if (camera) angle -= camera.transform.eulerAngles.y;
             int octant = Mathf.RoundToInt(angle / 45f) & 7;
             int row = Mathf.Abs(4 - octant);
@@ -812,7 +816,8 @@ namespace AzureDreamsReimagined
                 else if (!hit && BeatsWings(_indexedSpecies))
                     column = WingFallbackColumn();
                 else if (!hit && _walking)
-                    column = WalkStart + Mathf.Clamp((int)(_walkProgress * 5f), 0, 4);
+                    column = WalkStart + (_partyStrideActive ? Mathf.Clamp((int)(_walkProgress * 5f), 0, 4) :
+                        Mathf.FloorToInt(Mathf.Repeat(_walkProgress + _gaitOffset, 1f) * 5f));
                 else if (!hit && UsesNativeFidgetIdle)
                     column = WalkStart + (Mathf.FloorToInt(AnimationTime * CommunityFramesPerSecond) % 5);
                 if (CycloneAttacking)
@@ -840,12 +845,18 @@ namespace AzureDreamsReimagined
             }
             PresentCycloneWhirl();
 
+            float strikeScaleY = 1f;
             if (_attackLunge > 0f || UsesRetailLayout || IsCyclone)
             {
-                float distance = hit || _sleeping || _casting || _progress >= 1f ? 0f : _attackLunge *
-                    (_weightedStrike || AssetMode.IsReimagined ? StrikeReach(_progress) : Mathf.Sin(_progress * Mathf.PI));
-                if (CycloneAttacking) distance = CycloneDashOffset(_progress);
+                bool activeStrike = !hit && !_sleeping && !_casting && _progress < 1f;
+                float strikeArcY = 0f;
+                float distance = !activeStrike ? 0f : _attackLunge *
+                    (_weightedStrike || AssetMode.IsReimagined
+                        ? EvaluateStrikeReach(_progress, out strikeArcY, out strikeScaleY)
+                        : Mathf.Sin(_progress * Mathf.PI));
+                if (CycloneAttacking) { distance = CycloneDashOffset(_progress); strikeArcY = 0f; strikeScaleY = 1f; }
                 Vector3 worldOffset = new Vector3(_direction.x, 0f, _direction.y).normalized * distance;
+                worldOffset.y += strikeArcY;
                 // Some retail directions hold one pose. Keep the body alive during those holds.
                 if (UsesRetailLayout)
                 {
@@ -860,6 +871,7 @@ namespace AzureDreamsReimagined
                 transform.localPosition += localOffset - _previousLunge;
                 _previousLunge = localOffset;
             }
+            ApplySecondaryMotionScale(_hdIdleHeight, strikeScaleY, hit, _walking, _sleeping);
             if (!hit) PresentKillerSpecial(_progress);
             else EndKillerSpecial();
             if (!hit) PresentCollarJack(_progress, row, octant);
@@ -973,7 +985,10 @@ namespace AzureDreamsReimagined
             if ((action is "idle" or "walk") && BeatsWings(_indexedSpecies))
                 return Mathf.Min(WingCel(_indexedSpecies, AnimationTime), frameCount - 1);
             if (action == "walk")
-                return Mathf.Clamp(Mathf.FloorToInt(_walkProgress * frameCount), 0, frameCount - 1);
+            {
+                float stride = _partyStrideActive ? _walkProgress : Mathf.Repeat(_walkProgress + _gaitOffset, 1f);
+                return Mathf.Clamp(Mathf.FloorToInt(stride * frameCount), 0, frameCount - 1);
+            }
             if (action == "rest") return Mathf.Min(GolemRestCel(RestTicks), frameCount - 1);
             if (action == "defeated" && _indexedSpecies == ArachneSpecies)
                 return ArachneDefeatCel(AnimationTime - _defeatStartedAt, frameCount);

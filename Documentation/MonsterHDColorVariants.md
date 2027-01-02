@@ -76,7 +76,7 @@ Prompt add-on for the image generator (append to the species prompt):
    `ImageConversion.LoadImage`, `Graphics.Blit(sheet, rt, material)` with `AzureDreams/MonsterVariantRecolor`, read back
    and compare with the preview (expect a mean difference of a few /255).
 7. Extra colour schemes: `python Tools/build_monster_hd_variants.py custom <id> <name> <out_dir> "#light" ... "#dark"`.
-8. Record the species in `CLAUDE.md` and update `HANDOFF.md` (agent protocol in `AGENTS.md`).
+8. Record the species in `Documentation/HISTORY.md` and update `HANDOFF.md` (agent protocol in `AGENTS.md`).
 
 ## Runtime integration
 

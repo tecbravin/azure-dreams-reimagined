@@ -132,12 +132,15 @@ namespace AzureDreamsReimagined
         private double _criticalStopUntil;
         private float _scaleBeforeCritical;
 
-        private void BeginCriticalStop(double now)
+        private void BeginCriticalStop(double now) => BeginHitstop(now, 0.040);
+
+        private void BeginHitstop(double now, double seconds)
         {
+            if (ReduceMotionEnabled || seconds <= 0.0) return;
             // Simultaneous hits share one pause. Leave an existing pause alone.
             if (_criticalStopUntil != 0 || Time.timeScale <= 0f) return;
             _scaleBeforeCritical = Time.timeScale;
-            _criticalStopUntil = now + 0.040;
+            _criticalStopUntil = now + seconds;
             Time.timeScale = 0f;
         }
 
@@ -150,7 +153,7 @@ namespace AzureDreamsReimagined
 
         private string PresentTowerCritical(CoreActor target, CoreActor source)
         {
-            BeginCriticalStop(Time.unscaledTimeAsDouble);
+            BeginHitstop(Time.unscaledTimeAsDouble, IsBoss(target) ? 0.055 : 0.042);
             PlayRetailSound(RetailSfx.Critical, at: TowerActorPosition(target));
             Haptics.Pulse(45);
             int slot = target == _playerActor ? 0 : target == _familiarActor ? 1 : target == _blueCollarAlly?.Actor ? 2 : -1;
@@ -163,6 +166,7 @@ namespace AzureDreamsReimagined
             // Owner's rule: red only when an enemy lands it; Koh, his familiars and egg allies flash white.
             _criticalFlashRed = source != _playerActor && source != _familiarActor &&
                 source != _blueCollarAlly?.Actor && ThrownEggOf(source) == null;
+            PresentBossCriticalIrritation(target);
             return T("Critical hit!", "Golpe crítico!");
         }
 
@@ -191,7 +195,7 @@ namespace AzureDreamsReimagined
         /// <summary>The type-212 full-screen flash: 4 frames at 30 Hz, intensity 192, 144, 96, 48 (additive on PS1; red there, white here for the party).</summary>
         private void DrawCriticalFlash()
         {
-            if (!_criticalFlashesEnabled) return;
+            if (!_criticalFlashesEnabled || ReduceMotionEnabled) return;
             float elapsed = Time.unscaledTime - _criticalFlashStarted;
             if (elapsed < 0f || elapsed >= 4f / 30f || _area != Area.Tower) return;
             int framesLeft = 4 - Mathf.FloorToInt(elapsed * 30f);

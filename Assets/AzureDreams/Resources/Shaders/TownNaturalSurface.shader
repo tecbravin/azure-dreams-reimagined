@@ -25,6 +25,7 @@ Shader "AzureDreams/TownNaturalSurface"
    #pragma fragment frag
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    #include "Assets/AzureDreams/Shaders/TownNaturalSurface.cginc"
+   #include "Assets/AzureDreams/Shaders/AzureSun.hlsl"
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    CBUFFER_START(UnityPerMaterial)
    float4 _Tint, _AtlasCell;
@@ -44,6 +45,12 @@ Shader "AzureDreams/TownNaturalSurface"
        return world;
    }
    Pixel vert(Vertex v) {Pixel o;float3 swayed=Sway(TransformObjectToWorld(v.vertex.xyz));o.position=TransformWorldToHClip(swayed);o.world=swayed;o.normal=TransformObjectToWorldNormal(v.normal);o.color=lerp(float4(1,1,1,1),v.color,_UseVertexColor)*_Tint;o.uv=v.uv;return o;}
+   // The surface is already shaded by its normal; the sun's map only adds what stands in its way.
+   float3 Sunlit(float3 c,float3 world,float3 nrm)
+   {
+    [branch] if(_AzureSun.w>.001) c*=lerp(1.0,lerp(_AzureSunShade.rgb,float3(1.05,1.03,.98),AzureSunVisible(world,nrm*2.5)),_AzureSun.w);
+    return c;
+   }
    half4 frag(Pixel i):SV_Target
    {
     float3 nrm=normalize(i.normal);
@@ -61,12 +68,12 @@ Shader "AzureDreams/TownNaturalSurface"
      painted=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,uv).rgb;
     }
     float usePainted=saturate(_UsePaintedTexture);
-    float ndl=saturate(dot(nrm,float3(-0.4271788,0.8543577,-0.2990252)));
+    float ndl=saturate(dot(nrm,float3(-0.4963,0.7434,0.4494)));
     float light=lerp(.72+.38*ndl,.62+.48*ndl,saturate(_TreeProjection));
     float3 paintedCol=painted*light*lerp(float3(1,1,1),i.color.rgb,_PaintedVertexShade);
-    if(usePainted>=.999) return half4(paintedCol,1);
+    if(usePainted>=.999) return half4(Sunlit(paintedCol,i.world,nrm),1);
     float3 natural=NaturalSurface(i.color.rgb,nrm,i.world,i.uv,_SurfaceKind,painted);
-    return half4(lerp(natural,paintedCol,usePainted),1);
+    return half4(Sunlit(lerp(natural,paintedCol,usePainted),i.world,nrm),1);
    }
    ENDHLSL
   }
@@ -104,7 +111,7 @@ Shader "AzureDreams/TownNaturalSurface"
      painted=tex2D(_MainTex,uv).rgb;
     }
     float usePainted=saturate(_UsePaintedTexture);
-    float n=saturate(dot(nrm,float3(-0.4271788,0.8543577,-0.2990252)));float light=lerp(.72+.38*n,.62+.48*n,saturate(_TreeProjection));
+    float n=saturate(dot(nrm,float3(-0.4963,0.7434,0.4494)));float light=lerp(.72+.38*n,.62+.48*n,saturate(_TreeProjection));
     float3 paintedCol=painted*light*lerp(float3(1,1,1),i.color.rgb,_PaintedVertexShade);
     if(usePainted>=.999) return fixed4(paintedCol,1);
     float3 natural=NaturalSurface(i.color.rgb,nrm,i.world,i.uv,_SurfaceKind,painted);

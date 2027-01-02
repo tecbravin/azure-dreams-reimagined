@@ -104,6 +104,7 @@ namespace AzureDreamsReimagined
 
                 _view = new GameObject("Familiar crystal");
                 _view.AddComponent<MeshFilter>().sharedMesh = _mesh;
+                SpellGlow.Attach(_view, Color.HSVToRGB(_hue, .7f, 1f), .42f, 2.4f, .3f);
                 var view = _view.AddComponent<MeshRenderer>();
                 view.sharedMaterial = _material;
                 view.sortingOrder = order;

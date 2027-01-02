@@ -64,7 +64,7 @@ float3 TownGroundStone(float2 p, float grain, float pixelWidth)
 // + 8: paving with grass margins, no soil anywhere: every dark joint is paving.
 float3 DetailTownGround(float3 color, float3 soft, float3 world, float groundLight)
 {
-    if (groundLight < .001) return color;
+    if (groundLight < .001 || groundLight > 15.0) return color; // above 15: TownSandGround
     bool road = groundLight > 7.9, lawn = !road && groundLight > 3.9, paved = !road && !lawn && groundLight > 1.9;
     groundLight -= road ? 8.0 : lawn ? 4.0 : paved ? 2.0 : 0.0;
     // The terrain atlas is also used on walls and props: only low, horizontal ground gets detail.
@@ -123,4 +123,73 @@ float3 DetailTownGround(float3 color, float3 soft, float3 world, float groundLig
     }
     return max(detailed, 0.0);
 }
+
+// Grass banks above the level ground (the sides of the fountain's terrace): the same meadow as the lawn at their foot.
+float3 TownSlopeLawn(float3 color, float3 world, float groundLight)
+{
+    float3 face = cross(ddx(world), ddy(world));
+    if (groundLight > 1.9 && groundLight < 7.9 || abs(face.y * face.y - dot(face, face) * .55) > dot(face, face) * .35) return color; // neither walls nor level tops
+    float green = smoothstep(-.06, .05, (color.g - max(color.r, color.b)) / max(color.g, .025));
+    float2 p = world.xz;
+    float patch = TownGroundNoise(p * .43);
+    float2 uv = p / 10.0 + (patch - .5) * float2(.042, -.035);
+    float3 lawn = SAMPLE_MEADOW(uv, ddx(p) / 10.0, ddy(p) / 10.0).rgb * lerp(.88, 1.10, patch) * (groundLight - (groundLight > 7.9 ? 8.0 : 0.0));
+    return lerp(color, lawn, green);
+}
+
+#ifdef SAMPLE_SAND
+// Sand pages (_TownGroundDetail 17): one painting 8 squares wide instead of the same small tile in every square.
+// painted: the tile of the page; soft: the same, blurred: it says where its grass, its sand and its shadow are.
+// Level sand also has wind ripples in drifts, a few pebbles and sand blowing along the ground; rise = uphill direction of
+// the small slopes (world), for the sun.
+float3 TownSandGround(float3 painted, float3 soft, float3 world, out float3 rise)
+{
+    rise = 0;
+    float3 face = cross(ddx(world), ddy(world));
+    // The strip outside the walls also has the sides of the gorge: there the painting runs down the wall.
+    float2 p = face.y * face.y < dot(face, face) * .25 ? float2(world.x + world.z, world.y) : world.xz;
+    float2 dx = ddx(p), dy = ddy(p);
+    float patch = TownGroundNoise(p * .43);
+    float green = smoothstep(-.30, .12, (soft.g - soft.r) / max(soft.g, .02));
+    float shade = min(1.0, dot(soft, float3(.2126, .7152, .0722)) * 4.6);
+    float3 ground = SAMPLE_SAND(p / 8.0, dx / 8.0, dy / 8.0).rgb * lerp(.90, 1.08, patch) * lerp(shade, 1.0, green);
+    float pixelWidth = max(length(dx), length(dy));
+    [branch] if (face.y * face.y > dot(face, face) * .9 && pixelWidth < .25)
+    {
+        const float2 wind = float2(.94, .34);
+        float2 q = float2(dot(p, wind), dot(p, float2(-wind.y, wind.x)));
+        float open = 1.0 - green;
+        float bend = TownGroundNoise(p * .55 + 11.0) * 2.6 + TownGroundNoise(p * 1.9 + 3.0) * .5;
+        float drift = smoothstep(.34, .72, TownGroundNoise(p * .21 + 5.0) * .7 + patch * .3);
+        float wave = frac(q.x * 2.3 + bend), fade = (1.0 - smoothstep(.05, .17, pixelWidth)) * open;
+        // Long windward side, short lee side.
+        float crest = wave < .7 ? wave / .7 : (1.0 - wave) / .3, slope = wave < .7 ? 1.0 : -2.0;
+        slope *= smoothstep(0.0, .12, wave) * smoothstep(0.0, .1, abs(wave - .7)) * smoothstep(0.0, .12, 1.0 - wave);
+        ground *= 1.0 + (crest - .5) * .20 * drift * fade;
+        rise = float3(wind.x, 0, wind.y) * (slope * .16 * drift * fade);
+        // Pebbles.
+        float2 cell = floor(p * 1.7), at = frac(p * 1.7) - .5;
+        float pick = TownGroundHash(cell + 53.0);
+        if (pick < .26)
+        {
+            float2 off = at - (TownGroundHash2(cell + 9.0) - .5) * .6;
+            float size = lerp(.045, .115, TownGroundHash(cell + 17.0));
+            off.x *= .78;
+            float aa = pixelWidth * 1.7, d = length(off), stone = 1.0 - smoothstep(size - aa, size + aa, d);
+            float under = 1.0 - smoothstep(size * .7, size * 1.6, length(off - float2(.035, .035)));
+            ground *= 1.0 - .38 * under * fade;
+            float3 rock = lerp(float3(.50, .42, .31), float3(.66, .60, .49), pick * 3.8);
+            ground = lerp(ground, rock * (1.0 - .32 * dot(off / size, float2(.5, .7))), stone * fade);
+        }
+        // Blowing sand: long thin streaks that come and go with the gusts.
+        float time = fmod(_Time.y, 1800.0);
+        float gust = smoothstep(.52, .86, TownGroundNoise(float2(q.x * .10 - time * .22, q.y * .16)));
+        float streak = TownGroundNoise(float2(q.x * .55 - time * 1.9, q.y * 3.1 + TownGroundNoise(p * .4) * 2.0));
+        ground = lerp(ground, float3(.74, .62, .42), smoothstep(.45, .95, streak) * gust * .42 * open);
+    }
+    float3 lawn = SAMPLE_MEADOW(p / 10.0 + (patch - .5) * float2(.042, -.035), dx / 10.0, dy / 10.0).rgb * lerp(.88, 1.10, patch);
+    // The painted blades and stones stay along the border.
+    return lerp(lerp(ground, lawn, green), painted, 3.0 * green * (1.0 - green));
+}
+#endif
 #endif

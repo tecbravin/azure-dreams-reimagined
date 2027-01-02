@@ -438,6 +438,7 @@ namespace AzureDreamsReimagined
                 int healed = ItemTargetHealth(ally.Actor) - before;
                 if (healed <= 0) continue;
                 BenefitFlash(ally.Actor);
+                PulseGlow(CellPosition(ally.Cell), new Color(1f, .85f, .25f), .55f);
                 if (AssetMode.IsReimagined && !IsSubmerged(ally.Actor) &&
                     TowerViewOf(ally.Actor) is { } allyView && allyView.activeInHierarchy)
                     AddDetail(allyView.transform.position + Vector3.up * 0.55f, Detail.Cure, new Color(1f, 0.85f, 0.25f), 0.68f);

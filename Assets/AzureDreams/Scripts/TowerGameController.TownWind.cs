@@ -45,6 +45,7 @@ namespace AzureDreamsReimagined
 
         private void UpdateTownWind()
         {
+            UpdateMeadow();
             bool wanted = ParticlesEnabled && AssetMode.IsReimagined && _area == Area.Town && !_interior && _player &&
                 _titlePage == TitlePage.Closed && _prologue == Prologue.Off;
             if (!wanted || !_windLeaves && !CreateTownWind())

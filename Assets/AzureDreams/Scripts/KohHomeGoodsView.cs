@@ -12,7 +12,7 @@ namespace AzureDreamsReimagined
     /// advance_actor_animation_pose), keeps the billboard clear of the floor and owns its runtime meshes.
     /// </summary>
     [DefaultExecutionOrder(6)] // after CameraFacingSprite (5), before ActorSpriteDepth (10000)
-    public sealed class KohHomeGoodsView : MonoBehaviour
+    public sealed partial class KohHomeGoodsView : MonoBehaviour
     {
         /// <summary>One animation record list: frame indices, durations in 60 Hz ticks, loop flag.</summary>
         [Serializable] public sealed class Clip { public int[] frames; public int[] ticks; public bool loop; public int bobStart; }
@@ -99,7 +99,9 @@ namespace AzureDreamsReimagined
         private void ShowFrame()
         {
             var clip = _clips[_clip];
+            UpdateModel();
             if (_renderer && clip.frames != null && _frame < clip.frames.Length) _renderer.sprite = _frames[clip.frames[_frame]];
+            SyncCreature();
         }
 
         private void Update()
@@ -136,8 +138,68 @@ namespace AzureDreamsReimagined
             _depth.SetSeated(true, _base - transform.position - Rendering.ActorVisualBudget.ViewerForwardFlat * reach);
         }
 
+        Mesh[] _states;
+        int _modelType;
+        UnityEngine.Light _bulb;
+
+        internal void InstallModel(int type, Material material)
+        {
+            _modelType=type;
+            var model=new GameObject("Furniture detail");
+            model.transform.SetParent(transform,false);
+            Sculpture=model.AddComponent<MeshFilter>();
+            model.AddComponent<MeshRenderer>().sharedMaterial=material;
+            var bounds=_filter ? _filter.sharedMesh.bounds : default;
+            _states=new Mesh[type is 19 or 21 or 22 ? 3 : type is 20 or 23 ? 2 : 1];
+            for(int i=0;i<_states.Length;i++)
+                _states[i]=new HomeModel().Build(type,bounds,i==0 ? 0 : 10-i);
+            if(type==10)
+            {
+                model.transform.localRotation=Quaternion.Euler(0,180,0);
+                model.transform.localPosition=new Vector3(0,2.1f,-.28f);
+                model.transform.localScale=Vector3.one*1.28f;
+            }
+            if(type==Light)
+            {
+                var bulb=new GameObject("Reading light");
+                bulb.transform.SetParent(model.transform,false);
+                bulb.transform.localPosition=Vector3.up*.72f;
+                _bulb=bulb.AddComponent<UnityEngine.Light>();
+                _bulb.type=LightType.Point;
+                _bulb.color=new Color(1,.73f,.42f);
+                _bulb.range=2.8f;
+                _bulb.intensity=1.3f;
+                _bulb.shadows=LightShadows.None;
+            }
+            UpdateModel();
+        }
+
+        void UpdateModel()
+        {
+            if(_states==null) return;
+            int state=_clip==0 || _states.Length==1 ? 0 : 1+_frame%(_states.Length-1);
+            Sculpture.sharedMesh=_states[state];
+            if(_bulb) _bulb.enabled=state!=0;
+            if(_modelType is 3 or 5 or 21)
+            {
+                float angle=_clip==0 ? 0 : (_modelType==3 ? 5 : _modelType==5 ? 3 : .8f)*Mathf.Sin(_frame*1.6f);
+                Sculpture.transform.localRotation=Quaternion.Euler(0,0,angle);
+            }
+        }
+
+        internal MeshFilter Sculpture;
         private void OnDestroy()
         {
+            ReleaseDetail(_relief);
+            ReleasePoses();
+            ReleaseDetail(_skin);
+            if (Sculpture)
+            {
+                var material = Sculpture.GetComponent<MeshRenderer>().sharedMaterial;
+                if (_states!=null) foreach(var part in _states) { if(Application.isPlaying) Destroy(part); else DestroyImmediate(part); }
+                if (Application.isPlaying) { if(_states==null) Destroy(Sculpture.sharedMesh); Destroy(material); }
+                else { if(_states==null) DestroyImmediate(Sculpture.sharedMesh); DestroyImmediate(material); }
+            }
             if (_meshes == null) return;
             foreach (var mesh in _meshes)
                 if (mesh) Destroy(mesh);

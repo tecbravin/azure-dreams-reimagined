@@ -10,20 +10,43 @@ namespace AzureDreamsReimagined
     /// </summary>
     internal static class HdAtlasPack
     {
+        private static bool TryNextInt(string text, ref int index, out int value)
+        {
+            int length = text.Length;
+            while (index < length && (text[index] == ' ' || text[index] == '\n' || text[index] == '\r' || text[index] == '\t')) index++;
+            value = 0;
+            if (index >= length) return false;
+            bool negative = false;
+            if (text[index] == '-') { negative = true; index++; if (index >= length) return false; }
+            int start = index;
+            while (index < length)
+            {
+                char c = text[index];
+                if (c < '0' || c > '9') break;
+                value = value * 10 + (c - '0');
+                index++;
+            }
+            if (index == start) return false;
+            if (negative) value = -value;
+            return true;
+        }
+
         /// <summary>Bottom-left corner of every frame in the packed sheet, or null when this sheet has no matching pack.</summary>
         internal static Vector2Int[] Load(string name, Texture2D sheet, int frames)
         {
             var asset = AssetMode.Load<TextAsset>("Monsters/HD/" + name + "_Pack");
             if (!asset) return null;
-            var numbers = asset.text.Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
-            if (numbers.Length != 2 + frames * 2 || !int.TryParse(numbers[0], out int width) || !int.TryParse(numbers[1], out int height) ||
+            string text = asset.text;
+            int cursor = 0;
+            if (!TryNextInt(text, ref cursor, out int width) || !TryNextInt(text, ref cursor, out int height) ||
                 width != sheet.width || height != sheet.height) return null;
             var corners = new Vector2Int[frames];
             for (int i = 0; i < frames; i++)
             {
-                if (!int.TryParse(numbers[2 + i * 2], out int x) || !int.TryParse(numbers[3 + i * 2], out int y)) return null;
+                if (!TryNextInt(text, ref cursor, out int x) || !TryNextInt(text, ref cursor, out int y)) return null;
                 corners[i] = new Vector2Int(x, y);
             }
+            if (TryNextInt(text, ref cursor, out _)) return null; // unexpected trailing values
             return corners;
         }
     }
@@ -49,9 +72,20 @@ namespace AzureDreamsReimagined
         /// <summary>The pack written for a sheet of exactly this size; the file itself says the cell and the number of frames.</summary>
         internal static ResidentAtlasPack Load(string path, Texture2D sheet)
         {
-            var asset = AssetMode.Load<TextAsset>(path + "_Pack");
+            if (string.IsNullOrEmpty(path) || !sheet) return null;
+            // The Classic sheet also stands in while the redesigned one downloads, and some banks share another bank's
+            // picture (DeduplicatedResources): the size written in the file says whether it belongs to this sheet.
+            string shared = path.Substring(0, path.LastIndexOf('/') + 1) + sheet.name;
+            return Read(AssetMode.Load<TextAsset>(path + "_Pack"), sheet) ?? Read(AssetMode.LoadLocal<TextAsset>(path + "_Pack"), sheet) ??
+                (shared == path ? null : Read(AssetMode.Load<TextAsset>(shared + "_Pack"), sheet) ?? Read(AssetMode.LoadLocal<TextAsset>(shared + "_Pack"), sheet));
+        }
+
+        private static readonly char[] PackSeparators = { ' ', '\n', '\r' };
+
+        private static ResidentAtlasPack Read(TextAsset asset, Texture2D sheet)
+        {
             if (!asset) return null;
-            var numbers = asset.text.Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+            var numbers = asset.text.Split(PackSeparators, StringSplitOptions.RemoveEmptyEntries);
             var values = new int[numbers.Length];
             for (int i = 0; i < numbers.Length; i++)
                 if (!int.TryParse(numbers[i], out values[i])) return null;

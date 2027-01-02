@@ -88,6 +88,80 @@ Music/TowerFinale.ogg
 Music/Town.ogg
 Music/VeiledGenuine.ogg
 Music/VivianTheme.ogg
+Portraits/Book/portrait_01.png
+Portraits/Book/portrait_02.png
+Portraits/Book/portrait_03.png
+Portraits/Book/portrait_04.png
+Portraits/Book/portrait_05.png
+Portraits/Book/portrait_06.png
+Portraits/Book/portrait_07.png
+Portraits/Book/portrait_08.png
+Portraits/Book/portrait_09.png
+Portraits/Book/portrait_10.png
+Portraits/Book/portrait_11.png
+Portraits/Book/portrait_12.png
+Portraits/Book/portrait_13.png
+Portraits/Book/portrait_14.png
+Portraits/Book/portrait_15.png
+Portraits/Book/portrait_16.png
+Portraits/Book/portrait_17.png
+Portraits/Book/portrait_18.png
+Portraits/Book/portrait_19.png
+Portraits/Book/portrait_20.png
+Portraits/Book/portrait_21.png
+Portraits/Book/portrait_22.png
+Portraits/Book/portrait_23.png
+Portraits/Book/portrait_24.png
+Portraits/Book/portrait_25.png
+Portraits/Book/portrait_26.png
+Portraits/Book/portrait_27.png
+Portraits/Book/portrait_28.png
+Portraits/Book/portrait_29.png
+Portraits/Book/portrait_30.png
+Portraits/Book/portrait_31.png
+Portraits/Book/portrait_32.png
+Portraits/Book/portrait_33.png
+Portraits/Book/portrait_34.png
+Portraits/Book/portrait_35.png
+Portraits/Book/portrait_36.png
+Portraits/Book/portrait_37.png
+Portraits/Book/portrait_38.png
+Portraits/Book/portrait_39.png
+Portraits/Book/portrait_40.png
+Portraits/Book/portrait_41.png
+Portraits/Book/portrait_42.png
+Portraits/Book/portrait_43.png
+Portraits/Book/portrait_44.png
+Portraits/Book/portrait_45.png
+Portraits/Book/portrait_46.png
+Portraits/Book/portrait_47.png
+Portraits/Book/portrait_48.png
+Portraits/Book/portrait_49.png
+Portraits/Book/portrait_50.png
+Portraits/Book/taos_agoil.png
+Portraits/Book/taos_bloody.png
+Portraits/Book/taos_bowder.png
+Portraits/Book/taos_capran.png
+Portraits/Book/taos_croakkel.png
+Portraits/Book/taos_demoroid.png
+Portraits/Book/taos_dogurachaos.png
+Portraits/Book/taos_dynamon.png
+Portraits/Book/taos_gecola.png
+Portraits/Book/taos_gonphanto.png
+Portraits/Book/taos_gundagal.png
+Portraits/Book/taos_heelan.png
+Portraits/Book/taos_holip.png
+Portraits/Book/taos_hootkun.png
+Portraits/Book/taos_howhoot.png
+Portraits/Book/taos_kingmadillon.png
+Portraits/Book/taos_leostar.png
+Portraits/Book/taos_louie.png
+Portraits/Book/taos_madillon.png
+Portraits/Book/taos_metalbee.png
+Portraits/Book/taos_meturtle.png
+Portraits/Book/taos_missure.png
+Portraits/Book/taos_tiwu.png
+Portraits/Book/taos_unigon.png
 Portraits/Dialogue/Aunt_variant0_frame0.png	*
 Portraits/Dialogue/Aunt_variant1_frame0.png	*
 Portraits/Dialogue/Aunt_variant2_frame0.png	*
@@ -107,6 +181,7 @@ Portraits/Dialogue/Cherrl_variant2_frame0.png
 Portraits/Dialogue/Cherrl_variant2_frame1.png
 Portraits/Dialogue/Cherrl_variant2_frame2.png
 Portraits/Dialogue/Cherrl_variant3_frame0.png
+Portraits/Dialogue/Cherrl_variant4_frame0.png
 Portraits/Dialogue/Cherrl_variant5_frame0.png
 Portraits/Dialogue/Cherrl_variant5_frame1.png
 Portraits/Dialogue/Cherrl_variant6_frame0.png
@@ -151,7 +226,7 @@ Portraits/Dialogue/Guy_variant2_frame0.png	*
 Portraits/Dialogue/Jorda_variant0_frame0.png	*
 Portraits/Dialogue/Jorda_variant0_frame1.png	*
 Portraits/Dialogue/Jorda_variant0_frame2.png	*
-Portraits/Dialogue/Jorda_variant0_frame3.png	*
+Portraits/Dialogue/Jorda_variant0_frame3.png
 Portraits/Dialogue/Jorda_variant0_frame4.png	*
 Portraits/Dialogue/Kewne_variant0_frame0.png
 Portraits/Dialogue/Kewne_variant0_frame1.png	*
@@ -272,6 +347,7 @@ Portraits/Dialogue/Selfi_variant5_frame2.png	*
 Portraits/Dialogue/VivianRetail_variant2_frame0.png
 Portraits/Dialogue/VivianRetail_variant2_frame1.png
 Portraits/Dialogue/VivianRetail_variant2_frame2.png
+Portraits/Dialogue/VivianRetail_variant3_frame0.png
 Portraits/Dialogue/VivianRetail_variant4_frame0.png
 Portraits/Dialogue/VivianRetail_variant4_frame1.png
 Portraits/Dialogue/VivianRetail_variant4_frame2.png
@@ -294,15 +370,17 @@ Portraits/Dialogue/WreathBrokenAmulet.png	*
 Portraits/Dialogue/Wreath_variant0_frame0.png	*
 Portraits/Dialogue/Wreath_variant0_frame1.png	*
 Portraits/Dialogue/Wreath_variant0_frame2.png	*
-Portraits/Dialogue/Wreath_variant1_frame0.png	*
-Portraits/Dialogue/Wreath_variant2_frame0.png	*
+Portraits/Dialogue/Wreath_variant1_frame0.png
+Portraits/Dialogue/Wreath_variant2_frame0.png
 Portraits/Dialogue/Wreath_variant3_frame0.png	*
 Portraits/Dialogue/comedy_variant0_frame0.png	*
 Portraits/Dialogue/drhush_variant0_frame0.png	*
 Title/AngelOpeningFrames.png
+Title/JordaImpactStar.png
 Title/RainCast/AuntBack.png
 Title/RainCast/AuntFront.png
 Title/RainCast/AuntSide.png
 Title/RainCast/GrandpaBack.png
 Title/RainCast/GrandpaFront.png
 Title/RainCast/GrandpaSide.png
+Tower/TOP_WS.mp4

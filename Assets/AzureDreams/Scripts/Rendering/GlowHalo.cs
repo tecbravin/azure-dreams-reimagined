@@ -147,6 +147,8 @@ namespace AzureDreamsReimagined.Rendering
             if (!shader) return null;
             _material = new Material(shader) { name = "Glow halo (runtime)", hideFlags = HideFlags.DontSave };
             _hdrMaterial = new Material(shader) { name = "Glow halo HDR (runtime)", hideFlags = HideFlags.DontSave };
+            _material.SetFloat("_Ring", -1f);
+            _hdrMaterial.SetFloat("_Ring", -1f);
             _hdrMaterial.SetFloat("_Boost", 2.2f);
             _coreMaterial = new Material(shader) { name = "Glow halo core (runtime)", hideFlags = HideFlags.DontSave };
             _coreMaterial.SetFloat("_Boost", 3.5f);

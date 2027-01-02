@@ -172,8 +172,8 @@ namespace AzureDreamsReimagined
             var renderer = part.GetComponent<Renderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            var material = new Material(shader) { color = color };
+            if (!s_unlitShader) s_unlitShader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
+            var material = new Material(s_unlitShader) { color = color };
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
             renderer.sharedMaterial = material;
         }
@@ -191,9 +191,15 @@ namespace AzureDreamsReimagined
             if (_puddle) _puddle.localScale = _puddleScale * (1f + Mathf.Sin(t * 1.6f) * 0.03f);
         }
 
+        private static Shader s_unlitShader, s_spriteShader;
+
         private static Material SpriteMaterial()
         {
-            if (!s_spriteMaterial) s_spriteMaterial = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.HideAndDontSave };
+            if (!s_spriteMaterial)
+            {
+                if (!s_spriteShader) s_spriteShader = Shader.Find("Sprites/Default");
+                s_spriteMaterial = new Material(s_spriteShader) { hideFlags = HideFlags.HideAndDontSave };
+            }
             return s_spriteMaterial;
         }
 

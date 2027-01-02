@@ -80,6 +80,10 @@ namespace AzureDreamsReimagined
                 case SeedPage.Text: ShowSeedPage(_seedTextReturn); break;
                 case SeedPage.Show: ShowSeedPage(_seedShowReturn); break;
                 case SeedPage.Saved: ShowSeedPage(_seedForNewGame ? SeedPage.NewGame : SeedPage.Options); break;
+                case SeedPage.Options when _seedForNewGame:
+                    _seedEntries = SavedSeeds.Load();
+                    ShowSeedPage(SeedPage.NewGame);
+                    break;
                 case SeedPage.NewGame:
                     _seedPage = SeedPage.Closed;
                     _titlePage = TitlePage.Main;
@@ -640,6 +644,7 @@ namespace AzureDreamsReimagined
             if (HudFormRow(noteHeight, out var noteRow)) DrawHudText(noteRow, note, _seedHelpStyle);
             bool normal = SeedRow(string.Empty, out var normalRow) && HudFormButton(normalRow, FileText("No, start the normal game", "Não, começar o jogo normal", "No, empezar el juego normal", "Nein, normales Spiel starten", "Non, partie normale"), confirmSound: false);
             bool type = SeedRow(string.Empty, out var typeRow) && HudFormButton(typeRow, FileText("Enter a code", "Digitar um código", "Escribir un código", "Code eingeben", "Saisir un code"));
+            bool create = SeedRow(string.Empty, out var createRow) && HudFormButton(createRow, SeedCreateLabel);
             bool saved = _seedEntries.Count > 0 && SeedRow(string.Empty, out var savedRow) && HudFormButton(savedRow, $"{SeedSavedLabel} ({_seedEntries.Count})");
             bool leave = SeedRow(string.Empty, out var backRow) && HudFormButton(backRow, string.Empty, confirmSound: false);
             if (backRow.width > 0f) DrawDoorIcon(backRow);
@@ -647,6 +652,11 @@ namespace AzureDreamsReimagined
             EndSeedForm(SeedPage.NewGame, viewport.height);
             if (normal) StartSeededGame(null);
             else if (type) EditSeedText(SeedTextUse.Code);
+            else if (create)
+            {
+                if (_seedDraft == null) ResetSeedDraft();
+                ShowSeedPage(SeedPage.Options);
+            }
             else if (saved) ShowSeedPage(SeedPage.Saved);
             else if (leave) SeedBack();
         }

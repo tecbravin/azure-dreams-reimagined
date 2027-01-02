@@ -105,6 +105,7 @@ namespace AzureDreamsReimagined
 
             internal void TickWater(int tick)
             {
+                _lightTick = tick;
                 if (tick < CircleLastTick)
                 {
                     if (_waterHd) _waterHd.SetFloat(WaterTickId, tick);

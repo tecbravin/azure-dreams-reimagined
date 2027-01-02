@@ -345,11 +345,14 @@ namespace AzureDreamsReimagined
             }
         }
 
+        private static Shader s_fusionSpriteShader, s_fusionGlowShader;
+
         private static GameObject CreateFusionDarkness(Camera camera)
         {
             if (!camera) return null;
-            var shader = Shader.Find("Sprites/Default");
-            if (!shader) return null;
+            if (!s_fusionSpriteShader) s_fusionSpriteShader = Shader.Find("Sprites/Default");
+            if (!s_fusionSpriteShader) return null;
+            var shader = s_fusionSpriteShader;
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = "Fusion darkness";
             if (quad.TryGetComponent<Collider>(out var collider)) Destroy(collider);
@@ -420,9 +423,10 @@ namespace AzureDreamsReimagined
             }
             if (!_fusionGlowMaterial)
             {
-                var shader = AssetMode.Load<Shader>("Shaders/FusionGlow") ?? Shader.Find("AzureDreams/FusionGlow") ??
-                    Shader.Find("Sprites/Default");
-                if (shader) _fusionGlowMaterial = new Material(shader) { name = "Fusion glow" };
+                if (!s_fusionGlowShader)
+                    s_fusionGlowShader = AssetMode.Load<Shader>("Shaders/FusionGlow") ?? Shader.Find("AzureDreams/FusionGlow") ??
+                        (s_fusionSpriteShader ? s_fusionSpriteShader : s_fusionSpriteShader = Shader.Find("Sprites/Default"));
+                if (s_fusionGlowShader) _fusionGlowMaterial = new Material(s_fusionGlowShader) { name = "Fusion glow" };
             }
         }
 

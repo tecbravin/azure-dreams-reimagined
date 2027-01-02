@@ -8,17 +8,23 @@ namespace AzureDreamsReimagined
         private const string BgmVolumePref = "ad_settings_bgm";
         private const string SfxVolumePref = "ad_settings_sfx";
         private const string AutorunPref = "ad_settings_autorun";
-        private const int LowHealthRow = 10, CriticalFlashesRow = 11, SpatialSoundRow = 12, TextSpeedRow = 13, CameraShakeRow = 14, FootstepsRow = 15, NarrationRow = 16, TransferRow = 17, SeedMenuRow = 18, ReturnTitleRow = 19, CloseOptionsRow = 20;
+        private const int LowHealthRow = 10, CriticalFlashesRow = 11, SpatialSoundRow = 12, TextSpeedRow = 13, CameraShakeRow = 14, FootstepsRow = 15, NarrationRow = 16, DamageScaleRow = 17, HighContrastRow = 18, ReduceMotionRow = 19, TransferRow = 20, SeedMenuRow = 21, ReturnTitleRow = 22, CloseOptionsRow = 23;
         private const string LowHealthPref = "ad_settings_low_health_border";
         private const string CriticalFlashesPref = "ad_settings_critical_flashes";
         private const string TextSpeedPref = "ad_settings_text_speed";
         private const string CameraShakePref = "ad_settings_camera_shake";
         private const string FootstepsPref = "ad_settings_footsteps";
+        private const string DamageScalePref = "ad_settings_damage_scale";
+        private const string HighContrastPref = "ad_settings_high_contrast_text";
+        private const string ReduceMotionPref = "ad_settings_reduce_motion";
         private bool _lowHealthBorderEnabled = true, _criticalFlashesEnabled = true, _footstepsEnabled = true;
-        private int _textSpeed, _cameraShake;
+        private int _textSpeed, _cameraShake, _damageScale;
+        internal static bool HighContrastTextEnabled { get; private set; }
+        internal static bool ReduceMotionEnabled { get; private set; }
+        private float DamageNumberScale => _damageScale == 1 ? 1.25f : _damageScale >= 2 ? 1.5f : 1f;
         private float DialogueCharsPerSecond => _textSpeed == 1 ? 84f : 42f;
         private bool InstantDialogueText => _textSpeed >= 2;
-        private float CameraShakeScale => _cameraShake == 1 ? 0.4f : _cameraShake >= 2 ? 0f : 1f;
+        private float CameraShakeScale => ReduceMotionEnabled ? 0f : _cameraShake == 1 ? 0.4f : _cameraShake >= 2 ? 0f : 1f;
         private int DialogueVisibleLength(string line, float started) =>
             string.IsNullOrEmpty(line) ? 0
             : InstantDialogueText ? line.Length
@@ -74,6 +80,9 @@ namespace AzureDreamsReimagined
             _textSpeed = Mathf.Clamp(PlayerPrefs.GetInt(TextSpeedPref, 0), 0, 2);
             _cameraShake = Mathf.Clamp(PlayerPrefs.GetInt(CameraShakePref, 0), 0, 2);
             _footstepsEnabled = PlayerPrefs.GetInt(FootstepsPref, 1) != 0;
+            _damageScale = Mathf.Clamp(PlayerPrefs.GetInt(DamageScalePref, 0), 0, 2);
+            HighContrastTextEnabled = PlayerPrefs.GetInt(HighContrastPref, 0) != 0;
+            ReduceMotionEnabled = PlayerPrefs.GetInt(ReduceMotionPref, 0) != 0;
             _narrationEnabled = PlayerPrefs.GetInt(NarrationPref, 1) != 0;
             ApplyNarrationSetting();
             _autoPicking = PlayerPrefs.GetInt(AutoPickingPref, 1) != 0;
@@ -126,8 +135,7 @@ namespace AzureDreamsReimagined
         private void DrawCombatVisualOption(int index, string label, string help, bool active)
         {
             if (!HudFormRow(SettingsRowHeight, out var row)) return;
-            int pick = HudFormChoice(row, label, 180f, _settingsRow == index,
-                new[] { T("On", "Ligado"), T("Off", "Desligado") }, active ? 0 : 1);
+            int pick = SettingsSwitch(row, label, active, _settingsRow == index);
             HudFormTooltip(row, help);
             if (pick < 0) return;
             _settingsRow = index;
@@ -288,6 +296,11 @@ namespace AzureDreamsReimagined
                 _settingsAction?.IsPressed() == true, pointerHeld);
             if (!_settingsOpen)
             {
+                if (_checkpointMenu == CheckpointMenu.SaveSlots && _transfer != TransferPage.Closed)
+                {
+                    HandleTransferInput();
+                    return true;
+                }
                 if (!settingsPressed) return false;
                 OpenSettings();
                 PlayRetailSound(RetailSfx.Confirm);
@@ -386,6 +399,10 @@ namespace AzureDreamsReimagined
                     SetCameraShake(horizontal != 0 ? (_cameraShake + horizontal + 3) % 3 : (_cameraShake + 1) % 3);
                 if (_settingsRow == FootstepsRow && (horizontal != 0 || confirm)) SetFootsteps(!_footstepsEnabled);
                 if (_settingsRow == NarrationRow && (horizontal != 0 || confirm)) SetNarration(!_narrationEnabled);
+                if (_settingsRow == DamageScaleRow && (horizontal != 0 || confirm))
+                    SetDamageScale(horizontal != 0 ? (_damageScale + horizontal + 3) % 3 : (_damageScale + 1) % 3);
+                if (_settingsRow == HighContrastRow && (horizontal != 0 || confirm)) SetHighContrastText(!HighContrastTextEnabled);
+                if (_settingsRow == ReduceMotionRow && (horizontal != 0 || confirm)) SetReduceMotion(!ReduceMotionEnabled);
                 if (confirm && (_settingsRow == 5 || _settingsRow == 6 || _settingsRow == ReturnTitleRow && SettingsOfferReturnToTitle)) PlayRetailSound(RetailSfx.Confirm);
                 if (_settingsRow == 5 && confirm) OpenGraphicsSettings();
                 if (_settingsRow == 6 && confirm) OpenInputMapping();
@@ -478,8 +495,11 @@ namespace AzureDreamsReimagined
                 DrawReturnTitleConfirmation(width, height);
                 return;
             }
-            var panel = new Rect(0f, 0f, width, height);
+            var panel = new Rect(0f, 0f, _graphicsSettingsOpen ? width * .5f : width, height);
             DrawHudPanel(panel);
+            DrawHudFill(new Rect(10f, 10f, panel.width - 20f, 40f), new Color(.06f,.23f,.39f,.66f));
+            DrawHudFill(new Rect(18f, 50f, panel.width - 36f, 1f), HudGold);
+            _settingsReveal.Paint(panel, _mappingOpen ? 2 : _graphicsSettingsOpen ? 1 : 0);
             var closeDoor = new Rect(panel.xMax - 31f, panel.y + 4f, 27f, 26f);
             bool closeClicked = DrawInventoryButton(closeDoor, string.Empty);
             DrawDoorIcon(closeDoor); // the shops' animated door instead of an "X"
@@ -530,7 +550,31 @@ namespace AzureDreamsReimagined
                 }
             }
             else DrawMainSettings(body);
-            DrawSettingsTooltip(width, height);
+            DrawSettingsTooltip(panel.width, height);
+        }
+
+        private void SetDamageScale(int value)
+        {
+            _damageScale = Mathf.Clamp(value, 0, 2);
+            PlayerPrefs.SetInt(DamageScalePref, _damageScale);
+            PlayerPrefs.Save();
+            PlayRetailSound(RetailSfx.Cursor);
+        }
+
+        private void SetHighContrastText(bool enabled)
+        {
+            HighContrastTextEnabled = enabled;
+            PlayerPrefs.SetInt(HighContrastPref, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+            PlayRetailSound(RetailSfx.Cursor);
+        }
+
+        private void SetReduceMotion(bool enabled)
+        {
+            ReduceMotionEnabled = enabled;
+            PlayerPrefs.SetInt(ReduceMotionPref, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+            PlayRetailSound(RetailSfx.Cursor);
         }
 
         private bool SettingsOfferReturnToTitle => _titlePage == TitlePage.Closed;
@@ -580,8 +624,7 @@ namespace AzureDreamsReimagined
             DrawSettingsSectionHeader(T("Controls", "Controles"));
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                int pick = HudFormChoice(row, T("Autorun", "Correr automático"), 180f, _settingsRow == 4,
-                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, _autorun ? 0 : 1);
+                int pick = SettingsSwitch(row, T("Autorun", "Correr automático"), _autorun, _settingsRow == 4);
                 HudFormTooltip(row, SettingsAutorunTooltip);
                 if (pick >= 0 && (pick == 0) != _autorun) { _settingsRow = 4; SetAutorun(pick == 0); }
             }
@@ -591,24 +634,21 @@ namespace AzureDreamsReimagined
                 OpenInputMapping();
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                int pick = HudFormChoice(row, T("Auto-picking", "Auto-picking"), 180f, _settingsRow == 7,
-                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, _autoPicking ? 0 : 1);
+                int pick = SettingsSwitch(row, T("Auto-picking", "Auto-picking"), _autoPicking, _settingsRow == 7);
                 HudFormTooltip(row, T("Try to collect tower items when stepping onto them.",
                     "Tenta coletar itens da torre ao pisar sobre eles."));
                 if (pick >= 0) { _settingsRow = 7; SetAutoPicking(pick == 0); }
             }
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                int pick = HudFormChoice(row, T("On-screen buttons", "Botões na tela"), 180f, _settingsRow == 8,
-                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, OnScreenButtonsEnabled ? 0 : 1);
+                int pick = SettingsSwitch(row, T("On-screen buttons", "Botões na tela"), OnScreenButtonsEnabled, _settingsRow == 8);
                 HudFormTooltip(row, T("Show action buttons independently of the movement joystick.",
                     "Mostra os botões de ação independentemente do direcional de movimento."));
                 if (pick >= 0) { _settingsRow = 8; SetOnScreenButtons(pick == 0); }
             }
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                int pick = HudFormChoice(row, T("On-screen joystick", "Joystick na tela"), 180f, _settingsRow == 9,
-                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, OnScreenJoystickEnabled ? 0 : 1);
+                int pick = SettingsSwitch(row, T("On-screen joystick", "Joystick na tela"), OnScreenJoystickEnabled, _settingsRow == 9);
                 HudFormTooltip(row, T("Show the movement joystick independently of the other touch buttons.",
                     "Mostra o direcional de movimento independentemente dos outros botões de toque."));
                 if (pick >= 0) { _settingsRow = 9; SetOnScreenJoystick(pick == 0); }
@@ -620,8 +660,7 @@ namespace AzureDreamsReimagined
                 T("Flash the screen, target and HP bar on critical hits.", "Faz a tela, o alvo e a barra de vida piscarem em golpes críticos."), _criticalFlashesEnabled);
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                int pick = HudFormChoice(row, T("Spatial sound", "Som espacial"), 180f, _settingsRow == SpatialSoundRow,
-                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, _spatialSound ? 0 : 1);
+                int pick = SettingsSwitch(row, T("Spatial sound", "Som espacial"), _spatialSound, _settingsRow == SpatialSoundRow);
                 HudFormTooltip(row, T("Effects come from their side of the screen; the Redesigned tower echoes. Best with headphones.",
                     "Os efeitos vêm do lado certo da tela, e a torre do Redesenhado tem eco. Melhor com fones."));
                 if (pick >= 0) { _settingsRow = SpatialSoundRow; SetSpatialSound(pick == 0); }
@@ -644,19 +683,38 @@ namespace AzureDreamsReimagined
             }
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                int pick = HudFormChoice(row, T("Footsteps", "Passos"), 180f, _settingsRow == FootstepsRow,
-                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, _footstepsEnabled ? 0 : 1);
+                int pick = SettingsSwitch(row, T("Footsteps", "Passos"), _footstepsEnabled, _settingsRow == FootstepsRow);
                 HudFormTooltip(row, T("Swimming strokes and hoofbeats at the racetrack in the Redesigned style.",
                     "Som das braçadas e dos cascos na pista de corrida no estilo Redesenhado."));
                 if (pick >= 0) { _settingsRow = FootstepsRow; SetFootsteps(pick == 0); }
             }
             if (HudFormRow(SettingsRowHeight, out row))
             {
-                int pick = HudFormChoice(row, T("Narration", "Narração"), 180f, _settingsRow == NarrationRow,
-                    new[] { T("On", "Ligado"), T("Off", "Desligado") }, _narrationEnabled ? 0 : 1);
+                int pick = SettingsSwitch(row, T("Narration", "Narração"), _narrationEnabled, _settingsRow == NarrationRow);
                 HudFormTooltip(row, T("Characters speak their lines with the Japanese voices of the original game.",
                     "Os personagens falam com as vozes em japonês do jogo original."));
                 if (pick >= 0) { _settingsRow = NarrationRow; SetNarration(pick == 0); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = HudFormChoice(row, T("Damage numbers", "Números de dano"), 240f, _settingsRow == DamageScaleRow,
+                    new[] { T("Normal", "Normal"), T("Large", "Grande"), T("Extra", "Extra") }, _damageScale);
+                HudFormTooltip(row, T("Size of floating combat damage numbers.", "Tamanho dos números flutuantes de dano em combate."));
+                if (pick >= 0) { _settingsRow = DamageScaleRow; SetDamageScale(pick); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = SettingsSwitch(row, T("High-contrast text", "Texto alto contraste"), HighContrastTextEnabled, _settingsRow == HighContrastRow);
+                HudFormTooltip(row, T("Adds a stronger dark outline around HUD and dialogue text.",
+                    "Adiciona um contorno escuro reforçado nos textos da interface e diálogos."));
+                if (pick >= 0) { _settingsRow = HighContrastRow; SetHighContrastText(pick == 0); }
+            }
+            if (HudFormRow(SettingsRowHeight, out row))
+            {
+                int pick = SettingsSwitch(row, T("Reduce motion", "Reduzir movimento"), ReduceMotionEnabled, _settingsRow == ReduceMotionRow);
+                HudFormTooltip(row, T("Disables camera shake, full-screen flashes and extra squash/stretch.",
+                    "Desativa tremor de câmera, clarões de tela inteira e deformações extras."));
+                if (pick >= 0) { _settingsRow = ReduceMotionRow; SetReduceMotion(pick == 0); }
             }
             DrawSettingsSectionHeader(T("System", "Sistema"));
             if (HudFormRow(SettingsRowHeight, out row) && FocusedHudButton(row, TransferTitle, _settingsRow == TransferRow))

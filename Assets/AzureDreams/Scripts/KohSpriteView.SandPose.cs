@@ -51,6 +51,7 @@ namespace AzureDreamsReimagined
         private static void ReleaseSandSprite(Sprite sprite)
         {
             if (!sprite) return;
+            Rendering.SpriteCells.Remove(sprite);
             if (Application.isPlaying) Destroy(sprite);
             else DestroyImmediate(sprite);
         }
@@ -172,14 +173,16 @@ namespace AzureDreamsReimagined
             {
                 if (row < 0 || row >= rows) { if (view) view.enabled = false; return; }
                 if (!sheet) sheet = AssetMode.Load<Texture2D>(path);
-                if (!sheet || sheet.width != SandCels * CellSize || sheet.height != rows * CellSize) return;
+                if (!sheet) return;
                 int wanted = row * SandCels + pose;
                 if (key != wanted || !sprite)
                 {
+                    var pack = ResidentAtlasPack.Load(path, sheet, CellSize, SandCels, rows * SandCels);
+                    if (pack == null && (sheet.width != SandCels * CellSize || sheet.height != rows * CellSize)) return;
                     ReleaseSandSprite(sprite);
                     key = wanted;
-                    sprite = Sprite.Create(sheet, new Rect(pose * CellSize, (rows - 1 - row) * CellSize, CellSize, CellSize),
-                        new Vector2(.5f, 11f / CellSize), RetailPixelsPerUnit, 0, SpriteMeshType.FullRect);
+                    sprite = ResidentAtlasPack.Cut(sheet, pack, wanted, new Rect(pose * CellSize, (rows - 1 - row) * CellSize, CellSize, CellSize),
+                        new Vector2(.5f, 11f / CellSize), RetailPixelsPerUnit);
                 }
                 SetHandSprite(ref view, sprite, "Koh sand equipment");
                 view.enabled = true;

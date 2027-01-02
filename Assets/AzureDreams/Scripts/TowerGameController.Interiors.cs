@@ -391,6 +391,7 @@ namespace AzureDreamsReimagined
             bool returningFromHut = InHomeHut;
             ClearGenerated();
             _interior = room;
+            MarkSceneryMapsStale();
             if (_prologue == Prologue.Off)
                 PlayAreaMusic(room.interiorId switch
                 {

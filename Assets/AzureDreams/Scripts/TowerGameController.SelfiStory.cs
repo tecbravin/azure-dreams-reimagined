@@ -486,11 +486,72 @@ namespace AzureDreamsReimagined
 
             SelfiAsk(npc, 0, "Good morning, Mr. {name}.\nDo you still feel sleepy?",
                 "Bom dia, Sr. {name}.\nAinda está com sono?",
-                (T("I’m sleepy.", "Estou com sono."), () => SelfiTalkSequence(npc, WaitInLivingRoom,
+                (T("I’m sleepy.", "Estou com sono."), () => SelfiTalkSequence(npc, () => StartCoroutine(SelfiSleepMorning(npc, WaitInLivingRoom)),
                     new SelfiStoryLine(0, "You must still be quite exhausted. Let me do something about it.",
                         "Você ainda deve estar exausto. Deixe-me fazer algo a respeito."),
                     new SelfiStoryLine(0, "Sweet dreams...", "Bons sonhos..."))),
                 (T("No, I’m not sleepy", "Não, não estou com sono."), WaitInLivingRoom));
+        }
+
+        // Bedroom dialogue TOWN.BIN 0x41649B. Presentation timings are reconstructed.
+        private System.Collections.IEnumerator SelfiSleepMorning(NPCController npc, System.Action resume)
+        {
+            var room = _interior;
+            var standing = _player.transform.position;
+            bool Active() => room && room == _interior && _wakeUpVisitorArriving && _player;
+            _wakeUpVisitorArriving = true;
+            bool casting = false;
+            try
+            {
+                if (npc && _spellCues.Count == 0 && _spellImpactAction == null)
+                {
+                    QueueSpellCue(SleepSpellCue, Element.Wind, _playerCell, _playerCell);
+                    casting = true;
+                    var cue = _spellCues[0];
+                    cue.From = npc.transform.position + Vector3.up * .8f;
+                    cue.To = standing + Vector3.up * .45f;
+                    cue.Travel = .45f;
+                    while (Active() && !TickSpellPresentation(Time.unscaledDeltaTime))
+                    {
+                        _fadeToBlack = Mathf.SmoothStep(0f, .55f, (_spellElapsed - .7f) / .65f);
+                        yield return null;
+                    }
+                    casting = false;
+                }
+                while (Active() && _fadeToBlack < 1f)
+                {
+                    _fadeToBlack = Mathf.MoveTowards(_fadeToBlack, 1f, Time.unscaledDeltaTime * 1.6f);
+                    yield return null;
+                }
+                if (!Active()) yield break;
+                var bed = CellPosition(HomeLayoutCell(HouseIndex, WakeUpBeds[HouseIndex]));
+                bed.y = MattressHeight + TownActorFootOffset;
+                _player.transform.position = bed;
+                SetKohInBed(true);
+                UpdateCameraFollow(snap: true);
+                yield return new WaitForSecondsRealtime(.65f);
+                while (Active() && _fadeToBlack > 0f)
+                {
+                    _fadeToBlack = Mathf.MoveTowards(_fadeToBlack, 0f, Time.unscaledDeltaTime * 1.5f);
+                    yield return null;
+                }
+                if (!Active()) yield break;
+                var rise = GetUpFromBed(bed, standing);
+                while (Active() && rise.MoveNext()) yield return rise.Current;
+            }
+            finally
+            {
+                if (casting) ClearSpellPresentation();
+                if (Active())
+                {
+                    _fadeToBlack = 0f;
+                    if (_wakingInBed) SetKohInBed(false);
+                    _player.transform.position = standing;
+                    _wakeUpVisitorArriving = false;
+                }
+            }
+            if (npc && npc == _wakeUpVisitor && room == _interior) resume();
+            if (!_storySpeaker) FinishWakeUpVisit();
         }
 
         private bool SelfiPoolStory(NPCController npc) => SelfiTalkSequence(npc, null, // TOWN.BIN 0x535BC9.

@@ -168,6 +168,7 @@ namespace AzureDreamsReimagined
             {
                 PresentMonsterExhaustion(creature.View, creature.Actor);
                 PresentActiveStatusAura(creature.View, creature.Actor);
+                PresentBossHealthPhase(creature.View, creature.Actor, creature.Health, pulseDue);
                 if (pulseDue) PulseRecurringActorStatus(creature.Actor, creature.View);
             }
             if (_familiar)

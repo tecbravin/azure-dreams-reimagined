@@ -16,7 +16,7 @@ Shader "AzureDreams/SapphireIce"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Assets/AzureDreams/Shaders/AzureLightPools.hlsl"
+            #include "Assets/AzureDreams/Shaders/AzureFloorMirror.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -75,7 +75,9 @@ Shader "AzureDreams/SapphireIce"
                 float fresnel = pow(1.0 - saturate(abs(dot(n, eye))), 2.6);
                 half3 rgb = tex * i.color.rgb * _BaseColor.rgb;
                 rgb += half3(0.55, 0.85, 1.0) * (fresnel * 0.24) + half3(0.78, 0.94, 1.0) * (glint * 0.36);
-                return half4(AzureApplyLightPools(rgb, i.worldPos), 1.0);
+                rgb = AzureApplyLightPools(rgb, i.worldPos);
+                [branch] if (_AzureFloorGloss > .01 && n.y > .99) rgb = AzureFloorShine(rgb, i.worldPos, 1.25);
+                return half4(rgb, 1.0);
             }
             ENDHLSL
         }

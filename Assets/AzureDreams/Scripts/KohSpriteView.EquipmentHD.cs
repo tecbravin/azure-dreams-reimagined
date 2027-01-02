@@ -47,7 +47,7 @@ namespace AzureDreamsReimagined
 
             var grip = shield ? ShieldGrip[facingRow] : wand ? WandGrip[facingRow, hop ? 0 : column] : SwordGrip[facingRow];
             grip.y = (wand ? HdWandMotionCellSize : HdStaticWeaponCellSize) - grip.y;
-            var offset = grip / HdKohWeaponPixelsPerUnit - hand.sprite.pivot / hand.sprite.pixelsPerUnit;
+            var offset = grip / HdKohWeaponPixelsPerUnit - Rendering.SpriteCells.Pivot(hand.sprite) / hand.sprite.pixelsPerUnit;
             hand.flipX = row > 4;
             if (hand.flipX) offset.x = -offset.x;
             hand.transform.localPosition = glove - offset;
@@ -78,6 +78,8 @@ namespace AzureDreamsReimagined
         }
 
         private readonly Texture2D[] _hdKohStaticWeaponAtlases = new Texture2D[EquipmentRows + CustomShieldAtlases.Length];
+        private readonly ResidentAtlasPack[] _hdKohStaticWeaponPacks = new ResidentAtlasPack[EquipmentRows + CustomShieldAtlases.Length];
+        private readonly ResidentAtlasPack[] _hdKohWandMotionPacks = new ResidentAtlasPack[EquipmentWands];
         private readonly bool[] _hdKohStaticWeaponLoadAttempted = new bool[EquipmentRows + CustomShieldAtlases.Length];
         private readonly Sprite[,] _hdKohStaticWeaponFrames = new Sprite[EquipmentRows + CustomShieldAtlases.Length, AtlasRows];
         private readonly Texture2D[] _hdKohWandMotionAtlases = new Texture2D[EquipmentWands];
@@ -101,9 +103,12 @@ namespace AzureDreamsReimagined
                 else if (row < EquipmentSwords + EquipmentWands) { family = "WandStatic"; subtype = row - EquipmentSwords + 1; }
                 else if (row < EquipmentRows) { family = "Shield"; subtype = row - EquipmentSwords - EquipmentWands + 1; }
                 else { family = "CustomShield"; subtype = row - EquipmentRows + 1; }
-                atlas = AssetMode.Load<Texture2D>($"Tower/KohWeaponsHD/{family}{subtype:00}");
-                if (!atlas || atlas.width != AtlasRows * HdStaticWeaponCellSize ||
-                    atlas.height != HdStaticWeaponCellSize) return false;
+                string path = $"Tower/KohWeaponsHD/{family}{subtype:00}";
+                atlas = AssetMode.Load<Texture2D>(path);
+                var pack = ResidentAtlasPack.Load(path, atlas, HdStaticWeaponCellSize, AtlasRows, AtlasRows);
+                if (!atlas || pack == null && (atlas.width != AtlasRows * HdStaticWeaponCellSize ||
+                    atlas.height != HdStaticWeaponCellSize)) return false;
+                _hdKohStaticWeaponPacks[row] = pack;
                 _hdKohStaticWeaponAtlases[row] = atlas;
             }
 
@@ -111,9 +116,9 @@ namespace AzureDreamsReimagined
             if (!sprite)
             {
                 var pivot = new Vector2(0.5f, 11f / CellSize);
-                sprite = Sprite.Create(atlas,
+                sprite = ResidentAtlasPack.Cut(atlas, _hdKohStaticWeaponPacks[row], facingRow,
                     new Rect(facingRow * HdStaticWeaponCellSize, 0, HdStaticWeaponCellSize, HdStaticWeaponCellSize),
-                    pivot, HdKohWeaponPixelsPerUnit, 0, SpriteMeshType.FullRect);
+                    pivot, HdKohWeaponPixelsPerUnit);
                 _hdKohStaticWeaponFrames[row, facingRow] = sprite;
             }
             return true;
@@ -131,9 +136,12 @@ namespace AzureDreamsReimagined
             {
                 if (_hdKohWandMotionLoadAttempted[subtypeIndex]) return false;
                 _hdKohWandMotionLoadAttempted[subtypeIndex] = true;
-                atlas = AssetMode.Load<Texture2D>($"Tower/KohWeaponsHD/WandMotion{subtypeIndex + 1:00}");
-                if (!atlas || atlas.width != WandPoseColumns * HdWandMotionCellSize ||
-                    atlas.height != AtlasRows * HdWandMotionCellSize) return false;
+                string path = $"Tower/KohWeaponsHD/WandMotion{subtypeIndex + 1:00}";
+                atlas = AssetMode.Load<Texture2D>(path);
+                var pack = ResidentAtlasPack.Load(path, atlas, HdWandMotionCellSize, WandPoseColumns, AtlasRows * WandPoseColumns);
+                if (!atlas || pack == null && (atlas.width != WandPoseColumns * HdWandMotionCellSize ||
+                    atlas.height != AtlasRows * HdWandMotionCellSize)) return false;
+                _hdKohWandMotionPacks[subtypeIndex] = pack;
                 _hdKohWandMotionAtlases[subtypeIndex] = atlas;
                 _hdKohWandMotionFrames[subtypeIndex] = new Sprite[AtlasRows * WandPoseColumns];
             }
@@ -144,12 +152,11 @@ namespace AzureDreamsReimagined
             {
                 int row = localIndex / WandPoseColumns;
                 int column = localIndex % WandPoseColumns;
-                sprite = Sprite.Create(atlas,
+                sprite = ResidentAtlasPack.Cut(atlas, _hdKohWandMotionPacks[subtypeIndex], localIndex,
                     new Rect(column * HdWandMotionCellSize,
                         (AtlasRows - row - 1) * HdWandMotionCellSize,
                         HdWandMotionCellSize, HdWandMotionCellSize),
-                    new Vector2(0.5f, 0.5f),
-                    HdKohWeaponPixelsPerUnit, 0, SpriteMeshType.FullRect);
+                    new Vector2(0.5f, 0.5f), HdKohWeaponPixelsPerUnit);
                 _hdKohWandMotionFrames[subtypeIndex][localIndex] = sprite;
             }
             return true;
@@ -201,6 +208,7 @@ namespace AzureDreamsReimagined
 
         private static void DestroyHdKohWeaponSprite(Sprite sprite)
         {
+            Rendering.SpriteCells.Remove(sprite);
             if (Application.isPlaying) Destroy(sprite);
             else DestroyImmediate(sprite);
         }

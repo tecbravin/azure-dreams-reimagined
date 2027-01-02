@@ -13,8 +13,15 @@ namespace AzureDreamsReimagined
         private Vector3 _nearbyPreloadEntrance;
         private bool _nearbyPreloadEntranceValid;
 
-        internal static bool ShouldSwitchPreloadRoom(float currentSquared, float candidateSquared) =>
-            currentSquared > 22f * 22f || Mathf.Sqrt(Mathf.Max(0f, candidateSquared)) + 2f <= Mathf.Sqrt(Mathf.Max(0f, currentSquared));
+        private static readonly char[] PreloadLineSeparators = { '\r', '\n' };
+
+        internal static bool ShouldSwitchPreloadRoom(float currentSquared, float candidateSquared)
+        {
+            if (currentSquared > 22f * 22f) return true;
+            if (currentSquared < 4f || candidateSquared >= currentSquared) return false;
+            float maxCand = Mathf.Sqrt(currentSquared) - 2f;
+            return candidateSquared <= maxCand * maxCand;
+        }
 
         private void EnsureNearbyRoomCatalog()
         {
@@ -24,7 +31,7 @@ namespace AzureDreamsReimagined
             if (!asset) return;
             var rooms = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             const string prefix = "Town/InteriorObjects/";
-            foreach (string path in asset.text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (string path in asset.text.Split(PreloadLineSeparators, StringSplitOptions.RemoveEmptyEntries))
             {
                 if (!path.StartsWith(prefix, StringComparison.Ordinal)) continue;
                 int slash = path.IndexOf('/', prefix.Length);

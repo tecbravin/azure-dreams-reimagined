@@ -9,6 +9,11 @@ Shader "AzureDreams/InteriorObjectSurface"
         _PlantAtlas ("HD red plant leaves and petals", 2D) = "white" {}
         _PlantKind ("Plant island: leaves / flower / soil", Float) = 0
         _PlantRect ("Native plant UV island", Vector) = (0,0,1,1)
+        [HideInInspector] _FloorPatch ("Floor patch", Vector) = (0,0,0,0)
+        _FloorTone ("Floor brightness: z, level at the back, z, level at the front", Vector) = (0,0,0,0)
+        _FloorCrop ("Box of the floor page kept in its texture", Vector) = (1,1,0,0)
+        _FloorGlow ("Cell of the page with a painted pool of light: x, y, used", Vector) = (0,0,0,0)
+        [HideInInspector] _HutFloor ("Monster Hut flagstones", Float) = 0
         _PageCrop ("Box of the page kept in the texture: scale, offset", Vector) = (1,1,0,0)
         _LampMode ("3D volumetric lamp mode", Float) = 0
         _CabinetWood ("Wall cabinet double-door carving", Float) = 0
@@ -41,12 +46,15 @@ Shader "AzureDreams/InteriorObjectSurface"
                 float _LampMode;
                 float _CabinetWood;
                 float4 _PageCrop;
+                float4 _FloorPatch;
+                float4 _FloorTone, _FloorCrop, _FloorGlow;
+                float _HutFloor;
                 float _FaceSide;
             CBUFFER_END
             // UVs are those of the whole captured page; the texture may only hold the part this room uses.
             #define PAGE(at) SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, (at) * _PageCrop.xy + _PageCrop.zw)
             struct Vertex { float4 position:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; float4 color:COLOR; };
-            struct Pixel { float4 position:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float2 uv:TEXCOORD2; float localY:TEXCOORD3; float4 color:COLOR; };
+            struct Pixel { float4 position:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float2 uv:TEXCOORD2; float localY:TEXCOORD3; float front:TEXCOORD4; float4 color:COLOR; };
             Pixel vert(Vertex v)
             {
                 Pixel o;
@@ -54,7 +62,9 @@ Shader "AzureDreams/InteriorObjectSurface"
                 o.world=TransformObjectToWorld(v.position.xyz);
                 o.normal=TransformObjectToWorldNormal(v.normal);
                 o.position=AzureYieldBack(o.position,o.world,o.normal,_FaceSide);
-                o.uv=v.uv*_MainTex_ST.xy+_MainTex_ST.zw;
+                float2 page=v.uv;
+                o.front=AzureStepFront(page);
+                o.uv=page*_MainTex_ST.xy+_MainTex_ST.zw;
                 o.localY=v.position.y;
                 o.color=v.color;
                 return o;
@@ -62,6 +72,88 @@ Shader "AzureDreams/InteriorObjectSurface"
             float Lum(float2 uv)
             {
                 return dot(PAGE(uv).rgb,float3(.2126,.7152,.0722));
+            }
+            // The hut's floor is almost black on the page: worn flagstones take the place of its dark part only, so the
+            // painted stars and lights stay as they are.
+            half3 HutFloor(half3 c, float3 world)
+            {
+                float brightest = max(c.r, max(c.g, c.b));
+                #ifndef UNITY_COLORSPACE_GAMMA
+                brightest = sqrt(brightest);
+                #endif
+                float dark = 1 - smoothstep(.17, .34, brightest);
+                if (dark <= 0) return c;
+                float2 p = world.xz;
+                float row = floor(p.y);
+                float2 q = float2(p.x + .5 * frac(row * .5) * 2, p.y);
+                float2 cell = floor(q), f = q - cell;
+                float2 broad = AzureNoiseTap(p * 1.7), fine = AzureNoiseTap(p * 9.3);
+                float seed = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
+                float2 near = min(f, 1 - f) + (fine - .5) * .05;
+                float edge = min(near.x, near.y);
+                float aa = max(.006, length(fwidth(p)) * .7);
+                float stone = smoothstep(.022, .03 + aa, edge);
+                float tone = .15 + .055 * seed + .075 * broad.r + .06 * (fine.g - .5);
+                float3 slab = tone * lerp(float3(.92, .74, 1.12), float3(1.08, .9, 1.02), seed);
+                // Rounded shoulders: lit towards the back left, in shade towards the front right.
+                float shoulder = 1 - smoothstep(.03, .11, edge);
+                float side = near.x < near.y ? (f.x > .5 ? 1 : -1) : (f.y < .5 ? 1 : -1);
+                slab *= 1 + shoulder * side * .28;
+                float crack = 1 - smoothstep(.006, .016 + aa * .5, abs(broad.g - .5) + .05 * step(.62, seed));
+                slab *= 1 - .25 * crack;
+                slab = lerp(float3(.035, .022, .045), slab, stone);
+                #ifndef UNITY_COLORSPACE_GAMMA
+                slab *= slab;
+                #endif
+                return lerp(c, slab, dark);
+            }
+            // One floor for the whole room, read from a single page (in the slot of the plants, which this material lacks):
+            // the capture had one painting and one brightness for every row of squares.
+            // _FloorPatch.z: 2 = plain ground, 3 = planks along x, 4 = woven pattern that keeps its own tiles,
+            // 5 = the same where the whole cell is needed for the joints to meet.
+            half3 FloorRead(float2 cell, float2 gx, float2 gy)
+            {
+                float2 at = (_FloorPatch.xy + 2 + cell * 28) / 256 * _FloorCrop.xy + _FloorCrop.zw;
+                return SAMPLE_TEXTURE2D_GRAD(_PlantAtlas, sampler_PlantAtlas, at, gx, gy).rgb;
+            }
+            half3 RoomFloor(float2 patchCoord, float3 world)
+            {
+                float3 at = TransformWorldToObject(world);
+                float2 p = at.xz, q, r;
+                float aisle = _FloorGlow.w > .5 ? 1 - smoothstep(.72, 1.02, abs(p.x - _FloorGlow.w)) : 0;
+                if (_FloorGlow.w > .5 && abs(p.x - _FloorGlow.w) < 1) patchCoord = frac(p) * 32; // its squares have pages of their own
+                float broad = AzureNoiseTap(p * .9).r - .5, tone = 1;
+                half3 c;
+                float2 gx = ddx(p) * .09 * _FloorCrop.xy, gy = ddy(p) * .09 * _FloorCrop.xy;
+                if (_FloorPatch.z < 2.5)
+                {
+                    q = abs(frac(float2(.39*p.x+.17*p.y, .39*p.y-.17*p.x))*2-1);
+                    r = abs(frac(float2(.25*p.x-.49*p.y, .25*p.y+.49*p.x)+.37)*2-1);
+                    c = lerp(FloorRead(q, gx, gy), FloorRead(r, gx, gy), .42);
+                }
+                else if (_FloorPatch.z < 3.5)
+                {
+                    float row = floor(p.y), seed = frac(sin(row * 12.9898) * 43758.5453), f = p.y - row;
+                    q = float2(abs(frac(p.x * .31 + seed * 5.7) * 2 - 1), seed > .5 ? f : 1 - f);
+                    c = FloorRead(q, gx, gy);
+                    tone = .95 + .1 * seed;
+                }
+                else c = FloorRead(_FloorPatch.z > 4.5 ? (clamp(patchCoord, .3, 31.7) - 2) / 28 : saturate((patchCoord - 2) / 28), gx, gy);
+                if (_FloorPatch.z > 4.5)
+                {
+                    float2 t = clamp(patchCoord, .3, 31.7);
+                    float seam = .5 * saturate(1 - min(t.y, 32 - t.y) / 3);
+                    c = lerp(c, FloorRead((float2(t.x, 32 - t.y) - 2) / 28, gx, gy), seam);
+                }
+                half3 mean = SAMPLE_TEXTURE2D_LOD(_PlantAtlas, sampler_PlantAtlas, (_FloorPatch.xy + 16) / 256 * _FloorCrop.xy + _FloorCrop.zw, 5).rgb;
+                float level = lerp(_FloorTone.y, _FloorTone.w, saturate((at.z - _FloorTone.x) / max(_FloorTone.z - _FloorTone.x, .01)));
+                #ifndef UNITY_COLORSPACE_GAMMA
+                level *= level;
+                #endif
+                // Warm light on the aisle, brightest before the altar.
+                float2 altar = float2(p.x - _FloorGlow.w, at.z - 12);
+                c *= 1 + aisle * (float3(.55, .48, .28) + float3(1.3, 1.1, .6) * exp(-dot(altar, altar) * .9) * (_FloorTone.z > .5));
+                return c * (level / max(mean.g, .01) * tone * (1 + broad * .14));
             }
             half4 frag(Pixel i):SV_Target
             {
@@ -290,6 +382,36 @@ Shader "AzureDreams/InteriorObjectSurface"
                     }
                 }
                 half4 texel=PAGE(uv);
+                float2 patchCoord = uv*256 - _FloorPatch.xy;
+                float2 glowCoord = uv*256 - _FloorGlow.xy;
+                bool glowCell = _FloorGlow.z > .5 && all(glowCoord >= 0) && all(glowCoord < 32);
+                if (_FloorPatch.z > 1.5)
+                {
+                    float fromAisle = _FloorGlow.w > .5 ? abs(TransformWorldToObject(i.world).x - _FloorGlow.w) : 9;
+                    bool onAisle = fromAisle < 1 && uv.x * 256 >= 64 && uv.x * 256 < 128 && uv.y * 256 >= 64 && uv.y * 256 < 128 && TransformWorldToObject(i.world).z < 19;
+                    if (abs(i.localY - _FloorPatch.w) < .001 && abs(i.normal.y) > .99 && (onAisle || glowCell || all(patchCoord >= 0) && all(patchCoord < 32)))
+                        texel.rgb = RoomFloor(glowCell ? glowCoord : patchCoord, i.world);
+                }
+                else if (_FloorPatch.z > .5 && abs(i.localY) < .001 && abs(i.normal.y) > .99 &&
+                    all(patchCoord >= 0) && all(patchCoord < 32))
+                {
+                    float2 p = i.world.xz;
+                    float2 a = abs(frac(float2(.39*p.x+.17*p.y, .39*p.y-.17*p.x))*2-1);
+                    float2 b = abs(frac(float2(.25*p.x-.49*p.y, .25*p.y+.49*p.x)+.37)*2-1);
+                    float2 origin = (_FloorPatch.xy+2)/256;
+                    texel = lerp(PAGE(origin+a*(28./256)), PAGE(origin+b*(28./256)), .42);
+                    // Adjacent palettes bake different exposure into the same ground.
+                    if (_FloorPatch.w > 0)
+                    {
+                        half3 refColor = PAGE(origin+14./256).rgb;
+                        half level = _FloorPatch.w;
+                        #ifdef UNITY_COLORSPACE_GAMMA
+                        level = sqrt(level);
+                        #endif
+                        texel.rgb *= clamp(level / max(.005, refColor.g), .35, 3.);
+                    }
+                    uv = origin+a*(28./256);
+                }
                 clip(texel.a-.01);
                 if (_KeySheetBackground>.5)
                 {
@@ -297,6 +419,7 @@ Shader "AzureDreams/InteriorObjectSurface"
                     clip(dot(abs(texel.rgb-keyColor),float3(1,1,1))-.001);
                 }
                 else ClipKohWall(i.world,i.position.xy);
+                if (_HutFloor > .5 && abs(i.localY) < .02 && abs(i.normal.y) > .9) texel.rgb = HutFloor(texel.rgb, i.world);
                 half3 original=texel.rgb;
                 static const float3 reliefLight = float3(-0.3491283, 0.8478829, -0.3990037); // normalize((-0.35, 0.85, -0.4))
                 float3 n=normalize(i.normal);
@@ -363,7 +486,7 @@ Shader "AzureDreams/InteriorObjectSurface"
                     float sp8=sp4*sp4;
                     color+=(sp8*sp8*sp8)*.025*_Relief;
                 }
-                return half4(AzureApplyLightPools(color,i.world),1);
+                return half4(AzureApplyLightPools(color*i.front,i.world),1);
             }
             ENDHLSL
         }

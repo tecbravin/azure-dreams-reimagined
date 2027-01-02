@@ -19,6 +19,7 @@ namespace AzureDreamsReimagined
         private const string AtlasPath = "Monsters/NativeEffects/GolemRocketPunch";
         private static Sprite[] _sharedFrames;
         private static Texture2D _sharedAtlas;
+        private static bool _sharedHd;
         private static Material _sharedLineMaterial;
         private static int _activeViews;
 
@@ -69,8 +70,9 @@ namespace AzureDreamsReimagined
             var spriteObject = new GameObject("Native animation 0x3F");
             spriteObject.transform.SetParent(transform, false);
             _projectile = spriteObject.AddComponent<SpriteRenderer>();
+            SpellGlow.Attach(spriteObject, new Color(1f, .3f, .22f), .5f, 2.6f, 0f);
             _projectile.sprite = _sharedFrames[0];
-            _projectile.color = _sharedAtlas.width == HdCell * AtlasColumns ? Color.white : new Color(1f, 1f, 1f, 0.5f); // Native source colour is RGB 0x80.
+            _projectile.color = _sharedHd ? Color.white : new Color(1f, 1f, 1f, 0.5f); // Native source colour is RGB 0x80.
             if (sourceRenderer)
             {
                 _projectile.sortingLayerID = sourceRenderer.sortingLayerID;
@@ -92,27 +94,27 @@ namespace AzureDreamsReimagined
             if (_sharedFrames is { Length: NativeFrameCount } && _sharedAtlas) return true;
 
             var atlas = AssetMode.Load<Texture2D>(AtlasPath);
-            if (!atlas || atlas.width != atlas.height) return false;
-            int cellSize = atlas.width / AtlasColumns;
-            if (atlas.width != cellSize * AtlasColumns || (cellSize != ClassicCell && cellSize != HdCell))
+            if (!atlas) return false;
+            var pack = ResidentAtlasPack.Load(AtlasPath, atlas); // the Classic sheet, Tools/pack_sheets.py
+            int cellSize = pack != null ? pack.Cell : atlas.width / AtlasColumns;
+            if (pack == null && (atlas.width != atlas.height || atlas.width != cellSize * AtlasColumns) || (cellSize != ClassicCell && cellSize != HdCell))
                 return false;
 
             // The HD artwork fills its cell. Classic includes the original transparent margins.
             float pixelsPerUnit = cellSize == HdCell ? HdCell * 3f : ClassicCell;
             _sharedAtlas = atlas;
+            _sharedHd = cellSize == HdCell;
             _sharedFrames = new Sprite[NativeFrameCount];
             for (int index = 0; index < NativeFrameCount; index++)
             {
                 int x = (index % AtlasColumns) * cellSize;
                 int rowFromTop = index / AtlasColumns;
                 int y = (AtlasRows - 1 - rowFromTop) * cellSize;
-                _sharedFrames[index] = Sprite.Create(
-                    _sharedAtlas,
+                _sharedFrames[index] = ResidentAtlasPack.Cut(
+                    _sharedAtlas, pack, index,
                     new Rect(x, y, cellSize, cellSize),
                     new Vector2(0.5f, 0.5f),
-                    pixelsPerUnit,
-                    0,
-                    SpriteMeshType.FullRect);
+                    pixelsPerUnit);
             }
             return true;
         }
@@ -243,6 +245,7 @@ namespace AzureDreamsReimagined
                 {
                     var frame = _sharedFrames[i];
                     if (!frame) continue;
+                    Rendering.SpriteCells.Remove(frame);
                     if (Application.isPlaying) Destroy(frame);
                     else DestroyImmediate(frame);
                 }

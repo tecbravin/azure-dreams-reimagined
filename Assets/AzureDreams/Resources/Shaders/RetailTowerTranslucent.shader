@@ -55,7 +55,7 @@ Shader "AzureDreams/RetailTowerTranslucent"
                 color.rgb *= i.color.rgb;
                 color.a = 0.5;
                 // Foam (both styles) and refraction (Reimagined) - AzureWater.hlsl. Glass stays as it was.
-                if (water) color = AzureWater(color, i.world.xz, i.pos);
+                if (water) color = AzureWater(color, i.world, i.pos);
                 return color;
             }
             ENDHLSL

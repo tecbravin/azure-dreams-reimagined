@@ -28,18 +28,18 @@ namespace AzureDreamsReimagined
 
         private static FogSettings ReimaginedFog(AtmosphereZone zone) => zone switch
         {
-            // Dark red-black depth haze; also veils the backdrop a little.
+            // Dark red-black depth haze; also veils distant silhouettes in the tower.
             AtmosphereZone.Tower => new FogSettings
-                { enabled = true, color = new Color(0.07f, 0.025f, 0.03f), start = 11f, end = 30f, density = 0.35f, background = 0.1f },
+                { enabled = true, color = new Color(0.07f, 0.025f, 0.03f), start = 11f, end = 30f, density = 0.35f, background = 0.16f },
             // Warm volcanic magma haze.
             AtmosphereZone.TowerVolcanic => new FogSettings
-                { enabled = true, color = new Color(0.14f, 0.038f, 0.015f), start = 10f, end = 28f, density = 0.34f, background = 0.12f },
+                { enabled = true, color = new Color(0.14f, 0.038f, 0.015f), start = 10f, end = 28f, density = 0.34f, background = 0.18f },
             // Cool sapphire-amethyst cavern mist.
             AtmosphereZone.TowerCrystal => new FogSettings
-                { enabled = true, color = new Color(0.04f, 0.065f, 0.15f), start = 11f, end = 31f, density = 0.32f, background = 0.10f },
+                { enabled = true, color = new Color(0.04f, 0.065f, 0.15f), start = 11f, end = 31f, density = 0.32f, background = 0.16f },
             // Damp emerald deep-forest mist.
             AtmosphereZone.TowerDeepForest => new FogSettings
-                { enabled = true, color = new Color(0.025f, 0.075f, 0.042f), start = 11f, end = 30f, density = 0.33f, background = 0.10f },
+                { enabled = true, color = new Color(0.025f, 0.075f, 0.042f), start = 11f, end = 30f, density = 0.33f, background = 0.16f },
             // Warm, bright sun haze in the distance.
             AtmosphereZone.Town => new FogSettings
                 { enabled = true, color = new Color(0.93f, 0.86f, 0.70f), start = 16f, end = 55f, density = 0.16f, background = 0.05f },
@@ -133,16 +133,32 @@ namespace AzureDreamsReimagined
 
         private void UpdateAtmosphere()
         {
+            TickFoliageShockwave();
             if (!_cameraEffects) return;
             var zone = CurrentAtmosphereZone();
             var fog = zone == AtmosphereZone.Neutral ? default :
                 AssetMode.IsReimagined ? ReimaginedFog(zone) : ClassicFog;
             var grade = ZoneGrade(zone);
+            if (AssetMode.IsReimagined && zone != AtmosphereZone.Neutral)
+            {
+                // Balance warm light with cooler shade. Keep the biome highlight colours.
+                grade.shadowTint = zone switch
+                {
+                    AtmosphereZone.Tower => new Color(.94f, .97f, 1.06f),
+                    AtmosphereZone.TowerVolcanic => new Color(1.06f, .91f, .96f),
+                    AtmosphereZone.TowerCrystal => new Color(.87f, .97f, 1.12f),
+                    AtmosphereZone.TowerDeepForest => new Color(.88f, 1.04f, 1.02f),
+                    AtmosphereZone.Town => new Color(.94f, .99f, 1.06f),
+                    _ => new Color(.99f, .96f, .94f),
+                };
+                grade.contrast += .055f;
+            }
             if (zone == AtmosphereZone.Town && AssetMode.IsReimagined)
             {
                 grade = TownTimeOfDay(grade);
                 fog = TownTimeOfDayFog(fog);
             }
+            grade = ApplyNarrativeColorGrade(grade);
             float t = _atmosphereStarted ? 1f - Mathf.Exp(-Time.unscaledDeltaTime * 4f) : 1f;
             _atmosphereStarted = true;
             _fogNow = FogSettings.Lerp(_fogNow, fog, t);
@@ -150,11 +166,39 @@ namespace AzureDreamsReimagined
             _gradeNow = AreaGrade.Lerp(_gradeNow, grade, t);
             _cameraEffects.atmosphereFog = _fogNow;
             _cameraEffects.areaGrade = _gradeNow;
-            // Reimagined: soften what lies off the speakers' distance while a story dialogue is open.
-            bool storyDialogue = !MobileProfile.Active && AssetMode.IsReimagined && zone != AtmosphereZone.Neutral && _storySpeaker && _player && _gameCamera;
-            _cameraEffects.dialogueDof = Mathf.MoveTowards(_cameraEffects.dialogueDof, storyDialogue ? 1f : 0f, Time.unscaledDeltaTime * 3f);
-            if (_player && _gameCamera)
-                _cameraEffects.dialogueFocus = Vector3.Dot(_player.transform.position - _gameCamera.transform.position, _gameCamera.transform.forward);
+            // Protect a band in camera space, including both ends of a conversation.
+            if (!AssetMode.IsReimagined || zone == AtmosphereZone.Neutral || !_player || !_gameCamera)
+            {
+                _cameraEffects.dialogueDof = 0f;
+                return;
+            }
+            var cameraTransform = _gameCamera.transform;
+            var forward = cameraTransform.forward;
+            var feet = _player.transform.position;
+            float focus = Vector3.Dot(feet - cameraTransform.position, forward);
+            float speakerOffset = _storySpeaker ? Vector3.Dot(_storySpeaker.transform.position - feet, forward) : 0f;
+            float near = Mathf.Min(-3.2f, speakerOffset - 2f);
+            float far = Mathf.Max(2.8f, speakerOffset + 1.6f);
+            // Expand immediately, ease back after a distant speaker leaves.
+            _cameraEffects.focusNear = Mathf.Min(near, Mathf.Lerp(_cameraEffects.focusNear, near, t));
+            _cameraEffects.focusFar = Mathf.Max(far, Mathf.Lerp(_cameraEffects.focusFar, far, t));
+            _cameraEffects.dialogueFocus = focus;
+            // Shift only the rendered range. Keep the biome blend independent of zoom.
+            if (_fogNow.enabled && focus > 0f)
+            {
+                var visibleFog = _fogNow;
+                float shift = Mathf.Max(0f, focus + _cameraEffects.focusFar - visibleFog.start);
+                visibleFog.start += shift;
+                visibleFog.end += shift;
+                _cameraEffects.atmosphereFog = visibleFog;
+            }
+            if (MobileProfile.Active)
+            {
+                _cameraEffects.dialogueDof = 0f;
+                return;
+            }
+            float amount = _storySpeaker ? .86f : zone == AtmosphereZone.Interior ? .28f : .42f;
+            _cameraEffects.dialogueDof = Mathf.MoveTowards(_cameraEffects.dialogueDof, amount, Time.unscaledDeltaTime * 2f);
         }
     }
 }

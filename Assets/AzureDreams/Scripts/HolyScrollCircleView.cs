@@ -25,8 +25,8 @@ namespace AzureDreamsReimagined
                     var beamShader = AssetMode.Load<Shader>("Shaders/HolyBeam");
                     if (!center || !beam || !beamShader) return false;
                     // Center (-8,-14) minus origin (-1,-5). Child extends from x=-16 to +48.
-                    Center = Sprite.Create(center, new Rect(0, 0, 16, 16), new Vector2(7f/16, 7f/16), 16, 0, SpriteMeshType.FullRect);
-                    Light = Sprite.Create(beam, new Rect(0, 0, 64, 208), new Vector2(.25f, 0), 64, 0, SpriteMeshType.FullRect);
+                    Center = Sprite.Create(center, new Rect(0, 0, center.width, center.height), new Vector2(7f/16, 7f/16), center.width, 0, SpriteMeshType.FullRect);
+                    Light = Sprite.Create(beam, new Rect(0, 0, beam.width, beam.height), new Vector2(.25f, 0), beam.width, 0, SpriteMeshType.FullRect);
 
                     Floor = new Material(beamShader) { hideFlags = HideFlags.HideAndDontSave };
                     Floor.SetFloat("_Disc", 1f);

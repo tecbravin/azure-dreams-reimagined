@@ -202,6 +202,8 @@ namespace AzureDreamsReimagined
                 : _inventoryPage;
             int next = (current + direction + total) % total;
             if (next == current) return;
+            _bagDirection = direction;
+            TriggerPageSlide(direction);
             if (next < itemPages)
             {
                 SelectInventoryPage(next);
@@ -328,6 +330,43 @@ namespace AzureDreamsReimagined
         private string InventoryCharacterKeys => $"{BindingLabel(_rotateLeftAction) ?? "K"}/{BindingLabel(_rotateRightAction) ?? "L"}";
         private string InventoryCharacterHint => T($"{InventoryCharacterKeys}: character", $"{InventoryCharacterKeys}: personagem");
 
+        // Only animate decoration. IMGUI layout, pointer coordinates and scroll clips stay fixed.
+        private int _bagPaintFrame = -2, _bagPaintPage, _bagDirection, _markerFrame = -2;
+        private float _bagChangedAt, _markerY, _markerX;
+        private bool _bagOpening;
+
+        private void DrawBagTransition(Rect items, Rect stats)
+        {
+            if (Event.current.type != EventType.Repaint || !AssetMode.IsReimagined) return;
+            int page = _familiarStatus ? Mathf.Max(1, OccupiedInventoryPageCount) +
+                Mathf.Max(0, _inventoryOffset) / InventoryRowsPerPage : _inventoryPage;
+            int frame = Time.frameCount;
+            bool opening = frame > _bagPaintFrame + 1;
+            if (opening || page != _bagPaintPage)
+            {
+                _bagOpening = opening;
+                _bagChangedAt = Time.unscaledTime;
+                if (_bagDirection == 0) _bagDirection = page > _bagPaintPage ? 1 : -1;
+                _bagPaintPage = page;
+                _markerFrame = -2;
+            }
+            _bagPaintFrame = frame;
+            float t = Mathf.Clamp01((Time.unscaledTime - _bagChangedAt) / .16f);
+            if (t >= 1f) { _bagDirection = 0; return; }
+            float remaining = (1f - t) * (1f - t);
+            var tint = new Color(.34f,.76f,1f,.72f * remaining);
+            if (_bagOpening)
+            {
+                DrawHudBorder(new Rect(items.x+4,items.y+4,items.width-8,items.height-8), tint, 2f);
+                DrawHudBorder(new Rect(stats.x+4,stats.y+4,stats.width-8,stats.height-8), tint, 2f);
+            }
+            float span = Mathf.Max(0f, items.width - 24f);
+            float head = _bagOpening ? .5f : _bagDirection > 0 ? 1f - remaining : remaining;
+            float length = span * (_bagOpening ? 1f - remaining : .26f);
+            DrawHudFill(new Rect(items.x+12f+(span-length)*head,items.y+36f,length,2f),
+                new Color(.46f,.88f,1f,.92f*(1f-t)));
+        }
+
         private void DrawTowerInventory(float width, float height)
         {
             if (_itemTargetSource.HasValue)
@@ -353,6 +392,7 @@ namespace AzureDreamsReimagined
             float panelWidth = items.width;
             DrawDialogueFrame(items, pageCorner: false);
             DrawDialogueFrame(stats, pageCorner: false);
+            DrawBagTransition(items, stats);
             var collarActor = InventoryCollarActor(InventoryActorCollar(_inventoryActorSlot));
             if (collarActor != null)
             {
@@ -639,11 +679,11 @@ namespace AzureDreamsReimagined
             bool pressed = hovered && UnityEngine.InputSystem.Mouse.current?.leftButton.isPressed == true;
             if (e != null && e.type == EventType.Repaint)
             {
-                Color fill = pressed ? new Color(0.20f, 0.28f, 0.52f, 0.82f)
-                    : hovered ? new Color(0.12f, 0.21f, 0.46f, 0.74f)
-                    : new Color(0.02f, 0.035f, 0.13f, 0.68f);
-                DrawHudFill(rect, fill);
-                if (selected) DrawInventoryFocusBand(rect);
+                Color fill = pressed ? new Color(.04f,.14f,.27f,.98f)
+                    : selected ? new Color(.08f,.34f,.54f,.94f)
+                    : hovered ? new Color(.10f,.28f,.48f,.91f)
+                    : new Color(.035f,.09f,.20f,.84f);
+                MenuPill(rect, fill, 4f);
                 float rimAlpha = !GUI.enabled ? 0.28f : selected || hovered ? 0.92f : 0.48f;
                 var gold = new Color(0.76f, 0.61f, 0.32f, rimAlpha);
                 var topShine = new Color(1f, 0.95f, 0.80f, !GUI.enabled ? 0.04f : selected || hovered ? 0.20f : 0.08f);
@@ -653,6 +693,10 @@ namespace AzureDreamsReimagined
                 DrawHudFill(new Rect(rect.x, rect.yMax - 1f, rect.width, 1f), gold);
                 DrawHudFill(new Rect(rect.x, rect.y + 1f, 1f, Mathf.Max(0f, rect.height - 2f)), sideGold);
                 DrawHudFill(new Rect(rect.xMax - 1f, rect.y + 1f, 1f, Mathf.Max(0f, rect.height - 2f)), sideGold);
+                // Several buttons may be selected simultaneously. Only list cursors share motion.
+                if (selected && rect.height >= 12f && rect.width >= 12f)
+                    MenuPill(new Rect(rect.x + 2f, rect.y + 4f, 3f, rect.height - 8f),
+                        AssetMode.IsReimagined ? MenuAzure : HudGoldBright, 1.5f);
             }
             bool clicked = CrispButton(rect, GUIContent.none, GUIStyle.none);
             var text = new Rect(rect.x + 6f, rect.y + (pressed ? 1f : 0f), rect.width - 12f, rect.height);
@@ -660,9 +704,35 @@ namespace AzureDreamsReimagined
             return clicked;
         }
 
+        private static int _focusBandFrame;
+        private static float _focusBandX, _focusBandY;
+
         private static void DrawInventoryFocusBand(Rect row)
         {
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4.5f);
+            if (AssetMode.IsReimagined)
+            {
+                if (!ReduceMotionEnabled)
+                {
+                    int frame = Time.frameCount;
+                    if (frame > _focusBandFrame + 1 || Mathf.Abs(_focusBandX - row.x) > 4f || Mathf.Abs(_focusBandY - row.y) > row.height * 3.5f)
+                    {
+                        _focusBandX = row.x;
+                        _focusBandY = row.y;
+                    }
+                    else
+                    {
+                        _focusBandY = Mathf.Lerp(_focusBandY, row.y, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 28f));
+                    }
+                    _focusBandFrame = frame;
+                    row.y = _focusBandY;
+                }
+                DrawHudFill(row, new Color(.08f,.32f,.61f,.62f));
+                var ice = new Color(.52f,.88f,1f,.58f+.15f*pulse);
+                DrawHudBorder(row, ice, 1f);
+                DrawHudFill(new Rect(row.x+1f,row.y+1f,3f,row.height-2f), new Color(.76f,.96f,1f,.96f));
+                return;
+            }
             DrawHudFill(row, new Color(0.24f, 0.34f, 0.66f, 0.36f + 0.10f * pulse));
             var edge = new Color(0.92f, 0.78f, 0.42f, 0.36f + 0.14f * pulse);
             DrawHudFill(new Rect(row.x, row.y, row.width, 1f), edge);
@@ -671,10 +741,21 @@ namespace AzureDreamsReimagined
                 new Color(0.96f, 0.82f, 0.45f, 0.80f + 0.20f * pulse));
         }
 
-        private static void DrawInventoryFocusMarker(Rect row)
+        private void DrawInventoryFocusMarker(Rect row)
         {
             if (Event.current.type != EventType.Repaint) return;
             var marker = new Rect(row.x, row.y, 26f, row.height);
+            if (AssetMode.IsReimagined)
+            {
+                int frame = Time.frameCount;
+                if (frame > _markerFrame+1 || _markerX != row.x || Mathf.Abs(_markerY-row.y) > row.height*1.6f)
+                    _markerY = row.y;
+                else if (frame != _markerFrame)
+                    _markerY = Mathf.Lerp(_markerY,row.y,1f-Mathf.Exp(-34f*Time.unscaledDeltaTime));
+                _markerFrame = frame;
+                _markerX = row.x;
+                marker.y = Mathf.Round(_markerY);
+            }
             if (HasRetailHudFrames)
             {
                 DrawFramePart(marker, 0, 40, 80, 32, 32);

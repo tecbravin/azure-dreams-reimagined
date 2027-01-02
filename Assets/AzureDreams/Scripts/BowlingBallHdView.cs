@@ -4,13 +4,20 @@ namespace AzureDreamsReimagined
     /// <summary>Reimagined polished, smooth living bowling ball; physics/root and Classic presentation stay authored.</summary>
     public sealed class BowlingBallHdView : MonoBehaviour
     {
+        private static Shader s_litShader;
+        private static readonly int PropColor = Shader.PropertyToID("_Color");
+        private static readonly int PropBaseColor = Shader.PropertyToID("_BaseColor");
+        private static readonly int PropBaseMap = Shader.PropertyToID("_BaseMap");
+        private static readonly int PropSmoothness = Shader.PropertyToID("_Smoothness");
+        private static readonly int PropGlossiness = Shader.PropertyToID("_Glossiness");
+        private static readonly int PropMetallic = Shader.PropertyToID("_Metallic");
         private Renderer _body;private MeshFilter _filter;private Material _classic,_hd;private Mesh _classicMesh,_hdMesh;private MaterialPropertyBlock _classicProperties,_hdProperties;private bool _subscribed;
         public void Configure(Renderer body)
         {
             if(_body)return;_body=body;if(!_body)return;_filter=body.GetComponent<MeshFilter>();_classic=body.sharedMaterial;_classicMesh=_filter?_filter.sharedMesh:null;
-            _classicProperties=new MaterialPropertyBlock();body.GetPropertyBlock(_classicProperties);_hdProperties=new MaterialPropertyBlock();_hdProperties.SetColor("_Color",Color.white);_hdProperties.SetColor("_BaseColor",Color.white);
-            var shader=Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard");
-            if(shader){_hd=new Material(shader){name="Polished living bowling ball HD"};_hd.SetFloat("_Smoothness",.72f);_hd.SetFloat("_Glossiness",.72f);_hd.SetFloat("_Metallic",.12f);_hdMesh=SmoothSphere();}Refresh();
+            _classicProperties=new MaterialPropertyBlock();body.GetPropertyBlock(_classicProperties);_hdProperties=new MaterialPropertyBlock();_hdProperties.SetColor(PropColor,Color.white);_hdProperties.SetColor(PropBaseColor,Color.white);
+            if(!s_litShader)s_litShader=Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard");
+            if(s_litShader){_hd=new Material(s_litShader){name="Polished living bowling ball HD"};_hd.SetFloat(PropSmoothness,.72f);_hd.SetFloat(PropGlossiness,.72f);_hd.SetFloat(PropMetallic,.12f);_hdMesh=SmoothSphere();}Refresh();
         }
         private void OnEnable(){if(_subscribed)return;AssetMode.Changed+=Refresh;StreamedTextures.Ready+=Ready;_subscribed=true;}
         private void OnDisable(){AssetMode.Changed-=Refresh;StreamedTextures.Ready-=Ready;_subscribed=false;}
@@ -18,7 +25,7 @@ namespace AzureDreamsReimagined
         private void Refresh()
         {
             if(!_body)return;var texture=AssetMode.IsReimagined?AssetMode.Load<Texture2D>("Town/Minigames/BowlingBallBody"):null;bool hd=_hd&&texture;
-            if(hd){_hd.mainTexture=texture;if(_hd.HasProperty("_BaseMap"))_hd.SetTexture("_BaseMap",texture);}
+            if(hd){_hd.mainTexture=texture;if(_hd.HasProperty(PropBaseMap))_hd.SetTexture(PropBaseMap,texture);}
             _body.sharedMaterial=hd?_hd:_classic;_body.SetPropertyBlock(hd?_hdProperties:_classicProperties);if(_filter)_filter.sharedMesh=hd?_hdMesh:_classicMesh;
         }
         private static Mesh SmoothSphere()

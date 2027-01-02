@@ -35,6 +35,7 @@ namespace AzureDreamsReimagined
 
         private void Update()
         {
+            if (!Rendering.ActorVisualBudget.IsVisible(new Bounds(_basePos, Vector3.one * 2f))) return;
             // Gentle bobbing animation
             float y = _basePos.y + Mathf.Sin(Time.time * bobSpeed) * bobHeight;
             transform.position = new Vector3(_basePos.x, y, _basePos.z);

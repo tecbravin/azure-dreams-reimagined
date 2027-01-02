@@ -192,24 +192,26 @@ namespace AzureDreamsReimagined
 
         private static void CreateFrames(Texture2D texture, out Sprite[] catFrames, out Sprite[] birdFrames)
         {
-            float scaleX = (float)texture.width / NativeAtlasWidth;
-            float scaleY = (float)texture.height / NativeAtlasHeight;
+            // A packed sheet (Tools/pack_sheets.py: these 5 cat boxes, then the 8 birds) keeps its scale in the cell field.
+            var pack = ResidentAtlasPack.Load(Texture, texture);
+            float scaleX = pack != null ? pack.Cell : (float)texture.width / NativeAtlasWidth;
+            float scaleY = pack != null ? pack.Cell : (float)texture.height / NativeAtlasHeight;
             float scale = (scaleX + scaleY) * 0.5f;
             float ppu = RetailTownResidentSpriteView.TownPixelsPerUnit * scale;
             // The actor roots are already on the sampled terrain. A raised pivot sinks paws, feet and the
             // lowered wing tips (hop/flap frames near the ground) below it.
-            catFrames = Array.ConvertAll(CatBoxes, box => CreateFrame(texture, box, new Vector2(0.5f, 0f), scaleX, scaleY, ppu));
-            birdFrames = Array.ConvertAll(BirdBoxes, box => CreateFrame(texture, box, new Vector2(0.5f, 0f), scaleX, scaleY, ppu));
+            catFrames = Array.ConvertAll(CatBoxes, box => CreateFrame(texture, pack, Array.IndexOf(CatBoxes, box), box, new Vector2(0.5f, 0f), scaleX, scaleY, ppu));
+            birdFrames = Array.ConvertAll(BirdBoxes, box => CreateFrame(texture, pack, CatBoxes.Length + Array.IndexOf(BirdBoxes, box), box, new Vector2(0.5f, 0f), scaleX, scaleY, ppu));
         }
 
-        private static Sprite CreateFrame(Texture2D texture, int[] box, Vector2 pivot, float scaleX, float scaleY, float ppu)
+        private static Sprite CreateFrame(Texture2D texture, ResidentAtlasPack pack, int index, int[] box, Vector2 pivot, float scaleX, float scaleY, float ppu)
         {
             var rect = new Rect(
                 box[0] * scaleX,
                 (NativeAtlasHeight - 1 - box[3]) * scaleY,
                 (box[2] - box[0] + 1) * scaleX,
                 (box[3] - box[1] + 1) * scaleY);
-            return Sprite.Create(texture, rect, pivot, ppu, 0, SpriteMeshType.FullRect);
+            return ResidentAtlasPack.Cut(texture, pack, index, rect, pivot, ppu);
         }
 
         private static int FrameIndex(Sprite[] frames, Sprite sprite)
@@ -247,6 +249,7 @@ namespace AzureDreamsReimagined
             foreach (var frame in frames)
             {
                 if (!frame) continue;
+                Rendering.SpriteCells.Remove(frame);
                 if (Application.isPlaying) Destroy(frame);
                 else DestroyImmediate(frame);
             }

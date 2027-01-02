@@ -15,9 +15,19 @@ namespace AzureDreamsReimagined
             RefreshHomeGoodsMaterials();
             foreach (var furnishing in _homeFurnishings)
             {
-                if (furnishing?.view == null || furnishing.goods?.sprite == null) continue;
+                if (furnishing?.view == null) continue;
+                if (furnishing.view.Decoration!=0)
+                {
+                    RefreshFurniture(furnishing.view,furnishing.view.Decoration);
+                    continue;
+                }
+                if(furnishing.goods==null) continue;
+                RefreshFurniture(furnishing.view,furnishing.goods.type);
+                if(furnishing.goods.sprite==null) continue;
+                if (furnishing.goods.type == 17) RefreshVenus(furnishing.view);
                 var frames = HomeGoodsFrames(furnishing.goods.sprite);
                 if (frames != null) furnishing.view.RefreshSpriteFrames(frames);
+                if(furnishing.goods.type==18) furnishing.view.ShowCreature(AssetMode.IsReimagined);
             }
             _generalStoreIcons.Clear();
         }

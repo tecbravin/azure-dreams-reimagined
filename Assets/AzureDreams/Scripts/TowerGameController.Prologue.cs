@@ -938,7 +938,7 @@ namespace AzureDreamsReimagined
         private void DrawJordaImpactStars(float width, float height)
         {
             if (!_jordaImpactPlaying || !_player || Event.current.type != EventType.Repaint) return;
-            if (!_jordaImpactStar) _jordaImpactStar = StreamMediaTexture("Title/JordaImpactStar", FilterMode.Point, TextureWrapMode.Clamp);
+            if (!_jordaImpactStar) _jordaImpactStar = StreamMediaTexture("Title/JordaImpactStar", AssetMode.IsReimagined ? FilterMode.Bilinear : FilterMode.Point, TextureWrapMode.Clamp);
             var camera = _gameCamera ? _gameCamera : Camera.main;
             if (!_jordaImpactStar || !camera) return;
             Vector3 point = camera.WorldToScreenPoint(_player.transform.position + Vector3.up * 1.3f);

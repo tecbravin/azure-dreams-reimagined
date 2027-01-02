@@ -384,6 +384,10 @@ namespace AzureDreamsReimagined
 
         private void OnDisable()
         {
+            if (_skipRing) Destroy(_skipRing);
+            _skipRing = null;
+            SetPadCursorHidden(false);
+            if (s_shadowLights == this) s_shadowLights = null;
             Rendering.PsxLowResRender.SceneHidden = false;
             if (_plazaCat) _plazaCat.EndPet();
             EndCriticalStopIfDue(double.PositiveInfinity);
@@ -582,6 +586,7 @@ namespace AzureDreamsReimagined
         {
             ClearTowerActionBuffer();
             _applicationUnfocused = !focused;
+            if (!focused) SetPadCursorHidden(false);
             _focusChangedFrame = Time.frameCount;
             if (!focused) SaveForBackground();
             if (MobileProfile.Active) AudioListener.pause = !focused; // area music: AzureBgm pauses on tab hide
@@ -1569,6 +1574,7 @@ namespace AzureDreamsReimagined
         private void SpawnFx(GameObject prefab, Vector3 position, float? animationSpeed = null)
         {
             if (_planningEarly) { DeferFx(prefab, position, animationSpeed); return; }
+            if (prefab && prefab == _fxMagic && _area == Area.Tower) PulseGlow(position + Vector3.up * .35f, MagicGlow, .5f);
             if (!prefab || !ParticlesEnabled) return;
             // Pooled (TowerGameController.FramePacing.cs): no Instantiate/Destroy per hit.
             SpawnPooledFx(prefab, position, animationSpeed);
@@ -1591,6 +1597,7 @@ namespace AzureDreamsReimagined
             _familiarEvolutionsPlaying = 0;
             _damageNumbers.Clear();
             _impactDetails.Clear();
+            ClearGlows();
             _hitElements.Clear();
             ResetArcade();
             ResetRestaurantMeal(endingVisit: true);
@@ -1685,6 +1692,7 @@ namespace AzureDreamsReimagined
             foreach (var mesh in _ownedManagedFloorMeshes)
                 if (mesh) DestroyGenerated(mesh);
             _ownedManagedFloorMeshes.Clear();
+            _softKeys.Clear();
             foreach (var material in _wallVisibilityMaterials.Values)
                 if (material) DestroyGenerated(material);
             _wallVisibilityMaterials.Clear();
@@ -1769,7 +1777,13 @@ namespace AzureDreamsReimagined
             GUI.skin = _windowSkin;
             try
             {
-                if (Event.current.type == EventType.Repaint) DrawDamageNumbers();
+                if (Event.current.type == EventType.Repaint)
+                {
+                    DrawDamageNumbers();
+                    DrawCombatIntentBadges(Screen.width, Screen.height);
+                    DrawSpeakerReaction(Screen.width, Screen.height);
+                    DrawRareItemToast(Screen.width, Screen.height);
+                }
                 _hoverEffect = null;
                 DrawGameGui(previousMatrix);
                 if (_hoverEffect != null)
@@ -1922,6 +1936,12 @@ namespace AzureDreamsReimagined
             if (_settingsOpen)
             {
                 DrawSettingsPanel(width, height);
+                GUI.matrix = previousMatrix;
+                return;
+            }
+            if (_checkpointMenu == CheckpointMenu.SaveSlots && _transfer != TransferPage.Closed)
+            {
+                DrawTransfer(width, height);
                 GUI.matrix = previousMatrix;
                 return;
             }

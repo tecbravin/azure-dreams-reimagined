@@ -322,6 +322,7 @@ Reimagined/Portraits/Dialogue/Cherrl_variant2_frame0.png
 Reimagined/Portraits/Dialogue/Cherrl_variant2_frame1.png
 Reimagined/Portraits/Dialogue/Cherrl_variant2_frame2.png
 Reimagined/Portraits/Dialogue/Cherrl_variant3_frame0.png
+Reimagined/Portraits/Dialogue/Cherrl_variant4_frame0.png
 Reimagined/Portraits/Dialogue/Cherrl_variant5_frame0.png
 Reimagined/Portraits/Dialogue/Cherrl_variant5_frame1.png
 Reimagined/Portraits/Dialogue/Cherrl_variant6_frame0.png
@@ -489,6 +490,7 @@ Reimagined/Portraits/Dialogue/Selfi_variant5_frame2.png
 Reimagined/Portraits/Dialogue/VivianRetail_variant2_frame0.png
 Reimagined/Portraits/Dialogue/VivianRetail_variant2_frame1.png
 Reimagined/Portraits/Dialogue/VivianRetail_variant2_frame2.png
+Reimagined/Portraits/Dialogue/VivianRetail_variant3_frame0.png
 Reimagined/Portraits/Dialogue/VivianRetail_variant4_frame0.png
 Reimagined/Portraits/Dialogue/VivianRetail_variant4_frame1.png
 Reimagined/Portraits/Dialogue/VivianRetail_variant4_frame2.png

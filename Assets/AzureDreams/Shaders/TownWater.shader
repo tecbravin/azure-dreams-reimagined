@@ -38,7 +38,7 @@ Shader "AzureDreams/TownWater"
             float _AuthoredAtlasSize;
             CBUFFER_END
             struct AzVertex { float4 position : POSITION; float2 uv : TEXCOORD0; };
-            struct AzPixel { float4 position : SV_POSITION; float2 uv : TEXCOORD0; float2 world : TEXCOORD1; };
+            struct AzPixel { float4 position : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; };
             half4 Tap(float2 uv) { return SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv); }
             AzPixel vert(AzVertex input)
             {
@@ -59,7 +59,7 @@ Shader "AzureDreams/TownWater"
                 }
                 output.position = TransformWorldToHClip(worldPos);
                 output.uv = input.uv;
-                output.world = worldPos.xz;
+                output.world = worldPos;
                 return output;
             }
             half4 frag(AzPixel input) : SV_Target
@@ -79,7 +79,7 @@ Shader "AzureDreams/TownWater"
                 {
                     // Fountain basin: the water spreads from the centre to the rim, smoothly (radial
                     // mapping of the original tile, no extra ripple).
-                    float2 fromCentre = input.world - _FountainCenter.xy;
+                    float2 fromCentre = input.world.xz - _FountainCenter.xy;
                     float r = length(fromCentre);
                     float around = atan2(fromCentre.y, fromCentre.x) * (4.0 / 6.2831853);
                     local = frac(float2(around, r * 0.55 - time * 0.45)) * 32.0;
@@ -87,11 +87,11 @@ Shader "AzureDreams/TownWater"
                 else
                 {
                     // Ripple distortion of the original texture (both styles; AzureWater.hlsl).
-                    ripple = AzureWaterRipple(input.world, _Time.y);
+                    ripple = AzureWaterRipple(input.world.xz, _Time.y);
                     if (_AuthoredAtlasSize > 0.5 && _Crystal < 0.5)
                     {
                         tile = float2(160.0, 96.0);
-                        float2 phase = frac((input.world * 16.0 + _Flow.xy * time + ripple * 0.8) / 64.0);
+                        float2 phase = frac((input.world.xz * 16.0 + _Flow.xy * time + ripple * 0.8) / 64.0);
                         local = (1.0 - abs(phase * 2.0 - 1.0)) * 31.0;
                     }
                     else
@@ -117,6 +117,15 @@ Shader "AzureDreams/TownWater"
                     color = lerp(lerp(a, b, weight.x), lerp(c, d, weight.x), weight.y);
                 }
                 else color = Tap(sampleUv);
+                // The pool without refraction (phones, effects off): one sheet of light lines instead of the same tile
+                // in every square. The canal and the fountain keep theirs.
+                if (_Crystal > 0.5 && _Crystal < 0.9 && _AzureWaterRefraction < 0.5)
+                {
+                    float2 at = input.world.xz + ripple * 0.10;
+                    float one = AzureWaterNoise(at * 1.15 + time * float2(.11, .07)), two = AzureWaterNoise(at * 1.9 + 17.0 - time * float2(.08, .12));
+                    float net = 1.0 - saturate(abs(one + two - 1.0) * 5.5);
+                    color.rgb = lerp(half3(.10, .36, .50), half3(.15, .45, .58), AzureWaterNoise(at * .35 + 5.0)) + net * net * half3(.20, .28, .28);
+                }
                 color.a *= _Opacity;
                 // Foam (both styles) and refraction (Reimagined) - AzureWater.hlsl.
                 color = AzureWaterStyled(color, input.world, input.position, _Crystal, ripple);

@@ -154,7 +154,9 @@ namespace AzureDreamsReimagined
             // Water (AzureWater.hlsl): refraction in Reimagined, ripples and foam in both styles.
             // Phones: no refraction (it needs the opaque-colour copy every frame); ripples and foam stay.
             // Both need full-size copies of the frame, so only while water is in view (TowerGameController.WaterView.cs).
-            PostProcessingController.WaterQuality = !WaterInView() ? 0 : AssetMode.IsReimagined && !MobileProfile.Active ? 2 : 1;
+            bool waterInView = WaterInView();
+            UpdateWaterReflection(waterInView); // Reimagined mirror (TowerGameController.WaterReflection.cs)
+            PostProcessingController.WaterQuality = !waterInView ? 0 : AssetMode.IsReimagined && !MobileProfile.Active ? 2 : 1;
             UpdateMinimapTerrain();
             DiscoverMinimapItems();
             AnimateTrapMarkerEffects();

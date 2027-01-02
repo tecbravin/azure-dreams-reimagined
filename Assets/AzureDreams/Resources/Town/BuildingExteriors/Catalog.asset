@@ -677,3 +677,23 @@ MonoBehaviour:
     resource: Town/BuildingExteriors/46b466c71c9515239a7e17b0772ffc0693add2d59d13d27588fb1d090dcb24b1
   - native: {fileID: 2800000, guid: e9aa51820e1e55e4eb50a825b9240f59, type: 3}
     resource: Town/BuildingExteriors/46b466c71c9515239a7e17b0772ffc0693add2d59d13d27588fb1d090dcb24b1
+  - native: {fileID: 2800000, guid: 21328f30897757140b0570518b920c17, type: 3}
+    resource: Town/BuildingExteriors/2f54bd867c97dd1cc42766ab722b944ac7d15120e232b6b0b98ed59c2ec71eae
+  - native: {fileID: 2800000, guid: 8100a5b656439bd459a51540c5e04431, type: 3}
+    resource: Town/BuildingExteriors/1918a15d5d36413fab5adcc4badeae12c6ea08754c98535c2c90318773b18442
+  - native: {fileID: 2800000, guid: 21f05ebc3829fb44cbf2c8710b0451dd, type: 3}
+    resource: Town/BuildingExteriors/81651744ecd2c05cc9a4a32e9dfae950c82a368469d62bc12da80724fee854cd
+  - native: {fileID: 2800000, guid: 84601c8a3a7b7b2458a6d50ed1f1bef1, type: 3}
+    resource: Town/BuildingExteriors/db2b7902fb59e09d8b742d1bc13850248c30b99984e4b348e2019f606ad6a34a
+  - native: {fileID: 2800000, guid: 945a01e25d8956b4491924fc7404d3d9, type: 3}
+    resource: Town/BuildingExteriors/64872a1e582abd40fbb68f7e2ad218e131edf79f75133a11ede9bd65cee24b48
+  - native: {fileID: 2800000, guid: 982ab0816c624144a92be8bb8b069594, type: 3}
+    resource: Town/BuildingExteriors/9e4a5e81e1c810835d1f062d6a5ce1f478c5009bac1a9b1f8e9515334f6695a5
+  - native: {fileID: 2800000, guid: d01f0a7ca29941258fcd2d6ab527b139, type: 3}
+    resource: Town/BuildingExteriors/1918a15d5d36413fab5adcc4badeae12c6ea08754c98535c2c90318773b18442
+  - native: {fileID: 2800000, guid: 3ae9d496c3804b8d903d44d4d8f0f95d, type: 3}
+    resource: Town/BuildingExteriors/81651744ecd2c05cc9a4a32e9dfae950c82a368469d62bc12da80724fee854cd
+  - native: {fileID: 2800000, guid: cea529560d072db4d867aafbff879858, type: 3}
+    resource: Town/BuildingExteriors/d04d67393b89dd4198bbc2e398fd2c007939967c06d07200aabb9a62affb597f
+  - native: {fileID: 2800000, guid: 9be5d696551c40bab8683cd1b61f621b, type: 3}
+    resource: Town/BuildingExteriors/d04d67393b89dd4198bbc2e398fd2c007939967c06d07200aabb9a62affb597f

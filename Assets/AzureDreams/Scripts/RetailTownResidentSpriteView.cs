@@ -1,6 +1,8 @@
 ﻿using System;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.U2D;
+using Unity.Collections;
 
 namespace AzureDreamsReimagined
 {
@@ -154,6 +156,7 @@ namespace AzureDreamsReimagined
                 return;
             }
             PresentFrame(_clip.directions.Length == 8 ? 2 : 1);
+            if (_seated) SetSeated(true);
             ApplyTheaterCostume();
             StreamedArtWait.Begin(this, _renderer, RedesignedArtMissing);
         }
@@ -204,11 +207,15 @@ namespace AzureDreamsReimagined
         internal bool PlayExternalAttack(Texture2D sheet, int[] ticks, int fixedColumn = -1)
         {
             if (!sheet || _bank == null || ticks == null || ticks.Length != 3 ||
-                sheet.width < 3 || sheet.height < 5 || sheet.width % 3 != 0 || sheet.height % 5 != 0)
+                sheet.width < 3 || sheet.height < 5)
                 return false;
-            int cellW = sheet.width / 3;
-            int cellH = sheet.height / 5;
-            if (_externalTexture != sheet || _externalFrames == null || _externalFrames.Length != 15)
+            // Tools/pack_sheets.py; read only when the frames have to be cut again.
+            bool cut = _externalTexture != sheet || _externalFrames == null || _externalFrames.Length != 15;
+            var pack = cut ? ResidentAtlasPack.Load("Tower/" + sheet.name, sheet) : null;
+            if (cut && (pack != null ? pack.Frames.Length != 15 : sheet.width % 3 != 0 || sheet.height % 5 != 0)) return false;
+            int cellW = pack != null ? pack.Cell : sheet.width / 3;
+            int cellH = pack != null ? pack.Cell : sheet.height / 5;
+            if (cut)
             {
                 ReleaseExternalFrames();
                 _externalTexture = sheet;
@@ -219,9 +226,8 @@ namespace AzureDreamsReimagined
                 float ppu = _pixelsPerUnit * bankScale * cellScale;
                 for (int r = 0; r < 5; r++)
                     for (int c = 0; c < 3; c++)
-                        _externalFrames[r * 3 + c] = Sprite.Create(sheet,
-                            new Rect(c * cellW, sheet.height - (r + 1) * cellH, cellW, cellH),
-                            pivot, ppu, 0, SpriteMeshType.FullRect);
+                        _externalFrames[r * 3 + c] = ResidentAtlasPack.Cut(sheet, pack, r * 3 + c,
+                            new Rect(c * cellW, (4 - r) * cellH, cellW, cellH), pivot, ppu);
             }
             _externalTicks = ticks;
             _externalFixedColumn = fixedColumn;
@@ -234,7 +240,7 @@ namespace AzureDreamsReimagined
         {
             if (_externalFrames != null)
                 foreach (var frame in _externalFrames)
-                    if (frame) ReleaseFieldObject(frame);
+                    if (frame) { Rendering.SpriteCells.Remove(frame); ReleaseFieldObject(frame); }
             _externalFrames = null;
             _externalTexture = null;
             _externalTicks = null;
@@ -268,11 +274,53 @@ namespace AzureDreamsReimagined
 
         private bool _poolSwimming;
         private bool _seated;
+        private Sprite[] _seatBank;
+        private float _seatHip;
+        private MaterialPropertyBlock _seatProperties;
+        private static readonly int SeatHipId = Shader.PropertyToID("_SeatHip");
+
+        // Sprite.Create gives each resident its own quads. Split at knee and hip once per
+        // bank so the vertex shader can fold just the legs, keeping the atlas UVs intact.
+        private void PrepareChairPose()
+        {
+            if (_frames == null || _frames == _seatBank) return;
+            _seatBank = _frames;
+            _seatHip = Mathf.Clamp(VisibleBodyHeight() * .41f, .54f, .82f);
+            var vertices = new Vector3[8];
+            ushort[] indices = { 0,2,1, 1,2,3, 2,4,3, 3,4,5, 4,6,5, 5,6,7 };
+            using var triangles = new NativeArray<ushort>(indices, Allocator.Temp);
+            using var positions = new NativeArray<Vector3>(8, Allocator.Temp);
+            foreach (var frame in _frames)
+            {
+                if (!frame) continue;
+                float w = frame.rect.width, h = frame.rect.height;
+                float hip = Mathf.Clamp(frame.pivot.y + _seatHip * frame.pixelsPerUnit, 2f, h - 1f);
+                float knee = Mathf.Clamp(frame.pivot.y + .52f * _seatHip * frame.pixelsPerUnit, 1f, hip - 1f);
+                for (int i = 0; i < 4; i++)
+                {
+                    float y = i == 0 ? 0f : i == 1 ? knee : i == 2 ? hip : h;
+                    vertices[2*i] = new Vector2(0,y);
+                    vertices[2*i+1] = new Vector2(w,y);
+                }
+                for (int i = 0; i < vertices.Length; i++)
+                    vertices[i] = (vertices[i] - (Vector3)frame.pivot) / frame.pixelsPerUnit;
+                positions.CopyFrom(vertices);
+                frame.SetVertexCount(vertices.Length);
+                frame.SetVertexAttribute(VertexAttribute.Position, positions);
+                frame.SetIndices(triangles);
+            }
+        }
         internal void SetSeated(bool seated)
         {
-            _seated=seated;
-            if(!_renderer)return;
-            _renderer.transform.localScale = seated ? new Vector3(1f, .78f, 1f) : Vector3.one;
+            _seated = seated;
+            if (!_renderer) return;
+            _renderer.transform.localScale = Vector3.one;
+            if (!seated && _seatProperties == null) return;
+            if (seated) PrepareChairPose();
+            _seatProperties ??= new MaterialPropertyBlock();
+            _renderer.GetPropertyBlock(_seatProperties);
+            _seatProperties.SetFloat(SeatHipId, seated ? _seatHip : 0f);
+            Rendering.ActorSpriteDepth.SetExternalPropertyBlock(_renderer, _seatProperties);
         }
         private static readonly int PoolWaterHeightId = Shader.PropertyToID("_PoolWaterHeight");
         private float _poolWaterHeight;
@@ -286,6 +334,7 @@ namespace AzureDreamsReimagined
 
         private string _weedyCheckedPath;
         private bool _isWeedyArt;
+        private float _lastWalkSeen = float.NegativeInfinity;
 
         private void LateUpdate()
         {
@@ -298,8 +347,11 @@ namespace AzureDreamsReimagined
             if (!_explicitClip)
             {
                 bool displaced = displacement.sqrMagnitude > 0.000001f && displacement.sqrMagnitude < 1f;
-                if (displaced && !_moving) transform.rotation = Quaternion.LookRotation(displacement, Vector3.up);
-                SelectClip(_moving || displaced ? "walk" : "idle");
+                if (displaced && !_moving && !_seated) transform.rotation = Quaternion.LookRotation(displacement, Vector3.up);
+                if (_moving || displaced) _lastWalkSeen = Time.time;
+                // Brief gaps between scripted steps should not restart the idle/walk clips.
+                bool walking = !_seated && (_moving || displaced || Time.time - _lastWalkSeen < .12f);
+                SelectClip(walking ? "walk" : "idle");
             }
             if (!ReferenceEquals(_weedyCheckedPath, _residentArtPath))
             {
@@ -315,8 +367,8 @@ namespace AzureDreamsReimagined
             if (_camera)
             {
                 Vector3 forward = Rendering.ActorVisualBudget.ViewerForwardFlat;
-                float side = Vector3.Dot(transform.forward, Rendering.ActorVisualBudget.ViewerRight);
-                float depth = Vector3.Dot(transform.forward, forward);
+                float side = Vector3.Dot(_seated ? Vector3.forward : transform.forward, Rendering.ActorVisualBudget.ViewerRight);
+                float depth = Vector3.Dot(_seated ? Vector3.forward : transform.forward, forward);
                 if (!ShowFrontPose) direction = FieldSpriteDirection(side, depth, _clip.directions.Length);
                 var billboard = Rendering.CameraFacingSprite.Billboard(_camera);
                 if (_renderer.transform.rotation != billboard) _renderer.transform.rotation = billboard;
@@ -366,7 +418,7 @@ namespace AzureDreamsReimagined
             {
                 if (_poolSpriteMaterial && _renderer.sharedMaterial == _poolSpriteMaterial)
                     _renderer.sharedMaterial = _drySpriteMaterial;
-                var targetPos = Vector3.up * (FloorAnchorOffset + (_seated ? .06f : 0f));
+                var targetPos = Vector3.up * (FloorAnchorOffset + (_seated ? .025f : 0f));
                 if (_renderer.transform.localPosition != targetPos) _renderer.transform.localPosition = targetPos;
                 return;
             }
@@ -461,7 +513,7 @@ namespace AzureDreamsReimagined
             {
                 float width = widths != null && frameIndex < widths.Length && widths[frameIndex] > 0f
                     ? widths[frameIndex] : 1f;
-                float height = _seated ? .78f : 1f;
+                float height = 1f;
                 if (_bank.idleBreathing && !_poolSwimming && (_clip.key == "idle" || _clip.key == "action_05"))
                     height *= 1f - .005f * (1f - Mathf.Cos((float)(_ticks % 108d) * (2f * Mathf.PI / 108f)));
                 _renderer.transform.localScale = new Vector3(width, height, 1f);

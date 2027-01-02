@@ -1620,13 +1620,18 @@ namespace AzureDreamsReimagined
             {
                 string textureName = reader.ReadString();
                 int count = reader.ReadInt32();
+                bool replaced = AssetMode.IsReimagined && project.Id == "hospital" && ReplacedHospitalCross(textureName); // TownDetails.cs
                 var texture = AssetMode.Load<Texture2D>(ConstructionResources + "Textures/" + textureName);
                 var material = new Material(shader) { mainTexture = texture };
                 if (project.Id is "fountain" or "home_1") material.name = textureName;
                 textureNames[sub] = textureName;
                 float groundLight = AssetMode.IsReimagined ? TownGroundLight(textureName) : 0f;
+                if (groundLight > 15f && !TownSand) groundLight = 0f;
+                // The grass banks of the fountain's terrace (12: slopes only, see TownCaptured.shader).
+                if (AssetMode.IsReimagined && project.Id == "fountain" && textureName == "page_137_clut_28808" && TownGrass) groundLight = 12f;
                 if (groundLight > 0f)
                 {
+                    if (groundLight > 15f) material.SetTexture(TownSandId, _townSand);
                     material.SetFloat(TownGroundDetailId, groundLight);
                     if (TownGrass) material.SetTexture(TownGrassId, _townGrass);
                 }
@@ -1648,7 +1653,12 @@ namespace AzureDreamsReimagined
                 }
                 materials[sub] = material;
                 _constructionGeometry.Add(material);
-                triangles[sub] = new int[count];
+                triangles[sub] = new int[replaced ? 0 : count];
+                if (replaced)
+                {
+                    reader.BaseStream.Position += count * 20L;
+                    continue;
+                }
                 int at = (int)reader.BaseStream.Position;
                 for (int i = 0; i < count; i++, at += 20)
                 {

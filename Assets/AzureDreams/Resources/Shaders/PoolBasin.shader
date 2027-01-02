@@ -1,6 +1,6 @@
 Shader "AzureDreams/PoolBasin"
 {
- Properties { _MainTex ("Original pool tiles",2D)="white" {} _TileRect("Tile UV rectangle",Vector)=(.751953,.751953,.121094,.121094) _SurfaceHeight("Water height",Float)=.75 _Depth("Basin depth",Float)=1.2 }
+ Properties { _MainTex ("Original pool tiles",2D)="white" {} _TileRect("Tile UV rectangle",Vector)=(.751953,.751953,.121094,.121094) _SurfaceHeight("Water height",Float)=.75 _Depth("Basin depth",Float)=1.2 [HideInInspector] _Mosaic("Glazed mosaic (Redesigned)",Float)=0 }
  // URP (HLSL). The Built-in SubShader below stays as the fallback.
  SubShader {
   Tags {"RenderType"="Opaque" "Queue"="Geometry" "RenderPipeline"="UniversalPipeline"} Cull Off ZWrite On
@@ -11,7 +11,7 @@ Shader "AzureDreams/PoolBasin"
    #include "Assets/AzureDreams/Shaders/AzureNoise.hlsl"
    TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
    CBUFFER_START(UnityPerMaterial)
-   float4 _MainTex_ST; float4 _TileRect; float _SurfaceHeight,_Depth;
+   float4 _MainTex_ST; float4 _TileRect; float _SurfaceHeight,_Depth,_Mosaic;
    CBUFFER_END
    float _AzureWaterRefraction; // 1 in Reimagined (set by AzurePostProcessFeature)
    struct AzVertex {float4 vertex:POSITION;float2 uv:TEXCOORD0;};
@@ -35,6 +35,18 @@ Shader "AzureDreams/PoolBasin"
    {
        float depth=saturate((_SurfaceHeight-i.world.y)/max(_Depth,.01));
        half3 tile=SAMPLE_TEXTURE2D(_MainTex,sampler_MainTex,_TileRect.xy+frac(i.uv)*_TileRect.zw).rgb;
+       [branch] if(_Mosaic>.5)
+       {
+           // Glazed tiles, four to a square, with a darker band every four squares.
+           float2 p=i.uv*4,cell=floor(p),f=abs(frac(p)-.5);
+           float wide=max(fwidth(p.x),fwidth(p.y));
+           float2 seed=CausticHash(cell);
+           float joint=smoothstep(.43-wide,.46+wide,max(f.x,f.y))*saturate(1.4-wide*1.6);
+           float band=step(abs(frac(i.uv.x/4)-.5),.032)+step(abs(frac(i.uv.y/4)-.5),.032);
+           float3 glaze=lerp(float3(.60,.86,.88),float3(.44,.74,.84),seed.x)*(.90+.20*seed.y);
+           glaze=lerp(glaze,float3(.20,.45,.68)*(.9+.2*seed.y),saturate(band));
+           tile=lerp(glaze,float3(.86,.93,.92),joint*.55);
+       }
        half3 color=tile*lerp(float3(.65,.86,.9),float3(.23,.49,.61),depth);
        if(_AzureWaterRefraction>0.5)
        {

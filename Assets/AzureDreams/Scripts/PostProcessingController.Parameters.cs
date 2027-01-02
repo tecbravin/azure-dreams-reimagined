@@ -12,7 +12,7 @@ public sealed partial class PostProcessingController
 
     public void ApplyEffectParameters(Material material)
     {
-        material.SetVector(AAAndBloom, new Vector4(fxaa || smaa ? 1 : 0, bloom ? 1 : 0, bloomIntensity, bloomThreshold));
+        material.SetVector(AAAndBloom, new Vector4(fxaa || smaa ? 1 : 0, bloom ? (AzureDreamsReimagined.AssetMode.IsReimagined ? 2 : 1) : 0, bloomIntensity, bloomThreshold));
         float cameraContrast = colorGrading ? contrast : 1f;
         if (PreserveBlackBackground) cameraContrast = Mathf.Max(1f, cameraContrast);
         material.SetVector(Grade, new Vector4(colorGrading ? saturation : 1, cameraContrast,

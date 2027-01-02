@@ -155,6 +155,15 @@ namespace AzureDreamsReimagined
             }
             _nicoPowHoldKoh = false;
 
+            yield return GetUpFromBed(bedPosition, standingPosition);
+            _playerCell = exit;
+            _wakeUpKohUp = true;
+            if (visiting) yield break;
+            _message = returnMessage;
+        }
+
+        private IEnumerator GetUpFromBed(Vector3 bedPosition, Vector3 standingPosition)
+        {
             SetKohInBed(false);
             const float duration = 0.35f;
             for (float elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
@@ -167,10 +176,6 @@ namespace AzureDreamsReimagined
             }
             _player.transform.position = standingPosition;
             _kohSprite?.TriggerLandingSquash();
-            _playerCell = exit;
-            _wakeUpKohUp = true;
-            if (visiting) yield break;
-            _message = returnMessage;
         }
 
         private Vector2Int FindWakeUpCell(Vector2Int near, float maxGroundHeight)
@@ -389,7 +394,7 @@ namespace AzureDreamsReimagined
 
         private void FinishWakeUpVisit()
         {
-            if (!_wakeUpVisitor || _wakeUpVisitorLeaving || _weedyWakeUpTransition || _nicoMorningPowPlaying) return;
+            if (!_wakeUpVisitor || _wakeUpVisitorArriving || _wakeUpVisitorLeaving || _weedyWakeUpTransition || _nicoMorningPowPlaying) return;
             StartCoroutine(PlayWakeUpVisitorDeparture(_wakeUpVisitor));
         }
 

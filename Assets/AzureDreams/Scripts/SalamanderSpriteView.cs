@@ -13,6 +13,7 @@ namespace AzureDreamsReimagined
         private Vector3 _impact;
         private Vector2Int _direction = Vector2Int.down;
         private bool _hd;
+        private SpellGlow _glow;
 
         internal bool Initialize()
         {
@@ -31,6 +32,7 @@ namespace AzureDreamsReimagined
             _otherHalf.flipX = true;
             _attack = AddLayer(transform, "Attack", 2);
             _attack.gameObject.AddComponent<CameraFacingSprite>();
+            _glow = SpellGlow.Attach(gameObject, new Color(1f, .5f, .14f), .85f, 4f, 0f, .15f);
             AssetMode.Changed += Refresh;
             LateUpdate();
             return true;
@@ -116,32 +118,45 @@ namespace AzureDreamsReimagined
             float yaw = camera ? camera.transform.eulerAngles.y : 0f;
             int octant = Mathf.RoundToInt((Mathf.Atan2(_direction.x, _direction.y) * Mathf.Rad2Deg - yaw) / 45f) & 7;
             int row = Mathf.Abs(4 - octant);
-            _fire.enabled = !Sleeping || _sleep == null;
+            bool fireOn = !Sleeping || _sleep == null;
+            if (_fire.enabled != fireOn) _fire.enabled = fireOn;
+            bool flip = octant is >= 1 and <= 3;
+            if (_glow) _glow.Power = Sleeping ? .16f : Time.time - _attackTime < 10f / 14f ? 1.35f : .85f;
             if (Sleeping && _sleep != null)
             {
                 _attackTime = float.NegativeInfinity;
-                _otherHalf.enabled = _attack.enabled = false;
-                _body.sprite = _sleep[row];
-                _body.flipX = octant is >= 1 and <= 3;
-                _body.transform.localPosition = Vector3.zero;
+                if (_otherHalf.enabled) _otherHalf.enabled = false;
+                if (_attack.enabled) _attack.enabled = false;
+                var sleepSprite = _sleep[row];
+                if (_body.sprite != sleepSprite) _body.sprite = sleepSprite;
+                if (_body.flipX != flip) _body.flipX = flip;
+                if (_body.transform.localPosition != Vector3.zero) _body.transform.localPosition = Vector3.zero;
                 return;
             }
             float now = Time.time;
             float elapsed = now - _attackTime;
-            _attack.enabled = elapsed >= 0 && elapsed < 10f / 14f;
-            int frame = _attack.enabled ? (int)(elapsed * 14f) : 0;
-            _body.sprite = _poses[_hd && row == 0 && _attack.enabled && frame < 5 ? 5 : row];
-            _body.flipX = octant is >= 1 and <= 3;
-            _otherHalf.enabled = !_hd && (row == 0 || row == 4);
-            _otherHalf.sprite = _otherHalf.enabled ? _body.sprite : null;
-            _otherHalf.transform.localPosition = _body.transform.localPosition =
-                Vector3.up * (.16f + .035f * Mathf.Sin(now * 6f));
-            _fire.sprite = _flames[(int)(now * 10f) % _flames.Length];
-            if (_attack.enabled)
+            bool attackOn = elapsed >= 0 && elapsed < 10f / 14f;
+            if (_attack.enabled != attackOn) _attack.enabled = attackOn;
+            int frame = attackOn ? (int)(elapsed * 14f) : 0;
+            var bodySprite = _poses[_hd && row == 0 && attackOn && frame < 5 ? 5 : row];
+            if (_body.sprite != bodySprite) _body.sprite = bodySprite;
+            if (_body.flipX != flip) _body.flipX = flip;
+            bool otherOn = !_hd && (row == 0 || row == 4);
+            if (_otherHalf.enabled != otherOn) _otherHalf.enabled = otherOn;
+            var otherSprite = otherOn ? bodySprite : null;
+            if (_otherHalf.sprite != otherSprite) _otherHalf.sprite = otherSprite;
+            var bobPos = Vector3.up * (.16f + .035f * Mathf.Sin(now * 6f));
+            if (_body.transform.localPosition != bobPos)
+                _otherHalf.transform.localPosition = _body.transform.localPosition = bobPos;
+            var flameSprite = _flames[(int)(now * 10f) % _flames.Length];
+            if (_fire.sprite != flameSprite) _fire.sprite = flameSprite;
+            if (attackOn)
             {
-                _attack.transform.position = _impact;
-                _attack.sprite = _hits[frame % _hits.Length];
-                _attack.transform.localScale = Vector3.one * (_hd ? .55f + .95f * Mathf.Sin(frame * Mathf.PI / 10f) : 1f);
+                if (_attack.transform.position != _impact) _attack.transform.position = _impact;
+                var hitSprite = _hits[frame % _hits.Length];
+                if (_attack.sprite != hitSprite) _attack.sprite = hitSprite;
+                var hitScale = Vector3.one * (_hd ? .55f + .95f * Mathf.Sin(frame * Mathf.PI / 10f) : 1f);
+                if (_attack.transform.localScale != hitScale) _attack.transform.localScale = hitScale;
             }
         }
 

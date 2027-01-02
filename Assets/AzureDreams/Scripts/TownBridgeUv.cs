@@ -109,6 +109,69 @@ namespace AzureDreamsReimagined
                 }
                 if (!changed || stoneIndices.Count == 0) continue;
 
+                // Raised, tapered voussoirs along the measured lower arch (Art67).
+                // Emit once per visible side, only in the replacement stone submesh.
+                int captured = stoneIndices.Count;
+                var sides = new HashSet<int>();
+                var inverse = toWorld.inverse;
+                for (int i = 0; i < captured; i += 3)
+                {
+                    int sample = stoneIndices[i];
+                    var v = toWorld.MultiplyPoint3x4(duplicatedVertices[sample]);
+                    int side = Mathf.RoundToInt(v.z * 2);
+                    bool gardenBridge = v.x >= 56.99f && v.x <= 60.01f &&
+                        v.z >= 74.99f && v.z <= 78.01f;
+                    if (gardenBridge ? side != 150 && side != 156 :
+                        side != 165 && side != 171 && side != 201 && side != 207) continue;
+                    if (!sides.Add(side)) continue;
+                    var front = side == 150 || side == 165 || side == 201 ? Vector3.back : Vector3.forward;
+                    Vector3 Arch(float t, float rise, float depth)
+                    {
+                        if (gardenBridge)
+                        {
+                            // The small garden span is half the canal span. Follow its captured
+                            // side faces with a shallow arch so the stone joints stay inside the
+                            // original bridge silhouette and clear the walkable deck.
+                            float x = 1.35f * t;
+                            return new Vector3(58.5f + x, .88f - .40f*x*x + rise, side*.5f) + front*depth;
+                        }
+                        float canalX = 3.02f * t;
+                        return new Vector3(58.5f + canalX, 1.245f - .101f*canalX*canalX + rise, side*.5f) + front*depth;
+                    }
+                    void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+                    {
+                        if (front.z < 0) (b,d) = (d,b);
+                        var n = Vector3.Cross(b-a,c-a).normalized;
+                        int first = duplicatedVertices.Count;
+                        void Corner(Vector3 pos)
+                        {
+                            AddMasonryVertex(sample,pos,n,duplicatedVertices,duplicatedUv,extendedNormals,
+                                extendedColors,extendedTangents,extraUv,stoneIndices);
+                            duplicatedVertices[duplicatedVertices.Count-1] = inverse.MultiplyPoint3x4(pos);
+                            if (extendedNormals != null) extendedNormals[extendedNormals.Count-1] = toWorld.transpose.MultiplyVector(n).normalized;
+                        }
+                        // The town root mirrors Z. Keep local winding aligned with the normals.
+                        Corner(a);
+                        if (toWorld.determinant < 0f) { Corner(d); Corner(c); Corner(b); }
+                        else { Corner(b); Corner(c); Corner(d); }
+                        stoneIndices.Insert(stoneIndices.Count-1, first);
+                        stoneIndices.Insert(stoneIndices.Count-1, first+2);
+                    }
+                    int blockHalfCount = gardenBridge ? 4 : 8;
+                    for (int k=-blockHalfCount;k<=blockHalfCount;k++)
+                    {
+                        float denominator = blockHalfCount + .5f;
+                        float l=(k-.48f)/denominator, r=(k+.48f)/denominator;
+                        float h=k==0?(gardenBridge?.34f:.48f):(gardenBridge?.19f:.27f);
+                        float depth=k==0?(gardenBridge?.105f:.14f):(gardenBridge?.065f:.085f);
+                        var a=Arch(l,0,depth); var b=Arch(r,0,depth);
+                        var c=Arch(r,h,depth); var d=Arch(l,h,depth);
+                        var back=front*(depth+.01f);
+                        Quad(a,b,c,d); Quad(d,c,c-back,d-back); Quad(b,a,a-back,b-back);
+                        Quad(a,d,d-back,a-back); Quad(c,b,b-back,c-back);
+                    }
+                }
+
                 var mesh = Instantiate(source);
                 mesh.name = source.name + " continuous bridge masonry";
                 if (duplicatedVertices.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
@@ -243,6 +306,23 @@ namespace AzureDreamsReimagined
                     if (patch.masonryMaterial.HasProperty(BaseMap))
                         patch.masonryMaterial.SetTexture(BaseMap, masonryTexture);
                 }
+            }
+        }
+
+        internal bool Owns(Mesh mesh)
+        {
+            foreach (var patch in _patches) if (patch.mesh == mesh) return true;
+            return false;
+        }
+
+        /// <summary>The Redesigned faces of a masonry surface after their edges were rounded.</summary>
+        internal void Soften(Mesh mesh, int surface, int[] triangles)
+        {
+            foreach (var patch in _patches)
+            {
+                if (patch.mesh != mesh) continue;
+                if (surface == patch.classicTriangles.Length) patch.masonryTriangles = triangles;
+                else if (patch.classicTriangles[surface] != null) patch.redesignedTriangles[surface] = triangles;
             }
         }
 

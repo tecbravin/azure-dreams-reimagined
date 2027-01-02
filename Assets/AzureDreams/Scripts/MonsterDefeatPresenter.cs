@@ -139,6 +139,21 @@ namespace AzureDreamsReimagined
             _ => 16 * Tick
         };
 
+        private static readonly int PropFlash = Shader.PropertyToID("_Flash");
+        private static readonly int PropMirror = Shader.PropertyToID("_Mirror");
+        private static readonly int PropOpacity = Shader.PropertyToID("_Opacity");
+        private static readonly int PropFrame = Shader.PropertyToID("_Frame");
+        private static readonly int PropRegion = Shader.PropertyToID("_Region");
+        private static readonly int PropBaseY = Shader.PropertyToID("_BaseY");
+        private static readonly int PropTint = Shader.PropertyToID("_Tint");
+        private static readonly int PropGround = Shader.PropertyToID("_Ground");
+        private static readonly int PropPhase = Shader.PropertyToID("_Phase");
+        private static readonly int PropWaterClip = Shader.PropertyToID("_WaterClip");
+        private static readonly int PropSlime = Shader.PropertyToID("_Slime");
+        private static readonly int PropSlimeLut = Shader.PropertyToID("_SlimeLut");
+        private static readonly int PropHdVariantRecolor = Shader.PropertyToID("_HdVariantRecolor");
+        private static readonly int PropHdVariantLut = Shader.PropertyToID("_HdVariantLut");
+
         private static Material _vortexMaterial;
         private static Sprite _effectQuad;
         private SpriteRenderer _defeatEffect, _defeatBody;
@@ -170,7 +185,7 @@ namespace AzureDreamsReimagined
             _defeatBody.flipX = _renderer.flipX;
             _effectState = new MaterialPropertyBlock();
             _renderer.GetPropertyBlock(_effectState);
-            _effectState.SetFloat("_Flash", 0f);
+            _effectState.SetFloat(PropFlash, 0f);
             _defeatBody.SetPropertyBlock(_effectState);
             _renderer.forceRenderingOff = true;
         }
@@ -220,8 +235,8 @@ namespace AzureDreamsReimagined
                 Vector3.Scale(new Vector3(-.237f * side, .13f, -.12f), _defeatBody.transform.localScale)
                 + new Vector3(-.06f * side, -.066f, 0) * length;
             _defeatEffect.transform.localScale = new Vector3(.18f * length, .19f * length, 1);
-            _effectState.SetFloat("_Mirror", side);
-            _effectState.SetFloat("_Opacity", alpha);
+            _effectState.SetFloat(PropMirror, side);
+            _effectState.SetFloat(PropOpacity, alpha);
             _defeatEffect.SetPropertyBlock(_effectState);
         }
 
@@ -242,11 +257,11 @@ namespace AzureDreamsReimagined
             var rect = frame.rect;
             float w = frame.texture.width, h = frame.texture.height;
             _ashBodyState = _effectState;
-            _ashBodyState.SetTexture("_Frame", frame.texture);
-            _ashBodyState.SetVector("_Region", new Vector4(rect.x / w, rect.y / h, rect.width / w, rect.height / h));
-            _ashBodyState.SetFloat("_Mirror", _renderer.flipX ? -1 : 1);
-            _ashBodyState.SetFloat("_BaseY", frame.pivot.y / rect.height);
-            _ashBodyState.SetColor("_Tint", _baseColor);
+            _ashBodyState.SetTexture(PropFrame, frame.texture);
+            _ashBodyState.SetVector(PropRegion, new Vector4(rect.x / w, rect.y / h, rect.width / w, rect.height / h));
+            _ashBodyState.SetFloat(PropMirror, _renderer.flipX ? -1 : 1);
+            _ashBodyState.SetFloat(PropBaseY, frame.pivot.y / rect.height);
+            _ashBodyState.SetColor(PropTint, _baseColor);
             _defeatBody.sharedMaterial = _ashMaterial;
             _defeatBody.sprite = _effectQuad;
             _defeatBody.flipX = false;
@@ -255,7 +270,7 @@ namespace AzureDreamsReimagined
             _defeatBody.transform.localPosition = center;
             _defeatBody.transform.localScale = new Vector3(frame.bounds.size.x * 1.6f, frame.bounds.size.y * 1.3f, 1);
             _effectState = new MaterialPropertyBlock();
-            _effectState.SetFloat("_Ground", 1);
+            _effectState.SetFloat(PropGround, 1);
             PresentAsh(0);
             return true;
         }
@@ -263,14 +278,14 @@ namespace AzureDreamsReimagined
         private void PresentAsh(float age)
         {
             float t = Mathf.Clamp01(age / Duration);
-            _ashBodyState.SetFloat("_Phase", t);
+            _ashBodyState.SetFloat(PropPhase, t);
             _defeatBody.SetPropertyBlock(_ashBodyState);
             _defeatBody.enabled = t < .91f;
             float spread = Mathf.SmoothStep(0, 1, (t - .17f) / .52f);
             _defeatEffect.transform.SetPositionAndRotation(transform.position + Vector3.up * .018f, Quaternion.Euler(90, 0, 0));
             _defeatEffect.transform.localScale = new Vector3(.92f * spread, .68f * spread, 1);
             _defeatEffect.enabled = spread > 0 && t < 1;
-            _effectState.SetFloat("_Phase", t);
+            _effectState.SetFloat(PropPhase, t);
             _defeatEffect.SetPropertyBlock(_effectState);
         }
 
@@ -286,15 +301,15 @@ namespace AzureDreamsReimagined
             }
             bool slime = _species == 30;
             PrepareDefeatLayers("Meltwater", slime ? "Manoeva" : "Snowman", _meltMaterial);
-            var palette = slime && _effectState.GetFloat("_HdVariantRecolor") > .5f
-                ? _effectState.GetTexture("_HdVariantLut") : null;
-            _effectState.SetFloat("_WaterClip", transform.position.y);
+            var palette = slime && _effectState.GetFloat(PropHdVariantRecolor) > .5f
+                ? _effectState.GetTexture(PropHdVariantLut) : null;
+            _effectState.SetFloat(PropWaterClip, transform.position.y);
             _defeatBody.SetPropertyBlock(_effectState);
             _effectState.Clear();
             if (slime)
             {
-                _effectState.SetFloat("_Slime", palette ? 2f : 1f);
-                if (palette) _effectState.SetTexture("_SlimeLut", palette);
+                _effectState.SetFloat(PropSlime, palette ? 2f : 1f);
+                if (palette) _effectState.SetTexture(PropSlimeLut, palette);
             }
             PresentMelt(0);
             return true;
@@ -319,7 +334,7 @@ namespace AzureDreamsReimagined
             _defeatEffect.transform.SetPositionAndRotation(transform.position + Vector3.up * .018f, Quaternion.Euler(90, 0, 0));
             _defeatEffect.transform.localScale = new Vector3((slime ? .8f : 1.1f) * (1f - Mathf.Pow(1f - spread, 3f)), (slime ? .62f : .85f) * spread, 1);
             _defeatEffect.enabled = t > 0 && t < 1;
-            _effectState.SetFloat("_Phase", t);
+            _effectState.SetFloat(PropPhase, t);
             _defeatEffect.SetPropertyBlock(_effectState);
         }
 
@@ -347,7 +362,7 @@ namespace AzureDreamsReimagined
             float open = Mathf.SmoothStep(0, 1, t / .27f) * (1 - Mathf.SmoothStep(0, 1, (t - .72f) / .28f));
             _defeatEffect.enabled = open > .001f;
             _defeatEffect.transform.localScale = Vector3.one * (1.32f * open);
-            _effectState.SetFloat("_Phase", t);
+            _effectState.SetFloat(PropPhase, t);
             _defeatEffect.SetPropertyBlock(_effectState);
 
             // Orbit the sprite's centre, not the pivot at its feet. Accelerate into the eye.
@@ -383,7 +398,7 @@ namespace AzureDreamsReimagined
             Rect rect = frame.rect;
             var properties = new MaterialPropertyBlock();
             _renderer.GetPropertyBlock(properties);
-            properties.SetFloat("_Flash", 0f);
+            properties.SetFloat(PropFlash, 0f);
             _plates = new Plate[9];
             int index = 0;
             void Part(float left, float bottom, float right, float top, float drift, float spin, float delay)

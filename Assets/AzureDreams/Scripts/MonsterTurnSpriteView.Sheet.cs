@@ -40,9 +40,11 @@ namespace AzureDreamsReimagined
                 return new SheetShape(cell, width / cell, null);
             string name = atlas.name;
             bool racing = name == "NyuelIndexed";
-            if (!racing && !name.StartsWith("monster_", StringComparison.Ordinal)) return default;
+            bool authored = name is "FrogActions" or "BeldoActions" or "GhoshActions";
+            if (!racing && !authored && !name.StartsWith("monster_", StringComparison.Ordinal)) return default;
             if (SheetShapes.TryGetValue(name, out var known) && known.Width == width && known.Height == height) return known.Shape;
             var pack = racing ? ResidentAtlasPack.Load("Town/Racetrack/" + name, atlas)
+                : authored ? ResidentAtlasPack.Load("Monsters/Authored/" + name, atlas)
                 : ResidentAtlasPack.Load("Monsters/RetailActions/" + name, atlas) ?? ResidentAtlasPack.Load("Monsters/Community/" + name, atlas);
             var shape = pack == null ? default : new SheetShape(pack.Cell, pack.Frames.Length / Rows, pack);
             if (pack != null) SheetShapes[name] = (width, height, shape);

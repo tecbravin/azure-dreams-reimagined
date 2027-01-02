@@ -209,6 +209,7 @@ namespace AzureDreamsReimagined.Rendering
         private void Update()
         {
             if (!_playing || _frames.Count <= 1) return;
+            if (!ActorVisualBudget.IsVisible(new Bounds(transform.position, Vector3.one * 4f))) return;
             _timer += Time.deltaTime * PlaybackSpeed;
             float frameTime = 1f / Mathf.Max(0.01f, framesPerSecond);
             if (_timer >= frameTime)

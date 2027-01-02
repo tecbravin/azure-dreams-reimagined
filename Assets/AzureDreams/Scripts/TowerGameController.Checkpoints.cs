@@ -30,7 +30,8 @@ namespace AzureDreamsReimagined
                 int previous = _checkpointSelection;
                 _checkpointSelection = Mathf.Clamp(_checkpointSelection + delta, 0, SaveSystem.SlotCount - 1);
                 if (_checkpointSelection != previous) PlayRetailSound(RetailSfx.Cursor);
-                if (_interact != null && _interact.WasPressedThisFrame()) SelectCheckpoint(_checkpointSelection);
+                if (_skipAction?.WasPressedThisFrame() == true) { PlayRetailSound(RetailSfx.Confirm); OpenTransfer(); }
+                else if (_interact != null && _interact.WasPressedThisFrame()) SelectCheckpoint(_checkpointSelection);
             }
             else
             {
@@ -344,7 +345,8 @@ namespace AzureDreamsReimagined
             if (_checkpointMenu == CheckpointMenu.SaveSlots)
             {
                 DrawSaveSlotList(width, height, T("Save game", "Salvar jogo"),
-                    _checkpointSlots, _checkpointSelection, false, SelectCheckpoint, CancelCheckpointMenu);
+                    _checkpointSlots, _checkpointSelection, false, SelectCheckpoint, CancelCheckpointMenu,
+                    openTransfer: () => { PlayRetailSound(RetailSfx.Confirm); OpenTransfer(); });
                 return;
             }
             string question = _checkpointMenu switch

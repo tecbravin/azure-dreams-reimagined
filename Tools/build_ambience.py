@@ -218,9 +218,10 @@ def main():
     clip = next(Path('Assets/AzureDreams/Resources/Sfx/Retail').glob('601.*.meta')).read_text(encoding='utf8')
     data = Path('Assets/AzureDreams/Resources/Sfx/Retail/Prologue704RainLoop.bytes.meta').read_text(encoding='utf8')
     only = sys.argv[1:]  # names to redo; the others stay as they are
+    # No TowerWind or Forest: the owner does not want wind in the tower.
     for name, make in (
-        ('Fire', fire), ('TowerWind', tower_wind), ('River', river), ('Fountain', fountain), ('Breeze', breeze),
-        ('Lava', lava), ('Crystal', crystal), ('Forest', forest), ('Bar', bar), ('Smithy', smithy), ('Restaurant', restaurant),
+        ('Fire', fire), ('River', river), ('Fountain', fountain), ('Breeze', breeze),
+        ('Lava', lava), ('Crystal', crystal), ('Bar', bar), ('Smithy', smithy), ('Restaurant', restaurant),
     ):
         if only and name not in only: continue
         x = make()
